@@ -139,115 +139,44 @@ const start = async () => { shell(`am start -W -n ${APP}/.MainActivity`); await 
 const stop = async () => { shell(`am force-stop ${APP}`); await sleep(1500); };
 const tab = async (index) => { await click(".tabbar button", index, 1500); };
 
+// "Ad privacy choices": the entry appears in Settings where Google asks for it, opens Google's form, and the banner
+// comes back afterwards. Uses the helpers of the first part of ads-smoke.mjs (joined by ci-privacy.mjs).
 async function main() {
-  shell("settings put secure show_ime_with_hard_keyboard 1");
   shell("settings put global hide_error_dialogs 1");
   await sleep(30_000);
   shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS");
-  note(`Android ${shell("getprop ro.build.version.release").trim()}, ${shell("wm size").trim()}`);
   shell("logcat -c");
-
-  // 1. The app exactly as built: tour first, then what Google's consent step answers for the sample app.
   adb("install", "-r", "-g", asIs);
-  const pkg = shell(`dumpsys package ${APP}`);
-  const installed = `${pkg.match(/versionName=(\S+)/)?.[1]} (${pkg.match(/versionCode=(\d+)/)?.[1]})`;
-  check(installed === "1.3.0 (10300)", `version: installed ${installed}`);
   await start();
   await until(`!!document.querySelector(".onboarding")`, "the first-run walkthrough");
-  await sleep(8000);
-  await bannerOff("tour");
   for (let i = 0; i < 3; i++) await clickText(".onboarding button", "Next");
   await clickText(".onboarding button", "Start", 3000);
-  try { await until(`document.documentElement.hasAttribute("data-ad")`, "the banner", 45_000); } catch { /* reported below */ }
-  await sleep(2000);
-  shot("as-built");
-  note(`INFO as built: banner ${await js(`document.documentElement.hasAttribute("data-ad")`) ? "shown" : "not shown"}; on top: ${top()}`);
-  const consent = await js(`Promise.race([window.Capacitor.Plugins.AdMob.requestConsentInfo().then((r) => JSON.stringify(r), (e) => "error: " + e.message), new Promise((r) => setTimeout(() => r("no answer in 20 s"), 20000))])`);
-  note(`INFO as built: consent answer: ${consent}`);
-  const unit = await js(`window.Capacitor.Plugins.AdConfig.get().then((r) => r.bannerUnit)`);
-  check(unit === "ca-app-pub-3940256099942544/9214589741", `ids: the debug build asks for Google's sample banner (${unit})`);
-  if (!inApp()) await back();
-  await stop();
-
-  // 2. The same app with a consent failure ignored (this test only), to check where the banner goes.
-  adb("install", "-r", "-g", forced);
-  await start();
-  await until(`!!document.querySelector(".tabbar")`, "the app");
-  const names = ["market", "lists", "chart", "explore", "alerts"];
-  for (let i = 0; i < names.length; i++) { await tab(i); await bannerOn(`banner-${names[i]}`, i === 0 ? 60_000 : 20_000); }
-
+  await bannerOn("first-banner", 60_000);
   await tab(-1);
   await bannerOff("settings");
-  await clickText(".menu-list button", "Help & FAQ");
-  await bannerOff("help");
-  await back();
-  await clickText(".menu-list button", "Privacy policy");
-  check(/Google AdMob/.test(await js(`document.querySelector(".page").textContent`)), "privacy: the policy names Google AdMob");
-  await bannerOff("privacy");
-  await back();
+  const listed = await js(`[...document.querySelectorAll(".menu-list button")].some((x) => x.textContent.includes("Ad privacy choices"))`);
+  const answer = await js(`window.Capacitor.Plugins.AdMob.requestConsentInfo().then((r) => JSON.stringify(r), (e) => "error: " + e.message)`);
+  note(`INFO consent answer: ${answer}`);
+  check(listed === /"privacyOptionsRequirementStatus":"REQUIRED"/.test(answer), `privacy choices: listed (${listed}) exactly when Google asks for it`);
+  if (listed) {
+    await js(`[...document.querySelectorAll(".menu-list button")].find((x) => x.textContent.includes("Ad privacy choices")).scrollIntoView({ block: "center" })`);
+    await sleep(800);
+    shot("settings-entry");
+    await clickText(".menu-list button", "Ad privacy choices", 8000);
+    shot("privacy-form");
+    const screen = shell("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml; cat /sdcard/ui.xml");
+    const words = [...screen.matchAll(/text="([^"]{3,80})"/g)].map((m) => m[1]).slice(0, 25);
+    note(`INFO on screen: ${top()} | ${words.join(" / ")}`);
+    await back(2000);
+    shot("after-form-back");
+    if (!inApp()) { shell(`am start -W -n ${APP}/.MainActivity`); await sleep(2000); }
+    // If Back does not close the form, a restart does.
+    await stop();
+    await start();
+    await until(`!!document.querySelector(".tabbar")`, "the app");
+  }
   await tab(0);
-  await bannerOn("back-on-market", 20_000);
-
-  // Search and the keyboard.
-  await tab(1);
-  await click(".topbar-actions .icon-btn", 1, 1500);
-  await bannerOff("search");
-  await js(`document.querySelector(".search-bar input").blur()`);
-  const view = views()?.find((v) => v.cls === "android.webkit.WebView");
-  const at = await js(`(() => { const r = document.querySelector(".search-bar input").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, dpr: devicePixelRatio }; })()`);
-  if (view) shell(`input tap ${Math.round(view.left + at.x * at.dpr)} ${Math.round(view.top + at.y * at.dpr)}`);
-  await sleep(3000);
-  await bannerOff("search-keyboard");
-  await back(2000);
-  if (await exists(".search-bar")) await click(".search-bar .icon-btn", 0);
-  await bannerOn("after-search", 20_000);
-
-  // A bottom sheet.
-  await tab(2);
-  await until(`!!document.querySelector(".symbol-price .money")`, "prices on the chart");
-  await click(".topbar-actions .icon-btn", 2, 1500);
-  await bannerOff("alert-sheet");
-  await click(".sheet-head .icon-btn", 0);
-  await bannerOn("after-sheet", 20_000);
-
-  // Home and back: no second banner, same place.
-  shell("input keyevent 3");
-  await sleep(4000);
-  shell(`am start -W -n ${APP}/.MainActivity`);
-  await sleep(3000);
-  await bannerOn("resumed", 20_000);
-
-  // Turned sideways and back.
-  shell("settings put system accelerometer_rotation 0; settings put system user_rotation 1");
-  await sleep(8000);
-  await bannerOn("landscape", 45_000);
-  shell("settings put system user_rotation 0");
-  await sleep(8000);
-  await bannerOn("portrait-again", 45_000);
-
-  // Gesture navigation has a bottom inset too: the banner must still clear the tab bar.
-  shell("cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton || true");
-  await sleep(6000);
-  await stop();
-  await start();
-  await until(`!!document.querySelector(".tabbar")`, "the app");
-  await bannerOn("three-button-navigation", 60_000);
-  shell("cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural || true");
-  await sleep(6000);
-  await stop();
-  await start();
-  await until(`!!document.querySelector(".tabbar")`, "the app");
-  await bannerOn("gesture-navigation", 60_000);
-
-  // No network: no ad, no empty space.
-  await stop();
-  shell("svc wifi disable; svc data disable");
-  await sleep(4000);
-  await start();
-  await until(`!!document.querySelector(".tabbar")`, "the app");
-  await sleep(20_000);
-  await bannerOff("offline");
-  shell("svc wifi enable; svc data enable");
+  await bannerOn("banner-after", 60_000);
 }
 
 try {
@@ -257,10 +186,8 @@ try {
   try { shot("stopped"); } catch { /* no screen */ }
 }
 const crashes = adb("logcat", "-d", "-b", "crash").trim();
-check(!crashes.includes(APP), "no crash of the app in the log");
+check(!crashes.includes(`Process: ${APP}`), "no crash of the app in the log");
 if (crashes) writeFileSync(join(out, "crash.txt"), crashes.slice(-20_000));
-const log = adb("logcat", "-d").split("\n").filter((l) => /Ads\b|AdMob|UserMessaging|consent|Capacitor\/Console/i.test(l));
-writeFileSync(join(out, "ads-log.txt"), log.slice(-400).join("\n"));
 note(`${failed} failure(s)`);
 socket?.close();
 process.exit(failed ? 1 : 0);
