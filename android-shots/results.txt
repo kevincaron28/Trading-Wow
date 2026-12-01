@@ -1,0 +1,17 @@
+PASS first-banner: room is reserved for the banner (72px)
+INFO first-banner: ad 2015-2183, room 2005-2194, tab bar from 2194, page view 128-2339, dpr 2.625, tab bar padding 0
+PASS first-banner: the ad ends above the tab bar (2183 <= 2194)
+PASS first-banner: the ad starts inside its room, not over the page (2015 >= 2005)
+PASS first-banner: page, room and tab bar do not overlap
+PASS settings: no room is reserved (0px)
+PASS settings: no ad view on screen
+INFO consent answer: {"status":"NOT_REQUIRED","isConsentFormAvailable":true,"canRequestAds":true,"privacyOptionsRequirementStatus":"REQUIRED"}
+PASS privacy choices: listed (true) exactly when Google asks for it
+INFO on screen: top.kcaron.goldline/.MainActivity | My data preferences / Welcome to Goblin Ledger / My data preferences / Save and close
+PASS banner-after: room is reserved for the banner (72px)
+INFO banner-after: ad 2015-2183, room 2005-2194, tab bar from 2194, page view 128-2337, dpr 2.625, tab bar padding 0
+PASS banner-after: the ad ends above the tab bar (2183 <= 2194)
+PASS banner-after: the ad starts inside its room, not over the page (2015 >= 2005)
+PASS banner-after: page, room and tab bar do not overlap
+PASS no crash of the app in the log
+0 failure(s)
