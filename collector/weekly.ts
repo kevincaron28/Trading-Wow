@@ -16,7 +16,7 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { latestRow, type ItemHistory } from "./store.ts";
+import { SOLD_GAP_HOURS, latestRow, type ItemHistory } from "./store.ts";
 import { toQuote, houseCut, type Quote } from "../src/lib/quotes.ts";
 import { NOISY_CLASSES, isGear, isLiquid, overviewClass, quickFlips, topCrafts, type ClassOf } from "../src/lib/overview.ts";
 import { bestCost, craftProfit, parseRecipes, type RecipeBook, type RecipeRow } from "../src/lib/crafting.ts";
@@ -46,6 +46,13 @@ const MIN_PRIOR_DAYS = 7;
 const FLIP_EVERY_HOURS = 6;
 /** A replayed flip needs this much earlier history: the "usual price" (7-day average) of a few hours means nothing. */
 const FLIP_MIN_HISTORY_HOURS = 72;
+/** A recap's end may be this many hours after the last snapshot (Blizzard's overnight gaps): its quotes and prices. */
+const QUOTE_MAX_AGE = 24;
+/** The flip and craft replays read prices up to this many hours old (Blizzard refreshes every few hours). */
+const REPLAY_MAX_AGE = 6;
+/** Sales sections need sales counted over at least 6 hours and a fifth of the period; else they are null. */
+const MIN_SALES_HOURS = 6;
+const MIN_SALES_SHARE = 0.2;
 /** A period longer than our 14 days of hourly rows (a month) is replayed over the hours we have, when at least 13 days. */
 const REPLAY_MIN_HOURS = 13 * 24;
 
@@ -79,6 +86,9 @@ export interface WeeklyFile {
   sparks?: Record<string, (number | null)[]>;
   /** Gold traded a day over every liquid item, copper (since 1.4): the period and the one before, change %. */
   volume?: { perDay: number; prevPerDay: number | null; change: number | null } | null;
+  /** Whether sales were counted over enough of the period (since 1.5): false = traded, raid and volume are null
+   * because Blizzard did not refresh the auction house often enough, not for lack of history. */
+  salesKnown?: boolean;
 }
 
 /** Points per sparkline. */
@@ -111,19 +121,26 @@ export interface WeeklyInput {
   raidItem?: (id: number) => boolean;
 }
 
-/** The item's quote as the app would have seen it at hour `h` (null when not listed within 3 hours before). */
-export function quoteAt(id: number, history: ItemHistory, h: number): Quote | null {
+/**
+ * The item's quote as the app would have seen it at hour `h`: its latest row at most `maxAge` hours before (null when
+ * none). Since late November 2026 Blizzard refreshes every few hours and sometimes not overnight, so a recap's end
+ * (13:00 UTC) can be many hours after the last snapshot: the recap reads the latest prices up to QUOTE_MAX_AGE before.
+ */
+export function quoteAt(id: number, history: ItemHistory, h: number, maxAge: number = 3): Quote | null {
   let n = history.h.length;
   while (n > 0 && history.h[n - 1]![0] > h) n--;
-  if (n === 0 || history.h[n - 1]![0] < h - 3) return null;
+  if (n === 0 || history.h[n - 1]![0] < h - maxAge) return null;
   const row = latestRow({ h: history.h.slice(0, n), d: [] });
   return row ? toQuote(id, row) : null;
 }
 
-/** Median of the market prices in the SMOOTH_HOURS hours up to h; null without one. */
+/**
+ * Median of the market prices in the SMOOTH_HOURS hours up to h. Without a row there (Blizzard's refreshes can be
+ * hours apart), the latest market price in the QUOTE_MAX_AGE hours before; null without one.
+ */
 export function smoothAt(history: ItemHistory, h: number): number | null {
   const v = history.h.filter((r) => r[0] > h - SMOOTH_HOURS && r[0] <= h).map((r) => r[2]).sort((a, b) => a - b);
-  if (!v.length) return null;
+  if (!v.length) return [...history.h].reverse().find((r) => r[0] <= h && r[0] > h - QUOTE_MAX_AGE)?.[2] ?? null;
   return v.length % 2 ? v[(v.length - 1) / 2]! : Math.round((v[v.length / 2 - 1]! + v[v.length / 2]!) / 2);
 }
 
@@ -179,6 +196,22 @@ export function startPrice(history: ItemHistory, early: Map<number, number> | un
   return null;
 }
 
+/**
+ * The hours a house's sales counts cover within (fromH, toH]: each snapshot with counted sales covers the hours since
+ * the snapshot before it (at most SOLD_GAP_HOURS). Hourly snapshots give 24 a day; Blizzard's refreshes every few
+ * hours give the same total, and the nights without a refresh give fewer. Sales per day = counted sales / hours x 24.
+ */
+export function salesHours(histories: Iterable<ItemHistory>, fromH: number, toH: number): number {
+  const snaps = new Map<number, boolean>();
+  for (const h of histories) for (const r of h.h) snaps.set(r[0], snaps.get(r[0]) || (r[5] != null && r[5] >= 0));
+  const hours = [...snaps.keys()].sort((a, b) => a - b);
+  let total = 0;
+  hours.forEach((x, i) => {
+    if (x > fromH && x <= toH && snaps.get(x) && i > 0) total += Math.min(x - hours[i - 1]!, SOLD_GAP_HOURS);
+  });
+  return total;
+}
+
 /** Hourly rows of an item within (fromH, toH]. */
 const rowsIn = (h: ItemHistory, fromH: number, toH: number) => h.h.filter((r) => r[0] > fromH && r[0] <= toH);
 
@@ -202,7 +235,7 @@ export function buildRecap(input: WeeklyInput, startH: number, endH: number): We
   // Quotes of every item listed at the end of the period.
   const now = new Map<number, Quote>();
   for (const [id, h] of input.histories) {
-    const q = quoteAt(id, h, endH);
+    const q = quoteAt(id, h, endH, QUOTE_MAX_AGE);
     if (q) now.set(id, q);
   }
   const busy = (id: number) => {
@@ -273,10 +306,19 @@ export function buildRecap(input: WeeklyInput, startH: number, endH: number): We
   // A full period, or (for a month: hourly rows are kept 14 days) at least 13 days of it.
   const replayable = ownSinceH <= startH || covered >= REPLAY_MIN_HOURS;
 
-  // Most traded: estimated units sold over the covered hours, per day, times the market price at the end.
+  // Sales are counted between snapshots: per day = counted sales / hours covered x 24. Too few covered hours (Blizzard
+  // not refreshing): the sales sections are null ("not known"), not zero.
+  const histories = [...input.histories.values()];
+  const counted = salesHours(histories, replayFrom, endH);
+  const salesKnown = replayable && counted >= Math.max(MIN_SALES_HOURS, covered * MIN_SALES_SHARE);
+  const prevFrom = replayFrom - covered;
+  const prevCounted = ownSinceH <= prevFrom ? salesHours(histories, prevFrom, replayFrom) : 0;
+  const prevKnown = prevCounted >= Math.max(MIN_SALES_HOURS, covered * MIN_SALES_SHARE);
+
+  // Most traded: estimated units sold per day, times the market price at the end.
   let tradedRows: NonNullable<WeeklyFile["traded"]> | null = null;
-  if (replayable) {
-    const days = Math.max(1, covered) / 24;
+  if (salesKnown) {
+    const days = counted / 24;
     const rows: NonNullable<WeeklyFile["traded"]> = [];
     for (const [id, h] of input.histories) {
       const q = now.get(id);
@@ -294,10 +336,10 @@ export function buildRecap(input: WeeklyInput, startH: number, endH: number): We
   // Market volume: gold traded a day over every liquid item (estimated units sold each hour times that hour's market
   // price), against the period before.
   let volume: WeeklyFile["volume"] = null;
-  if (replayable) {
-    const days = Math.max(1, covered) / 24;
-    const prevFrom = replayFrom - covered;
-    const prevCovered = ownSinceH <= prevFrom;
+  if (salesKnown) {
+    const days = counted / 24;
+    const prevDays = prevCounted / 24;
+    const prevCovered = prevKnown;
     const gold = (h: ItemHistory, from: number, to: number) => rowsIn(h, from, to).reduce((x, r) => x + Math.max(0, r[5] ?? 0) * r[2], 0);
     let cur = 0;
     let prev = 0;
@@ -305,17 +347,17 @@ export function buildRecap(input: WeeklyInput, startH: number, endH: number): We
       const q = now.get(id);
       if (!q || !isLiquid(q, input.classOf(id))) continue;
       cur += gold(h, replayFrom, endH) / days;
-      if (prevCovered) prev += gold(h, prevFrom, replayFrom) / days;
+      if (prevCovered) prev += gold(h, prevFrom, replayFrom) / prevDays;
     }
     volume = { perDay: Math.round(cur), prevPerDay: prevCovered ? Math.round(prev) : null, change: prevCovered && prev > 0 ? (cur / prev - 1) * 100 : null };
   }
 
   // Raid consumables (flasks, elixirs, potions): units sold per day in the period against the period before.
   let raid: WeeklyFile["raid"] = null;
-  if (replayable && input.raidItem) {
-    const days = Math.max(1, covered) / 24;
-    const prevFrom = replayFrom - covered;
-    const prevCovered = ownSinceH <= prevFrom;
+  if (salesKnown && input.raidItem) {
+    const days = counted / 24;
+    const prevDays = prevCounted / 24;
+    const prevCovered = prevKnown;
     let sold = 0;
     let prevSold = 0;
     const rows: [number, number, number, number | null][] = [];
@@ -326,7 +368,7 @@ export function buildRecap(input: WeeklyInput, startH: number, endH: number): We
       if (!q || !isLiquid(q, input.classOf(id))) continue;
       const s = rowsIn(h, replayFrom, endH).reduce((x, r) => x + Math.max(0, r[5] ?? 0), 0) / days;
       sold += s;
-      if (prevCovered) prevSold += rowsIn(h, prevFrom, replayFrom).reduce((x, r) => x + Math.max(0, r[5] ?? 0), 0) / days;
+      if (prevCovered) prevSold += rowsIn(h, prevFrom, replayFrom).reduce((x, r) => x + Math.max(0, r[5] ?? 0), 0) / prevDays;
       if (s < 1) continue;
       const a = startPrices.get(id);
       rows.push([id, Math.round(s), q.market, a != null && a > 0 && q.market / a <= MAX_RATIO && q.market / a >= 1 / MAX_RATIO ? (q.market / a - 1) * 100 : null]);
@@ -345,16 +387,16 @@ export function buildRecap(input: WeeklyInput, startH: number, endH: number): We
   if (replayable) {
     // Only items that trade at all (the rules ask 3+ sold a day): replaying every item is wasted work.
     const candidates = [...input.histories].filter(([id, h]) => {
-      const sold = rowsIn(h, replayFrom, endH).reduce((s, r) => s + (r[5] ?? 0), 0);
+      const sold = rowsIn(h, replayFrom, endH).reduce((s, r) => s + Math.max(0, r[5] ?? 0), 0);
       const cls = input.classOf(id);
-      return sold >= (3 * Math.max(covered, 24)) / 24 && !isGear(cls) && !NOISY_CLASSES.includes(cls!);
+      return sold >= (3 * Math.max(counted, 24)) / 24 && !isGear(cls) && !NOISY_CLASSES.includes(cls!);
     });
     const found = new Map<number, { at: number; buy: number; sell: number; profit: number; sold: number }>();
     for (let s = replayFrom + steps.flip; s <= endH - steps.flip; s += steps.flip) {
       if (s - ownSinceH < FLIP_MIN_HISTORY_HOURS) continue;
       const quotes: Quote[] = [];
       for (const [id, h] of candidates) {
-        const q = quoteAt(id, h, s);
+        const q = quoteAt(id, h, s, REPLAY_MAX_AGE);
         if (q) quotes.push(q);
       }
       // Sales filter: a flip is only worth listing when the item sells at least MIN_SOLD a day.
@@ -393,7 +435,7 @@ export function buildRecap(input: WeeklyInput, startH: number, endH: number): We
       const quotes = new Map<number, Quote>();
       for (const id of ids) {
         const h = input.histories.get(id);
-        const q = h ? quoteAt(id, h, s) : null;
+        const q = h ? quoteAt(id, h, s, REPLAY_MAX_AGE) : null;
         if (q) quotes.set(id, q);
       }
       for (const c of topCrafts(book, quotes, "market", cut, 10)) {
@@ -437,6 +479,7 @@ export function buildRecap(input: WeeklyInput, startH: number, endH: number): We
     sparks,
     raid,
     volume,
+    salesKnown,
   };
 }
 

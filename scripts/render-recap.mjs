@@ -58,7 +58,13 @@ try {
     const url = `http://127.0.0.1:${o.port}/recap.html?house=${o.house}&kind=${o.kind}&key=${o.key}&lang=${o.lang}&page=${name}`;
     await page.goto(url);
     await page.waitForSelector("body[data-ready]", { timeout: 30_000 });
-    if ((await page.getAttribute("body", "data-ready")) !== "1") throw new Error(`${name}: the recap did not load (${url})`);
+    const ready = await page.getAttribute("body", "data-ready");
+    // A page with nothing to show for this recap (no raid sales counted, no flips or crafts...) is left out.
+    if (ready === "empty") {
+      console.error(`${name}: nothing to show, left out`);
+      continue;
+    }
+    if (ready !== "1") throw new Error(`${name}: the recap did not load (${url})`);
     const file = join(o.out, `${o.house}-${o.kind}-${o.key}-${i + 1}-${name}.png`);
     writeFileSync(file, await page.locator(".share").screenshot({ type: "png" }));
     written.push(file);

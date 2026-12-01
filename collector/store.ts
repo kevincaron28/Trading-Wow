@@ -120,14 +120,25 @@ export function latestRow(history: ItemHistory): LatestRow | null {
   const dayAgo = [...history.h].reverse().find((r) => r[0] <= last[0] - 24) ?? (history.h[0] && history.h[0][0] <= last[0] - 12 ? history.h[0] : undefined);
   const week = history.h.filter((r) => r[0] > last[0] - 24 * 7);
   const avg = Math.round(week.reduce((s, r) => s + r[2], 0) / week.length);
-  const day = history.h.filter((r) => r[0] > last[0] - 24);
-  const known = day.filter((r) => r[5] != null && r[5] >= 0);
-  const sold = known.length === 0 ? -1 : known.reduce((s, r) => s + (r[5] ?? 0), 0);
   const prev = history.h.at(-2);
   const hourAgo = prev && prev[0] >= last[0] - 3 ? prev[2] : 0;
-  // Sales per day over the week: hours with a count, scaled to 24 hours (at least 6 counted hours).
-  const weekKnown = week.filter((r) => r[5] != null && r[5] >= 0);
-  const soldWeek = weekKnown.length < 6 ? -1 : Math.round((weekKnown.reduce((s, r) => s + (r[5] ?? 0), 0) / weekKnown.length) * 24);
+  // Sales: each counted row covers the hours since the item's previous row (Blizzard refreshed hourly until late
+  // November 2026, then every few hours). Sold in the last 24 hours and per day over the week are the counted sales
+  // scaled to 24 hours of coverage: at least 3 counted hours for the day, 6 for the week.
+  const counted = (fromH: number) => {
+    let sold = 0;
+    let hours = 0;
+    history.h.forEach((r, i) => {
+      if (r[0] <= fromH || r[5] == null || r[5] < 0) return;
+      sold += r[5];
+      hours += i > 0 ? Math.min(r[0] - history.h[i - 1]![0], SOLD_GAP_HOURS) : 1;
+    });
+    return { sold, hours };
+  };
+  const day = counted(last[0] - 24);
+  const sold = day.hours < 3 ? -1 : Math.round((day.sold / day.hours) * 24);
+  const wk = counted(last[0] - 24 * 7);
+  const soldWeek = wk.hours < 6 ? -1 : Math.round((wk.sold / wk.hours) * 24);
   return [last[1], last[2], last[3], last[4], dayAgo ? dayAgo[2] : 0, avg, sold, hourAgo, soldWeek];
 }
 
@@ -137,6 +148,9 @@ export function snapshotHour(lastModified: string | null, fallback: number): num
   const t = Number.isFinite(parsed) ? parsed : fallback;
   return Math.floor(t / HOUR) * HOUR;
 }
+
+/** Longest gap between two snapshots that sales are estimated across, in hours (VERY_LONG auctions have 12h+ left). */
+export const SOLD_GAP_HOURS = 12;
 
 /** Previous snapshot of a house: auction id -> [item id, quantity, time-left code]. */
 export type AuctionState = Record<string, [number, number, number]>;
@@ -153,10 +167,12 @@ export function auctionState(auctions: readonly RawAuction[]): AuctionState {
 /**
  * Estimated quantity sold per item between two snapshots: auctions that disappeared although they had at least
  * 2 hours left (LONG or VERY_LONG) were bought or cancelled, not expired. Partly bought commodity stacks count the
- * missing quantity. Returns null when the snapshots are too far apart to compare.
+ * missing quantity. Returns null when the snapshots are more than SOLD_GAP_HOURS apart. Since late November 2026
+ * Blizzard refreshes WoW Forever's auction houses every few hours (and not at all some nights): across a gap of 2 to
+ * 12 hours only VERY_LONG auctions (12 hours or more left) count, so sales are undercounted rather than invented.
  */
 export function estimateSold(previous: AuctionState | null, previousTime: number, auctions: readonly RawAuction[], time: number): Map<number, number> | null {
-  if (!previous || time - previousTime <= 0 || time - previousTime > 2 * HOUR) return null;
+  if (!previous || time - previousTime <= 0 || time - previousTime > SOLD_GAP_HOURS * HOUR) return null;
   const now = new Map<number, number>();
   for (const a of auctions) if (a.id != null) now.set(a.id, a.quantity ?? 1);
   const sold = new Map<number, number>();

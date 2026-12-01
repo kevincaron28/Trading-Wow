@@ -87,8 +87,18 @@ describe("estimated sales", () => {
     expect(sold.get(20)).toBe(8);
     expect(sold.has(30)).toBe(false);
   });
+  it("scales sales to a day when Blizzard refreshes every 3 hours", () => {
+    let h: ItemHistory = { h: [], d: [] };
+    // Snapshots 3 hours apart, 30 sold in each gap (10 an hour): 240 a day, both for the last 24 hours and the week.
+    for (let i = 0; i <= 16; i++) h = addPoint(h, point(T0 + i * 3 * HOUR, 100), T0 + i * 3 * HOUR, i === 0 ? undefined : 30);
+    expect(latestRow(h)![6]).toBe(240);
+    expect(latestRow(h)![8]).toBe(240);
+  });
   it("refuses snapshots too far apart and keeps sold in latest rows", () => {
-    expect(estimateSold({}, T, [], T + 3 * 3600)).toBeNull();
+    // Blizzard refreshes every few hours since late November 2026: up to 12 hours apart is compared, not more.
+    expect(estimateSold({}, T, [], T + 13 * 3600)).toBeNull();
+    const three = estimateSold(auctionState([{ id: 1, item: { id: 10 }, quantity: 5, time_left: "LONG" }, { id: 2, item: { id: 10 }, quantity: 3, time_left: "VERY_LONG" }]), T, [], T + 3 * 3600)!;
+    expect(three.get(10)).toBe(3);
     // After a missed hour (2h gap) a LONG auction (2-12h left) may simply have expired: only VERY_LONG counts.
     const two = estimateSold(auctionState([{ id: 1, item: { id: 10 }, quantity: 5, time_left: "LONG" }, { id: 2, item: { id: 10 }, quantity: 3, time_left: "VERY_LONG" }]), T, [], T + 2 * 3600)!;
     expect(two.get(10)).toBe(3);
@@ -96,11 +106,14 @@ describe("estimated sales", () => {
     let h: ItemHistory = { h: [], d: [] };
     h = addPoint(h, point(T0, 100), T0, 4);
     h = addPoint(h, point(T0 + HOUR, 100), T0 + HOUR, 6);
-    expect(latestRow(h)![6]).toBe(10);
+    // Two counted hours are too few for a day's estimate; from 3 counted hours, sales are scaled to 24 hours.
+    expect(latestRow(h)![6]).toBe(-1);
+    h = addPoint(h, point(T0 + 2 * HOUR, 100), T0 + 2 * HOUR, 2);
+    expect(latestRow(h)![6]).toBe(Math.round(((4 + 6 + 2) / 3) * 24));
     // Hourly change reference: the previous snapshot; weekly sales need at least 6 counted hours (scaled to a day).
     expect(latestRow(h)![7]).toBe(100);
     expect(latestRow(h)![8]).toBe(-1);
-    for (let i = 2; i < 8; i++) h = addPoint(h, point(T0 + i * HOUR, 100), T0 + i * HOUR, 2);
+    for (let i = 3; i < 8; i++) h = addPoint(h, point(T0 + i * HOUR, 100), T0 + i * HOUR, 2);
     expect(latestRow(h)![8]).toBe(Math.round(((4 + 6 + 6 * 2) / 8) * 24));
     h = addPoint(h, point(T0 + 12 * HOUR, 120), T0 + 12 * HOUR, 0);
     expect(latestRow(h)![7]).toBe(0);
