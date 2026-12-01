@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { Capacitor } from "@capacitor/core";
 import { LANGS, t, type MessageKey } from "../lib/i18n";
 import { REALM_GROUPS, setState, useStore } from "../app/store";
@@ -9,6 +9,7 @@ import { DEVICE_TZ, TIME_ZONES, deviceZone, zoneLabel } from "../lib/time";
 import { appPageUrl } from "../lib/links";
 import { openStorePage } from "../app/rate";
 import { shareLink } from "../app/shareLink";
+import { adPrivacyForm, onAdPrivacyForm } from "../app/ads";
 import { FeedbackPage } from "./FeedbackPage";
 import { HelpPage } from "./HelpPage";
 import { PrivacyPage } from "./PrivacyPage";
@@ -20,6 +21,12 @@ export function MenuScreen() {
   const meta = useMeta();
   const [page, setPage] = useState<null | "help" | "feedback" | "privacy">(null);
   const [shareNote, setShareNote] = useState("");
+  // Only where Google's consent rules ask for a way to change the answer (known once the ads code has asked).
+  const [adForm, setAdForm] = useState(() => adPrivacyForm());
+  useEffect(() => {
+    setAdForm(() => adPrivacyForm());
+    return onAdPrivacyForm(() => setAdForm(() => adPrivacyForm()));
+  }, []);
   const share = () => {
     setShareNote("");
     void shareLink({ title: "Goblin Ledger", text: t(s.lang, "shareAppText"), url: appPageUrl(s.lang) }).then((r) => {
@@ -113,6 +120,7 @@ export function MenuScreen() {
           {Capacitor.isNativePlatform() && entry("rateApp", () => void openStorePage())}
           {entry("shareApp", share)}
           {entry("privacyPolicy", () => setPage("privacy"))}
+          {adForm && entry("adPrivacy", adForm)}
         </ul>
         {shareNote && <p class="small" role="status">{shareNote}</p>}
       </div>

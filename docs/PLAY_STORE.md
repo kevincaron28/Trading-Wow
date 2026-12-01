@@ -22,7 +22,7 @@ App integrity > Upload key certificate. Backing up the upload key: [KEY_BACKUP.m
 Fallback, building by hand on this PC (JDK and SDK from `D:\GuildedAndroidLab`):
 
 ```bash
-npm run build && npx cap sync android
+npm run build:app && npx cap sync android
 cd android && JAVA_HOME="D:/GuildedAndroidLab/jdk/jdk-21.0.13+9" ANDROID_HOME="D:/GuildedAndroidLab/sdk" \
   GOLDLINE_KEYSTORE="C:/Users/Kev/Desktop/wow-trading-signing/goldline-release.p12" GOLDLINE_KEYSTORE_PASSWORD=... \
   GOLDLINE_VERSION_CODE=<major*10000+minor*100+patch> ./gradlew bundlePlayRelease   # app/build/outputs/bundle/playRelease/app-play-release.aab
@@ -33,6 +33,9 @@ cd android && JAVA_HOME="D:/GuildedAndroidLab/jdk/jdk-21.0.13+9" ANDROID_HOME="D
 Rewritten 27 November 2026 for search and conversion; the research behind it is in [play/aso.md](play/aso.md). It
 describes the app from 1.1.2 plus `main`: send it for review together with the 1.2.0 release.
 
+1 December 2026: the "no ads, no tracking" lines were replaced for 1.3.0, which adds a banner ad. Change the Play
+listing and the App content answers only when 1.3.0 is released: [play/ads-release.md](play/ads-release.md).
+
 **App name (Play title, ≤30, English and French):** Goblin Ledger: WoW Forever AH
 
 The app, the website and the text below use the brand name, Goblin Ledger. The package stays `top.kcaron.goldline`.
@@ -41,7 +44,7 @@ The app, the website and the text below use the brand name, Goblin Ledger. The p
 
 **Short description (FR-CA and FR-FR, ≤80):** Prix de l’hôtel des ventes WoW Forever (US) : graphiques, alertes, reventes.
 
-**Full description (EN, 3489 characters):**
+**Full description (EN, 3480 characters):**
 
 ```text
 Check WoW auction house prices from your phone and know what to buy, craft or resell before you log in. Goblin Ledger is a price tracker for the World of Warcraft Forever auction house on US (Americas) realms, refreshed about every hour from Blizzard's official auction data. Prices read the way they do in game, in gold, silver and copper (g/s/c).
@@ -93,15 +96,16 @@ Check WoW auction house prices from your phone and know what to buy, craft or re
 • English or French, dark or light theme, your choice of time zone
 • Offline, the app shows the last prices saved on your phone
 
-■ Honest numbers, private by design
+■ Honest numbers
 • The auction house shows listings, not sales: sales figures are estimates from auctions that disappear before expiring
 • Profit figures leave out deposits
-• No account, no ads, no tracking: your lists and alerts stay on your phone
+• No account: your lists and alerts stay on your phone
+• Free, with a small banner ad
 
 Goblin Ledger is an independent fan project and is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment, Inc.
 ```
 
-**Full description (FR-CA and FR-FR, 3690 characters):**
+**Full description (FR-CA and FR-FR, 3685 characters):**
 
 ```text
 Consultez les prix de l’hôtel des ventes WoW sur votre téléphone et sachez quoi acheter, fabriquer ou revendre avant de vous connecter. Goblin Ledger suit les prix de l’HV de World of Warcraft Forever pour les royaumes des États-Unis (Amériques), mis à jour environ chaque heure à partir des données officielles de Blizzard. Les prix s’affichent comme en jeu, en or, argent et cuivre (g/s/c).
@@ -153,10 +157,11 @@ Consultez les prix de l’hôtel des ventes WoW sur votre téléphone et sachez 
 • Français ou anglais, thème sombre ou clair, fuseau horaire au choix
 • Hors ligne, l’application montre les derniers prix enregistrés
 
-■ Chiffres honnêtes, vie privée respectée
+■ Chiffres honnêtes
 • L’hôtel des ventes montre des annonces, pas des ventes : les ventes sont estimées à partir des enchères disparues avant d’expirer
 • Les profits excluent les dépôts
-• Aucun compte, aucune publicité, aucun pistage : vos listes et alertes restent sur votre téléphone
+• Aucun compte : vos listes et alertes restent sur votre téléphone
+• Gratuite, avec une petite bannière publicitaire
 
 Goblin Ledger est un projet de fan indépendant, sans affiliation avec Blizzard Entertainment. World of Warcraft est une marque de commerce de Blizzard Entertainment, Inc.
 ```
@@ -171,15 +176,15 @@ Goblin Ledger est un projet de fan indépendant, sans affiliation avec Blizzard 
 | --- | --- |
 | Privacy policy | URL above |
 | App access | All functionality is available without special access (no login) |
-| Ads | No, the app contains no ads |
+| Ads | Yes, from 1.3.0 (one AdMob banner). Up to 1.2.0: no |
 | Content rating (IARC) | Category "Utility, productivity, communication or other" (not a game). No violence, sexuality, language, controlled substances or gambling; no user interaction or chat; no sharing of location; no purchases of digital goods. Expected rating: Everyone / PEGI 3 |
 | Target audience | 18 and over (not designed for children; avoids the Families programme) |
 | News app | No |
-| Data safety | Collects no data, shares no data. Data is encrypted in transit (HTTPS). No account, so no account-deletion URL needed |
+| Data safety | From 1.3.0: approximate location, app interactions, crash logs, diagnostics and device IDs, collected and shared by Google's ads SDK; encrypted in transit; table in [play/ads-release.md](play/ads-release.md). Up to 1.2.0: no data. No account, so no account-deletion URL needed |
 | Government app | No |
 | Financial features | None (in-game gold only, no real money) |
 | Health | None |
-| Advertising ID | Not used |
+| Advertising ID | Used from 1.3.0 (advertising, analytics, fraud prevention). Up to 1.2.0: not used |
 
 ## Testing
 

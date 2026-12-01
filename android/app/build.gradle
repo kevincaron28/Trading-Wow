@@ -38,8 +38,16 @@ android {
         play { dimension "channel" }
         sideload { dimension "channel" }
     }
+    // AdMob IDs (public). Debug builds use Google's sample app and banner unit, which never earn and are safe to tap;
+    // only release builds carry Goblin Ledger's own.
     buildTypes {
+        debug {
+            manifestPlaceholders = [admobAppId: "ca-app-pub-3940256099942544~3347511713"]
+            resValue "string", "admob_banner_unit", "ca-app-pub-3940256099942544/9214589741"
+        }
         release {
+            manifestPlaceholders = [admobAppId: "ca-app-pub-6948243189424271~9066489032"]
+            resValue "string", "admob_banner_unit", "ca-app-pub-6948243189424271/7834344594"
             if (keystorePath) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

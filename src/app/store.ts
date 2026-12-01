@@ -137,6 +137,12 @@ export function setState(patch: Partial<State> | ((s: State) => Partial<State>))
   listeners.forEach((fn) => fn());
 }
 
+/** Called after every change, for code outside the components (the ad banner). */
+export function subscribe(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
 export function useStore(): State {
   const [, force] = useState(0);
   useEffect(() => {

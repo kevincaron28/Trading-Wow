@@ -15,6 +15,7 @@ import { ensureNotificationPermission, popBackgroundFired, syncBackgroundAlerts 
 import { EXIT_WINDOW_MS, exitOnBack, handleBack } from "../app/back";
 import { watchKeyboard } from "../app/keyboard";
 import { askForReview, reviewDue } from "../app/rate";
+import { startAds } from "../app/ads";
 import { bumpRefresh } from "./data";
 import { AlertsScreen } from "./AlertsScreen";
 import { ChartScreen } from "./ChartScreen";
@@ -123,6 +124,11 @@ export function App() {
     const id = setTimeout(() => setExitHint(0), EXIT_WINDOW_MS);
     return () => clearTimeout(id);
   }, [exitHint]);
+
+  // The Android app's banner, with Google's consent question first: only once the welcome tour is done.
+  useEffect(() => {
+    if (s.onboarded) startAds();
+  }, [s.onboarded]);
 
   // Google Play's rating window: only after an add made since the app opened (never at launch), once the search is closed.
   const addsAtStart = useRef(getState().itemsAdded);
@@ -259,6 +265,8 @@ export function App() {
         {s.tab === "alerts" && <AlertsScreen />}
         {s.tab === "menu" && <MenuScreen />}
       </main>
+      {/* Room for the native ad banner, which is drawn over it: no height unless an ad is on screen. */}
+      <div class="ad-slot" aria-hidden="true" />
       <nav class="tabbar" aria-label="Goblin Ledger">
         {TABS.map((tab) => (
           <button type="button" class={tab.id === s.tab ? "on" : ""} aria-current={tab.id === s.tab ? "page" : undefined} onClick={() => setState({ tab: tab.id })}>
