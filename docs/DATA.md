@@ -340,6 +340,12 @@ allows for that delay. Update manifests come from GitHub release downloads, whic
 - **`latest/{house}.json` rows** gain two fields: `[7]` the market at the previous snapshot (at most 3 h earlier, 0 =
   unknown), which drives the 1h change, and `[8]` the average estimated sold per day over 7 days (-1 = unknown).
 
+**Recovered hours (since 2 December 2026, owner's request).**
+- **What:** the hours our collector missed between 24 November and 2 December 2026 (it ran out of memory on the VM and published nothing; see docs/COVERAGE_2026-12-02.md) were recovered from **AHledger's** hourly history (players' addon scans, used with AHledger's permission, confirmed by the owner on 2 Dec for an app with ads).
+- **How:** `collector/backfill-gaps.ts` asks `api.ahledger.com/v1/prices/{market}/{item}?range=7d` (one point an hour, last 7 days only) at about 210 a minute, under AHledger's 300, and writes `gap-h/{house}/{item % 256}.json` = `{ items: { id: [[hour, median, min, quantity, auctions]] } }` plus `gap-h/meta.json`.
+- **Merge:** `collector/merge-gaps.ts` (run by `publish.sh`, once per `gap-h` version) adds a row only for hours where the house has **no** snapshot of ours, as `[hour, min, median, quantity, auctions, null, null, 1]`. The 8th value is the source (1 = AHledger), and sales are unknown. Our own hours are never touched, and nothing is interpolated.
+- **Limits:** Blackwater (neutral) houses have no AHledger market, so their gaps stay. The replays of flips and crafts read our own snapshots only.
+
 **`history/` (v1 layout) is no longer updated since 2 December 2026:** every app since 0.3.0 reads `h2/`; writing both doubled the collector's writes and push.
 
 **Blizzard's refresh cadence (since 28 November 2026).** Blizzard stopped refreshing WoW Forever's auction houses every hour: refreshes now come every few hours, and some nights not at all. Sales are estimated between two snapshots up to 12 hours apart (before: 2 hours). Across a gap longer than 2 hours only auctions with 12+ hours left (VERY_LONG) count, so sales are undercounted rather than invented. `[6]` and `[8]` are scaled to 24 hours of coverage. Sales between 28 November and 1 December 2026 were never counted (the 2-hour limit) and cannot be recovered: the auction lists they would need are not kept.

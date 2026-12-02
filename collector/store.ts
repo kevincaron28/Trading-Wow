@@ -16,10 +16,15 @@ export const SHARDS = 32;
 export const SHARDS_V2 = 256;
 
 /**
- * Hourly row: [hour index, min buyout, market, listed qty, auctions, estimated sold qty | null, high?]. Hour index =
- * unix seconds / 3600. `high` (since 0.8) is the price at which 30% of the listed quantity is reached.
+ * Hourly row: [hour index, min buyout, market, listed qty, auctions, estimated sold qty | null, high | null?, source?].
+ * Hour index = unix seconds / 3600. `high` (since 0.8) is the price at which 30% of the listed quantity is reached.
+ * `source` (since 2 Dec 2026) marks an hour recovered from another source where our own snapshot is missing
+ * (HOUR_SOURCE); absent on our own Blizzard snapshots.
  */
-export type HourRow = [number, number, number, number, number, (number | null)?, number?];
+export type HourRow = [number, number, number, number, number, (number | null)?, (number | null)?, number?];
+
+/** Sources of recovered hourly rows (row[7]). */
+export const HOUR_SOURCE = { ahledger: 1 } as const;
 /** Daily row: [day index, open, high, low, close, avg listed qty, lowest min buyout]. Day index = unix seconds / 86400. */
 export type DayRow = [number, number, number, number, number, number, number];
 
@@ -87,10 +92,21 @@ export function addPoint(history: ItemHistory, point: PricePoint, now: number = 
 
   const dayIndex = Math.floor(point.time / DAY);
   // Hourly rows are kept for 14 days, so the whole day is always present: rebuild its candle from them.
+  const candle = dayCandle(h, dayIndex)!;
+  const minDay = Math.floor((now - DAILY_KEEP_SECONDS) / DAY);
+  const d = history.d.filter((r) => r[0] !== dayIndex && r[0] > minDay);
+  d.push(candle);
+  d.sort((a, b) => a[0] - b[0]);
+  return { h, d };
+}
+
+/** A day's candle from its hourly rows (null without one). */
+export function dayCandle(h: readonly HourRow[], dayIndex: number): DayRow | null {
   const dayRows = h.filter((r) => Math.floor((r[0] * HOUR) / DAY) === dayIndex);
+  if (!dayRows.length) return null;
   const markets = dayRows.map((r) => r[2]);
   const ranges = dayRows.map((r) => pointRange({ market: r[2], minBuyout: r[1], high: r[6] ?? undefined }));
-  const candle: DayRow = [
+  return [
     dayIndex,
     dayRows[0]![2],
     Math.max(...markets, ...ranges.map((x) => x.high)),
@@ -99,11 +115,6 @@ export function addPoint(history: ItemHistory, point: PricePoint, now: number = 
     Math.round(dayRows.reduce((s, r) => s + r[3], 0) / dayRows.length),
     Math.min(...dayRows.map((r) => r[1])),
   ];
-  const minDay = Math.floor((now - DAILY_KEEP_SECONDS) / DAY);
-  const d = history.d.filter((r) => r[0] !== dayIndex && r[0] > minDay);
-  d.push(candle);
-  d.sort((a, b) => a[0] - b[0]);
-  return { h, d };
 }
 
 /**

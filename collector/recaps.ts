@@ -27,7 +27,7 @@ export const KINDS: readonly RecapKind[] = ["daily", "weekly", "monthly"];
 export const POST_HOUR_UTC = 13;
 export const KEEP: Record<RecapKind, number> = { daily: 60, weekly: 52, monthly: 36 };
 /** How many past periods a run may look back for a missing one (hourly rows are kept 14 days). */
-const LOOKBACK: Record<RecapKind, number> = { daily: 7, weekly: 2, monthly: 1 };
+export const LOOKBACK: Record<RecapKind, number> = { daily: 7, weekly: 2, monthly: 1 };
 /** No recap ends before WoW Forever's first full week of prices (the first monthly one is November 2026). */
 const FIRST_END = Date.UTC(2026, 10, 12) / 1000;
 

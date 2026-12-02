@@ -122,13 +122,15 @@ export interface WeeklyInput {
 }
 
 /**
- * The item's quote as the app would have seen it at hour `h`: its latest row at most `maxAge` hours before (null when
+ * The item's quote as the app would have seen it at hour `h`: its latest own row at most `maxAge` hours before (null when
  * none). Since late November 2026 Blizzard refreshes every few hours and sometimes not overnight, so a recap's end
  * (13:00 UTC) can be many hours after the last snapshot: the recap reads the latest prices up to QUOTE_MAX_AGE before.
  */
 export function quoteAt(id: number, history: ItemHistory, h: number, maxAge: number = 3): Quote | null {
   let n = history.h.length;
-  while (n > 0 && history.h[n - 1]![0] > h) n--;
+  // Hours recovered from another source (row[7], collector/merge-gaps.ts) were never shown by the app: the replays of
+  // flips and crafts read our own snapshots only.
+  while (n > 0 && (history.h[n - 1]![0] > h || history.h[n - 1]![7] != null)) n--;
   if (n === 0 || history.h[n - 1]![0] < h - maxAge) return null;
   const row = latestRow({ h: history.h.slice(0, n), d: [] });
   return row ? toQuote(id, row) : null;
