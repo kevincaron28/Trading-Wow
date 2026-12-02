@@ -19,7 +19,6 @@ import {
   type ItemHistory,
   emptyShard,
   latestRow,
-  shardOf,
   snapshotHour,
   summarizeHouse,
   type LatestRow,
@@ -117,6 +116,74 @@ async function pool<T>(items: readonly T[], size: number, fn: (item: T) => Promi
   );
 }
 
+/** One house's snapshot, summarized: what the history needs, without Blizzard's auction list (about 250,000 objects). */
+interface Snapshot {
+  time: number;
+  lastModified: string | null;
+  points: ReturnType<typeof summarizeHouse>;
+  /** Already published: nothing else is set. */
+  stored: boolean;
+  sold?: Map<number, number> | null;
+  state?: AuctionState;
+}
+
+async function fetchHouse(bearer: string, id: number, meta: Meta): Promise<Snapshot | null> {
+  const base = `/data/wow/ruleset/1/auctions/${id}`;
+  const [items, commodities] = await Promise.all([
+    api<{ auctions?: RawAuction[] }>(bearer, base, DYNAMIC),
+    api<{ auctions?: RawAuction[] }>(bearer, `${base}/commodities`, DYNAMIC),
+  ]);
+  if (items.status !== 200 && commodities.status !== 200) {
+    log(`house ${id}: HTTP ${items.status}/${commodities.status}, skipped`);
+    return null;
+  }
+  const auctions = [...(items.body?.auctions ?? []), ...(commodities.body?.auctions ?? [])];
+  const lastModified = items.lastModified ?? commodities.lastModified;
+  const time = snapshotHour(lastModified, Date.now() / 1_000);
+  const points = summarizeHouse(time, auctions);
+  if (meta.houses.find((h) => h.id === id)?.snapshot === time) return { time, lastModified, points, stored: true };
+  // Estimated sales since the previous snapshot (state kept next to the data, never published).
+  const prevState = readJson<{ t: number; a: AuctionState } | null>(join(dataDir, "state", `${id}.json`), null);
+  const sold = estimateSold(prevState?.a ?? null, prevState?.t ?? 0, auctions, time);
+  log(`house ${id}: ${auctions.length} auctions`);
+  return { time, lastModified, points, stored: false, sold, state: auctionState(auctions) };
+}
+
+/** Add a snapshot to the house's history (h2/, 256 files) and write its latest prices. */
+function storeHouse(house: (typeof HOUSES)[number], snap: Snapshot, meta: Meta): void {
+  const { time, points, sold } = snap;
+  writeJson(join(dataDir, "state", `${house.id}.json`), { t: time, a: snap.state });
+  const histories = new Map<string, ItemHistory>();
+  const v2Dir = join(dataDir, "h2", String(house.id));
+  // The v2 layout (256 files); a house without it is migrated from the v1 layout (32 files), read once.
+  const shardFiles = existsSync(join(v2Dir, "0.json"))
+    ? Array.from({ length: SHARDS_V2 }, (_, s) => join(v2Dir, `${s}.json`))
+    : Array.from({ length: SHARDS }, (_, s) => join(dataDir, "history", String(house.id), `${s}.json`));
+  for (const path of shardFiles) for (const [id, h] of Object.entries(readJson<Shard>(path, emptyShard()).items)) histories.set(id, h);
+
+  for (const [id, point] of points) {
+    const key = String(id);
+    histories.set(key, addPoint(histories.get(key) ?? { h: [], d: [] }, point, time, sold ? (sold.get(id) ?? 0) : undefined));
+  }
+
+  // Since 2 Dec 2026 only the v2 layout is written: every app since 0.3.0 (18 Nov) reads it, and writing the v1 copy
+  // too doubled each run's writes and push (about 440 MB) on the collector VM. history/ keeps its last version.
+  const latest: Record<string, LatestRow> = {};
+  const v2: Shard[] = Array.from({ length: SHARDS_V2 }, emptyShard);
+  for (const [id, history] of histories) {
+    v2[shardOfV2(Number(id))]!.items[id] = history;
+    // Items not listed this hour keep their history; their latest row shows the last time they were seen.
+    const row = latestRow(history);
+    if (row && history.h.at(-1)![0] * 3_600 > time - 3 * 86_400) latest[id] = row;
+  }
+  histories.clear();
+  v2.forEach((shard, s) => writeJson(join(v2Dir, `${s}.json`), shard));
+  writeJson(join(dataDir, "latest", `${house.id}.json`), { t: time, items: latest });
+  const entry = { id: house.id, realm: house.realm, faction: house.faction, snapshot: time, lastModified: snap.lastModified, items: points.size };
+  meta.houses = [...meta.houses.filter((h) => h.id !== house.id), entry].sort((a, b) => a.id - b.id);
+  log(`house ${house.id}: ${points.size} items, sold ${sold ? [...sold.values()].reduce((a, b) => a + b, 0) : "n/a"} @ ${new Date(time * 1000).toISOString()}`);
+}
+
 async function main(): Promise<void> {
   const started = Date.now();
   const bearer = await token();
@@ -124,64 +191,18 @@ async function main(): Promise<void> {
   const catalog = readJson<Record<string, CatalogRow>>(join(dataDir, "items.json"), {});
   const seen = new Set<number>();
 
+  let stored = 0;
   for (const house of HOUSES) {
-    const base = `/data/wow/ruleset/1/auctions/${house.id}`;
-    const [items, commodities] = await Promise.all([
-      api<{ auctions?: RawAuction[] }>(bearer, base, DYNAMIC),
-      api<{ auctions?: RawAuction[] }>(bearer, `${base}/commodities`, DYNAMIC),
-    ]);
-    if (items.status !== 200 && commodities.status !== 200) {
-      log(`house ${house.id}: HTTP ${items.status}/${commodities.status}, skipped`);
+    const snap = await fetchHouse(bearer, house.id, meta);
+    if (!snap) continue;
+    for (const id of snap.points.keys()) seen.add(id);
+    if (snap.stored) {
+      log(`house ${house.id}: snapshot ${new Date(snap.time * 1000).toISOString()} already stored`);
       continue;
     }
-    const auctions = [...(items.body?.auctions ?? []), ...(commodities.body?.auctions ?? [])];
-    const lastModified = items.lastModified ?? commodities.lastModified;
-    const time = snapshotHour(lastModified, Date.now() / 1_000);
-    const previous = meta.houses.find((h) => h.id === house.id);
-    const points = summarizeHouse(time, auctions);
-    for (const id of points.keys()) seen.add(id);
-    if (previous && previous.snapshot === time) {
-      log(`house ${house.id}: snapshot ${new Date(time * 1000).toISOString()} already stored`);
-      continue;
-    }
-
-    // Load every item's history: the v2 layout (256 files) if present, else migrate from v1 (32 files).
-    const histories = new Map<string, ItemHistory>();
-    const v2Dir = join(dataDir, "h2", String(house.id));
-    const hasV2 = existsSync(join(v2Dir, "0.json"));
-    const shardFiles = hasV2
-      ? Array.from({ length: SHARDS_V2 }, (_, s) => join(v2Dir, `${s}.json`))
-      : Array.from({ length: SHARDS }, (_, s) => join(dataDir, "history", String(house.id), `${s}.json`));
-    for (const path of shardFiles) for (const [id, h] of Object.entries(readJson<Shard>(path, emptyShard()).items)) histories.set(id, h);
-
-    // Estimated sales since the previous snapshot (state kept next to the data, never published).
-    const statePath = join(dataDir, "state", `${house.id}.json`);
-    const prevState = readJson<{ t: number; a: AuctionState } | null>(statePath, null);
-    const sold = estimateSold(prevState?.a ?? null, prevState?.t ?? 0, auctions, time);
-    writeJson(statePath, { t: time, a: auctionState(auctions) });
-
-    for (const [id, point] of points) {
-      const key = String(id);
-      histories.set(key, addPoint(histories.get(key) ?? { h: [], d: [] }, point, time, sold ? (sold.get(id) ?? 0) : undefined));
-    }
-
-    // Write both layouts and the latest file.
-    const latest: Record<string, LatestRow> = {};
-    const v1: Shard[] = Array.from({ length: SHARDS }, emptyShard);
-    const v2: Shard[] = Array.from({ length: SHARDS_V2 }, emptyShard);
-    for (const [id, history] of histories) {
-      v1[shardOf(Number(id))]!.items[id] = history;
-      v2[shardOfV2(Number(id))]!.items[id] = history;
-      // Items not listed this hour keep their history; their latest row shows the last time they were seen.
-      const row = latestRow(history);
-      if (row && history.h.at(-1)![0] * 3_600 > time - 3 * 86_400) latest[id] = row;
-    }
-    v1.forEach((shard, s) => writeJson(join(dataDir, "history", String(house.id), `${s}.json`), shard));
-    v2.forEach((shard, s) => writeJson(join(v2Dir, `${s}.json`), shard));
-    writeJson(join(dataDir, "latest", `${house.id}.json`), { t: time, items: latest });
-    const entry = { id: house.id, realm: house.realm, faction: house.faction, snapshot: time, lastModified, items: points.size };
-    meta.houses = [...meta.houses.filter((h) => h.id !== house.id), entry].sort((a, b) => a.id - b.id);
-    log(`house ${house.id}: ${auctions.length} auctions, ${points.size} items, sold ${sold ? [...sold.values()].reduce((a, b) => a + b, 0) : "n/a"} @ ${new Date(time * 1000).toISOString()}`);
+    // The auction list is gone by now (fetchHouse keeps only its summary): the history is loaded on a smaller heap.
+    storeHouse(house, snap, meta);
+    stored++;
   }
 
   // Catalog: names (en/fr), quality, class, subclass and icon for items not seen before. Every recipe reagent and
@@ -228,6 +249,8 @@ async function main(): Promise<void> {
   meta.updated = Math.floor(Date.now() / 1_000);
   meta.iconBase = iconBase;
   writeJson(join(dataDir, "meta.json"), meta);
+  // For collector/publish.sh: how many houses got a new snapshot (0: Blizzard has not refreshed, nothing to publish).
+  writeJson(join(dataDir, "state", "last-collect.json"), { stored, at: meta.updated });
   log(`catalog +${fetched}, ${failed} failed (total ${Object.keys(catalog).length}, ${Math.max(0, seen.size - Object.keys(catalog).length)} still missing); done in ${Math.round((Date.now() - started) / 1000)} s`);
 }
 

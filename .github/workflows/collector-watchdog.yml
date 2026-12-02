@@ -1,9 +1,15 @@
 name: Collector watchdog
 
-# GitHub sometimes skips scheduled runs for hours. When the published prices are more than 75 minutes old, start a
-# collector run (it skips snapshots it already stored). No secrets: it only starts the "Collect prices" workflow.
-# With the repository variable COLLECTOR_ON_VM = "true" (the VM timer collects, docs/COLLECTOR_VM.md), it starts
-# nothing and only fails when prices are more than 2 hours old, so GitHub emails a warning: check the VM then.
+# Twice an hour: is Goblin Ledger publishing what Blizzard serves?
+#
+# Since late November 2026 Blizzard refreshes WoW Forever's auction houses every few hours, and some nights not at all,
+# so "our prices are N hours old" says nothing on its own. The check asks Blizzard when house 113 (PvP Horde) was last
+# refreshed (the Last-Modified of its commodities, with the BNET_* secrets the fallback collector already uses) and
+# compares it with the snapshot we last published:
+# - Blizzard has a refresh more than 90 minutes old that we have not published: the collector is stalled. The run
+#   fails, and GitHub emails the owner (docs/COLLECTOR_VM.md, Troubleshooting).
+# - Nothing published for 24 hours, whatever Blizzard says (or when Blizzard cannot be asked): fails too.
+# Without the repository variable COLLECTOR_ON_VM = "true", a stalled collector also gets a "Collect prices" run here.
 
 on:
   schedule:
@@ -19,25 +25,53 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Kick the collector if prices are stale
+      - name: Compare our last publish with Blizzard's last refresh
         env:
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
+          BNET_CLIENT_ID: ${{ secrets.BNET_CLIENT_ID }}
+          BNET_CLIENT_SECRET: ${{ secrets.BNET_CLIENT_SECRET }}
+          ON_VM: ${{ vars.COLLECTOR_ON_VM }}
         run: |
-          updated=$(curl -fsS "https://raw.githubusercontent.com/$REPO/data/meta.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).updated||0))' || echo 0)
-          age=$(( $(date -u +%s) - updated ))
-          echo "prices published ${age}s ago"
-          if [ "${{ vars.COLLECTOR_ON_VM }}" = "true" ]; then
-            if [ "$age" -gt 7200 ]; then
-              echo "::error::Prices are ${age}s old: the collector on the Oracle VM has not published for over 2 hours (docs/COLLECTOR_VM.md, Troubleshooting)."
-              exit 1
+          now=$(date -u +%s)
+          read -r updated snapshot < <(curl -fsS "https://raw.githubusercontent.com/$REPO/data/meta.json?t=$now" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const m=JSON.parse(s);const h=(m.houses||[]).find(x=>x.id===113)||{};console.log((m.updated||0)+" "+(h.snapshot||0))})' || echo "0 0")
+          echo "published $(( (now - updated) / 60 )) min ago, snapshot of house 113: $(date -u -d @"$snapshot" +%d.%m\ %H:%M) UTC"
+
+          # Blizzard's last refresh of house 113 (never printed: the token; only the date).
+          blizzard=0
+          if [ -n "$BNET_CLIENT_ID" ] && [ -n "$BNET_CLIENT_SECRET" ]; then
+            token=$(curl -fsS -u "$BNET_CLIENT_ID:$BNET_CLIENT_SECRET" -d grant_type=client_credentials https://oauth.battle.net/token | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).access_token||""))' || true)
+            if [ -n "$token" ]; then
+              echo "::add-mask::$token"
+              lm=$(curl -fsS -o /dev/null -D - -H "Authorization: Bearer $token" "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/113/commodities?namespace=dynamic-forever-us" | tr -d '\r' | sed -n 's/^[Ll]ast-[Mm]odified: //p' || true)
+              [ -n "$lm" ] && blizzard=$(date -u -d "$lm" +%s 2>/dev/null || echo 0)
             fi
+          fi
+
+          stalled=""
+          if [ "$blizzard" -gt 0 ]; then
+            echo "Blizzard refreshed house 113 $(( (now - blizzard) / 60 )) min ago ($(date -u -d @"$blizzard" +%d.%m\ %H:%M) UTC)"
+            # Our snapshot is Blizzard's refresh time rounded down to the hour.
+            if [ $(( blizzard - blizzard % 3600 )) -gt "$snapshot" ] && [ $(( now - blizzard )) -gt 5400 ]; then
+              stalled="Blizzard refreshed the auction houses $(( (now - blizzard) / 60 )) minutes ago and Goblin Ledger has not published it (last published $(( (now - updated) / 60 )) minutes ago)"
+            fi
+          else
+            echo "::warning::Could not ask Blizzard (no BNET secrets or no answer): only the 24-hour rule applies."
+          fi
+          if [ -z "$stalled" ] && [ $(( now - updated )) -gt 86400 ]; then
+            stalled="Goblin Ledger has published nothing for $(( (now - updated) / 3600 )) hours"
+          fi
+          if [ -z "$stalled" ]; then
+            echo "collector OK"
             exit 0
           fi
-          if [ "$age" -gt 4500 ]; then
+
+          if [ "$ON_VM" != "true" ]; then
             running=$(gh run list -R "$REPO" -w collect.yml --status in_progress --json databaseId -q 'length' || echo 0)
             queued=$(gh run list -R "$REPO" -w collect.yml --status queued --json databaseId -q 'length' || echo 0)
             if [ "$running" = "0" ] && [ "$queued" = "0" ]; then
-              gh workflow run collect.yml -R "$REPO" --ref main && echo "::notice::Prices were ${age}s old; started a collector run."
+              gh workflow run collect.yml -R "$REPO" --ref main && echo "::notice::Started a collector run."
             fi
           fi
+          echo "::error::Collector stalled: $stalled. Check the VM (docs/COLLECTOR_VM.md, Troubleshooting)."
+          exit 1

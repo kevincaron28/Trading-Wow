@@ -68,6 +68,19 @@ Settings > Secrets and variables > Actions > **Variables** > New repository vari
 - "Collect prices" runs only when started by hand (Actions > Collect prices > Run workflow).
 - The watchdog starts nothing. It fails, and GitHub emails you, when prices are more than 2 hours old.
 
+## Memory and run order (2 December 2026)
+
+The run outgrew this VM in late November: with 14 days of hourly history, collecting peaked at about 720 MB and the
+recaps at about 660 MB, over the service's 450 MB throttle (`MemoryHigh`) and close to its 650 MB stop (`MemoryMax`).
+Each step crawled in swap until the 40-minute limit (`TimeoutStartSec`) killed the run, and a killed run published
+nothing: no prices from 1 December 18:01 to 2 December. Since then `collector/publish.sh`:
+1. collects on a 256 MB heap (about 430 MB in all): the auction list is freed before the history is loaded, and only
+   the `h2/` layout is written (`history/` keeps its last version: every app since 0.3.0 reads `h2/`);
+2. stops when Blizzard has nothing new (Blizzard refreshes every few hours, not hourly);
+3. publishes the prices (GitHub, then R2) before anything else;
+4. then runs the indexes (10-minute limit) and the recaps only for houses where one is due (12-minute limit, about
+   every 6 hours and after 13:00 UTC), and publishes again.
+
 ## Day to day
 
 | Check | Command (on the VM) |
@@ -219,7 +232,7 @@ model may only use what it lists.
 ## Troubleshooting
 
 - **No Discord recap:** on the VM, `sudo journalctl -u goblin-collector --since today --no-pager | grep -E 'recaps|discord'` (`workflow started for ...`, or why not: `HTTP 401/403/404` from GitHub means the token cannot start workflows). Then GitHub > Actions > Post recap: `Discord answered HTTP 401` or `404` means the webhook was deleted (make a new one, Discord recaps, step 1). Run it again by hand to post.
-- **Prices are old (watchdog email):** read the log (table above).
+- **Collector stalled (watchdog email):** the Collector watchdog workflow asks Blizzard, twice an hour, when it last refreshed house 113, and fails when that refresh is more than 90 minutes old and not published (or when nothing was published for 24 hours). Blizzard's own gaps (every few hours since late November 2026, none some nights) no longer trigger it. Read the log (table above).
   - `HTTP 401` from Battle.net: the client secret changed; update `collector.env`.
   - `Authentication failed` on push: the GitHub token expired; make a new one (step 3).
   - Killed by the memory limit, or the VM is down: start a run by hand on GitHub (Actions > Collect prices > Run

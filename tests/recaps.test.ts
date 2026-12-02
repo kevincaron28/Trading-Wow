@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { addToList, finishRecap, periods, type RecapList } from "../collector/recaps";
+import { addToList, finishRecap, periods, recapsDue, ROLLING_EVERY_HOURS, type RecapList } from "../collector/recaps";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { buildRecap, type WeeklyInput } from "../collector/weekly";
 import { INDEXES, basketChanges, chooseBasket, isQuarterly, lastRebalance, nextRebalance, type Period, type Series } from "../collector/indexes";
 import { KCARON_WEB_URL, OPT_IN_URL, PLAY_URL, appLink, linksFromEnv, buildMessage, due, linkItems, parseEvent, periodLabel, validWebhook, webLink } from "../collector/discord-recap";
@@ -8,6 +11,22 @@ import type { HourRow } from "../collector/store";
 
 const H = 3_600;
 const iso = (h: number) => new Date(h * H * 1000).toISOString();
+
+describe("recaps due (the collector VM rebuilds a house only then)", () => {
+  it("is due when a period ended without a recap or the rolling weekly is 6 hours behind", () => {
+    const dir = mkdtempSync(join(tmpdir(), "recaps-due-"));
+    const H = 3600;
+    const snapshotH = Date.UTC(2026, 11, 2, 12) / 1000 / H;
+    expect(recapsDue(dir, 113, snapshotH)).toBe(true); // nothing yet
+    mkdirSync(join(dir, "weekly"));
+    mkdirSync(join(dir, "recap", "113"), { recursive: true });
+    writeFileSync(join(dir, "weekly", "113.json"), JSON.stringify({ end: snapshotH * H }));
+    for (const kind of ["daily", "weekly", "monthly"] as const) for (const [, , key] of periods(kind, snapshotH, 7)) writeFileSync(join(dir, "recap", "113", `${kind}-${key}.json`), "{}");
+    expect(recapsDue(dir, 113, snapshotH)).toBe(false);
+    expect(recapsDue(dir, 113, snapshotH + ROLLING_EVERY_HOURS)).toBe(true); // rolling weekly 6 hours behind
+    expect(recapsDue(dir, 113, snapshotH + 2)).toBe(true); // 2 Dec 13:00 UTC: the daily recap is due
+  });
+});
 
 describe("recap periods", () => {
   const now = Date.UTC(2026, 10, 26, 14) / 1000 / H; // Thursday 26 Nov 2026, 14:00 UTC
