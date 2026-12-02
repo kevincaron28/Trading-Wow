@@ -32,12 +32,18 @@ if ! heap "${COLLECT_HEAP_MB:-256}" node ${ENV_FILE[@]+"${ENV_FILE[@]}"} "$ROOT/
   heap 450 node ${ENV_FILE[@]+"${ENV_FILE[@]}"} "$ROOT/collector/collect.ts" "$DATA_DIR"
 fi
 
-# Recovered hours (gap-h/, collector/backfill-gaps.ts): added once to the history, only where we have no snapshot.
+# Where earlier prices came from stays private (collector/private-provenance.ts; does nothing once done).
+PROVENANCE=""
+case "$(heap 256 node "$ROOT/collector/private-provenance.ts" "$DATA_DIR" || echo "provenance step failed")" in
+  *"provenance: moved"*) PROVENANCE=1; echo "provenance moved to state/ (private)";;
+esac
+
+# Filled hours (fill/, collector/backfill-gaps.ts): added once to the history, only where we have no snapshot.
 GAPS=""
-if [ -f "$DATA_DIR/gap-h/meta.json" ]; then
+if [ -f "$DATA_DIR/fill/meta.json" ]; then
   if GAP_LOG=$(heap 256 node "$ROOT/collector/merge-gaps.ts" "$DATA_DIR"); then
     echo "$GAP_LOG"
-    case "$GAP_LOG" in *"gaps: merged"*) GAPS=1;; esac
+    case "$GAP_LOG" in *"fill: merged"*|*"fill: nothing"*) GAPS=1;; esac
   else
     echo "merging recovered hours failed (tried again next run)"
   fi
@@ -45,7 +51,7 @@ fi
 
 BACKFILL_REQUEST="$DATA_DIR/state/run-index-backfill"
 STORED=$(node -e 'try { console.log(require(process.argv[1]).stored ?? 0) } catch { console.log(0) }' "$DATA_DIR/state/last-collect.json")
-if [ "$STORED" = "0" ] && [ -z "$GAPS" ] && [ ! -f "$BACKFILL_REQUEST" ]; then
+if [ "$STORED" = "0" ] && [ -z "$GAPS" ] && [ -z "$PROVENANCE" ] && [ ! -f "$BACKFILL_REQUEST" ]; then
   echo "no new snapshot from Blizzard: nothing to publish"
   exit 0
 fi
@@ -77,7 +83,7 @@ EOF
 }
 
 # 3. The prices.
-if [ "$STORED" != "0" ] || [ -n "$GAPS" ]; then publish prices; fi
+if [ "$STORED" != "0" ] || [ -n "$GAPS" ] || [ -n "$PROVENANCE" ]; then publish prices; fi
 
 # 4. The extras: they must never stop the prices, and must leave the run time to publish them before the service's
 # 40-minute limit. One-time index backfill first (docs/COLLECTOR_VM.md, "Publish an index backfill"), only when asked

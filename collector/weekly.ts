@@ -16,7 +16,7 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { SOLD_GAP_HOURS, latestRow, type ItemHistory } from "./store.ts";
+import { SOLD_GAP_HOURS, filledHours, latestRow, type ItemHistory } from "./store.ts";
 import { toQuote, houseCut, type Quote } from "../src/lib/quotes.ts";
 import { NOISY_CLASSES, isGear, isLiquid, overviewClass, quickFlips, topCrafts, type ClassOf } from "../src/lib/overview.ts";
 import { bestCost, craftProfit, parseRecipes, type RecipeBook, type RecipeRow } from "../src/lib/crafting.ts";
@@ -119,6 +119,8 @@ export interface WeeklyInput {
   book: RecipeBook | null;
   /** Raid consumables (flasks, elixirs, potions); without it the raid section is left out. */
   raidItem?: (id: number) => boolean;
+  /** Hours filled from another source (private record, collector/merge-gaps.ts): not used by the replays. */
+  filledHours?: ReadonlySet<number>;
 }
 
 /**
@@ -126,11 +128,11 @@ export interface WeeklyInput {
  * none). Since late November 2026 Blizzard refreshes every few hours and sometimes not overnight, so a recap's end
  * (13:00 UTC) can be many hours after the last snapshot: the recap reads the latest prices up to QUOTE_MAX_AGE before.
  */
-export function quoteAt(id: number, history: ItemHistory, h: number, maxAge: number = 3): Quote | null {
+export function quoteAt(id: number, history: ItemHistory, h: number, maxAge: number = 3, filled?: ReadonlySet<number>): Quote | null {
   let n = history.h.length;
-  // Hours recovered from another source (row[7], collector/merge-gaps.ts) were never shown by the app: the replays of
+  // Hours filled from another source (`filled`, collector/merge-gaps.ts) were never shown by the app: the replays of
   // flips and crafts read our own snapshots only.
-  while (n > 0 && (history.h[n - 1]![0] > h || history.h[n - 1]![7] != null)) n--;
+  while (n > 0 && (history.h[n - 1]![0] > h || filled?.has(history.h[n - 1]![0]))) n--;
   if (n === 0 || history.h[n - 1]![0] < h - maxAge) return null;
   const row = latestRow({ h: history.h.slice(0, n), d: [] });
   return row ? toQuote(id, row) : null;
@@ -398,7 +400,7 @@ export function buildRecap(input: WeeklyInput, startH: number, endH: number): We
       if (s - ownSinceH < FLIP_MIN_HISTORY_HOURS) continue;
       const quotes: Quote[] = [];
       for (const [id, h] of candidates) {
-        const q = quoteAt(id, h, s, REPLAY_MAX_AGE);
+        const q = quoteAt(id, h, s, REPLAY_MAX_AGE, input.filledHours);
         if (q) quotes.push(q);
       }
       // Sales filter: a flip is only worth listing when the item sells at least MIN_SOLD a day.
@@ -437,7 +439,7 @@ export function buildRecap(input: WeeklyInput, startH: number, endH: number): We
       const quotes = new Map<number, Quote>();
       for (const id of ids) {
         const h = input.histories.get(id);
-        const q = h ? quoteAt(id, h, s, REPLAY_MAX_AGE) : null;
+        const q = h ? quoteAt(id, h, s, REPLAY_MAX_AGE, input.filledHours) : null;
         if (q) quotes.set(id, q);
       }
       for (const c of topCrafts(book, quotes, "market", cut, 10)) {
@@ -542,7 +544,7 @@ export function loadHouse(dataDir: string, ctx: RecapContext, house: number, fac
   const early = new Map([...readShards<number[][]>(join(dataDir, "early", String(house)))].map(([id, r]) => [id, new Map(r.map((x) => [x[0]!, x[1]!]))]));
   const indexFile = join(dataDir, "index", `${house}.json`);
   const indexes = existsSync(indexFile) ? readJson<{ indexes: Record<string, { hourly: [number, number][] }> }>(indexFile).indexes : {};
-  return { house, faction, histories, early, classOf: ctx.classOf, indexes, book: ctx.book, raidItem: ctx.raidItem };
+  return { house, faction, histories, early, classOf: ctx.classOf, indexes, book: ctx.book, raidItem: ctx.raidItem, filledHours: filledHours(dataDir, house) };
 }
 
 export function weeklyLog(file: WeeklyFile): string {

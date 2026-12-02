@@ -2,6 +2,8 @@
  * Pure helpers for the price history files the collector publishes (no network, no file system),
  * so they can be unit-tested. File formats are documented in docs/DATA.md.
  */
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { pointRange, summarizeSnapshot, type Listing, type PricePoint } from "../src/lib/candles.ts";
 
 export const HOUR = 3_600;
@@ -16,15 +18,11 @@ export const SHARDS = 32;
 export const SHARDS_V2 = 256;
 
 /**
- * Hourly row: [hour index, min buyout, market, listed qty, auctions, estimated sold qty | null, high | null?, source?].
- * Hour index = unix seconds / 3600. `high` (since 0.8) is the price at which 30% of the listed quantity is reached.
- * `source` (since 2 Dec 2026) marks an hour recovered from another source where our own snapshot is missing
- * (HOUR_SOURCE); absent on our own Blizzard snapshots.
+ * Hourly row: [hour index, min buyout, market, listed qty, auctions, estimated sold qty | null, high?]. Hour index =
+ * unix seconds / 3600. `high` (since 0.8) is the price at which 30% of the listed quantity is reached. Rows filled for
+ * hours the collector missed (collector/merge-gaps.ts) are ordinary rows; which hours they are is kept privately.
  */
-export type HourRow = [number, number, number, number, number, (number | null)?, (number | null)?, number?];
-
-/** Sources of recovered hourly rows (row[7]). */
-export const HOUR_SOURCE = { ahledger: 1 } as const;
+export type HourRow = [number, number, number, number, number, (number | null)?, number?];
 /** Daily row: [day index, open, high, low, close, avg listed qty, lowest min buyout]. Day index = unix seconds / 86400. */
 export type DayRow = [number, number, number, number, number, number, number];
 
@@ -98,6 +96,18 @@ export function addPoint(history: ItemHistory, point: PricePoint, now: number = 
   d.push(candle);
   d.sort((a, b) => a[0] - b[0]);
   return { h, d };
+}
+
+/** Private record of filled hours (collector/merge-gaps.ts; under state/, never published): house -> source code -> hours. */
+export type Filled = Record<string, Record<string, number[]>>;
+export const FILLED_PATH = ["state", "provenance", "filled.json"] as const;
+
+/** The hours of a house filled from another source (empty when there is none, or off the collector). */
+export function filledHours(dataDir: string, house: number): Set<number> {
+  const path = join(dataDir, ...FILLED_PATH);
+  if (!existsSync(path)) return new Set();
+  const all = (JSON.parse(readFileSync(path, "utf8")) as Filled)[house] ?? {};
+  return new Set(Object.values(all).flat());
 }
 
 /** A day's candle from its hourly rows (null without one). */

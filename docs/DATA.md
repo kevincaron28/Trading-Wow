@@ -340,11 +340,15 @@ allows for that delay. Update manifests come from GitHub release downloads, whic
 - **`latest/{house}.json` rows** gain two fields: `[7]` the market at the previous snapshot (at most 3 h earlier, 0 =
   unknown), which drives the 1h change, and `[8]` the average estimated sold per day over 7 days (-1 = unknown).
 
-**Recovered hours (since 2 December 2026, owner's request).**
-- **What:** the hours our collector missed between 24 November and 2 December 2026 (it ran out of memory on the VM and published nothing; see docs/COVERAGE_2026-12-02.md) were recovered from **AHledger's** hourly history (players' addon scans, used with AHledger's permission, confirmed by the owner on 2 Dec for an app with ads).
-- **How:** `collector/backfill-gaps.ts` asks `api.ahledger.com/v1/prices/{market}/{item}?range=7d` (one point an hour, last 7 days only) at about 210 a minute, under AHledger's 300, and writes `gap-h/{house}/{item % 256}.json` = `{ items: { id: [[hour, median, min, quantity, auctions]] } }` plus `gap-h/meta.json`.
-- **Merge:** `collector/merge-gaps.ts` (run by `publish.sh`, once per `gap-h` version) adds a row only for hours where the house has **no** snapshot of ours, as `[hour, min, median, quantity, auctions, null, null, 1]`. The 8th value is the source (1 = AHledger), and sales are unknown. Our own hours are never touched, and nothing is interpolated.
-- **Limits:** Blackwater (neutral) houses have no AHledger market, so their gaps stay. The replays of flips and crafts read our own snapshots only.
+**Filled hours (since 2 December 2026, owner's request).**
+- **What:** the hours our collector missed between 24 November and 2 December 2026 were filled from a permitted hourly price history.
+- **How:** see `collector/backfill-gaps.ts` (only our missing hours, within that history's 7 days). It writes `fill/`, and `collector/merge-gaps.ts` adds those rows to `h2/` as ordinary rows: `[hour, min, market, quantity, auctions, null]`, with sales unknown.
+- **Rules:**
+  - only hours where the house has no snapshot of ours;
+  - our own hours are never touched, and nothing is interpolated.
+- **Provenance:** every recorded price is published as a Goblin Ledger price.
+  - Where a row came from is kept only in the collector's private `state/provenance/` (never published): the filled hours per house, the source files, the earlier history's source bits, and the raw source folders.
+  - This lets a source be removed if a permission changes. See `collector/private-provenance.ts`.
 
 **`history/` (v1 layout) is no longer updated since 2 December 2026:** every app since 0.3.0 reads `h2/`; writing both doubled the collector's writes and push.
 

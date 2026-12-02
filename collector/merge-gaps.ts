@@ -1,34 +1,36 @@
 /**
- * Add recovered hours (gap-h/, collector/backfill-gaps.ts) to the price history (h2/), once per gap-h version.
+ * Add recovered hourly prices (fill/, collector/backfill-gaps.ts) to the price history (h2/), once per version.
  *
  *   node collector/merge-gaps.ts <dataDir>        (collector/publish.sh, before the prices are published)
  *
  * Rules (owner, 2 Dec 2026):
  * - only hours where the house has no snapshot of ours: an hour we have is never touched, and an item missing from one
  *   of our snapshots was not listed then (nothing is added for it);
- * - the recovered row is [hour, min, median, quantity, auctions, null (sales unknown), null, HOUR_SOURCE.ahledger];
+ * - a recovered row is an ordinary row, [hour, min, median, quantity, auctions, null (sales unknown)]: every recorded
+ *   price is a Goblin Ledger price, and nothing public says where a row came from;
  * - nothing is interpolated: an hour no source has stays a gap.
- * The day's candle is rebuilt from its hourly rows. One shard file at a time, so it fits the collector VM's memory.
- * Recaps that cover a recovered hour and are still within collector/recaps.ts's look-back are deleted, so the next runs
- * rebuild them with the recovered prices (already posted recaps are not posted again: discord-posted.json).
- * Writes state/gaps-merged.json ({ written }: the gap-h version merged) so a version is merged once.
+ * Provenance stays private (state/ is never published): state/provenance/filled.json lists each house's filled hours
+ * and their source code, and the fill/ files are moved to state/provenance/fill-{version}/ once merged, so a source can
+ * be removed later if a permission changes. The day's candle is rebuilt from its hourly rows; recaps within
+ * collector/recaps.ts's look-back that cover a filled hour are deleted so the next runs rebuild them (already posted
+ * recaps are not posted again: discord-posted.json). One shard file at a time, so it fits the collector VM's memory.
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { HOUR_SOURCE, HOURLY_KEEP_SECONDS, dayCandle, type HourRow, type ItemHistory, type Shard } from "./store.ts";
+import { FILLED_PATH, HOURLY_KEEP_SECONDS, dayCandle, type Filled, type HourRow, type ItemHistory, type Shard } from "./store.ts";
 import { KINDS, LOOKBACK, periods } from "./recaps.ts";
 
-type GapRow = [number, number, number, number, number];
+type FillRow = [number, number, number, number, number];
 const readJson = <T>(path: string, fallback: T): T => (existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as T) : fallback);
 
 /** Merge one item's recovered rows into its history. Returns the hours added. */
-export function mergeItem(history: ItemHistory, rows: readonly GapRow[], houseHours: ReadonlySet<number>, minHour: number): number {
+export function mergeItem(history: ItemHistory, rows: readonly FillRow[], houseHours: ReadonlySet<number>, minHour: number): number {
   const have = new Set(history.h.map((r) => r[0]));
   const days = new Set<number>();
   let added = 0;
   for (const [h, median, min, quantity, auctions] of rows) {
     if (have.has(h) || houseHours.has(h) || h <= minHour) continue;
-    const row: HourRow = [h, min, median, quantity, auctions, null, null, HOUR_SOURCE.ahledger];
+    const row: HourRow = [h, min, median, quantity, auctions, null];
     history.h.push(row);
     have.add(h);
     days.add(Math.floor((h * 3600) / 86_400));
@@ -43,12 +45,12 @@ export function mergeItem(history: ItemHistory, rows: readonly GapRow[], houseHo
   return added;
 }
 
-/** Merge a house's gap-h/ into its h2/: returns items touched and rows added. */
+/** Merge a house's fill/ into its h2/: items touched, rows added and the hours filled. */
 export function mergeHouse(dataDir: string, house: number, now: number): { items: number; rows: number; hours: Set<number> } {
   const added = new Set<number>();
   const h2 = join(dataDir, "h2", String(house));
-  const gap = join(dataDir, "gap-h", String(house));
-  if (!existsSync(gap) || !existsSync(h2)) return { items: 0, rows: 0, hours: added };
+  const fill = join(dataDir, "fill", String(house));
+  if (!existsSync(fill) || !existsSync(h2)) return { items: 0, rows: 0, hours: added };
   // The house's own snapshot hours, one shard at a time.
   const houseHours = new Set<number>();
   for (const f of readdirSync(h2)) {
@@ -58,30 +60,29 @@ export function mergeHouse(dataDir: string, house: number, now: number): { items
   const minHour = Math.floor((now - HOURLY_KEEP_SECONDS) / 3600);
   let items = 0;
   let rows = 0;
-  for (const f of readdirSync(gap)) {
+  for (const f of readdirSync(fill)) {
     if (!f.endsWith(".json")) continue;
-    const gaps = readJson<{ items: Record<string, GapRow[]> }>(join(gap, f), { items: {} }).items;
+    const fills = readJson<{ items: Record<string, FillRow[]> }>(join(fill, f), { items: {} }).items;
     const path = join(h2, f);
     const shard = readJson<Shard>(path, { v: 1, items: {} });
     let changed = false;
-    for (const [id, gapRows] of Object.entries(gaps)) {
+    for (const [id, fillRows] of Object.entries(fills)) {
       const history = shard.items[id];
-      // An item we never saw on this house keeps no history from another source alone.
+      // An item we never saw on this house gets no history from another source alone.
       if (!history) continue;
-      const n = mergeItem(history, gapRows, houseHours, minHour);
-      for (const [h] of gapRows) if (n && !houseHours.has(h) && h > minHour) added.add(h);
-      if (n) {
-        items++;
-        rows += n;
-        changed = true;
-      }
+      const n = mergeItem(history, fillRows, houseHours, minHour);
+      if (!n) continue;
+      for (const [h] of fillRows) if (!houseHours.has(h) && h > minHour) added.add(h);
+      items++;
+      rows += n;
+      changed = true;
     }
     if (changed) writeFileSync(path, JSON.stringify(shard));
   }
   return { items, rows, hours: added };
 }
 
-/** Delete the house's recaps (within the look-back, so they are rebuilt) whose period covers a recovered hour. */
+/** Delete the house's recaps (within the look-back, so they are rebuilt) whose period covers a filled hour. */
 export function staleRecaps(dataDir: string, house: number, hours: ReadonlySet<number>, latestH: number): string[] {
   const dir = join(dataDir, "recap", String(house));
   const gone: string[] = [];
@@ -98,26 +99,32 @@ export function staleRecaps(dataDir: string, house: number, hours: ReadonlySet<n
 
 function main(): void {
   const dataDir = process.argv[2]!;
-  const meta = readJson<{ written?: number; houses?: Record<string, unknown> } | null>(join(dataDir, "gap-h", "meta.json"), null);
-  if (!meta?.written) return;
-  const statePath = join(dataDir, "state", "gaps-merged.json");
-  if (readJson<{ written?: number }>(statePath, {}).written === meta.written) {
-    console.log("gaps: already merged");
-    return;
-  }
+  const meta = readJson<{ version?: number; source?: number; houses?: Record<string, unknown> } | null>(join(dataDir, "fill", "meta.json"), null);
+  if (!meta?.version) return;
   const now = Date.now() / 1000;
   const snapshots = new Map(readJson<{ houses: { id: number; snapshot: number }[] }>(join(dataDir, "meta.json"), { houses: [] }).houses.map((h) => [h.id, h.snapshot]));
+  const filledPath = join(dataDir, ...FILLED_PATH);
+  const filled = readJson<Filled>(filledPath, {});
   let total = 0;
   for (const house of Object.keys(meta.houses ?? {})) {
     const r = mergeHouse(dataDir, Number(house), now);
     const gone = staleRecaps(dataDir, Number(house), r.hours, Math.floor((snapshots.get(Number(house)) ?? now) / 3600));
-    console.log(`gaps ${house}: ${r.rows} recovered rows added to ${r.items} items over ${r.hours.size} hours; recaps to rebuild: ${gone.join(", ") || "none"}`);
+    console.log(`fill ${house}: ${r.rows} rows added to ${r.items} items over ${r.hours.size} hours; recaps to rebuild: ${gone.join(", ") || "none"}`);
+    if (r.hours.size) {
+      const bySource = (filled[house] ??= {});
+      const key = String(meta.source ?? 0);
+      bySource[key] = [...new Set([...(bySource[key] ?? []), ...r.hours])].sort((a, b) => a - b);
+    }
     total += r.rows;
   }
-  // collector/publish.sh publishes when this line says rows were added.
-  if (total > 0) console.log(`gaps: merged ${total} recovered rows`);
-  mkdirSync(join(dataDir, "state"), { recursive: true });
-  writeFileSync(statePath, JSON.stringify({ written: meta.written, at: Math.floor(now) }));
+  // The fill files leave the published data: kept privately with the record of what was filled.
+  mkdirSync(join(dataDir, "state", "provenance"), { recursive: true });
+  writeFileSync(filledPath, JSON.stringify(filled));
+  const kept = join(dataDir, "state", "provenance", `fill-${meta.version}`);
+  rmSync(kept, { recursive: true, force: true });
+  renameSync(join(dataDir, "fill"), kept);
+  // collector/publish.sh publishes after this line (fill/ left the data, and rows may have been added).
+  console.log(total > 0 ? `fill: merged ${total} rows` : "fill: nothing to add");
 }
 
 if (process.argv[1]?.endsWith("merge-gaps.ts")) main();

@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { gapRows } from "../collector/backfill-gaps";
 import { mergeItem, staleRecaps } from "../collector/merge-gaps";
 import { periods } from "../collector/recaps";
-import { HOUR_SOURCE, type ItemHistory } from "../collector/store";
+import { filledHours, type ItemHistory } from "../collector/store";
+import { splitEarly } from "../collector/private-provenance";
 import { coverageFrom, runs } from "../collector/coverage-hours";
 
 const H = 498_900; // an hour index (late November 2026)
@@ -22,13 +23,14 @@ describe("recovered hours (AHledger)", () => {
     expect(gapRows(series, new Set([H + 1, H + 2, H + 3]))).toEqual([[H + 1, 13, 11, 6, 3]]);
   });
 
-  it("adds a recovered hour only where the house has no snapshot, marked, without sales, and rebuilds the day", () => {
+  it("adds a recovered hour only where the house has no snapshot, as an ordinary row without sales, and rebuilds the day", () => {
     const history: ItemHistory = { h: [[H - 1, 100, 110, 5, 2, 3], [H + 2, 100, 120, 5, 2, 1]], d: [] };
     const houseHours = new Set([H - 1, H + 2, H + 3]); // H+3: the house had a snapshot, the item was not listed
     const added = mergeItem(history, [[H, 115, 105, 4, 2], [H + 2, 999, 999, 1, 1], [H + 3, 50, 40, 1, 1], [H - 500, 1, 1, 1, 1]], houseHours, H - 400);
     expect(added).toBe(1);
     expect(history.h.map((r) => r[0])).toEqual([H - 1, H, H + 2]);
-    expect(history.h[1]).toEqual([H, 105, 115, 4, 2, null, null, HOUR_SOURCE.ahledger]);
+    // An ordinary row: nothing in the published data says where it came from.
+    expect(history.h[1]).toEqual([H, 105, 115, 4, 2, null]);
     // Our own hour is untouched.
     expect(history.h[2]![2]).toBe(120);
     expect(history.d.length).toBeGreaterThan(0);
@@ -49,6 +51,24 @@ describe("recovered hours (AHledger)", () => {
     // The other days stay.
     expect(existsSync(join(dir, "recap", "113", `daily-${daily[4]![2]}.json`))).toBe(true);
     expect(end).toBeGreaterThan(start);
+  });
+});
+
+describe("private provenance", () => {
+  it("strips the source from published early rows and keeps it apart", () => {
+    const split = splitEarly({ 5: [[20762, 250, 200, 72, 5], [20763, 125, 125, 60, 1]], 6: [[20762, 10, 9, 1]] })!;
+    expect(split.published).toEqual({ 5: [[20762, 250, 200, 72], [20763, 125, 125, 60]], 6: [[20762, 10, 9, 1]] });
+    expect(split.sources).toEqual({ 5: [[20762, 5], [20763, 1]] });
+    expect(splitEarly({ 6: [[20762, 10, 9, 1]] })).toBeNull();
+  });
+
+  it("reads the filled hours from the collector's private state, empty elsewhere", () => {
+    const dir = mkdtempSync(join(tmpdir(), "prov-"));
+    expect(filledHours(dir, 113).size).toBe(0);
+    mkdirSync(join(dir, "state", "provenance"), { recursive: true });
+    writeFileSync(join(dir, "state", "provenance", "filled.json"), JSON.stringify({ 113: { 1: [H, H + 1] } }));
+    expect([...filledHours(dir, 113)]).toEqual([H, H + 1]);
+    expect(filledHours(dir, 110).size).toBe(0);
   });
 });
 

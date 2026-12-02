@@ -3,7 +3,7 @@
  * history, used with AHledger's permission (owner, 19 Nov 2026; confirmed for an app with ads, 2 Dec 2026; docs/DATA.md).
  *
  *   node collector/backfill-gaps.ts fetch <dataDir> <stateDir> [--minutes N]    resumable; reads the gaps from h2/
- *   node collector/backfill-gaps.ts write <dataDir> <stateDir>                  writes gap-h/ into the data checkout
+ *   node collector/backfill-gaps.ts write <dataDir> <stateDir>                  writes fill/ into the data checkout
  *
  * AHledger's `range=7d` answers one point per hour for the last 7 days (median, min, quantity, auctions of players' addon
  * scans): a missed hour can be recovered only while it is inside those 7 days. Only hours with no Blizzard snapshot of
@@ -12,16 +12,18 @@
  * Politeness: official API only, a generic user agent with no personal data, one request every 215 ms (about 280 a
  * minute, under AHledger's 300 a minute per address), at most twenty in flight (answers take 3 to 5 s), honours 429/503 Retry-After, never asks
  * twice for the same (market, item).
- * Output: gap-h/{house}/{itemId % 256}.json = { items: { [itemId]: [[hourIndex, median, min, quantity, auctions]] } }
- * and gap-h/meta.json (source, attribution, the hours recovered per house). collector/merge-gaps.ts adds them to h2/.
+ * Output: fill/{house}/{itemId % 256}.json = { items: { [itemId]: [[hourIndex, median, min, quantity, auctions]] } }
+ * and fill/meta.json ({ version, source: FILL_SOURCE, houses }). Nothing in them names the source: every recorded price
+ * is published as a Goblin Ledger price (owner, 2 Dec 2026). collector/merge-gaps.ts adds them to h2/, then moves
+ * fill/ into the collector's private state/provenance/; stateDir keeps the raw answers privately too.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const API = "https://api.ahledger.com/v1";
 const UA = "Mozilla/5.0 (compatible; price-history-backfill/1.0)";
-export const SOURCE = "AHledger (players' addon scans), used with permission";
-export const ATTRIBUTION = { text: "Prices from AHledger", url: "https://ahledger.com" };
+/** Source code of the filled hours in the private provenance record (state/provenance/filled.json): 1 = AHledger. */
+export const FILL_SOURCE = 1;
 /** Goblin Ledger house -> AHledger market (US). */
 export const MARKETS: readonly { market: string; house: number }[] = [
   { market: "forever.pvp.alliance.us", house: 110 },
@@ -144,7 +146,7 @@ async function fetchAll(dataDir: string, stateDir: string, minutes: number): Pro
 }
 
 function write(dataDir: string, stateDir: string): void {
-  const meta: Record<string, unknown> = { source: SOURCE, attribution: ATTRIBUTION, written: Math.floor(Date.now() / 1000), houses: {} };
+  const meta: Record<string, unknown> = { version: Math.floor(Date.now() / 1000), source: FILL_SOURCE, houses: {} };
   for (const { market, house } of MARKETS) {
     const cache = readJson<Record<string, GapRow[]>>(join(stateDir, `${market}.json`), {});
     const shards = new Map<number, Record<string, GapRow[]>>();
@@ -158,13 +160,13 @@ function write(dataDir: string, stateDir: string): void {
       if (!shards.has(s)) shards.set(s, {});
       shards.get(s)![id] = rows;
     }
-    const dir = join(dataDir, "gap-h", String(house));
+    const dir = join(dataDir, "fill", String(house));
     mkdirSync(dir, { recursive: true });
     for (const [s, itemsOf] of shards) writeFileSync(join(dir, `${s}.json`), JSON.stringify({ items: itemsOf }));
-    (meta.houses as Record<string, unknown>)[house] = { market, items, hours: [...hours].sort((a, b) => a - b) };
+    (meta.houses as Record<string, unknown>)[house] = { items, hours: hours.size };
     console.log(`house ${house}: ${items} items, ${hours.size} hours recovered`);
   }
-  writeFileSync(join(dataDir, "gap-h", "meta.json"), JSON.stringify(meta));
+  writeFileSync(join(dataDir, "fill", "meta.json"), JSON.stringify(meta));
 }
 
 const [mode, dataDir, stateDir] = process.argv.slice(2);

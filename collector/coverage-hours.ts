@@ -6,12 +6,14 @@
  *
  * Source: our own hourly rows (h2/), kept 14 days, so the report covers the last 14 days (older hours keep only a daily
  * candle; the index series cannot tell, it has a point every hour). A snapshot is "partial" when it has under
- * PARTIAL_SHARE of the house's median item count. Hours recovered from another source (collector/merge-gaps.ts, row[7])
- * are counted apart: they fill a missing hour, they are not one of our snapshots. A missing hour is only a gap between two snapshots: whether Blizzard
+ * PARTIAL_SHARE of the house's median item count. Hours filled from another source (collector/merge-gaps.ts; known only
+ * from the collector's private record, state/provenance/filled.json) are counted apart: they fill a missing hour, they
+ * are not one of our snapshots. A missing hour is only a gap between two snapshots: whether Blizzard
  * refreshed in that hour cannot be told from the data (Blizzard serves the current snapshot only).
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { filledHours } from "./store.ts";
 
 export const COLLECTION_START_H = Date.UTC(2026, 10, 18, 2) / 3_600_000;
 const PARTIAL_SHARE = 0.8;
@@ -53,8 +55,9 @@ export function runs(hours: readonly number[]): [number, number][] {
   return out;
 }
 
-/** Our own snapshot hours (item count each) and, separately, the hours recovered from another source (row[7]). */
+/** Our own snapshot hours (item count each) and, separately, the hours filled from another source (private record). */
 function houseHours(dataDir: string, house: number, recovered: Map<number, number> = new Map()): Map<number, number | null> {
+  const filled = filledHours(dataDir, house);
   const hours = new Map<number, number | null>();
   const dir = join(dataDir, "h2", String(house));
   if (existsSync(dir)) {
@@ -63,7 +66,7 @@ function houseHours(dataDir: string, house: number, recovered: Map<number, numbe
       const shard = JSON.parse(readFileSync(join(dir, f), "utf8")) as { items: Record<string, { h: number[][] }> };
       for (const it of Object.values(shard.items)) {
         for (const r of it.h) {
-          if (r[7] != null) recovered.set(r[0]!, (recovered.get(r[0]!) ?? 0) + 1);
+          if (filled.has(r[0]!)) recovered.set(r[0]!, (recovered.get(r[0]!) ?? 0) + 1);
           else hours.set(r[0]!, (hours.get(r[0]!) ?? 0) + 1);
         }
       }
