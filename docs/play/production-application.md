@@ -51,6 +51,8 @@ that are not on record for Goblin Ledger.
 
 > It turns Blizzard's hourly auction data into price history for 12 US auction houses: charts, watchlists, alerts, recaps, indexes, flip and crafting profit. No account, ads or tracking.
 
+This is true up to 1.2.0. If the build you apply with has the 1.3.0 ad banner, end after "crafting profit." and add "No account."
+
 **7. How many installs do you expect in the first year?**
 
 [OWNER] Choose. A realistic pick is the 0 to 10K band: one region of one game, and the similar WoW price apps found on Play show 100+ downloads. The report's "10k - 100k" has nothing behind it.

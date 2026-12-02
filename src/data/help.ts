@@ -121,7 +121,11 @@ const en: HelpSection[] = [
     items: [
       {
         q: "Do I need an account?",
-        a: ["No. There is no account, no advertising and no tracking. Your lists, alerts and settings stay on your phone, and uninstalling the app deletes them."],
+        a: ["No, there is no account. Your lists, alerts and settings stay on your phone, and uninstalling the app deletes them."],
+      },
+      {
+        q: "Are there ads?",
+        a: ["The Android app shows one small banner from Google AdMob above the tab bar on the main screens, never on Settings, Help or the privacy policy. Google's consent question comes first where the law asks for it; the privacy policy explains what Google receives."],
       },
       {
         q: "Is this an official Blizzard app?",
@@ -241,7 +245,11 @@ const fr: HelpSection[] = [
     items: [
       {
         q: "Faut-il un compte?",
-        a: ["Non. Aucun compte, aucune publicité, aucun pistage. Vos listes, alertes et réglages restent sur votre téléphone; désinstaller l’application les supprime."],
+        a: ["Non, aucun compte. Vos listes, alertes et réglages restent sur votre téléphone; désinstaller l’application les supprime."],
+      },
+      {
+        q: "Y a-t-il des publicités?",
+        a: ["L’application Android affiche une petite bannière de Google AdMob au-dessus de la barre d’onglets sur les écrans principaux, jamais dans les Réglages, l’Aide ou la politique de confidentialité. La demande de consentement de Google passe d’abord là où la loi l’exige; la politique de confidentialité explique ce que Google reçoit."],
       },
       {
         q: "Est-ce une application officielle de Blizzard?",

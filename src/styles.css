@@ -82,6 +82,9 @@ button { cursor: pointer; }
 .screen { min-height: 100%; padding-bottom: 16px; }
 
 /* Bottom tab bar */
+/* The ad banner's room (src/app/adsNative.ts sets --ad-h and data-ad while an ad shows). */
+.ad-slot { flex: none; height: var(--ad-h, 0px); }
+:root[data-ad] .ad-slot { border-top: 1px solid var(--border); background: var(--surface); }
 .tabbar { display: flex; border-top: 1px solid var(--border); background: var(--surface); padding-bottom: var(--safe-b); }
 .tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 7px; background: none; border: 0; color: var(--muted); font-size: 11px; position: relative; }
 .tabbar button.on { color: var(--accent); }
@@ -230,7 +233,7 @@ button { cursor: pointer; }
 .menu-section .btn { margin-top: 10px; }
 table.status { width: 100%; margin: 8px 0; }
 
-.toast { position: fixed; left: 12px; right: 12px; bottom: calc(var(--tabbar-h) + 12px + var(--safe-b)); z-index: 50; max-width: 736px; margin: 0 auto; background: var(--surface-2); border: 1px solid var(--accent); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; white-space: pre-line; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+.toast { position: fixed; left: 12px; right: 12px; bottom: calc(var(--tabbar-h) + var(--ad-h, 0px) + 12px + var(--safe-b)); z-index: 50; max-width: 736px; margin: 0 auto; background: var(--surface-2); border: 1px solid var(--accent); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; white-space: pre-line; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
 
 @media (min-width: 761px) {
   .app { border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
@@ -422,7 +425,7 @@ body.fresh-data .row-price, body.fresh-data .symbol-price .money { animation: fr
 .details-preview { white-space: pre-line; margin: 0 0 8px; }
 .feedback .btn.wide { margin-top: 10px; }
 .break { overflow-wrap: anywhere; }
-.snackbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabbar-h) + 16px + var(--safe-b)); z-index: 60; width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 10px 16px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 13.5px; font-weight: 600; text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+.snackbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabbar-h) + var(--ad-h, 0px) + 16px + var(--safe-b)); z-index: 60; width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 10px 16px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 13.5px; font-weight: 600; text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
 
 /* First-run walkthrough */
 .onboarding-skip { align-self: flex-end; min-height: 40px; }
