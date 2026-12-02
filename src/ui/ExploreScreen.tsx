@@ -11,7 +11,9 @@ import { PROFESSIONS, profitableCrafts } from "../lib/crafting";
 import { ChangePill, ErrorMsg, ItemIcon, Loading, Money, formatPct } from "./parts";
 import { HouseBadge } from "./WatchlistScreen";
 import { BrowseView } from "./BrowseView";
-import { IndexesView } from "./IndexesView";
+import { lazyScreen } from "./lazy";
+
+const IndexesView = lazyScreen(() => import("./IndexesView").then((m) => m.IndexesView));
 
 type View = "gainers" | "losers" | "topSellers" | "mostListed" | "deals" | "flips" | "crafts";
 const VIEWS: View[] = ["gainers", "losers", "topSellers", "mostListed", "deals", "flips", "crafts"];

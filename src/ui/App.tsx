@@ -18,7 +18,6 @@ import { askForReview, reviewDue } from "../app/rate";
 import { startAds } from "../app/ads";
 import { bumpRefresh } from "./data";
 import { AlertsScreen } from "./AlertsScreen";
-import { ChartScreen } from "./ChartScreen";
 import { ExploreScreen } from "./ExploreScreen";
 import { MenuScreen } from "./MenuScreen";
 import { OverviewScreen } from "./OverviewScreen";
@@ -26,6 +25,10 @@ import { Icon } from "./parts";
 import { SearchScreen } from "./SearchScreen";
 import { WatchlistScreen } from "./WatchlistScreen";
 import { Onboarding } from "./Onboarding";
+import { lazyScreen } from "./lazy";
+
+/** The chart screen and its library load on first use (or a moment after start), not with the first screen. */
+const ChartScreen = lazyScreen(() => import("./ChartScreen").then((m) => m.ChartScreen));
 
 const TABS: { id: Tab; icon: string; label: MessageKey }[] = [
   { id: "overview", icon: "pulse", label: "tabOverview" },
@@ -120,6 +123,10 @@ export function App() {
   const [exitHint, setExitHint] = useState(0);
   useEffect(() => watchKeyboard(), []);
   useEffect(() => closeOnEscape(), []);
+  useEffect(() => {
+    const id = setTimeout(() => void ChartScreen.preload().catch(() => {}), 2_000);
+    return () => clearTimeout(id);
+  }, []);
   useEffect(() => {
     if (!exitHint) return;
     const id = setTimeout(() => setExitHint(0), EXIT_WINDOW_MS);
