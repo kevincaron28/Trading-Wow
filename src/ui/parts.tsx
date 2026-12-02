@@ -91,15 +91,8 @@ export function ChangePill({ pct, abs, mode, lang }: { pct: number | null; abs: 
 
 /** Bottom sheet (modal) with a title and close button. */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ComponentChildren }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    const offBack = onBack(onClose);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      offBack();
-    };
-  }, [onClose]);
+  // Android Back and Escape (App.tsx) close it.
+  useEffect(() => onBack(onClose), [onClose]);
   return (
     <div class="sheet-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div class="sheet" role="dialog" aria-modal="true" aria-label={title}>

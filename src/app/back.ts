@@ -22,6 +22,16 @@ export function handleBack(): boolean {
   return true;
 }
 
+/** Keyboard: Escape closes the newest search, sheet or page, like Android Back (never leaves the app). */
+export function closeOnEscape(): () => void {
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
+    if (handleBack()) e.preventDefault();
+  };
+  window.addEventListener("keydown", onKey);
+  return () => window.removeEventListener("keydown", onKey);
+}
+
 /** How long "Press Back again to exit" stays valid, milliseconds. */
 export const EXIT_WINDOW_MS = 2_000;
 let exitArmedAt = -Infinity;

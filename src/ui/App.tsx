@@ -12,7 +12,7 @@ import { formatMoney } from "../lib/money";
 import type { Quote } from "../lib/quotes";
 import { getState, houseId, setState, useStore, type Tab } from "../app/store";
 import { ensureNotificationPermission, popBackgroundFired, syncBackgroundAlerts } from "../app/background";
-import { EXIT_WINDOW_MS, exitOnBack, handleBack } from "../app/back";
+import { EXIT_WINDOW_MS, closeOnEscape, exitOnBack, handleBack } from "../app/back";
 import { watchKeyboard } from "../app/keyboard";
 import { askForReview, reviewDue } from "../app/rate";
 import { startAds } from "../app/ads";
@@ -119,6 +119,7 @@ export function App() {
   useEffect(() => onOfflineChange(setOfflineState), []);
   const [exitHint, setExitHint] = useState(0);
   useEffect(() => watchKeyboard(), []);
+  useEffect(() => closeOnEscape(), []);
   useEffect(() => {
     if (!exitHint) return;
     const id = setTimeout(() => setExitHint(0), EXIT_WINDOW_MS);
