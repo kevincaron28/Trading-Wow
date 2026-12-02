@@ -495,7 +495,7 @@ const fr: Record<MessageKey, string> = {
   updateError: "vérification impossible (hors ligne?)",
   nextUpdate: "prochain dans ≈",
   checkingPrices: "recherche de nouveaux prix…",
-  wickNote: "Chandelles : corps = valeur marchande (ouvre à la clôture précédente); mèches = l’écart réel des annonces de la période (du plus bas achat immédiat au prix des 30 % les moins chers, limité entre ½ et 1,5× la valeur marchande).",
+  wickNote: "Chandeliers : corps = valeur marchande (ouvre à la clôture précédente); mèches = l’écart réel des annonces de la période (du plus bas achat immédiat au prix des 30 % les moins chers, limité entre ½ et 1,5× la valeur marchande).",
   hourlySince: "Prix horaires depuis le",
   seedHint: "Ligne pâle : prix quotidien seulement",
   points: "points",
