@@ -219,7 +219,7 @@ model may only use what it lists.
 ## Troubleshooting
 
 - **No Discord recap:** on the VM, `sudo journalctl -u goblin-collector --since today --no-pager | grep -E 'recaps|discord'` (`workflow started for ...`, or why not: `HTTP 401/403/404` from GitHub means the token cannot start workflows). Then GitHub > Actions > Post recap: `Discord answered HTTP 401` or `404` means the webhook was deleted (make a new one, Discord recaps, step 1). Run it again by hand to post.
-- **Prices are old (watchdog email):** read the log (table above).
+- **Collector stalled (watchdog email):** the Collector watchdog workflow asks Blizzard, twice an hour, when it last refreshed house 113, and fails when that refresh is more than 90 minutes old and not published (or when nothing was published for 24 hours). Blizzard's own gaps (every few hours since late November 2026, none some nights) no longer trigger it. Read the log (table above).
   - `HTTP 401` from Battle.net: the client secret changed; update `collector.env`.
   - `Authentication failed` on push: the GitHub token expired; make a new one (step 3).
   - Killed by the memory limit, or the VM is down: start a run by hand on GitHub (Actions > Collect prices > Run
