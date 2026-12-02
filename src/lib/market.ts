@@ -47,7 +47,7 @@ export function cheapest15(listings: Unitlist): number {
 }
 
 /**
- * TSM AuctionDB style: the cheapest 15% of units, extended up to 30% while each step costs less than 20% more than the
+ * Trimmed mean: the cheapest 15% of units, extended up to 30% while each step costs less than 20% more than the
  * previous unit; then units more than 1.5 standard deviations from the mean are dropped and the rest averaged.
  */
 export function tsmStyle(listings: Unitlist): number {
@@ -66,7 +66,7 @@ export function tsmStyle(listings: Unitlist): number {
   return Math.round(kept.reduce((s, v) => s + v, 0) / kept.length);
 }
 
-/** Undermine style: quantity-weighted median of the cheapest 30% of units. */
+/** Quantity-weighted median of the cheapest 30% of units. */
 export function median30(listings: Unitlist): number {
   const sorted = sortedValid(listings);
   if (!sorted.length) return 0;

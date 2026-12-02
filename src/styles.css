@@ -323,8 +323,6 @@ body.fresh-data .row-price, body.fresh-data .symbol-price .money { animation: fr
 .index-chart { height: min(46vh, 420px); min-height: 260px; }
 .constituents-head { grid-template-columns: 1fr 70px 84px; }
 .constituent-row { grid-template-columns: 34px 1fr auto 84px; }
-.key.tsm { background: var(--ind-3); width: 14px; height: 3px; border-radius: 0; vertical-align: 3px; }
-.tsm-card { margin-top: 8px; }
 
 /* 0.12: 24h / 1h change switch (watchlist header, indexes) */
 .seg.mini { padding: 2px; gap: 2px; border-radius: 8px; flex-wrap: nowrap; justify-self: end; align-self: center; }
