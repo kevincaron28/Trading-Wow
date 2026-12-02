@@ -90,11 +90,35 @@ export function addToList(list: RecapList, kind: RecapKind, entry: [string, numb
   return rows.slice(KEEP[kind]).map(([k]) => k);
 }
 
+/** The Market tab's rolling weekly recap is refreshed at least this often (hours). */
+export const ROLLING_EVERY_HOURS = 6;
+
+/**
+ * Whether a house needs its recaps now: a fixed period (daily, weekly, monthly) has ended without a recap, or the
+ * rolling weekly is ROLLING_EVERY_HOURS behind the latest snapshot. Cheap: reads two small files, no history.
+ */
+export function recapsDue(dataDir: string, house: number, snapshotH: number): boolean {
+  const weeklyPath = join(dataDir, "weekly", `${house}.json`);
+  if (!existsSync(weeklyPath)) return true;
+  const end = readJson<{ end?: number }>(weeklyPath).end ?? 0;
+  if (snapshotH * HOUR - end >= ROLLING_EVERY_HOURS * HOUR) return true;
+  const dir = join(dataDir, "recap", String(house));
+  return KINDS.some((kind) => periods(kind, snapshotH, LOOKBACK[kind]).some(([, endH, key]) => endH * HOUR > FIRST_END && !existsSync(join(dir, `${kind}-${key}.json`))));
+}
+
 function main(): void {
   const dataDir = process.argv[2]!;
+  // --if-due (collector/publish.sh): only the houses whose recaps are due; the collector VM has little memory, and
+  // rebuilding a house's recaps holds about twice its history.
+  const ifDue = process.argv.includes("--if-due");
   const ctx = loadContext(dataDir);
+  const snapshots = new Map(readJson<{ houses: { id: number; snapshot: number }[] }>(join(dataDir, "meta.json")).houses.map((h) => [h.id, h.snapshot]));
   mkdirSync(join(dataDir, "weekly"), { recursive: true });
   for (const { id: house, faction } of ctx.houses) {
+    if (ifDue && !recapsDue(dataDir, house, Math.floor((snapshots.get(house) ?? 0) / HOUR))) {
+      console.log(`recaps ${house}: nothing due`);
+      continue;
+    }
     const started = Date.now();
     const input = loadHouse(dataDir, ctx, house, faction);
     const weekly = buildWeekly(input);

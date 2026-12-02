@@ -68,6 +68,19 @@ Settings > Secrets and variables > Actions > **Variables** > New repository vari
 - "Collect prices" runs only when started by hand (Actions > Collect prices > Run workflow).
 - The watchdog starts nothing. It fails, and GitHub emails you, when prices are more than 2 hours old.
 
+## Memory and run order (2 December 2026)
+
+The run outgrew this VM in late November: with 14 days of hourly history, collecting peaked at about 720 MB and the
+recaps at about 660 MB, over the service's 450 MB throttle (`MemoryHigh`) and close to its 650 MB stop (`MemoryMax`).
+Each step crawled in swap until the 40-minute limit (`TimeoutStartSec`) killed the run, and a killed run published
+nothing: no prices from 1 December 18:01 to 2 December. Since then `collector/publish.sh`:
+1. collects on a 256 MB heap (about 430 MB in all): the auction list is freed before the history is loaded, and only
+   the `h2/` layout is written (`history/` keeps its last version: every app since 0.3.0 reads `h2/`);
+2. stops when Blizzard has nothing new (Blizzard refreshes every few hours, not hourly);
+3. publishes the prices (GitHub, then R2) before anything else;
+4. then runs the indexes (10-minute limit) and the recaps only for houses where one is due (12-minute limit, about
+   every 6 hours and after 13:00 UTC), and publishes again.
+
 ## Day to day
 
 | Check | Command (on the VM) |

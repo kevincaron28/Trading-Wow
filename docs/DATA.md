@@ -340,6 +340,8 @@ allows for that delay. Update manifests come from GitHub release downloads, whic
 - **`latest/{house}.json` rows** gain two fields: `[7]` the market at the previous snapshot (at most 3 h earlier, 0 =
   unknown), which drives the 1h change, and `[8]` the average estimated sold per day over 7 days (-1 = unknown).
 
+**`history/` (v1 layout) is no longer updated since 2 December 2026:** every app since 0.3.0 reads `h2/`; writing both doubled the collector's writes and push.
+
 **Blizzard's refresh cadence (since 28 November 2026).** Blizzard stopped refreshing WoW Forever's auction houses every hour: refreshes now come every few hours, and some nights not at all. Sales are estimated between two snapshots up to 12 hours apart (before: 2 hours). Across a gap longer than 2 hours only auctions with 12+ hours left (VERY_LONG) count, so sales are undercounted rather than invented. `[6]` and `[8]` are scaled to 24 hours of coverage. Sales between 28 November and 1 December 2026 were never counted (the 2-hour limit) and cannot be recovered: the auction lists they would need are not kept.
 - **Indexes, method 3** (`METHOD` in collector/indexes.ts). Base prices are the base day's median. One item counts as at most x3 or /3 of its base. Each item's hourly
   price is the median of its last 7 hours. Items without a catalog class (gear) are left out of Goldline 100. An index

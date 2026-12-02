@@ -2,27 +2,75 @@
 # Collect one snapshot into the data branch checkout and publish it as a single force-pushed commit
 # (the branch keeps no history of its own: the files hold the price history).
 #   collector/publish.sh <data-branch-checkout>
+#
+# Order (since 2 Dec 2026): prices first, then the extras. On the collector VM (1 GB, shared with a database) the run
+# outgrew its memory budget as the 14 days of hourly history filled up: each step crawled in swap until the service's
+# 40-minute limit killed the run, and a killed run published nothing. Now:
+# 1. collect, on a small heap (the auction list is freed before the history is loaded);
+# 2. nothing new from Blizzard (it refreshes every few hours, not hourly): stop, nothing to publish;
+# 3. publish the prices (GitHub, then R2): from here a slow extra can no longer cost the prices;
+# 4. the extras, each with a time limit: indexes, then the recaps only when one is due; publish again.
 set -euo pipefail
 DATA_DIR="${1:?usage: collector/publish.sh <data-branch-checkout>}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ENV_FILE=()
+[ -f "$ROOT/.env" ] && ENV_FILE=(--env-file="$ROOT/.env")
+# Heap limits (MB), measured on 2 Dec 2026 data: collect peaks at about 430 MB of memory with 256, indexes about 410
+# with 256, recaps need about 400 (only when due). The VM service throttles above 450 MB and stops at 650 MB.
+heap() { NODE_OPTIONS="--max-old-space-size=$1" "${@:2}"; }
 
 # Start from the newest published data, so two collectors (this PC and GitHub Actions) never undo each other.
 if git -C "$DATA_DIR" fetch -q origin data 2>/dev/null; then
   git -C "$DATA_DIR" reset -q --hard FETCH_HEAD
 fi
 
-if [ -f "$ROOT/.env" ]; then
-  node --env-file="$ROOT/.env" "$ROOT/collector/collect.ts" "$DATA_DIR"
-else
-  node "$ROOT/collector/collect.ts" "$DATA_DIR"
-fi
-
 # New data comes only from the Blizzard API: nothing here fetches TradeSkillMaster, AHledger or any other service.
 # The history before 18 Nov 2026 (early/, early-h/) is a finished, static part of Goblin Ledger's own series.
+rm -f "$DATA_DIR/state/last-collect.json"
+if ! heap "${COLLECT_HEAP_MB:-256}" node ${ENV_FILE[@]+"${ENV_FILE[@]}"} "$ROOT/collector/collect.ts" "$DATA_DIR"; then
+  echo "collect failed on the small heap; trying once more with a larger one"
+  heap 450 node ${ENV_FILE[@]+"${ENV_FILE[@]}"} "$ROOT/collector/collect.ts" "$DATA_DIR"
+fi
 
-# One-time index backfill (docs/COLLECTOR_VM.md, "Publish an index backfill"), only when asked for with a marker file.
-# state/ is never published and survives the reset above. The marker goes away once the result has been pushed.
 BACKFILL_REQUEST="$DATA_DIR/state/run-index-backfill"
+STORED=$(node -e 'try { console.log(require(process.argv[1]).stored ?? 0) } catch { console.log(0) }' "$DATA_DIR/state/last-collect.json")
+if [ "$STORED" = "0" ] && [ ! -f "$BACKFILL_REQUEST" ]; then
+  echo "no new snapshot from Blizzard: nothing to publish"
+  exit 0
+fi
+
+publish() {
+  (
+    cd "$DATA_DIR"
+    cat > README.md <<'EOF'
+# Goblin Ledger price data
+
+Published by the Goblin Ledger collector from Blizzard's WoW Forever auction house API, at each Blizzard refresh.
+This branch is replaced on every update. File formats: docs/DATA.md on the main branch.
+EOF
+    printf "state/\n" > .gitignore
+    git add -A
+    if git rev-parse -q --verify HEAD >/dev/null; then
+      git commit -q --amend -m "Goblin Ledger data $(date -u +%Y-%m-%dT%H:%MZ)"
+    else
+      git commit -q -m "Goblin Ledger data $(date -u +%Y-%m-%dT%H:%MZ)"
+    fi
+    git push -q -f origin HEAD:data
+  )
+  echo "published $1 $(date -u +%H:%M) UTC"
+  # Cloudflare R2 copy (what the app reads first, docs/R2_DATA.md): only when R2 is configured, and never a reason
+  # to fail the run (the GitHub copy is published either way).
+  if [ -n "${R2_ACCOUNT_ID:-}" ] || grep -qs '^R2_ACCOUNT_ID=.' "$ROOT/.env"; then
+    heap 256 node --env-file-if-exists="$ROOT/.env" "$ROOT/collector/r2-publish.ts" "$DATA_DIR" || echo "R2 publish failed (GitHub copy published)"
+  fi
+}
+
+# 3. The prices.
+if [ "$STORED" != "0" ]; then publish prices; fi
+
+# 4. The extras: they must never stop the prices, and must leave the run time to publish them before the service's
+# 40-minute limit. One-time index backfill first (docs/COLLECTOR_VM.md, "Publish an index backfill"), only when asked
+# for with a marker file; state/ is never published and survives the reset above.
 BACKFILLED=""
 if [ -f "$BACKFILL_REQUEST" ]; then
   if node "$ROOT/collector/backfill-indexes.ts" "$DATA_DIR"; then
@@ -31,35 +79,11 @@ if [ -f "$BACKFILL_REQUEST" ]; then
     echo "index backfill failed (nothing replaced; tried again next run)"
   fi
 fi
-# Market indexes: an extra that must never stop the price collection.
-node "$ROOT/collector/indexes.ts" "$DATA_DIR" || echo "indexes failed (prices still published)"
-# Weekly recap (after the indexes, which it reads): an extra too.
-node "$ROOT/collector/recaps.ts" "$DATA_DIR" || echo "recaps failed (prices still published)"
-
-cd "$DATA_DIR"
-cat > README.md <<'EOF'
-# Goblin Ledger price data
-
-Published by the Goblin Ledger collector from Blizzard's WoW Forever auction house API, about once an hour.
-This branch is replaced on every update. File formats: docs/DATA.md on the main branch.
-EOF
-printf "state/
-" > .gitignore
-git add -A
-if git rev-parse -q --verify HEAD >/dev/null; then
-  git commit -q --amend -m "Goblin Ledger data $(date -u +%Y-%m-%dT%H:%MZ)"
-else
-  git commit -q -m "Goblin Ledger data $(date -u +%Y-%m-%dT%H:%MZ)"
-fi
-git push -q -f origin HEAD:data
-echo "published $(date -u +%H:%M) UTC"
+heap 256 timeout "${INDEXES_TIMEOUT:-10m}" node "$ROOT/collector/indexes.ts" "$DATA_DIR" || echo "indexes failed or timed out (prices published)"
+# Recaps read the indexes; a house is rebuilt only when one of its recaps is due (about once every 6 hours).
+heap 420 timeout "${RECAPS_TIMEOUT:-12m}" node "$ROOT/collector/recaps.ts" "$DATA_DIR" --if-due || echo "recaps failed or timed out (prices published)"
+publish extras
 if [ -n "$BACKFILLED" ]; then rm -f "$BACKFILL_REQUEST"; fi
-
-# Cloudflare R2 copy (what the app reads first, docs/R2_DATA.md): only when R2 is configured, and never a reason to
-# fail the run (the GitHub copy above is published either way).
-if [ -n "${R2_ACCOUNT_ID:-}" ] || grep -qs '^R2_ACCOUNT_ID=.' "$ROOT/.env"; then
-  node --env-file-if-exists="$ROOT/.env" "$ROOT/collector/r2-publish.ts" "$DATA_DIR" || echo "R2 publish failed (GitHub copy published)"
-fi
 
 # Daily, weekly and monthly recaps on Discord: after the R2 publish (the recap pages read R2), start the "Post recap"
 # workflow on GitHub for each new recap (collector/discord-recap.ts dispatch; the workflow renders and posts). Only
