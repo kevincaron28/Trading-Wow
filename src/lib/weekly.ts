@@ -25,6 +25,8 @@ export interface WeeklyRecap {
   sparks?: Record<string, (number | null)[]>;
   /** Gold traded a day over every liquid item, copper (since 1.4): the period and the one before, change %. */
   volume?: { perDay: number; prevPerDay: number | null; change: number | null } | null;
+  /** Sales counted over enough of the period (since 1.5); false: traded, raid and volume are null for that reason. */
+  salesKnown?: boolean;
 }
 
 export type RecapKind = "daily" | "weekly" | "monthly";
@@ -51,6 +53,15 @@ const PERIOD: Record<RecapKind, Record<Lang, string>> = {
   weekly: { en: "this week", fr: "cette semaine" },
   monthly: { en: "this month", fr: "ce mois-ci" },
 };
+
+/** Whether a recap page (recap.html) has anything to show: the market page always (the indexes), the others when a
+ * list has rows. An empty page is left out of the Discord post. */
+export function pageHasContent(page: "overview" | "movers" | "raid" | "desk", r: WeeklyRecap): boolean {
+  if (page === "overview") return true;
+  if (page === "movers") return [r.risers, r.fallers, r.highs, r.lows].some((x) => !!x?.length);
+  if (page === "raid") return !!r.raid?.rows.length;
+  return !!(r.flips?.rows.length || r.crafts?.rows.length);
+}
 
 /** First raids on WoW Forever: 9 December 2026 (the day the raid prep index is built for). */
 export const RAID_LAUNCH = Date.UTC(2026, 11, 9) / 1000;

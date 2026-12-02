@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { WEEK_HOURS, buildWeekly, dailyCloses, quoteAt, smoothAt, type WeeklyInput } from "../collector/weekly";
+import { WEEK_HOURS, buildRecap, buildWeekly, dailyCloses, quoteAt, salesHours, smoothAt, type WeeklyInput } from "../collector/weekly";
 import type { HourRow, ItemHistory } from "../collector/store";
 import { parseRecipes } from "../src/lib/crafting";
-import { pctText, weeklyEmpty, weeklySummary, type WeeklyRecap } from "../src/lib/weekly";
+import { pageHasContent, pctText, weeklyEmpty, weeklySummary, type WeeklyRecap } from "../src/lib/weekly";
 
 const END = 500_000; // hour index of the latest snapshot
 const DAY_H = 24;
@@ -110,6 +110,57 @@ describe("weekly recap (collector)", () => {
     expect(then).toBe(Math.round(5_000 * 0.95 - 2_000));
     expect(now).toBe(Math.round(5_000 * 0.95 - 4_000));
     expect(w.crafts!.stillProfitable).toBe(1);
+  });
+
+  // Late November 2026: Blizzard refreshes WoW Forever's auction houses every few hours, and some nights not at all.
+  describe("with Blizzard refreshing every few hours", () => {
+    /** Rows every `every` hours from `from` to `to`, skipping `skip`; `sold` units in each row (null: not counted). */
+    const sparse = (from: number, to: number, every: number, price: number, sold: number | null, skip: (h: number) => boolean = () => false): HourRow[] => {
+      const out: HourRow[] = [];
+      for (let h = from; h <= to; h += every) if (!skip(h)) out.push(sold == null ? [h, price, price, 50, 20] : [h, price, price, 50, 20, sold]);
+      return out;
+    };
+
+    it("counts the hours each snapshot covers, at most 12", () => {
+      const h: ItemHistory = { h: sparse(END - 48, END, 3, 100_000, 30), d: [] };
+      expect(salesHours([h], END - 24, END)).toBe(24);
+      // A 15-hour night gap counts 12 hours; rows without a sales count count none.
+      const night: ItemHistory = { h: [...sparse(END - 48, END - 18, 3, 1, 30), ...sparse(END - 3, END, 3, 1, 30)], d: [] };
+      expect(salesHours([night], END - 24, END)).toBe(3 + 3 + 12 + 3);
+      expect(salesHours([{ h: sparse(END - 48, END, 3, 1, null), d: [] }], END - 24, END)).toBe(0);
+    });
+
+    it("reads the latest prices when the period ends hours after the last snapshot", () => {
+      // The last snapshot is 18 hours before the end (13:00 UTC after a night without a refresh).
+      const h: ItemHistory = { h: sparse(END - 400, END - 18, 3, 100_000, 30), d: [] };
+      expect(quoteAt(1, h, END)).toBeNull();
+      expect(quoteAt(1, h, END, 24)!.market).toBe(100_000);
+      expect(smoothAt(h, END)).toBe(100_000);
+      const r = buildRecap(input([[1, h]], { raidItem: () => true }), END - 24, END)!;
+      // 30 sold every 3 hours = 240 a day, priced 10 gold: liquid, traded and counted.
+      expect(r.traded!.map((x) => [x[0], x[2]])).toEqual([[1, 240]]);
+      expect(r.raid!.soldPerDay).toBe(240);
+      expect(r.volume!.perDay).toBe(240 * 100_000);
+      expect(r.salesKnown).toBe(true);
+    });
+
+    it("says sales are unknown (null, not zero) when none were counted", () => {
+      const h: ItemHistory = { h: [...sparse(END - 400, END - 30, 3, 100_000, 30), ...sparse(END - 27, END, 3, 100_000, null)], d: [] };
+      const r = buildRecap(input([[1, h]], { raidItem: () => true }), END - 24, END)!;
+      expect(r.salesKnown).toBe(false);
+      expect(r.traded).toBeNull();
+      expect(r.raid).toBeNull();
+      expect(r.volume).toBeNull();
+    });
+  });
+
+  it("leaves a recap page out when it has nothing to show", () => {
+    const empty = { risers: null, fallers: null, highs: [], lows: null, raid: { soldPerDay: 0, prevSoldPerDay: null, change: null, rows: [] }, flips: null, crafts: { found: 0, stillProfitable: 0, rows: [] } } as unknown as WeeklyRecap;
+    expect(pageHasContent("overview", empty)).toBe(true);
+    expect(pageHasContent("movers", empty)).toBe(false);
+    expect(pageHasContent("raid", empty)).toBe(false);
+    expect(pageHasContent("desk", empty)).toBe(false);
+    expect(pageHasContent("movers", { ...empty, lows: [[1, 1, 1, 1, 1, 1]] })).toBe(true);
   });
 
   it("reports each index's change over the week", () => {

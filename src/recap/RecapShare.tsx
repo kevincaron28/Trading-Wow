@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import { loadCatalog, loadIndexMeta, loadIndexes, loadMeta, loadRecap, type CatalogItem, type IndexMeta, type IndexSeries, type Meta } from "../data/live";
 import type { RecapFile, RecapKind } from "../lib/weekly";
-import { RAID_LAUNCH } from "../lib/weekly";
+import { RAID_LAUNCH, pageHasContent } from "../lib/weekly";
 import type { Lang } from "../lib/i18n";
 import { toCandles, type Timeframe } from "../lib/candles";
 import { formatPoints } from "../lib/money";
@@ -45,8 +45,9 @@ const L = {
     buy: "Buy", target: "target", now: "Now", priceNow: "Price over the period", result: "Result", reached: "Reached", profitThen: "Profit when found", profitNow: "Profit now",
     flipsSum: (f: number, r: number) => `${f} found · ${r} reached their target`, craftsSum: (f: number, s: number) => `${f} found · ${s} still profitable`,
     none: "Nothing met the rules in this period.", notEnough: "Not enough history yet.",
+    salesUnknown: "Sales not known for this period: Blizzard did not refresh the auction house often enough to count them.",
     rules: "Movers and records: items selling 10+ a day, 500+ gold traded a day, priced 1 gold or more.",
-    flipRule: "Flips: items selling 5+ a day, after the 5% house cut.", source: "Blizzard auction house data, collected hourly",
+    flipRule: "Flips: items selling 5+ a day, after the 5% house cut.", source: "Blizzard auction house data, collected at each Blizzard refresh",
     rebalance: "Next index rebalance", was: "was",
   },
   fr: {
@@ -60,14 +61,18 @@ const L = {
     buy: "Achat", target: "cible", now: "Maintenant", priceNow: "Prix sur la période", result: "Résultat", reached: "Atteinte", profitThen: "Profit au repérage", profitNow: "Profit maintenant",
     flipsSum: (f: number, r: number) => `${f} repérées · ${r} ont atteint leur cible`, craftsSum: (f: number, s: number) => `${f} repérés · ${s} encore rentables`,
     none: "Rien n'a rempli les critères sur la période.", notEnough: "Pas encore assez d'historique.",
+    salesUnknown: "Ventes inconnues sur la période : Blizzard n'a pas actualisé l'hôtel des ventes assez souvent pour les compter.",
     rules: "Variations et records : objets vendus 10+ fois par jour, 500g+ échangés par jour, prix de 1g ou plus.",
-    flipRule: "Reventes : objets vendus 5+ fois par jour, après la taxe de 5 % de l'hôtel des ventes.", source: "Données de l'hôtel des ventes de Blizzard, relevées chaque heure",
+    flipRule: "Reventes : objets vendus 5+ fois par jour, après la taxe de 5 % de l'hôtel des ventes.", source: "Données de l'hôtel des ventes de Blizzard, relevées à chaque mise à jour",
     rebalance: "Prochain rééquilibrage des indices", was: "avant",
   },
 };
 type Labels = (typeof L)["en"];
 
 interface Loaded { recap: RecapFile; catalog: Map<number, CatalogItem>; meta: Meta; indexes: Record<string, IndexSeries>; indexMeta: IndexMeta }
+
+/** Why a list is empty: sales not counted (Blizzard's refreshes), not enough history, or nothing met the rules. */
+const why = (rows: unknown[] | null | undefined, r: RecapFile, t: Labels) => (rows ? t.none : r.salesKnown === false ? t.salesUnknown : t.notEnough);
 
 export function RecapShare(p: ShareParams) {
   const data = useAsync<Loaded>(
@@ -77,10 +82,15 @@ export function RecapShare(p: ShareParams) {
     },
     `${p.house}:${p.kind}:${p.key}`,
   );
-  // Tell the renderer when the page is drawn: data in, item icons loaded (or failed), chart painted.
+  // Tell the renderer when the page is drawn: data in, item icons loaded (or failed), chart painted; "empty" when
+  // the page has nothing to show for this recap (it is then left out of the post rather than posted blank).
   useEffect(() => {
     if (data.error) document.body.dataset.ready = "error";
     if (!data.data) return;
+    if (!pageHasContent(p.page, data.data.recap)) {
+      document.body.dataset.ready = "empty";
+      return;
+    }
     const imgs = [...document.querySelectorAll("img")];
     void Promise.all(imgs.map((i) => (i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; })))).then(() => requestAnimationFrame(() => requestAnimationFrame(() => (document.body.dataset.ready = "1"))));
   }, [data.data, data.error]);
@@ -258,6 +268,9 @@ function Overview({ p, t, d }: { p: ShareParams; t: Labels; d: Loaded }) {
           })}
         </div>
       </Card>
+      {traded.length === 0 && r.salesKnown === false && (
+        <Card title={t.traded}><p class="muted">{t.salesUnknown}</p></Card>
+      )}
       {traded.length > 0 && (
         <Card title={t.traded} sub={t.goldDay}>
           <ul class="share-bars">
@@ -285,7 +298,7 @@ function Overview({ p, t, d }: { p: ShareParams; t: Labels; d: Loaded }) {
 function Movers({ p, t, d }: { p: ShareParams; t: Labels; d: Loaded }) {
   const r = d.recap;
   const list = (rows: RecapFile["risers"]) =>
-    !rows ? <p class="muted">{t.notEnough}</p> : !rows.length ? <p class="muted">{t.none}</p> : (
+    !rows?.length ? <p class="muted">{why(rows, r, t)}</p> : (
       <ul class="share-rows">
         {rows.map(([id, a, b, pct, sold]) => (
           <ItemRow id={id} d={d} sub={<><Coins c={a} lang={p.lang} /> → <Coins c={b} lang={p.lang} /> · {num(sold, p.lang)} {t.listedFor}</>} price={<Coins c={b} lang={p.lang} />} pill={<Pct v={pct} lang={p.lang} />} />
@@ -293,7 +306,7 @@ function Movers({ p, t, d }: { p: ShareParams; t: Labels; d: Loaded }) {
       </ul>
     );
   const records = (rows: RecapFile["highs"], up: boolean) =>
-    !rows?.length ? <p class="muted">{rows ? t.none : t.notEnough}</p> : (
+    !rows?.length ? <p class="muted">{why(rows, r, t)}</p> : (
       <ul class="share-rows compact">
         {rows.slice(0, 3).map(([id, close, , prev]) => (
           <ItemRow id={id} d={d} spark={false} compact sub={<>{t.was} <Coins c={prev} lang={p.lang} /></>} price={<span class={up ? "up-text" : "down-text"}><Coins c={close} lang={p.lang} /></span>} pill={<Pct v={((close - prev) / prev) * 100} lang={p.lang} />} />

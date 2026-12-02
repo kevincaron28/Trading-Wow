@@ -34,11 +34,17 @@ export const MIN_PRICE = 100;
 
 /**
  * Items that really trade: a few auctions, at least one sale a day, a price of at least 1 silver, and not gear, recipes
- * or quest items (thin or relisted junk swings wildly).
+ * or quest items (thin or relisted junk swings wildly). Sales are the last 24 hours, else the 7-day average; when
+ * neither is known (Blizzard did not refresh often enough to count sales), 10+ auctions stand in for them.
  */
 export function isLiquid(q: Quote, cls: number | null | undefined): boolean {
-  return q.auctions >= 3 && (q.soldPerDay ?? 0) >= 1 && q.market >= MIN_PRICE && !isGear(cls) && !NOISY_CLASSES.includes(cls!);
+  const sold = q.soldPerDay ?? q.soldAvg7d;
+  const trades = sold == null ? q.auctions >= UNKNOWN_SALES_AUCTIONS : sold >= 1;
+  return q.auctions >= 3 && trades && q.market >= MIN_PRICE && !isGear(cls) && !NOISY_CLASSES.includes(cls!);
 }
+
+/** Auctions that stand in for "sells at least once a day" when sales are not known. */
+export const UNKNOWN_SALES_AUCTIONS = 10;
 
 /** Change of an hourly [hour, value] series over the last `hours` hours, in percent; null without a value that old. */
 export function seriesChange(hourly: readonly (readonly [number, number])[], hours: number): number | null {

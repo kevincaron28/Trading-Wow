@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breadth, investments, isGear, movers, overviewClass, quickFlips, salesVolume, seriesChange, topCrafts } from "../src/lib/overview";
+import { breadth, investments, isGear, isLiquid, movers, overviewClass, quickFlips, salesVolume, seriesChange, topCrafts } from "../src/lib/overview";
 import { parseRecipes } from "../src/lib/crafting";
 import type { Quote } from "../src/lib/quotes";
 
@@ -20,6 +20,13 @@ describe("overview", () => {
     expect(overviewClass({ itemClass: 0, name: { en: "Craftsman's Writ: Dusky Bracers" } })).toBe(12);
     expect(overviewClass({ itemClass: 0, name: { en: "Repair Bot" } })).toBe(0);
     expect(overviewClass(undefined)).toBeUndefined();
+  });
+
+  it("calls an item liquid from its 24h sales, else its 7-day sales, else 10+ auctions when sales are unknown", () => {
+    expect(isLiquid(q(1, { soldPerDay: null, soldAvg7d: 5 }), 7)).toBe(true);
+    expect(isLiquid(q(1, { soldPerDay: null, soldAvg7d: 0 }), 7)).toBe(false);
+    expect(isLiquid(q(1, { soldPerDay: null, soldAvg7d: null, auctions: 10 }), 7)).toBe(true);
+    expect(isLiquid(q(1, { soldPerDay: null, soldAvg7d: null, auctions: 9 }), 7)).toBe(false);
   });
 
   it("keeps movers to items with at least 20 gold traded a day", () => {
