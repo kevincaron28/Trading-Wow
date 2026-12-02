@@ -1,14 +1,43 @@
 # Goblin Ledger privacy policy
 
-*Last updated: 27 November 2026* · [Version française plus bas](#politique-de-confidentialité-de-goblin-ledger)
+*Last updated: 1 December 2026* · [Version française plus bas](#politique-de-confidentialité-de-goblin-ledger)
 
 Goblin Ledger (listed on Google Play as "Goblin Ledger: WoW Forever AH") is a free app that shows World of Warcraft Forever auction house prices. It is made by Kevin Caron, an
-independent developer in Québec, Canada.
+independent developer in Québec, Canada. From version 1.3.0, the Android app shows a small banner advertisement.
 
 ## What Goblin Ledger collects
 
-**Nothing.** Goblin Ledger has no accounts, no sign-in, no analytics, no advertising and no tracking. The app sends
+**The developer collects nothing.** Goblin Ledger has no accounts, no sign-in and no analytics of its own, and sends
 the developer no data about you or your device. The developer only receives what you choose to send (see Feedback).
+The advertising in the Android app comes from Google, which does collect data from your phone (see Advertising).
+
+## Advertising (Android app)
+
+From version 1.3.0, the Android app shows one banner above the tab bar on its main screens, served by **Google AdMob**.
+No ad appears on Settings, Help, this policy, the feedback page, the search screen or the welcome tour. The web version
+of Goblin Ledger contains no advertising code.
+
+To show the banner, Google's software in the app collects the following and shares it with Google and the advertising
+partners it works with:
+
+- your phone's advertising ID and other device identifiers;
+- your IP address, which can show your approximate location (such as your country or city);
+- information about your phone (model, Android version, language, screen size);
+- how you use the app and its ads (app starts, taps, ads shown);
+- diagnostic data about the app and the advertising software (such as crash reports, start-up time and battery use).
+
+It is sent encrypted and used to show ads, limit how often you see one, measure them, prevent fraud and, only if you
+consent, personalise them. Your watchlists, alerts, searches and settings are not given to Google.
+
+- **Consent.** Where the law requires it (for example in the European Economic Area, the United Kingdom and
+  Switzerland), Google's consent form appears before any ad is requested. You can change your answer under
+  Settings > Ad privacy choices. Until you have consented, the app asks only for non-personalised ads, which still use
+  the identifiers above for measurement, frequency limits and fraud prevention.
+- **Your controls.** In Android's settings (Privacy > Ads, or Google > Ads) you can delete or reset your advertising ID.
+- **Content.** Ads are limited to content rated "Teen" or below.
+
+Google explains what it does with this data in its [privacy policy](https://policies.google.com/privacy) and in
+[how Google uses information from apps that use its services](https://policies.google.com/technologies/partner-sites).
 
 ## What stays on your phone
 
@@ -31,7 +60,8 @@ To show prices, the app downloads public files over HTTPS:
 Like any website, these services receive your IP address and basic request information when the app downloads
 from them; their own privacy policies apply ([Cloudflare](https://www.cloudflare.com/privacypolicy/),
 [GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement),
-[Blizzard](https://www.blizzard.com/legal/privacy), [Google](https://policies.google.com/privacy)). Goblin Ledger sends them no personal information.
+[Blizzard](https://www.blizzard.com/legal/privacy), [Google](https://policies.google.com/privacy)). Goblin Ledger sends no personal
+information with these downloads.
 
 ## Feedback, ratings and sharing
 
@@ -51,7 +81,8 @@ notifications. Alerts are checked on your device; nothing is sent to a server.
 
 ## Children
 
-Goblin Ledger is not directed at children under 13 and collects no information from anyone.
+Goblin Ledger is meant for adults and is not directed at children under 13. The developer collects no information from
+anyone.
 
 ## Changes and contact
 
@@ -65,16 +96,52 @@ World of Warcraft is a trademark of Blizzard Entertainment, Inc.
 
 # Politique de confidentialité de Goblin Ledger
 
-*Dernière mise à jour : 27 novembre 2026*
+*Dernière mise à jour : 1er décembre 2026*
 
 Goblin Ledger (sur Google Play : « Goblin Ledger: WoW Forever AH ») est une application gratuite qui affiche les prix de l'hôtel des ventes de World of Warcraft Forever.
-Elle est conçue par Kevin Caron, développeur indépendant au Québec (Canada).
+Elle est conçue par Kevin Caron, développeur indépendant au Québec (Canada). À partir de la version 1.3.0, l'application
+Android affiche une petite bannière publicitaire.
 
 ## Ce que Goblin Ledger recueille
 
-**Rien.** Goblin Ledger n'a ni compte, ni connexion, ni statistiques d'utilisation, ni publicité, ni pistage.
-L'application n'envoie au développeur aucune donnée sur vous ou votre appareil. Le développeur ne reçoit que ce que vous
-choisissez de lui envoyer (voir Commentaires).
+**Le développeur ne recueille rien.** Goblin Ledger n'a ni compte, ni connexion, ni statistiques d'utilisation à lui,
+et n'envoie au développeur aucune donnée sur vous ou votre appareil. Le développeur ne reçoit que ce que vous
+choisissez de lui envoyer (voir Commentaires). La publicité de l'application Android vient de Google, qui recueille,
+elle, des données de votre téléphone (voir Publicité).
+
+## Publicité (application Android)
+
+À partir de la version 1.3.0, l'application Android affiche une bannière au-dessus de la barre d'onglets sur ses écrans
+principaux, fournie par **Google AdMob**. Aucune publicité dans les Réglages, l'Aide, la présente politique, la page de
+commentaires, l'écran de recherche ou la visite d'accueil. La version Web de Goblin Ledger ne contient aucun code
+publicitaire.
+
+Pour afficher la bannière, le logiciel de Google intégré à l'application recueille les renseignements suivants et les
+communique à Google et à ses partenaires publicitaires :
+
+- l'identifiant publicitaire de votre téléphone et d'autres identifiants de l'appareil;
+- votre adresse IP, qui peut indiquer votre position approximative (par exemple le pays ou la ville);
+- des informations sur le téléphone (modèle, version d'Android, langue, taille de l'écran);
+- votre utilisation de l'application et de ses publicités (ouvertures, touchers, publicités affichées);
+- des données de diagnostic sur l'application et le logiciel publicitaire (rapports de plantage, temps de démarrage,
+  consommation de la batterie, par exemple).
+
+Ces données sont transmises de façon chiffrée et servent à afficher les publicités, à limiter leur répétition, à les
+mesurer, à prévenir la fraude et, seulement avec votre consentement, à les personnaliser. Vos listes de suivi, alertes,
+recherches et réglages ne sont pas communiqués à Google.
+
+- **Consentement.** Là où la loi l'exige (par exemple dans l'Espace économique européen, au Royaume-Uni et en Suisse),
+  le formulaire de consentement de Google s'affiche avant toute demande de publicité. Vous pouvez modifier votre réponse
+  sous Réglages > Choix de confidentialité des publicités. Tant que vous n'avez pas consenti, l'application ne demande
+  que des publicités non personnalisées, qui utilisent tout de même les identifiants ci-dessus pour la mesure, la
+  limite de répétition et la prévention de la fraude.
+- **Vos choix.** Dans les réglages d'Android (Confidentialité > Annonces, ou Google > Annonces), vous pouvez supprimer
+  ou réinitialiser votre identifiant publicitaire.
+- **Contenu.** Les publicités sont limitées au contenu classé « Adolescents » ou moins.
+
+Google explique ce qu'elle fait de ces données dans ses
+[règles de confidentialité](https://policies.google.com/privacy?hl=fr) et à la page
+[utilisation des données des applications partenaires](https://policies.google.com/technologies/partner-sites?hl=fr).
 
 ## Ce qui reste sur votre téléphone
 
@@ -99,7 +166,7 @@ Comme pour tout site Web, ces services reçoivent votre adresse IP et des inform
 leurs propres politiques de confidentialité s'appliquent ([Cloudflare](https://www.cloudflare.com/fr-fr/privacypolicy/),
 [GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement),
 [Blizzard](https://www.blizzard.com/legal/privacy), [Google](https://policies.google.com/privacy?hl=fr)). Goblin Ledger
-ne leur envoie aucun renseignement personnel.
+n'envoie aucun renseignement personnel avec ces téléchargements.
 
 ## Commentaires, évaluations et partage
 
@@ -120,7 +187,8 @@ serveur.
 
 ## Enfants
 
-Goblin Ledger ne s'adresse pas aux enfants de moins de 13 ans et ne recueille aucune information.
+Goblin Ledger s'adresse aux adultes et non aux enfants de moins de 13 ans. Le développeur ne recueille aucune
+information.
 
 ## Modifications et contact
 
