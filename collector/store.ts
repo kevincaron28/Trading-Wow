@@ -2,6 +2,8 @@
  * Pure helpers for the price history files the collector publishes (no network, no file system),
  * so they can be unit-tested. File formats are documented in docs/DATA.md.
  */
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { pointRange, summarizeSnapshot, type Listing, type PricePoint } from "../src/lib/candles.ts";
 
 export const HOUR = 3_600;
@@ -17,7 +19,8 @@ export const SHARDS_V2 = 256;
 
 /**
  * Hourly row: [hour index, min buyout, market, listed qty, auctions, estimated sold qty | null, high?]. Hour index =
- * unix seconds / 3600. `high` (since 0.8) is the price at which 30% of the listed quantity is reached.
+ * unix seconds / 3600. `high` (since 0.8) is the price at which 30% of the listed quantity is reached. Rows filled for
+ * hours the collector missed (collector/merge-gaps.ts) are ordinary rows; which hours they are is kept privately.
  */
 export type HourRow = [number, number, number, number, number, (number | null)?, number?];
 /** Daily row: [day index, open, high, low, close, avg listed qty, lowest min buyout]. Day index = unix seconds / 86400. */
@@ -87,10 +90,33 @@ export function addPoint(history: ItemHistory, point: PricePoint, now: number = 
 
   const dayIndex = Math.floor(point.time / DAY);
   // Hourly rows are kept for 14 days, so the whole day is always present: rebuild its candle from them.
+  const candle = dayCandle(h, dayIndex)!;
+  const minDay = Math.floor((now - DAILY_KEEP_SECONDS) / DAY);
+  const d = history.d.filter((r) => r[0] !== dayIndex && r[0] > minDay);
+  d.push(candle);
+  d.sort((a, b) => a[0] - b[0]);
+  return { h, d };
+}
+
+/** Private record of filled hours (collector/merge-gaps.ts; under state/, never published): house -> source code -> hours. */
+export type Filled = Record<string, Record<string, number[]>>;
+export const FILLED_PATH = ["state", "provenance", "filled.json"] as const;
+
+/** The hours of a house filled from another source (empty when there is none, or off the collector). */
+export function filledHours(dataDir: string, house: number): Set<number> {
+  const path = join(dataDir, ...FILLED_PATH);
+  if (!existsSync(path)) return new Set();
+  const all = (JSON.parse(readFileSync(path, "utf8")) as Filled)[house] ?? {};
+  return new Set(Object.values(all).flat());
+}
+
+/** A day's candle from its hourly rows (null without one). */
+export function dayCandle(h: readonly HourRow[], dayIndex: number): DayRow | null {
   const dayRows = h.filter((r) => Math.floor((r[0] * HOUR) / DAY) === dayIndex);
+  if (!dayRows.length) return null;
   const markets = dayRows.map((r) => r[2]);
   const ranges = dayRows.map((r) => pointRange({ market: r[2], minBuyout: r[1], high: r[6] ?? undefined }));
-  const candle: DayRow = [
+  return [
     dayIndex,
     dayRows[0]![2],
     Math.max(...markets, ...ranges.map((x) => x.high)),
@@ -99,11 +125,6 @@ export function addPoint(history: ItemHistory, point: PricePoint, now: number = 
     Math.round(dayRows.reduce((s, r) => s + r[3], 0) / dayRows.length),
     Math.min(...dayRows.map((r) => r[1])),
   ];
-  const minDay = Math.floor((now - DAILY_KEEP_SECONDS) / DAY);
-  const d = history.d.filter((r) => r[0] !== dayIndex && r[0] > minDay);
-  d.push(candle);
-  d.sort((a, b) => a[0] - b[0]);
-  return { h, d };
 }
 
 /**

@@ -340,6 +340,16 @@ allows for that delay. Update manifests come from GitHub release downloads, whic
 - **`latest/{house}.json` rows** gain two fields: `[7]` the market at the previous snapshot (at most 3 h earlier, 0 =
   unknown), which drives the 1h change, and `[8]` the average estimated sold per day over 7 days (-1 = unknown).
 
+**Filled hours (since 2 December 2026, owner's request).**
+- **What:** the hours our collector missed between 24 November and 2 December 2026 were filled from a permitted hourly price history.
+- **How:** see `collector/backfill-gaps.ts` (only our missing hours, within that history's 7 days). It writes `fill/`, and `collector/merge-gaps.ts` adds those rows to `h2/` as ordinary rows: `[hour, min, market, quantity, auctions, null]`, with sales unknown.
+- **Rules:**
+  - only hours where the house has no snapshot of ours;
+  - our own hours are never touched, and nothing is interpolated.
+- **Provenance:** every recorded price is published as a Goblin Ledger price.
+  - Where a row came from is kept only in the collector's private `state/provenance/` (never published): the filled hours per house, the source files, the earlier history's source bits, and the raw source folders.
+  - This lets a source be removed if a permission changes. See `collector/private-provenance.ts`.
+
 **`history/` (v1 layout) is no longer updated since 2 December 2026:** every app since 0.3.0 reads `h2/`; writing both doubled the collector's writes and push.
 
 **Blizzard's refresh cadence (since 28 November 2026).** Blizzard stopped refreshing WoW Forever's auction houses every hour: refreshes now come every few hours, and some nights not at all. Sales are estimated between two snapshots up to 12 hours apart (before: 2 hours). Across a gap longer than 2 hours only auctions with 12+ hours left (VERY_LONG) count, so sales are undercounted rather than invented. `[6]` and `[8]` are scaled to 24 hours of coverage. Sales between 28 November and 1 December 2026 were never counted (the 2-hour limit) and cannot be recovered: the auction lists they would need are not kept.
