@@ -77,7 +77,7 @@ export function MenuScreen() {
         <p class="sheet-label">{t(s.lang, "priceField")}</p>
         <div class="seg">
           {(["market", "min"] as const).map((f) => (
-            <button type="button" class={f === s.priceField ? "on" : ""} onClick={() => setState({ priceField: f })}>{t(s.lang, f === "market" ? "market" : "minBuyout")}</button>
+            <button type="button" class={f === s.priceField ? "on" : ""} aria-pressed={f === s.priceField} onClick={() => setState({ priceField: f })}>{t(s.lang, f === "market" ? "market" : "minBuyout")}</button>
           ))}
         </div>
       </div>

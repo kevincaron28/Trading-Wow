@@ -7,15 +7,23 @@
     <meta name="theme-color" content="#0f1218" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="canonical" href="https://kcaron.top/goblin-ledger/app/" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Goblin Ledger" />
+    <meta property="og:url" content="https://kcaron.top/goblin-ledger/app/" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="fr_CA" />
     <meta property="og:title" content="Goblin Ledger" />
     <meta property="og:description" content="Live auction house price charts for World of Warcraft Forever, US (Americas) auction houses." />
-    <meta property="og:image" content="./og-image.jpg" />
+    <!-- Link previews need an absolute image URL. -->
+    <meta property="og:image" content="https://kcaron.top/goblin-ledger/app/og-image.jpg" />
+    <meta property="og:image:alt" content="A gold coin beside a rising candlestick price chart" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <title>Goblin Ledger</title>
+    <title>Goblin Ledger: WoW Forever auction house prices</title>
     <style>
       html, body { margin: 0; background: #0f1218; }
       .boot { position: fixed; inset: 0; display: grid; place-items: center; }
@@ -25,6 +33,7 @@
   </head>
   <body>
     <div id="app"><div class="boot" aria-label="Goblin Ledger"><svg width="72" height="72" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12.5" fill="#e2b13c"/><circle cx="16" cy="16" r="10.3" fill="#141924"/><path d="M11 13.5v8.5M16 10.8v8.7M21 7.6v9.2" stroke="#7d8798" stroke-width="0.8"/><rect x="9.5" y="15.6" width="3" height="5" rx=".6" fill="#e2b13c"/><rect x="14.5" y="12.8" width="3" height="5" rx=".6" fill="#3fcf8e"/><rect x="19.5" y="9.4" width="3" height="5.6" rx=".6" fill="#3fcf8e"/></svg></div></div>
+    <noscript><p style="color:#e6e9ef;font:16px system-ui,sans-serif;text-align:center;padding:40px 16px">Goblin Ledger needs JavaScript. / Goblin Ledger a besoin de JavaScript.</p></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

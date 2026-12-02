@@ -11,7 +11,9 @@ import { PROFESSIONS, profitableCrafts } from "../lib/crafting";
 import { ChangePill, ErrorMsg, ItemIcon, Loading, Money, formatPct } from "./parts";
 import { HouseBadge } from "./WatchlistScreen";
 import { BrowseView } from "./BrowseView";
-import { IndexesView } from "./IndexesView";
+import { lazyScreen } from "./lazy";
+
+const IndexesView = lazyScreen(() => import("./IndexesView").then((m) => m.IndexesView));
 
 type View = "gainers" | "losers" | "topSellers" | "mostListed" | "deals" | "flips" | "crafts";
 const VIEWS: View[] = ["gainers", "losers", "topSellers", "mostListed", "deals", "flips", "crafts"];
@@ -107,6 +109,8 @@ export function ExploreScreen() {
     const sold = salesPerDay(q);
     return `${sold == null ? "" : `~${num(sold)}${t(s.lang, "perDayShort")} · `}${num(q.listed)} ${t(s.lang, "listedShort")}`;
   };
+  // Movers and deals need yesterday's prices; with them, an empty list just means nothing qualifies right now.
+  const hasHistory = useMemo(() => !!quotes.data && [...quotes.data.values()].some((q) => q.prev24h != null), [quotes.data]);
   // An empty money list is usually the sales filter: say so.
   const emptyMoney = filters.minSales > 0 ? t(s.lang, "noSalesMatch") : t(s.lang, "noResults");
   const refresh = async () => {
@@ -219,7 +223,7 @@ export function ExploreScreen() {
                     <span class="sub">{t(s.lang, "avg7dShort")} <Money copper={quote.avg7d} lang={s.lang} short /></span>
                     <span class="sub">{demand(quote)}</span>
                   </>) : (
-                    <span class="sub">{view === "topSellers" ? `${t(s.lang, "soldDay")}: ${num(quote.soldPerDay ?? 0)}` : `${num(quote.listed)} ${t(s.lang, "listedShort")} · ${quote.auctions} ${t(s.lang, "auctionsShort")}`}</span>
+                    <span class="sub">{view === "topSellers" ? `${t(s.lang, "soldDay")}${s.lang === "fr" ? " : " : ": "}${num(quote.soldPerDay ?? 0)}` : `${num(quote.listed)} ${t(s.lang, "listedShort")} · ${quote.auctions} ${t(s.lang, "auctionsShort")}`}</span>
                   )}
                 </span>
                 <span class="row-price"><Money copper={view === "deals" ? quote.min : quote[s.priceField]} lang={s.lang} short /></span>
@@ -227,7 +231,7 @@ export function ExploreScreen() {
               </button>
             </li>
           ))}
-          {list.length === 0 && <p class="state-msg">{view === "deals" && filters.minSales > 0 ? emptyMoney : view === "gainers" || view === "losers" || view === "deals" || view === "topSellers" ? t(s.lang, "needsHistory") : t(s.lang, "noResults")}</p>}
+          {list.length === 0 && <p class="state-msg">{view === "deals" && filters.minSales > 0 ? emptyMoney : view === "gainers" || view === "losers" || view === "deals" || view === "topSellers" ? t(s.lang, hasHistory ? "nothingNow" : "needsHistory") : t(s.lang, "noResults")}</p>}
         </ul>
       )}
       </PullToRefresh>

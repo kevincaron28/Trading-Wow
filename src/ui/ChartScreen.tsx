@@ -162,7 +162,7 @@ export function ChartScreen() {
             <h1 class={`name q${item?.quality ?? 1}`}>{name}</h1>
             <div class="symbol-price">
               <Money copper={headPrice} lang={s.lang} />
-              <button type="button" class="pill-btn" aria-label={`${t(s.lang, "sortChange")}: ${t(s.lang, s.changeWindow === "1h" ? "windowHour" : "windowDay")}`} onClick={() => setState({ changeWindow: s.changeWindow === "1h" ? "1d" : "1h" })}>
+              <button type="button" class="pill-btn" aria-label={`${t(s.lang, "sortChange")}${s.lang === "fr" ? " : " : ": "}${t(s.lang, s.changeWindow === "1h" ? "windowHour" : "windowDay")}`} onClick={() => setState({ changeWindow: s.changeWindow === "1h" ? "1d" : "1h" })}>
                 <ChangePill pct={shownChange.pct} abs={shownChange.abs} mode={s.changeMode} lang={s.lang} />
                 <span class="pill-window">{t(s.lang, s.changeWindow === "1h" ? "windowHour" : "windowDay")}</span>
               </button>
@@ -324,7 +324,7 @@ export function ChartScreen() {
                       const cur = quote?.[s.priceField];
                       if (cur == null) return;
                       requestWebNotifications(); setState((st) => ({ alerts: [...st.alerts, { id: newAlertId(), itemId: st.chartItem, house: houseId(st), field: st.priceField, op: alertOpFor(price, cur), price, active: true, createdAt: Math.floor(Date.now() / 1000) }] }));
-                      setLineMsg(`${lt.alertMade}: ${formatMoneyAxis(price, s.lang)}`);
+                      setLineMsg(`${lt.alertMade}${s.lang === "fr" ? " : " : ": "}${formatMoneyAxis(price, s.lang)}`);
                     }}>{lt.alertHere}</button>
                     <button type="button" onClick={() => setState((st) => ({ drawings: { ...st.drawings, [itemKey]: removeLine(st.drawings[itemKey] ?? [], price) } }))}>{lt.del}</button>
                   </span>
@@ -391,7 +391,7 @@ function AlertSheet({ itemId, name, current, onClose }: { itemId: number; name: 
   const [gold, setGold] = useState(current ? String(Math.round((current / 10_000) * 100) / 100) : "");
   const price = Math.round(Number(gold.replace(",", ".")) * 10_000);
   return (
-    <Sheet title={`${t(s.lang, "setAlert")}: ${name}`} onClose={onClose}>
+    <Sheet title={`${t(s.lang, "setAlert")}${s.lang === "fr" ? " : " : ": "}${name}`} onClose={onClose}>
       <p class="sheet-label">{t(s.lang, s.priceField === "market" ? "market" : "minBuyout")} · {t(s.lang, "alertWhen")}</p>
       <div class="seg">
         {(["below", "above"] as const).map((o) => (
