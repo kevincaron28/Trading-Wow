@@ -47,6 +47,23 @@ export interface RecapList {
   monthly: [string, number, number][];
 }
 
+/**
+ * Run one sub-step and log it at once (the collector VM's journal): wall time, CPU time, major page faults (memory read
+ * back from swap or disk) and disk reads. CPU time well under the wall time means the step waited (swap, disk, a
+ * throttled or shared CPU), not computed.
+ */
+export function timed<T>(label: string, fn: () => T): T {
+  const wall = Date.now();
+  const cpu = process.cpuUsage();
+  const ru = process.resourceUsage();
+  const out = fn();
+  const c = process.cpuUsage(cpu);
+  const ru2 = process.resourceUsage();
+  const rss = Math.round(process.memoryUsage.rss() / 1048576);
+  console.log(`${new Date().toISOString().slice(11, 19)} ${label}: ${((Date.now() - wall) / 1000).toFixed(1)} s, cpu ${((c.user + c.system) / 1e6).toFixed(1)} s, major faults ${ru2.majorPageFault - ru.majorPageFault}, disk reads ${ru2.fsRead - ru.fsRead}, rss ${rss} MB`);
+  return out;
+}
+
 const isoDay = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
 
 /**
@@ -135,28 +152,40 @@ function main(): void {
       continue;
     }
     const started = Date.now();
-    const input = loadHouse(dataDir, ctx, house, faction);
-    const weekly = buildWeekly(input);
-    if (!weekly) continue;
-    writeFileSync(join(dataDir, "weekly", `${house}.json`), JSON.stringify(weekly));
     const dir = join(dataDir, "recap", String(house));
     mkdirSync(dir, { recursive: true });
     const listPath = join(dir, "list.json");
     const list: RecapList = existsSync(listPath) ? readJson<RecapList>(listPath) : { v: 1, daily: [], weekly: [], monthly: [] };
-    const latestH = weekly.end / HOUR;
+    // The latest snapshot of the house (meta.json), as buildWeekly's end: the hour the periods are counted to.
+    const snapshotH = Math.floor((snapshots.get(house) ?? 0) / HOUR);
+    const missing = KINDS.flatMap((kind) => {
+      const p = periods(kind, snapshotH, LOOKBACK[kind]).find(([, endH, key]) => endH * HOUR > FIRST_END && !existsSync(join(dir, `${kind}-${key}.json`)));
+      return p ? [{ kind, p }] : [];
+    });
+    // With --max-new (the VM), a run builds at most that many missing periods and nothing else: the rolling weekly
+    // waits for a run with no period missing. Loading a house and each build take minutes on the VM.
+    const todo = missing.slice(0, maxNew);
+    const rolling = !Number.isFinite(maxNew) || todo.length < maxNew;
+    console.log(`recaps ${house}: ${missing.length ? `missing ${missing.map(({ kind, p }) => `${kind} ${p[2]}`).join(", ")}` : "no period missing"}; building ${[...todo.map(({ kind, p }) => `${kind} ${p[2]}`), ...(rolling ? ["rolling weekly"] : [])].join(", ") || "nothing"}`);
+    const input = timed(`recaps ${house}: load`, () => loadHouse(dataDir, ctx, house, faction));
+    let weekly: WeeklyFile | null = null;
+    if (rolling) {
+      weekly = timed(`recaps ${house}: rolling weekly`, () => buildWeekly(input));
+      if (weekly) writeFileSync(join(dataDir, "weekly", `${house}.json`), JSON.stringify(weekly));
+    }
     const made: string[] = [];
-    // Newest missing period of each kind first, up to --max-new. A house queued for a rebuild then gets the other
-    // missing periods too, while REBUILD_SECONDS last: what is left waits for the next run (the house stays queued), so
-    // the run's time limit never kills a rebuild halfway.
-    const missing = KINDS.map((kind) => periods(kind, latestH, LOOKBACK[kind]).filter(([, endH, key]) => endH * HOUR > FIRST_END && !existsSync(join(dir, `${kind}-${key}.json`))).map((p) => [kind, ...p] as const));
-    const todo = [...missing.map((m) => m.slice(0, 1)).flat(), ...(all ? missing.map((m) => m.slice(1)).flat() : [])];
+    // A house queued by collector/rescale-filled.ts also rebuilds the other recaps it deleted, past --max-new, while
+    // REBUILD_SECONDS last (collector/publish.sh gives 0 when the run is short of time); the rest waits for the next run
+    // (the house stays queued), so the run's time limit never kills a rebuild halfway.
+    const extra = all ? KINDS.flatMap((kind) => periods(kind, snapshotH, LOOKBACK[kind]).filter(([, endH, key]) => endH * HOUR > FIRST_END && !existsSync(join(dir, `${kind}-${key}.json`))).map((p) => ({ kind, p }))).filter((m) => !todo.some((t) => t.kind === m.kind && t.p[2] === m.p[2])) : [];
     let left = 0;
-    for (const [i, [kind, startH, endH, key]] of todo.entries()) {
-      if (made.length >= maxNew && !(all && Date.now() - started <= REBUILD_SECONDS * 1000)) {
-        if (all) left = todo.length - i;
+    for (const [i, { kind, p }] of [...todo, ...extra].entries()) {
+      if (i >= todo.length && Date.now() - started > REBUILD_SECONDS * 1000) {
+        left = todo.length + extra.length - i;
         break;
       }
-      const file = buildRecap(input, startH, endH);
+      const [startH, endH, key] = p;
+      const file = timed(`recaps ${house}: ${kind} ${key}`, () => buildRecap(input, startH, endH));
       if (!file) continue;
       writeFileSync(join(dir, `${kind}-${key}.json`), JSON.stringify(finishRecap(file, kind, key)));
       for (const old of addToList(list, kind, [key, startH * HOUR, endH * HOUR])) rmSync(join(dir, `${kind}-${old}.json`), { force: true });
@@ -167,7 +196,7 @@ function main(): void {
     for (const f of readdirSync(dir)) if (f !== "list.json" && f.endsWith(".json") && !listed.has(f)) rmSync(join(dir, f), { force: true });
     writeFileSync(listPath, JSON.stringify(list));
     if (all && !left) dequeue(dataDir, REBUILD_RECAPS_PATH, house);
-    console.log(`recaps ${house}: weekly ${weeklyLog(weekly)}; new ${made.length ? made.join(", ") : "none"}${left ? `; ${left} left for the next run` : ""} (${Date.now() - started} ms)`);
+    console.log(`recaps ${house}: weekly ${weekly ? weeklyLog(weekly) : "not rebuilt"}; new ${made.length ? made.join(", ") : "none"}${left ? `; ${left} left for the next run` : ""} (${Date.now() - started} ms)`);
   }
 }
 
