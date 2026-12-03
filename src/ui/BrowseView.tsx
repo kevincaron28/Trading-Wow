@@ -195,7 +195,7 @@ export function BrowseView() {
                   <ItemIcon item={r.item} meta={meta.data} />
                   <span class="row-name">
                     <span class={`name q${r.item.quality}`}>{r.item.name[s.lang]}</span>
-                    <span class="sub">{r.quote ? `${fmt(r.quote.listed)} ${t(s.lang, "listedShort")}` : t(s.lang, "notListed")}</span>
+                    <span class="sub">{!r.quote ? t(s.lang, "notListed") : r.quote.listed > 0 ? `${fmt(r.quote.listed)} ${t(s.lang, "listedShort")}` : t(s.lang, "soldOut")}</span>
                   </span>
                   <span class="row-price"><Money copper={r.quote?.[s.priceField]} lang={s.lang} short /></span>
                 </button>

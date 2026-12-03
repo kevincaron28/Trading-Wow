@@ -65,7 +65,8 @@ function checkDeals(watch, items, now) {
     var market = row[1];
     var avg = row[5];
     var sold = row[8] >= 0 ? row[8] : row[6] >= 0 ? row[6] : 0;
-    if (!(min > 0 && avg > 0 && market > 0) || sold < 1 || avg > 3 * market) return;
+    // row[2] 0: sold out, the prices are the last ones seen.
+    if (!(row[2] > 0 && min > 0 && avg > 0 && market > 0) || sold < 1 || avg > 3 * market) return;
     var discount = (1 - min / avg) * 100;
     if (discount < watch.pct || avg - min < 1000) return;
     reported[id] = now;
@@ -143,7 +144,7 @@ addEventListener("checkAlerts", async function (resolve, reject) {
     alerts.forEach(function (a) {
       if (!a.active || !quotes[a.house]) return;
       var row = quotes[a.house][a.itemId];
-      if (!row) return;
+      if (!row || !(row[2] > 0)) return;
       var value = a.field === "min" ? row[0] : row[1];
       var met = a.op === "above" ? value >= a.price : value <= a.price;
       if (!met) return;

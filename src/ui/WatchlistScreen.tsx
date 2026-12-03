@@ -183,7 +183,7 @@ export function WatchlistScreen({ onSearch }: { onSearch: () => void }) {
                     <ItemIcon item={item} meta={meta.data} />
                     <span class="row-name">
                       <span class={`name q${item?.quality ?? 1}`}>{name}</span>
-                      <span class="sub">{quote ? `${quote.listed.toLocaleString(s.lang === "fr" ? "fr-CA" : "en-US")} ${L[s.lang].listed}${quote.soldPerDay != null ? ` · ~${Math.round(quote.soldPerDay).toLocaleString(s.lang === "fr" ? "fr-CA" : "en-US")}${L[s.lang].soldPerDay}` : ""}` : t(s.lang, "notListed")}</span>
+                      <span class="sub">{quote ? `${quote.listed > 0 ? `${quote.listed.toLocaleString(s.lang === "fr" ? "fr-CA" : "en-US")} ${L[s.lang].listed}` : t(s.lang, "soldOut")}${quote.soldPerDay != null ? ` · ~${Math.round(quote.soldPerDay).toLocaleString(s.lang === "fr" ? "fr-CA" : "en-US")}${L[s.lang].soldPerDay}` : ""}` : t(s.lang, "notListed")}</span>
                     </span>
                     <span class="row-price"><Money copper={quote?.[s.priceField]} lang={s.lang} short /></span>
                     <ChangePill pct={pct} abs={abs} mode={s.changeMode} lang={s.lang} />

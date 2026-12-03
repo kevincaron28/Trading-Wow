@@ -38,7 +38,7 @@ export const MAX_AVG_OVER_MARKET = 3;
 
 /** The deal an item offers at a threshold, or null. It must sell at least once a day. */
 export function dealOf(quote: Quote, pct: number): DealHit | null {
-  if (quote.min <= 0 || quote.avg7d <= 0 || quote.market <= 0) return null;
+  if (quote.listed <= 0 || quote.min <= 0 || quote.avg7d <= 0 || quote.market <= 0) return null;
   if ((quote.soldAvg7d ?? quote.soldPerDay ?? 0) < 1) return null;
   if (quote.avg7d > MAX_AVG_OVER_MARKET * quote.market) return null;
   const discount = (1 - quote.min / quote.avg7d) * 100;

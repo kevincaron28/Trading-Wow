@@ -16,6 +16,7 @@ import {
   auctionState,
   bothListsOk,
   estimateSold,
+  goneItems,
   latestFor,
   shardOfV2,
   type AuctionState,
@@ -26,6 +27,7 @@ import {
   type LatestRow,
   type RawAuction,
   type Shard,
+  soldOutPoint,
 } from "./store.ts";
 import type { PricePoint } from "../src/lib/candles.ts";
 
@@ -63,11 +65,18 @@ interface Meta {
 const dataDir = process.argv[2] ?? "data-out";
 const log = (...args: unknown[]) => console.log(new Date().toISOString().slice(11, 19), ...args);
 
-function readJson<T>(path: string, fallback: T): T {
+/**
+ * A missing file is `fallback`. A file that does not parse stops the run (audit W6/M2): it used to read as empty and be
+ * overwritten with only this hour, losing that file's whole history in every published copy. Restore it from the
+ * daily backup (docs/COLLECTOR_VM.md). `lenient`: the private sales state, rebuilt by the next snapshot anyway.
+ */
+function readJson<T>(path: string, fallback: T, lenient = false): T {
+  if (!existsSync(path)) return fallback;
   try {
-    return existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as T) : fallback;
-  } catch {
-    return fallback;
+    return JSON.parse(readFileSync(path, "utf8")) as T;
+  } catch (error) {
+    if (lenient) return fallback;
+    throw new Error(`${path} is not valid JSON (${error instanceof Error ? error.message : error}): run stopped, nothing overwritten`);
   }
 }
 
@@ -135,6 +144,8 @@ interface Snapshot {
   stored: boolean;
   sold?: Map<number, number> | null;
   state?: AuctionState;
+  /** Listed at the previous snapshot, not now (with sales counted): stored as sold out (store.ts soldOutPoint). */
+  soldOut?: number[];
 }
 
 async function fetchHouse(bearer: string, id: number, meta: Meta): Promise<Snapshot | null> {
@@ -156,12 +167,14 @@ async function fetchHouse(bearer: string, id: number, meta: Meta): Promise<Snaps
   const points = summarizeHouse(time, auctions);
   if (meta.houses.find((h) => h.id === id)?.snapshot === time) return { time, lastModified, points, stored: true };
   // Estimated sales since the previous snapshot (state kept next to the data, never published).
-  const prevState = readJson<{ t: number; a: AuctionState } | null>(join(dataDir, "state", `${id}.json`), null);
+  const prevState = readJson<{ t: number; a: AuctionState } | null>(join(dataDir, "state", `${id}.json`), null, true);
   // A list that shrank by half or more since the previous snapshot is a partial answer: prices are kept, sales unknown.
   const plausible = auctionCountPlausible(prevState?.a ?? null, auctions.length);
   const sold = plausible ? estimateSold(prevState?.a ?? null, prevState?.t ?? 0, auctions, time) : null;
   log(`house ${id}: ${auctions.length} auctions${plausible ? "" : `, under half of the previous ${Object.keys(prevState!.a).length}: sales not estimated`}`);
-  return { time, lastModified, points, stored: false, sold, state: auctionState(auctions) };
+  // Sold out (audit W9): only when sales are counted, so a partial or too-late list never marks items as gone.
+  const soldOut = sold ? goneItems(prevState!.a, new Set(auctions.map((a) => a.item?.id))) : [];
+  return { time, lastModified, points, stored: false, sold, state: auctionState(auctions), soldOut };
 }
 
 /** Add a snapshot to the house's history (h2/, 256 files) and write its latest prices. */
@@ -182,12 +195,22 @@ function storeHouse(house: (typeof HOUSES)[number], snap: Snapshot, meta: Meta):
       if (!bySh.has(s)) bySh.set(s, []);
       bySh.get(s)!.push([id, point]);
     }
+    const goneBySh = new Map<number, number[]>();
+    for (const id of snap.soldOut ?? []) {
+      const s = shardOfV2(id);
+      if (!goneBySh.has(s)) goneBySh.set(s, []);
+      goneBySh.get(s)!.push(id);
+    }
     for (let s = 0; s < SHARDS_V2; s++) {
       const path = join(v2Dir, `${s}.json`);
       const shard = readJson<Shard>(path, emptyShard());
       for (const [id, point] of bySh.get(s) ?? []) {
         const key = String(id);
         shard.items[key] = addPoint(shard.items[key] ?? { h: [], d: [] }, point, time, sold ? (sold.get(id) ?? 0) : undefined);
+      }
+      for (const id of goneBySh.get(s) ?? []) {
+        const history = shard.items[String(id)];
+        if (history) shard.items[String(id)] = withSoldOut(history, id, time, sold);
       }
       for (const [id, history] of Object.entries(shard.items)) keepLatest(id, history);
       writeJson(path, shard);
@@ -207,6 +230,10 @@ function storeHouse(house: (typeof HOUSES)[number], snap: Snapshot, meta: Meta):
     const key = String(id);
     histories.set(key, addPoint(histories.get(key) ?? { h: [], d: [] }, point, time, sold ? (sold.get(id) ?? 0) : undefined));
   }
+  for (const id of snap.soldOut ?? []) {
+    const history = histories.get(String(id));
+    if (history) histories.set(String(id), withSoldOut(history, id, time, sold));
+  }
 
   // Since 2 Dec 2026 only the v2 layout is written: every app since 0.3.0 (18 Nov) reads it, and writing the v1 copy
   // too doubled each run's writes and push (about 440 MB) on the collector VM. history/ keeps its last version.
@@ -218,6 +245,12 @@ function storeHouse(house: (typeof HOUSES)[number], snap: Snapshot, meta: Meta):
   histories.clear();
   v2.forEach((shard, s) => writeJson(join(v2Dir, `${s}.json`), shard));
   finishHouse(house, snap, meta, latest);
+}
+
+/** The history with one sold-out row (store.ts soldOutPoint) and the item's counted sales, or unchanged. */
+function withSoldOut(history: ItemHistory, id: number, time: number, sold: Map<number, number> | null | undefined): ItemHistory {
+  const point = soldOutPoint(history, time);
+  return point ? addPoint(history, point, time, sold ? (sold.get(id) ?? 0) : undefined) : history;
 }
 
 function finishHouse(house: (typeof HOUSES)[number], snap: Snapshot, meta: Meta, latest: Record<string, LatestRow>): void {

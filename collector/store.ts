@@ -103,6 +103,27 @@ export function addPoint(history: ItemHistory, point: PricePoint, now: number = 
 }
 
 /**
+ * Sold out (audit 3 Dec 2026, W9/M4): an item listed at the previous snapshot and gone from this one gets one row with
+ * nothing listed, so the sales counted for it are kept (they used to be dropped) and its latest row says 0 listed
+ * instead of repeating the old listing for up to 3 days. The prices are the item's last ones, carried over, so charts,
+ * candles and apps that read only the prices see the same value as before. Null when the item has no history, or its
+ * last row is already this hour or later.
+ */
+export function soldOutPoint(history: ItemHistory, time: number): PricePoint | null {
+  const last = history.h.at(-1);
+  if (!last || last[0] >= Math.floor(time / HOUR)) return null;
+  return { time, minBuyout: last[1], market: last[2], listed: 0, auctions: 0 };
+}
+
+/** Items in the previous auction state with no auction at all (buyout or bid only) in this snapshot (`listedNow`). */
+export function goneItems(previous: AuctionState | null, listedNow: { has(item: number): boolean }): number[] {
+  if (!previous) return [];
+  const gone = new Set<number>();
+  for (const [item] of Object.values(previous)) if (!listedNow.has(item)) gone.add(item);
+  return [...gone];
+}
+
+/**
  * Whether a house snapshot can be stored with sales (audit W4): both Blizzard requests (item auctions and commodities)
  * must have succeeded. A failed one used to count as an empty list, so every one of its auctions looked sold.
  */
