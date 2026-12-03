@@ -100,6 +100,8 @@ Effort: S under half a day, M about a day, L several days. "Owner" = needs a dec
 | --- | --- | --- |
 | D1 | Keep the technical name "goldline" (package id, APK file name, storage keys) for 1.0, or rename? | Keep for 1.0. Renaming the package id forces a new Play listing and loses installs; revisit after 1.0 with a one-release updater that accepts both APK names |
 | D2 | Data licences: get written permission (AHledger commercial licence by 10 Dec; TSM terms for ads), or switch those series off and delete `tsm/` from the public `data` branch? Also confirm the wording in Settings (B5) | Written permission or switch off before 1.0. Public history on `data` is hard to take back |
+
+Update 3 Dec 2026: the owner confirmed AHledger approved the use (app with ads included). ahprice and TSM are still open under D2.
 | D3 | Add `GOLDLINE_KEYSTORE_BASE64` and `GOLDLINE_KEYSTORE_PASSWORD` to the repo, and cut `v1.0.0` after a phone test | Yes |
 | D4 | Contact address for support in the app and the privacy policy | Pick one |
 | D5 | Is the web app a product (domain, manifest, link sharing) or only a preview? | Treat the APK as the product for 1.0 |
