@@ -1,7 +1,11 @@
 /**
  * status.json at the root of the published data: whether the extras (indexes, recaps) keep up with the prices.
  *
- *   node collector/extras-status.ts <dataDir> <indexesOk 1|0> <recapsOk 1|0>     (collector/publish.sh, every run)
+ *   node collector/extras-status.ts <dataDir> prices                              (collector/publish.sh, with the prices)
+ *   node collector/extras-status.ts <dataDir> <indexesOk 1|0> <recapsOk 1|0>     (collector/publish.sh, with the extras)
+ *
+ * Written with the prices too (only `prices` changes then): a run that dies before its extras are published still
+ * shows the indexes and recaps falling behind the prices.
  *
  * { v, prices, indexes: { ok, failedRuns }, recaps: { ok, failedRuns } }: `prices` is meta.json's `updated`, `ok` the
  * last run in which every house succeeded (unix seconds), `failedRuns` how many runs in a row had a house fail. The
@@ -34,11 +38,22 @@ export function extrasProblem(s: ExtrasStatus): string | null {
   return problems.length ? problems.join("; ") : null;
 }
 
+/** The status with new prices only: the extras' last successes and failed runs are kept. */
+export function withPrices(prev: ExtrasStatus | null, prices: number): ExtrasStatus {
+  return { v: 1, prices, indexes: prev?.indexes ?? { ok: 0, failedRuns: 0 }, recaps: prev?.recaps ?? { ok: 0, failedRuns: 0 } };
+}
+
 function main(): void {
   const [dataDir, indexesOk, recapsOk] = process.argv.slice(2);
   const path = join(dataDir!, "status.json");
   const prev = existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as ExtrasStatus) : null;
   const prices = (JSON.parse(readFileSync(join(dataDir!, "meta.json"), "utf8")) as { updated: number }).updated;
+  if (indexesOk === "prices") {
+    // Before the first success, the extras count from now (a fresh status.json is not "behind" from 1970).
+    const next = withPrices(prev ?? nextStatus(null, prices, prices, true, true), prices);
+    writeFileSync(path, JSON.stringify(next));
+    return;
+  }
   const next = nextStatus(prev, prices, Math.floor(Date.now() / 1000), indexesOk === "1", recapsOk === "1");
   writeFileSync(path, JSON.stringify(next));
   const problem = extrasProblem(next);

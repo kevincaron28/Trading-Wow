@@ -115,6 +115,10 @@ function main(): void {
   const snapshots = new Map(readJson<{ houses: { id: number; snapshot: number }[] }>(join(dataDir, "meta.json")).houses.map((h) => [h.id, h.snapshot]));
   mkdirSync(join(dataDir, "weekly"), { recursive: true });
   const only = houseArg(process.argv);
+  // --max-new N (collector/publish.sh: 1): at most N missing periods built per house a run, newest daily first, so a
+  // catch-up spreads over several runs on the slow collector VM instead of outgrowing the run's time.
+  const maxArg = process.argv.indexOf("--max-new");
+  const maxNew = maxArg > 0 ? Number(process.argv[maxArg + 1]) : Infinity;
   for (const { id: house, faction } of ctx.houses) {
     if (only != null && house !== only) continue;
     if (ifDue && !recapsDue(dataDir, house, Math.floor((snapshots.get(house) ?? 0) / HOUR))) {
@@ -133,6 +137,7 @@ function main(): void {
     const latestH = weekly.end / HOUR;
     const made: string[] = [];
     for (const kind of KINDS) {
+      if (made.length >= maxNew) break;
       // Newest missing period first; one a run.
       const missing = periods(kind, latestH, LOOKBACK[kind]).find(([, endH, key]) => endH * HOUR > FIRST_END && !existsSync(join(dir, `${kind}-${key}.json`)));
       if (!missing) continue;

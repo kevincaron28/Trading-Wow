@@ -20,6 +20,16 @@ ENV_FILE=()
 # A small young generation too: V8 otherwise lets each process grow well past its live data before collecting.
 heap() { NODE_OPTIONS="--max-old-space-size=$1 --max-semi-space-size=2" "${@:2}"; }
 
+# The whole run must end before the service's 40-minute limit (TimeoutStartSec): a killed run publishes nothing more.
+# The extras start no new house after RUN_DEADLINE_S, leaving the rest for publishing them (git and R2: about 7 minutes
+# on the VM on 3 Dec 2026).
+RUN_DEADLINE_S="${RUN_DEADLINE_S:-1800}"
+left() { echo $((RUN_DEADLINE_S - SECONDS)); }
+# Every run, a killed one included, ends by starting the Collector watchdog (collector/notify-watchdog.ts).
+notify_watchdog() { [ "${DISCORD_RECAP_DISPATCH:-}" = "1" ] && timeout 20 node "$ROOT/collector/notify-watchdog.ts" || true; }
+trap notify_watchdog EXIT
+trap 'echo "collector run stopped (SIGTERM)"; exit 143' TERM
+
 # Start from the newest published data, so two collectors (this PC and GitHub Actions) never undo each other.
 if git -C "$DATA_DIR" fetch -q origin data 2>/dev/null; then
   git -C "$DATA_DIR" reset -q --hard FETCH_HEAD
@@ -83,8 +93,10 @@ EOF
   fi
 }
 
-# 3. The prices.
+# 3. The prices, with status.json's new price time (collector/extras-status.ts).
+node "$ROOT/collector/extras-status.ts" "$DATA_DIR" prices || echo "status.json not updated"
 if [ "$STORED" != "0" ] || [ -n "$GAPS" ] || [ -n "$PROVENANCE" ]; then publish prices; fi
+echo "prices done at $((SECONDS / 60)) min"
 
 # 4. The extras: they must never stop the prices, and must leave the run time to publish them before the service's
 # 40-minute limit. One-time index backfill first (docs/COLLECTOR_VM.md, "Publish an index backfill"), only when asked
@@ -107,20 +119,23 @@ HOUSES=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv
 INDEXES_OK=1
 STEP_START=$SECONDS
 for house in $HOUSES; do
-  if [ $((SECONDS - STEP_START)) -gt "${INDEXES_BUDGET_S:-480}" ]; then INDEXES_OK=""; echo "indexes $house skipped (time budget)"; continue; fi
-  heap "${INDEXES_HEAP_MB:-80}" timeout "${INDEXES_TIMEOUT:-3m}" node "$ROOT/collector/indexes.ts" "$DATA_DIR" --house "$house" || { INDEXES_OK=""; echo "indexes $house failed or timed out (prices published)"; }
+  if [ $((SECONDS - STEP_START)) -gt "${INDEXES_BUDGET_S:-480}" ] || [ "$(left)" -lt 60 ]; then INDEXES_OK=""; echo "indexes $house skipped (time budget)"; continue; fi
+  heap "${INDEXES_HEAP_MB:-80}" timeout "$(( $(left) < 180 ? $(left) : 180 ))" node "$ROOT/collector/indexes.ts" "$DATA_DIR" --house "$house" || { INDEXES_OK=""; echo "indexes $house failed or timed out (prices published)"; }
 done
-# Recaps read the indexes; a house is rebuilt only when one of its recaps is due (about once every 6 hours).
+# Recaps read the indexes; a house is rebuilt only when one of its recaps is due (about once every 6 hours), and builds
+# at most one missing period a run (newest daily first): on the VM a recap takes minutes, and a catch-up of several
+# periods per house overran the 40-minute limit on 3 Dec 2026.
 RECAPS_OK=1
 STEP_START=$SECONDS
 for house in $HOUSES; do
-  if [ $((SECONDS - STEP_START)) -gt "${RECAPS_BUDGET_S:-900}" ]; then RECAPS_OK=""; echo "recaps $house skipped (time budget)"; continue; fi
-  heap "${RECAPS_HEAP_MB:-160}" timeout "${RECAPS_TIMEOUT:-4m}" node "$ROOT/collector/recaps.ts" "$DATA_DIR" --if-due --house "$house" || { RECAPS_OK=""; echo "recaps $house failed or timed out (prices published)"; }
+  if [ $((SECONDS - STEP_START)) -gt "${RECAPS_BUDGET_S:-900}" ] || [ "$(left)" -lt 60 ]; then RECAPS_OK=""; echo "recaps $house skipped (time budget)"; continue; fi
+  heap "${RECAPS_HEAP_MB:-160}" timeout "$(( $(left) < 300 ? $(left) : 300 ))" node "$ROOT/collector/recaps.ts" "$DATA_DIR" --if-due --max-new 1 --house "$house" || { RECAPS_OK=""; echo "recaps $house failed or timed out (prices published)"; }
 done
 # status.json (published): when the indexes and recaps last succeeded and how many runs in a row failed. The Collector
 # watchdog alerts when either failed 2 runs in a row or is more than 2 hours behind the prices.
 node "$ROOT/collector/extras-status.ts" "$DATA_DIR" "${INDEXES_OK:-0}" "${RECAPS_OK:-0}" || echo "status.json not written"
 publish extras
+echo "extras done at $((SECONDS / 60)) min"
 if [ -n "$BACKFILLED" ]; then rm -f "$BACKFILL_REQUEST"; fi
 
 # Daily, weekly and monthly recaps on Discord: after the R2 publish (the recap pages read R2), start the "Post recap"

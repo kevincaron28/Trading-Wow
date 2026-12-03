@@ -23,7 +23,7 @@ jobs:
       - run: npm test
       # The collector runs in plain Node (no bundler): every import needs its .ts extension. Vitest would not notice.
       - name: Collector modules load in Node
-        run: node --input-type=module -e 'for (const m of ["./collector/store.ts", "./collector/indexes.ts", "./collector/coverage.ts", "./collector/audit-catalog.ts", "./collector/import-auctionator.ts", "./collector/merge-history.ts", "./collector/weekly.ts", "./collector/recaps.ts", "./collector/discord-recap.ts", "./collector/recap-ai.ts", "./collector/merge-gaps.ts", "./collector/backfill-gaps.ts", "./collector/coverage-hours.ts", "./collector/private-provenance.ts", "./collector/r2-publish.ts", "./collector/packed.ts", "./collector/extras-status.ts"]) await import(m)'
+        run: node --input-type=module -e 'for (const m of ["./collector/store.ts", "./collector/indexes.ts", "./collector/coverage.ts", "./collector/audit-catalog.ts", "./collector/import-auctionator.ts", "./collector/merge-history.ts", "./collector/weekly.ts", "./collector/recaps.ts", "./collector/discord-recap.ts", "./collector/recap-ai.ts", "./collector/merge-gaps.ts", "./collector/backfill-gaps.ts", "./collector/coverage-hours.ts", "./collector/private-provenance.ts", "./collector/r2-publish.ts", "./collector/packed.ts", "./collector/extras-status.ts", "./collector/notify-watchdog.ts"]) await import(m)'
       - name: The website build has no ad code, the app build does
         run: |
           npx vite build --mode app

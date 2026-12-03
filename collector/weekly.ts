@@ -21,7 +21,7 @@ import { toQuote, houseCut, type Quote } from "../src/lib/quotes.ts";
 import { NOISY_CLASSES, isGear, isLiquid, overviewClass, quickFlips, topCrafts, type ClassOf } from "../src/lib/overview.ts";
 import { bestCost, craftProfit, parseRecipes, type RecipeBook, type RecipeRow } from "../src/lib/crafting.ts";
 import { categoryOf } from "../src/lib/categories.ts";
-import { PackedHistory, clearPackedCache } from "./packed.ts";
+import { PackedHistory, clearPackedCache, latestRowPacked } from "./packed.ts";
 
 /** Raid consumables: what raiders buy before raid night (the Raid prep index uses the same subcategories). */
 export const RAID_SUBS: readonly string[] = ["flask", "elixir", "potion"];
@@ -130,6 +130,14 @@ export interface WeeklyInput {
  * (13:00 UTC) can be many hours after the last snapshot: the recap reads the latest prices up to QUOTE_MAX_AGE before.
  */
 export function quoteAt(id: number, history: ItemHistory, h: number, maxAge: number = 3, filled?: ReadonlySet<number>): Quote | null {
+  if (history instanceof PackedHistory) {
+    // Read from the packed columns: called for every item at every replay step.
+    let k = history.countUpTo(h);
+    while (k > 0 && filled?.has(history.hour(k - 1))) k--;
+    if (k === 0 || history.hour(k - 1) < h - maxAge) return null;
+    const packedRow = latestRowPacked(history, k);
+    return packedRow ? toQuote(id, packedRow) : null;
+  }
   let n = history.h.length;
   // Hours filled from another source (`filled`, collector/merge-gaps.ts) were never shown by the app: the replays of
   // flips and crafts read our own snapshots only.
@@ -144,6 +152,14 @@ export function quoteAt(id: number, history: ItemHistory, h: number, maxAge: num
  * hours apart), the latest market price in the QUOTE_MAX_AGE hours before; null without one.
  */
 export function smoothAt(history: ItemHistory, h: number): number | null {
+  if (history instanceof PackedHistory) {
+    const end = history.countUpTo(h);
+    const v: number[] = [];
+    for (let i = end - 1; i >= 0 && history.hour(i) > h - SMOOTH_HOURS; i--) v.push(history.value(i, 2)!);
+    if (!v.length) return end > 0 && history.hour(end - 1) > h - QUOTE_MAX_AGE ? history.value(end - 1, 2) : null;
+    v.sort((a, b) => a - b);
+    return v.length % 2 ? v[(v.length - 1) / 2]! : Math.round((v[v.length / 2 - 1]! + v[v.length / 2]!) / 2);
+  }
   const v = history.h.filter((r) => r[0] > h - SMOOTH_HOURS && r[0] <= h).map((r) => r[2]).sort((a, b) => a - b);
   if (!v.length) return [...history.h].reverse().find((r) => r[0] <= h && r[0] > h - QUOTE_MAX_AGE)?.[2] ?? null;
   return v.length % 2 ? v[(v.length - 1) / 2]! : Math.round((v[v.length / 2 - 1]! + v[v.length / 2]!) / 2);
@@ -208,7 +224,14 @@ export function startPrice(history: ItemHistory, early: Map<number, number> | un
  */
 export function salesHours(histories: Iterable<ItemHistory>, fromH: number, toH: number): number {
   const snaps = new Map<number, boolean>();
-  for (const h of histories) for (const r of h.h) snaps.set(r[0], snaps.get(r[0]) || (r[5] != null && r[5] >= 0));
+  for (const h of histories) {
+    if (h instanceof PackedHistory) {
+      for (let i = 0; i < h.count; i++) {
+        const sl = h.value(i, 5);
+        snaps.set(h.hour(i), snaps.get(h.hour(i)) || (sl != null && sl >= 0));
+      }
+    } else for (const r of h.h) snaps.set(r[0], snaps.get(r[0]) || (r[5] != null && r[5] >= 0));
+  }
   const hours = [...snaps.keys()].sort((a, b) => a - b);
   let total = 0;
   hours.forEach((x, i) => {
