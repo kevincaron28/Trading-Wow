@@ -46,6 +46,23 @@ export interface RecapList {
   monthly: [string, number, number][];
 }
 
+/**
+ * Run one sub-step and log it at once (the collector VM's journal): wall time, CPU time, major page faults (memory read
+ * back from swap or disk) and disk reads. CPU time well under the wall time means the step waited (swap, disk, a
+ * throttled or shared CPU), not computed.
+ */
+export function timed<T>(label: string, fn: () => T): T {
+  const wall = Date.now();
+  const cpu = process.cpuUsage();
+  const ru = process.resourceUsage();
+  const out = fn();
+  const c = process.cpuUsage(cpu);
+  const ru2 = process.resourceUsage();
+  const rss = Math.round(process.memoryUsage.rss() / 1048576);
+  console.log(`${new Date().toISOString().slice(11, 19)} ${label}: ${((Date.now() - wall) / 1000).toFixed(1)} s, cpu ${((c.user + c.system) / 1e6).toFixed(1)} s, major faults ${ru2.majorPageFault - ru.majorPageFault}, disk reads ${ru2.fsRead - ru.fsRead}, rss ${rss} MB`);
+  return out;
+}
+
 const isoDay = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
 
 /**
@@ -126,23 +143,31 @@ function main(): void {
       continue;
     }
     const started = Date.now();
-    const input = loadHouse(dataDir, ctx, house, faction);
-    const weekly = buildWeekly(input);
-    if (!weekly) continue;
-    writeFileSync(join(dataDir, "weekly", `${house}.json`), JSON.stringify(weekly));
     const dir = join(dataDir, "recap", String(house));
     mkdirSync(dir, { recursive: true });
     const listPath = join(dir, "list.json");
     const list: RecapList = existsSync(listPath) ? readJson<RecapList>(listPath) : { v: 1, daily: [], weekly: [], monthly: [] };
-    const latestH = weekly.end / HOUR;
+    // The latest snapshot of the house (meta.json), as buildWeekly's end: the hour the periods are counted to.
+    const snapshotH = Math.floor((snapshots.get(house) ?? 0) / HOUR);
+    const missing = KINDS.flatMap((kind) => {
+      const p = periods(kind, snapshotH, LOOKBACK[kind]).find(([, endH, key]) => endH * HOUR > FIRST_END && !existsSync(join(dir, `${kind}-${key}.json`)));
+      return p ? [{ kind, p }] : [];
+    });
+    // With --max-new (the VM), a run builds at most that many missing periods and nothing else: the rolling weekly
+    // waits for a run with no period missing. Loading a house and each build take minutes on the VM.
+    const todo = missing.slice(0, maxNew);
+    const rolling = !Number.isFinite(maxNew) || todo.length < maxNew;
+    console.log(`recaps ${house}: ${missing.length ? `missing ${missing.map(({ kind, p }) => `${kind} ${p[2]}`).join(", ")}` : "no period missing"}; building ${[...todo.map(({ kind, p }) => `${kind} ${p[2]}`), ...(rolling ? ["rolling weekly"] : [])].join(", ") || "nothing"}`);
+    const input = timed(`recaps ${house}: load`, () => loadHouse(dataDir, ctx, house, faction));
+    let weekly: WeeklyFile | null = null;
+    if (rolling) {
+      weekly = timed(`recaps ${house}: rolling weekly`, () => buildWeekly(input));
+      if (weekly) writeFileSync(join(dataDir, "weekly", `${house}.json`), JSON.stringify(weekly));
+    }
     const made: string[] = [];
-    for (const kind of KINDS) {
-      if (made.length >= maxNew) break;
-      // Newest missing period first; one a run.
-      const missing = periods(kind, latestH, LOOKBACK[kind]).find(([, endH, key]) => endH * HOUR > FIRST_END && !existsSync(join(dir, `${kind}-${key}.json`)));
-      if (!missing) continue;
-      const [startH, endH, key] = missing;
-      const file = buildRecap(input, startH, endH);
+    for (const { kind, p } of todo) {
+      const [startH, endH, key] = p;
+      const file = timed(`recaps ${house}: ${kind} ${key}`, () => buildRecap(input, startH, endH));
       if (!file) continue;
       writeFileSync(join(dir, `${kind}-${key}.json`), JSON.stringify(finishRecap(file, kind, key)));
       for (const old of addToList(list, kind, [key, startH * HOUR, endH * HOUR])) rmSync(join(dir, `${kind}-${old}.json`), { force: true });
@@ -152,7 +177,7 @@ function main(): void {
     const listed = new Set(KINDS.flatMap((k) => list[k].map(([key]) => `${k}-${key}.json`)));
     for (const f of readdirSync(dir)) if (f !== "list.json" && f.endsWith(".json") && !listed.has(f)) rmSync(join(dir, f), { force: true });
     writeFileSync(listPath, JSON.stringify(list));
-    console.log(`recaps ${house}: weekly ${weeklyLog(weekly)}; new ${made.length ? made.join(", ") : "none"} (${Date.now() - started} ms)`);
+    console.log(`recaps ${house}: weekly ${weekly ? weeklyLog(weekly) : "not rebuilt"}; new ${made.length ? made.join(", ") : "none"} (${Date.now() - started} ms)`);
   }
 }
 

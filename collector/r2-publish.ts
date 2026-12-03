@@ -124,19 +124,31 @@ async function main(): Promise<void> {
   const meta = files.find((f) => f.key === "meta.json");
   let uploaded = 0;
   let bytes = 0;
+  // Where the time goes (summed over the parallel uploads) and which folders changed, for the collector's journal.
+  const ms = { read: 0, gzip: 0, put: 0 };
+  const byFolder = new Map<string, number>();
   const upload = async (f: R2File) => {
+    let t = Date.now();
     const text = f.text();
     if (text == null) return;
+    // The hash is of the JSON text, before gzip: an unchanged file is never sent again, whatever gzip would produce.
     const hash = createHash("sha256").update(text).digest("hex");
+    ms.read += Date.now() - t;
     if (old[f.key] === hash) {
       next[f.key] = hash;
       return;
     }
+    t = Date.now();
     const body = gzipSync(text, { level: 7 });
+    ms.gzip += Date.now() - t;
+    t = Date.now();
     if (!dry) await putObject(cfg!, f.key, body, { "content-type": "application/json; charset=utf-8", "content-encoding": "gzip", "cache-control": f.cache });
+    ms.put += Date.now() - t;
     next[f.key] = hash;
     uploaded++;
     bytes += body.length;
+    const folder = f.key.includes("/") ? f.key.slice(0, f.key.indexOf("/")) : f.key;
+    byFolder.set(folder, (byFolder.get(folder) ?? 0) + 1);
   };
   let failed = 0;
   const tryUpload = async (f: R2File) => {
@@ -159,6 +171,8 @@ async function main(): Promise<void> {
     writeFileSync(manifestPath, JSON.stringify(keep));
   }
   console.log(`r2${dry ? " (dry run)" : ""}: ${Object.keys(next).length} files, ${uploaded} uploaded (${Math.round(bytes / 1024)} KB gzip), ${Object.keys(next).length - uploaded} unchanged, ${gone.length} deleted in ${Math.round((Date.now() - started) / 1000)} s`);
+  // h64/ changes every run by design: each of a house's 64 history files gets the new hour (12 houses: 768 files).
+  console.log(`r2: changed ${[...byFolder].map(([k, n]) => `${k} ${n}`).join(", ") || "nothing"}; read+hash ${Math.round(ms.read / 1000)} s, gzip ${Math.round(ms.gzip / 1000)} s, upload ${Math.round(ms.put / 1000)} s (summed over 4 parallel uploads)`);
   if (failed) {
     console.error(`r2: ${failed} file(s) failed; they are sent again next run`);
     process.exit(1);

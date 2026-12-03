@@ -122,15 +122,28 @@ for house in $HOUSES; do
   if [ $((SECONDS - STEP_START)) -gt "${INDEXES_BUDGET_S:-480}" ] || [ "$(left)" -lt 60 ]; then INDEXES_OK=""; echo "indexes $house skipped (time budget)"; continue; fi
   heap "${INDEXES_HEAP_MB:-80}" timeout "$(( $(left) < 180 ? $(left) : 180 ))" node "$ROOT/collector/indexes.ts" "$DATA_DIR" --house "$house" || { INDEXES_OK=""; echo "indexes $house failed or timed out (prices published)"; }
 done
+echo "indexes done at $((SECONDS / 60)) min"
 # Recaps read the indexes; a house is rebuilt only when one of its recaps is due (about once every 6 hours), and builds
 # at most one missing period a run (newest daily first): on the VM a recap takes minutes, and a catch-up of several
-# periods per house overran the 40-minute limit on 3 Dec 2026.
+# periods per house overran the 40-minute limit on 3 Dec 2026. A run with a period missing builds only that period
+# (the rolling weekly waits for the next run).
+# The houses take turns: a run starts with the first house the previous run did not reach (state/recaps-start), so a
+# slow house never holds back the same others every run. Each house may use up to RECAPS_HOUSE_S of the time left; its
+# log gives each sub-step's wall and CPU time (collector/recaps.ts `timed`).
 RECAPS_OK=1
 STEP_START=$SECONDS
-for house in $HOUSES; do
-  if [ $((SECONDS - STEP_START)) -gt "${RECAPS_BUDGET_S:-900}" ] || [ "$(left)" -lt 60 ]; then RECAPS_OK=""; echo "recaps $house skipped (time budget)"; continue; fi
-  heap "${RECAPS_HEAP_MB:-160}" timeout "$(( $(left) < 300 ? $(left) : 300 ))" node "$ROOT/collector/recaps.ts" "$DATA_DIR" --if-due --max-new 1 --house "$house" || { RECAPS_OK=""; echo "recaps $house failed or timed out (prices published)"; }
+RECAPS_START_FILE="$DATA_DIR/state/recaps-start"
+FIRST=$(cat "$RECAPS_START_FILE" 2>/dev/null || true)
+ORDERED=$(node -e 'const [first, ...h] = process.argv.slice(1); const i = Math.max(0, h.indexOf(first)); console.log([...h.slice(i), ...h.slice(0, i)].join(" "))' "$FIRST" $HOUSES)
+NEXT_START=""
+for house in $ORDERED; do
+  if [ $((SECONDS - STEP_START)) -gt "${RECAPS_BUDGET_S:-900}" ] || [ "$(left)" -lt 60 ]; then RECAPS_OK=""; NEXT_START="${NEXT_START:-$house}"; echo "recaps $house skipped (time budget)"; continue; fi
+  CAP="${RECAPS_HOUSE_S:-600}"
+  heap "${RECAPS_HEAP_MB:-160}" timeout "$(( $(left) < CAP ? $(left) : CAP ))" node "$ROOT/collector/recaps.ts" "$DATA_DIR" --if-due --max-new 1 --house "$house" || { RECAPS_OK=""; echo "recaps $house failed or timed out after $((SECONDS - STEP_START)) s into the step (prices published)"; }
 done
+mkdir -p "$DATA_DIR/state"
+if [ -n "$NEXT_START" ]; then echo "$NEXT_START" > "$RECAPS_START_FILE"; else rm -f "$RECAPS_START_FILE"; fi
+echo "recaps done at $((SECONDS / 60)) min"
 # status.json (published): when the indexes and recaps last succeeded and how many runs in a row failed. The Collector
 # watchdog alerts when either failed 2 runs in a row or is more than 2 hours behind the prices.
 node "$ROOT/collector/extras-status.ts" "$DATA_DIR" "${INDEXES_OK:-0}" "${RECAPS_OK:-0}" || echo "status.json not written"

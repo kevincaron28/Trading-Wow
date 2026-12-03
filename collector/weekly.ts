@@ -201,7 +201,8 @@ export function replaySteps(hours: number): { flip: number; craft: number } {
 export function startPrice(history: ItemHistory, early: Map<number, number> | undefined, startH: number, endH: number = startH + WEEK_HOURS): number | null {
   const s = smoothAt(history, startH);
   if (s != null) return s;
-  if (history.h.length && history.h[0]![0] <= startH) return null;
+  const span = hourSpan(history);
+  if (span && span[0] <= startH) return null;
   const closes = dailyCloses({ h: [], d: history.d }, early);
   const day = Math.floor((startH * HOUR) / DAY);
   for (let d = day; d >= day - 2; d--) {
@@ -240,8 +241,26 @@ export function salesHours(histories: Iterable<ItemHistory>, fromH: number, toH:
   return total;
 }
 
-/** Hourly rows of an item within (fromH, toH]. */
-const rowsIn = (h: ItemHistory, fromH: number, toH: number) => h.h.filter((r) => r[0] > fromH && r[0] <= toH);
+/**
+ * Sum of f(price, sold) over an item's hourly rows within (fromH, toH], in row order (sold: 0 when not counted).
+ * Reads packed histories without rebuilding their rows: the recaps sum every item's sales several times a build.
+ */
+export function sumIn(h: ItemHistory, fromH: number, toH: number, f: (price: number, sold: number) => number): number {
+  let x = 0;
+  if (h instanceof PackedHistory) {
+    for (let i = h.countUpTo(fromH), n = h.countUpTo(toH); i < n; i++) x += f(h.value(i, 2)!, Math.max(0, h.value(i, 5) ?? 0));
+    return x;
+  }
+  for (const r of h.h) if (r[0] > fromH && r[0] <= toH) x += f(r[2], Math.max(0, r[5] ?? 0));
+  return x;
+}
+const soldIn = (h: ItemHistory, fromH: number, toH: number) => sumIn(h, fromH, toH, (_, sold) => sold);
+
+/** First and last hour of an item's hourly rows (null without rows), without rebuilding packed rows. */
+export function hourSpan(h: ItemHistory): [number, number] | null {
+  if (h instanceof PackedHistory) return h.count ? [h.hour(0), h.hour(h.count - 1)] : null;
+  return h.h.length ? [h.h[0]![0], h.h[h.h.length - 1]![0]] : null;
+}
 
 /**
  * One recap of a house over (startH, endH] (hour indexes). The weekly recap of the Market tab is the 168 hours up to
@@ -251,9 +270,10 @@ export function buildRecap(input: WeeklyInput, startH: number, endH: number): We
   let ownSinceH = Infinity;
   let any = false;
   for (const h of input.histories.values()) {
-    if (!h.h.length) continue;
+    const span = hourSpan(h);
+    if (!span) continue;
     any = true;
-    ownSinceH = Math.min(ownSinceH, h.h[0]![0]);
+    ownSinceH = Math.min(ownSinceH, span[0]);
   }
   if (!any) return null;
   const hours = endH - startH;
@@ -352,7 +372,7 @@ export function buildRecap(input: WeeklyInput, startH: number, endH: number): We
       const q = now.get(id);
       const cls = input.classOf(id);
       if (!q || !isLiquid(q, cls)) continue;
-      const sold = rowsIn(h, replayFrom, endH).reduce((s, r) => s + Math.max(0, r[5] ?? 0), 0) / days;
+      const sold = soldIn(h, replayFrom, endH) / days;
       if (sold < MIN_SOLD) continue;
       const a = startPrices.get(id);
       const change = a != null && a > 0 ? (q.market / a - 1) * 100 : null;
@@ -368,7 +388,7 @@ export function buildRecap(input: WeeklyInput, startH: number, endH: number): We
     const days = counted / 24;
     const prevDays = prevCounted / 24;
     const prevCovered = prevKnown;
-    const gold = (h: ItemHistory, from: number, to: number) => rowsIn(h, from, to).reduce((x, r) => x + Math.max(0, r[5] ?? 0) * r[2], 0);
+    const gold = (h: ItemHistory, from: number, to: number) => sumIn(h, from, to, (price, sold) => sold * price);
     let cur = 0;
     let prev = 0;
     for (const [id, h] of input.histories) {
@@ -394,9 +414,9 @@ export function buildRecap(input: WeeklyInput, startH: number, endH: number): We
       // Liquid items only (a few auctions, a sale a day, 1 silver+): estimated sales of junk listings are noise.
       const q = now.get(id);
       if (!q || !isLiquid(q, input.classOf(id))) continue;
-      const s = rowsIn(h, replayFrom, endH).reduce((x, r) => x + Math.max(0, r[5] ?? 0), 0) / days;
+      const s = soldIn(h, replayFrom, endH) / days;
       sold += s;
-      if (prevCovered) prevSold += rowsIn(h, prevFrom, replayFrom).reduce((x, r) => x + Math.max(0, r[5] ?? 0), 0) / prevDays;
+      if (prevCovered) prevSold += soldIn(h, prevFrom, replayFrom) / prevDays;
       if (s < 1) continue;
       const a = startPrices.get(id);
       rows.push([id, Math.round(s), q.market, a != null && a > 0 && q.market / a <= MAX_RATIO && q.market / a >= 1 / MAX_RATIO ? (q.market / a - 1) * 100 : null]);
@@ -415,7 +435,7 @@ export function buildRecap(input: WeeklyInput, startH: number, endH: number): We
   if (replayable) {
     // Only items that trade at all (the rules ask 3+ sold a day): replaying every item is wasted work.
     const candidates = [...input.histories].filter(([id, h]) => {
-      const sold = rowsIn(h, replayFrom, endH).reduce((s, r) => s + Math.max(0, r[5] ?? 0), 0);
+      const sold = soldIn(h, replayFrom, endH);
       const cls = input.classOf(id);
       return sold >= (3 * Math.max(counted, 24)) / 24 && !isGear(cls) && !NOISY_CLASSES.includes(cls!);
     });
@@ -514,7 +534,10 @@ export function buildRecap(input: WeeklyInput, startH: number, endH: number): We
 /** The rolling weekly recap of the Market tab: the `weekHours` hours up to the house's latest snapshot. */
 export function buildWeekly(input: WeeklyInput, weekHours: number = WEEK_HOURS): WeeklyFile | null {
   let endH = -Infinity;
-  for (const h of input.histories.values()) if (h.h.length) endH = Math.max(endH, h.h.at(-1)![0]);
+  for (const h of input.histories.values()) {
+    const span = hourSpan(h);
+    if (span) endH = Math.max(endH, span[1]);
+  }
   if (!Number.isFinite(endH)) return null;
   return buildRecap(input, endH - weekHours, endH);
 }
