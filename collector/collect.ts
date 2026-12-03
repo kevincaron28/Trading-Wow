@@ -85,16 +85,21 @@ async function token(): Promise<string> {
       "Content-Type": "application/x-www-form-urlencoded",
     },
     body: "grant_type=client_credentials",
+    signal: AbortSignal.timeout(30_000),
   });
   if (!res.ok) throw new Error(`token: HTTP ${res.status}`);
   return ((await res.json()) as { access_token: string }).access_token;
 }
 
-async function api<T>(bearer: string, path: string, namespace: string, tries = 4): Promise<{ status: number; body: T | null; lastModified: string | null }> {
+/**
+ * One Blizzard API call, retried on 429, 5xx and network errors. Each attempt has a hard time limit (`timeoutMs`, body
+ * included), so a stalled connection costs at most that before the next try, never the whole run.
+ */
+async function api<T>(bearer: string, path: string, namespace: string, tries = 4, timeoutMs = 30_000): Promise<{ status: number; body: T | null; lastModified: string | null }> {
   for (let attempt = 1; ; attempt++) {
     try {
       const sep = path.includes("?") ? "&" : "?";
-      const res = await fetch(`${API}${path}${sep}namespace=${namespace}`, { headers: { Authorization: `Bearer ${bearer}` } });
+      const res = await fetch(`${API}${path}${sep}namespace=${namespace}`, { headers: { Authorization: `Bearer ${bearer}` }, signal: AbortSignal.timeout(timeoutMs) });
       if ((res.status === 429 || res.status >= 500) && attempt < tries) {
         await new Promise((r) => setTimeout(r, 1_000 * attempt * attempt));
         continue;
@@ -131,8 +136,9 @@ interface Snapshot {
 async function fetchHouse(bearer: string, id: number, meta: Meta): Promise<Snapshot | null> {
   const base = `/data/wow/ruleset/1/auctions/${id}`;
   const [items, commodities] = await Promise.all([
-    api<{ auctions?: RawAuction[] }>(bearer, base, DYNAMIC),
-    api<{ auctions?: RawAuction[] }>(bearer, `${base}/commodities`, DYNAMIC),
+    // The auction lists are tens of MB: a longer limit per attempt.
+    api<{ auctions?: RawAuction[] }>(bearer, base, DYNAMIC, 4, 180_000),
+    api<{ auctions?: RawAuction[] }>(bearer, `${base}/commodities`, DYNAMIC, 4, 180_000),
   ]);
   if (items.status !== 200 && commodities.status !== 200) {
     log(`house ${id}: HTTP ${items.status}/${commodities.status}, skipped`);
@@ -223,8 +229,12 @@ async function main(): Promise<void> {
   const seen = new Set<number>();
 
   let stored = 0;
+  let fetchMs = 0;
+  let storeMs = 0;
   for (const house of HOUSES) {
+    const t0 = Date.now();
     const snap = await fetchHouse(bearer, house.id, meta);
+    fetchMs += Date.now() - t0;
     if (!snap) continue;
     for (const id of snap.points.keys()) seen.add(id);
     if (snap.stored) {
@@ -232,9 +242,13 @@ async function main(): Promise<void> {
       continue;
     }
     // The auction list is gone by now (fetchHouse keeps only its summary): the history is loaded on a smaller heap.
+    const t1 = Date.now();
     storeHouse(house, snap, meta);
+    storeMs += Date.now() - t1;
+    log(`house ${house.id}: fetched in ${Math.round((t1 - t0) / 1000)} s, stored in ${Math.round((Date.now() - t1) / 1000)} s`);
     stored++;
   }
+  const catalogStarted = Date.now();
 
   // Catalog: names (en/fr), quality, class, subclass and icon for items not seen before. Every recipe reagent and
   // crafted item is named too (0.13.1), even before it is first listed, so the Crafting card and search show names.
@@ -282,7 +296,9 @@ async function main(): Promise<void> {
   writeJson(join(dataDir, "meta.json"), meta);
   // For collector/publish.sh: how many houses got a new snapshot (0: Blizzard has not refreshed, nothing to publish).
   writeJson(join(dataDir, "state", "last-collect.json"), { stored, at: meta.updated });
-  log(`catalog +${fetched}, ${failed} failed (total ${Object.keys(catalog).length}, ${Math.max(0, seen.size - Object.keys(catalog).length)} still missing); done in ${Math.round((Date.now() - started) / 1000)} s`);
+  log(`catalog +${fetched}, ${failed} failed (total ${Object.keys(catalog).length}, ${Math.max(0, seen.size - Object.keys(catalog).length)} still missing) in ${Math.round((Date.now() - catalogStarted) / 1000)} s`);
+  // "done in" is the whole collect step: fetching the 12 houses, storing the new snapshots and the catalog.
+  log(`collect done in ${Math.round((Date.now() - started) / 1000)} s (fetch ${Math.round(fetchMs / 1000)} s, store ${Math.round(storeMs / 1000)} s, catalog ${Math.round((Date.now() - catalogStarted) / 1000)} s)`);
 }
 
 const QUALITY: Record<string, number> = { POOR: 0, COMMON: 1, UNCOMMON: 2, RARE: 3, EPIC: 4, LEGENDARY: 5, ARTIFACT: 6 };

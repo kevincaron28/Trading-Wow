@@ -44,9 +44,9 @@ export function unpackRows<T>(p: PackedRows): T[] {
   return out;
 }
 
-/** Rebuilt row arrays of the items used most recently (the recap code reads one item, or a recipe's few, at a time). */
+/** Rebuilt hourly rows of the items used most recently (the recap code reads one item, or a recipe's few, at a time). */
 const CACHE_ITEMS = 256;
-const cache = new Map<PackedHistory, ItemHistory>();
+const cache = new Map<PackedHistory, HourRow[]>();
 
 export class PackedHistory implements ItemHistory {
   readonly hours: PackedRows;
@@ -54,19 +54,6 @@ export class PackedHistory implements ItemHistory {
   constructor(history: ItemHistory) {
     this.hours = packRows(history.h);
     this.days = packRows(history.d);
-  }
-  private rows(): ItemHistory {
-    let r = cache.get(this);
-    if (r) {
-      // Most recently used last.
-      cache.delete(this);
-      cache.set(this, r);
-      return r;
-    }
-    r = { h: unpackRows<HourRow>(this.hours), d: unpackRows<DayRow>(this.days) };
-    cache.set(this, r);
-    if (cache.size > CACHE_ITEMS) cache.delete(cache.keys().next().value!);
-    return r;
   }
   /** Hourly rows (without rebuilding them): count, hour of row i, value j of row i (null where the file has null). */
   get count(): number {
@@ -92,10 +79,21 @@ export class PackedHistory implements ItemHistory {
     return lo;
   }
   get h(): HourRow[] {
-    return this.rows().h;
+    let r = cache.get(this);
+    if (r) {
+      // Most recently used last.
+      cache.delete(this);
+      cache.set(this, r);
+      return r;
+    }
+    r = unpackRows<HourRow>(this.hours);
+    cache.set(this, r);
+    if (cache.size > CACHE_ITEMS) cache.delete(cache.keys().next().value!);
+    return r;
   }
+  /** Daily rows: a few per item, rebuilt on each access (reading them never rebuilds the hourly rows). */
   get d(): DayRow[] {
-    return this.rows().d;
+    return unpackRows<DayRow>(this.days);
   }
 }
 

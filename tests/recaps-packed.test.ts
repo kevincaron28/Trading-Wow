@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PackedHistory, clearPackedCache, latestRowPacked } from "../collector/packed";
-import { quoteAt, salesHours, smoothAt } from "../collector/weekly";
+import { hourSpan, quoteAt, salesHours, smoothAt, sumIn } from "../collector/weekly";
 import { withPrices, extrasProblem } from "../collector/extras-status";
 import { latestRow, type HourRow, type ItemHistory } from "../collector/store";
 
@@ -48,6 +48,23 @@ describe("packed fast paths (recaps on the collector VM)", () => {
       expect(salesHours([packed[k]!], first, last)).toBe(salesHours([p], first, last));
       expect(salesHours([packed[k]!], first + 10, last - 10)).toBe(salesHours([p], first + 10, last - 10));
     });
+  });
+});
+
+describe("sums and spans without rebuilding rows", () => {
+  it("sumIn and hourSpan read packed histories as they read rows", () => {
+    for (let k = 0; k < 30; k++) {
+      const p = randomHistory(100 + k, 3 + k * 11);
+      const q = new PackedHistory(p);
+      expect(hourSpan(q)).toEqual(hourSpan(p));
+      const first = p.h[0]![0];
+      const last = p.h[p.h.length - 1]![0];
+      for (const [from, to] of [[first - 1, last], [first + 5, last - 5], [last, last + 3], [first - 10, first - 1]] as const) {
+        expect(sumIn(q, from, to, (_, sold) => sold)).toBe(sumIn(p, from, to, (_, sold) => sold));
+        expect(sumIn(q, from, to, (price, sold) => sold * price)).toBe(sumIn(p, from, to, (price, sold) => sold * price));
+      }
+    }
+    expect(hourSpan(new PackedHistory({ h: [], d: [] }))).toBeNull();
   });
 });
 
