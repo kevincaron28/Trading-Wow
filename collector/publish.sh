@@ -96,9 +96,28 @@ if [ -f "$BACKFILL_REQUEST" ]; then
     echo "index backfill failed (nothing replaced; tried again next run)"
   fi
 fi
-heap 256 timeout "${INDEXES_TIMEOUT:-10m}" node "$ROOT/collector/indexes.ts" "$DATA_DIR" || echo "indexes failed or timed out (prices published)"
+# Each house in its own process (since 3 Dec 2026): one process for all houses kept the previous houses' memory and ran
+# out of heap from the second house on, so indexes and recaps silently stopped for 15 hours. Measured on 3 Dec data
+# (collector/memory-check.sh): indexes fit a 64 MB heap and recaps a 160 MB heap per house.
+HOUSES=$(node -e 'console.log(require(process.argv[1]).houses.map((h) => h.id).join(" "))' "$DATA_DIR/meta.json")
+# Each step also has a budget for all houses, so the run always has time to publish before the service's 40-minute
+# limit; a house left out counts as a failure (status.json).
+INDEXES_OK=1
+STEP_START=$SECONDS
+for house in $HOUSES; do
+  if [ $((SECONDS - STEP_START)) -gt "${INDEXES_BUDGET_S:-480}" ]; then INDEXES_OK=""; echo "indexes $house skipped (time budget)"; continue; fi
+  heap "${INDEXES_HEAP_MB:-160}" timeout "${INDEXES_TIMEOUT:-3m}" node "$ROOT/collector/indexes.ts" "$DATA_DIR" --house "$house" || { INDEXES_OK=""; echo "indexes $house failed or timed out (prices published)"; }
+done
 # Recaps read the indexes; a house is rebuilt only when one of its recaps is due (about once every 6 hours).
-heap 420 timeout "${RECAPS_TIMEOUT:-12m}" node "$ROOT/collector/recaps.ts" "$DATA_DIR" --if-due || echo "recaps failed or timed out (prices published)"
+RECAPS_OK=1
+STEP_START=$SECONDS
+for house in $HOUSES; do
+  if [ $((SECONDS - STEP_START)) -gt "${RECAPS_BUDGET_S:-900}" ]; then RECAPS_OK=""; echo "recaps $house skipped (time budget)"; continue; fi
+  heap "${RECAPS_HEAP_MB:-256}" timeout "${RECAPS_TIMEOUT:-4m}" node "$ROOT/collector/recaps.ts" "$DATA_DIR" --if-due --house "$house" || { RECAPS_OK=""; echo "recaps $house failed or timed out (prices published)"; }
+done
+# status.json (published): when the indexes and recaps last succeeded and how many runs in a row failed. The Collector
+# watchdog alerts when either failed 2 runs in a row or is more than 2 hours behind the prices.
+node "$ROOT/collector/extras-status.ts" "$DATA_DIR" "${INDEXES_OK:-0}" "${RECAPS_OK:-0}" || echo "status.json not written"
 publish extras
 if [ -n "$BACKFILLED" ]; then rm -f "$BACKFILL_REQUEST"; fi
 

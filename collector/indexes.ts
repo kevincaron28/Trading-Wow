@@ -75,8 +75,54 @@ export const INDEXES: readonly IndexDef[] = [
   { id: "raidprep", name: { en: "Raid prep", fr: "Préparation de raid" }, about: { en: "Up to 30 flasks, elixirs and potions: what raiders buy before raid night (raids open 9 Dec).", fr: "Jusqu’à 30 flacons, élixirs et potions : ce que les raideurs achètent avant le raid (ouverture le 9 déc.)." }, size: 30, cap: 0.2, select: cat("consumable", "flask", "elixir", "potion") },
 ];
 
+/** Values by hour index: a Map, or the compact HourValues readSeries builds. */
+export interface HourLookup {
+  get(h: number): number | undefined;
+  keys(): Iterable<number>;
+}
+
 /** Per item: market value by hour index and estimated sold by hour index. */
-export interface Series { price: Map<number, number>; sold: Map<number, number> }
+export interface Series { price: HourLookup; sold: HourLookup }
+/** A Series built with Maps (tests; small inputs). */
+export interface MapSeries { price: Map<number, number>; sold: Map<number, number> }
+
+/**
+ * One value per hour from `base`, NaN where there is none: a Float64Array instead of a Map (about 8 bytes an hour
+ * instead of about 60), so a house's 14 days of hourly rows fit the collector VM's small heap.
+ */
+export class HourValues implements HourLookup {
+  readonly base: number;
+  private readonly v: Float64Array;
+  private constructor(base: number, v: Float64Array) {
+    this.base = base;
+    this.v = v;
+  }
+  /** From [hour, value] pairs (any order; null values are skipped). */
+  static from(pairs: readonly (readonly [number, number | null | undefined])[]): HourValues {
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const [h, x] of pairs) {
+      if (x == null) continue;
+      if (h < lo) lo = h;
+      if (h > hi) hi = h;
+    }
+    if (lo > hi) return EMPTY_HOURS;
+    const v = new Float64Array(hi - lo + 1).fill(NaN);
+    for (const [h, x] of pairs) if (x != null) v[h - lo] = x;
+    return new HourValues(lo, v);
+  }
+  static empty(): HourValues {
+    return new HourValues(0, new Float64Array(0));
+  }
+  get(h: number): number | undefined {
+    const x = this.v[h - this.base];
+    return x === undefined || Number.isNaN(x) ? undefined : x;
+  }
+  *keys(): Generator<number> {
+    for (let i = 0; i < this.v.length; i++) if (!Number.isNaN(this.v[i]!)) yield this.base + i;
+  }
+}
+const EMPTY_HOURS = HourValues.empty();
 
 export interface Period {
   start: number;
@@ -420,6 +466,12 @@ export function updateIndex(def: IndexDef, stored: IndexFile | null, items: Map<
   return { id: def.id, periods, hourly: [...keep, ...fresh] };
 }
 
+/** `--house <id>`: one house only (collector/publish.sh runs each house in its own process, so none outgrows the heap). */
+export function houseArg(argv: readonly string[]): number | null {
+  const i = argv.indexOf("--house");
+  return i >= 0 && argv[i + 1] ? Number(argv[i + 1]) : null;
+}
+
 export function readSeries(dataDir: string, house: number): Map<number, Series> {
   const out = new Map<number, Series>();
   const dir = join(dataDir, "h2", String(house));
@@ -428,12 +480,10 @@ export function readSeries(dataDir: string, house: number): Map<number, Series> 
     if (!f.endsWith(".json")) continue;
     const shard = JSON.parse(readFileSync(join(dir, f), "utf8")) as { items: Record<string, { h: (number | null)[][] }> };
     for (const [id, v] of Object.entries(shard.items)) {
-      const s: Series = { price: new Map(), sold: new Map() };
-      for (const r of v.h) {
-        s.price.set(r[0]!, r[2]!);
-        if (r[5] != null && r[5] >= 0) s.sold.set(r[0]!, r[5]);
-      }
-      out.set(Number(id), s);
+      out.set(Number(id), {
+        price: HourValues.from(v.h.map((r) => [r[0]!, r[2]] as const)),
+        sold: HourValues.from(v.h.map((r) => [r[0]!, r[5] != null && r[5] >= 0 ? r[5] : null] as const)),
+      });
     }
   }
   return out;
@@ -476,7 +526,9 @@ function main(): void {
   const now = Math.floor(Date.now() / 1000);
   mkdirSync(join(dataDir, "index"), { recursive: true });
   let method4 = false;
+  const only = houseArg(process.argv);
   for (const { id: house } of meta.houses) {
+    if (only != null && house !== only) continue;
     const items = readSeries(dataDir, house);
     const file = join(dataDir, "index", `${house}.json`);
     const stored = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as { indexes: Record<string, IndexFile> }) : { indexes: {} };

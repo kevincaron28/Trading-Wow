@@ -21,6 +21,7 @@ import { toQuote, houseCut, type Quote } from "../src/lib/quotes.ts";
 import { NOISY_CLASSES, isGear, isLiquid, overviewClass, quickFlips, topCrafts, type ClassOf } from "../src/lib/overview.ts";
 import { bestCost, craftProfit, parseRecipes, type RecipeBook, type RecipeRow } from "../src/lib/crafting.ts";
 import { categoryOf } from "../src/lib/categories.ts";
+import { PackedHistory, clearPackedCache } from "./packed.ts";
 
 /** Raid consumables: what raiders buy before raid night (the Raid prep index uses the same subcategories). */
 export const RAID_SUBS: readonly string[] = ["flask", "elixir", "potion"];
@@ -499,12 +500,12 @@ export function readJson<T>(path: string): T {
   return JSON.parse(readFileSync(path, "utf8")) as T;
 }
 
-function readShards<T>(dir: string): Map<number, T> {
-  const out = new Map<number, T>();
+function readShards<T, U = T>(dir: string, keep: (v: T) => U = (v) => v as unknown as U): Map<number, U> {
+  const out = new Map<number, U>();
   if (!existsSync(dir)) return out;
   for (const f of readdirSync(dir)) {
     if (!f.endsWith(".json")) continue;
-    for (const [id, v] of Object.entries(readJson<{ items: Record<string, T> }>(join(dir, f)).items)) out.set(Number(id), v);
+    for (const [id, v] of Object.entries(readJson<{ items: Record<string, T> }>(join(dir, f)).items)) out.set(Number(id), keep(v));
   }
   return out;
 }
@@ -540,7 +541,9 @@ export function loadContext(dataDir: string): RecapContext {
 
 /** One house's price history and index series, as buildRecap reads them. */
 export function loadHouse(dataDir: string, ctx: RecapContext, house: number, faction: string): WeeklyInput {
-  const histories = readShards<ItemHistory>(join(dataDir, "h2", String(house)));
+  // Packed (collector/packed.ts): a house's hourly rows as JSON arrays outgrow the collector VM's heap.
+  clearPackedCache();
+  const histories = readShards<ItemHistory, ItemHistory>(join(dataDir, "h2", String(house)), (v) => new PackedHistory(v));
   const early = new Map([...readShards<number[][]>(join(dataDir, "early", String(house)))].map(([id, r]) => [id, new Map(r.map((x) => [x[0]!, x[1]!]))]));
   const indexFile = join(dataDir, "index", `${house}.json`);
   const indexes = existsSync(indexFile) ? readJson<{ indexes: Record<string, { hourly: [number, number][] }> }>(indexFile).indexes : {};
