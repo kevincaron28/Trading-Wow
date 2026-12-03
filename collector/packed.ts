@@ -6,7 +6,7 @@
  * still reads `history.h` and `history.d` as ordinary row arrays: they are rebuilt on access, for the few items in use
  * at a time (a small cache), and give exactly the rows of the file (null where the file has null).
  */
-import type { DayRow, HourRow, ItemHistory } from "./store.ts";
+import { SOLD_GAP_HOURS, type DayRow, type HourRow, type ItemHistory, type LatestRow } from "./store.ts";
 
 /** Rows packed by column: values (NaN = null) and each row's length. */
 export interface PackedRows {
@@ -68,6 +68,29 @@ export class PackedHistory implements ItemHistory {
     if (cache.size > CACHE_ITEMS) cache.delete(cache.keys().next().value!);
     return r;
   }
+  /** Hourly rows (without rebuilding them): count, hour of row i, value j of row i (null where the file has null). */
+  get count(): number {
+    return this.hours.lengths.length;
+  }
+  hour(i: number): number {
+    return this.hours.values[i * this.hours.width]!;
+  }
+  value(i: number, j: number): number | null {
+    if (j >= this.hours.lengths[i]!) return null;
+    const x = this.hours.values[i * this.hours.width + j]!;
+    return Number.isNaN(x) ? null : x;
+  }
+  /** How many rows have an hour <= h (rows are sorted by hour). */
+  countUpTo(h: number): number {
+    let lo = 0;
+    let hi = this.count;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (this.hour(mid) <= h) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
   get h(): HourRow[] {
     return this.rows().h;
   }
@@ -79,4 +102,46 @@ export class PackedHistory implements ItemHistory {
 /** Forget the rebuilt rows (between houses). */
 export function clearPackedCache(): void {
   cache.clear();
+}
+
+/**
+ * store.ts latestRow over the first `n` hourly rows, read from the packed columns without rebuilding them (the replays
+ * of flips and crafts ask it for every item at every step). Same result as latestRow({ h: history.h.slice(0, n) }).
+ */
+export function latestRowPacked(p: PackedHistory, n: number): LatestRow | null {
+  if (n <= 0) return null;
+  const last = n - 1;
+  const L = p.hour(last);
+  let dayAgo = -1;
+  for (let i = last; i >= 0; i--) {
+    if (p.hour(i) <= L - 24) {
+      dayAgo = i;
+      break;
+    }
+  }
+  if (dayAgo < 0 && p.hour(0) <= L - 12) dayAgo = 0;
+  let sum = 0;
+  let count = 0;
+  for (let i = last; i >= 0 && p.hour(i) > L - 24 * 7; i--) {
+    sum += p.value(i, 2)!;
+    count++;
+  }
+  const avg = Math.round(sum / count);
+  const hourAgo = n >= 2 && p.hour(n - 2) >= L - 3 ? p.value(n - 2, 2)! : 0;
+  const counted = (fromH: number) => {
+    let sold = 0;
+    let hours = 0;
+    for (let i = 0; i <= last; i++) {
+      const sl = p.value(i, 5);
+      if (p.hour(i) <= fromH || sl == null || sl < 0) continue;
+      sold += sl;
+      hours += i > 0 ? Math.min(p.hour(i) - p.hour(i - 1), SOLD_GAP_HOURS) : 1;
+    }
+    return { sold, hours };
+  };
+  const day = counted(L - 24);
+  const sold = day.hours < 3 ? -1 : Math.round((day.sold / day.hours) * 24);
+  const wk = counted(L - 24 * 7);
+  const soldWeek = wk.hours < 6 ? -1 : Math.round((wk.sold / wk.hours) * 24);
+  return [p.value(last, 1)!, p.value(last, 2)!, p.value(last, 3)!, p.value(last, 4)!, dayAgo >= 0 ? p.value(dayAgo, 2)! : 0, avg, sold, hourAgo, soldWeek];
 }

@@ -54,7 +54,7 @@ for house in $HOUSES; do
   measure indexes "$INDEXES_BUDGET_MB" "${INDEXES_HEAP_MB:-80}" "$house" indexes.ts
 done
 for house in $HOUSES; do
-  measure recaps "$RECAPS_BUDGET_MB" "${RECAPS_HEAP_MB:-160}" "$house" recaps.ts --if-due
+  measure recaps "$RECAPS_BUDGET_MB" "${RECAPS_HEAP_MB:-160}" "$house" recaps.ts --if-due --max-new 1
 done
 for step in collect rescale indexes recaps; do
   [ -n "${GITHUB_ACTIONS:-}" ] && echo "::notice title=$step peak memory per house::${RESULTS[$step]:-none}"

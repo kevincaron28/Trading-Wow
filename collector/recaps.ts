@@ -119,8 +119,13 @@ function main(): void {
   const snapshots = new Map(readJson<{ houses: { id: number; snapshot: number }[] }>(join(dataDir, "meta.json")).houses.map((h) => [h.id, h.snapshot]));
   mkdirSync(join(dataDir, "weekly"), { recursive: true });
   const only = houseArg(process.argv);
-  // Houses whose prices were corrected (collector/rescale-filled.ts): due now, and every recap it deleted is rebuilt
-  // in this run rather than one a run, so the recap list never points at a missing file for long.
+  // --max-new N (collector/publish.sh: 1): at most N missing periods built per house a run, newest daily first, so a
+  // catch-up spreads over several runs on the slow collector VM instead of outgrowing the run's time.
+  const maxArg = process.argv.indexOf("--max-new");
+  const maxNew = maxArg > 0 ? Number(process.argv[maxArg + 1]) : Infinity;
+  // Houses whose prices were corrected (collector/rescale-filled.ts): due now, and past --max-new they keep rebuilding
+  // the recaps it deleted while REBUILD_SECONDS last, so the recap list points at a missing file for as few runs as
+  // the run's time allows.
   const rebuild = queued(dataDir, REBUILD_RECAPS_PATH);
   for (const { id: house, faction } of ctx.houses) {
     if (only != null && house !== only) continue;
@@ -140,15 +145,15 @@ function main(): void {
     const list: RecapList = existsSync(listPath) ? readJson<RecapList>(listPath) : { v: 1, daily: [], weekly: [], monthly: [] };
     const latestH = weekly.end / HOUR;
     const made: string[] = [];
-    // Newest missing period of each kind first; one per kind a run. A house queued for a rebuild then gets the others
-    // too, while REBUILD_SECONDS last: what is left waits for the next run (it stays queued), so the run's time limit
-    // never kills a rebuild halfway.
+    // Newest missing period of each kind first, up to --max-new. A house queued for a rebuild then gets the other
+    // missing periods too, while REBUILD_SECONDS last: what is left waits for the next run (the house stays queued), so
+    // the run's time limit never kills a rebuild halfway.
     const missing = KINDS.map((kind) => periods(kind, latestH, LOOKBACK[kind]).filter(([, endH, key]) => endH * HOUR > FIRST_END && !existsSync(join(dir, `${kind}-${key}.json`))).map((p) => [kind, ...p] as const));
     const todo = [...missing.map((m) => m.slice(0, 1)).flat(), ...(all ? missing.map((m) => m.slice(1)).flat() : [])];
     let left = 0;
     for (const [i, [kind, startH, endH, key]] of todo.entries()) {
-      if (all && i > 0 && Date.now() - started > REBUILD_SECONDS * 1000) {
-        left = todo.length - i;
+      if (made.length >= maxNew && !(all && Date.now() - started <= REBUILD_SECONDS * 1000)) {
+        if (all) left = todo.length - i;
         break;
       }
       const file = buildRecap(input, startH, endH);
