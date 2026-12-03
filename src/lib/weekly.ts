@@ -138,7 +138,7 @@ export function recapSummary(
   }
   if (w.flips && w.flips.found > 0) {
     out.push(fr
-      ? `Sur ${w.flips.found} revente${w.flips.found > 1 ? "s" : ""} repérée${w.flips.found > 1 ? "s" : ""}, ${w.flips.paid} rapporte${w.flips.paid > 1 ? "nt" : ""} aux prix ${kind === "weekly" ? "d'aujourd'hui" : "de fin de période"}.`
+      ? `Sur ${w.flips.found} revente${w.flips.found > 1 ? "s" : ""} repérée${w.flips.found > 1 ? "s" : ""}, ${w.flips.paid} rapporte${w.flips.paid > 1 ? "nt" : ""} aux prix ${kind === "weekly" ? "d’aujourd’hui" : "de fin de période"}.`
       : `Of ${w.flips.found} flip${w.flips.found > 1 ? "s" : ""} spotted, ${w.flips.paid} pay${w.flips.paid === 1 ? "s" : ""} off at ${kind === "weekly" ? "today's" : "end-of-period"} prices.`);
   }
   const reb = w.rebalance;

@@ -82,10 +82,11 @@ export function IndexesView() {
   const rows = meta.data.indexes.map((d) => ({ d, sum: summarize(data.data![d.id]) })).filter((r) => r.sum);
   const fromLaunch = Object.values(data.data).some((x) => x.link);
   const method4 = Object.values(data.data).some((x) => (x.method ?? 0) >= 4);
+  const headBase = fromLaunch || method4 ? baseLabel(data.data.gl100, meta.data.baseEnd, s.lang) : null;
   return (
     <div class="indexes">
       <div class="index-hint-row">
-        <p class="hint">{fromLaunch || method4 ? `${t(s.lang, "indexBase")} ${baseLabel(data.data.gl100, meta.data.baseEnd, s.lang)}` : t(s.lang, "indexProvisional")}</p>
+        <p class="hint">{headBase ? `${t(s.lang, "indexBase")} ${headBase}` : t(s.lang, "indexProvisional")}</p>
         <WindowToggle lang={s.lang} value={s.changeWindow} onChange={(w) => setState({ changeWindow: w })} />
       </div>
       {rows.length === 0 ? (
@@ -97,7 +98,11 @@ export function IndexesView() {
               <button type="button" class="row-main index-row" onClick={() => setOpen(d.id)}>
                 <span class="row-name">
                   <span class="name">{d.name[s.lang]}</span>
-                  <span class="sub">{data.data![d.id]!.periods.at(-1)!.basket.length} {t(s.lang, "itemsCount")} · {t(s.lang, "indexBase")} {baseLabel(data.data![d.id], meta.data!.baseEnd, s.lang)}</span>
+                  <span class="sub">
+                    {data.data![d.id]!.periods.at(-1)!.basket.length} {t(s.lang, "itemsCount")}
+                    {/* The base is in the line above the list; a row repeats it only when its own base differs. */}
+                    {baseLabel(data.data![d.id], meta.data!.baseEnd, s.lang) !== headBase && ` · ${t(s.lang, "indexBase")} ${baseLabel(data.data![d.id], meta.data!.baseEnd, s.lang)}`}
+                  </span>
                 </span>
                 <Sparkline values={sum!.spark} up={(sum!.change ?? 0) >= 0} />
                 <span class="row-price">{pts(sum!.value, s.lang)}</span>

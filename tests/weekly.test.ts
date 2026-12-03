@@ -197,7 +197,7 @@ describe("weekly summary (app)", () => {
       "Le Ledger 100 a monté de 4,2 % cette semaine.",
       "Herbes : -12 % ; Préparation de raid : +8,0 %.",
       "Plus forte hausse : Black Lotus (+45 %).",
-      "Sur 12 reventes repérées, 8 rapportent aux prix d'aujourd'hui.",
+      "Sur 12 reventes repérées, 8 rapportent aux prix d’aujourd’hui.",
       "Les premiers raids ouvrent le 9 décembre, dans 15 jours.",
     ]);
   });

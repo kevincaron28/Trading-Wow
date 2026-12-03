@@ -2,7 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { LANGS, t, type MessageKey } from "../lib/i18n";
 import { REALM_GROUPS, setState, useStore, type Faction } from "../app/store";
 import { onBack } from "../app/back";
-import { Icon } from "./parts";
+import { Icon, WelcomeArt } from "./parts";
 
 export const TOUR_STEPS = 4;
 
@@ -29,10 +29,7 @@ export function Onboarding() {
         {!last && <button type="button" class="link-btn onboarding-skip" onClick={done}>{t(s.lang, "skip")}</button>}
         {step === 0 && (
           <>
-            <svg class="onboarding-mark" viewBox="0 0 32 32" aria-hidden="true">
-              <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="2.4" />
-              <path d="M9.5 19.5 L13.5 15.5 L16.5 18 L21.5 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
+            <WelcomeArt />
             <h1 id="welcome-title">{t(s.lang, "welcomeTitle")}</h1>
             <p>{t(s.lang, "welcomeText")}</p>
             <div class="seg">
