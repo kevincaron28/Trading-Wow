@@ -31,6 +31,8 @@ describe("dealOf", () => {
     expect(dealOf(quote(1, { avg7d: 40_000 }), 30)).toBeNull();
     expect(dealOf(quote(1, { min: 600, market: 900, avg7d: 1_000 }), 30)).toBeNull();
     expect(dealOf(quote(1, { min: 0 }), 30)).toBeNull();
+    // Sold out: the prices are the last ones seen.
+    expect(dealOf(quote(1, { listed: 0, auctions: 0 }), 30)).toBeNull();
   });
 });
 
@@ -92,6 +94,7 @@ describe("runner deal rules", () => {
     quote(8, { min: 600, market: 900, avg7d: 1_000 }),
     quote(9, { min: 0 }),
     quote(10, { min: 7_000 }),
+    quote(12, { listed: 0, auctions: 0 }),
   ];
   const ids = [...samples.map((q) => q.id), 11];
   const cases: [string, Record<string, number>, number][] = [

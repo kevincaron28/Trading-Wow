@@ -14,6 +14,11 @@ describe("alertMet", () => {
     expect(alertMet(alert({ field: "min", op: "below", price: 90 }), quote)).toBe(true);
     expect(alertMet(alert({ field: "min", op: "below", price: 89 }), quote)).toBe(false);
   });
+
+  it("never fires on a sold-out item (its prices are the last ones seen)", () => {
+    expect(alertMet(alert(), { ...quote, listed: 0, auctions: 0 })).toBe(false);
+    expect(alertMet(alert({ field: "min", op: "below", price: 90 }), { ...quote, listed: 0, auctions: 0 })).toBe(false);
+  });
 });
 
 describe("evaluateAlerts", () => {

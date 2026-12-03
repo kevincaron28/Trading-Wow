@@ -249,7 +249,7 @@ export function ChartScreen() {
           <div><dt>{t(s.lang, "change24h")}</dt>{pctCell(day.pct)}</div>
           <div><dt>{t(s.lang, "change1h")}</dt>{pctCell(hour.pct)}</div>
           <div><dt>{t(s.lang, "avg7d")}</dt><dd><Money copper={quote?.avg7d} lang={s.lang} /></dd></div>
-          <div><dt>{t(s.lang, "listed")}</dt><dd>{quote ? num(quote.listed) : "–"}</dd></div>
+          <div><dt>{t(s.lang, "listed")}</dt><dd>{!quote ? "–" : quote.listed > 0 ? num(quote.listed) : t(s.lang, "soldOut")}</dd></div>
           <div><dt>{t(s.lang, "auctions")}</dt><dd>{quote?.auctions ?? "–"}</dd></div>
         </dl>
         <div class="flip-card">

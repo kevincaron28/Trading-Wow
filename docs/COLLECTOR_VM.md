@@ -93,6 +93,21 @@ nothing: no prices from 1 December 18:01 to 2 December. Since then `collector/pu
   run before 11 December: the earliest filled hour (27 Nov 04:00 UTC) leaves the 14 days of hourly rows then, and a
   day whose hours are gone keeps its old candle.
 
+## Daily backup and corrupt files (December 2026)
+
+- Once a UTC day, before collecting, `collector/publish.sh` copies the published data and the private `state/` to
+  `/opt/goblin-ledger/backups/goldline-data-YYYY-MM-DD.tar.gz` (`collector/backup.sh`; not `.git` nor the frozen
+  `history/`). The newest 7 are kept; no copy when less than 2 GB is free; one try a day, at most 4 minutes. The log
+  shows `backup: goldline-data-... N MB; 7 kept, M MB in all`. Check the disk with `du -sh /opt/goblin-ledger/backups`
+  and `df -h /opt`.
+- A data file that does not parse now stops the run (`... is not valid JSON: run stopped, nothing overwritten`) instead
+  of being overwritten with only the new hour; the watchdog then reports the stall. Each run starts from the published
+  `data` branch, so a restored file must be pushed before the next run. With the timer stopped
+  (`sudo systemctl stop goblin-collector.timer`), extract the file from the newest good backup, for example
+  `sudo -u goblin tar -xzf /opt/goblin-ledger/backups/goldline-data-YYYY-MM-DD.tar.gz -C /opt/goblin-ledger/data ./h2/113/9.json`,
+  commit it into the data checkout and push it to `data` with the collector's token the way `run.sh` does, then start
+  the timer again. That file loses the hours since the backup; the others lose nothing.
+
 ## Day to day
 
 | Check | Command (on the VM) |

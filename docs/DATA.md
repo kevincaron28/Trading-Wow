@@ -358,6 +358,10 @@ allows for that delay. Update manifests come from GitHub release downloads, whic
   TSM credit their terms require stays as one link: "Includes data from TradeSkillMaster".
 - **`latest/{house}.json` rows** gain two fields: `[7]` the market at the previous snapshot (at most 3 h earlier, 0 =
   unknown), which drives the 1h change, and `[8]` the average estimated sold per day over 7 days (-1 = unknown).
+- **Sold out (December 2026, audit M4):** an item listed at the previous snapshot with no auction left in this one gets
+  one hourly row with nothing listed, `[hour, lastMin, lastMarket, 0, 0, sold]`: its last prices carried over and the
+  sales counted for it (they used to be dropped). Only when that snapshot's sales are counted. Its `latest/` row then
+  shows `listed` 0 (the app says "Sold out" and fires no alert or deal on it) until it is listed again or 3 days pass.
 
 **Filled hours (since 2 December 2026, owner's request).**
 - **What:** the hours our collector missed between 24 November and 2 December 2026 were filled from a permitted hourly price history.

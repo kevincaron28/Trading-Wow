@@ -12,8 +12,9 @@ import { getState, subscribe } from "./store";
 
 const AdConfig = registerPlugin<{ get(): Promise<{ bannerUnit: string }> }>("AdConfig");
 
-/** Space between the banner and the tab bar, and above the banner, so a tap meant for one does not hit the other. */
-const GAP = 4;
+/** Space between the banner and the tab bar, and above the banner, so a tap meant for one does not hit the other
+ * (AdMob policy: no ad right against buttons). 12 px, was 4 (audit 3 Dec 2026, S9). */
+const GAP = 12;
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Set once consent allows ad requests and the SDK has started. */

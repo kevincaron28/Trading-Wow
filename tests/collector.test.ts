@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DAY, HOUR, HOURLY_KEEP_SECONDS, addPoint, latestRow, shardOf, snapshotHour, summarizeHouse, type ItemHistory } from "../collector/store";
+import { DAY, HOUR, HOURLY_KEEP_SECONDS, addPoint, goneItems, latestFor, latestRow, shardOf, snapshotHour, soldOutPoint, summarizeHouse, type ItemHistory } from "../collector/store";
 
 const T0 = Date.UTC(2026, 10, 18, 2) / 1000; // 18 Nov 2026 02:00 UTC
 const point = (time: number, market: number, min = market, listed = 10, auctions = 2) => ({ time, market, minBuyout: min, listed, auctions });
@@ -118,5 +118,29 @@ describe("estimated sales", () => {
     h = addPoint(h, point(T0 + 12 * HOUR, 120), T0 + 12 * HOUR, 0);
     expect(latestRow(h)![7]).toBe(0);
     expect(shardOfV2(13468)).toBe(13468 % 256);
+  });
+});
+
+describe("sold-out items (audit M4)", () => {
+  it("finds items listed at the previous snapshot and gone now", () => {
+    const previous = { "1": [10, 1, 3], "2": [10, 4, 3], "3": [20, 1, 0], "4": [30, 1, 2] } as Record<string, [number, number, number]>;
+    expect(goneItems(previous, new Set([30])).sort()).toEqual([10, 20]);
+    expect(goneItems(null, new Set())).toEqual([]);
+  });
+
+  it("records one row with nothing listed, the last prices and the counted sales", () => {
+    let h: ItemHistory = { h: [], d: [] };
+    h = addPoint(h, point(T0, 500, 450, 3, 2), T0, 0);
+    const t1 = T0 + 3 * HOUR;
+    const p = soldOutPoint(h, t1)!;
+    expect(p).toEqual({ time: t1, minBuyout: 450, market: 500, listed: 0, auctions: 0 });
+    h = addPoint(h, p, t1, 3);
+    expect(h.h.at(-1)).toEqual([t1 / HOUR, 450, 500, 0, 0, 3]);
+    // The latest row says nothing is listed, with the last prices; the sales are kept.
+    const row = latestFor(h, t1)!;
+    expect(row.slice(0, 4)).toEqual([450, 500, 0, 0]);
+    // Not twice for the same hour (a retry), nor for an item with no history.
+    expect(soldOutPoint(h, t1)).toBeNull();
+    expect(soldOutPoint({ h: [], d: [] }, t1)).toBeNull();
   });
 });

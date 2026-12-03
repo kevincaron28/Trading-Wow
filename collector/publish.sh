@@ -38,6 +38,18 @@ fi
 # markers) waits in state/pending/ until its prices are published, then moves to state/ (promote_state, below). This
 # run starts again from the published data, so whatever an earlier run left pending was never published: dropped.
 rm -rf "$DATA_DIR/state/pending"
+
+# Once a day, before this run changes anything: a dated copy of the published data and the private state/, outside the
+# checkout (collector/backup.sh, 7 kept; audit W6). Never a reason to stop the prices. Off the VM (GitHub Actions, a PC)
+# only when GOBLIN_BACKUP_DIR is set.
+BACKUP_DIR="${GOBLIN_BACKUP_DIR:-}"
+if [ -z "$BACKUP_DIR" ] && [ "${GITHUB_ACTIONS:-}" != "true" ] && [ "$(cd "$DATA_DIR" && pwd)" = "/opt/goblin-ledger/data" ]; then
+  BACKUP_DIR=/opt/goblin-ledger/backups
+fi
+if [ -n "$BACKUP_DIR" ]; then
+  timeout "${BACKUP_TIMEOUT_S:-240}" bash "$ROOT/collector/backup.sh" "$DATA_DIR" "$BACKUP_DIR" || echo "daily backup failed or timed out (next try tomorrow)"
+fi
+
 promote_state() {
   local f
   for f in "$DATA_DIR"/state/pending/*.json; do [ -e "$f" ] && mv -f "$f" "$DATA_DIR/state/"; done

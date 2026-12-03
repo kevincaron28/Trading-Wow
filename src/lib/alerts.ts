@@ -13,6 +13,8 @@ export interface PriceAlert {
 }
 
 export function alertMet(alert: PriceAlert, quote: Quote): boolean {
+  // Sold out (nothing listed): the prices are the last ones seen, not an offer to alert on.
+  if (quote.listed <= 0) return false;
   const value = alert.field === "market" ? quote.market : quote.min;
   return alert.op === "above" ? value >= alert.price : value <= alert.price;
 }
