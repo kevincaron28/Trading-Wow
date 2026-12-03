@@ -204,13 +204,13 @@ export function RecapBody({ recap, kind, rolling = false }: { recap: (WeeklyReca
 
     <h3 class="section-label">{t(lang, L.flips)}</h3>
     {w!.flips && <p class="hint">{lang === "fr"
-      ? `${w!.flips.found} repérée${w!.flips.found > 1 ? "s" : ""} · ${w!.flips.paid} rapporte${w!.flips.paid > 1 ? "nt" : ""} aux prix ${rolling ? "d'aujourd'hui" : "de fin de période"} · ${w!.flips.reached} ont atteint le prix visé`
+      ? `${w!.flips.found} repérée${w!.flips.found > 1 ? "s" : ""} · ${w!.flips.paid} rapporte${w!.flips.paid > 1 ? "nt" : ""} aux prix ${rolling ? "d’aujourd’hui" : "de fin de période"} · ${w!.flips.reached} ont atteint le prix visé`
       : `${w!.flips.found} spotted · ${w!.flips.paid} pay off at ${rolling ? "today's" : "end-of-period"} prices · ${w!.flips.reached} reached the target price`}</p>}
     {list(w!.flips?.rows, (r) => row(`p${r[0]}`, r[0], <>{shortDate(r[1], lang)} · <Money copper={r[2]} lang={lang} short /> → <Money copper={r[3]} lang={lang} short />{r[8] != null ? <> · {perDay(r[8])}</> : null}</>, r[5] ? <Money copper={r[5]} lang={lang} short /> : <span class="muted small">{t(lang, "notListed")}</span>, <Pill value={r[6]} lang={lang} />))}
 
     <h3 class="section-label">{t(lang, L.crafts)}</h3>
     {w!.crafts && <p class="hint">{lang === "fr"
-      ? `${w!.crafts.found} repéré${w!.crafts.found > 1 ? "s" : ""} · ${w!.crafts.stillProfitable} encore rentable${w!.crafts.stillProfitable > 1 ? "s" : ""} ${rolling ? "aujourd'hui" : "en fin de période"}`
+      ? `${w!.crafts.found} repéré${w!.crafts.found > 1 ? "s" : ""} · ${w!.crafts.stillProfitable} encore rentable${w!.crafts.stillProfitable > 1 ? "s" : ""} ${rolling ? "aujourd’hui" : "en fin de période"}`
       : `${w!.crafts.found} spotted · ${w!.crafts.stillProfitable} still profitable ${rolling ? "today" : "at the end"}`}</p>}
     {list(w!.crafts?.rows, (r) => row(`c${r[0]}`, r[0], <>{shortDate(r[1], lang)} · {t(lang, "profitThen")} <Money copper={r[2]} lang={lang} short /></>, <span class={r[4] != null && r[4] > 0 ? "up-text" : "down-text"}>{r[4] != null ? <Money copper={r[4]} lang={lang} short /> : "–"}</span>, <Pill value={r[5]} lang={lang} />))}
   </>);

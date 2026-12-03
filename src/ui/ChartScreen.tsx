@@ -34,7 +34,7 @@ import { itemUrl } from "../lib/links";
 
 const L = {
   en: { share: "Share chart", lines: "Lines", placeLine: "Place price line", log: "Log", tapChart: "Tap the chart to place a line", alertHere: "Alert at this price", del: "Delete", noLines: "No lines yet. Use the line tool, then tap the chart.", alertMade: "Alert created", max: `Max ${MAX_LINES} lines`, ranges: { "1d": "1D", "1w": "1W", "1m": "1M", "3m": "3M", "1y": "1Y", all: "All" } as Record<ChartRange, string> },
-  fr: { share: "Partager le graphique", lines: "Lignes", placeLine: "Placer une ligne de prix", log: "Log", tapChart: "Touchez le graphique pour placer une ligne", alertHere: "Alerte à ce prix", del: "Supprimer", noLines: "Aucune ligne. Utilisez l'outil ligne, puis touchez le graphique.", alertMade: "Alerte créée", max: `Max ${MAX_LINES} lignes`, ranges: { "1d": "1J", "1w": "1S", "1m": "1M", "3m": "3M", "1y": "1A", all: "Tout" } as Record<ChartRange, string> },
+  fr: { share: "Partager le graphique", lines: "Lignes", placeLine: "Placer une ligne de prix", log: "Log", tapChart: "Touchez le graphique pour placer une ligne", alertHere: "Alerte à ce prix", del: "Supprimer", noLines: "Aucune ligne. Utilisez l’outil ligne, puis touchez le graphique.", alertMade: "Alerte créée", max: `Max ${MAX_LINES} lignes`, ranges: { "1d": "1J", "1w": "1S", "1m": "1M", "3m": "3M", "1y": "1A", all: "Tout" } as Record<ChartRange, string> },
 };
 
 const TIMEFRAMES: Timeframe[] = ["1h", "4h", "1d", "1w"];

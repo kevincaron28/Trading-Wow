@@ -245,7 +245,7 @@ table.status { width: 100%; margin: 8px 0; }
 .onboarding-body h1 { margin: 4px 0 0; font-size: 24px; }
 .onboarding-body p { margin: 0; }
 .onboarding-body .sheet-label { margin: 14px 0 0; }
-.onboarding-mark { width: 56px; height: 56px; color: var(--accent); }
+.welcome-art { width: 200px; height: auto; max-width: 70%; align-self: center; margin-bottom: 6px; }
 .onboarding-notes { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; display: flex; flex-direction: column; gap: 6px; }
 .offline-bar { margin: 0; padding: 6px 16px; background: var(--surface-2); color: var(--muted); font-size: 12.5px; border-bottom: 1px solid var(--border); }
 .stale-bar { margin: 0; padding: 6px 16px; background: var(--accent-soft); color: var(--text); font-size: 12.5px; font-weight: 600; border-bottom: 1px solid var(--border); }
@@ -336,6 +336,8 @@ body.fresh-data .row-price, body.fresh-data .symbol-price .money { animation: fr
 .pill-window { font-size: 11px; color: var(--muted); font-weight: 600; }
 .field select { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; }
 .menu-section .seg + .seg { margin-top: 8px; }
+/* Long settings labels (French "Achat immédiat le plus bas") wrap instead of running past the button. */
+.menu-section .seg button { white-space: normal; line-height: 1.25; }
 .craft-card { margin: 12px 0; padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
 .craft-card .reagents { list-style: none; margin: 4px 0 8px; padding: 0; }
 .craft-card .reagent { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; }
@@ -427,7 +429,8 @@ body.fresh-data .row-price, body.fresh-data .symbol-price .money { animation: fr
 .snackbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabbar-h) + var(--ad-h, 0px) + 16px + var(--safe-b)); z-index: 60; width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 10px 16px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 13.5px; font-weight: 600; text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
 
 /* First-run walkthrough */
-.onboarding-skip { align-self: flex-end; min-height: 40px; }
+/* Skip sits at the top corner of the screen, not above the centred card. */
+.onboarding .onboarding-skip { position: absolute; top: calc(8px + var(--safe-t)); right: calc(12px + var(--safe-r)); min-height: 40px; }
 .tour-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 .tour-list li { display: flex; align-items: flex-start; gap: 14px; }
 .tour-list .icon { color: var(--accent); }

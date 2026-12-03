@@ -143,6 +143,40 @@ export function EmptyArt({ kind }: { kind: "list" | "bell" | "search" }) {
   );
 }
 
+/** Welcome illustration for the first-run tour: an open ledger with a rising chart and a stack of gold (original art). */
+export function WelcomeArt() {
+  return (
+    <svg class="welcome-art" width="220" height="140" viewBox="0 0 220 140" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="110" cy="128" rx="92" ry="9" fill="var(--surface-2)" />
+      {/* Book: cover, then two pages meeting at the spine. */}
+      <path d="M22 30 Q66 18 110 30 Q154 18 198 30 V118 Q154 106 110 118 Q66 106 22 118 Z" fill="var(--accent)" opacity="0.85" />
+      <path d="M28 26 Q68 14 108 26 V112 Q68 100 28 112 Z" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <path d="M112 26 Q152 14 192 26 V112 Q152 100 112 112 Z" fill="var(--surface)" stroke="var(--border)" stroke-width="2" />
+      <path d="M110 28 V116" stroke="var(--border)" stroke-width="2" />
+      {/* Left page: ledger rows with a gold tick in the margin. */}
+      <path d="M40 40 H96 M40 54 H90 M40 68 H96 M40 82 H84 M40 96 H92" stroke="var(--muted)" stroke-width="3" opacity="0.55" />
+      <circle cx="34" cy="40" r="2.5" fill="var(--accent)" />
+      <circle cx="34" cy="68" r="2.5" fill="var(--accent)" />
+      {/* Right page: candles rising to the corner. */}
+      <path d="M130 86 V100 M146 76 V96 M162 70 V86 M178 46 V70" stroke="var(--muted)" stroke-width="2" />
+      <rect x="126" y="88" width="8" height="9" rx="1.5" fill="var(--down)" />
+      <rect x="142" y="80" width="8" height="12" rx="1.5" fill="var(--up)" />
+      <rect x="158" y="72" width="8" height="10" rx="1.5" fill="var(--up)" />
+      <rect x="174" y="50" width="8" height="16" rx="1.5" fill="var(--up)" />
+      <path d="M126 70 L146 60 L162 56 L182 36" stroke="var(--accent)" stroke-width="3" />
+      <circle cx="182" cy="36" r="4" fill="var(--accent)" />
+      {/* Coin stack in front of the book. */}
+      <ellipse cx="44" cy="124" rx="18" ry="6" fill="var(--accent)" />
+      <ellipse cx="44" cy="117" rx="18" ry="6" fill="var(--accent)" stroke="var(--accent-ink)" stroke-width="1.2" />
+      <ellipse cx="44" cy="110" rx="18" ry="6" fill="var(--accent)" stroke="var(--accent-ink)" stroke-width="1.2" />
+      <ellipse cx="44" cy="103" rx="18" ry="6" fill="var(--accent)" stroke="var(--accent-ink)" stroke-width="1.2" />
+      <ellipse cx="44" cy="103" rx="9" ry="2.6" stroke="var(--accent-ink)" stroke-width="1.2" opacity="0.6" />
+      {/* Sparkles. */}
+      <path d="M200 10 V22 M194 16 H206 M14 60 V68 M10 64 H18" stroke="var(--accent)" stroke-width="2.4" />
+    </svg>
+  );
+}
+
 export function EmptyState({ art, text }: { art: "list" | "bell" | "search"; text: string }) {
   return (
     <div class="empty-state">
