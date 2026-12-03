@@ -14,9 +14,11 @@
  *   inside R2's free 1 million writes a month (all history files change every hour).
  * Not uploaded: history/ (the old duplicate layout), the raw sources (tsm/, ext/, seed/, audit/) and state/.
  * Only changed files are uploaded (sha-256 per file in state/r2-manifest.json); files that disappeared are deleted.
+ * A file whose sources have the size and modification time they had at the last run is not even read again: its hash
+ * comes from state/r2-stat.json (since 3 Dec 2026; reading and hashing all 6,000 files took minutes on the VM).
  * meta.json goes last, so the app never sees a new snapshot time before the files behind it.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -34,11 +36,21 @@ export interface R2File {
   /** JSON text (uncompressed), or null when the file has nothing left to publish (deleted from R2). Read lazily. */
   text: () => string | null;
   cache: string;
+  /** The files the text is made from (their size and modification time say whether it can have changed). */
+  sources: string[];
+  /**
+   * Only for texts that also depend on the time (early-h/, compacted): after text(), the hour up to which the same
+   * sources give the same text (the first hour the compaction will drop next).
+   */
+  until?: number;
 }
+
+/** The hour from which compactEarlyHourly keeps rows. */
+export const compactFromHour = (now: number, days: number = COMPACT_AFTER_DAYS) => Math.floor((now - days * 86_400) / HOUR);
 
 /** Early hourly rows [hour, market, min, quantity] newer than `days` before `now` (unix seconds). */
 export function compactEarlyHourly(rows: number[][], now: number, days: number = COMPACT_AFTER_DAYS): number[][] {
-  const minHour = Math.floor((now - days * 86_400) / HOUR);
+  const minHour = compactFromHour(now, days);
   return rows.filter((r) => r[0]! >= minHour);
 }
 
@@ -55,7 +67,7 @@ const jsonFiles = (dir: string) => (existsSync(dir) ? readdirSync(dir).filter((f
 /** Every file R2 should hold, from a data branch checkout. */
 export function listFiles(dataDir: string, now: number = Date.now() / 1000): R2File[] {
   const out: R2File[] = [];
-  const asIs = (rel: string, cache: string) => out.push({ key: rel, text: () => readText(join(dataDir, rel)), cache });
+  const asIs = (rel: string, cache: string) => out.push({ key: rel, text: () => readText(join(dataDir, rel)), cache, sources: [join(dataDir, rel)] });
   if (existsSync(join(dataDir, "items.json"))) asIs("items.json", SHORT_CACHE);
   for (const dir of ["latest", "index", "index/legacy", "weekly"]) for (const f of jsonFiles(join(dataDir, dir))) asIs(`${dir}/${f}`, SHORT_CACHE);
   // Daily, weekly and monthly recaps (collector/recaps.ts): recap/<house>/list.json and one file per period.
@@ -66,19 +78,25 @@ export function listFiles(dataDir: string, now: number = Date.now() / 1000): R2F
   for (const house of readdirSafe(join(dataDir, "early-h"))) {
     for (const f of jsonFiles(join(dataDir, "early-h", house))) {
       const path = join(dataDir, "early-h", house, f);
-      out.push({
+      const entry: R2File = {
         key: `early-h/${house}/${f}`,
         text: () => {
           const file = JSON.parse(readText(path)) as { items: Record<string, number[][]> };
           const items: Record<string, number[][]> = {};
+          let next = Infinity;
           for (const [id, rows] of Object.entries(file.items)) {
             const kept = compactEarlyHourly(rows, now);
             if (kept.length) items[id] = kept;
+            for (const r of kept) next = Math.min(next, r[0]!);
           }
+          // The text stays the same until the compaction reaches the oldest hour kept now.
+          entry.until = next;
           return Object.keys(items).length ? JSON.stringify({ ...file, items }) : null;
         },
         cache: LONG_CACHE,
-      });
+        sources: [path],
+      };
+      out.push(entry);
     }
   }
   for (const house of readdirSafe(join(dataDir, "h2"))) {
@@ -90,12 +108,36 @@ export function listFiles(dataDir: string, now: number = Date.now() / 1000): R2F
         key: `h64/${house}/${k}.json`,
         text: () => JSON.stringify(mergeShards(parts.map((s) => JSON.parse(readText(join(dataDir, "h2", house, `${s}.json`))) as { items: Record<string, unknown> }))),
         cache: SHORT_CACHE,
+        sources: parts.map((s) => join(dataDir, "h2", house, `${s}.json`)),
       });
     }
   }
   // Last: the app reads meta.json to learn that a new snapshot is out.
   if (existsSync(join(dataDir, "meta.json"))) asIs("meta.json", SHORT_CACHE);
   return out;
+}
+
+/** Size and modification time of a file's sources: unchanged means the same text (null when one is missing). */
+export function sourceStamp(sources: readonly string[]): string | null {
+  try {
+    return sources.map((p) => {
+      const st = statSync(p);
+      return `${st.size}:${st.mtimeMs}`;
+    }).join("|");
+  } catch {
+    return null;
+  }
+}
+
+/** state/r2-stat.json: per key, the sources' stamp, the text's hash (null: nothing to publish) and its `until` hour. */
+export type StatCache = Record<string, [string, string | null, number | null]>;
+
+/** The hash of a file's text from the cache, without reading it, when its sources and the compaction hour allow. */
+export function cachedHash(cache: StatCache, f: R2File, stamp: string | null, fromHour: number): string | null | undefined {
+  const c = cache[f.key];
+  if (!c || stamp == null || c[0] !== stamp) return undefined;
+  if (c[2] != null && fromHour > c[2]) return undefined;
+  return c[1];
 }
 
 function readdirSafe(dir: string): string[] {
@@ -120,7 +162,18 @@ async function main(): Promise<void> {
   const manifestPath = join(dataDir, "state", "r2-manifest.json");
   const old: Record<string, string> = full || !existsSync(manifestPath) ? {} : (JSON.parse(readText(manifestPath)) as Record<string, string>);
   const next: Record<string, string> = {};
-  const files = listFiles(dataDir);
+  const now = Date.now() / 1000;
+  const files = listFiles(dataDir, now);
+  const fromHour = compactFromHour(now);
+  const statPath = join(dataDir, "state", "r2-stat.json");
+  let statCache: StatCache = {};
+  try {
+    statCache = full || !existsSync(statPath) ? {} : (JSON.parse(readText(statPath)) as StatCache);
+  } catch {
+    statCache = {};
+  }
+  const nextStat: StatCache = {};
+  let fromCache = 0;
   const meta = files.find((f) => f.key === "meta.json");
   let uploaded = 0;
   let bytes = 0;
@@ -129,10 +182,25 @@ async function main(): Promise<void> {
   const byFolder = new Map<string, number>();
   const upload = async (f: R2File) => {
     let t = Date.now();
+    const stamp = sourceStamp(f.sources);
+    const known = cachedHash(statCache, f, stamp, fromHour);
+    // Sources unchanged since the last run, and published then: nothing to read.
+    if (known === null || (known !== undefined && old[f.key] === known)) {
+      if (stamp != null) nextStat[f.key] = statCache[f.key]!;
+      if (known != null) next[f.key] = known;
+      fromCache++;
+      ms.read += Date.now() - t;
+      return;
+    }
     const text = f.text();
-    if (text == null) return;
+    if (stamp != null) nextStat[f.key] = [stamp, null, f.until ?? null];
+    if (text == null) {
+      ms.read += Date.now() - t;
+      return;
+    }
     // The hash is of the JSON text, before gzip: an unchanged file is never sent again, whatever gzip would produce.
     const hash = createHash("sha256").update(text).digest("hex");
+    if (stamp != null) nextStat[f.key]![1] = hash;
     ms.read += Date.now() - t;
     if (old[f.key] === hash) {
       next[f.key] = hash;
@@ -169,10 +237,13 @@ async function main(): Promise<void> {
   if (!dry) {
     mkdirSync(join(dataDir, "state"), { recursive: true });
     writeFileSync(manifestPath, JSON.stringify(keep));
+    // Only hashes of published (or unchanged) files: a failed upload is read and sent again next run.
+    for (const key of Object.keys(nextStat)) if (nextStat[key]![1] != null && keep[key] !== nextStat[key]![1]) delete nextStat[key];
+    writeFileSync(statPath, JSON.stringify(nextStat));
   }
   console.log(`r2${dry ? " (dry run)" : ""}: ${Object.keys(next).length} files, ${uploaded} uploaded (${Math.round(bytes / 1024)} KB gzip), ${Object.keys(next).length - uploaded} unchanged, ${gone.length} deleted in ${Math.round((Date.now() - started) / 1000)} s`);
   // h64/ changes every run by design: each of a house's 64 history files gets the new hour (12 houses: 768 files).
-  console.log(`r2: changed ${[...byFolder].map(([k, n]) => `${k} ${n}`).join(", ") || "nothing"}; read+hash ${Math.round(ms.read / 1000)} s, gzip ${Math.round(ms.gzip / 1000)} s, upload ${Math.round(ms.put / 1000)} s (summed over 4 parallel uploads)`);
+  console.log(`r2: ${fromCache} files unchanged by size and time (not read); changed ${[...byFolder].map(([k, n]) => `${k} ${n}`).join(", ") || "nothing"}; read+hash ${Math.round(ms.read / 1000)} s, gzip ${Math.round(ms.gzip / 1000)} s, upload ${Math.round(ms.put / 1000)} s (summed over 4 parallel uploads)`);
   if (failed) {
     console.error(`r2: ${failed} file(s) failed; they are sent again next run`);
     process.exit(1);

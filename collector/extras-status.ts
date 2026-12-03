@@ -1,40 +1,63 @@
 /**
  * status.json at the root of the published data: whether the extras (indexes, recaps) keep up with the prices.
  *
- *   node collector/extras-status.ts <dataDir> prices                              (collector/publish.sh, with the prices)
- *   node collector/extras-status.ts <dataDir> <indexesOk 1|0> <recapsOk 1|0>     (collector/publish.sh, with the extras)
+ *   node collector/extras-status.ts <dataDir> prices                                  (collector/publish.sh, with the prices)
+ *   node collector/extras-status.ts <dataDir> <indexesOk 1|0> <recapsProgress 1|0> '<backlog JSON>'   (with the extras)
  *
  * Written with the prices too (only `prices` changes then): a run that dies before its extras are published still
  * shows the indexes and recaps falling behind the prices.
  *
- * { v, prices, indexes: { ok, failedRuns }, recaps: { ok, failedRuns } }: `prices` is meta.json's `updated`, `ok` the
- * last run in which every house succeeded (unix seconds), `failedRuns` how many runs in a row had a house fail. The
- * previous values come from the published status.json (the data checkout is reset to it at the start of each run).
- * The Collector watchdog (.github/workflows/collector-watchdog.yml) reads it: see `extrasProblem`.
+ * { v, prices, indexes: { ok, failedRuns }, recaps: { ok, failedRuns, pending, oldestDue, ran } }: `prices` is
+ * meta.json's `updated`, `ok` the last run in which the step was complete (every house done; for recaps, nothing left
+ * pending). Indexes: `failedRuns` counts the runs in a row with a house failing. Recaps (since 3 Dec 2026) work through
+ * a backlog a few houses a run on the collector VM (collector/publish.sh): a run that builds some of it is "behind", not
+ * failed; `failedRuns` counts the runs in a row that had recaps pending and built none, `pending` how many houses still
+ * have recaps due, `oldestDue` since when the oldest is due (collector/recaps.ts recapsBacklog), `ran` the last run that
+ * reached the recaps. The previous values come from the published status.json (the data checkout is reset to it at the
+ * start of each run). The Collector watchdog (.github/workflows/collector-watchdog.yml) reads it: see `extrasProblem`.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export interface StepStatus { ok: number; failedRuns: number }
-export interface ExtrasStatus { v: 1; prices: number; indexes: StepStatus; recaps: StepStatus }
+export interface RecapsStatus extends StepStatus { pending?: number; oldestDue?: number | null; ran?: number }
+export interface ExtrasStatus { v: 1; prices: number; indexes: StepStatus; recaps: RecapsStatus }
+/** What a run did with the recaps: built at least one due house (`progress`), and the backlog it left. */
+export interface RecapsRun { progress: boolean; pending: number; oldestDue: number | null }
 
-/** Alert when a step failed this many runs in a row, or is this far behind the prices. */
+/** Alert when indexes failed (or recaps made no progress) this many runs in a row, or are this far behind the prices. */
 export const MAX_FAILED_RUNS = 2;
 export const MAX_BEHIND_SECONDS = 2 * 3600;
+/** Alert when a recap has been due this long (a backlog that never clears). */
+export const MAX_BACKLOG_SECONDS = 48 * 3600;
 
-export function nextStatus(prev: ExtrasStatus | null, prices: number, now: number, indexesOk: boolean, recapsOk: boolean): ExtrasStatus {
-  const step = (old: StepStatus | undefined, ok: boolean): StepStatus => (ok ? { ok: now, failedRuns: 0 } : { ok: old?.ok ?? 0, failedRuns: (old?.failedRuns ?? 0) + 1 });
-  return { v: 1, prices, indexes: step(prev?.indexes, indexesOk), recaps: step(prev?.recaps, recapsOk) };
+export function nextStatus(prev: ExtrasStatus | null, prices: number, now: number, indexesOk: boolean, recaps: RecapsRun): ExtrasStatus {
+  const old = prev?.indexes;
+  const indexes = indexesOk ? { ok: now, failedRuns: 0 } : { ok: old?.ok ?? 0, failedRuns: (old?.failedRuns ?? 0) + 1 };
+  const r = prev?.recaps;
+  const rest = { pending: recaps.pending, oldestDue: recaps.oldestDue, ran: now };
+  const next: RecapsStatus =
+    recaps.pending === 0
+      ? { ok: now, failedRuns: 0, ...rest }
+      : { ok: r?.ok ?? 0, failedRuns: recaps.progress ? 0 : (r?.failedRuns ?? 0) + 1, ...rest };
+  return { v: 1, prices, indexes, recaps: next };
 }
 
 /** What is wrong with the extras, or null. */
 export function extrasProblem(s: ExtrasStatus): string | null {
   const problems: string[] = [];
-  for (const name of ["indexes", "recaps"] as const) {
-    const st = s[name];
-    if (st.failedRuns >= MAX_FAILED_RUNS) problems.push(`${name} failed ${st.failedRuns} runs in a row`);
-    else if (s.prices - st.ok > MAX_BEHIND_SECONDS) problems.push(`${name} are ${Math.round((s.prices - st.ok) / 3600)} hours behind the prices`);
-  }
+  const hours = (t: number) => Math.round((s.prices - t) / 3600);
+  const ix = s.indexes;
+  if (ix.failedRuns >= MAX_FAILED_RUNS) problems.push(`indexes failed ${ix.failedRuns} runs in a row`);
+  else if (s.prices - ix.ok > MAX_BEHIND_SECONDS) problems.push(`indexes are ${hours(ix.ok)} hours behind the prices`);
+  const r = s.recaps;
+  if (r.ran == null) {
+    // status.json from before 3 Dec 2026 (no backlog fields): the old rule.
+    if (r.failedRuns >= MAX_FAILED_RUNS) problems.push(`recaps failed ${r.failedRuns} runs in a row`);
+    else if (s.prices - r.ok > MAX_BEHIND_SECONDS) problems.push(`recaps are ${hours(r.ok)} hours behind the prices`);
+  } else if (r.failedRuns >= MAX_FAILED_RUNS) problems.push(`recaps made no progress ${r.failedRuns} runs in a row (${r.pending ?? "?"} houses pending)`);
+  else if (r.pending && r.oldestDue != null && s.prices - r.oldestDue > MAX_BACKLOG_SECONDS) problems.push(`recaps backlog: ${r.pending} houses pending, the oldest due ${hours(r.oldestDue)} hours ago`);
+  else if (s.prices - r.ran > MAX_BEHIND_SECONDS) problems.push(`recaps have not run for ${hours(r.ran)} hours`);
   return problems.length ? problems.join("; ") : null;
 }
 
@@ -44,20 +67,29 @@ export function withPrices(prev: ExtrasStatus | null, prices: number): ExtrasSta
 }
 
 function main(): void {
-  const [dataDir, indexesOk, recapsOk] = process.argv.slice(2);
+  const [dataDir, indexesOk, recapsProgress, backlog] = process.argv.slice(2);
   const path = join(dataDir!, "status.json");
   const prev = existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as ExtrasStatus) : null;
   const prices = (JSON.parse(readFileSync(join(dataDir!, "meta.json"), "utf8")) as { updated: number }).updated;
   if (indexesOk === "prices") {
     // Before the first success, the extras count from now (a fresh status.json is not "behind" from 1970).
-    const next = withPrices(prev ?? nextStatus(null, prices, prices, true, true), prices);
+    const next = withPrices(prev ?? nextStatus(null, prices, prices, true, { progress: true, pending: 0, oldestDue: null }), prices);
     writeFileSync(path, JSON.stringify(next));
     return;
   }
-  const next = nextStatus(prev, prices, Math.floor(Date.now() / 1000), indexesOk === "1", recapsOk === "1");
+  // Without a readable backlog, a run that built nothing counts as no progress with something pending.
+  let left: { pending?: number; oldestDue?: number | null } = {};
+  try {
+    left = JSON.parse(backlog ?? "{}") as typeof left;
+  } catch {
+    left = {};
+  }
+  const run: RecapsRun = { progress: recapsProgress === "1", pending: left.pending ?? 1, oldestDue: left.oldestDue ?? null };
+  const next = nextStatus(prev, prices, Math.floor(Date.now() / 1000), indexesOk === "1", run);
   writeFileSync(path, JSON.stringify(next));
   const problem = extrasProblem(next);
-  console.log(`status: indexes ${indexesOk === "1" ? "ok" : "FAILED"}, recaps ${recapsOk === "1" ? "ok" : "FAILED"}${problem ? ` (${problem})` : ""}`);
+  const recaps = run.pending === 0 ? "ok" : run.progress ? `behind (${run.pending} pending)` : `FAILED (no progress, ${run.pending} pending)`;
+  console.log(`status: indexes ${indexesOk === "1" ? "ok" : "FAILED"}, recaps ${recaps}${problem ? ` (${problem})` : ""}`);
 }
 
 if (process.argv[1]?.endsWith("extras-status.ts")) main();

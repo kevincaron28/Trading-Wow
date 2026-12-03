@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { encodeKey, r2ConfigFromEnv, signV4 } from "../collector/r2";
-import { COMPACT_AFTER_DAYS, compactEarlyHourly, listFiles, mergeShards } from "../collector/r2-publish";
+import { COMPACT_AFTER_DAYS, cachedHash, compactEarlyHourly, compactFromHour, listFiles, mergeShards, sourceStamp, type StatCache } from "../collector/r2-publish";
 
 describe("R2 client", () => {
   it("signs like AWS's documented Signature Version 4 example (GET Object with Range)", () => {
@@ -71,6 +71,35 @@ describe("R2 publisher", () => {
     expect(JSON.parse(files[2]!.text()!)).toEqual({ items: { "512": [[hour - 2, 5, 5, 5]] } });
     // A file with nothing left after compaction is not published (and gets deleted from R2).
     expect(files[3]!.text()).toBeNull();
+  });
+});
+
+describe("R2 publisher: unchanged files are not read again", () => {
+  it("reuses a hash while the sources keep their size and time, and an early-h text until its oldest kept hour drops", () => {
+    const dir = mkdtempSync(join(tmpdir(), "r2stat-"));
+    mkdirSync(join(dir, "early-h", "110"), { recursive: true });
+    writeFileSync(join(dir, "items.json"), "{}");
+    const H = 3600;
+    const now = 1_000_000 * H;
+    const from = compactFromHour(now);
+    writeFileSync(join(dir, "early-h", "110", "0.json"), JSON.stringify({ v: 1, items: { "1": [[from - 5, 10, 9, 1], [from + 3, 11, 9, 1], [from + 9, 12, 9, 1]] } }));
+    const files = listFiles(dir, now);
+    const early = files.find((f) => f.key === "early-h/110/0.json")!;
+    const items = files.find((f) => f.key === "items.json")!;
+    expect(early.text()).toContain(String(from + 3));
+    expect(early.until).toBe(from + 3);
+    const cache: StatCache = {
+      [early.key]: [sourceStamp(early.sources)!, "h1", early.until!],
+      [items.key]: [sourceStamp(items.sources)!, "h2", null],
+    };
+    expect(cachedHash(cache, items, sourceStamp(items.sources), from)).toBe("h2");
+    // Same sources: valid while the compaction keeps the oldest row it kept.
+    expect(cachedHash(cache, early, sourceStamp(early.sources), from + 3)).toBe("h1");
+    expect(cachedHash(cache, early, sourceStamp(early.sources), from + 4)).toBeUndefined();
+    // A changed source: read again.
+    writeFileSync(join(dir, "items.json"), '{"1":1}');
+    expect(cachedHash(cache, items, sourceStamp(items.sources), from)).toBeUndefined();
+    expect(sourceStamp([join(dir, "missing.json")])).toBeNull();
   });
 });
 
