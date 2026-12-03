@@ -118,7 +118,7 @@ EU purposes.
 | Source | Free app today | Once there are ads or Pro |
 |---|---|---|
 | Blizzard Game Data API | Allowed (API terms) | Allowed: Blizzard's API terms allow apps with ads, but don't charge for access to Blizzard data itself, and keep the attribution. Pro must sell Goldline's features, not "the prices". |
-| AHledger (early history, merged; hourly gap fill of 24 Nov to 2 Dec) | Owner has AHledger's permission (19 Nov 2026; `backfill-gaps.ts` notes "confirmed for an app with ads, 2 Dec", not in writing here) | **Open until written:** confirm that the permission covers a monetized app, public files without attribution and redistribution of hourly values; their public terms otherwise ask for a commercial licence from 10 Dec 2026. If not confirmed, remove the series (the private record in `state/provenance/` lists every filled hour and early row) |
+| AHledger (early history, merged; hourly gap fill of 24 Nov to 2 Dec) | Owner has AHledger's permission (19 Nov 2026; `backfill-gaps.ts` notes "confirmed for an app with ads, 2 Dec", not in writing here) | **Settled (owner, 3 Dec 2026):** AHledger approved this use, including the app with ads; the owner keeps the approval. The private record in `state/provenance/` still lists every filled hour and early row, if it is ever needed |
 | wow.gg, Booty Bay Broker | Owner has permission (19 Nov 2026), not collected yet | Same written confirmation |
 | ahprice.com | Used with permission (owner, 18 Nov) | Ask ahprice again whether the permission covers a monetized app |
 | TradeSkillMaster public files | Credited | Check TSM's terms for commercial use before the first ad build; drop the series if they say no |
@@ -133,7 +133,7 @@ EU purposes.
 | 3 | (paused 3 Dec) Strategies 1, 3 and 4 (flip finder, sniping thresholds, market alerts) from existing data | 2–3 days | Claude |
 | 4 | (paused 3 Dec) Billing plugin and RevenueCat, products in Play Console, licence testers, restore purchases | 1–2 days, plus owner setup | Claude and Owner |
 | 5 | AdMob and UMP, banner units, `app-ads.txt`, data safety and ads declarations | 1 day, plus owner setup | Claude and Owner |
-| 6 | Data licences settled (AHledger licence or the series turned off; ahprice and TSM confirmed) | owner emails | Owner |
+| 6 | Data licences settled: AHledger approved (owner, 3 Dec 2026); ahprice and TSM still to confirm | owner emails | Owner |
 | 7 | Closed testing track with Pro and ads, about 1 week | 1 week | Testers |
 | 8 | (paused 3 Dec) Strategies 2, 5, 6 and 7 (crafting needs the recipe table) | 3–4 days | Claude |
 | 9 | Production release | after 7 | Owner approves |
