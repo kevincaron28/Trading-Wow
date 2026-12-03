@@ -433,3 +433,31 @@ export function buildIndex(def: IndexDef, stored: IndexFile4 | null, data: Prepa
     method: METHOD4,
   };
 }
+
+/**
+ * Price again the reviews of a stored method-4 index whose price window (the `smoothHours` + `guardHours` hours before
+ * the review) holds one of `changed` hours, after those hours' prices were corrected (collector/rescale-filled.ts,
+ * 3 Dec 2026). A review keeps its items and weights; its base prices and its level are computed again exactly as at the
+ * review (selectHourly's p0, the previous basket's value the hour before), and the levels of the later reviews follow
+ * the chain. A review whose window is no longer fully in the hourly history is left as stored.
+ */
+export function repriceReviews(stored: IndexFile4, data: Prepared, changed: ReadonlySet<number>, p: Params = PARAMS): { file: IndexFile4; repriced: number } {
+  const periods: Period4[] = stored.periods.map((x) => ({ ...x, basket: x.basket.map((r) => [...r] as [number, number, number]) }));
+  let repriced = 0;
+  let chain = false;
+  for (let i = 1; i < periods.length; i++) {
+    const period = periods[i]!;
+    if (period.daily || period.splice) continue;
+    const end = Math.floor(period.start / HOUR) - 1;
+    const from = end - p.smoothHours - p.guardHours + 1;
+    let touches = false;
+    for (const h of changed) if (h >= from && h <= end) { touches = true; break; }
+    if ((!touches && !chain) || from < data.firstHour || end > data.lastHour) continue;
+    if (touches) for (const row of period.basket) row[2] = round4(priceHour(data.hourly.get(row[0]), end, p) ?? row[2]);
+    const level = value(periods[i - 1]!, (id) => priceHour(data.hourly.get(id), end, p), p);
+    if (level != null) period.level = round4(level);
+    chain = true;
+    repriced++;
+  }
+  return { file: { ...stored, periods }, repriced };
+}

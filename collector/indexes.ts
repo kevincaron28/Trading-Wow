@@ -28,7 +28,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { basename, join } from "node:path";
 import { categoryOf } from "../src/lib/categories.ts";
 import { HOURLY_KEEP_SECONDS } from "./store.ts";
-import { HOURLY_BASE, LAUNCH_REVIEWS, METHOD4, buildIndex, prepare, type DailySeries, type IndexFile4 } from "./index-v4.ts";
+import { HOURLY_BASE, LAUNCH_REVIEWS, METHOD4, buildIndex, prepare, repriceReviews, type DailySeries, type IndexFile4 } from "./index-v4.ts";
+import { REPRICE_INDEXES_PATH, dequeue, queued } from "./queue.ts";
 
 const HOUR = 3_600;
 export const BASE_END = Date.UTC(2026, 10, 20) / 1000; // close of 19 Nov 2026 (first full day)
@@ -533,9 +534,23 @@ function main(): void {
     const file = join(dataDir, "index", `${house}.json`);
     const stored = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as { indexes: Record<string, IndexFile> }) : { indexes: {} };
     let indexes: Record<string, IndexFile> = {};
+    // Houses whose filled hours were corrected (collector/rescale-filled.ts): their reviews are priced again once.
+    const reprice = queued(dataDir, REPRICE_INDEXES_PATH).get(house);
     if (Object.values(stored.indexes).some((x) => x.method === METHOD4)) {
       method4 = true;
-      indexes = buildHouse4(stored.indexes as unknown as Record<string, IndexFile4>, prepare({ hourly: items, daily: readDaily(dataDir, house) }), catalog, now);
+      const data = prepare({ hourly: items, daily: readDaily(dataDir, house) });
+      let kept = stored.indexes as unknown as Record<string, IndexFile4>;
+      if (reprice) {
+        let n = 0;
+        kept = Object.fromEntries(Object.entries(kept).map(([id, f]) => {
+          if (f.method !== METHOD4) return [id, f];
+          const r = repriceReviews(f, data, reprice);
+          n += r.repriced;
+          return [id, r.file];
+        }));
+        console.log(`index ${house}: ${n} reviews priced again after the filled hours were corrected`);
+      }
+      indexes = buildHouse4(kept, data, catalog, now);
     } else {
       const early = readEarly(dataDir, house);
       for (const def of INDEXES) {
@@ -545,6 +560,7 @@ function main(): void {
       }
     }
     writeFileSync(file, JSON.stringify({ house, updated: now, indexes }));
+    if (reprice) dequeue(dataDir, REPRICE_INDEXES_PATH, house);
     console.log(describeHouse(house, indexes));
   }
   writeFileSync(join(dataDir, "index", "meta.json"), JSON.stringify(indexMeta(now, method4)));

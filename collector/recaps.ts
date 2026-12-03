@@ -19,6 +19,7 @@ import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:
 import { join } from "node:path";
 import { buildRecap, buildWeekly, loadContext, loadHouse, readJson, weeklyLog, type WeeklyFile } from "./weekly.ts";
 import { houseArg, lastRebalance, nextRebalance } from "./indexes.ts";
+import { REBUILD_RECAPS_PATH, dequeue, queued } from "./queue.ts";
 
 const HOUR = 3_600;
 export type RecapKind = "daily" | "weekly" | "monthly";
@@ -90,6 +91,9 @@ export function addToList(list: RecapList, kind: RecapKind, entry: [string, numb
   return rows.slice(KEEP[kind]).map(([k]) => k);
 }
 
+/** A house queued for a rebuild (collector/queue.ts) builds more recaps until this many seconds have passed. */
+export const REBUILD_SECONDS = Number(process.env.RECAPS_REBUILD_SECONDS ?? 120);
+
 /** The Market tab's rolling weekly recap is refreshed at least this often (hours). */
 export const ROLLING_EVERY_HOURS = 6;
 
@@ -115,9 +119,13 @@ function main(): void {
   const snapshots = new Map(readJson<{ houses: { id: number; snapshot: number }[] }>(join(dataDir, "meta.json")).houses.map((h) => [h.id, h.snapshot]));
   mkdirSync(join(dataDir, "weekly"), { recursive: true });
   const only = houseArg(process.argv);
+  // Houses whose prices were corrected (collector/rescale-filled.ts): due now, and every recap it deleted is rebuilt
+  // in this run rather than one a run, so the recap list never points at a missing file for long.
+  const rebuild = queued(dataDir, REBUILD_RECAPS_PATH);
   for (const { id: house, faction } of ctx.houses) {
     if (only != null && house !== only) continue;
-    if (ifDue && !recapsDue(dataDir, house, Math.floor((snapshots.get(house) ?? 0) / HOUR))) {
+    const all = rebuild.has(house);
+    if (ifDue && !all && !recapsDue(dataDir, house, Math.floor((snapshots.get(house) ?? 0) / HOUR))) {
       console.log(`recaps ${house}: nothing due`);
       continue;
     }
@@ -132,11 +140,17 @@ function main(): void {
     const list: RecapList = existsSync(listPath) ? readJson<RecapList>(listPath) : { v: 1, daily: [], weekly: [], monthly: [] };
     const latestH = weekly.end / HOUR;
     const made: string[] = [];
-    for (const kind of KINDS) {
-      // Newest missing period first; one a run.
-      const missing = periods(kind, latestH, LOOKBACK[kind]).find(([, endH, key]) => endH * HOUR > FIRST_END && !existsSync(join(dir, `${kind}-${key}.json`)));
-      if (!missing) continue;
-      const [startH, endH, key] = missing;
+    // Newest missing period of each kind first; one per kind a run. A house queued for a rebuild then gets the others
+    // too, while REBUILD_SECONDS last: what is left waits for the next run (it stays queued), so the run's time limit
+    // never kills a rebuild halfway.
+    const missing = KINDS.map((kind) => periods(kind, latestH, LOOKBACK[kind]).filter(([, endH, key]) => endH * HOUR > FIRST_END && !existsSync(join(dir, `${kind}-${key}.json`))).map((p) => [kind, ...p] as const));
+    const todo = [...missing.map((m) => m.slice(0, 1)).flat(), ...(all ? missing.map((m) => m.slice(1)).flat() : [])];
+    let left = 0;
+    for (const [i, [kind, startH, endH, key]] of todo.entries()) {
+      if (all && i > 0 && Date.now() - started > REBUILD_SECONDS * 1000) {
+        left = todo.length - i;
+        break;
+      }
       const file = buildRecap(input, startH, endH);
       if (!file) continue;
       writeFileSync(join(dir, `${kind}-${key}.json`), JSON.stringify(finishRecap(file, kind, key)));
@@ -147,7 +161,8 @@ function main(): void {
     const listed = new Set(KINDS.flatMap((k) => list[k].map(([key]) => `${k}-${key}.json`)));
     for (const f of readdirSync(dir)) if (f !== "list.json" && f.endsWith(".json") && !listed.has(f)) rmSync(join(dir, f), { force: true });
     writeFileSync(listPath, JSON.stringify(list));
-    console.log(`recaps ${house}: weekly ${weeklyLog(weekly)}; new ${made.length ? made.join(", ") : "none"} (${Date.now() - started} ms)`);
+    if (all && !left) dequeue(dataDir, REBUILD_RECAPS_PATH, house);
+    console.log(`recaps ${house}: weekly ${weeklyLog(weekly)}; new ${made.length ? made.join(", ") : "none"}${left ? `; ${left} left for the next run` : ""} (${Date.now() - started} ms)`);
   }
 }
 

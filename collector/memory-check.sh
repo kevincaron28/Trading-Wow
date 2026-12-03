@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the collector's steps (storing a snapshot, indexes, recaps) on a copy of the published data, one house at a time with the
+# Run the collector's steps (storing a snapshot, the filled-hours rescale, indexes, recaps) on a copy of the published data, one house at a time with the
 # collector VM's heap limits, and check each process's peak memory (RSS) against the budget.
 #   collector/memory-check.sh <data-branch-copy>        (.github/workflows/collector-memory.yml; also runs locally)
 # Fails when a house fails or goes over budget. The copy is changed (its index/ and recap/ files are rebuilt).
@@ -42,13 +42,21 @@ COLLECT_BUDGET_MB="${COLLECT_BUDGET_MB:-300}"
 for house in $HOUSES; do
   measure collect "$COLLECT_BUDGET_MB" 256 "$house" collect.ts --memory-test
 done
+# The one-time rescale of the filled hours (collector/rescale-filled.ts). The copy has no private record of the filled
+# hours, so it is rebuilt from the rows' shape; each house is then queued, so the indexes step below prices its reviews
+# again and the recaps step rebuilds every recap it deleted: the heaviest runs these steps will have.
+RESCALE_BUDGET_MB="${RESCALE_BUDGET_MB:-300}"
+node "$ROOT/collector/rescale-filled.ts" "$DATA_DIR" --record-from-shape
+for house in $HOUSES; do
+  measure rescale "$RESCALE_BUDGET_MB" 256 "$house" rescale-filled.ts
+done
 for house in $HOUSES; do
   measure indexes "$INDEXES_BUDGET_MB" "${INDEXES_HEAP_MB:-80}" "$house" indexes.ts
 done
 for house in $HOUSES; do
   measure recaps "$RECAPS_BUDGET_MB" "${RECAPS_HEAP_MB:-160}" "$house" recaps.ts --if-due
 done
-for step in collect indexes recaps; do
+for step in collect rescale indexes recaps; do
   [ -n "${GITHUB_ACTIONS:-}" ] && echo "::notice title=$step peak memory per house::${RESULTS[$step]:-none}"
 done
 exit $status

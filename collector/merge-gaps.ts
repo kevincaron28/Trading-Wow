@@ -6,8 +6,10 @@
  * Rules (owner, 2 Dec 2026):
  * - only hours where the house has no snapshot of ours: an hour we have is never touched, and an item missing from one
  *   of our snapshots was not listed then (nothing is added for it);
- * - a recovered row is an ordinary row, [hour, min, median, quantity, auctions, null (sales unknown)]: every recorded
- *   price is a Goblin Ledger price, and nothing public says where a row came from;
+ * - a recovered row is an ordinary row, [hour, min, market, quantity, auctions, null (sales unknown)]: every recorded
+ *   price is a Goblin Ledger price, and nothing public says where a row came from. Its market is the source's median
+ *   rescaled to the item's own ratio of market to lowest buyout (since 3 Dec 2026, store.ts filledMarket: the median
+ *   inflated our market prices; collector/rescale-filled.ts fixed the rows merged before);
  * - nothing is interpolated: an hour no source has stays a gap.
  * Provenance stays private (state/ is never published): state/provenance/filled.json lists each house's filled hours
  * and their source code, and the fill/ files are moved to state/provenance/fill-{version}/ once merged, so a source can
@@ -17,7 +19,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { FILLED_PATH, HOURLY_KEEP_SECONDS, dayCandle, type Filled, type HourRow, type ItemHistory, type Shard } from "./store.ts";
+import { FILLED_PATH, HOURLY_KEEP_SECONDS, dayCandle, filledMarket, nearOwnMarket, ownMarketRatio, ownRows, type Filled, type HourRow, type ItemHistory, type Shard } from "./store.ts";
 import { KINDS, LOOKBACK, periods } from "./recaps.ts";
 
 type FillRow = [number, number, number, number, number];
@@ -27,10 +29,13 @@ const readJson = <T>(path: string, fallback: T): T => (existsSync(path) ? (JSON.
 export function mergeItem(history: ItemHistory, rows: readonly FillRow[], houseHours: ReadonlySet<number>, minHour: number): number {
   const have = new Set(history.h.map((r) => r[0]));
   const days = new Set<number>();
+  // The source's median runs above our market value: rescaled to the item's own ratio (store.ts, FILLED_MARKET_CAP).
+  const ratio = ownMarketRatio(history);
+  const own = ownRows(history);
   let added = 0;
   for (const [h, median, min, quantity, auctions] of rows) {
     if (have.has(h) || houseHours.has(h) || h <= minHour) continue;
-    const row: HourRow = [h, min, median, quantity, auctions, null];
+    const row: HourRow = [h, min, filledMarket(min, median, ratio, nearOwnMarket(own, h)), quantity, auctions, null];
     history.h.push(row);
     have.add(h);
     days.add(Math.floor((h * 3600) / 86_400));

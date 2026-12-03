@@ -83,6 +83,10 @@ export function addPoint(history: ItemHistory, point: PricePoint, now: number = 
   const row: HourRow = point.high != null
     ? [hourIndex, point.minBuyout, point.market, point.listed, point.auctions, sold ?? null, point.high]
     : sold == null ? [hourIndex, point.minBuyout, point.market, point.listed, point.auctions] : [hourIndex, point.minBuyout, point.market, point.listed, point.auctions, sold];
+  // The same hour again (a retry of a failed run on the same snapshot, collector/publish.sh): the first pass counted
+  // its sales and moved the auction state on, so the retry cannot count them; keep the counted sales (audit W3).
+  const same = sold == null ? history.h.find((r) => r[0] === hourIndex) : undefined;
+  if (same && same[5] != null && same[5] >= 0) row[5] = same[5];
   const minHour = Math.floor((now - HOURLY_KEEP_SECONDS) / HOUR);
   const h = history.h.filter((r) => r[0] !== hourIndex && r[0] > minHour);
   h.push(row);
@@ -98,6 +102,26 @@ export function addPoint(history: ItemHistory, point: PricePoint, now: number = 
   return { h, d };
 }
 
+/**
+ * Whether a house snapshot can be stored with sales (audit W4): both Blizzard requests (item auctions and commodities)
+ * must have succeeded. A failed one used to count as an empty list, so every one of its auctions looked sold.
+ */
+export function bothListsOk(itemsStatus: number, commoditiesStatus: number): boolean {
+  return itemsStatus === 200 && commoditiesStatus === 200;
+}
+
+/**
+ * Sales are not estimated when the house's auction count fell below this share of the previous snapshot's: a list that
+ * halves in an hour is a partial answer from Blizzard, not a buying spree, and would turn into false sales.
+ */
+export const MIN_AUCTION_SHARE = 0.5;
+
+export function auctionCountPlausible(previous: AuctionState | null, nowCount: number): boolean {
+  if (!previous) return true;
+  const before = Object.keys(previous).length;
+  return before === 0 || nowCount >= before * MIN_AUCTION_SHARE;
+}
+
 /** Private record of filled hours (collector/merge-gaps.ts; under state/, never published): house -> source code -> hours. */
 export type Filled = Record<string, Record<string, number[]>>;
 export const FILLED_PATH = ["state", "provenance", "filled.json"] as const;
@@ -108,6 +132,68 @@ export function filledHours(dataDir: string, house: number): Set<number> {
   if (!existsSync(path)) return new Set();
   const all = (JSON.parse(readFileSync(path, "utf8")) as Filled)[house] ?? {};
   return new Set(Object.values(all).flat());
+}
+
+/**
+ * Filled hours' market value (audit W1, 3 Dec 2026). A filled row's market is the other source's median price, which runs
+ * well above ours (the average of the cheapest 15% listed): on the PvP and Normal houses 28 to 30% of filled rows were
+ * more than 25% above our nearest hour, while their lowest buyouts matched ours. The market of a filled hour is
+ * therefore its lowest buyout times the item's own usual ratio of market to lowest buyout (the median over our own
+ * hours), never above the source's median and never more than FILLED_MARKET_CAP times the lowest buyout (the cap the
+ * older merged history uses, AHL_MARKET_CAP in merge-history.ts).
+ */
+export const FILLED_MARKET_CAP = 1.25;
+
+/** A filled row: [hour, min, market, quantity, auctions, null]. Our own rows never take this shape (5 or 7 values, or 6 with a sales count). */
+export function isFilledRow(r: HourRow): boolean {
+  return r.length === 6 && r[5] === null;
+}
+
+/** The item's usual market / lowest buyout over its own rows (not filled), within 1 and FILLED_MARKET_CAP; 1 without any. */
+export function ownMarketRatio(history: ItemHistory, filled: ReadonlySet<number> = new Set()): number {
+  const ratios = history.h.filter((r) => !filled.has(r[0]) && !isFilledRow(r) && r[1] > 0 && r[2] > 0).map((r) => r[2] / r[1]);
+  if (!ratios.length) return 1;
+  ratios.sort((a, b) => a - b);
+  const m = ratios.length >> 1;
+  const median = ratios.length % 2 ? ratios[m]! : (ratios[m - 1]! + ratios[m]!) / 2;
+  return Math.min(FILLED_MARKET_CAP, Math.max(1, median));
+}
+
+/** Hours around a filled hour whose own market values bound it, and the most it may be above their median. */
+export const FILLED_NEAR_HOURS = 24;
+export const FILLED_NEAR_MAX = 2;
+
+/** The item's own rows (not filled), in hour order: what nearOwnMarket reads. */
+export function ownRows(history: ItemHistory, filled: ReadonlySet<number> = new Set()): HourRow[] {
+  return history.h.filter((r) => !filled.has(r[0]) && !isFilledRow(r) && r[2] > 0).sort((a, b) => a[0] - b[0]);
+}
+
+/** Median of the own market values within FILLED_NEAR_HOURS of `hour` (null with fewer than 3). `own`: ownRows. */
+export function nearOwnMarket(own: readonly HourRow[], hour: number): number | null {
+  let lo = 0;
+  let hi = own.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (own[mid]![0] < hour - FILLED_NEAR_HOURS) lo = mid + 1;
+    else hi = mid;
+  }
+  const v: number[] = [];
+  for (let i = lo; i < own.length && own[i]![0] <= hour + FILLED_NEAR_HOURS; i++) v.push(own[i]![2]);
+  if (v.length < 3) return null;
+  v.sort((a, b) => a - b);
+  const m = v.length >> 1;
+  return v.length % 2 ? v[m]! : (v[m - 1]! + v[m]!) / 2;
+}
+
+/**
+ * A filled hour's market value from its lowest buyout and source median (see FILLED_MARKET_CAP). `near` (nearOwnMarket)
+ * also holds it at most FILLED_NEAR_MAX times our own prices around that hour: for a few items the source's lowest
+ * buyout itself was far above ours, which drew false spikes and 7-day averages several times too high.
+ */
+export function filledMarket(min: number, sourceMedian: number, ratio: number, near: number | null = null): number {
+  let market = !(min > 0) || sourceMedian <= min ? sourceMedian : Math.min(sourceMedian, Math.max(min, Math.round(min * Math.min(ratio, FILLED_MARKET_CAP))));
+  if (near != null && near > 0) market = Math.min(market, Math.round(near * FILLED_NEAR_MAX));
+  return market;
 }
 
 /** A day's candle from its hourly rows (null without one). */
@@ -133,6 +219,12 @@ export function dayCandle(h: readonly HourRow[], dayIndex: number): DayRow | nul
  * over the last 7 days | -1 unknown]. The app reads the last two from 0.12 (hourly change, sales trend).
  */
 export type LatestRow = [number, number, number, number, number, number, number, number, number];
+
+/** The item's row in latest/{house}.json at snapshot `time`, or null when it was last seen more than 3 days earlier. */
+export function latestFor(history: ItemHistory, time: number): LatestRow | null {
+  const row = latestRow(history);
+  return row && history.h.at(-1)![0] * HOUR > time - 3 * DAY ? row : null;
+}
 
 export function latestRow(history: ItemHistory): LatestRow | null {
   const last = history.h.at(-1);

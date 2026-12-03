@@ -7,6 +7,7 @@
  */
 // Cloudflare R2 first (docs/R2_DATA.md), then the GitHub copy.
 var BASES = ["https://data.kcaron.top/", "https://raw.githubusercontent.com/kevincaron28/Trading-Wow/data/"];
+var STALE_AFTER_SECONDS = 3 * 3600;
 
 async function latestItems(house) {
   for (var b = 0; b < BASES.length; b++) {
@@ -14,8 +15,12 @@ async function latestItems(house) {
       var res = await fetch(BASES[b] + "latest/" + house + ".json?t=" + Math.floor(Date.now() / 600000));
       if (!res.ok) continue;
       var file = await res.json();
-      // A stalled R2 copy (snapshot over 3 hours old) must not hide newer prices on GitHub.
-      if (b < BASES.length - 1 && (file.t || 0) < Date.now() / 1000 - 3 * 3600) continue;
+      // A stalled R2 copy (snapshot over 3 hours old) must not hide newer prices on GitHub; and prices that are still
+      // over 3 hours old on the last source fire nothing: an old lowest buyout is usually gone (src/lib/live.ts,
+      // STALE_AFTER_SECONDS).
+      var stale = (file.t || 0) < Date.now() / 1000 - STALE_AFTER_SECONDS;
+      if (stale && b < BASES.length - 1) continue;
+      if (stale) return null;
       return file.items || {};
     } catch (e) {
       // Next source.

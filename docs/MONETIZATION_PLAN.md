@@ -1,4 +1,15 @@
-# Goldline monetization plan (only the ad banner is built)
+# Goldline monetization plan (only the ad banner is built; Pro is paused)
+
+**3 December 2026: Goblin Pro is paused** (owner, decision 21 of the 3 December audit). Blizzard's API terms may forbid
+a paid premium built on its data and ask that data be kept at most 30 days; that question goes to Blizzard or a
+professional first. Until then:
+- nothing of Pro is built or shipped: no `isPro()` gating, no billing plugin, no Play products, no upgrade screen
+  (none existed on 3 Dec; steps 2, 3, 4 and 8 of section 7 are on hold);
+- **no price history is deleted**: the hourly rows (14 days), the daily candles (730 days, `collector/store.ts`), the
+  early history (`early/`, `early-h/`) and the frozen `history/` stay exactly as they are. Any deletion waits for the
+  answer above and for the owner;
+- everything that is free today stays free, and the banner plan (1.3.0) is unchanged.
+Sections 1, 2, 3 and 7 below describe the paused plan, kept for when it can resume.
 
 1 December 2026: the owner chose a banner only. It is built for 1.3.0 (section 4, without rewarded ads or Pro) and not
 published yet; the release steps are in [play/ads-release.md](play/ads-release.md). Settle section 6 first.
@@ -107,7 +118,7 @@ EU purposes.
 | Source | Free app today | Once there are ads or Pro |
 |---|---|---|
 | Blizzard Game Data API | Allowed (API terms) | Allowed: Blizzard's API terms allow apps with ads, but don't charge for access to Blizzard data itself, and keep the attribution. Pro must sell Goldline's features, not "the prices". |
-| AHledger (early history, merged) | Owner has AHledger's permission (19 Nov 2026) | Confirm in writing that the permission covers a monetized app; their public terms otherwise ask for a commercial licence from 10 Dec 2026 |
+| AHledger (early history, merged; hourly gap fill of 24 Nov to 2 Dec) | Owner has AHledger's permission (19 Nov 2026; `backfill-gaps.ts` notes "confirmed for an app with ads, 2 Dec", not in writing here) | **Open until written:** confirm that the permission covers a monetized app, public files without attribution and redistribution of hourly values; their public terms otherwise ask for a commercial licence from 10 Dec 2026. If not confirmed, remove the series (the private record in `state/provenance/` lists every filled hour and early row) |
 | wow.gg, Booty Bay Broker | Owner has permission (19 Nov 2026), not collected yet | Same written confirmation |
 | ahprice.com | Used with permission (owner, 18 Nov) | Ask ahprice again whether the permission covers a monetized app |
 | TradeSkillMaster public files | Credited | Check TSM's terms for commercial use before the first ad build; drop the series if they say no |
@@ -118,13 +129,13 @@ EU purposes.
 | Step | What | Effort | Who |
 |---|---|---|---|
 | 1 | Privacy policy update; trader status and public contact details | 1 h writing, plus owner time | Owner and Claude |
-| 2 | Pro gating layer: an `isPro()` flag, limits on lists and alerts, the upgrade screen (no billing yet, toggled by a dev flag) | 1 day | Claude |
-| 3 | Strategies 1, 3 and 4 (flip finder, sniping thresholds, market alerts) from existing data | 2–3 days | Claude |
-| 4 | Billing plugin and RevenueCat, products in Play Console, licence testers, restore purchases | 1–2 days, plus owner setup | Claude and Owner |
+| 2 | (paused 3 Dec) Pro gating layer: an `isPro()` flag, limits on lists and alerts, the upgrade screen (no billing yet, toggled by a dev flag) | 1 day | Claude |
+| 3 | (paused 3 Dec) Strategies 1, 3 and 4 (flip finder, sniping thresholds, market alerts) from existing data | 2–3 days | Claude |
+| 4 | (paused 3 Dec) Billing plugin and RevenueCat, products in Play Console, licence testers, restore purchases | 1–2 days, plus owner setup | Claude and Owner |
 | 5 | AdMob and UMP, banner units, `app-ads.txt`, data safety and ads declarations | 1 day, plus owner setup | Claude and Owner |
 | 6 | Data licences settled (AHledger licence or the series turned off; ahprice and TSM confirmed) | owner emails | Owner |
 | 7 | Closed testing track with Pro and ads, about 1 week | 1 week | Testers |
-| 8 | Strategies 2, 5, 6 and 7 (crafting needs the recipe table) | 3–4 days | Claude |
+| 8 | (paused 3 Dec) Strategies 2, 5, 6 and 7 (crafting needs the recipe table) | 3–4 days | Claude |
 | 9 | Production release | after 7 | Owner approves |
 
 Steps 2 and 3 can start without any owner action. Steps 4 and 5 can't be published until steps 1 and 6 are done.
