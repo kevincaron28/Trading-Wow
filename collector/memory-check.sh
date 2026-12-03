@@ -10,7 +10,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # step well under it, with room for growth.
 INDEXES_BUDGET_MB="${INDEXES_BUDGET_MB:-256}"
 RECAPS_BUDGET_MB="${RECAPS_BUDGET_MB:-400}"
-HOUSES=$(node -e 'console.log(require(process.argv[1]).houses.map((h) => h.id).join(" "))' "$DATA_DIR/meta.json")
+HOUSES=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).houses.map((h) => h.id).join(" "))' "$DATA_DIR/meta.json")
 # Recaps rebuild only missing periods: remove the newest ones so every house builds its weekly and a daily.
 for house in $HOUSES; do
   node -e '

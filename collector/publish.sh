@@ -99,7 +99,7 @@ fi
 # Each house in its own process (since 3 Dec 2026): one process for all houses kept the previous houses' memory and ran
 # out of heap from the second house on, so indexes and recaps silently stopped for 15 hours. Measured on 3 Dec data
 # (collector/memory-check.sh): indexes fit a 64 MB heap and recaps a 160 MB heap per house.
-HOUSES=$(node -e 'console.log(require(process.argv[1]).houses.map((h) => h.id).join(" "))' "$DATA_DIR/meta.json")
+HOUSES=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).houses.map((h) => h.id).join(" "))' "$DATA_DIR/meta.json")
 # Each step also has a budget for all houses, so the run always has time to publish before the service's 40-minute
 # limit; a house left out counts as a failure (status.json).
 INDEXES_OK=1
