@@ -9,8 +9,9 @@ name: Collector watchdog
 # - Blizzard has a refresh more than 90 minutes old that we have not published: the collector is stalled. The run
 #   fails, and GitHub emails the owner (docs/COLLECTOR_VM.md, Troubleshooting).
 # - Nothing published for 24 hours, whatever Blizzard says (or when Blizzard cannot be asked): fails too.
-# - The extras stall (status.json, collector/extras-status.ts): the indexes or the recaps failed 2 runs in a row, or are
-#   more than 2 hours behind the prices. Fails too.
+# - The extras stall (status.json, collector/extras-status.ts `extrasProblem`): the indexes failed 2 runs in a row or are
+#   more than 2 hours behind the prices; the recaps made no progress through their backlog 2 runs in a row, have a
+#   recap due for more than 48 hours, or did not run for 2 hours. Fails too.
 # Freshness comes from the files (meta.json's and status.json's own timestamps), never from the data branch's commit:
 # each publish amends the same commit, so its author date stays old.
 # Without the repository variable COLLECTOR_ON_VM = "true", a stalled collector also gets a "Collect prices" run here.

@@ -115,20 +115,55 @@ export const REBUILD_SECONDS = Number(process.env.RECAPS_REBUILD_SECONDS ?? 120)
 export const ROLLING_EVERY_HOURS = 6;
 
 /**
- * Whether a house needs its recaps now: a fixed period (daily, weekly, monthly) has ended without a recap, or the
- * rolling weekly is ROLLING_EVERY_HOURS behind the latest snapshot. Cheap: reads two small files, no history.
+ * Since when a house's recaps are due (unix seconds), or null when nothing is: a fixed period (daily, weekly, monthly)
+ * that ended without a recap is due since its end, the rolling weekly since it fell ROLLING_EVERY_HOURS behind the
+ * latest snapshot. Cheap: reads two small files, no history.
  */
-export function recapsDue(dataDir: string, house: number, snapshotH: number): boolean {
+export function recapsDueSince(dataDir: string, house: number, snapshotH: number): number | null {
+  const due: number[] = [];
   const weeklyPath = join(dataDir, "weekly", `${house}.json`);
-  if (!existsSync(weeklyPath)) return true;
-  const end = readJson<{ end?: number }>(weeklyPath).end ?? 0;
-  if (snapshotH * HOUR - end >= ROLLING_EVERY_HOURS * HOUR) return true;
+  if (!existsSync(weeklyPath)) due.push(snapshotH * HOUR);
+  else {
+    const end = readJson<{ end?: number }>(weeklyPath).end ?? 0;
+    if (snapshotH * HOUR - end >= ROLLING_EVERY_HOURS * HOUR) due.push(end + ROLLING_EVERY_HOURS * HOUR);
+  }
   const dir = join(dataDir, "recap", String(house));
-  return KINDS.some((kind) => periods(kind, snapshotH, LOOKBACK[kind]).some(([, endH, key]) => endH * HOUR > FIRST_END && !existsSync(join(dir, `${kind}-${key}.json`))));
+  for (const kind of KINDS) {
+    for (const [, endH, key] of periods(kind, snapshotH, LOOKBACK[kind])) if (endH * HOUR > FIRST_END && !existsSync(join(dir, `${kind}-${key}.json`))) due.push(endH * HOUR);
+  }
+  return due.length ? Math.min(...due) : null;
+}
+
+/** Whether a house needs its recaps now (recapsDueSince). */
+export function recapsDue(dataDir: string, house: number, snapshotH: number): boolean {
+  return recapsDueSince(dataDir, house, snapshotH) != null;
+}
+
+/**
+ * The recaps backlog over all houses (`--pending`, collector/publish.sh, for status.json): how many houses have recaps
+ * due (or are queued for a rebuild, collector/queue.ts), and since when the oldest is due.
+ */
+export function recapsBacklog(dataDir: string): { pending: number; oldestDue: number | null } {
+  const houses = readJson<{ houses: { id: number; snapshot: number }[] }>(join(dataDir, "meta.json")).houses;
+  const rebuild = queued(dataDir, REBUILD_RECAPS_PATH);
+  let pending = 0;
+  let oldestDue: number | null = null;
+  for (const { id, snapshot } of houses) {
+    let since = recapsDueSince(dataDir, id, Math.floor(snapshot / HOUR));
+    if (since == null && rebuild.has(id)) since = snapshot;
+    if (since == null) continue;
+    pending++;
+    oldestDue = Math.min(oldestDue ?? since, since);
+  }
+  return { pending, oldestDue };
 }
 
 function main(): void {
   const dataDir = process.argv[2]!;
+  if (process.argv.includes("--pending")) {
+    console.log(JSON.stringify(recapsBacklog(dataDir)));
+    return;
+  }
   // --if-due (collector/publish.sh): only the houses whose recaps are due; the collector VM has little memory, and
   // rebuilding a house's recaps holds about twice its history.
   const ifDue = process.argv.includes("--if-due");

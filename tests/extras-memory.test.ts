@@ -49,16 +49,42 @@ describe("packed histories", () => {
 
 describe("extras status", () => {
   const H = 3600;
+  const DONE = { progress: true, pending: 0, oldestDue: null };
   it("counts failed runs in a row and keeps the last success", () => {
-    let s = nextStatus(null, 10 * H, 10 * H + 600, true, true);
+    let s = nextStatus(null, 10 * H, 10 * H + 600, true, DONE);
     expect(extrasProblem(s)).toBeNull();
-    s = nextStatus(s, 11 * H, 11 * H + 600, false, true);
+    s = nextStatus(s, 11 * H, 11 * H + 600, false, DONE);
     expect(s.indexes).toEqual({ ok: 10 * H + 600, failedRuns: 1 });
     expect(extrasProblem(s)).toBeNull();
-    s = nextStatus(s, 12 * H, 12 * H + 600, false, true);
+    s = nextStatus(s, 12 * H, 12 * H + 600, false, DONE);
     expect(extrasProblem(s)).toBe("indexes failed 2 runs in a row");
-    s = nextStatus(s, 13 * H, 13 * H + 600, true, true);
+    s = nextStatus(s, 13 * H, 13 * H + 600, true, DONE);
     expect(extrasProblem(s)).toBeNull();
+  });
+  it("counts a recaps run that works through its backlog as behind, not failed", () => {
+    let s = nextStatus(null, 10 * H, 10 * H + 600, true, DONE);
+    // Houses take turns on the VM: each run builds some, the rest stays pending.
+    for (let k = 11; k <= 20; k++) {
+      s = nextStatus(s, k * H, k * H + 600, true, { progress: true, pending: 8, oldestDue: 9 * H });
+      expect(extrasProblem(s)).toBeNull();
+    }
+    expect(s.recaps).toMatchObject({ ok: 10 * H + 600, failedRuns: 0, pending: 8 });
+    // No progress for 2 runs in a row: alert.
+    s = nextStatus(s, 21 * H, 21 * H + 600, true, { progress: false, pending: 8, oldestDue: 9 * H });
+    expect(extrasProblem(s)).toBeNull();
+    s = nextStatus(s, 22 * H, 22 * H + 600, true, { progress: false, pending: 8, oldestDue: 9 * H });
+    expect(extrasProblem(s)).toBe("recaps made no progress 2 runs in a row (8 houses pending)");
+    // Progress again, but the oldest recap has been due more than 48 hours: alert.
+    s = nextStatus(s, 58 * H, 58 * H + 600, true, { progress: true, pending: 3, oldestDue: 9 * H });
+    expect(extrasProblem(s)).toBe("recaps backlog: 3 houses pending, the oldest due 49 hours ago");
+    // Backlog cleared.
+    s = nextStatus(s, 59 * H, 59 * H + 600, true, DONE);
+    expect(extrasProblem(s)).toBeNull();
+    expect(s.recaps).toMatchObject({ ok: 59 * H + 600, failedRuns: 0, pending: 0, oldestDue: null });
+  });
+  it("flags recaps that have not run for 2 hours (runs dying before the extras)", () => {
+    const s = nextStatus(null, 10 * H, 10 * H + 600, true, { progress: true, pending: 2, oldestDue: 9 * H });
+    expect(extrasProblem({ ...s, prices: 13 * H, indexes: { ok: 13 * H, failedRuns: 0 } })).toBe("recaps have not run for 3 hours");
   });
   it("flags extras more than 2 hours behind the prices", () => {
     const s = { v: 1 as const, prices: 20 * H, indexes: { ok: 20 * H, failedRuns: 0 }, recaps: { ok: 17 * H, failedRuns: 1 } };
