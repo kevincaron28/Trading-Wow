@@ -9,7 +9,13 @@ name: Collector watchdog
 # - Blizzard has a refresh more than 90 minutes old that we have not published: the collector is stalled. The run
 #   fails, and GitHub emails the owner (docs/COLLECTOR_VM.md, Troubleshooting).
 # - Nothing published for 24 hours, whatever Blizzard says (or when Blizzard cannot be asked): fails too.
+# - The extras stall (status.json, collector/extras-status.ts): the indexes or the recaps failed 2 runs in a row, or are
+#   more than 2 hours behind the prices. Fails too.
+# Freshness comes from the files (meta.json's and status.json's own timestamps), never from the data branch's commit:
+# each publish amends the same commit, so its author date stays old.
 # Without the repository variable COLLECTOR_ON_VM = "true", a stalled collector also gets a "Collect prices" run here.
+# Alerts: a failed run emails the owner (GitHub), and posts to Discord (secret DISCORD_ALERT_WEBHOOK, else the recap
+# channel's DISCORD_RECAP_WEBHOOK; never printed) on the first failure and then every 6 hours until it is fixed.
 
 on:
   schedule:
@@ -19,13 +25,21 @@ on:
 
 permissions:
   actions: write
+  contents: read
 
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: collector
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - name: Compare our last publish with Blizzard's last refresh
+        id: check
         env:
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
@@ -61,10 +75,23 @@ jobs:
           if [ -z "$stalled" ] && [ $(( now - updated )) -gt 86400 ]; then
             stalled="Goblin Ledger has published nothing for $(( (now - updated) / 3600 )) hours"
           fi
-          if [ -z "$stalled" ]; then
+
+          # The extras: indexes and recaps (status.json, written by collector/publish.sh on every run since 3 Dec 2026).
+          extras=$(curl -fsS "https://raw.githubusercontent.com/$REPO/data/status.json?t=$now" | node --input-type=module -e '
+            import { extrasProblem } from "./collector/extras-status.ts";
+            let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => console.log(extrasProblem(JSON.parse(s)) ?? ""));' || echo "")
+          if [ -n "$extras" ]; then
+            echo "::error::Extras stalled: $extras."
+          else
+            echo "extras OK (or no status.json yet)"
+          fi
+
+          if [ -z "$stalled" ] && [ -z "$extras" ]; then
             echo "collector OK"
             exit 0
           fi
+          problem="${stalled:+Prices: $stalled. }${extras:+Indexes and recaps: $extras.}"
+          echo "problem=$problem" >> "$GITHUB_OUTPUT"
 
           if [ "$ON_VM" != "true" ]; then
             running=$(gh run list -R "$REPO" -w collect.yml --status in_progress --json databaseId -q 'length' || echo 0)
@@ -73,5 +100,24 @@ jobs:
               gh workflow run collect.yml -R "$REPO" --ref main && echo "::notice::Started a collector run."
             fi
           fi
-          echo "::error::Collector stalled: $stalled. Check the VM (docs/COLLECTOR_VM.md, Troubleshooting)."
+          echo "::error::Collector problem: $problem Check the VM (docs/COLLECTOR_VM.md, Troubleshooting)."
           exit 1
+
+      - name: Alert on Discord (first failure, then every 6 hours)
+        if: failure() && steps.check.outputs.problem != ''
+        env:
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          WEBHOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK || secrets.DISCORD_RECAP_WEBHOOK }}
+          PROBLEM: ${{ steps.check.outputs.problem }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$WEBHOOK" ] || { echo "::warning::No Discord webhook secret: the GitHub email is the only alert."; exit 0; }
+          previous=$(gh run list -R "$REPO" -w collector-watchdog.yml --status completed -L 1 --json conclusion -q '.[0].conclusion' || echo "")
+          hour=$(date -u +%H); minute=$(date -u +%M)
+          if [ "$previous" = "failure" ] && ! { [ $((10#$hour % 6)) -eq 0 ] && [ $((10#$minute)) -lt 30 ]; }; then
+            echo "Still failing; the next Discord reminder goes out at the next 6-hour mark."
+            exit 0
+          fi
+          node -e 'console.log(JSON.stringify({ username: "Goblin Ledger", content: ["⚠️ **Goblin Ledger collector alert**", process.env.PROBLEM, process.env.RUN_URL].join(String.fromCharCode(10)) }))' |
+            curl -fsS -o /dev/null -H "Content-Type: application/json" -d @- "$WEBHOOK" && echo "Discord alert sent." || echo "::warning::Discord alert not sent."

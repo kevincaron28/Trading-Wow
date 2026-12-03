@@ -18,7 +18,7 @@
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildRecap, buildWeekly, loadContext, loadHouse, readJson, weeklyLog, type WeeklyFile } from "./weekly.ts";
-import { lastRebalance, nextRebalance } from "./indexes.ts";
+import { houseArg, lastRebalance, nextRebalance } from "./indexes.ts";
 
 const HOUR = 3_600;
 export type RecapKind = "daily" | "weekly" | "monthly";
@@ -114,7 +114,9 @@ function main(): void {
   const ctx = loadContext(dataDir);
   const snapshots = new Map(readJson<{ houses: { id: number; snapshot: number }[] }>(join(dataDir, "meta.json")).houses.map((h) => [h.id, h.snapshot]));
   mkdirSync(join(dataDir, "weekly"), { recursive: true });
+  const only = houseArg(process.argv);
   for (const { id: house, faction } of ctx.houses) {
+    if (only != null && house !== only) continue;
     if (ifDue && !recapsDue(dataDir, house, Math.floor((snapshots.get(house) ?? 0) / HOUR))) {
       console.log(`recaps ${house}: nothing due`);
       continue;

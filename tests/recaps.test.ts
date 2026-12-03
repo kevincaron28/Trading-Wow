@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildRecap, type WeeklyInput } from "../collector/weekly";
-import { INDEXES, basketChanges, chooseBasket, isQuarterly, lastRebalance, nextRebalance, type Period, type Series } from "../collector/indexes";
+import { INDEXES, basketChanges, chooseBasket, isQuarterly, lastRebalance, nextRebalance, type Period, type MapSeries as Series } from "../collector/indexes";
 import { KCARON_WEB_URL, OPT_IN_URL, PLAY_URL, appLink, linksFromEnv, buildMessage, due, linkItems, parseEvent, periodLabel, validWebhook, webLink } from "../collector/discord-recap";
 import { recapSummary, type RecapFile } from "../src/lib/weekly";
 import type { HourRow } from "../collector/store";

@@ -25,6 +25,7 @@ import {
   type RawAuction,
   type Shard,
 } from "./store.ts";
+import type { PricePoint } from "../src/lib/candles.ts";
 
 const REGION = "us";
 const API = `https://${REGION}.api.blizzard.com`;
@@ -153,8 +154,36 @@ async function fetchHouse(bearer: string, id: number, meta: Meta): Promise<Snaps
 function storeHouse(house: (typeof HOUSES)[number], snap: Snapshot, meta: Meta): void {
   const { time, points, sold } = snap;
   writeJson(join(dataDir, "state", `${house.id}.json`), { t: time, a: snap.state });
-  const histories = new Map<string, ItemHistory>();
   const v2Dir = join(dataDir, "h2", String(house.id));
+  const latest: Record<string, LatestRow> = {};
+  const keepLatest = (id: string, history: ItemHistory) => {
+    // Items not listed this hour keep their history; their latest row shows the last time they were seen.
+    const row = latestRow(history);
+    if (row && history.h.at(-1)![0] * 3_600 > time - 3 * 86_400) latest[id] = row;
+  };
+  if (existsSync(join(v2Dir, "0.json"))) {
+    // One shard at a time (since 3 Dec 2026): a house's whole history as parsed JSON outgrew the VM's small heap.
+    const bySh = new Map<number, [number, PricePoint][]>();
+    for (const [id, point] of points) {
+      const s = shardOfV2(id);
+      if (!bySh.has(s)) bySh.set(s, []);
+      bySh.get(s)!.push([id, point]);
+    }
+    for (let s = 0; s < SHARDS_V2; s++) {
+      const path = join(v2Dir, `${s}.json`);
+      const shard = readJson<Shard>(path, emptyShard());
+      for (const [id, point] of bySh.get(s) ?? []) {
+        const key = String(id);
+        shard.items[key] = addPoint(shard.items[key] ?? { h: [], d: [] }, point, time, sold ? (sold.get(id) ?? 0) : undefined);
+      }
+      for (const [id, history] of Object.entries(shard.items)) keepLatest(id, history);
+      writeJson(path, shard);
+    }
+    finishHouse(house, snap, meta, latest);
+    return;
+  }
+
+  const histories = new Map<string, ItemHistory>();
   // The v2 layout (256 files); a house without it is migrated from the v1 layout (32 files), read once.
   const shardFiles = existsSync(join(v2Dir, "0.json"))
     ? Array.from({ length: SHARDS_V2 }, (_, s) => join(v2Dir, `${s}.json`))
@@ -168,16 +197,18 @@ function storeHouse(house: (typeof HOUSES)[number], snap: Snapshot, meta: Meta):
 
   // Since 2 Dec 2026 only the v2 layout is written: every app since 0.3.0 (18 Nov) reads it, and writing the v1 copy
   // too doubled each run's writes and push (about 440 MB) on the collector VM. history/ keeps its last version.
-  const latest: Record<string, LatestRow> = {};
   const v2: Shard[] = Array.from({ length: SHARDS_V2 }, emptyShard);
   for (const [id, history] of histories) {
     v2[shardOfV2(Number(id))]!.items[id] = history;
-    // Items not listed this hour keep their history; their latest row shows the last time they were seen.
-    const row = latestRow(history);
-    if (row && history.h.at(-1)![0] * 3_600 > time - 3 * 86_400) latest[id] = row;
+    keepLatest(id, history);
   }
   histories.clear();
   v2.forEach((shard, s) => writeJson(join(v2Dir, `${s}.json`), shard));
+  finishHouse(house, snap, meta, latest);
+}
+
+function finishHouse(house: (typeof HOUSES)[number], snap: Snapshot, meta: Meta, latest: Record<string, LatestRow>): void {
+  const { time, points, sold } = snap;
   writeJson(join(dataDir, "latest", `${house.id}.json`), { t: time, items: latest });
   const entry = { id: house.id, realm: house.realm, faction: house.faction, snapshot: time, lastModified: snap.lastModified, items: points.size };
   meta.houses = [...meta.houses.filter((h) => h.id !== house.id), entry].sort((a, b) => a.id - b.id);
@@ -256,7 +287,29 @@ async function main(): Promise<void> {
 
 const QUALITY: Record<string, number> = { POOR: 0, COMMON: 1, UNCOMMON: 2, RARE: 3, EPIC: 4, LEGENDARY: 5, ARTIFACT: 6 };
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : error);
-  process.exit(1);
-});
+/**
+ * `--memory-test --house <id>` (collector/memory-check.sh, on a copy of the data only): stores one made-up snapshot,
+ * the house's latest prices an hour after its last snapshot, without asking Blizzard, to measure the store step's
+ * memory on the full history.
+ */
+function memoryTest(houseId: number): void {
+  const meta = readJson<Meta>(join(dataDir, "meta.json"), { v: 1, updated: 0, iconBase: "", houses: [] });
+  const house = HOUSES.find((h) => h.id === houseId);
+  const last = meta.houses.find((h) => h.id === houseId)?.snapshot;
+  if (!house || !last) throw new Error(`house ${houseId} has no snapshot`);
+  const time = last + 3_600;
+  const rows = readJson<{ items: Record<string, LatestRow> }>(join(dataDir, "latest", `${houseId}.json`), { items: {} }).items;
+  const points = new Map<number, PricePoint>();
+  for (const [id, r] of Object.entries(rows)) points.set(Number(id), { time, minBuyout: r[0], market: r[1], listed: r[2], auctions: r[3] });
+  storeHouse(house, { time, lastModified: null, points, stored: false, sold: null }, meta);
+}
+
+if (process.argv.includes("--memory-test")) {
+  const i = process.argv.indexOf("--house");
+  memoryTest(Number(process.argv[i + 1]));
+} else {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  });
+}

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { backfill, writeBackfill } from "../collector/backfill-indexes";
 import { LAUNCH_REVIEWS, PARAMS, buildIndex, prepare, priceDay, priceHour, selectDaily, selectHourly, value, type DailySeries, type IndexFile4 } from "../collector/index-v4";
-import { INDEXES, basketChanges, updateIndex, valueAt, type Series } from "../collector/indexes";
+import { INDEXES, basketChanges, updateIndex, valueAt, type MapSeries as Series } from "../collector/indexes";
 import { listFiles } from "../collector/r2-publish";
 import { contribution } from "../src/ui/IndexesView";
 

@@ -1,0 +1,32 @@
+name: Collector memory
+
+# Do the collector's indexes and recaps still fit the VM? Runs them on today's full published data (the data branch),
+# one house at a time with the VM's heap limits, and fails when a house goes over budget (collector/memory-check.sh).
+# On pull requests that change the collector, and every Monday (the history grows).
+
+on:
+  pull_request:
+    paths: ["collector/**", ".github/workflows/collector-memory.yml"]
+  schedule:
+    - cron: "30 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  memory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: data-copy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Indexes and recaps on the full data, per house
+        run: bash collector/memory-check.sh data-copy
