@@ -17,7 +17,8 @@ ENV_FILE=()
 [ -f "$ROOT/.env" ] && ENV_FILE=(--env-file="$ROOT/.env")
 # Heap limits (MB), measured on 2 Dec 2026 data: collect peaks at about 430 MB of memory with 256, indexes about 410
 # with 256, recaps need about 400 (only when due). The VM service throttles above 450 MB and stops at 650 MB.
-heap() { NODE_OPTIONS="--max-old-space-size=$1" "${@:2}"; }
+# A small young generation too: V8 otherwise lets each process grow well past its live data before collecting.
+heap() { NODE_OPTIONS="--max-old-space-size=$1 --max-semi-space-size=2" "${@:2}"; }
 
 # Start from the newest published data, so two collectors (this PC and GitHub Actions) never undo each other.
 if git -C "$DATA_DIR" fetch -q origin data 2>/dev/null; then
@@ -98,7 +99,8 @@ if [ -f "$BACKFILL_REQUEST" ]; then
 fi
 # Each house in its own process (since 3 Dec 2026): one process for all houses kept the previous houses' memory and ran
 # out of heap from the second house on, so indexes and recaps silently stopped for 15 hours. Measured on 3 Dec data
-# (collector/memory-check.sh): indexes fit a 64 MB heap and recaps a 160 MB heap per house.
+# (collector/memory-check.sh): indexes fit a 48 MB heap and recaps a 128 MB heap per house; the limits below leave
+# room for growth.
 HOUSES=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).houses.map((h) => h.id).join(" "))' "$DATA_DIR/meta.json")
 # Each step also has a budget for all houses, so the run always has time to publish before the service's 40-minute
 # limit; a house left out counts as a failure (status.json).
@@ -106,14 +108,14 @@ INDEXES_OK=1
 STEP_START=$SECONDS
 for house in $HOUSES; do
   if [ $((SECONDS - STEP_START)) -gt "${INDEXES_BUDGET_S:-480}" ]; then INDEXES_OK=""; echo "indexes $house skipped (time budget)"; continue; fi
-  heap "${INDEXES_HEAP_MB:-160}" timeout "${INDEXES_TIMEOUT:-3m}" node "$ROOT/collector/indexes.ts" "$DATA_DIR" --house "$house" || { INDEXES_OK=""; echo "indexes $house failed or timed out (prices published)"; }
+  heap "${INDEXES_HEAP_MB:-80}" timeout "${INDEXES_TIMEOUT:-3m}" node "$ROOT/collector/indexes.ts" "$DATA_DIR" --house "$house" || { INDEXES_OK=""; echo "indexes $house failed or timed out (prices published)"; }
 done
 # Recaps read the indexes; a house is rebuilt only when one of its recaps is due (about once every 6 hours).
 RECAPS_OK=1
 STEP_START=$SECONDS
 for house in $HOUSES; do
   if [ $((SECONDS - STEP_START)) -gt "${RECAPS_BUDGET_S:-900}" ]; then RECAPS_OK=""; echo "recaps $house skipped (time budget)"; continue; fi
-  heap "${RECAPS_HEAP_MB:-256}" timeout "${RECAPS_TIMEOUT:-4m}" node "$ROOT/collector/recaps.ts" "$DATA_DIR" --if-due --house "$house" || { RECAPS_OK=""; echo "recaps $house failed or timed out (prices published)"; }
+  heap "${RECAPS_HEAP_MB:-160}" timeout "${RECAPS_TIMEOUT:-4m}" node "$ROOT/collector/recaps.ts" "$DATA_DIR" --if-due --house "$house" || { RECAPS_OK=""; echo "recaps $house failed or timed out (prices published)"; }
 done
 # status.json (published): when the indexes and recaps last succeeded and how many runs in a row failed. The Collector
 # watchdog alerts when either failed 2 runs in a row or is more than 2 hours behind the prices.

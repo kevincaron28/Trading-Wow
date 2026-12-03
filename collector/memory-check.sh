@@ -28,7 +28,7 @@ measure() { # step budget heapMB house script
   local err start mb
   err=$(mktemp)
   start=$SECONDS
-  if ! NODE_OPTIONS="--max-old-space-size=$heap --require $PRELOAD" node "$ROOT/collector/$script" "$DATA_DIR" --house "$house" ${6:-} > /dev/null 2> "$err"; then
+  if ! NODE_OPTIONS="--max-old-space-size=$heap --max-semi-space-size=2 --require $PRELOAD" node "$ROOT/collector/$script" "$DATA_DIR" --house "$house" ${6:-} > /dev/null 2> "$err"; then
     echo "::error::$step $house FAILED:"; grep -vE "^\s+at |^\s*[0-9]+: " "$err" | tail -5; status=1; return
   fi
   mb=$(sed -n 's/^PEAK_RSS_MB //p' "$err" | tail -1)
@@ -40,9 +40,9 @@ for house in $HOUSES; do
   measure collect "$COLLECT_BUDGET_MB" 256 "$house" collect.ts --memory-test
 done
 for house in $HOUSES; do
-  measure indexes "$INDEXES_BUDGET_MB" 160 "$house" indexes.ts
+  measure indexes "$INDEXES_BUDGET_MB" "${INDEXES_HEAP_MB:-80}" "$house" indexes.ts
 done
 for house in $HOUSES; do
-  measure recaps "$RECAPS_BUDGET_MB" 256 "$house" recaps.ts --if-due
+  measure recaps "$RECAPS_BUDGET_MB" "${RECAPS_HEAP_MB:-160}" "$house" recaps.ts --if-due
 done
 exit $status
