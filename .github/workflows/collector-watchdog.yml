@@ -25,6 +25,7 @@ on:
 
 permissions:
   actions: write
+  contents: read
 
 jobs:
   check:
@@ -118,7 +119,5 @@ jobs:
             echo "Still failing; the next Discord reminder goes out at the next 6-hour mark."
             exit 0
           fi
-          node -e 'console.log(JSON.stringify({ username: "Goblin Ledger", content: `⚠️ **Goblin Ledger collector alert**
-${process.env.PROBLEM}
-${process.env.RUN_URL}` }))' |
+          node -e 'console.log(JSON.stringify({ username: "Goblin Ledger", content: ["⚠️ **Goblin Ledger collector alert**", process.env.PROBLEM, process.env.RUN_URL].join(String.fromCharCode(10)) }))' |
             curl -fsS -o /dev/null -H "Content-Type: application/json" -d @- "$WEBHOOK" && echo "Discord alert sent." || echo "::warning::Discord alert not sent."
