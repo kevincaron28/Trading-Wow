@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countdown, nextUpdate } from "../src/lib/live";
+import { STALE_AFTER_SECONDS, countdown, nextUpdate, staleHours } from "../src/lib/live";
 
 describe("next update estimate", () => {
   const snap = 1_795_000_000;
@@ -15,5 +15,15 @@ describe("next update estimate", () => {
   it("formats a countdown", () => {
     expect(countdown(125)).toBe("2:05");
     expect(countdown(-3)).toBe("0:00");
+  });
+});
+
+describe("stale prices (audit S6)", () => {
+  const snap = 1_795_000_000;
+  it("is quiet up to 3 hours, then gives the whole hours since the snapshot", () => {
+    expect(staleHours(snap, snap + STALE_AFTER_SECONDS)).toBeNull();
+    expect(staleHours(snap, snap + STALE_AFTER_SECONDS + 1)).toBe(3);
+    expect(staleHours(snap, snap + 26 * 3_600 + 10)).toBe(26);
+    expect(staleHours(null, snap)).toBeNull();
   });
 });

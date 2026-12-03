@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { houseUpdated, isOffline, loadCatalog, loadMeta, loadQuotes, onOfflineChange } from "../data/live";
-import { nextUpdate } from "../lib/live";
+import { nextUpdate, staleHours } from "../lib/live";
 import { checkForUpdates, markAppReady } from "../app/updates";
 import { UpdateBanner } from "./UpdateBanner";
 import { evaluateAlerts, type PriceAlert } from "../lib/alerts";
@@ -16,7 +16,7 @@ import { EXIT_WINDOW_MS, closeOnEscape, exitOnBack, handleBack } from "../app/ba
 import { watchKeyboard } from "../app/keyboard";
 import { askForReview, reviewDue } from "../app/rate";
 import { startAds } from "../app/ads";
-import { bumpRefresh } from "./data";
+import { bumpRefresh, useMeta } from "./data";
 import { AlertsScreen } from "./AlertsScreen";
 import { ExploreScreen } from "./ExploreScreen";
 import { MenuScreen } from "./MenuScreen";
@@ -47,7 +47,13 @@ async function checkAlerts(): Promise<void> {
   if (wanted.length === 0) return;
   const houses = [...new Set(wanted.map((a) => a.house))];
   const quoteMaps = new Map<number, Map<number, Quote>>();
-  await Promise.all(houses.map(async (h) => quoteMaps.set(h, await loadQuotes(h, true).catch(() => new Map<number, Quote>()))));
+  // A house whose prices are stale (or unknown) gets no alerts: an old lowest buyout is usually gone (audit S6).
+  const meta = await loadMeta(true).catch(() => null);
+  const fresh = houses.filter((h) => {
+    const at = houseUpdated(meta?.houses.find((x) => x.id === h));
+    return at != null && staleHours(at, Date.now() / 1000) == null;
+  });
+  await Promise.all(fresh.map(async (h) => quoteMaps.set(h, await loadQuotes(h, true).catch(() => new Map<number, Quote>()))));
   // From here to setState nothing waits, so two checks running at once cannot report the same thing twice.
   const state = getState();
   const now = Math.floor(Date.now() / 1000);
@@ -66,6 +72,20 @@ async function checkAlerts(): Promise<void> {
   if (fired.length || dealsChanged) setState({ alerts, dealWatches });
   if (fired.length) await notify("alertFired", await alertLines(fired));
   if (found.length) await notify("dealFired", await dealLines(found));
+}
+
+/** "Prices are N hours old" under the top of every screen while the selected house's snapshot is stale. */
+function StaleBar() {
+  const s = useStore();
+  const meta = useMeta();
+  const [now, setNow] = useState(() => Date.now() / 1000);
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now() / 1000), 60_000);
+    return () => clearInterval(id);
+  }, []);
+  const hours = staleHours(houseUpdated(meta.data?.houses.find((h) => h.id === houseId(s))), now);
+  if (hours == null) return null;
+  return <p class="stale-bar" role="status">{t(s.lang, "stalePrices").replace("{n}", String(hours))}</p>;
 }
 
 /** What the background runner fired while the app was closed: mark it here too. */
@@ -264,6 +284,7 @@ export function App() {
   return (
     <div class="app">
       {offline && <p class="offline-bar" role="status">{t(s.lang, "offline")}</p>}
+      <StaleBar />
       <UpdateBanner />
       <main class="content">
         {s.tab === "overview" && <OverviewScreen />}

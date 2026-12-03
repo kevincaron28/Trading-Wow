@@ -13,6 +13,18 @@ export function nextUpdate(snapshot: number | null, published: number | null, no
   return { at, due: now >= at };
 }
 
+/**
+ * Prices older than this (Blizzard's snapshot time, unix seconds) are stale: the app says how old they are, and price and
+ * deal alerts wait for newer ones (audit S6, 3 Dec 2026). Blizzard refreshes about hourly, sometimes after 3 hours.
+ */
+export const STALE_AFTER_SECONDS = 3 * 3_600;
+
+/** Whole hours since the snapshot when the prices are stale, else null. */
+export function staleHours(snapshot: number | null, now: number): number | null {
+  if (snapshot == null || !Number.isFinite(snapshot) || now - snapshot <= STALE_AFTER_SECONDS) return null;
+  return Math.floor((now - snapshot) / 3_600);
+}
+
 /** "mm:ss" for a countdown (never negative). */
 export function countdown(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));

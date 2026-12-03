@@ -6,19 +6,21 @@
  *
  * Needs BNET_CLIENT_ID and BNET_CLIENT_SECRET. Never writes them anywhere. Formats: docs/DATA.md.
  */
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import {
   SHARDS,
   SHARDS_V2,
   addPoint,
+  auctionCountPlausible,
   auctionState,
+  bothListsOk,
   estimateSold,
+  latestFor,
   shardOfV2,
   type AuctionState,
   type ItemHistory,
   emptyShard,
-  latestRow,
   snapshotHour,
   summarizeHouse,
   type LatestRow,
@@ -69,9 +71,11 @@ function readJson<T>(path: string, fallback: T): T {
   }
 }
 
+/** Written to a temporary file and moved into place, so a run killed mid-write never leaves a half file. */
 function writeJson(path: string, value: unknown): void {
   mkdirSync(join(path, ".."), { recursive: true });
-  writeFileSync(path, JSON.stringify(value));
+  writeFileSync(`${path}.tmp`, JSON.stringify(value));
+  renameSync(`${path}.tmp`, path);
 }
 
 async function token(): Promise<string> {
@@ -140,7 +144,9 @@ async function fetchHouse(bearer: string, id: number, meta: Meta): Promise<Snaps
     api<{ auctions?: RawAuction[] }>(bearer, base, DYNAMIC, 4, 180_000),
     api<{ auctions?: RawAuction[] }>(bearer, `${base}/commodities`, DYNAMIC, 4, 180_000),
   ]);
-  if (items.status !== 200 && commodities.status !== 200) {
+  // Both lists or nothing (audit W4): with one missing, every auction on it would count as sold. The house is tried
+  // again at the next run (the timer runs twice an hour).
+  if (!bothListsOk(items.status, commodities.status)) {
     log(`house ${id}: HTTP ${items.status}/${commodities.status}, skipped`);
     return null;
   }
@@ -151,21 +157,22 @@ async function fetchHouse(bearer: string, id: number, meta: Meta): Promise<Snaps
   if (meta.houses.find((h) => h.id === id)?.snapshot === time) return { time, lastModified, points, stored: true };
   // Estimated sales since the previous snapshot (state kept next to the data, never published).
   const prevState = readJson<{ t: number; a: AuctionState } | null>(join(dataDir, "state", `${id}.json`), null);
-  const sold = estimateSold(prevState?.a ?? null, prevState?.t ?? 0, auctions, time);
-  log(`house ${id}: ${auctions.length} auctions`);
+  // A list that shrank by half or more since the previous snapshot is a partial answer: prices are kept, sales unknown.
+  const plausible = auctionCountPlausible(prevState?.a ?? null, auctions.length);
+  const sold = plausible ? estimateSold(prevState?.a ?? null, prevState?.t ?? 0, auctions, time) : null;
+  log(`house ${id}: ${auctions.length} auctions${plausible ? "" : `, under half of the previous ${Object.keys(prevState!.a).length}: sales not estimated`}`);
   return { time, lastModified, points, stored: false, sold, state: auctionState(auctions) };
 }
 
 /** Add a snapshot to the house's history (h2/, 256 files) and write its latest prices. */
 function storeHouse(house: (typeof HOUSES)[number], snap: Snapshot, meta: Meta): void {
   const { time, points, sold } = snap;
-  writeJson(join(dataDir, "state", `${house.id}.json`), { t: time, a: snap.state });
   const v2Dir = join(dataDir, "h2", String(house.id));
   const latest: Record<string, LatestRow> = {};
   const keepLatest = (id: string, history: ItemHistory) => {
     // Items not listed this hour keep their history; their latest row shows the last time they were seen.
-    const row = latestRow(history);
-    if (row && history.h.at(-1)![0] * 3_600 > time - 3 * 86_400) latest[id] = row;
+    const row = latestFor(history, time);
+    if (row) latest[id] = row;
   };
   if (existsSync(join(v2Dir, "0.json"))) {
     // One shard at a time (since 3 Dec 2026): a house's whole history as parsed JSON outgrew the VM's small heap.
@@ -218,6 +225,11 @@ function finishHouse(house: (typeof HOUSES)[number], snap: Snapshot, meta: Meta,
   writeJson(join(dataDir, "latest", `${house.id}.json`), { t: time, items: latest });
   const entry = { id: house.id, realm: house.realm, faction: house.faction, snapshot: time, lastModified: snap.lastModified, items: points.size };
   meta.houses = [...meta.houses.filter((h) => h.id !== house.id), entry].sort((a, b) => a.id - b.id);
+  // The new auction state (what the next snapshot's sales are counted against) waits in state/pending/ until the prices
+  // are published: collector/publish.sh moves it to state/ after a successful publish (audit W3). A retry, or the next
+  // run after a run that died, counts this snapshot's sales again from the old state instead of finding none. Off the
+  // collector (memory test) there is no state.
+  if (snap.state) writeJson(join(dataDir, "state", "pending", `${house.id}.json`), { t: time, a: snap.state });
   log(`house ${house.id}: ${points.size} items, sold ${sold ? [...sold.values()].reduce((a, b) => a + b, 0) : "n/a"} @ ${new Date(time * 1000).toISOString()}`);
 }
 

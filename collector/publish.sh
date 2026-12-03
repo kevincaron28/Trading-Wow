@@ -34,6 +34,15 @@ trap 'echo "collector run stopped (SIGTERM)"; exit 143' TERM
 if git -C "$DATA_DIR" fetch -q origin data 2>/dev/null; then
   git -C "$DATA_DIR" reset -q --hard FETCH_HEAD
 fi
+# What a run changes in the private state/ for the next runs (the auction state that sales are counted against, done
+# markers) waits in state/pending/ until its prices are published, then moves to state/ (promote_state, below). This
+# run starts again from the published data, so whatever an earlier run left pending was never published: dropped.
+rm -rf "$DATA_DIR/state/pending"
+promote_state() {
+  local f
+  for f in "$DATA_DIR"/state/pending/*.json; do [ -e "$f" ] && mv -f "$f" "$DATA_DIR/state/"; done
+  rmdir "$DATA_DIR/state/pending" 2>/dev/null || true
+}
 
 # New data comes only from the Blizzard API: nothing here fetches TradeSkillMaster, AHledger or any other service.
 # The history before 18 Nov 2026 (early/, early-h/) is a finished, static part of Goblin Ledger's own series.
@@ -60,10 +69,21 @@ if [ -f "$DATA_DIR/fill/meta.json" ]; then
   fi
 fi
 
+# Filled hours' market prices rescaled to our own ratio (collector/rescale-filled.ts, audit W1; once): the candles,
+# latest prices, recaps and index reviews that used them are rebuilt in this run.
+RESCALED=""
+if RESCALE_LOG=$(heap 256 node "$ROOT/collector/rescale-filled.ts" "$DATA_DIR"); then
+  [ -n "$RESCALE_LOG" ] && echo "$RESCALE_LOG"
+  case "$RESCALE_LOG" in *"rescale: changed"*) RESCALED=1;; esac
+else
+  echo "rescaling the filled hours failed (tried again next run)"
+fi
+
 BACKFILL_REQUEST="$DATA_DIR/state/run-index-backfill"
 STORED=$(node -e 'try { console.log(require(process.argv[1]).stored ?? 0) } catch { console.log(0) }' "$DATA_DIR/state/last-collect.json")
-if [ "$STORED" = "0" ] && [ -z "$GAPS" ] && [ -z "$PROVENANCE" ] && [ ! -f "$BACKFILL_REQUEST" ]; then
+if [ "$STORED" = "0" ] && [ -z "$GAPS" ] && [ -z "$PROVENANCE" ] && [ -z "$RESCALED" ] && [ ! -f "$BACKFILL_REQUEST" ]; then
   echo "no new snapshot from Blizzard: nothing to publish"
+  promote_state
   exit 0
 fi
 
@@ -93,9 +113,11 @@ EOF
   fi
 }
 
-# 3. The prices, with status.json's new price time (collector/extras-status.ts).
+# 3. The prices, with status.json's new price time (collector/extras-status.ts). Once they are published (a failed push
+# ends the run here), the pending state moves to state/.
 node "$ROOT/collector/extras-status.ts" "$DATA_DIR" prices || echo "status.json not updated"
-if [ "$STORED" != "0" ] || [ -n "$GAPS" ] || [ -n "$PROVENANCE" ]; then publish prices; fi
+if [ "$STORED" != "0" ] || [ -n "$GAPS" ] || [ -n "$PROVENANCE" ] || [ -n "$RESCALED" ]; then publish prices; fi
+promote_state
 echo "prices done at $((SECONDS / 60)) min"
 
 # 4. The extras: they must never stop the prices, and must leave the run time to publish them before the service's
@@ -139,7 +161,8 @@ NEXT_START=""
 for house in $ORDERED; do
   if [ $((SECONDS - STEP_START)) -gt "${RECAPS_BUDGET_S:-900}" ] || [ "$(left)" -lt 60 ]; then RECAPS_OK=""; NEXT_START="${NEXT_START:-$house}"; echo "recaps $house skipped (time budget)"; continue; fi
   CAP="${RECAPS_HOUSE_S:-600}"
-  heap "${RECAPS_HEAP_MB:-160}" timeout "$(( $(left) < CAP ? $(left) : CAP ))" node "$ROOT/collector/recaps.ts" "$DATA_DIR" --if-due --max-new 1 --house "$house" || { RECAPS_OK=""; echo "recaps $house failed or timed out after $((SECONDS - STEP_START)) s into the step (prices published)"; }
+  # A house queued by the filled-hours rescale rebuilds past --max-new for up to 120 s, and only with time to spare.
+  RECAPS_REBUILD_SECONDS="$(( $(left) > 900 ? 120 : 0 ))" heap "${RECAPS_HEAP_MB:-160}" timeout "$(( $(left) < CAP ? $(left) : CAP ))" node "$ROOT/collector/recaps.ts" "$DATA_DIR" --if-due --max-new 1 --house "$house" || { RECAPS_OK=""; echo "recaps $house failed or timed out after $((SECONDS - STEP_START)) s into the step (prices published)"; }
 done
 mkdir -p "$DATA_DIR/state"
 if [ -n "$NEXT_START" ]; then echo "$NEXT_START" > "$RECAPS_START_FILE"; else rm -f "$RECAPS_START_FILE"; fi

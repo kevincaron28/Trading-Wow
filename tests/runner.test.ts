@@ -15,7 +15,8 @@ function loadRunner(latest: Record<string, unknown>) {
     CapacitorNotifications: { schedule: (list: { title: string; body: string }[]) => notifications.push(...list) },
     fetch: async (url: string) => {
       const house = url.match(/latest\/(\d+)\.json/)![1]!;
-      return { ok: house in latest, json: async () => latest[house] };
+      // Snapshot time: now unless the test gives one (older than 3 hours fires nothing).
+      return { ok: house in latest, json: async () => ({ t: Math.floor(Date.now() / 1000), ...(latest[house] as object) }) };
     },
     Date,
     Math,
@@ -38,6 +39,15 @@ describe("background alert runner", () => {
     await r.fire("checkAlerts");
     expect(r.notifications).toHaveLength(1);
     expect(await r.fire("popFired")).toEqual({ fired: ["a1"], deals: {} });
+    expect(await r.fire("popFired")).toEqual({ fired: [], deals: {} });
+  });
+
+  it("fires nothing on prices over 3 hours old (audit S6)", async () => {
+    const old = Math.floor(Date.now() / 1000) - 4 * 3_600;
+    const r = loadRunner({ "113": { t: old, items: { "13468": [100_000, 105_389, 432, 126, 0, 110_000, -1] } } });
+    await r.fire("syncAlerts", { alerts: [alert({})], lang: "en", names: {} });
+    await r.fire("checkAlerts");
+    expect(r.notifications).toHaveLength(0);
     expect(await r.fire("popFired")).toEqual({ fired: [], deals: {} });
   });
 

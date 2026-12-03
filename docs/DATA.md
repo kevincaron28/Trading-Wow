@@ -239,6 +239,25 @@ Actions runs, never published). An auction that disappears although its shortest
 (`LONG` = 2+ h for the usual 1-hour gap, `VERY_LONG` = 12+ h after a missed hour) is counted as sold, and a commodity stack that shrank counts the missing quantity. Cancellations look the same, so this is an
 estimate; auctions with less time left are ignored because they may simply have expired.
 
+Since 3 December 2026 (audit W3, W4) sales are never invented or lost by a failed run:
+- a house is stored only when both of Blizzard's lists (item auctions and commodities) answered; with one missing,
+  every auction on it used to count as sold. The house is tried again at the next run;
+- when a house's auction count falls under half of the previous snapshot's, its prices are stored with sales unknown;
+- the new auction state waits in `state/pending/` and moves to `state/` only once the prices are published
+  (`collector/publish.sh`). A retry, or the next run after a run that died, counts the snapshot's sales again from the
+  old state; and storing the same hour again without a count keeps the count already stored.
+
+## Filled hours (late November to 2 December 2026)
+
+Hours the collector missed were filled from another source's hourly history (`collector/backfill-gaps.ts`,
+`merge-gaps.ts`; which hours, privately in `state/provenance/filled.json`). Those rows have no sales and their market
+value was the source's median, which runs well above ours: on 3 Dec, 28 to 30% of filled rows on the PvP and Normal
+houses were more than 25% above our nearest own hour (2.4 to 2.6% between two of our own hours). Since 3 Dec
+(`collector/rescale-filled.ts`, once) a filled hour's market value is its lowest buyout times the item's own usual ratio
+of market to lowest buyout (median over our own hours, 1 to 1.25), never above the source's median and at most twice
+our own median within 24 hours (`store.ts`, `filledMarket`). Its day candles, `latest/`, the recaps covering it and the
+index reviews priced from it were rebuilt; `merge-gaps.ts` applies the same rule to any later fill.
+
 ## Known limits
 
 - Goldline's own hourly history starts on 18 November 2026, 02:00 UTC (Blizzard publishes only the current snapshot);

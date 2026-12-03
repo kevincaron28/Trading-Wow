@@ -81,6 +81,18 @@ nothing: no prices from 1 December 18:01 to 2 December. Since then `collector/pu
 4. then runs the indexes (10-minute limit) and the recaps only for houses where one is due (12-minute limit, about
    every 6 hours and after 13:00 UTC), and publishes again.
 
+## Sales state and the filled-hours rescale (3 December 2026)
+
+- `state/pending/` holds what a run changes for the next runs (the auction state that sales are counted against, done
+  markers). It moves to `state/` right after the prices are published, and a run deletes whatever an earlier run left
+  there (that run never published). Nothing to do by hand.
+- The first run on this code rescales the market value of the filled hours (`collector/rescale-filled.ts`, docs/DATA.md
+  "Filled hours"): look for `rescale 110: ... rows` lines, then `index 110: N reviews priced again` and recaps lines
+  with several `daily` keys. `state/rescaled-filled.json` records it; while it exists the step does nothing. The
+  queues `state/reprice-indexes.json` and `state/rebuild-recaps.json` empty themselves as each house succeeds. It must
+  run before 11 December: the earliest filled hour (27 Nov 04:00 UTC) leaves the 14 days of hourly rows then, and a
+  day whose hours are gone keeps its old candle.
+
 ## Day to day
 
 | Check | Command (on the VM) |

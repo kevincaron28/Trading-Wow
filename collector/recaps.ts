@@ -19,6 +19,7 @@ import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:
 import { join } from "node:path";
 import { buildRecap, buildWeekly, loadContext, loadHouse, readJson, weeklyLog, type WeeklyFile } from "./weekly.ts";
 import { houseArg, lastRebalance, nextRebalance } from "./indexes.ts";
+import { REBUILD_RECAPS_PATH, dequeue, queued } from "./queue.ts";
 
 const HOUR = 3_600;
 export type RecapKind = "daily" | "weekly" | "monthly";
@@ -107,6 +108,9 @@ export function addToList(list: RecapList, kind: RecapKind, entry: [string, numb
   return rows.slice(KEEP[kind]).map(([k]) => k);
 }
 
+/** A house queued for a rebuild (collector/queue.ts) builds more recaps until this many seconds have passed. */
+export const REBUILD_SECONDS = Number(process.env.RECAPS_REBUILD_SECONDS ?? 120);
+
 /** The Market tab's rolling weekly recap is refreshed at least this often (hours). */
 export const ROLLING_EVERY_HOURS = 6;
 
@@ -136,9 +140,14 @@ function main(): void {
   // catch-up spreads over several runs on the slow collector VM instead of outgrowing the run's time.
   const maxArg = process.argv.indexOf("--max-new");
   const maxNew = maxArg > 0 ? Number(process.argv[maxArg + 1]) : Infinity;
+  // Houses whose prices were corrected (collector/rescale-filled.ts): due now, and past --max-new they keep rebuilding
+  // the recaps it deleted while REBUILD_SECONDS last, so the recap list points at a missing file for as few runs as
+  // the run's time allows.
+  const rebuild = queued(dataDir, REBUILD_RECAPS_PATH);
   for (const { id: house, faction } of ctx.houses) {
     if (only != null && house !== only) continue;
-    if (ifDue && !recapsDue(dataDir, house, Math.floor((snapshots.get(house) ?? 0) / HOUR))) {
+    const all = rebuild.has(house);
+    if (ifDue && !all && !recapsDue(dataDir, house, Math.floor((snapshots.get(house) ?? 0) / HOUR))) {
       console.log(`recaps ${house}: nothing due`);
       continue;
     }
@@ -165,7 +174,16 @@ function main(): void {
       if (weekly) writeFileSync(join(dataDir, "weekly", `${house}.json`), JSON.stringify(weekly));
     }
     const made: string[] = [];
-    for (const { kind, p } of todo) {
+    // A house queued by collector/rescale-filled.ts also rebuilds the other recaps it deleted, past --max-new, while
+    // REBUILD_SECONDS last (collector/publish.sh gives 0 when the run is short of time); the rest waits for the next run
+    // (the house stays queued), so the run's time limit never kills a rebuild halfway.
+    const extra = all ? KINDS.flatMap((kind) => periods(kind, snapshotH, LOOKBACK[kind]).filter(([, endH, key]) => endH * HOUR > FIRST_END && !existsSync(join(dir, `${kind}-${key}.json`))).map((p) => ({ kind, p }))).filter((m) => !todo.some((t) => t.kind === m.kind && t.p[2] === m.p[2])) : [];
+    let left = 0;
+    for (const [i, { kind, p }] of [...todo, ...extra].entries()) {
+      if (i >= todo.length && Date.now() - started > REBUILD_SECONDS * 1000) {
+        left = todo.length + extra.length - i;
+        break;
+      }
       const [startH, endH, key] = p;
       const file = timed(`recaps ${house}: ${kind} ${key}`, () => buildRecap(input, startH, endH));
       if (!file) continue;
@@ -177,7 +195,8 @@ function main(): void {
     const listed = new Set(KINDS.flatMap((k) => list[k].map(([key]) => `${k}-${key}.json`)));
     for (const f of readdirSync(dir)) if (f !== "list.json" && f.endsWith(".json") && !listed.has(f)) rmSync(join(dir, f), { force: true });
     writeFileSync(listPath, JSON.stringify(list));
-    console.log(`recaps ${house}: weekly ${weekly ? weeklyLog(weekly) : "not rebuilt"}; new ${made.length ? made.join(", ") : "none"} (${Date.now() - started} ms)`);
+    if (all && !left) dequeue(dataDir, REBUILD_RECAPS_PATH, house);
+    console.log(`recaps ${house}: weekly ${weekly ? weeklyLog(weekly) : "not rebuilt"}; new ${made.length ? made.join(", ") : "none"}${left ? `; ${left} left for the next run` : ""} (${Date.now() - started} ms)`);
   }
 }
 
