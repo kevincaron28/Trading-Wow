@@ -22,6 +22,10 @@ on:
     - cron: "17 * * * *"
     - cron: "47 * * * *"
   workflow_dispatch:
+  # Started by the collector VM at the end of every run (collector/notify-watchdog.ts): GitHub runs the schedule above
+  # only when it can (a few times a day on 3 Dec 2026).
+  repository_dispatch:
+    types: [collector-check]
 
 permissions:
   actions: write
@@ -77,13 +81,18 @@ jobs:
           fi
 
           # The extras: indexes and recaps (status.json, written by collector/publish.sh on every run since 3 Dec 2026).
-          extras=$(curl -fsS "https://raw.githubusercontent.com/$REPO/data/status.json?t=$now" | node --input-type=module -e '
-            import { extrasProblem } from "./collector/extras-status.ts";
-            let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => console.log(extrasProblem(JSON.parse(s)) ?? ""));' || echo "")
+          # A missing status.json is a problem too: every run publishes it with the prices.
+          if status=$(curl -fsS "https://raw.githubusercontent.com/$REPO/data/status.json?t=$now"); then
+            extras=$(printf '%s' "$status" | node --input-type=module -e '
+              import { extrasProblem } from "./collector/extras-status.ts";
+              let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => console.log(extrasProblem(JSON.parse(s)) ?? ""));' || echo "status.json unreadable")
+          else
+            extras="no status.json on the data branch (no collector run has published its status)"
+          fi
           if [ -n "$extras" ]; then
             echo "::error::Extras stalled: $extras."
           else
-            echo "extras OK (or no status.json yet)"
+            echo "extras OK"
           fi
 
           if [ -z "$stalled" ] && [ -z "$extras" ]; then
