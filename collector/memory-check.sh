@@ -23,6 +23,7 @@ done
 PRELOAD="$ROOT/collector/peak-rss.cjs"
 command -v cygpath > /dev/null && PRELOAD=$(cygpath -m "$PRELOAD")
 status=0
+declare -A RESULTS=()
 measure() { # step budget heapMB house script
   local step=$1 budget=$2 heap=$3 house=$4 script=$5
   local err start mb
@@ -33,6 +34,8 @@ measure() { # step budget heapMB house script
   fi
   mb=$(sed -n 's/^PEAK_RSS_MB //p' "$err" | tail -1)
   echo "$step $house: peak ${mb} MB, $((SECONDS - start)) s (heap $heap MB, budget ${budget} MB)"
+  # One line per step for the run's annotations (readable without the log).
+  RESULTS[$step]="${RESULTS[$step]:-}$house ${mb} MB/$((SECONDS - start)) s, "
   if [ "${mb:-0}" -gt "$budget" ]; then echo "::error::$step $house peaked at ${mb} MB, over the ${budget} MB budget"; status=1; fi
 }
 COLLECT_BUDGET_MB="${COLLECT_BUDGET_MB:-300}"
@@ -44,5 +47,8 @@ for house in $HOUSES; do
 done
 for house in $HOUSES; do
   measure recaps "$RECAPS_BUDGET_MB" "${RECAPS_HEAP_MB:-160}" "$house" recaps.ts --if-due
+done
+for step in collect indexes recaps; do
+  [ -n "${GITHUB_ACTIONS:-}" ] && echo "::notice title=$step peak memory per house::${RESULTS[$step]:-none}"
 done
 exit $status
