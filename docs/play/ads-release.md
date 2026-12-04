@@ -4,7 +4,7 @@ Written 1 December 2026. The app code is merged; nothing below has been done. Do
 
 ## What 1.3.0 changes in the app
 
-- One AdMob adaptive banner above the tab bar on Market, Lists, Chart, Explore and Alerts. None on Settings (so none on
+- One AdMob banner (standard 320x50 since 4 December 2026, was adaptive) above the tab bar on Market, Lists, Chart, Explore and Alerts. None on Settings (so none on
   Help, the privacy policy or feedback), the welcome tour, search, bottom sheets, or while typing.
 - Google's consent step (UMP) runs first; ads are requested only when it allows it, non-personalised until consent,
   content rated "Teen" at most. "Ad privacy choices" appears in Settings where Google requires it.
