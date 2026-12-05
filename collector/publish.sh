@@ -95,6 +95,19 @@ BACKFILL_REQUEST="$DATA_DIR/state/run-index-backfill"
 STORED=$(node -e 'try { console.log(require(process.argv[1]).stored ?? 0) } catch { console.log(0) }' "$DATA_DIR/state/last-collect.json")
 if [ "$STORED" = "0" ] && [ -z "$GAPS" ] && [ -z "$PROVENANCE" ] && [ -z "$RESCALED" ] && [ ! -f "$BACKFILL_REQUEST" ]; then
   echo "no new snapshot from Blizzard: nothing to publish"
+  # The heartbeat (status.json `run`, collector/extras-status.ts): published alone, so the outside uptime check sees a
+  # live collector on nights Blizzard does not refresh, and a dead one within hours. The other files are left as
+  # published (the next run resets the checkout). Never a reason to fail the run.
+  if node "$ROOT/collector/extras-status.ts" "$DATA_DIR" heartbeat; then
+    (
+      cd "$DATA_DIR"
+      git add status.json &&
+        git commit -q --amend -m "Goblin Ledger data $(date -u +%Y-%m-%dT%H:%MZ)" -- status.json &&
+        git push -q -f origin HEAD:data
+    ) && echo "heartbeat published" || echo "heartbeat not published"
+  else
+    echo "heartbeat not written"
+  fi
   promote_state
   exit 0
 fi

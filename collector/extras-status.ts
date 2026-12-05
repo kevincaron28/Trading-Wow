@@ -3,6 +3,7 @@
  *
  *   node collector/extras-status.ts <dataDir> prices                                  (collector/publish.sh, with the prices)
  *   node collector/extras-status.ts <dataDir> <indexesOk 1|0> <recapsProgress 1|0> '<backlog JSON>'   (with the extras)
+ *   node collector/extras-status.ts <dataDir> heartbeat                               (a run with nothing new to publish)
  *
  * Written with the prices too (only `prices` changes then): a run that dies before its extras are published still
  * shows the indexes and recaps falling behind the prices.
@@ -15,13 +16,19 @@
  * have recaps due, `oldestDue` since when the oldest is due (collector/recaps.ts recapsBacklog), `ran` the last run that
  * reached the recaps. The previous values come from the published status.json (the data checkout is reset to it at the
  * start of each run). The Collector watchdog (.github/workflows/collector-watchdog.yml) reads it: see `extrasProblem`.
+ *
+ * The collector's heartbeat (since 5 Dec 2026, audit S4): every mode also writes `run`, when a collector run last
+ * finished collecting (unix seconds), and `snapshot`, the newest auction house snapshot it holds (meta.json houses).
+ * A run that finds nothing new from Blizzard publishes status.json alone (collector/publish.sh), so `run` moves every
+ * hour while the collector is alive, even on nights Blizzard does not refresh. The outside uptime check (Guilded repo,
+ * scripts/external-uptime.mjs) and the Collector watchdog read it: see `heartbeatProblem`.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export interface StepStatus { ok: number; failedRuns: number }
 export interface RecapsStatus extends StepStatus { pending?: number; oldestDue?: number | null; ran?: number }
-export interface ExtrasStatus { v: 1; prices: number; indexes: StepStatus; recaps: RecapsStatus }
+export interface ExtrasStatus { v: 1; prices: number; indexes: StepStatus; recaps: RecapsStatus; run?: number; snapshot?: number }
 /** What a run did with the recaps: built at least one due house (`progress`), and the backlog it left. */
 export interface RecapsRun { progress: boolean; pending: number; oldestDue: number | null }
 
@@ -30,6 +37,10 @@ export const MAX_FAILED_RUNS = 2;
 export const MAX_BEHIND_SECONDS = 2 * 3600;
 /** Alert when a recap has been due this long (a backlog that never clears). */
 export const MAX_BACKLOG_SECONDS = 48 * 3600;
+/** Alert when no collector run has finished for this long: the timer starts one an hour, a run takes up to 40 minutes. */
+export const MAX_RUN_AGE_SECONDS = 3 * 3600;
+/** Alert when the newest snapshot is this old: Blizzard skips some nights, but never half a day (12 h, like the outside check). */
+export const MAX_SNAPSHOT_AGE_SECONDS = 12 * 3600;
 
 export function nextStatus(prev: ExtrasStatus | null, prices: number, now: number, indexesOk: boolean, recaps: RecapsRun): ExtrasStatus {
   const old = prev?.indexes;
@@ -61,20 +72,47 @@ export function extrasProblem(s: ExtrasStatus): string | null {
   return problems.length ? problems.join("; ") : null;
 }
 
+/**
+ * What is wrong with the collector's heartbeat, or null: no run finished for MAX_RUN_AGE_SECONDS (the collector is dead
+ * or failing every run), or the newest snapshot is older than MAX_SNAPSHOT_AGE_SECONDS (runs finish but store nothing,
+ * for example every house refused). A status.json from before the heartbeat (no `run`) is not judged.
+ */
+export function heartbeatProblem(s: Pick<ExtrasStatus, "run" | "snapshot">, now: number): string | null {
+  if (s.run == null) return null;
+  const hours = (t: number) => Math.round((now - t) / 3600);
+  if (now - s.run > MAX_RUN_AGE_SECONDS) return `no collector run has finished for ${hours(s.run)} hours`;
+  if (s.snapshot != null && now - s.snapshot > MAX_SNAPSHOT_AGE_SECONDS) return `the newest auction snapshot is ${hours(s.snapshot)} hours old`;
+  return null;
+}
+
+/** The heartbeat fields: this run, and the newest house snapshot in meta.json. */
+export function withHeartbeat(s: ExtrasStatus, now: number, houses: { snapshot?: number }[]): ExtrasStatus {
+  const snapshot = Math.max(0, ...houses.map((h) => h.snapshot ?? 0));
+  return { ...s, run: now, ...(snapshot ? { snapshot } : {}) };
+}
+
 /** The status with new prices only: the extras' last successes and failed runs are kept. */
 export function withPrices(prev: ExtrasStatus | null, prices: number): ExtrasStatus {
-  return { v: 1, prices, indexes: prev?.indexes ?? { ok: 0, failedRuns: 0 }, recaps: prev?.recaps ?? { ok: 0, failedRuns: 0 } };
+  return { ...prev, v: 1, prices, indexes: prev?.indexes ?? { ok: 0, failedRuns: 0 }, recaps: prev?.recaps ?? { ok: 0, failedRuns: 0 } };
 }
 
 function main(): void {
   const [dataDir, indexesOk, recapsProgress, backlog] = process.argv.slice(2);
   const path = join(dataDir!, "status.json");
   const prev = existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as ExtrasStatus) : null;
-  const prices = (JSON.parse(readFileSync(join(dataDir!, "meta.json"), "utf8")) as { updated: number }).updated;
+  const meta = JSON.parse(readFileSync(join(dataDir!, "meta.json"), "utf8")) as { updated: number; houses?: { snapshot?: number }[] };
+  const prices = meta.updated;
+  const now = Math.floor(Date.now() / 1000);
+  const write = (s: ExtrasStatus) => writeFileSync(path, JSON.stringify(withHeartbeat(s, now, meta.houses ?? [])));
+  // Before the first success, the extras count from now (a fresh status.json is not "behind" from 1970).
+  const first = () => nextStatus(null, prices, prices, true, { progress: true, pending: 0, oldestDue: null });
+  if (indexesOk === "heartbeat") {
+    // Nothing new to publish: the published prices stay as they are, only the heartbeat moves.
+    write(prev ?? first());
+    return;
+  }
   if (indexesOk === "prices") {
-    // Before the first success, the extras count from now (a fresh status.json is not "behind" from 1970).
-    const next = withPrices(prev ?? nextStatus(null, prices, prices, true, { progress: true, pending: 0, oldestDue: null }), prices);
-    writeFileSync(path, JSON.stringify(next));
+    write(withPrices(prev ?? first(), prices));
     return;
   }
   // Without a readable backlog, a run that built nothing counts as no progress with something pending.
@@ -85,8 +123,8 @@ function main(): void {
     left = {};
   }
   const run: RecapsRun = { progress: recapsProgress === "1", pending: left.pending ?? 1, oldestDue: left.oldestDue ?? null };
-  const next = nextStatus(prev, prices, Math.floor(Date.now() / 1000), indexesOk === "1", run);
-  writeFileSync(path, JSON.stringify(next));
+  const next = nextStatus(prev, prices, now, indexesOk === "1", run);
+  write(next);
   const problem = extrasProblem(next);
   const recaps = run.pending === 0 ? "ok" : run.progress ? `behind (${run.pending} pending)` : `FAILED (no progress, ${run.pending} pending)`;
   console.log(`status: indexes ${indexesOk === "1" ? "ok" : "FAILED"}, recaps ${recaps}${problem ? ` (${problem})` : ""}`);

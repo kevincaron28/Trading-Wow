@@ -4,11 +4,15 @@
  *   node collector/discord-recap.ts dispatch <dataDir> [--dry-run]
  *     On the collector VM, after the R2 publish (collector/publish.sh, when DISCORD_RECAP_DISPATCH=1): for each recap
  *     that is new and fresh, asks GitHub to run the "Post recap" workflow (a repository_dispatch event
- *     "recap-published" with the house, kind and key). What was sent is kept in state/discord-posted.json (on the VM,
- *     never published), so each recap is sent once. A recap more than FRESH_HOURS old is never sent: after a long
- *     outage the channel gets no burst of old recaps.
+ *     "recap-published" with the house, kind and key). A recap counts as posted only once the workflow run for it
+ *     succeeded, which means Discord accepted the post: on the next runs the VM looks the run up by its name ("Post
+ *     recap <house> <kind> <key>") and starts it again when it failed or never started (MAX_TRIES in all). Posted
+ *     recaps are kept in state/discord-posted.json, the ones waiting in state/discord-pending.json (on the VM, never
+ *     published). A recap more than FRESH_HOURS old is never sent: after a long outage the channel gets no burst of
+ *     old recaps.
  *
  *   node collector/discord-recap.ts post <dataDir> --house 113 --kind daily --key 2026-11-26 --images <dir> [--dry-run]
+ *     (monthly recaps are keyed by month: --kind monthly --key 2026-11)
  *     On GitHub Actions (.github/workflows/recap-post.yml), after scripts/render-recap.mjs drew the recap pages into
  *     <dir>: writes the summary (collector/recap-ai.ts, checked; the template otherwise) and posts the message with
  *     the images. --dry-run writes the message and the summary into <dir> instead.
@@ -17,7 +21,8 @@
  * Discord), DISCORD_RECAP_LANG (fr, default, or en), DISCORD_RECAP_HOUSES (dispatch: houses, default 113),
  * GOBLIN_LINKS_LIVE, GOBLIN_APP_URL and GOBLIN_WEB_URL (the post's links, see linksFromEnv), RECAP_AI_* (recap-ai.ts). Dispatch:
  * RECAP_DISPATCH_TOKEN or else GITHUB_TOKEN (Contents: read and write on the repository), RECAP_DISPATCH_REPO
- * (default kevincaron28/Trading-Wow). Branding: Goblin Ledger only.
+ * (default kevincaron28/Trading-Wow); the run lookup reads the public Actions API with that token, or without one.
+ * Branding: Goblin Ledger only.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -207,18 +212,47 @@ export function validWebhook(url: string | undefined): url is string {
   return !!url && /^https:\/\/(?:ptb\.|canary\.)?(?:discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(url.trim());
 }
 
-/** Recaps to post now: per house and kind, the newest one when it is fresh and not posted yet. */
-export function due(list: RecapList, house: number, posted: Record<string, string>, now: number): { kind: RecapKind; key: string }[] {
+/** A recap sent to the workflow whose run has not succeeded yet. */
+export interface Pending { key: string; at: number; tries: number; done?: boolean }
+/** Workflow runs started for one recap, at most (the first one included). */
+export const MAX_TRIES = 3;
+/** A run that GitHub has not listed this long after the dispatch never started: send the event again. */
+const LOST_AFTER = 2 * HOUR;
+
+/** Recaps to post now: per house and kind, the newest one when it is fresh and neither posted nor waiting for its run. */
+export function due(list: RecapList, house: number, posted: Record<string, string>, now: number, pending: Record<string, Pending> = {}): { kind: RecapKind; key: string }[] {
   const out: { kind: RecapKind; key: string }[] = [];
   for (const kind of KINDS) {
     const newest = list[kind][0];
     if (!newest) continue;
     const [key, , end] = newest;
-    if (posted[`${house}:${kind}`] === key) continue;
+    if (posted[`${house}:${kind}`] === key || pending[`${house}:${kind}`]?.key === key) continue;
     if (now - end > FRESH_HOURS[kind] * HOUR || now < end) continue;
     out.push({ kind, key });
   }
   return out;
+}
+
+/** The name the workflow gives its run (recap-post.yml run-name): how the VM finds the run for a recap. */
+export const runName = (e: RecapEvent) => `Post recap ${e.house} ${e.kind} ${e.key}`;
+
+/** What GitHub says of one workflow run (the fields used). */
+export interface RunInfo { display_title: string; created_at: string; status: string; conclusion: string | null }
+
+/**
+ * What to do with a recap waiting for its run: "posted" once a run started after the dispatch succeeded, "retry" when
+ * the newest such run failed or none appeared within LOST_AFTER (while tries are left), "give-up" after MAX_TRIES,
+ * else "wait" (queued, running, or not listed yet).
+ */
+export function pendingStep(p: Pending, e: RecapEvent, runs: RunInfo[], now: number): "posted" | "retry" | "give-up" | "wait" {
+  const mine = runs
+    .filter((r) => r.display_title === runName(e) && Date.parse(r.created_at) / 1000 >= p.at - 120)
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  if (mine.some((r) => r.status === "completed" && r.conclusion === "success")) return "posted";
+  const newest = mine[0];
+  const failed = newest ? newest.status === "completed" : now - p.at > LOST_AFTER;
+  if (!failed) return "wait";
+  return p.tries >= MAX_TRIES ? "give-up" : "retry";
 }
 
 async function post(url: string, payload: Record<string, unknown>, files: { name: string; png: Buffer }[]): Promise<void> {
@@ -243,7 +277,9 @@ export function parseEvent(house: unknown, kind: unknown, key: unknown): RecapEv
   const h = Number(house);
   if (!Number.isInteger(h) || h < 1 || h > 9999) return null;
   if (!KINDS.includes(kind as RecapKind)) return null;
-  if (typeof key !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(key)) return null;
+  // Daily and weekly recaps are keyed by day (2026-11-30), monthly ones by month (2026-11): recaps.ts periods().
+  const shape = kind === "monthly" ? /^\d{4}-(0[1-9]|1[0-2])$/ : /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+  if (typeof key !== "string" || !shape.test(key)) return null;
   return { house: h, kind: kind as RecapKind, key };
 }
 
@@ -266,33 +302,76 @@ async function mainDispatch(dataDir: string, dry: boolean): Promise<void> {
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error("RECAP_DISPATCH_REPO is not owner/name");
   const houses = (process.env.DISCORD_RECAP_HOUSES ?? "113").split(",").map((x) => Number(x.trim())).filter(Number.isInteger);
   const statePath = join(dataDir, "state", "discord-posted.json");
+  const pendingPath = join(dataDir, "state", "discord-pending.json");
   const posted: Record<string, string> = existsSync(statePath) ? (JSON.parse(readFileSync(statePath, "utf8")) as Record<string, string>) : {};
+  const pending: Record<string, Pending> = existsSync(pendingPath) ? (JSON.parse(readFileSync(pendingPath, "utf8")) as Record<string, Pending>) : {};
   const now = Date.now() / 1000;
   let failed = 0;
+  const send = async (house: number, kind: RecapKind, key: string, tries: number): Promise<void> => {
+    if (dry) {
+      console.log(`discord (dry run): would start the workflow for ${house} ${kind} ${key}`);
+      return;
+    }
+    try {
+      await dispatch(token!, repo, { house, kind, key });
+      pending[`${house}:${kind}`] = { key, at: Date.now() / 1000, tries };
+      console.log(`discord: workflow started for ${house} ${kind} ${key}${tries > 1 ? ` (try ${tries} of ${MAX_TRIES})` : ""}`);
+    } catch (error) {
+      failed++;
+      console.error(`discord: ${house} ${kind} ${key} not sent (${error instanceof Error ? error.message : "error"}); retried next run`);
+    }
+  };
+  // Recaps already sent: posted once their run succeeded, sent again when it failed or never started.
+  const waiting = Object.entries(pending).filter(([, p]) => !p.done);
+  if (waiting.length) {
+    const runs = await recentRuns(token, repo).catch((error: unknown) => {
+      console.error(`discord: cannot read the workflow runs (${error instanceof Error ? error.message : "error"}); checked next run`);
+      return null;
+    });
+    for (const [slot, p] of runs ? waiting : []) {
+      const [house, kind] = slot.split(":");
+      const e = parseEvent(house, kind, p.key);
+      if (!e) {
+        delete pending[slot];
+        continue;
+      }
+      const step = pendingStep(p, e, runs!, now);
+      if (step === "posted") {
+        posted[slot] = p.key;
+        delete pending[slot];
+        console.log(`discord: posted ${slot} ${p.key} (the workflow run succeeded)`);
+      } else if (step === "retry") {
+        await send(e.house, e.kind, e.key, p.tries + 1);
+      } else if (step === "give-up") {
+        // Kept, so the same recap is not sent again; a newer recap replaces it.
+        pending[slot] = { ...p, done: true };
+        failed++;
+        console.error(`discord: ${slot} ${p.key} not posted after ${p.tries} workflow runs; run Post recap by hand (docs/COLLECTOR_VM.md)`);
+      }
+    }
+  }
   for (const house of houses) {
     const listPath = join(dataDir, "recap", String(house), "list.json");
     if (!existsSync(listPath)) continue;
     const list = JSON.parse(readFileSync(listPath, "utf8")) as RecapList;
-    for (const { kind, key } of due(list, house, posted, now)) {
-      if (dry) {
-        console.log(`discord (dry run): would start the workflow for ${house} ${kind} ${key}`);
-        continue;
-      }
-      try {
-        await dispatch(token!, repo, { house, kind, key });
-        posted[`${house}:${kind}`] = key;
-        console.log(`discord: workflow started for ${house} ${kind} ${key}`);
-      } catch (error) {
-        failed++;
-        console.error(`discord: ${house} ${kind} ${key} not sent (${error instanceof Error ? error.message : "error"}); retried next run`);
-      }
-    }
+    for (const { kind, key } of due(list, house, posted, now, pending)) await send(house, kind, key, 1);
   }
   if (!dry) {
     mkdirSync(join(dataDir, "state"), { recursive: true });
     writeFileSync(statePath, JSON.stringify(posted));
+    writeFileSync(pendingPath, JSON.stringify(pending));
   }
   if (failed) process.exit(1);
+}
+
+/** The latest "Post recap" runs started by an event (public repository: read with the token, else without one). */
+async function recentRuns(token: string | undefined, repo: string): Promise<RunInfo[]> {
+  const url = `https://api.github.com/repos/${repo}/actions/workflows/recap-post.yml/runs?event=repository_dispatch&per_page=50`;
+  const base = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "goblin-ledger-collector" };
+  let res = await fetch(url, { headers: token ? { ...base, Authorization: `Bearer ${token}` } : base, signal: AbortSignal.timeout(20_000) });
+  if (token && (res.status === 401 || res.status === 403)) res = await fetch(url, { headers: base, signal: AbortSignal.timeout(20_000) });
+  if (!res.ok) throw new Error(`GitHub answered HTTP ${res.status}`);
+  return ((await res.json()) as { workflow_runs?: RunInfo[] }).workflow_runs ?? [];
 }
 
 /** The value after a --flag in the arguments. */

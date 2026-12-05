@@ -7,6 +7,7 @@ import type { Candle, PricePoint } from "../lib/candles";
 import { toQuote, type LatestRow, type Quote } from "../lib/quotes";
 import type { Lang } from "../lib/i18n";
 import type { RecapFile, RecapKind, RecapList, WeeklyRecap } from "../lib/weekly";
+import { OfflineFiles, indexedDbBackend, migrateLegacy } from "../lib/offlineFiles";
 
 /** The `data` branch on GitHub: the fallback (and a copy of everything). */
 export const DATA_BASE = (import.meta.env.VITE_DATA_BASE as string | undefined) ?? "https://raw.githubusercontent.com/kevincaron28/Trading-Wow/data/";
@@ -71,9 +72,25 @@ const cache = new Map<string, Promise<unknown>>();
 const MAX_AGE_MS = 10 * 60_000;
 const fetchedAt = new Map<string, number>();
 
-/** Files kept on the device so the app still shows the last prices offline. */
-const OFFLINE_PREFIX = "goldline:file:";
+/**
+ * Files kept on the device so the app still shows the last prices offline: in IndexedDB with a size cap
+ * (src/lib/offlineFiles.ts), never in localStorage, which stays for the settings, watchlists and alerts.
+ */
 const offlineWorthy = (path: string) => path === "meta.json" || path === "items.json" || path.startsWith("latest/") || path.startsWith("h2/") || path.startsWith("early/") || path.startsWith("early-h/") || path.startsWith("weekly/") || path.startsWith("recap/");
+let offlineFiles: OfflineFiles | null = null;
+function files(): OfflineFiles {
+  if (!offlineFiles) {
+    offlineFiles = new OfflineFiles(indexedDbBackend().catch(() => null));
+    let legacy: Storage | null = null;
+    try {
+      legacy = typeof localStorage === "undefined" ? null : localStorage;
+    } catch {
+      legacy = null;
+    }
+    void migrateLegacy(legacy, offlineFiles);
+  }
+  return offlineFiles;
+}
 let offline = false;
 const offlineListeners = new Set<(offline: boolean) => void>();
 export function isOffline(): boolean {
@@ -88,25 +105,12 @@ function setOffline(value: boolean): void {
   offline = value;
   offlineListeners.forEach((fn) => fn(value));
 }
-function saveOffline(path: string, text: string): void {
-  if (!offlineWorthy(path) || text.length > 1_500_000) return;
-  try {
-    localStorage.setItem(OFFLINE_PREFIX + path, text);
-  } catch {
-    // Storage full: drop older price files and keep going without an offline copy.
-    try {
-      for (const key of Object.keys(localStorage)) if (key.startsWith(OFFLINE_PREFIX + "latest/") || key.startsWith(OFFLINE_PREFIX + "h2/")) localStorage.removeItem(key);
-    } catch {
-      /* ignore */
-    }
-  }
-}
-function readOffline(path: string): string | null {
-  try {
-    return localStorage.getItem(OFFLINE_PREFIX + path);
-  } catch {
-    return null;
-  }
+/**
+ * The offline copy's key: the file actually fetched. R2 serves four h2/ shards from one h64/ file, kept once under its
+ * R2 path; GitHub's h2/ file under its own path.
+ */
+export function offlineKey(path: string, fromR2: boolean): string {
+  return fromR2 ? (r2Path(path) ?? path) : path;
 }
 
 /** Where a data branch path lives on R2, or null when R2 does not hold it (the old history/ layout). */
@@ -126,35 +130,40 @@ function useR2(): Promise<boolean> {
   return r2Usable;
 }
 
-/** One file's text: from R2 when it is usable, else (or when that file fails there) from GitHub. */
-export async function fetchText(path: string, fresh = false): Promise<string> {
+/** One file's text and where it came from: from R2 when it is usable, else (or when that file fails there) from GitHub. */
+async function fetchFrom(path: string, fresh = false): Promise<{ text: string; fromR2: boolean }> {
   // Shared time buckets keep the CDN cache useful: a minute for fresh checks, 10 minutes otherwise.
   const t = fresh ? Math.floor(Date.now() / 60_000) : Math.floor(Date.now() / MAX_AGE_MS);
   const onR2 = r2Path(path);
   if (onR2 && (await useR2())) {
     try {
       const res = await fetch(`${R2_BASE}${onR2}?t=${t}`);
-      if (res.ok) return await res.text();
+      if (res.ok) return { text: await res.text(), fromR2: true };
     } catch {
       // Fall through to GitHub.
     }
   }
   const res = await fetch(`${DATA_BASE}${path}?t=${t}`);
   if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
-  return res.text();
+  return { text: await res.text(), fromR2: false };
+}
+
+/** One file's text: from R2 when it is usable, else (or when that file fails there) from GitHub. */
+export async function fetchText(path: string, fresh = false): Promise<string> {
+  return (await fetchFrom(path, fresh)).text;
 }
 
 async function getJson<T>(path: string, fresh = false): Promise<T> {
   const age = Date.now() - (fetchedAt.get(path) ?? 0);
   if (!fresh && cache.has(path) && age < MAX_AGE_MS) return cache.get(path) as Promise<T>;
-  const promise = fetchText(path, fresh)
-    .then(async (text) => {
-      saveOffline(path, text);
+  const promise = fetchFrom(path, fresh)
+    .then(async ({ text, fromR2 }) => {
+      if (offlineWorthy(path)) void files().save(offlineKey(path, fromR2), text);
       setOffline(false);
       return JSON.parse(text) as T;
     })
-    .catch((error: unknown) => {
-      const saved = offlineWorthy(path) ? readOffline(path) : null;
+    .catch(async (error: unknown) => {
+      const saved = offlineWorthy(path) ? await files().read(offlineKey(path, true), path) : null;
       if (saved == null) throw error;
       setOffline(true);
       return JSON.parse(saved) as T;
