@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildRecap, type WeeklyInput } from "../collector/weekly";
 import { INDEXES, basketChanges, chooseBasket, isQuarterly, lastRebalance, nextRebalance, type Period, type MapSeries as Series } from "../collector/indexes";
-import { KCARON_WEB_URL, OPT_IN_URL, PLAY_URL, appLink, linksFromEnv, buildMessage, due, linkItems, parseEvent, periodLabel, validWebhook, webLink } from "../collector/discord-recap";
+import { KCARON_WEB_URL, MAX_TRIES, OPT_IN_URL, PLAY_URL, appLink, linksFromEnv, buildMessage, due, linkItems, parseEvent, pendingStep, periodLabel, runName, validWebhook, webLink, type RunInfo } from "../collector/discord-recap";
 import { recapSummary, type RecapFile } from "../src/lib/weekly";
 import type { HourRow } from "../collector/store";
 
@@ -215,6 +215,36 @@ describe("Discord recap post", () => {
     expect(parseEvent("1e9", "daily", "2026-11-26")).toBeNull();
   });
 
+  it("accepts the monthly recap's key, which is a month (audit S7: the monthly recap never posted)", () => {
+    // recaps.ts keys monthly recaps "2026-11"; a day-only check refused every one of them.
+    const monthly = periods("monthly", Date.UTC(2026, 11, 2) / 1000 / H, 1)[0]!;
+    expect(monthly[2]).toBe("2026-11");
+    expect(parseEvent("113", "monthly", monthly[2])).toEqual({ house: 113, kind: "monthly", key: "2026-11" });
+    expect(parseEvent("113", "monthly", "2026-11-30")).toBeNull();
+    expect(parseEvent("113", "monthly", "2026-13")).toBeNull();
+    expect(parseEvent("113", "daily", "2026-11")).toBeNull();
+    expect(parseEvent("113", "weekly", "2026-11-30")).toEqual({ house: 113, kind: "weekly", key: "2026-11-30" });
+  });
+
+  it("counts a recap as posted only when its workflow run succeeded", () => {
+    const e = { house: 113, kind: "monthly" as const, key: "2026-11" };
+    const at = Date.UTC(2026, 11, 1, 14) / 1000;
+    const run = (minutes: number, status: string, conclusion: string | null, title = runName(e)): RunInfo => ({ display_title: title, created_at: new Date((at + minutes * 60) * 1000).toISOString(), status, conclusion });
+    const p = { key: e.key, at, tries: 1 };
+    expect(runName(e)).toBe("Post recap 113 monthly 2026-11");
+    expect(pendingStep(p, e, [run(1, "completed", "success")], at + 3600)).toBe("posted");
+    expect(pendingStep(p, e, [run(1, "in_progress", null)], at + 3600)).toBe("wait");
+    expect(pendingStep(p, e, [], at + 3600)).toBe("wait");
+    expect(pendingStep(p, e, [], at + 3 * 3600)).toBe("retry");
+    expect(pendingStep(p, e, [run(1, "completed", "failure")], at + 3600)).toBe("retry");
+    expect(pendingStep({ ...p, tries: MAX_TRIES }, e, [run(1, "completed", "failure")], at + 3600)).toBe("give-up");
+    // Another recap's run, or a run from before this dispatch, says nothing about this one.
+    expect(pendingStep(p, e, [run(1, "completed", "success", "Post recap 113 daily 2026-11-30")], at + 3600)).toBe("wait");
+    expect(pendingStep(p, e, [run(-60, "completed", "success")], at + 3600)).toBe("wait");
+    // The newest run decides: a failure then a running retry waits.
+    expect(pendingStep(p, e, [run(1, "completed", "failure"), run(70, "queued", null)], at + 2 * 3600)).toBe("wait");
+  });
+
   it("accepts only Discord webhook URLs", () => {
     expect(validWebhook("https://discord.com/api/webhooks/123/abc-DEF_9")).toBe(true);
     expect(validWebhook("https://example.com/api/webhooks/123/abc")).toBe(false);
@@ -227,5 +257,7 @@ describe("Discord recap post", () => {
     expect(due(list, 113, {}, 1000 * H + 1800)).toEqual([{ kind: "daily", key: "2026-11-26" }]);
     expect(due(list, 113, { "113:daily": "2026-11-26" }, 1000 * H + 1800)).toEqual([]);
     expect(due(list, 113, {}, 1000 * H + 13 * H)).toEqual([]);
+    // Sent and waiting for its workflow run: not sent again.
+    expect(due(list, 113, {}, 1000 * H + 1800, { "113:daily": { key: "2026-11-26", at: 1000 * H, tries: 1 } })).toEqual([]);
   });
 });

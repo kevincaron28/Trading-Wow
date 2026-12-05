@@ -16,7 +16,7 @@ only changed files, gzipped (`Content-Encoding: gzip`), with `Cache-Control`.
 | `early/` | Daily prices before our own collection | 1 day |
 | `early-h/` | Hourly prices before our own collection, **compacted**: hours older than 30 days are dropped, and their days stay in `early/` | 1 day |
 
-Not on R2: `history/` (the old duplicate of `h2/`), the raw sources (`tsm/`, `ext/`, `seed/`, `audit/`) and `state/`.
+Not on R2: `history/` (the old duplicate of `h2/`, frozen since 2 Dec 2026 and kept on the `data` branch), the raw sources (`tsm/`, `ext/`, `seed/`, `audit/`) and `state/`.
 
 Measured on 23 November 2026: **5,927 files, 67.6 MB gzipped**, against 583 MB in 15,281 files on GitHub. A full upload
 takes about a minute and the uploader peaks at about 160 MB of memory.

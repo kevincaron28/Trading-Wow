@@ -75,7 +75,8 @@ recaps at about 660 MB, over the service's 450 MB throttle (`MemoryHigh`) and cl
 Each step crawled in swap until the 40-minute limit (`TimeoutStartSec`) killed the run, and a killed run published
 nothing: no prices from 1 December 18:01 to 2 December. Since then `collector/publish.sh`:
 1. collects on a 256 MB heap (about 430 MB in all): the auction list is freed before the history is loaded, and only
-   the `h2/` layout is written (`history/` keeps its last version: every app since 0.3.0 reads `h2/`);
+   the `h2/` layout is written (`history/` is frozen at its 2 December version and kept, never deleted: every app
+   since 0.3.0 reads `h2/`; docs/DATA.md);
 2. stops when Blizzard has nothing new (Blizzard refreshes every few hours, not hourly);
 3. publishes the prices (GitHub, then R2) before anything else;
 4. then runs the indexes (10-minute limit) and the recaps only for houses where one is due (12-minute limit, about
@@ -151,6 +152,19 @@ Expected: `wrote 13 files to .../index; 13 old files kept in index/legacy/`, the
 - If the VM is down and GitHub Actions is collecting, the marker cannot be placed there: run the backfill on the VM once
   it is back, or ask for a manual run.
 
+## Heartbeat (dead man's switch)
+
+Since 5 December 2026 (audit S4) every collector run that finishes collecting writes its heartbeat into the published
+`status.json` (`collector/extras-status.ts`): `run`, when the run finished (unix seconds), and `snapshot`, the newest
+auction house snapshot held. A run with nothing new from Blizzard publishes `status.json` alone (one small amended
+commit on `data`, no R2 upload), so `run` moves every hour while the collector is alive, even on nights Blizzard does
+not refresh.
+
+Two checks read it (`heartbeatProblem`): the Collector watchdog in this repository, and the outside uptime check in
+the Guilded repository (`scripts/external-uptime.mjs goblin`, on GitHub Actions, off Oracle), which reads
+`https://raw.githubusercontent.com/kevincaron28/Trading-Wow/data/status.json`. Both alert when no run finished for 3
+hours, or the newest snapshot is 12 hours old. A dead VM sends nothing; the silence is the alert.
+
 ## Discord recaps
 
 The daily, weekly and monthly recaps are posted to one Discord channel as **Goblin Ledger** (name, icon and footer;
@@ -180,9 +194,14 @@ to start the workflow.
 - Movers and records only list real markets: items selling 10+ a day, 500+ gold traded a day, priced 1 gold or more
   (`MOVER_RULES` in `collector/weekly.ts`).
 
-Each recap is sent once: the VM keeps what it sent in `state/discord-posted.json`. A recap more than 12 hours old is
-never sent (24 hours for weekly, 48 for monthly), so the channel gets no burst after an outage. If the workflow fails,
-run it again by hand (below) with "Dry run" unticked.
+Each recap is posted once, and counts as posted only when Discord accepted it (since 5 Dec 2026, audit S7): the workflow
+names its run `Post recap <house> <kind> <key>`, and on the next runs the VM looks it up (public Actions API). A run
+that succeeded moves the recap to `state/discord-posted.json`; a failed run, or one GitHub never started within 2 hours,
+is started again, 3 runs at most, then the VM logs `not posted after 3 workflow runs` and leaves it (run it by hand).
+Waiting recaps are in `state/discord-pending.json`. A recap more than 12 hours old is never sent (24 hours for weekly,
+48 for monthly), so the channel gets no burst after an outage. Monthly recaps are keyed by month (`2026-11`), daily and
+weekly ones by day; before 5 Dec the workflow refused month keys, so no monthly recap had ever posted. To post one by
+hand: Actions > Post recap > Run workflow, kind `monthly`, key `2026-11`, "Dry run" unticked.
 
 **Settings.**
 

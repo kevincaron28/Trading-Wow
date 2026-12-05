@@ -12,6 +12,8 @@ name: Collector watchdog
 # - The extras stall (status.json, collector/extras-status.ts `extrasProblem`): the indexes failed 2 runs in a row or are
 #   more than 2 hours behind the prices; the recaps made no progress through their backlog 2 runs in a row, have a
 #   recap due for more than 48 hours, or did not run for 2 hours. Fails too.
+# - The collector's heartbeat (status.json `run` and `snapshot`, `heartbeatProblem`): no run finished for 3 hours, or
+#   the newest snapshot is 12 hours old. The outside uptime check (Guilded repo) reads the same fields.
 # Freshness comes from the files (meta.json's and status.json's own timestamps), never from the data branch's commit:
 # each publish amends the same commit, so its author date stays old.
 # Without the repository variable COLLECTOR_ON_VM = "true", a stalled collector also gets a "Collect prices" run here.
@@ -85,8 +87,8 @@ jobs:
           # A missing status.json is a problem too: every run publishes it with the prices.
           if status=$(curl -fsS "https://raw.githubusercontent.com/$REPO/data/status.json?t=$now"); then
             extras=$(printf '%s' "$status" | node --input-type=module -e '
-              import { extrasProblem } from "./collector/extras-status.ts";
-              let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => console.log(extrasProblem(JSON.parse(s)) ?? ""));' || echo "status.json unreadable")
+              import { extrasProblem, heartbeatProblem } from "./collector/extras-status.ts";
+              let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => { const j = JSON.parse(s); console.log([extrasProblem(j), heartbeatProblem(j, Date.now() / 1000)].filter(Boolean).join("; ")); });' || echo "status.json unreadable")
           else
             extras="no status.json on the data branch (no collector run has published its status)"
           fi

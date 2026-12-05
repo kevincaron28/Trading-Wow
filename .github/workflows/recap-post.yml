@@ -1,4 +1,6 @@
 name: Post recap
+# The VM finds the run for a recap by this name (collector/discord-recap.ts runName): keep the two in step.
+run-name: Post recap ${{ github.event.client_payload.house || inputs.house }} ${{ github.event.client_payload.kind || inputs.kind }} ${{ github.event.client_payload.key || inputs.key }}
 
 # Posts one daily, weekly or monthly recap to the Discord channel: the recap pages (recap.html, src/recap/) rendered
 # with Playwright, and a short message (collector/discord-recap.ts). docs/COLLECTOR_VM.md, "Discord recaps".
@@ -23,7 +25,7 @@ on:
         description: daily, weekly or monthly
         default: daily
       key:
-        description: The recap's date (YYYY-MM-DD; recap/<house>/list.json lists them)
+        description: The recap's date (YYYY-MM-DD; monthly YYYY-MM; recap/<house>/list.json lists them)
         required: true
       dry_run:
         description: Dry run (render and write the message, post nothing)
@@ -53,7 +55,7 @@ jobs:
     steps:
       - name: Check the recap event
         run: |
-          [[ "$HOUSE" =~ ^[0-9]{1,4}$ && "$KIND" =~ ^(daily|weekly|monthly)$ && "$KEY" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "bad recap event"; exit 1; }
+          [[ "$HOUSE" =~ ^[0-9]{1,4}$ && "$KIND" =~ ^(daily|weekly|monthly)$ && "$KEY" =~ ^[0-9]{4}-[0-9]{2}(-[0-9]{2})?$ ]] || { echo "bad recap event"; exit 1; }
           echo "recap $HOUSE $KIND $KEY ${DRY:-(post)}"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
