@@ -93,13 +93,13 @@ describe("rating", () => {
 
 describe("shared links", () => {
   it("open the same item in the same house", () => {
-    expect(itemUrl(113, 13468)).toBe("https://kcaron.top/goblin-ledger/app/?house=113&item=13468");
+    expect(itemUrl(113, 13468)).toBe("https://kcaron.top/goldcandle/app/?house=113&item=13468");
     expect(linkState(new URL(itemUrl(113, 13468)).search)).toMatchObject({ realm: "pvp", faction: "horde", tab: "chart", chartItem: 13468 });
   });
 
   it("send the app's page in the reader's language", () => {
-    expect(appPageUrl("en")).toBe("https://kcaron.top/goblin-ledger/");
-    expect(appPageUrl("fr")).toBe("https://kcaron.top/fr/goblin-ledger/");
+    expect(appPageUrl("en")).toBe("https://kcaron.top/goldcandle/");
+    expect(appPageUrl("fr")).toBe("https://kcaron.top/fr/goldcandle/");
   });
 });
 
@@ -108,8 +108,8 @@ describe("feedback", () => {
 
   it("carries the app details only when asked", () => {
     const full = feedbackMessage("problem", " Chart is empty\nsince noon ", details);
-    expect(full.subject).toBe("Goblin Ledger problem: Chart is empty");
-    expect(full.body).toBe("Chart is empty\nsince noon\n\n---\nGoblin Ledger 1.2.0 (Android app)\nAndroid 15; Pixel 7\nAuction house: PvP · Horde\nLanguage: fr");
+    expect(full.subject).toBe("GoldCandle problem: Chart is empty");
+    expect(full.body).toBe("Chart is empty\nsince noon\n\n---\nGoldCandle 1.2.0 (Android app)\nAndroid 15; Pixel 7\nAuction house: PvP · Horde\nLanguage: fr");
     expect(feedbackMessage("idea", "More lists", null).body).toBe("More lists");
   });
 
@@ -145,8 +145,8 @@ describe("privacy policy in the app", () => {
   it("shows one language at a time, with the same sections, and no Markdown left over", () => {
     const en = policyBlocks("en");
     const fr = policyBlocks("fr");
-    expect(en[0]).toEqual({ kind: "h1", text: "Goblin Ledger privacy policy" });
-    expect(fr[0]).toEqual({ kind: "h1", text: "Politique de confidentialité de Goblin Ledger" });
+    expect(en[0]).toEqual({ kind: "h1", text: "GoldCandle privacy policy" });
+    expect(fr[0]).toEqual({ kind: "h1", text: "Politique de confidentialité de GoldCandle" });
     const headings = (list: typeof en) => list.filter((b) => b.kind === "h2").length;
     expect(headings(en)).toBeGreaterThanOrEqual(7);
     expect(headings(fr)).toBe(headings(en));

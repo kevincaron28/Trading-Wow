@@ -1,6 +1,6 @@
 /**
  * Market overview (the tab the app opens on): the state of one auction house at a glance and the best opportunities
- * right now. Every number comes from the collector's files (latest quotes, the Ledger 100 index, the recipes); when the
+ * right now. Every number comes from the collector's files (latest quotes, the GoldCandle 100 index, the recipes); when the
  * data is too thin for a section, the function returns null or an empty list and the screen says so. Nothing is guessed.
  */
 import { profitableCrafts, type CraftRow, type RecipeBook } from "./crafting.ts";
@@ -16,7 +16,7 @@ export function isGear(cls: number | null | undefined): boolean {
 
 /**
  * Recipes (9) and quest items such as Craftsman's Writs (12) are one-off buys whose estimated sales and prices swing
- * on a few listings; the Ledger 100 leaves recipes out for the same reason.
+ * on a few listings; the GoldCandle 100 leaves recipes out for the same reason.
  */
 export const NOISY_CLASSES: readonly number[] = [9, 12];
 

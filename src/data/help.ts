@@ -23,7 +23,7 @@ const en: HelpSection[] = [
       {
         q: "How fresh are they?",
         a: [
-          "Blizzard's data changes about once an hour, and Goblin Ledger collects it each time. The screens show how long ago the prices were updated; the Watchlist also shows when the next update is expected. Pull down to refresh.",
+          "Blizzard's data changes about once an hour, and GoldCandle collects it each time. The screens show how long ago the prices were updated; the Watchlist also shows when the next update is expected. Pull down to refresh.",
           "Without a connection you see the last prices saved on your phone.",
         ],
       },
@@ -49,7 +49,7 @@ const en: HelpSection[] = [
     title: "Indexes and rebalancing",
     items: [
       {
-        q: "What is Ledger 100?",
+        q: "What is GoldCandle 100?",
         a: ["A price index of the 100 items that trade the most gold in an auction house, much like a stock index. Other indexes follow herbs, ores and bars, cloth, leather, enchanting materials, elementals, consumables and raid preparation. 100 is the level at the start; 50 means the basket costs about half as much."],
       },
       {
@@ -111,7 +111,7 @@ const en: HelpSection[] = [
       },
       {
         q: "When are alerts checked?",
-        a: ["While the app is open, and on Android about every 30 minutes in the background. The phone decides the exact time and battery savers can delay it. Allow notifications for Goblin Ledger in Android's settings."],
+        a: ["While the app is open, and on Android about every 30 minutes in the background. The phone decides the exact time and battery savers can delay it. Allow notifications for GoldCandle in Android's settings."],
       },
     ],
   },
@@ -129,7 +129,7 @@ const en: HelpSection[] = [
       },
       {
         q: "Is this an official Blizzard app?",
-        a: ["No. Goblin Ledger is an independent fan project, not affiliated with or endorsed by Blizzard Entertainment."],
+        a: ["No. GoldCandle is an independent fan project, not affiliated with or endorsed by Blizzard Entertainment."],
       },
     ],
   },
@@ -147,7 +147,7 @@ const fr: HelpSection[] = [
       {
         q: "Sont-ils à jour?",
         a: [
-          "Les données de Blizzard changent environ une fois par heure et Goblin Ledger les relève à chaque fois. Les écrans indiquent depuis quand les prix datent; la liste de suivi indique aussi quand la prochaine mise à jour est attendue. Tirez vers le bas pour actualiser.",
+          "Les données de Blizzard changent environ une fois par heure et GoldCandle les relève à chaque fois. Les écrans indiquent depuis quand les prix datent; la liste de suivi indique aussi quand la prochaine mise à jour est attendue. Tirez vers le bas pour actualiser.",
           "Sans connexion, vous voyez les derniers prix enregistrés sur votre téléphone.",
         ],
       },
@@ -173,7 +173,7 @@ const fr: HelpSection[] = [
     title: "Indices et rééquilibrage",
     items: [
       {
-        q: "Qu’est-ce que Ledger 100?",
+        q: "Qu’est-ce que GoldCandle 100?",
         a: ["Un indice des prix des 100 objets qui échangent le plus d’or dans un hôtel des ventes, comme un indice boursier. D’autres indices suivent les herbes, les minerais et barres, le tissu, le cuir, les matériaux d’enchantement, les éléments, les consommables et la préparation aux raids. 100 est le niveau de départ; 50 veut dire que le panier coûte environ deux fois moins."],
       },
       {
@@ -235,7 +235,7 @@ const fr: HelpSection[] = [
       },
       {
         q: "Quand les alertes sont-elles vérifiées?",
-        a: ["Quand l’application est ouverte et, sur Android, environ toutes les 30 minutes en arrière-plan. Le téléphone décide du moment exact et les économiseurs de batterie peuvent le retarder. Autorisez les notifications de Goblin Ledger dans les réglages d’Android."],
+        a: ["Quand l’application est ouverte et, sur Android, environ toutes les 30 minutes en arrière-plan. Le téléphone décide du moment exact et les économiseurs de batterie peuvent le retarder. Autorisez les notifications de GoldCandle dans les réglages d’Android."],
       },
     ],
   },
@@ -253,7 +253,7 @@ const fr: HelpSection[] = [
       },
       {
         q: "Est-ce une application officielle de Blizzard?",
-        a: ["Non. Goblin Ledger est un projet de fan indépendant, sans affiliation avec Blizzard Entertainment."],
+        a: ["Non. GoldCandle est un projet de fan indépendant, sans affiliation avec Blizzard Entertainment."],
       },
     ],
   },

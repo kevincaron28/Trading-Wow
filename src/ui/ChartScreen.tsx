@@ -137,7 +137,7 @@ export function ChartScreen() {
   const dateFmt = (t: number) => formatDate(t, s.lang, "UTC");
   const [sharing, setSharing] = useState(false);
   const onShareLink = () => {
-    void shareLink({ title: `${name} - Goblin Ledger`, text: name, url: itemUrl(house, s.chartItem) }).then((r) => {
+    void shareLink({ title: `${name} - GoldCandle`, text: name, url: itemUrl(house, s.chartItem) }).then((r) => {
       if (r === "shared") setSheet(null);
       else setShareNote(t(s.lang, r === "copied" ? "linkCopied" : "shareFailed"));
     });

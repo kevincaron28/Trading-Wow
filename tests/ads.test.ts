@@ -65,7 +65,7 @@ describe("ad IDs in the Android build", () => {
     expect(debug).not.toContain("6948243189424271");
   });
 
-  it("uses Goblin Ledger's own only in release builds", () => {
+  it("uses GoldCandle's own only in release builds", () => {
     expect(gradle.match(/ca-app-pub-6948243189424271~9066489032/g)).toHaveLength(1);
     expect(gradle.match(/ca-app-pub-6948243189424271\/7834344594/g)).toHaveLength(1);
     expect(read("android/app/src/main/AndroidManifest.xml")).toContain('android:value="${admobAppId}"');

@@ -1,5 +1,5 @@
 /**
- * Weekly market recap, computed from Goblin Ledger's own price history for every house.
+ * Weekly market recap, computed from GoldCandle's own price history for every house.
  *
  *   node collector/weekly.ts <dataDir>        writes weekly/<house>.json (after collector/indexes.ts)
  *
@@ -63,7 +63,7 @@ export interface WeeklyFile {
   /** Week start and end, unix seconds (end = the latest snapshot). */
   start: number;
   end: number;
-  /** First hour of Goblin Ledger's own hourly prices for this house, unix seconds. */
+  /** First hour of GoldCandle's own hourly prices for this house, unix seconds. */
   ownSince: number;
   /** [index id, value a week ago, value now, change %]; null without a value a week ago. */
   indexes: [string, number, number, number][] | null;

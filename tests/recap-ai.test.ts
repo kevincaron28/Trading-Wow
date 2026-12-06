@@ -16,7 +16,7 @@ const recap: RecapFile = {
   rebalance: { last: null, next: Date.UTC(2026, 11, 1, 15) / 1000, quarterly: false },
 };
 const ITEMS: Record<number, string> = { 4407: "Accurate Scope", 20750: "Wizard Oil", 11197: "Dark Keeper Key", 15407: "Cured Rugged Hide", 13512: "Flask of Supreme Power" };
-const INDEX: Record<string, string> = { gl100: "Ledger 100", herbs: "Herbs", elemental: "Elementals", leather: "Leather" };
+const INDEX: Record<string, string> = { gl100: "GoldCandle 100", herbs: "Herbs", elemental: "Elementals", leather: "Leather" };
 const names = {
   item: (id: number) => ITEMS[id] ?? `#${id}`,
   index: (id: string) => INDEX[id] ?? id,
@@ -26,7 +26,7 @@ const names = {
 const context = loadContext();
 const facts = factsFor(recap, names, "en", [], context.numbers, END + 1_800);
 
-const GOOD = "The Ledger 100 held near flat over the day at 41.12, down 0.4%. Elementals led the sectors with a 12.2% gain while Leather fell 4.6%. Accurate Scope jumped 181.8% to 85s 74c, and Wizard Oil dropped 66.2%. Cured Rugged Hide was the most traded item at 21,219g a day, and raid consumable sales rose 7.7% to 129,791 a day ahead of the 9 December raids.";
+const GOOD = "The GoldCandle 100 held near flat over the day at 41.12, down 0.4%. Elementals led the sectors with a 12.2% gain while Leather fell 4.6%. Accurate Scope jumped 181.8% to 85s 74c, and Wizard Oil dropped 66.2%. Cured Rugged Hide was the most traded item at 21,219g a day, and raid consumable sales rose 7.7% to 129,791 a day ahead of the 9 December raids.";
 
 describe("recap summary guard", () => {
   it("passes a summary that sticks to the data", () => {
@@ -65,8 +65,8 @@ describe("recap summary guard", () => {
   });
 
   it("reads French numbers and words", () => {
-    const fr = factsFor(recap, { ...names, item: (id: number) => ({ 4407: "Lunette de précision", 20750: "Huile de sorcier", 15407: "Peau robuste traitée", 13512: "Flacon de pouvoir suprême", 11197: "Clé du gardien noir" } as Record<number, string>)[id]!, index: (id: string) => ({ gl100: "Ledger 100", herbs: "Herbes", elemental: "Éléments", leather: "Cuir" } as Record<string, string>)[id]! }, "fr", [], context.numbers, END + 1_800);
-    const text = "Le Ledger 100 a peu bougé sur la journée, en baisse de 0,4 % à 41,12. Les Éléments ont grimpé de 12,2 % tandis que le Cuir a reculé de 4,6 %. La Lunette de précision a bondi de 181,8 % à 85s 74c, et la Peau robuste traitée a été la plus échangée avec 21 219g par jour.";
+    const fr = factsFor(recap, { ...names, item: (id: number) => ({ 4407: "Lunette de précision", 20750: "Huile de sorcier", 15407: "Peau robuste traitée", 13512: "Flacon de pouvoir suprême", 11197: "Clé du gardien noir" } as Record<number, string>)[id]!, index: (id: string) => ({ gl100: "GoldCandle 100", herbs: "Herbes", elemental: "Éléments", leather: "Cuir" } as Record<string, string>)[id]! }, "fr", [], context.numbers, END + 1_800);
+    const text = "Le GoldCandle 100 a peu bougé sur la journée, en baisse de 0,4 % à 41,12. Les Éléments ont grimpé de 12,2 % tandis que le Cuir a reculé de 4,6 %. La Lunette de précision a bondi de 181,8 % à 85s 74c, et la Peau robuste traitée a été la plus échangée avec 21 219g par jour.";
     expect(checkSummary(text, fr, "fr")).toEqual({ ok: true, problems: [] });
     expect(checkSummary(text.replace("le Cuir a reculé", "le Cuir a grimpé"), fr, "fr").ok).toBe(false);
     // Money is g, s and c in every language: po/pa/pc is rejected.
@@ -102,7 +102,7 @@ describe("recap summary calls", () => {
     const f2 = vi.fn(async () => reply(bad));
     const s = await run(f2 as unknown as typeof fetch);
     expect(s.source).toBe("template");
-    expect(s.text).toContain("The Ledger 100 held steady over the day");
+    expect(s.text).toContain("The GoldCandle 100 held steady over the day");
     expect(f2).toHaveBeenCalledTimes(2);
     expect(s.problems.length).toBeGreaterThan(0);
   });

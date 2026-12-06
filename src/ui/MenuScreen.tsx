@@ -30,7 +30,7 @@ export function MenuScreen() {
   }, []);
   const share = () => {
     setShareNote("");
-    void shareLink({ title: "Goblin Ledger", text: t(s.lang, "shareAppText"), url: appPageUrl(s.lang) }).then((r) => {
+    void shareLink({ title: "GoldCandle", text: t(s.lang, "shareAppText"), url: appPageUrl(s.lang) }).then((r) => {
       if (r !== "shared") setShareNote(t(s.lang, r === "copied" ? "linkCopied" : "shareFailed"));
     });
   };
@@ -116,7 +116,7 @@ export function MenuScreen() {
       </div>
 
       <div class="menu-section">
-        <p class="sheet-label">Goblin Ledger</p>
+        <p class="sheet-label">GoldCandle</p>
         <ul class="menu-list">
           {Capacitor.isNativePlatform() && entry("rateApp", () => void openStorePage())}
           {entry("shareApp", share)}

@@ -1,5 +1,5 @@
 /**
- * Goblin Ledger market indexes, computed from our own hourly data for every house.
+ * GoldCandle market indexes, computed from our own hourly data for every house.
  *
  *   node collector/indexes.ts <dataDir>        writes index/<house>.json and index/meta.json
  *
@@ -65,7 +65,7 @@ const cat = (c: string, ...subs: string[]) => (item: { itemClass: number; subcla
 };
 
 export const INDEXES: readonly IndexDef[] = [
-  { id: "gl100", name: { en: "Ledger 100", fr: "Ledger 100" }, about: { en: "The 100 most traded items by daily gold volume. Weapons and armour are left out (random suffixes share one item ID), and so are recipes (rare one-off purchases whose estimated sales are too noisy).", fr: "Les 100 objets les plus échangés selon le volume quotidien en or. Armes et armures exclues (les suffixes aléatoires partagent un même identifiant), ainsi que les recettes (achats ponctuels dont les ventes estimées sont trop incertaines)." }, size: 100, cap: 0.1, select: (i) => i.itemClass >= 0 && !["weapon", "armor", "recipe"].includes(categoryOf(i)[0]) },
+  { id: "gl100", name: { en: "GoldCandle 100", fr: "GoldCandle 100" }, about: { en: "The 100 most traded items by daily gold volume. Weapons and armour are left out (random suffixes share one item ID), and so are recipes (rare one-off purchases whose estimated sales are too noisy).", fr: "Les 100 objets les plus échangés selon le volume quotidien en or. Armes et armures exclues (les suffixes aléatoires partagent un même identifiant), ainsi que les recettes (achats ponctuels dont les ventes estimées sont trop incertaines)." }, size: 100, cap: 0.1, select: (i) => i.itemClass >= 0 && !["weapon", "armor", "recipe"].includes(categoryOf(i)[0]) },
   { id: "herbs", name: { en: "Herbs", fr: "Herbes" }, about: { en: "Up to 30 herbs.", fr: "Jusqu’à 30 herbes." }, size: 30, cap: 0.25, select: cat("trade", "herb") },
   { id: "ores", name: { en: "Ores & Bars", fr: "Minerais et lingots" }, about: { en: "Up to 30 ores, bars and stones.", fr: "Jusqu’à 30 minerais, lingots et pierres." }, size: 30, cap: 0.25, select: cat("trade", "metal") },
   { id: "cloth", name: { en: "Cloth", fr: "Tissu" }, about: { en: "Up to 30 cloth items.", fr: "Jusqu’à 30 tissus." }, size: 30, cap: 0.25, select: cat("trade", "cloth") },
@@ -582,7 +582,7 @@ export function buildHouse4(stored: Record<string, IndexFile4>, data: ReturnType
 
 export function describeHouse(house: number, indexes: Record<string, IndexFile>): string {
   const g = indexes.gl100;
-  return `index ${house}: ${Object.keys(indexes).length} indexes; Ledger 100 ${g ? `method ${g.method}, ${g.periods.at(-1)!.basket.length} items, ${g.hourly.length} points, last ${g.hourly.at(-1)?.[1]}${g.link ? ` (from ${new Date(g.periods[0]!.start * 1000).toISOString().slice(0, 10)})` : " (our hourly prices only)"}` : "n/a"}`;
+  return `index ${house}: ${Object.keys(indexes).length} indexes; GoldCandle 100 ${g ? `method ${g.method}, ${g.periods.at(-1)!.basket.length} items, ${g.hourly.length} points, last ${g.hourly.at(-1)?.[1]}${g.link ? ` (from ${new Date(g.periods[0]!.start * 1000).toISOString().slice(0, 10)})` : " (our hourly prices only)"}` : "n/a"}`;
 }
 
 /** index/meta.json: definitions and the rebalance calendar. */

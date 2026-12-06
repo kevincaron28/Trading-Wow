@@ -57,7 +57,7 @@ promote_state() {
 }
 
 # New data comes only from the Blizzard API: nothing here fetches TradeSkillMaster, AHledger or any other service.
-# The history before 18 Nov 2026 (early/, early-h/) is a finished, static part of Goblin Ledger's own series.
+# The history before 18 Nov 2026 (early/, early-h/) is a finished, static part of GoldCandle's own series.
 rm -f "$DATA_DIR/state/last-collect.json"
 if ! heap "${COLLECT_HEAP_MB:-256}" node ${ENV_FILE[@]+"${ENV_FILE[@]}"} "$ROOT/collector/collect.ts" "$DATA_DIR"; then
   echo "collect failed on the small heap; trying once more with a larger one"
@@ -102,7 +102,7 @@ if [ "$STORED" = "0" ] && [ -z "$GAPS" ] && [ -z "$PROVENANCE" ] && [ -z "$RESCA
     (
       cd "$DATA_DIR"
       git add status.json &&
-        git commit -q --amend -m "Goblin Ledger data $(date -u +%Y-%m-%dT%H:%MZ)" -- status.json &&
+        git commit -q --amend -m "GoldCandle data $(date -u +%Y-%m-%dT%H:%MZ)" -- status.json &&
         git push -q -f origin HEAD:data
     ) && echo "heartbeat published" || echo "heartbeat not published"
   else
@@ -116,17 +116,17 @@ publish() {
   (
     cd "$DATA_DIR"
     cat > README.md <<'EOF'
-# Goblin Ledger price data
+# GoldCandle price data
 
-Published by the Goblin Ledger collector from Blizzard's WoW Forever auction house API, at each Blizzard refresh.
+Published by the GoldCandle collector from Blizzard's WoW Forever auction house API, at each Blizzard refresh.
 This branch is replaced on every update. File formats: docs/DATA.md on the main branch.
 EOF
     printf "state/\n" > .gitignore
     git add -A
     if git rev-parse -q --verify HEAD >/dev/null; then
-      git commit -q --amend -m "Goblin Ledger data $(date -u +%Y-%m-%dT%H:%MZ)"
+      git commit -q --amend -m "GoldCandle data $(date -u +%Y-%m-%dT%H:%MZ)"
     else
-      git commit -q -m "Goblin Ledger data $(date -u +%Y-%m-%dT%H:%MZ)"
+      git commit -q -m "GoldCandle data $(date -u +%Y-%m-%dT%H:%MZ)"
     fi
     git push -q -f origin HEAD:data
   )

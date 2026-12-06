@@ -1,6 +1,6 @@
 /**
  * "Remove ads": a one-time Google Play purchase (Kevin's decision, 4 December 2026: no close button on ads, supporters
- * turn them off instead). Goblin Ledger has no accounts, so Google Play is the record: the app asks Play at every start
+ * turn them off instead). GoldCandle has no accounts, so Google Play is the record: the app asks Play at every start
  * whether this Google account owns the product, and keeps the answer on the phone so an offline start shows no ad.
  *
  * Nothing shows until Play actually offers the product (it has to exist and be active in Play Console), so the website,

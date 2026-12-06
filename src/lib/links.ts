@@ -4,7 +4,7 @@ import type { Lang } from "./i18n";
 const PRIVACY_URL = "https://github.com/kevincaron28/Trading-Wow/blob/legal/PRIVACY.md";
 
 export function privacyUrl(lang: Lang): string {
-  return lang === "fr" ? `${PRIVACY_URL}#politique-de-confidentialité-de-goblin-ledger` : PRIVACY_URL;
+  return lang === "fr" ? `${PRIVACY_URL}#politique-de-confidentialité-de-goldcandle` : PRIVACY_URL;
 }
 
 export const ISSUES_URL = "https://github.com/kevincaron28/Trading-Wow/issues";
@@ -12,15 +12,15 @@ export const ISSUES_URL = "https://github.com/kevincaron28/Trading-Wow/issues";
 export const PLAY_URL = "https://play.google.com/store/apps/details?id=top.kcaron.goldline";
 
 /** The web app on kcaron.top. An item link opens its chart there (and in any build that reads ?house=&item=). */
-export const WEB_APP_URL = "https://kcaron.top/goblin-ledger/app/";
+export const WEB_APP_URL = "https://kcaron.top/goldcandle/app/";
 
 export function itemUrl(house: number, itemId: number): string {
   return `${WEB_APP_URL}?house=${house}&item=${itemId}`;
 }
 
-/** Goblin Ledger's page on kcaron.top: what "Share this app" sends. */
+/** GoldCandle's page on kcaron.top: what "Share this app" sends. */
 export function appPageUrl(lang: Lang): string {
-  return lang === "fr" ? "https://kcaron.top/fr/goblin-ledger/" : "https://kcaron.top/goblin-ledger/";
+  return lang === "fr" ? "https://kcaron.top/fr/goldcandle/" : "https://kcaron.top/goldcandle/";
 }
 
 /** A new GitHub issue with its title and text filled in (public; the user reviews and posts it). */

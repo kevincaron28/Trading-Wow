@@ -22,7 +22,7 @@
  * GOBLIN_LINKS_LIVE, GOBLIN_APP_URL and GOBLIN_WEB_URL (the post's links, see linksFromEnv), RECAP_AI_* (recap-ai.ts). Dispatch:
  * RECAP_DISPATCH_TOKEN or else GITHUB_TOKEN (Contents: read and write on the repository), RECAP_DISPATCH_REPO
  * (default kevincaron28/Trading-Wow); the run lookup reads the public Actions API with that token, or without one.
- * Branding: Goblin Ledger only.
+ * Branding: GoldCandle only.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -32,7 +32,7 @@ import type { Lang } from "../src/lib/i18n.ts";
 import { aiConfigFromEnv, summarize, type CardChangeLike } from "./recap-ai.ts";
 
 const HOUR = 3_600;
-export const BRAND = "Goblin Ledger";
+export const BRAND = "GoldCandle";
 /** The app icon, from the public repository. */
 export const AVATAR_URL = "https://raw.githubusercontent.com/kevincaron28/Trading-Wow/main/public/icon-512.png";
 const COLORS = { up: 0x3fb950, down: 0xf85149, flat: 0xd4a72c };
@@ -57,15 +57,15 @@ const FACTIONS: Record<string, Record<Lang, string>> = {
 const TEXT = {
   en: {
     daily: "Daily recap", weekly: "Weekly recap", monthly: "Monthly recap",
-    ledger: "Ledger 100", sector: "Biggest sector move", raid: "Raid consumables", volume: "Gold traded",
-    perDay: "/day", play: "Goblin Ledger on Google Play", tester: "Test Goblin Ledger (Android)", market: "Open the market",
-    footer: "Goblin Ledger · WoW Forever auction house prices · not financial advice",
+    ledger: "GoldCandle 100", sector: "Biggest sector move", raid: "Raid consumables", volume: "Gold traded",
+    perDay: "/day", play: "GoldCandle on Google Play", tester: "Test GoldCandle (Android)", market: "Open the market",
+    footer: "GoldCandle · WoW Forever auction house prices · not financial advice",
   },
   fr: {
     daily: "Récap du jour", weekly: "Récap de la semaine", monthly: "Récap du mois",
-    ledger: "Ledger 100", sector: "Secteur le plus actif", raid: "Consommables de raid", volume: "Or échangé",
-    perDay: "/j", play: "Goblin Ledger sur Google Play", tester: "Tester Goblin Ledger (Android)", market: "Ouvrir le marché",
-    footer: "Goblin Ledger · Prix de l'hôtel des ventes de WoW Forever · pas un conseil financier",
+    ledger: "GoldCandle 100", sector: "Secteur le plus actif", raid: "Consommables de raid", volume: "Or échangé",
+    perDay: "/j", play: "GoldCandle sur Google Play", tester: "Tester GoldCandle (Android)", market: "Ouvrir le marché",
+    footer: "GoldCandle · Prix de l'hôtel des ventes de WoW Forever · pas un conseil financier",
   },
 } as const;
 
@@ -89,13 +89,13 @@ export function periodLabel(r: Pick<RecapFile, "kind" | "start" | "end">, lang: 
   return `${d(r.start, { day: "numeric", month: "short" })} – ${d(r.end, { day: "numeric", month: "short", year: "numeric" })}`;
 }
 
-/** Goblin Ledger on Google Play, the app link once the app is public. */
+/** GoldCandle on Google Play, the app link once the app is public. */
 export const PLAY_URL = "https://play.google.com/store/apps/details?id=top.kcaron.goldline";
 /** The closed test's opt-in page: the app link until the kcaron.top tester page is live. */
 export const OPT_IN_URL = "https://play.google.com/apps/testing/top.kcaron.goldline";
 /** The kcaron.top pages, used once GOBLIN_LINKS_LIVE=1: the web app (item pages, the market) and the tester page. */
-export const KCARON_WEB_URL = "https://kcaron.top/goblin-ledger/app/";
-export const KCARON_TESTERS_URL: Record<Lang, string> = { en: "https://kcaron.top/goblin-ledger/testers/", fr: "https://kcaron.top/fr/goblin-ledger/testers/" };
+export const KCARON_WEB_URL = "https://kcaron.top/goldcandle/app/";
+export const KCARON_TESTERS_URL: Record<Lang, string> = { en: "https://kcaron.top/goldcandle/testers/", fr: "https://kcaron.top/fr/goldcandle/testers/" };
 
 /**
  * The post's links from the environment. GOBLIN_APP_URL and GOBLIN_WEB_URL win when set. Otherwise
@@ -115,8 +115,8 @@ export interface Links {
   /** The web app (GOBLIN_WEB_URL): item pages and the market. */
   web?: string;
   /**
-   * The app link (GOBLIN_APP_URL): during the closed test, the "become a tester" page ("Tester Goblin Ledger
-   * (Android)"); the day the app is public, the Play listing ("Goblin Ledger sur Google Play"). Default: the listing.
+   * The app link (GOBLIN_APP_URL): during the closed test, the "become a tester" page ("Tester GoldCandle
+   * (Android)"); the day the app is public, the Play listing ("GoldCandle sur Google Play"). Default: the listing.
    */
   app?: string;
 }
