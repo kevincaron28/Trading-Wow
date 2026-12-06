@@ -89,3 +89,8 @@ comparison of two items, installable app (PWA).
 
 - Domain name for the site.
 - Whether alerts go to Discord (would reuse Guilded's opt-in rules) or stay on the site.
+
+## Roadmap: in-game addon (owner, 6 Dec 2026)
+
+A WoW Forever addon of the same brand that replaces TSM for the owner's daily AH routine (groups, operations,
+custom prices, one-flow daily routine, price graphs in game). Plan: `docs/plans/ADDON_TSM_REPLACEMENT.md`.
