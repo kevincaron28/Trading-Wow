@@ -1,5 +1,5 @@
 /**
- * Recover the hours Goblin Ledger missed (collector outages, late November to 2 December 2026) from AHledger's hourly
+ * Recover the hours GoldCandle missed (collector outages, late November to 2 December 2026) from AHledger's hourly
  * history, used with AHledger's permission (owner, 19 Nov 2026; confirmed for an app with ads, 2 Dec 2026; docs/DATA.md).
  *
  *   node collector/backfill-gaps.ts fetch <dataDir> <stateDir> [--minutes N]    resumable; reads the gaps from h2/
@@ -14,7 +14,7 @@
  * twice for the same (market, item).
  * Output: fill/{house}/{itemId % 256}.json = { items: { [itemId]: [[hourIndex, median, min, quantity, auctions]] } }
  * and fill/meta.json ({ version, source: FILL_SOURCE, houses }). Nothing in them names the source: every recorded price
- * is published as a Goblin Ledger price (owner, 2 Dec 2026). collector/merge-gaps.ts adds them to h2/, then moves
+ * is published as a GoldCandle price (owner, 2 Dec 2026). collector/merge-gaps.ts adds them to h2/, then moves
  * fill/ into the collector's private state/provenance/; stateDir keeps the raw answers privately too.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -24,7 +24,7 @@ const API = "https://api.ahledger.com/v1";
 const UA = "Mozilla/5.0 (compatible; price-history-backfill/1.0)";
 /** Source code of the filled hours in the private provenance record (state/provenance/filled.json): 1 = AHledger. */
 export const FILL_SOURCE = 1;
-/** Goblin Ledger house -> AHledger market (US). */
+/** GoldCandle house -> AHledger market (US). */
 export const MARKETS: readonly { market: string; house: number }[] = [
   { market: "forever.pvp.alliance.us", house: 110 },
   { market: "forever.pvp.horde.us", house: 113 },

@@ -1,6 +1,6 @@
 {
-  "name": "Goblin Ledger",
-  "short_name": "Goblin Ledger",
+  "name": "GoldCandle",
+  "short_name": "GoldCandle",
   "description": "Live auction house price charts for World of Warcraft Forever, US (Americas) auction houses.",
   "start_url": "./",
   "scope": "./",

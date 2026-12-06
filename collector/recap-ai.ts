@@ -187,8 +187,8 @@ export function buildMessages(facts: Facts, kind: RecapFile["kind"], lang: Lang,
   const language = lang === "fr" ? "Canadian French (Québec), with prices in g/s/c exactly as given (never po/pa/pc)" : "English, with prices in g/s/c as given";
   const period = kind === "daily" ? "day" : kind === "weekly" ? "week" : "month";
   const system = [
-    `You write the market-close summary of a World of Warcraft: Forever auction house recap for the Goblin Ledger newsletter, in ${language}.`,
-    `Write 2 or 3 short sentences (at most 60 words), in the style of a market-close news wire: what the Ledger 100 index did over the ${period}, then the one or two most notable things among the sectors, the biggest movers, raid consumable demand and an index rebalance if one is listed. The detailed lists are shown in images next to your text, so do not list items.`,
+    `You write the market-close summary of a World of Warcraft: Forever auction house recap for the GoldCandle newsletter, in ${language}.`,
+    `Write 2 or 3 short sentences (at most 60 words), in the style of a market-close news wire: what the GoldCandle 100 index did over the ${period}, then the one or two most notable things among the sectors, the biggest movers, raid consumable demand and an index rebalance if one is listed. The detailed lists are shown in images next to your text, so do not list items.`,
     "Item names are in English: write them exactly as given, never translated.",
     "Use ONLY the numbers, names and facts in the JSON and in the WoW Forever notes below. Copy every number, percentage and price exactly as written there (you may round a percentage to a whole number). Never compute new numbers, never add a cause, prediction, advice or event that is not stated. Say 'rose' only for a positive change and 'fell' only for a negative one.",
     "No headline, no lists, no emoji, no markdown. Plain sentences only.",
@@ -302,7 +302,7 @@ export function checkSummary(text: string, facts: Facts, lang: Lang): Check {
 
   // Every other number.
   let noPct = rest.replace(new RegExp(String.raw`[+\-−]?\s?(?:${NUM})\s?%`, "g"), " ");
-  // Names may hold digits ("Ledger 100"): they are not numbers to check.
+  // Names may hold digits ("GoldCandle 100"): they are not numbers to check.
   for (const n of [...entityNames, ...a.items]) {
     for (let i = lower(noPct).indexOf(n); i >= 0; i = lower(noPct).indexOf(n, i + n.length)) noPct = noPct.slice(0, i) + " ".repeat(n.length) + noPct.slice(i + n.length);
   }

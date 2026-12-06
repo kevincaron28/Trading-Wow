@@ -128,7 +128,7 @@ async function runCheck(): Promise<void> {
     const plan = planUpdate(manifest, { jsVersion: __APP_VERSION__, nativeBuild, channel });
     // Play delivers its own updates; the two kinds we download ourselves must carry the owner's signature.
     if ((plan.kind === "bundle" || plan.kind === "apk") && !(await updateTrusted(manifest, UPDATE_PUBLIC_KEYS))) {
-      throw new Error("update.json is not signed by Goblin Ledger's key");
+      throw new Error("update.json is not signed by GoldCandle's key");
     }
     if (plan.kind === "bundle") {
       setUpdateState({ status: "downloading", version: plan.version });
@@ -167,10 +167,10 @@ async function downloadAndInstallApk(m: UpdateManifest): Promise<void> {
   setUpdateState({ status: "downloading", version: m.version });
   try {
     const { Filesystem, Directory } = await import("@capacitor/filesystem");
-    const file = await Filesystem.downloadFile({ url: m.apkUrl, path: `goblin-ledger-${m.version}.apk`, directory: Directory.Cache });
+    const file = await Filesystem.downloadFile({ url: m.apkUrl, path: `goldcandle-${m.version}.apk`, directory: Directory.Cache });
     if (!file.path) throw new Error("download failed");
     const result = await Distribution.installApk({ path: file.path });
-    // Android asked to allow installs from Goblin Ledger first: keep the button so the user can tap Install again.
+    // Android asked to allow installs from GoldCandle first: keep the button so the user can tap Install again.
     setUpdateState({ status: "apkAvailable", version: m.version, install: () => downloadAndInstallApk(m) });
     if (!result.needsPermission) return;
   } catch (error) {

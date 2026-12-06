@@ -81,7 +81,7 @@ const NOTABLE = 3;
 
 /**
  * Short sentences for the week, from the file only:
- * the Ledger 100's change, the category index that fell most and the one that rose most (3%+), the biggest riser, how
+ * the GoldCandle 100's change, the category index that fell most and the one that rose most (3%+), the biggest riser, how
  * the flips spotted during the week turned out, and the days left before the first raids.
  */
 export function weeklySummary(
@@ -95,7 +95,7 @@ export function weeklySummary(
 }
 
 /**
- * Market notes for any recap, from the file only: the Ledger 100, the category indexes that moved most (3%+), the
+ * Market notes for any recap, from the file only: the GoldCandle 100, the category indexes that moved most (3%+), the
  * biggest riser and faller, the most traded item, raid consumable demand, how the flips turned out, an index
  * rebalance coming within a week, and the days left before the first raids.
  */
@@ -113,9 +113,9 @@ export function recapSummary(
   const gl = w.indexes?.find(([id]) => id === "gl100");
   if (gl) {
     const c = gl[3];
-    if (Math.abs(c) < FLAT) out.push(fr ? `Le Ledger 100 est resté stable ${when} (${pctText(c, lang, true)}).` : `The Ledger 100 held steady ${when} (${pctText(c, lang, true)}).`);
-    else if (c > 0) out.push(fr ? `Le Ledger 100 a monté de ${pctText(c, lang)} ${when}.` : `The Ledger 100 rose ${pctText(c, lang)} ${when}.`);
-    else out.push(fr ? `Le Ledger 100 a baissé de ${pctText(c, lang)} ${when}.` : `The Ledger 100 fell ${pctText(c, lang)} ${when}.`);
+    if (Math.abs(c) < FLAT) out.push(fr ? `Le GoldCandle 100 est resté stable ${when} (${pctText(c, lang, true)}).` : `The GoldCandle 100 held steady ${when} (${pctText(c, lang, true)}).`);
+    else if (c > 0) out.push(fr ? `Le GoldCandle 100 a monté de ${pctText(c, lang)} ${when}.` : `The GoldCandle 100 rose ${pctText(c, lang)} ${when}.`);
+    else out.push(fr ? `Le GoldCandle 100 a baissé de ${pctText(c, lang)} ${when}.` : `The GoldCandle 100 fell ${pctText(c, lang)} ${when}.`);
   }
   const cats = (w.indexes ?? []).filter(([id, , , c]) => id !== "gl100" && Math.abs(c) >= NOTABLE);
   const fell = cats.filter((x) => x[3] < 0).sort((a, b) => a[3] - b[3])[0];

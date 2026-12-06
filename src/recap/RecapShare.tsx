@@ -37,7 +37,7 @@ const L = {
   en: {
     daily: "Daily recap", weekly: "Weekly recap", monthly: "Monthly recap",
     overview: "Market overview", movers: "Top movers", raid: "Raid consumables", desk: "Flips & crafts",
-    ledger: "Ledger 100", sectors: "Sector indexes", traded: "Most traded", perDay: "/day", goldDay: "gold a day",
+    ledger: "GoldCandle 100", sectors: "Sector indexes", traded: "Most traded", perDay: "/day", goldDay: "gold a day",
     gainers: "Gainers", losers: "Losers", highs: "New highs", lows: "New lows", sold: "sold", listedFor: "sold a day",
     raidTotal: "Flasks, elixirs and potions sold a day", vsBefore: "vs the period before", raidOpen: "Raids open 9 December",
     raidIn: (d: number) => (d > 1 ? `in ${d} days` : d === 1 ? "tomorrow" : "today"), busiest: "Busiest consumables",
@@ -53,7 +53,7 @@ const L = {
   fr: {
     daily: "Récap du jour", weekly: "Récap de la semaine", monthly: "Récap du mois",
     overview: "Vue du marché", movers: "Plus fortes variations", raid: "Consommables de raid", desk: "Reventes et artisanat",
-    ledger: "Ledger 100", sectors: "Indices par secteur", traded: "Les plus échangés", perDay: "/j", goldDay: "or par jour",
+    ledger: "GoldCandle 100", sectors: "Indices par secteur", traded: "Les plus échangés", perDay: "/j", goldDay: "or par jour",
     gainers: "Hausses", losers: "Baisses", highs: "Nouveaux sommets", lows: "Nouveaux creux", sold: "vendus", listedFor: "vendus par jour",
     raidTotal: "Flacons, élixirs et potions vendus par jour", vsBefore: "par rapport à la période précédente", raidOpen: "Ouverture des raids le 9 décembre",
     raidIn: (d: number) => (d > 1 ? `dans ${d} jours` : d === 1 ? "demain" : "aujourd’hui"), busiest: "Les plus vendus",
@@ -107,7 +107,7 @@ export function RecapShare(p: ShareParams) {
       {p.page === "desk" && <Desk p={p} t={t} d={d} />}
       <footer class="share-foot">
         <span class="muted">{t.source}</span>
-        <span class="share-brand"><Logo size={20} /> Goblin Ledger</span>
+        <span class="share-brand"><Logo size={20} /> GoldCandle</span>
       </footer>
     </div>
   );
@@ -115,10 +115,7 @@ export function RecapShare(p: ShareParams) {
 
 function Logo({ size }: { size: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <circle cx="16" cy="16" r="12.5" fill="#e2b13c" /><circle cx="16" cy="16" r="10.3" fill="#141924" />
-      <rect x="9.5" y="15.6" width="3" height="5" rx=".6" fill="#e2b13c" /><rect x="14.5" y="12.8" width="3" height="5" rx=".6" fill="#3fcf8e" /><rect x="19.5" y="9.4" width="3" height="5.6" rx=".6" fill="#3fcf8e" />
-    </svg>
+    <img src="./icon-192.png" width={size} height={size} alt="" style={{ borderRadius: size / 5 }} />
   );
 }
 

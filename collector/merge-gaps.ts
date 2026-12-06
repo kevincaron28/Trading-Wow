@@ -7,7 +7,7 @@
  * - only hours where the house has no snapshot of ours: an hour we have is never touched, and an item missing from one
  *   of our snapshots was not listed then (nothing is added for it);
  * - a recovered row is an ordinary row, [hour, min, market, quantity, auctions, null (sales unknown)]: every recorded
- *   price is a Goblin Ledger price, and nothing public says where a row came from. Its market is the source's median
+ *   price is a GoldCandle price, and nothing public says where a row came from. Its market is the source's median
  *   rescaled to the item's own ratio of market to lowest buyout (since 3 Dec 2026, store.ts filledMarket: the median
  *   inflated our market prices; collector/rescale-filled.ts fixed the rows merged before);
  * - nothing is interpolated: an hour no source has stays a gap.

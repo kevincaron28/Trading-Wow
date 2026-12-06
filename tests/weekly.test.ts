@@ -187,14 +187,14 @@ describe("weekly summary (app)", () => {
   it("says what the numbers say, in English and French", () => {
     const now = Date.UTC(2026, 10, 24) / 1000;
     expect(weeklySummary(recap, "en", (id) => names[id]!, (id) => idx[id]!.en, now)).toEqual([
-      "The Ledger 100 rose 4.2% this week.",
+      "The GoldCandle 100 rose 4.2% this week.",
       "Herbs fell 12%; Raid prep rose 8.0%.",
       "Biggest riser: Black Lotus (+45%).",
       "Of 12 flips spotted, 8 pay off at today's prices.",
       "The first raids open 9 December, in 15 days.",
     ]);
     expect(weeklySummary(recap, "fr", (id) => names[id]!, (id) => idx[id]!.fr, now)).toEqual([
-      "Le Ledger 100 a monté de 4,2 % cette semaine.",
+      "Le GoldCandle 100 a monté de 4,2 % cette semaine.",
       "Herbes : -12 % ; Préparation de raid : +8,0 %.",
       "Plus forte hausse : Black Lotus (+45 %).",
       "Sur 12 reventes repérées, 8 rapportent aux prix d’aujourd’hui.",
@@ -204,7 +204,7 @@ describe("weekly summary (app)", () => {
 
   it("calls a small move steady and stops counting days after the raids open", () => {
     const flat = { ...recap, indexes: [["gl100", 100, 100.3, 0.3]] as [string, number, number, number][], risers: null, flips: null };
-    expect(weeklySummary(flat, "en", String, String, Date.UTC(2026, 11, 10) / 1000)).toEqual(["The Ledger 100 held steady this week (+0.3%)."]);
+    expect(weeklySummary(flat, "en", String, String, Date.UTC(2026, 11, 10) / 1000)).toEqual(["The GoldCandle 100 held steady this week (+0.3%)."]);
   });
 
   it("formats percentages and knows when there is nothing to show", () => {

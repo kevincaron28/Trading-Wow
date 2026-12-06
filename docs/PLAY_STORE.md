@@ -1,4 +1,4 @@
-# Goblin Ledger on Google Play
+# GoldCandle on Google Play
 
 Prepared 18 November 2026; listing text updated 26 November 2026. Package `top.kcaron.goldline`, developer account "KCaron".
 
@@ -13,9 +13,9 @@ Prepared 18 November 2026; listing text updated 26 November 2026. Package `top.k
 | Phone screenshots 810×1440 | `C:\Users\Kev\Desktop\wow-trading-play\phone-1-watchlist.png` … `phone-4-search.png` |
 
 **Since 1.0.1 the bundle is built by CI.** Pushing a `v*` tag runs `.github/workflows/android.yml`, which builds
-`goblin-ledger-<version>.aab` (flavour `play`, version code major*10000 + minor*100 + patch, signed with the upload key
+`goldcandle-<version>.aab` (flavour `play`, version code major*10000 + minor*100 + patch, signed with the upload key
 from the `GOLDLINE_KEYSTORE_BASE64` / `GOLDLINE_KEYSTORE_PASSWORD` secrets) and attaches it to the GitHub release next to
-the APK. Download it from the release (or from the run's "goblin-ledger-play-bundle" artifact after a manual run) and
+the APK. Download it from the release (or from the run's "goldcandle-play-bundle" artifact after a manual run) and
 upload it in Play Console. The run summary prints the signing certificate's SHA-256: it must match Play Console >
 App integrity > Upload key certificate. Backing up the upload key: [KEY_BACKUP.md](KEY_BACKUP.md).
 
@@ -36,9 +36,9 @@ describes the app from 1.1.2 plus `main`: send it for review together with the 1
 1 December 2026: the "no ads, no tracking" lines were replaced for 1.3.0, which adds a banner ad. Change the Play
 listing and the App content answers only when 1.3.0 is released: [play/ads-release.md](play/ads-release.md).
 
-**App name (Play title, ≤30, English and French):** Goblin Ledger: WoW Forever AH
+**App name (Play title, ≤30, English and French):** GoldCandle: Forever AH Tracker
 
-The app, the website and the text below use the brand name, Goblin Ledger. The package stays `top.kcaron.goldline`.
+The app, the website and the text below use the brand name, GoldCandle (renamed from Goblin Ledger on 6 December 2026: another Play app is named Goblin Ledger). Mascot: an original kobold miner with a gold candle on his helmet (assets/brand/); never Blizzard art, names or quotes. The package stays `top.kcaron.goldline`.
 
 **Short description (EN, ≤80):** Track WoW auction house prices: US Forever charts, alerts, flips and crafts.
 
@@ -47,7 +47,7 @@ The app, the website and the text below use the brand name, Goblin Ledger. The p
 **Full description (EN, 3480 characters):**
 
 ```text
-Check WoW auction house prices from your phone and know what to buy, craft or resell before you log in. Goblin Ledger is a price tracker for the World of Warcraft Forever auction house on US (Americas) realms, refreshed about every hour from Blizzard's official auction data. Prices read the way they do in game, in gold, silver and copper (g/s/c).
+Check WoW auction house prices from your phone and know what to buy, craft or resell before you log in. GoldCandle is a price tracker for the World of Warcraft Forever auction house on US (Americas) realms, refreshed about every hour from Blizzard's official auction data. Prices read the way they do in game, in gold, silver and copper (g/s/c).
 
 ■ Know the market in a minute
 • See a price index, how many items are rising or falling, sales compared with a usual day and the gold traded
@@ -102,13 +102,13 @@ Check WoW auction house prices from your phone and know what to buy, craft or re
 • No account: your lists and alerts stay on your phone
 • Free, with a small banner ad
 
-Goblin Ledger is an independent fan project and is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment, Inc.
+GoldCandle is an independent fan project and is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment, Inc.
 ```
 
 **Full description (FR-CA and FR-FR, 3685 characters):**
 
 ```text
-Consultez les prix de l’hôtel des ventes WoW sur votre téléphone et sachez quoi acheter, fabriquer ou revendre avant de vous connecter. Goblin Ledger suit les prix de l’HV de World of Warcraft Forever pour les royaumes des États-Unis (Amériques), mis à jour environ chaque heure à partir des données officielles de Blizzard. Les prix s’affichent comme en jeu, en or, argent et cuivre (g/s/c).
+Consultez les prix de l’hôtel des ventes WoW sur votre téléphone et sachez quoi acheter, fabriquer ou revendre avant de vous connecter. GoldCandle suit les prix de l’HV de World of Warcraft Forever pour les royaumes des États-Unis (Amériques), mis à jour environ chaque heure à partir des données officielles de Blizzard. Les prix s’affichent comme en jeu, en or, argent et cuivre (g/s/c).
 
 ■ Le marché en une minute
 • Indice des prix, objets en hausse et en baisse, ventes comparées à une journée habituelle, or échangé
@@ -163,7 +163,7 @@ Consultez les prix de l’hôtel des ventes WoW sur votre téléphone et sachez 
 • Aucun compte : vos listes et alertes restent sur votre téléphone
 • Gratuite, avec une petite bannière publicitaire
 
-Goblin Ledger est un projet de fan indépendant, sans affiliation avec Blizzard Entertainment. World of Warcraft est une marque de commerce de Blizzard Entertainment, Inc.
+GoldCandle est un projet de fan indépendant, sans affiliation avec Blizzard Entertainment. World of Warcraft est une marque de commerce de Blizzard Entertainment, Inc.
 ```
 
 **Category:** Tools. **Tags:** finance-free. **Contact:** the developer account's email; website <https://kcaron.top>.
@@ -200,7 +200,7 @@ The Play-installed app is signed by Google (Play App Signing), so the GitHub APK
   in-app update prompt (`@capawesome/capacitor-app-update`).
 - **sideload:** the GitHub / kcaron.top APK (`assembleSideloadRelease`, built by the tag workflow). Only this build
   declares REQUEST_INSTALL_PACKAGES (`src/sideload/AndroidManifest.xml`). It downloads a newer APK from the release
-  and opens Android's installer; Android asks once to allow installs from Goblin Ledger.
+  and opens Android's installer; Android asks once to allow installs from GoldCandle.
 
 Both get JS/CSS updates over the air, which Play allows for WebView code:
 - each tag release publishes `web-bundle.zip` and `update.json` (version, version code, minNativeBuild, SHA-256);

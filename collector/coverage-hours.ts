@@ -1,5 +1,5 @@
 /**
- * Hourly coverage of Goblin Ledger's own Blizzard snapshots: for every house, which hours since collection began
+ * Hourly coverage of GoldCandle's own Blizzard snapshots: for every house, which hours since collection began
  * (18 Nov 2026, 02:00 UTC) have a snapshot, how many items each has, and which are missing or partial.
  *
  *   node collector/coverage-hours.ts <dataDir> [--json out.json]

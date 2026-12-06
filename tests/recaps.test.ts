@@ -94,9 +94,9 @@ describe("recap contents", () => {
     expect(r.rebalance).toEqual({ last: null, next: Date.UTC(2026, 11, 1, 15) / 1000, quarterly: false });
     const now = Date.UTC(2026, 10, 26, 14) / 1000;
     const en = recapSummary(r, "daily", "en", String, String, now);
-    expect(en[0]).toBe("The Ledger 100 rose 2.0% over the day.");
+    expect(en[0]).toBe("The GoldCandle 100 rose 2.0% over the day.");
     expect(en).toContain("The indexes rebalance on December 1 at 15:00 UTC (monthly).");
-    expect(recapSummary(r, "monthly", "fr", String, String, now)[0]).toBe("Le Ledger 100 a monté de 2,0 % ce mois-ci.");
+    expect(recapSummary(r, "monthly", "fr", String, String, now)[0]).toBe("Le GoldCandle 100 a monté de 2,0 % ce mois-ci.");
   });
 });
 
@@ -154,13 +154,13 @@ describe("Discord recap post", () => {
     crafts: null, traded: [[7, 300_000, 30, 10_000, 5]], raid: { soldPerDay: 100, prevSoldPerDay: 80, change: 25, rows: [[9, 50, 20_000, null]] },
     rebalance: { last: null, next: Date.UTC(2026, 11, 1, 15) / 1000, quarterly: false },
   };
-  const names = { item: (id: number) => (id === 7 ? "Black Lotus" : `Item ${id}`), index: (id: string) => (id === "gl100" ? "Ledger 100" : "Herbs"), house: "PvP Horde" };
+  const names = { item: (id: number) => (id === 7 ? "Black Lotus" : `Item ${id}`), index: (id: string) => (id === "gl100" ? "GoldCandle 100" : "Herbs"), house: "PvP Horde" };
 
-  it("posts a short message as Goblin Ledger only: summary, four numbers, links, then the images", () => {
+  it("posts a short message as GoldCandle only: summary, four numbers, links, then the images", () => {
     const images = ["1-overview.png", "2-movers.png", "3-raid.png", "4-desk.png"];
     type Msg = { username: string; embeds: { title?: string; url?: string; image?: { url: string }; fields?: { name: string; value: string; inline: boolean }[]; description?: string }[] };
     const msg = buildMessage(recap, "en", names, images, recap.end + 1800, undefined, { web: "https://example.com/ledger/" }) as Msg;
-    expect(msg.username).toBe("Goblin Ledger");
+    expect(msg.username).toBe("GoldCandle");
     const embed = msg.embeds[0]!;
     expect(embed.title).toBe("Weekly recap · 23 Nov – 30 Nov 2026 · PvP Horde");
     expect(embed.image?.url).toBe("attachment://1-overview.png");
@@ -168,8 +168,8 @@ describe("Discord recap post", () => {
     expect(msg.embeds.slice(1).map((e) => [e.url, e.image?.url])).toEqual(images.slice(1).map((f) => [embed.url, `attachment://${f}`]));
     expect(embed.url).toBe("https://example.com/ledger/?house=113&tab=overview");
     expect(embed.fields!.every((f) => f.inline)).toBe(true);
-    expect(embed.fields!.map((f) => f.name).filter((n) => n !== "\u200b")).toEqual(["Ledger 100", "Biggest sector move", "Raid consumables"]);
-    expect(embed.description).toContain("[Goblin Ledger on Google Play](https://play.google.com/store/apps/details?id=top.kcaron.goldline)");
+    expect(embed.fields!.map((f) => f.name).filter((n) => n !== "\u200b")).toEqual(["GoldCandle 100", "Biggest sector move", "Raid consumables"]);
+    expect(embed.description).toContain("[GoldCandle on Google Play](https://play.google.com/store/apps/details?id=top.kcaron.goldline)");
     expect(embed.description).toContain("[Open the market](https://example.com/ledger/?house=113&tab=overview)");
     const text = JSON.stringify(msg);
     expect(text).not.toMatch(/guilded/i);
@@ -181,19 +181,19 @@ describe("Discord recap post", () => {
   });
 
   it("links the app as the Play listing, or as the tester page during the closed test", () => {
-    expect(appLink(undefined, "fr")).toEqual({ label: "Goblin Ledger sur Google Play", url: PLAY_URL });
-    expect(appLink("https://example.com/testers/", "fr")).toEqual({ label: "Tester Goblin Ledger (Android)", url: "https://example.com/testers/" });
+    expect(appLink(undefined, "fr")).toEqual({ label: "GoldCandle sur Google Play", url: PLAY_URL });
+    expect(appLink("https://example.com/testers/", "fr")).toEqual({ label: "Tester GoldCandle (Android)", url: "https://example.com/testers/" });
     expect(appLink("javascript:alert(1)", "en").url).toBe(PLAY_URL);
     const msg = buildMessage(recap, "fr", names, [], recap.end, undefined, { app: "https://example.com/testers/" }) as { embeds: { description: string }[] };
-    expect(msg.embeds[0]!.description).toContain("📱 [Tester Goblin Ledger (Android)](https://example.com/testers/)");
+    expect(msg.embeds[0]!.description).toContain("📱 [Tester GoldCandle (Android)](https://example.com/testers/)");
   });
 
   it("keeps the fallback links until the kcaron.top pages are switched on", () => {
     expect(linksFromEnv({}, "fr")).toEqual({ app: OPT_IN_URL, web: undefined });
-    expect(linksFromEnv({ GOBLIN_LINKS_LIVE: "1" }, "fr")).toEqual({ app: "https://kcaron.top/fr/goblin-ledger/testers/", web: KCARON_WEB_URL });
-    expect(linksFromEnv({ GOBLIN_LINKS_LIVE: "1" }, "en").app).toBe("https://kcaron.top/goblin-ledger/testers/");
+    expect(linksFromEnv({ GOBLIN_LINKS_LIVE: "1" }, "fr")).toEqual({ app: "https://kcaron.top/fr/goldcandle/testers/", web: KCARON_WEB_URL });
+    expect(linksFromEnv({ GOBLIN_LINKS_LIVE: "1" }, "en").app).toBe("https://kcaron.top/goldcandle/testers/");
     expect(linksFromEnv({ GOBLIN_LINKS_LIVE: "1", GOBLIN_APP_URL: PLAY_URL }, "fr").app).toBe(PLAY_URL);
-    expect(webLink(KCARON_WEB_URL, 113, 22457)).toBe("https://kcaron.top/goblin-ledger/app/?house=113&item=22457");
+    expect(webLink(KCARON_WEB_URL, 113, 22457)).toBe("https://kcaron.top/goldcandle/app/?house=113&item=22457");
   });
 
   it("links item names in the summary to their page, longest names first", () => {

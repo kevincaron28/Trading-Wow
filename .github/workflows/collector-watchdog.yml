@@ -1,6 +1,6 @@
 name: Collector watchdog
 
-# Twice an hour: is Goblin Ledger publishing what Blizzard serves?
+# Twice an hour: is GoldCandle publishing what Blizzard serves?
 #
 # Since late November 2026 Blizzard refreshes WoW Forever's auction houses every few hours, and some nights not at all,
 # so "our prices are N hours old" says nothing on its own. The check asks Blizzard when house 113 (PvP Horde) was last
@@ -74,13 +74,13 @@ jobs:
             echo "Blizzard refreshed house 113 $(( (now - blizzard) / 60 )) min ago ($(date -u -d @"$blizzard" +%d.%m\ %H:%M) UTC)"
             # Our snapshot is Blizzard's refresh time rounded down to the hour.
             if [ $(( blizzard - blizzard % 3600 )) -gt "$snapshot" ] && [ $(( now - blizzard )) -gt 5400 ]; then
-              stalled="Blizzard refreshed the auction houses $(( (now - blizzard) / 60 )) minutes ago and Goblin Ledger has not published it (last published $(( (now - updated) / 60 )) minutes ago)"
+              stalled="Blizzard refreshed the auction houses $(( (now - blizzard) / 60 )) minutes ago and GoldCandle has not published it (last published $(( (now - updated) / 60 )) minutes ago)"
             fi
           else
             echo "::warning::Could not ask Blizzard (no BNET secrets or no answer): only the 24-hour rule applies."
           fi
           if [ -z "$stalled" ] && [ $(( now - updated )) -gt 86400 ]; then
-            stalled="Goblin Ledger has published nothing for $(( (now - updated) / 3600 )) hours"
+            stalled="GoldCandle has published nothing for $(( (now - updated) / 3600 )) hours"
           fi
 
           # The extras: indexes and recaps (status.json, written by collector/publish.sh on every run since 3 Dec 2026).
@@ -131,5 +131,5 @@ jobs:
             echo "Still failing; the next Discord reminder goes out at the next 6-hour mark."
             exit 0
           fi
-          node -e 'console.log(JSON.stringify({ username: "Goblin Ledger", content: ["⚠️ **Goblin Ledger collector alert**", process.env.PROBLEM, process.env.RUN_URL].join(String.fromCharCode(10)) }))' |
+          node -e 'console.log(JSON.stringify({ username: "GoldCandle", content: ["⚠️ **GoldCandle collector alert**", process.env.PROBLEM, process.env.RUN_URL].join(String.fromCharCode(10)) }))' |
             curl -fsS -o /dev/null -H "Content-Type: application/json" -d @- "$WEBHOOK" && echo "Discord alert sent." || echo "::warning::Discord alert not sent."

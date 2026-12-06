@@ -1,4 +1,4 @@
-# Goblin Ledger
+# GoldCandle
 
 Live auction house price charts for **World of Warcraft Forever**, as a phone app (Android APK) and a web preview of it,
 in English and French, for the US (Americas) auction houses. The Android app is the product; the website is a preview and companion, with no separate features.
@@ -19,7 +19,7 @@ in English and French, for the US (Americas) auction houses. The Android app is 
   Background Runner, `public/runners/alerts.js`), with a phone notification; browser notifications on the website.
 - Realm and faction picker (PvP and three other realm groups × Alliance / Horde / Blackwater), dark and light themes.
 
-Goblin Ledger is an independent fan project, not affiliated with Blizzard Entertainment. Charts use the open-source
+GoldCandle is an independent fan project, not affiliated with Blizzard Entertainment. Charts use the open-source
 [Lightweight Charts](https://github.com/tradingview/lightweight-charts) library (Apache 2.0); its small
 attribution logo on the chart is required by that licence and stays.
 

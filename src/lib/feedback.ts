@@ -20,13 +20,13 @@ export function deviceFrom(userAgent: string): string {
 }
 
 export function detailLines(d: AppDetails): string[] {
-  return [`Goblin Ledger ${d.version} (${d.platform})`, ...(d.device ? [d.device] : []), `Auction house: ${d.house}`, `Language: ${d.lang}`];
+  return [`GoldCandle ${d.version} (${d.platform})`, ...(d.device ? [d.device] : []), `Auction house: ${d.house}`, `Language: ${d.lang}`];
 }
 
 export function feedbackMessage(kind: FeedbackKind, text: string, details: AppDetails | null): { subject: string; body: string } {
   const first = text.trim().split("\n")[0]!.slice(0, 60);
   return {
-    subject: `Goblin Ledger ${kind}${first ? `: ${first}` : ""}`,
+    subject: `GoldCandle ${kind}${first ? `: ${first}` : ""}`,
     body: details ? `${text.trim()}\n\n---\n${detailLines(details).join("\n")}` : text.trim(),
   };
 }

@@ -39,7 +39,7 @@ android {
         sideload { dimension "channel" }
     }
     // AdMob IDs (public). Debug builds use Google's sample app and banner unit, which never earn and are safe to tap;
-    // only release builds carry Goblin Ledger's own.
+    // only release builds carry GoldCandle's own.
     buildTypes {
         debug {
             manifestPlaceholders = [admobAppId: "ca-app-pub-3940256099942544~3347511713"]
