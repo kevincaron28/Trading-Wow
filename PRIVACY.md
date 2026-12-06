@@ -1,6 +1,6 @@
 # Goblin Ledger privacy policy
 
-*Last updated: 1 December 2026* · [Version française plus bas](#politique-de-confidentialité-de-goblin-ledger)
+*Last updated: 6 December 2026* · [Version française plus bas](#politique-de-confidentialité-de-goblin-ledger)
 
 Goblin Ledger (listed on Google Play as "Goblin Ledger: WoW Forever AH") is a free app that shows World of Warcraft Forever auction house prices. It is made by Kevin Caron, an
 independent developer in Québec, Canada. From version 1.3.0, the Android app shows a small banner advertisement.
@@ -38,6 +38,14 @@ consent, personalise them. Your watchlists, alerts, searches and settings are no
 
 Google explains what it does with this data in its [privacy policy](https://policies.google.com/privacy) and in
 [how Google uses information from apps that use its services](https://policies.google.com/technologies/partner-sites).
+
+## Remove ads (Android app)
+
+The Android app can offer **Remove ads**, a one-time purchase in Settings. Google Play handles the whole payment: Goblin
+Ledger never sees your card or bank details, name or e-mail address. At each start the app asks Google Play whether your
+Google account owns Remove ads and remembers the answer on your phone; when it does, no ad is requested and Google's ads
+software is not started. As for any paid app, Google gives the developer a record of the order (order number, product,
+price, date and country), used for accounting and refunds. "Restore purchase" asks Google Play again.
 
 ## What stays on your phone
 
@@ -96,7 +104,7 @@ World of Warcraft is a trademark of Blizzard Entertainment, Inc.
 
 # Politique de confidentialité de Goblin Ledger
 
-*Dernière mise à jour : 1er décembre 2026*
+*Dernière mise à jour : 6 décembre 2026*
 
 Goblin Ledger (sur Google Play : « Goblin Ledger: WoW Forever AH ») est une application gratuite qui affiche les prix de l'hôtel des ventes de World of Warcraft Forever.
 Elle est conçue par Kevin Caron, développeur indépendant au Québec (Canada). À partir de la version 1.3.0, l'application
@@ -142,6 +150,15 @@ recherches et réglages ne sont pas communiqués à Google.
 Google explique ce qu'elle fait de ces données dans ses
 [règles de confidentialité](https://policies.google.com/privacy?hl=fr) et à la page
 [utilisation des données des applications partenaires](https://policies.google.com/technologies/partner-sites?hl=fr).
+
+## Retirer les publicités (application Android)
+
+L'application Android peut offrir **Retirer les publicités**, un achat unique dans les Réglages. Google Play s'occupe de
+tout le paiement : Goblin Ledger ne voit jamais vos données de carte ou de banque, votre nom ni votre courriel. À chaque
+lancement, l'application demande à Google Play si votre compte Google possède cet achat et retient la réponse sur votre
+téléphone; si oui, aucune publicité n'est demandée et le logiciel publicitaire de Google n'est pas démarré. Comme pour
+toute application payante, Google remet au développeur un relevé de la commande (numéro, produit, prix, date et pays),
+utilisé pour la comptabilité et les remboursements. « Restaurer l'achat » interroge de nouveau Google Play.
 
 ## Ce qui reste sur votre téléphone
 

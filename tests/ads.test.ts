@@ -5,7 +5,7 @@ import { HELP } from "../src/data/help";
 import { policyBlocks } from "../src/lib/policy";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
-const screen = { tab: "overview" as const, onboarded: true, covered: false, typing: false };
+const screen = { tab: "overview" as const, onboarded: true, covered: false, typing: false, removed: false };
 
 describe("where the ad banner shows", () => {
   it("is on the main screens and never on Settings", () => {

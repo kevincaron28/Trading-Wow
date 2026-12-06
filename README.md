@@ -71,7 +71,9 @@ CI runs the same on every pull request. `npm run probe:blizzard` re-checks which
 ## Android app
 
 The app's bundle is built with `npm run build:app`: it is the website build plus one AdMob banner (`src/app/ads.ts`,
-Google consent first; debug builds use Google's test IDs). `npm run build` is the website and has no ad code.
+Google consent first; debug builds use Google's test IDs) and the "Remove ads" Play purchase (`src/app/removeAds.ts`).
+`npm run build` is the website and has no ad or billing code. Update files can be signed with a key kept off GitHub:
+[docs/SIGNED_UPDATES.md](docs/SIGNED_UPDATES.md).
 
 `android/` is a [Capacitor](https://capacitorjs.com) wrapper (app ID `top.kcaron.goldline`). GitHub Actions builds
 the APK (`.github/workflows/android.yml`); pushing a tag `vX.Y.Z` publishes it, and

@@ -16,6 +16,7 @@ import { EXIT_WINDOW_MS, closeOnEscape, exitOnBack, handleBack } from "../app/ba
 import { watchKeyboard } from "../app/keyboard";
 import { askForReview, reviewDue } from "../app/rate";
 import { startAds } from "../app/ads";
+import { startBilling } from "../app/removeAds";
 import { bumpRefresh, useMeta } from "./data";
 import { AlertsScreen } from "./AlertsScreen";
 import { ExploreScreen } from "./ExploreScreen";
@@ -155,7 +156,10 @@ export function App() {
 
   // The Android app's banner, with Google's consent question first: only once the welcome tour is done.
   useEffect(() => {
-    if (s.onboarded) startAds();
+    if (s.onboarded) {
+      void startBilling();
+      startAds();
+    }
   }, [s.onboarded]);
 
   // Google Play's rating window: only after an add made since the app opened (never at launch), once the search is closed.

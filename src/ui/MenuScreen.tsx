@@ -10,6 +10,7 @@ import { appPageUrl } from "../lib/links";
 import { openStorePage } from "../app/rate";
 import { shareLink } from "../app/shareLink";
 import { adPrivacyForm, onAdPrivacyForm } from "../app/ads";
+import { RemoveAdsSection } from "./RemoveAdsSection";
 import { FeedbackPage } from "./FeedbackPage";
 import { HelpPage } from "./HelpPage";
 import { PrivacyPage } from "./PrivacyPage";
@@ -124,6 +125,8 @@ export function MenuScreen() {
         </ul>
         {shareNote && <p class="small" role="status">{shareNote}</p>}
       </div>
+
+      <RemoveAdsSection />
 
       <UpdateSection />
 

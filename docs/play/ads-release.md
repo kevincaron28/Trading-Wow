@@ -82,3 +82,21 @@ copy on kcaron.top.
 - **AdMob:** link the app to its Play listing once the listing is public, then check that `app-ads.txt` is verified.
   New apps can show few or no ads for the first days.
 - Website: sync the web app with `npm run build` (never `build:app`).
+
+## Remove ads (1.4.0)
+
+One-time Google Play purchase that removes the banner (`src/app/removeAds.ts`; owner decision 4 December 2026: no close
+button on ads). Native plugin `@capgo/native-purchases` (Play Billing), so `minNativeBuild` is 10400: 1.4.0 reaches
+phones through Play or a new APK, not as a web update. Nothing shows in Settings until Play offers the product.
+
+Owner steps, in Play Console, after the trader switch:
+
+1. **Setup > Payments profile**: merchant account with bank and tax details.
+2. Upload the 1.4.0 bundle to a testing track first (Play only allows creating products once a bundle with billing is
+   uploaded).
+3. **Monetize with Play > Products > One-time products**: ID `remove_ads` (exactly), name "Remove ads" / "Retirer les
+   publicités", price CA$3.99, then activate.
+4. **Setup > License testing**: add your account, then test buying, restoring (after reinstalling) and refunding.
+5. Review **Data safety**: Play handles the payment; the app itself sends no purchase data anywhere.
+6. Merge the updated `PRIVACY.md` into the `legal` branch (the page Play links to) and update the Goblin Ledger privacy
+   text on kcaron.top.

@@ -83,6 +83,7 @@ jobs:
 
       # Over-the-air update files (src/app/updates.ts): the web bundle and update.json, which says which bundle and APK
       # are current. minNativeBuild (package.json "goldline") is the version code of the last release with native changes.
+      # update.json is published unsigned: the signing key is kept off GitHub (docs/SIGNED_UPDATES.md).
       - name: Web bundle and update.json
         run: |
           (cd dist && zip -qr "$GITHUB_WORKSPACE/web-bundle.zip" .)
