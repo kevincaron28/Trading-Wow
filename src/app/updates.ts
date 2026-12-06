@@ -5,11 +5,15 @@
  *   on GitHub. The app checks on launch, downloads a newer bundle in the background with Capgo's open-source updater
  *   (self-hosted, checksum verified), applies it at the next start or right away with "Update now", and rolls back by
  *   itself if the new bundle does not start (notifyAppReady below).
+ * - update.json carries the owner's signature (updateSignature.ts): once a public key is listed in updateKeys.ts,
+ *   nothing unsigned is downloaded.
  * - Native changes (a new APK is needed when update.json's minNativeBuild is above this app's version code):
  *   the GitHub/kcaron.top build downloads the APK and opens Android's installer ("sideload" flavor only); the Google
  *   Play build never installs APKs and shows Play's own in-app update instead.
  */
 import { Capacitor, CapacitorHttp, registerPlugin } from "@capacitor/core";
+import { UPDATE_PUBLIC_KEYS } from "./updateKeys";
+import { updateTrusted } from "./updateSignature";
 
 export interface UpdateManifest {
   version: string;
@@ -19,6 +23,8 @@ export interface UpdateManifest {
   bundleSha256: string;
   apkUrl: string;
   apkSha256?: string;
+  /** Base64 ECDSA signature of the fields above (scripts/sign-update.mjs). */
+  signature?: string;
 }
 
 export type Channel = "play" | "sideload" | "web";
@@ -120,6 +126,10 @@ async function runCheck(): Promise<void> {
     if (res.status !== 200) throw new Error(`update.json: HTTP ${res.status}`);
     const manifest = (typeof res.data === "string" ? JSON.parse(res.data) : res.data) as UpdateManifest;
     const plan = planUpdate(manifest, { jsVersion: __APP_VERSION__, nativeBuild, channel });
+    // Play delivers its own updates; the two kinds we download ourselves must carry the owner's signature.
+    if ((plan.kind === "bundle" || plan.kind === "apk") && !(await updateTrusted(manifest, UPDATE_PUBLIC_KEYS))) {
+      throw new Error("update.json is not signed by Goblin Ledger's key");
+    }
     if (plan.kind === "bundle") {
       setUpdateState({ status: "downloading", version: plan.version });
       const { CapacitorUpdater } = await import("@capgo/capacitor-updater");

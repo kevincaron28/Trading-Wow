@@ -125,7 +125,7 @@ const en: HelpSection[] = [
       },
       {
         q: "Are there ads?",
-        a: ["The Android app shows one small banner from Google AdMob above the tab bar on the main screens, never on Settings, Help or the privacy policy. Google's consent question comes first where the law asks for it; the privacy policy explains what Google receives."],
+        a: ["The Android app shows one small banner from Google AdMob above the tab bar on the main screens, never on Settings, Help or the privacy policy. Google's consent question comes first where the law asks for it; the privacy policy explains what Google receives. When Google Play offers it, Settings has Remove ads: one payment and the banner is gone."],
       },
       {
         q: "Is this an official Blizzard app?",
@@ -249,7 +249,7 @@ const fr: HelpSection[] = [
       },
       {
         q: "Y a-t-il des publicités?",
-        a: ["L’application Android affiche une petite bannière de Google AdMob au-dessus de la barre d’onglets sur les écrans principaux, jamais dans les Réglages, l’Aide ou la politique de confidentialité. La demande de consentement de Google passe d’abord là où la loi l’exige; la politique de confidentialité explique ce que Google reçoit."],
+        a: ["L’application Android affiche une petite bannière de Google AdMob au-dessus de la barre d’onglets sur les écrans principaux, jamais dans les Réglages, l’Aide ou la politique de confidentialité. La demande de consentement de Google passe d’abord là où la loi l’exige; la politique de confidentialité explique ce que Google reçoit. Quand Google Play l’offre, les Réglages ont Retirer les publicités : un seul paiement et la bannière disparaît."],
       },
       {
         q: "Est-ce une application officielle de Blizzard?",

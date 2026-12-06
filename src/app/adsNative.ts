@@ -8,6 +8,7 @@
 import { AdMob, BannerAdPluginEvents, BannerAdPosition, BannerAdSize, MaxAdContentRating } from "@capacitor-community/admob";
 import { registerPlugin } from "@capacitor/core";
 import { bannerWanted, COVERS, nonPersonalized, retryDelay, setAdPrivacyForm } from "./ads";
+import { adsRemoved, onRemoveAds, startBilling } from "./removeAds";
 import { getState, subscribe } from "./store";
 
 const AdConfig = registerPlugin<{ get(): Promise<{ bannerUnit: string }> }>("AdConfig");
@@ -15,6 +16,7 @@ const AdConfig = registerPlugin<{ get(): Promise<{ bannerUnit: string }> }>("AdC
 /** Space between the banner and the tab bar, and above the banner, so a tap meant for one does not hit the other
  * (AdMob policy: no ad right against buttons). 12 px, was 4 (audit 3 Dec 2026, S9). */
 const GAP = 12;
+const BILLING_WAIT_MS = 4000;
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Set once consent allows ad requests and the SDK has started. */
@@ -36,6 +38,7 @@ function wanted(): boolean {
     onboarded: s.onboarded,
     covered: !!document.querySelector(COVERS),
     typing: document.documentElement.hasAttribute("data-keyboard"),
+    removed: adsRemoved(),
   });
 }
 
@@ -110,6 +113,12 @@ async function remove(): Promise<void> {
 
 /** Bring the native banner in line with the screen as it is now. */
 async function apply(): Promise<void> {
+  if (adsRemoved()) {
+    // Bought: take the banner away for good, and drop Google's privacy choices from Settings with it.
+    setAdPrivacyForm(null);
+    await remove();
+    return;
+  }
   if (!wanted()) {
     if (exists && visible) {
       visible = false;
@@ -152,6 +161,10 @@ function schedule(): void {
 }
 
 export async function runBanner(): Promise<void> {
+  // Ask Play first, so a supporter on a new phone is not shown an ad (or asked about ad consent) before the answer.
+  // At most a few seconds: ads do not wait for a slow Play.
+  await Promise.race([startBilling(), pause(BILLING_WAIT_MS)]);
+  onRemoveAds(schedule);
   await AdMob.addListener(BannerAdPluginEvents.SizeChanged, (size) => {
     // Zero sizes come from hiding or removing the banner; a failed load has its own event.
     if (size.height > 0) {
