@@ -115,9 +115,7 @@ export function RecapShare(p: ShareParams) {
 
 function Logo({ size }: { size: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M16 3.2c1.5 2.3 2.8 3.6 2.6 5.3-.2 1.4-1.2 2.1-2.6 2.1s-2.4-.7-2.6-2.1c-.2-1.7 1.1-3 2.6-5.3z" fill="#ffb23a" /><rect x="15.3" y="10" width="1.4" height="4" rx=".7" fill="#e2b13c" /><rect x="15.3" y="25" width="1.4" height="4" rx=".7" fill="#e2b13c" /><rect x="11.5" y="13.5" width="9" height="12" rx="1.8" fill="#f0c457" />
-    </svg>
+    <img src="./icon-192.png" width={size} height={size} alt="" style={{ borderRadius: size / 5 }} />
   );
 }
 
