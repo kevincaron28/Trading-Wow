@@ -11,15 +11,17 @@ import { systemNotify } from "../app/notify";
 import { t, type MessageKey } from "../lib/i18n";
 import { formatMoney } from "../lib/money";
 import type { Quote } from "../lib/quotes";
-import { getState, houseId, setState, useStore, type Tab } from "../app/store";
+import { activeWatchlist, getState, houseId, setState, useStore, type Tab } from "../app/store";
+import { updateWidget } from "../app/widget";
+import { WIDGET_ROWS, widgetRows } from "../lib/widget";
 import { ensureNotificationPermission, popBackgroundFired, syncBackgroundAlerts } from "../app/background";
 import { EXIT_WINDOW_MS, closeOnEscape, exitOnBack, handleBack } from "../app/back";
 import { watchKeyboard } from "../app/keyboard";
 import { askForReview, reviewDue } from "../app/rate";
 import { startAds } from "../app/ads";
 import { startBilling } from "../app/removeAds";
-import { bumpRefresh, useMeta } from "./data";
-import { AlertsScreen } from "./AlertsScreen";
+import { bumpRefresh, useMeta, useRefreshVersion } from "./data";
+import { AlertsScreen, houseLabel } from "./AlertsScreen";
 import { ExploreScreen } from "./ExploreScreen";
 import { MenuScreen } from "./MenuScreen";
 import { OverviewScreen } from "./OverviewScreen";
@@ -151,6 +153,7 @@ async function notify(title: "alertFired" | "dealFired", lines: string[]): Promi
 
 export function App() {
   const s = useStore();
+  const refreshVersion = useRefreshVersion();
   const [searching, setSearching] = useState(false);
   const [toast, setToast] = useState<{ title: string; text: string } | null>(null);
   const [offline, setOfflineState] = useState(isOffline());
@@ -215,6 +218,23 @@ export function App() {
       .catch(() => ({}))
       .then((names) => syncBackgroundAlerts(s.alerts, s.lang, names, deals));
   }, [s.alerts, s.dealWatches, s.watchlists, s.lang]);
+
+  // The home-screen widget (Android): the active watchlist's first items in the selected house.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const list = activeWatchlist(s);
+    const house = houseId(s);
+    const items = list.items.slice(0, WIDGET_ROWS);
+    void Promise.all([loadQuotes(house).catch(() => null), loadCatalog().catch(() => null)]).then(([quotes, catalog]) => {
+      if (!quotes) return;
+      const name = (id: number) => catalog?.get(id)?.name[s.lang] ?? `#${id}`;
+      const names = Object.fromEntries(items.map((id) => [id, name(id)]));
+      void updateWidget(
+        { title: list.name[s.lang], house: houseLabel(house, s.lang), updated: Math.floor(Date.now() / 1000), rows: widgetRows(items, quotes, name, s.lang) },
+        { house, items, names, lang: s.lang },
+      );
+    });
+  }, [s.activeList, s.watchlists, houseId(s), s.lang, refreshVersion]);
 
   // A new or changed deal watch is checked right away.
   useEffect(() => {
