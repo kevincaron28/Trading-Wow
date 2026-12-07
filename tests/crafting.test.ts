@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { bestCost, craftCost, craftProfit, materialSeries, parseRecipes, profitableCrafts, reagentUnit, type RecipeRow } from "../src/lib/crafting";
+import { bestCost, craftCost, craftGoldPerDay, craftProfit, materialSeries, parseRecipes, profitableCrafts, reagentUnit, type RecipeRow } from "../src/lib/crafting";
 import { toQuote } from "../src/lib/quotes";
 import type { Candle } from "../src/lib/candles";
 
@@ -63,6 +63,19 @@ describe("crafting", () => {
     const rows = profitableCrafts(book, quotes, "market", 0.05);
     expect(rows.map((r) => r.item)).toEqual([12360]);
     expect(rows[0]!.profit).toBe(60_000);
+  });
+
+  it("ranks by gold a day (profit times sales) or by margin", () => {
+    const two = parseRecipes({ recipes: [[1, 171, 700, 1, 1, [[701, 1]]], [2, 171, 800, 1, 1, [[801, 1]]]] as RecipeRow[], vendor: {} });
+    const sold = (id: number, price: number, perDay: number) => toQuote(id, [price, price, 10, 5, 0, price, perDay]);
+    // 700: 7,500 profit a craft (375%), sells 1 a day; 800: 4,000 a craft (533%), sells 10 a day.
+    const quotes = new Map([[700, sold(700, 10_000, 1)], [701, q(701, 2_000)], [800, sold(800, 5_000, 10)], [801, q(801, 750)]]);
+    const cut = 0.05;
+    expect(profitableCrafts(two, quotes, "market", cut).map((r) => r.item)).toEqual([700, 800]);
+    expect(profitableCrafts(two, quotes, "market", cut, { sort: "perDay" }).map((r) => r.item)).toEqual([800, 700]);
+    expect(profitableCrafts(two, quotes, "market", cut, { sort: "margin" }).map((r) => r.item)).toEqual([800, 700]);
+    expect(craftGoldPerDay({ profit: -5, soldPerDay: 3 })).toBe(0);
+    expect(craftGoldPerDay({ profit: 100, soldPerDay: null })).toBe(0);
   });
 
   it("ships a recipe table with Arcanite Bar and merchant prices", () => {

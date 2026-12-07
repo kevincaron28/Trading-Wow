@@ -4,4 +4,8 @@
     <string name="title_activity_main">GoldCandle</string>
     <string name="package_name">top.kcaron.goldline</string>
     <string name="custom_url_scheme">top.kcaron.goldline</string>
+    <string name="widget_label">GoldCandle watchlist</string>
+    <string name="widget_description">Prices and 24h change of your watchlist\'s first four items</string>
+    <string name="widget_empty_title">GoldCandle</string>
+    <string name="widget_empty_text">Open the app once to fill this widget</string>
 </resources>

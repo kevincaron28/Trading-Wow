@@ -248,6 +248,9 @@ table.status { width: 100%; margin: 8px 0; }
 .welcome-art { width: 200px; height: auto; max-width: 70%; align-self: center; margin-bottom: 6px; }
 .onboarding-notes { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; display: flex; flex-direction: column; gap: 6px; }
 .offline-bar { margin: 0; padding: 6px 16px; background: var(--surface-2); color: var(--muted); font-size: 12.5px; border-bottom: 1px solid var(--border); }
+.install-tip { display: flex; align-items: center; gap: 8px; }
+.install-tip span { flex: 1; }
+.install-tip-close { background: none; border: 0; color: var(--text); font-size: 20px; line-height: 1; padding: 4px 6px; cursor: pointer; }
 .stale-bar { margin: 0; padding: 6px 16px; background: var(--accent-soft); color: var(--text); font-size: 12.5px; font-weight: 600; border-bottom: 1px solid var(--border); }
 
 .seed-tag { color: var(--muted); font-style: italic; }
@@ -453,3 +456,7 @@ body.fresh-data .row-price, body.fresh-data .symbol-price .money { animation: fr
 .variant-list { list-style: none; margin: 0 0 6px; padding: 0; }
 .variant-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
 .variant-list li:last-child { border-bottom: 0; }
+/* My trading (Guilded Market ledger) */
+.ledger-sent { margin: 8px 16px 0; }
+.ledger-sort { margin: 8px 16px; }
+.stats dd .small { font-weight: 500; }

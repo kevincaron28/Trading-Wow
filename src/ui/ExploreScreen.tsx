@@ -7,7 +7,7 @@ import { REALM_GROUPS, houseId, openChart, setState, useStore, type Faction } fr
 import { clearCache } from "../data/live";
 import { PullToRefresh } from "./PullToRefresh";
 import { bumpRefresh, useCatalog, useMeta, useQuotes, useRecipes } from "./data";
-import { PROFESSIONS, profitableCrafts } from "../lib/crafting";
+import { PROFESSIONS, craftGoldPerDay, profitableCrafts, type CraftSort } from "../lib/crafting";
 import { ChangePill, ErrorMsg, ItemIcon, Loading, Money, formatPct } from "./parts";
 import { HouseBadge } from "./WatchlistScreen";
 import { BrowseView } from "./BrowseView";
@@ -95,10 +95,11 @@ export function ExploreScreen() {
   // Profitable crafts (0.13): cheapest recipe per item, every reagent priced, the crafted item listed.
   const recipes = useRecipes();
   const [profession, setProfession] = useState<number | null>(null);
+  const [craftSort, setCraftSort] = useState<CraftSort>("profit");
   const crafts = useMemo(() => {
     if (view !== "crafts" || !recipes.data || !quotes.data) return [];
-    return profitableCrafts(recipes.data, quotes.data, s.priceField, houseCut(s.faction), { profession, minAuctions: 2, maxPct: 1000, limit: 100, minSales: filters.minSales });
-  }, [view, recipes.data, quotes.data, s.priceField, s.faction, profession, filters.minSales]);
+    return profitableCrafts(recipes.data, quotes.data, s.priceField, houseCut(s.faction), { profession, minAuctions: 2, maxPct: 1000, limit: 100, minSales: filters.minSales, sort: craftSort });
+  }, [view, recipes.data, quotes.data, s.priceField, s.faction, profession, filters.minSales, craftSort]);
 
   const factionName = (f: Faction) => t(s.lang, f === "blackwater" ? "blackwaterShort" : f);
   const name = (id: number) => catalog.data?.get(id)?.name[s.lang] ?? `#${id}`;
@@ -145,6 +146,12 @@ export function ExploreScreen() {
               <button type="button" role="tab" aria-selected={p === profession} class={p === profession ? "chip on" : "chip"} onClick={() => setProfession(p)}>{p == null ? t(s.lang, "allCategories") : PROFESSIONS[p]![s.lang]}</button>
             ))}
           </div>
+          <div class="filter-row" role="group" aria-label={t(s.lang, "craftSort")}>
+            <span class="filter-label">{t(s.lang, "craftSort")}</span>
+            {(["profit", "perDay", "margin"] as const).map((k) => (
+              <button type="button" class={k === craftSort ? "chip on" : "chip"} aria-pressed={k === craftSort} onClick={() => setCraftSort(k)}>{t(s.lang, k === "profit" ? "craftSortProfit" : k === "perDay" ? "craftSortPerDay" : "craftSortMargin")}</button>
+            ))}
+          </div>
         </div>
       )}
       {view === "flips" && (
@@ -185,6 +192,7 @@ export function ExploreScreen() {
                   <span class={`name q${catalog.data!.get(c.item)?.quality ?? 1}`}>{name(c.item)}</span>
                   <span class="sub"><Money copper={c.cost.perItem} lang={s.lang} short /> → <Money copper={c.sell} lang={s.lang} short /></span>
                   <span class="sub">{demand(quotes.data!.get(c.item))}</span>
+                  {craftSort === "perDay" && <span class="sub">≈ <Money copper={craftGoldPerDay(c)} lang={s.lang} short />{t(s.lang, "perDayShort")}</span>}
                 </span>
                 <span class={`row-price ${c.profit >= 0 ? "up" : "down"}`}><Money copper={c.profit} lang={s.lang} short /></span>
                 <span class={`pill ${c.profit >= 0 ? "up" : "down"}`}>{formatPct(c.pct, s.lang)}</span>
