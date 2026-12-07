@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { LANGS, t, type MessageKey } from "../lib/i18n";
-import { REALM_GROUPS, setState, useStore, type Faction } from "../app/store";
+import { setState, useStore } from "../app/store";
+import { HousePicker } from "./HousePicker";
 import { onBack } from "../app/back";
 import { Icon, WelcomeArt } from "./parts";
 
@@ -44,23 +45,7 @@ export function Onboarding() {
         {step === 1 && (
           <>
             <h1 id="welcome-title">{t(s.lang, "welcomeHouse")}</h1>
-            <p class="small muted">{t(s.lang, "usOnly")}</p>
-            <p class="sheet-label">{t(s.lang, "realm")}</p>
-            <div class="seg">
-              {REALM_GROUPS.map((r) => (
-                <button type="button" class={r.id === s.realm ? "on" : ""} aria-pressed={r.id === s.realm} onClick={() => setState({ realm: r.id })}>
-                  {r.label[s.lang]}
-                </button>
-              ))}
-            </div>
-            <p class="sheet-label">{t(s.lang, "faction")}</p>
-            <div class="seg">
-              {(["alliance", "horde", "blackwater"] as Faction[]).map((f) => (
-                <button type="button" class={f === s.faction ? `on ${f}` : f} aria-pressed={f === s.faction} onClick={() => setState({ faction: f })}>
-                  {t(s.lang, f === "blackwater" ? "blackwaterShort" : f)}
-                </button>
-              ))}
-            </div>
+            <HousePicker shortFactions />
           </>
         )}
         {step === 2 && (

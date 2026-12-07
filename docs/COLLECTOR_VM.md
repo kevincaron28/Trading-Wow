@@ -288,3 +288,15 @@ model may only use what it lists.
 - **Remove everything:** stop the timer as above, then
   `sudo rm /etc/systemd/system/goblin-collector.* && sudo systemctl daemon-reload && sudo rm -rf /opt/goblin-ledger /etc/goblin-ledger`.
   The swap file can stay.
+
+## Other regions (EU, KR, TW)
+
+Off by default. To collect Europe too, add `GOBLIN_REGIONS=eu` to `/etc/goblin-ledger/collector.env` (needs the four
+`R2_*` values: another region is published to R2 only). `deploy/collector/run.sh` runs the US first, then each region
+in its own directory `/opt/goblin-ledger/data-<region>` with what is left of the 40 minutes (at least 5 minutes, at most
+10 per region); a region that fails or is skipped never touches the US prices. The first EU run copies the US item
+names, then fetches only the items Europe alone sells. More: [R2_DATA.md](R2_DATA.md), "Other regions".
+
+Check it after the first run: `sudo journalctl -u goblin-collector -n 60 --no-pager | grep -E "^eu|house 1"` should end
+with `eu: published HH:MM UTC`. The same log names any new ruleset or house Blizzard lists (`new ruleset(s) in eu`,
+`house(s) listed ... but not collected`): that is how Hardcore will show up; add its houses to `collector/regions.ts`.

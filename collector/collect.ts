@@ -33,27 +33,16 @@ import {
   soldOutPoint,
 } from "./store.ts";
 import type { PricePoint } from "../src/lib/candles.ts";
+import { REGION_HOUSES, REGION_UNUSED, discover, parseRegion, type Discovery, type HouseDef, type Region } from "./regions.ts";
 
-const REGION = "us";
+/** GOLDLINE_REGION (default us): which Forever region this run collects (collector/regions.ts). */
+const REGION: Region = parseRegion(process.env.GOLDLINE_REGION);
 const API = `https://${REGION}.api.blizzard.com`;
 const DYNAMIC = `dynamic-forever-${REGION}`;
 const STATIC = `static-forever-${REGION}`;
 const FALLBACK_STATIC = `static-classic1x-${REGION}`;
-/** Realm groups found by the 17 Nov 2026 probe (see docs/PLAN.md). Empty houses 112/115/118 are skipped. */
-export const HOUSES: readonly { id: number; realm: string; faction: "alliance" | "horde" | "blackwater" }[] = [
-  { id: 110, realm: "pvp", faction: "alliance" },
-  { id: 113, realm: "pvp", faction: "horde" },
-  { id: 116, realm: "pvp", faction: "blackwater" },
-  { id: 111, realm: "b", faction: "alliance" },
-  { id: 114, realm: "b", faction: "horde" },
-  { id: 117, realm: "b", faction: "blackwater" },
-  { id: 119, realm: "c", faction: "alliance" },
-  { id: 120, realm: "c", faction: "horde" },
-  { id: 121, realm: "c", faction: "blackwater" },
-  { id: 123, realm: "d", faction: "alliance" },
-  { id: 124, realm: "d", faction: "horde" },
-  { id: 125, realm: "d", faction: "blackwater" },
-];
+/** The region's houses (the US: the realm groups found by the 17 Nov 2026 probe, docs/PLAN.md). Empty houses are skipped. */
+export const HOUSES: readonly HouseDef[] = REGION_HOUSES[REGION];
 /** New catalog entries fetched per run (two API calls each), so a first run stays well under the hourly quota. */
 const CATALOG_PER_RUN = Number(process.env.GOLDLINE_CATALOG_PER_RUN ?? 6000);
 
@@ -63,6 +52,10 @@ interface Meta {
   updated: number;
   iconBase: string;
   houses: { id: number; realm: string; faction: string; snapshot: number; lastModified: string | null; items: number }[];
+  /** The region these files are for (since 7 Dec 2026; absent: us). */
+  region?: Region;
+  /** What Blizzard lists that is not collected yet: a new ruleset (Hardcore) or new houses (collector/regions.ts). */
+  discovery?: Discovery;
 }
 
 const dataDir = process.argv[2] ?? "data-out";
@@ -167,6 +160,11 @@ async function fetchHouse(bearer: string, id: number, meta: Meta): Promise<Snaps
     return null;
   }
   const auctions = [...(items.body?.auctions ?? []), ...(commodities.body?.auctions ?? [])];
+  // An empty answer (a house a region does not use, or a glitch) is never stored: it would mark every item sold out.
+  if (!auctions.length) {
+    log(`house ${id}: no auctions, skipped`);
+    return null;
+  }
   const lastModified = items.lastModified ?? commodities.lastModified;
   const time = snapshotHour(lastModified, Date.now() / 1_000);
   const points = summarizeHouse(time, auctions);
@@ -286,6 +284,8 @@ async function main(): Promise<void> {
   const meta = readJson<Meta>(join(dataDir, "meta.json"), { v: 1, updated: 0, iconBase: "", houses: [] });
   const catalog = readJson<Record<string, CatalogRow>>(join(dataDir, "items.json"), {});
   const seen = new Set<number>();
+  meta.region = REGION;
+  meta.discovery = (await discoverHouses(bearer)) ?? meta.discovery;
 
   let stored = 0;
   let fetchMs = 0;
@@ -358,6 +358,31 @@ async function main(): Promise<void> {
   log(`catalog +${fetched}, ${failed} failed (total ${Object.keys(catalog).length}, ${Math.max(0, seen.size - Object.keys(catalog).length)} still missing) in ${Math.round((Date.now() - catalogStarted) / 1000)} s`);
   // "done in" is the whole collect step: fetching the 12 houses, storing the new snapshots and the catalog.
   log(`collect done in ${Math.round((Date.now() - started) / 1000)} s (fetch ${Math.round(fetchMs / 1000)} s, store ${Math.round(storeMs / 1000)} s, catalog ${Math.round((Date.now() - catalogStarted) / 1000)} s)`);
+}
+
+/**
+ * The ruleset and auction house indexes (two small calls): a ruleset or house that appears after launch, such as
+ * Hardcore, is logged and kept in meta.json `discovery`, so it can be added to collector/regions.ts. Null on failure.
+ */
+async function discoverHouses(bearer: string): Promise<Discovery | null> {
+  try {
+    const rulesets = await api<{ rulesets?: { id: number; name?: unknown }[] }>(bearer, "/data/wow/ruleset/index", DYNAMIC, 2);
+    const list = rulesets.body?.rulesets ?? [];
+    if (!list.length) return null;
+    const houses: number[] = [];
+    // Every ruleset lists the same houses today; a new ruleset may bring its own, so each one is read.
+    for (const r of list) {
+      const index = await api<{ auctions?: { id: number }[] }>(bearer, `/data/wow/ruleset/${r.id}/auctions/index`, DYNAMIC, 2);
+      for (const h of index.body?.auctions ?? []) houses.push(h.id);
+    }
+    const found = discover(list, houses, HOUSES, Math.floor(Date.now() / 1_000), REGION_UNUSED[REGION]);
+    if (found.newRulesets.length) log(`new ruleset(s) in ${REGION}: ${found.newRulesets.map((r) => `${r.id} ${r.name}`).join(", ")}`);
+    if (found.newHouses.length) log(`house(s) listed in ${REGION} but not collected: ${found.newHouses.join(", ")}`);
+    return found;
+  } catch (error) {
+    log(`discovery failed: ${error instanceof Error ? error.message : error}`);
+    return null;
+  }
 }
 
 const QUALITY: Record<string, number> = { POOR: 0, COMMON: 1, UNCOMMON: 2, RARE: 3, EPIC: 4, LEGENDARY: 5, ARTIFACT: 6 };

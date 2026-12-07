@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { REALM_GROUPS, activeWatchlist, houseId, openChart, setState, useStore, type Faction } from "../app/store";
+import { activeWatchlist, houseSetting, houseId, openChart, setState, useStore } from "../app/store";
 import { requestWebNotifications } from "../app/notify";
 import { newAlertId } from "../lib/alerts";
 import { DEAL_STEPS } from "../lib/dealAlerts";
@@ -8,13 +8,8 @@ import { useCatalog, useMeta, useQuotes } from "./data";
 import { houseLabel } from "./AlertsScreen";
 import { Icon, ItemIcon, Money } from "./parts";
 
-/** The realm and faction of an auction house. */
-function realmOf(house: number): { realm: string; faction: Faction } | null {
-  for (const g of REALM_GROUPS) {
-    for (const [faction, id] of Object.entries(g.houses)) if (id === house) return { realm: g.id, faction: faction as Faction };
-  }
-  return null;
-}
+/** The region, realm and faction of an auction house. */
+const realmOf = houseSetting;
 
 /** The Alerts tab's second half: watch a whole watchlist for deals, and what each watch found lately. */
 export function DealAlerts() {
