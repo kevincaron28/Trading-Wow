@@ -36,6 +36,19 @@ through Cloudflare's cache on the custom domain, so cached hits are not R2 reads
 - A file that fails on R2 is fetched from GitHub.
 - The background alert runner (`public/runners/alerts.js`) does the same for `latest/`.
 
+## Other regions (EU, KR, TW; 7 Dec 2026)
+
+Each other Forever region is collected by `collector/publish-region.sh` into its own data directory and goes to R2 only,
+under its folder: `eu/meta.json`, `eu/items.json`, `eu/latest/{house}.json`, `eu/h64/{house}/{k}.json`. House IDs are
+the same as in the US (110–125). Indexes and recaps are US only for now. The app shows a region once its `meta.json`
+exists, and keys its houses as the ID plus 1000 (EU), 2000 (KR) or 3000 (TW), so `latest/1113.json` in the app is
+`eu/latest/113.json` on R2 (`src/data/live.ts` `regionPath`).
+
+**Writes.** A region's history files would add 64 writes per house an hour (EU: 768, as much as the US). They go up
+only every `REGION_HISTORY_EVERY_H` hours (default 3), so the EU adds about 260 writes an hour (about 190,000 a month)
+and the total stays under the free million. KR and TW have 6 houses each; with all three regions at 3 hours the total
+is about 960,000 a month, so turn KR and TW on only after checking the R2 usage page, or raise their interval.
+
 ## Set up (once), in the Cloudflare dashboard
 
 1. **R2 > Create bucket:** name `goblin-ledger-data`, location Automatic.

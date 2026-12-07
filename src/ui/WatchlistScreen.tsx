@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Lang } from "../lib/i18n";
 import { clearCache, houseUpdated } from "../data/live";
 import { NextUpdate } from "./NextUpdate";
+import { HousePicker } from "./HousePicker";
 import { PullToRefresh } from "./PullToRefresh";
 import { BUILT_IN_WATCHLISTS } from "../data/watchlists";
 import { t } from "../lib/i18n";
@@ -22,27 +23,11 @@ export function HouseBadge() {
   return (
     <>
       <button type="button" class={`house-badge ${s.faction}`} onClick={() => setOpen(true)}>
-        US · {realm.label[s.lang]} · {factionLabel} <Icon name="chevron" size={16} />
+        {s.region.toUpperCase()} · {realm.label[s.lang]} · {factionLabel} <Icon name="chevron" size={16} />
       </button>
       {open && (
         <Sheet title={t(s.lang, "house")} onClose={() => setOpen(false)}>
-          <p class="small muted">{t(s.lang, "usOnly")}</p>
-          <p class="sheet-label">{t(s.lang, "realm")}</p>
-          <div class="seg">
-            {REALM_GROUPS.map((r) => (
-              <button type="button" class={r.id === s.realm ? "on" : ""} aria-pressed={r.id === s.realm} onClick={() => setState({ realm: r.id })}>
-                {r.label[s.lang]}
-              </button>
-            ))}
-          </div>
-          <p class="sheet-label">{t(s.lang, "faction")}</p>
-          <div class="seg">
-            {(["alliance", "horde", "blackwater"] as const).map((f) => (
-              <button type="button" class={f === s.faction ? `on ${f}` : f} aria-pressed={f === s.faction} onClick={() => setState({ faction: f })}>
-                {t(s.lang, f)}
-              </button>
-            ))}
-          </div>
+          <HousePicker />
           <button type="button" class="btn wide" onClick={() => setOpen(false)}>{t(s.lang, "done")}</button>
         </Sheet>
       )}

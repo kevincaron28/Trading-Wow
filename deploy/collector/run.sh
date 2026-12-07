@@ -37,4 +37,20 @@ git -C "$DATA" config pack.windowMemory 64m
 git -C "$DATA" config pack.deltaCacheSize 32m
 git -C "$DATA" config core.bigFileThreshold 16m
 
-bash "$APP/collector/publish.sh" "$DATA"
+# The US first, always: other regions only use the time that is left, and never fail the run.
+US_STATUS=0
+bash "$APP/collector/publish.sh" "$DATA" || US_STATUS=$?
+
+# Other WoW Forever regions (GOBLIN_REGIONS in collector.env, for example "eu" or "eu kr tw"; empty: US only), each
+# into its own data directory and onto R2 only (collector/publish-region.sh). The service stops at 40 minutes; a region
+# starts only with at least REGION_MIN_LEFT_S left and gets at most REGION_MAX_S. A region skipped here is collected
+# by the :45 run or the next hour (a snapshot is never lost while Blizzard serves it, about an hour).
+SERVICE_LIMIT_S="${SERVICE_LIMIT_S:-2400}"
+for region in ${GOBLIN_REGIONS:-}; do
+  left=$((SERVICE_LIMIT_S - 60 - SECONDS))
+  if [ "$left" -lt "${REGION_MIN_LEFT_S:-300}" ]; then echo "$region: skipped, ${left} s left in this run"; continue; fi
+  cap="${REGION_MAX_S:-600}"
+  GOBLIN_US_DATA_DIR="$DATA" timeout "$(( left < cap ? left : cap ))" bash "$APP/collector/publish-region.sh" "$region" "/opt/goblin-ledger/data-$region" \
+    || echo "$region: failed or timed out (US prices unaffected)"
+done
+exit "$US_STATUS"

@@ -3,7 +3,7 @@ import { deals, findFlips, mostListed, topMovers } from "../lib/explore";
 import { t, type MessageKey } from "../lib/i18n";
 import { change24h, houseCut, salesPerDay, type Quote } from "../lib/quotes";
 import { SALES_STEPS, loadFilters, saveFilters, type MoneyFilters } from "../app/filters";
-import { REALM_GROUPS, houseId, openChart, setState, useStore, type Faction } from "../app/store";
+import { houseId, openChart, setState, useStore, type Faction } from "../app/store";
 import { clearCache } from "../data/live";
 import { PullToRefresh } from "./PullToRefresh";
 import { bumpRefresh, useCatalog, useMeta, useQuotes, useRecipes } from "./data";
@@ -42,7 +42,6 @@ export function ExploreScreen() {
   const quotes = useQuotes(house);
   const catalog = useCatalog();
   const meta = useMeta();
-  const group = REALM_GROUPS.find((r) => r.id === s.realm) ?? REALM_GROUPS[0]!;
   const [filters, setFiltersState] = useState(loadFilters);
   const setFilters = (patch: Partial<MoneyFilters>) => { const next = { ...filters, ...patch }; saveFilters(next); setFiltersState(next); };
   // Flip finder: your faction house <-> the neutral house (both reachable by one character).
@@ -50,8 +49,8 @@ export function ExploreScreen() {
   const own: Faction = s.faction === "blackwater" ? "horde" : s.faction;
   const buyFaction: Faction = reverse ? "blackwater" : own;
   const sellFaction: Faction = reverse ? own : "blackwater";
-  const buyQuotes = useQuotes(group.houses[buyFaction]);
-  const sellQuotes = useQuotes(group.houses[sellFaction]);
+  const buyQuotes = useQuotes(houseId(s, buyFaction));
+  const sellQuotes = useQuotes(houseId(s, sellFaction));
 
   // Gear carries random stat suffixes ("of the Eagle") that share one item ID, so its prices mix
   // different items: keep it out of deals and flips.

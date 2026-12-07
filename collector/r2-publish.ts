@@ -3,7 +3,11 @@
  * until R2 is confirmed). Run by collector/publish.sh after each collection when R2 is configured; the first time with
  * --full (docs/R2_DATA.md):
  *
- *   node collector/r2-publish.ts <dataDir> [--full] [--dry-run]
+ *   node collector/r2-publish.ts <dataDir> [--full] [--dry-run] [--prefix eu/] [--history-every 3]
+ *
+ * --prefix: another region's data (collector/publish-region.sh) goes under its folder on R2 (`eu/latest/113.json`).
+ * --history-every N: the item histories (h64/) are uploaded at most once every N hours; the other files every run.
+ * Another region's history files would otherwise use up R2's free writes (12 houses x 64 files an hour each).
  *
  * What goes to R2 (gzip, Content-Encoding: gzip, with Cache-Control):
  * - meta.json, items.json, latest/, index/ (with index/legacy/, the series before method 4), weekly/, recap/, early/:
@@ -117,6 +121,13 @@ export function listFiles(dataDir: string, now: number = Date.now() / 1000): R2F
   return out;
 }
 
+/** Whether the history files go up this run: always without --history-every, else once that many hours have passed. */
+export function historyDueNow(lastAt: number, now: number, everyHours: number): boolean {
+  if (!(everyHours > 1)) return true;
+  // A few minutes of slack, so a run at :30 is not skipped because the last one finished at :31.
+  return now - lastAt >= everyHours * HOUR - 15 * 60;
+}
+
 /** Size and modification time of a file's sources: unchanged means the same text (null when one is missing). */
 export function sourceStamp(sources: readonly string[]): string | null {
   try {
@@ -156,6 +167,13 @@ async function main(): Promise<void> {
   if (!dataDir) throw new Error("usage: node collector/r2-publish.ts <dataDir> [--full] [--dry-run]");
   const full = process.argv.includes("--full");
   const dry = process.argv.includes("--dry-run");
+  const arg = (name: string) => {
+    const i = process.argv.indexOf(name);
+    return i > 0 ? process.argv[i + 1] : undefined;
+  };
+  const prefix = arg("--prefix") ?? "";
+  if (prefix && !/^[a-z]{2}\/$/.test(prefix)) throw new Error(`--prefix must look like "eu/" (got "${prefix}")`);
+  const historyEvery = Number(arg("--history-every") ?? 0);
   const cfg = r2ConfigFromEnv();
   if (!cfg && !dry) throw new Error("R2 is not configured (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET)");
   const started = Date.now();
@@ -163,7 +181,10 @@ async function main(): Promise<void> {
   const old: Record<string, string> = full || !existsSync(manifestPath) ? {} : (JSON.parse(readText(manifestPath)) as Record<string, string>);
   const next: Record<string, string> = {};
   const now = Date.now() / 1000;
-  const files = listFiles(dataDir, now);
+  const historyAtPath = join(dataDir, "state", "r2-history-at.json");
+  const historyAt = existsSync(historyAtPath) ? Number(JSON.parse(readText(historyAtPath))) || 0 : 0;
+  const historyDue = full || historyDueNow(historyAt, now, historyEvery);
+  const files = listFiles(dataDir, now).filter((f) => historyDue || !f.key.startsWith("h64/"));
   const fromHour = compactFromHour(now);
   const statPath = join(dataDir, "state", "r2-stat.json");
   let statCache: StatCache = {};
@@ -210,7 +231,7 @@ async function main(): Promise<void> {
     const body = gzipSync(text, { level: 7 });
     ms.gzip += Date.now() - t;
     t = Date.now();
-    if (!dry) await putObject(cfg!, f.key, body, { "content-type": "application/json; charset=utf-8", "content-encoding": "gzip", "cache-control": f.cache });
+    if (!dry) await putObject(cfg!, prefix + f.key, body, { "content-type": "application/json; charset=utf-8", "content-encoding": "gzip", "cache-control": f.cache });
     ms.put += Date.now() - t;
     next[f.key] = hash;
     uploaded++;
@@ -229,9 +250,12 @@ async function main(): Promise<void> {
   await pool(files.filter((f) => f !== meta), 4, tryUpload);
   // meta.json only when everything behind it is in place; otherwise the next run retries the rest first.
   if (meta && !failed) await tryUpload(meta);
+  // History files not due this run stay as they are on R2 (and in the manifest).
+  if (!historyDue) for (const [key, hash] of Object.entries(old)) if (key.startsWith("h64/")) next[key] = hash;
+  if (!historyDue) for (const [key, entry] of Object.entries(statCache)) if (key.startsWith("h64/")) nextStat[key] = entry;
   // Files that are no longer published (for example compacted early hours): delete them from R2.
   const gone = failed ? [] : Object.keys(old).filter((key) => !(key in next));
-  if (!dry) await pool(gone, 8, (key) => deleteObject(cfg!, key));
+  if (!dry) await pool(gone, 8, (key) => deleteObject(cfg!, prefix + key));
   // Keep what was uploaded even after a failure, so the next run only sends the rest.
   const keep = failed ? { ...old, ...next } : next;
   if (!dry) {
@@ -240,8 +264,9 @@ async function main(): Promise<void> {
     // Only hashes of published (or unchanged) files: a failed upload is read and sent again next run.
     for (const key of Object.keys(nextStat)) if (nextStat[key]![1] != null && keep[key] !== nextStat[key]![1]) delete nextStat[key];
     writeFileSync(statPath, JSON.stringify(nextStat));
+    if (historyDue && !failed) writeFileSync(historyAtPath, JSON.stringify(Math.floor(now)));
   }
-  console.log(`r2${dry ? " (dry run)" : ""}: ${Object.keys(next).length} files, ${uploaded} uploaded (${Math.round(bytes / 1024)} KB gzip), ${Object.keys(next).length - uploaded} unchanged, ${gone.length} deleted in ${Math.round((Date.now() - started) / 1000)} s`);
+  console.log(`r2${prefix ? ` ${prefix}` : ""}${dry ? " (dry run)" : ""}${historyDue ? "" : " (histories not due)"}: ${Object.keys(next).length} files, ${uploaded} uploaded (${Math.round(bytes / 1024)} KB gzip), ${Object.keys(next).length - uploaded} unchanged, ${gone.length} deleted in ${Math.round((Date.now() - started) / 1000)} s`);
   // h64/ changes every run by design: each of a house's 64 history files gets the new hour (12 houses: 768 files).
   console.log(`r2: ${fromCache} files unchanged by size and time (not read); changed ${[...byFolder].map(([k, n]) => `${k} ${n}`).join(", ") || "nothing"}; read+hash ${Math.round(ms.read / 1000)} s, gzip ${Math.round(ms.gzip / 1000)} s, upload ${Math.round(ms.put / 1000)} s (summed over 4 parallel uploads)`);
   if (failed) {

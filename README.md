@@ -1,7 +1,8 @@
 # GoldCandle
 
 Live auction house price charts for **World of Warcraft Forever**, as a phone app (Android APK) and a web preview of it,
-in English and French, for the US (Americas) auction houses. The Android app is the product; the website is a preview and companion, with no separate features.
+in English and French, for the Americas (US) auction houses, and Europe, Korea and Taiwan once their collection is
+turned on (docs/R2_DATA.md, "Other regions"). The Android app is the product; the website is a preview and companion, with no separate features.
 
 - **Watchlists**: twelve prebuilt lists (Flipping, Alchemy & Herbalism, Mining & Blacksmithing, Tailoring,
   Leatherworking & Skinning, Enchanting, Engineering, Elementals, Cooking & Fishing, Raid consumables, Crates & writs,

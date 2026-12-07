@@ -5,6 +5,7 @@ import type { DealWatch } from "../lib/dealAlerts";
 import { LANGS, detectLang, type Lang } from "../lib/i18n";
 import { readJson, writeJson } from "../lib/storage";
 import { DEVICE_TZ, setActiveZone } from "../lib/time";
+import { REGIONS, REGION_BASE, houseKey, regionOfHouse, setCatalogRegion, type Region } from "../data/live";
 
 export type Faction = "alliance" | "horde" | "blackwater";
 export type Tab = "overview" | "watchlist" | "chart" | "explore" | "alerts" | "menu";
@@ -21,8 +22,22 @@ export const REALM_GROUPS: readonly { id: string; label: Record<Lang, string>; h
   { id: "d", label: { en: "RP-PvP", fr: "JdR-JcJ" }, houses: { alliance: 123, horde: 124, blackwater: 125 } },
 ];
 
+/** Regions and their names in the pickers. KR and TW have only the PvP and Normal rulesets. */
+export const REGION_LABELS: Readonly<Record<Region, Record<Lang, string>>> = {
+  us: { en: "Americas (US)", fr: "Amériques (US)" },
+  eu: { en: "Europe (EU)", fr: "Europe (EU)" },
+  kr: { en: "Korea (KR)", fr: "Corée (KR)" },
+  tw: { en: "Taiwan (TW)", fr: "Taïwan (TW)" },
+};
+/** The realm groups a region has. */
+export function realmGroupsOf(region: Region): typeof REALM_GROUPS {
+  return region === "kr" || region === "tw" ? REALM_GROUPS.filter((g) => g.id === "pvp" || g.id === "b") : REALM_GROUPS;
+}
+
 export interface State {
   lang: Lang;
+  /** WoW Forever region (7 Dec 2026). Only regions whose prices are published are offered (meta.json `regions`). */
+  region: Region;
   realm: string;
   faction: Faction;
   theme: "dark" | "light" | "system";
@@ -63,13 +78,14 @@ export interface State {
 
 const KEY = "goldline:v2";
 const PERSISTED: (keyof State)[] = [
-  "lang", "realm", "faction", "theme", "chartItem", "timeframe", "chartType", "indicators", "priceField", "changeMode", "changeWindow", "timeZone", "watchlists", "activeList", "alerts", "dealWatches", "recent", "drawings", "logScale", "onboarded", "itemsAdded", "reviewAsked", "listsVersion", "showMaterials",
+  "lang", "region", "realm", "faction", "theme", "chartItem", "timeframe", "chartType", "indicators", "priceField", "changeMode", "changeWindow", "timeZone", "watchlists", "activeList", "alerts", "dealWatches", "recent", "drawings", "logScale", "onboarded", "itemsAdded", "reviewAsked", "listsVersion", "showMaterials",
 ];
 
 function initial(): State {
   const nav = typeof navigator === "undefined" ? [] : (navigator.languages ?? [navigator.language]);
   const base: State = {
     lang: detectLang(nav),
+    region: "us",
     realm: "pvp",
     faction: "horde",
     theme: "dark",
@@ -100,7 +116,9 @@ function initial(): State {
   const saved = readJson<Partial<State>>(KEY, {});
   const merged = { ...base, ...pick(saved) };
   if (!LANGS.includes(merged.lang)) merged.lang = base.lang;
-  if (!REALM_GROUPS.some((r) => r.id === merged.realm)) merged.realm = base.realm;
+  if (!REGIONS.includes(merged.region)) merged.region = base.region;
+  if (!realmGroupsOf(merged.region).some((r) => r.id === merged.realm)) merged.realm = base.realm;
+  setCatalogRegion(merged.region);
   if (!["alliance", "horde", "blackwater"].includes(merged.faction)) merged.faction = base.faction;
   // New built-in lists added in later versions appear for existing users too.
   for (const list of BUILT_IN_WATCHLISTS) if (!merged.watchlists.some((w) => w.id === list.id)) merged.watchlists.push({ ...list, items: [...list.items] });
@@ -133,6 +151,7 @@ export function setState(patch: Partial<State> | ((s: State) => Partial<State>))
   const next = typeof patch === "function" ? patch(state) : patch;
   state = { ...state, ...next };
   if (next.timeZone !== undefined) setActiveZone(next.timeZone);
+  if (next.region !== undefined) setCatalogRegion(next.region);
   writeJson(KEY, pick(state));
   listeners.forEach((fn) => fn());
 }
@@ -153,9 +172,18 @@ export function useStore(): State {
   return state;
 }
 
-export function houseId(s: Pick<State, "realm" | "faction">, faction: Faction = s.faction): number {
+/** The app's key of the selected auction house: the house ID, plus the region's base outside the US (EU 113: 1113). */
+export function houseId(s: Pick<State, "realm" | "faction"> & { region?: Region }, faction: Faction = s.faction): number {
   const group = REALM_GROUPS.find((r) => r.id === s.realm) ?? REALM_GROUPS[0]!;
-  return group.houses[faction];
+  return houseKey(s.region ?? "us", group.houses[faction]);
+}
+
+/** Realm group and faction of an app house key (1113: eu, pvp, horde), or null. */
+export function houseSetting(key: number): { region: Region; realm: string; faction: Faction } | null {
+  const region = regionOfHouse(key);
+  const id = key - REGION_BASE[region];
+  for (const g of realmGroupsOf(region)) for (const [f, h] of Object.entries(g.houses)) if (h === id) return { region, realm: g.id, faction: f as Faction };
+  return null;
 }
 
 export function openChart(itemId: number): void {
@@ -172,7 +200,8 @@ export function linkState(search: string): Partial<State> | null {
   const item = Number(q.get("item"));
   const tab = q.get("tab");
   const out: Partial<State> = {};
-  for (const g of REALM_GROUPS) for (const [f, id] of Object.entries(g.houses)) if (id === house) Object.assign(out, { realm: g.id, faction: f as Faction, onboarded: true });
+  const where = Number.isInteger(house) && house > 0 ? houseSetting(house) : null;
+  if (where) Object.assign(out, { ...where, onboarded: true });
   if (Number.isInteger(item) && item > 0) Object.assign(out, { tab: "chart", chartItem: item, compareItem: null });
   else if (tab === "overview" || tab === "explore" || tab === "watchlist") out.tab = tab;
   return Object.keys(out).length ? out : null;

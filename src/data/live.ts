@@ -9,6 +9,34 @@ import type { Lang } from "../lib/i18n";
 import type { RecapFile, RecapKind, RecapList, WeeklyRecap } from "../lib/weekly";
 import { OfflineFiles, indexedDbBackend, migrateLegacy } from "../lib/offlineFiles";
 
+/**
+ * WoW Forever regions (collector/regions.ts). Every region uses the same auction house IDs (110–125), so in the app a
+ * house outside the US is its ID plus the region's base: EU 113 is 1113. US houses keep their own ID, so saved
+ * alerts, links and deal watches stay as they were. Another region's files are on R2 only, under its folder
+ * (`eu/latest/113.json`); the GitHub copy holds the US alone.
+ */
+export type Region = "us" | "eu" | "kr" | "tw";
+export const REGIONS: readonly Region[] = ["us", "eu", "kr", "tw"];
+export const REGION_BASE: Readonly<Record<Region, number>> = { us: 0, eu: 1000, kr: 2000, tw: 3000 };
+/** The region of an app house key (113 → us, 1113 → eu). */
+export function regionOfHouse(house: number): Region {
+  return REGIONS.find((r) => REGION_BASE[r] === Math.floor(house / 1000) * 1000) ?? "us";
+}
+/** The app's key for a region's house ID (eu, 113 → 1113). */
+export const houseKey = (region: Region, id: number): number => REGION_BASE[region] + id;
+
+/**
+ * Where a data path lives for its region: `latest/1113.json` is `eu/latest/113.json`, R2 only. Null for a US path
+ * (unchanged). Every per-house folder of docs/DATA.md is covered.
+ */
+export function regionPath(path: string): string | null {
+  const m = /^(latest|h2|history|weekly|recap|index|early|early-h)\/(\d+)(.*)$/.exec(path);
+  if (!m) return null;
+  const house = Number(m[2]);
+  const region = regionOfHouse(house);
+  return region === "us" ? null : `${region}/${m[1]}/${house - REGION_BASE[region]}${m[3]}`;
+}
+
 /** The `data` branch on GitHub: the fallback (and a copy of everything). */
 export const DATA_BASE = (import.meta.env.VITE_DATA_BASE as string | undefined) ?? "https://raw.githubusercontent.com/kevincaron28/Trading-Wow/data/";
 /** Cloudflare R2 behind a custom domain (collector/r2-publish.ts). Tried first; an empty VITE_DATA_R2 turns it off. */
@@ -29,6 +57,8 @@ export interface HouseInfo {
   snapshot: number;
   lastModified: string | null;
   items: number;
+  /** Set by loadMeta for houses outside the US. */
+  region?: Region;
 }
 
 /** When Blizzard last refreshed a house (falls back to the snapshot hour). */
@@ -42,6 +72,8 @@ export interface Meta {
   updated: number;
   iconBase: string;
   houses: HouseInfo[];
+  /** Regions that have prices (loadMeta; the US always). */
+  regions?: Region[];
 }
 
 /** Catalog row: [English name, French name, quality, item class, item subclass, icon file id]. */
@@ -76,7 +108,7 @@ const fetchedAt = new Map<string, number>();
  * Files kept on the device so the app still shows the last prices offline: in IndexedDB with a size cap
  * (src/lib/offlineFiles.ts), never in localStorage, which stays for the settings, watchlists and alerts.
  */
-const offlineWorthy = (path: string) => path === "meta.json" || path === "items.json" || path.startsWith("latest/") || path.startsWith("h2/") || path.startsWith("early/") || path.startsWith("early-h/") || path.startsWith("weekly/") || path.startsWith("recap/");
+const offlineWorthy = (path: string) => path === "meta.json" || path === "items.json" || /^(eu|kr|tw)\/(meta|items)\.json$/.test(path) || path.startsWith("latest/") || path.startsWith("h2/") || path.startsWith("early/") || path.startsWith("early-h/") || path.startsWith("weekly/") || path.startsWith("recap/");
 let offlineFiles: OfflineFiles | null = null;
 function files(): OfflineFiles {
   if (!offlineFiles) {
@@ -115,6 +147,12 @@ export function offlineKey(path: string, fromR2: boolean): string {
 
 /** Where a data branch path lives on R2, or null when R2 does not hold it (the old history/ layout). */
 export function r2Path(path: string): string | null {
+  const regional = regionPath(path);
+  if (regional) {
+    const h2r = /^([a-z]{2})\/h2\/(\d+)\/(\d+)\.json$/.exec(regional);
+    if (h2r) return `${h2r[1]}/h64/${h2r[2]}/${Number(h2r[3]) % R2_SHARDS}.json`;
+    return regional.includes("/history/") ? null : regional;
+  }
   const h2 = /^h2\/(\d+)\/(\d+)\.json$/.exec(path);
   if (h2) return `h64/${h2[1]}/${Number(h2[2]) % R2_SHARDS}.json`;
   return path.startsWith("history/") ? null : path;
@@ -142,6 +180,13 @@ async function fetchFrom(path: string, fresh = false): Promise<{ text: string; f
     } catch {
       // Fall through to GitHub.
     }
+  }
+  // Other regions are on R2 only (and their own meta.json and items.json are already R2 paths).
+  if (regionPath(path) || /^(eu|kr|tw)\//.test(path)) {
+    if (!R2_BASE) throw new Error(`${path}: R2 is off`);
+    const res = await fetch(`${R2_BASE}${onR2 ?? path}?t=${t}`);
+    if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+    return { text: await res.text(), fromR2: true };
   }
   const res = await fetch(`${DATA_BASE}${path}?t=${t}`);
   if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
@@ -180,13 +225,41 @@ export function clearCache(): void {
   r2Usable = null;
 }
 
+/**
+ * Every region's houses in one list: the US meta.json, plus each other region's `<region>/meta.json` whose files exist,
+ * with their houses under the app's keys (EU 113 is 1113). `regions` lists the regions that have prices.
+ */
 export async function loadMeta(fresh = false): Promise<Meta> {
-  return getJson<Meta>("meta.json", fresh);
+  const [us, ...others] = await Promise.all([
+    getJson<Meta>("meta.json", fresh),
+    ...REGIONS.filter((r) => r !== "us").map((r) => getJson<Meta>(`${r}/meta.json`, fresh).then((m): [Region, Meta] => [r, m], () => null)),
+  ]);
+  return mergeMetas(us, others.filter((x): x is [Region, Meta] => x != null && x[1].houses?.length > 0));
+}
+
+export function mergeMetas(us: Meta, others: readonly (readonly [Region, Meta])[]): Meta {
+  return {
+    ...us,
+    regions: ["us", ...others.map(([r]) => r)],
+    houses: [...us.houses, ...others.flatMap(([r, m]) => m.houses.map((h) => ({ ...h, id: houseKey(r, h.id), region: r })))],
+  };
+}
+
+/** The region whose item names are merged into the catalog (items sold only there): set by the app's region setting. */
+let catalogRegion: Region = "us";
+export function setCatalogRegion(region: Region): void {
+  if (region === catalogRegion) return;
+  catalogRegion = region;
+  catalogPromise = null;
 }
 
 let catalogPromise: Promise<Map<number, CatalogItem>> | null = null;
 export function loadCatalog(): Promise<Map<number, CatalogItem>> {
-  catalogPromise ??= getJson<Record<string, CatalogRow>>("items.json").then((rows) => parseCatalog(rows));
+  const region = catalogRegion;
+  catalogPromise ??= Promise.all([
+    getJson<Record<string, CatalogRow>>("items.json"),
+    region === "us" ? Promise.resolve({}) : getJson<Record<string, CatalogRow>>(`${region}/items.json`).catch(() => ({})),
+  ]).then(([us, extra]) => parseCatalog({ ...extra, ...us }));
   catalogPromise.catch(() => (catalogPromise = null));
   return catalogPromise;
 }

@@ -150,7 +150,7 @@ export function ChartScreen() {
     setSharing(true);
     const realm = REALM_GROUPS.find((r) => r.id === s.realm) ?? REALM_GROUPS[0]!;
     const faction = s.faction === "blackwater" ? t(s.lang, "blackwaterShort") : t(s.lang, s.faction);
-    void shareChart({ itemId: s.chartItem, name, price: quote?.[s.priceField], houseLabel: `US · ${realm.label[s.lang]} · ${faction}`, lang: s.lang, chart, link: itemUrl(house, s.chartItem) }).catch(() => {}).finally(() => setSharing(false));
+    void shareChart({ itemId: s.chartItem, name, price: quote?.[s.priceField], houseLabel: `${s.region.toUpperCase()} · ${realm.label[s.lang]} · ${faction}`, lang: s.lang, chart, link: itemUrl(house, s.chartItem) }).catch(() => {}).finally(() => setSharing(false));
   };
 
   return (
@@ -354,10 +354,9 @@ export function ChartScreen() {
 /** The same item in the three houses of the realm group, with resale after the house cut. */
 function AcrossHouses({ itemId }: { itemId: number }) {
   const s = useStore();
-  const group = REALM_GROUPS.find((r) => r.id === s.realm) ?? REALM_GROUPS[0]!;
-  const a = useQuotes(group.houses.alliance);
-  const h = useQuotes(group.houses.horde);
-  const b = useQuotes(group.houses.blackwater);
+  const a = useQuotes(houseId(s, "alliance"));
+  const h = useQuotes(houseId(s, "horde"));
+  const b = useQuotes(houseId(s, "blackwater"));
   const rows: { faction: Faction; quote: ReturnType<NonNullable<typeof a.data>["get"]> }[] = [
     { faction: "alliance", quote: a.data?.get(itemId) },
     { faction: "horde", quote: h.data?.get(itemId) },

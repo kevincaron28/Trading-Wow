@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Collect one snapshot of another WoW Forever region (eu, kr or tw) and publish it to Cloudflare R2 under its folder
+# (eu/meta.json, eu/latest/113.json, eu/h64/...). The US stays collector/publish.sh's: this never touches its files.
+#   collector/publish-region.sh <region> <data-dir>
+#
+# Each region has its own data directory (no git: R2 is its only copy, so the GitHub data branch does not grow) and
+# its own private state/. Prices and their history only: indexes and recaps are US only for now.
+# Started by deploy/collector/run.sh after the US run, for each region in GOBLIN_REGIONS, with what is left of the
+# service's time. Never a reason to fail the US run.
+set -euo pipefail
+REGION="${1:?usage: collector/publish-region.sh <eu|kr|tw> <data-dir>}"
+DATA_DIR="${2:?usage: collector/publish-region.sh <eu|kr|tw> <data-dir>}"
+case "$REGION" in eu|kr|tw) ;; *) echo "region must be eu, kr or tw (the US is collector/publish.sh)"; exit 2;; esac
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ENV_FILE=()
+[ -f "$ROOT/.env" ] && ENV_FILE=(--env-file="$ROOT/.env")
+heap() { NODE_OPTIONS="--max-old-space-size=$1 --max-semi-space-size=2" "${@:2}"; }
+
+mkdir -p "$DATA_DIR/state"
+# The first run starts from the US item catalog (the same items are sold everywhere), so it does not ask Blizzard for
+# 7,000 names; items only this region sells are added by the collector as usual.
+if [ ! -f "$DATA_DIR/items.json" ] && [ -n "${GOBLIN_US_DATA_DIR:-}" ] && [ -f "$GOBLIN_US_DATA_DIR/items.json" ]; then
+  cp "$GOBLIN_US_DATA_DIR/items.json" "$DATA_DIR/items.json"
+fi
+rm -rf "$DATA_DIR/state/pending"
+rm -f "$DATA_DIR/state/last-collect.json"
+GOLDLINE_REGION="$REGION" heap "${COLLECT_HEAP_MB:-256}" node ${ENV_FILE[@]+"${ENV_FILE[@]}"} "$ROOT/collector/collect.ts" "$DATA_DIR"
+
+STORED=$(node -e 'try { console.log(require(process.argv[1]).stored ?? 0) } catch { console.log(0) }' "$DATA_DIR/state/last-collect.json")
+promote_state() {
+  local f
+  for f in "$DATA_DIR"/state/pending/*.json; do [ -e "$f" ] && mv -f "$f" "$DATA_DIR/state/"; done
+  rmdir "$DATA_DIR/state/pending" 2>/dev/null || true
+}
+if [ "$STORED" = "0" ]; then
+  echo "$REGION: no new snapshot from Blizzard: nothing to publish"
+  promote_state
+  exit 0
+fi
+if [ -z "${R2_ACCOUNT_ID:-}" ] && ! grep -qs '^R2_ACCOUNT_ID=.' "$ROOT/.env"; then
+  echo "$REGION: R2 is not configured, nothing published (another region's data lives only on R2)"
+  exit 1
+fi
+# The item histories go up every REGION_HISTORY_EVERY_H hours (default 3): R2's free tier allows 1 million writes a
+# month, and the US already uses about 590,000 (docs/R2_DATA.md). The latest prices go up every run.
+heap 256 node --env-file-if-exists="$ROOT/.env" "$ROOT/collector/r2-publish.ts" "$DATA_DIR" --prefix "$REGION/" --history-every "${REGION_HISTORY_EVERY_H:-3}"
+# Only once the prices are on R2: the next snapshot's sales are counted against this one.
+promote_state
+echo "$REGION: published $(date -u +%H:%M) UTC"

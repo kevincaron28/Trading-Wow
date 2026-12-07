@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { Capacitor } from "@capacitor/core";
 import { LANGS, t, type MessageKey } from "../lib/i18n";
-import { REALM_GROUPS, setState, useStore } from "../app/store";
+import { houseId, realmGroupsOf, setState, useStore } from "../app/store";
 import { clearCache, houseUpdated } from "../data/live";
 import { bumpRefresh, useMeta } from "./data";
 import { HouseBadge } from "./WatchlistScreen";
@@ -89,9 +89,9 @@ export function MenuScreen() {
         {meta.data && (
           <table class="status">
             <tbody>
-              {REALM_GROUPS.map((g) =>
+              {realmGroupsOf(s.region).map((g) =>
                 (["alliance", "horde", "blackwater"] as const).map((f) => {
-                  const h = meta.data!.houses.find((x) => x.id === g.houses[f]);
+                  const h = meta.data!.houses.find((x) => x.id === houseId({ region: s.region, realm: g.id, faction: f }));
                   return (
                     <tr>
                       <td>{g.label[s.lang]} · {t(s.lang, f === "blackwater" ? "blackwaterShort" : f)}</td>
