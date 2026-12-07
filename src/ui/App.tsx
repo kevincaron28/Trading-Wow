@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
+import { dismissInstallTip, showInstallTip } from "../app/webApp";
 import { houseUpdated, isOffline, loadCatalog, loadMeta, loadQuotes, onOfflineChange } from "../data/live";
 import { nextUpdate, staleHours } from "../lib/live";
 import { checkForUpdates, markAppReady } from "../app/updates";
@@ -87,6 +88,19 @@ function StaleBar() {
   const hours = staleHours(houseUpdated(meta.data?.houses.find((h) => h.id === houseId(s))), now);
   if (hours == null) return null;
   return <p class="stale-bar" role="status">{t(s.lang, "stalePrices").replace("{n}", String(hours))}</p>;
+}
+
+/** iPhone or iPad in Safari: how to add GoldCandle to the home screen (once, until closed). */
+function InstallTip() {
+  const s = useStore();
+  const [shown, setShown] = useState(showInstallTip);
+  if (!shown) return null;
+  return (
+    <p class="stale-bar install-tip" role="note">
+      <span>{t(s.lang, "installTip")}</span>
+      <button type="button" class="install-tip-close" aria-label={t(s.lang, "close")} onClick={() => { dismissInstallTip(); setShown(false); }}>×</button>
+    </p>
+  );
 }
 
 /** What the background runner fired while the app was closed: mark it here too. */
@@ -289,6 +303,7 @@ export function App() {
     <div class="app">
       {offline && <p class="offline-bar" role="status">{t(s.lang, "offline")}</p>}
       <StaleBar />
+      <InstallTip />
       <UpdateBanner />
       <main class="content">
         {s.tab === "overview" && <OverviewScreen />}

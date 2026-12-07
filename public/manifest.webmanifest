@@ -1,7 +1,10 @@
 {
   "name": "GoldCandle",
   "short_name": "GoldCandle",
-  "description": "Live auction house price charts for World of Warcraft Forever, US (Americas) auction houses.",
+  "description": "Live auction house price charts for World of Warcraft Forever.",
+  "id": "./",
+  "orientation": "portrait",
+  "categories": ["games", "utilities"],
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -23,6 +26,11 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    },
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
     }
   ]
 }
