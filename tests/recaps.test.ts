@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildRecap, type WeeklyInput } from "../collector/weekly";
 import { INDEXES, basketChanges, chooseBasket, isQuarterly, lastRebalance, nextRebalance, type Period, type MapSeries as Series } from "../collector/indexes";
-import { KCARON_WEB_URL, MAX_TRIES, OPT_IN_URL, PLAY_URL, appLink, linksFromEnv, buildMessage, due, linkItems, parseEvent, pendingStep, periodLabel, runName, validWebhook, webLink, type RunInfo } from "../collector/discord-recap";
+import { GUILDED_PLAY_URL, KCARON_WEB_URL, MAX_TRIES, PLAY_URL, appLink, linksFromEnv, buildMessage, due, linkItems, parseEvent, pendingStep, periodLabel, runName, validWebhook, webLink, type RunInfo } from "../collector/discord-recap";
 import { recapSummary, type RecapFile } from "../src/lib/weekly";
 import type { HourRow } from "../collector/store";
 
@@ -171,28 +171,29 @@ describe("Discord recap post", () => {
     expect(embed.fields!.map((f) => f.name).filter((n) => n !== "\u200b")).toEqual(["GoldCandle 100", "Biggest sector move", "Raid consumables"]);
     expect(embed.description).toContain("[GoldCandle on Google Play](https://play.google.com/store/apps/details?id=top.kcaron.goldline)");
     expect(embed.description).toContain("[Open the market](https://example.com/ledger/?house=113&tab=overview)");
-    const text = JSON.stringify(msg);
-    expect(text).not.toMatch(/guilded/i);
+    // Guilded is named once, as the owner's other app on Google Play (Kevin, 7 Dec 2026: mention both apps).
+    expect(embed.description).toContain(`[Guilded, the guild app](${GUILDED_PLAY_URL})`);
+    expect(msg.username).not.toMatch(/guilded/i);
     // Without a web address: no market link, no item links, the images one per embed.
     const plain = buildMessage(recap, "fr", names, images, recap.end) as Msg;
     expect(plain.embeds[0]!.description).not.toContain("Ouvrir le marché");
     expect(plain.embeds).toHaveLength(4);
-    expect(JSON.stringify(plain)).not.toMatch(/guilded/i);
+    expect(plain.embeds[0]!.description).toContain("[Guilded, l'appli de guilde]");
   });
 
-  it("links the app as the Play listing, or as the tester page during the closed test", () => {
+  it("always links the app as its Play Store listing, never a tester page", () => {
     expect(appLink(undefined, "fr")).toEqual({ label: "GoldCandle sur Google Play", url: PLAY_URL });
-    expect(appLink("https://example.com/testers/", "fr")).toEqual({ label: "Tester GoldCandle (Android)", url: "https://example.com/testers/" });
+    expect(appLink("https://example.com/testers/", "fr")).toEqual({ label: "GoldCandle sur Google Play", url: PLAY_URL });
     expect(appLink("javascript:alert(1)", "en").url).toBe(PLAY_URL);
-    const msg = buildMessage(recap, "fr", names, [], recap.end, undefined, { app: "https://example.com/testers/" }) as { embeds: { description: string }[] };
-    expect(msg.embeds[0]!.description).toContain("📱 [Tester GoldCandle (Android)](https://example.com/testers/)");
+    const msg = buildMessage(recap, "fr", names, [], recap.end, undefined, { app: "https://play.google.com/apps/testing/top.kcaron.goldline" }) as { embeds: { description: string }[] };
+    expect(msg.embeds[0]!.description).toContain(`📱 [GoldCandle sur Google Play](${PLAY_URL})`);
   });
 
-  it("keeps the fallback links until the kcaron.top pages are switched on", () => {
-    expect(linksFromEnv({}, "fr")).toEqual({ app: OPT_IN_URL, web: undefined });
-    expect(linksFromEnv({ GOBLIN_LINKS_LIVE: "1" }, "fr")).toEqual({ app: "https://kcaron.top/fr/goldcandle/testers/", web: KCARON_WEB_URL });
-    expect(linksFromEnv({ GOBLIN_LINKS_LIVE: "1" }, "en").app).toBe("https://kcaron.top/goldcandle/testers/");
-    expect(linksFromEnv({ GOBLIN_LINKS_LIVE: "1", GOBLIN_APP_URL: PLAY_URL }, "fr").app).toBe(PLAY_URL);
+  it("uses the Play listing and the kcaron.top web app, ignoring leftover tester settings", () => {
+    expect(linksFromEnv({}, "fr")).toEqual({ app: PLAY_URL, web: KCARON_WEB_URL });
+    expect(linksFromEnv({ GOBLIN_LINKS_LIVE: "1", GOBLIN_APP_URL: "https://kcaron.top/fr/goldcandle/testers/" }, "fr").app).toBe(PLAY_URL);
+    expect(linksFromEnv({ GOBLIN_APP_URL: "https://play.google.com/apps/testing/top.kcaron.goldline" }, "en").app).toBe(PLAY_URL);
+    expect(linksFromEnv({ GOBLIN_WEB_URL: "https://example.com/" }, "en").web).toBe("https://example.com/");
     expect(webLink(KCARON_WEB_URL, 113, 22457)).toBe("https://kcaron.top/goldcandle/app/?house=113&item=22457");
   });
 
