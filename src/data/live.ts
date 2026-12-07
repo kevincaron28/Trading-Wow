@@ -30,7 +30,7 @@ export const houseKey = (region: Region, id: number): number => REGION_BASE[regi
  * (unchanged). Every per-house folder of docs/DATA.md is covered.
  */
 export function regionPath(path: string): string | null {
-  const m = /^(latest|h2|history|weekly|recap|index|early|early-h)\/(\d+)(.*)$/.exec(path);
+  const m = /^(latest|variants|h2|history|weekly|recap|index|early|early-h)\/(\d+)(.*)$/.exec(path);
   if (!m) return null;
   const house = Number(m[2]);
   const region = regionOfHouse(house);

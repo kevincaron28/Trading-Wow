@@ -9,6 +9,8 @@ public class MainActivity extends BridgeActivity {
         // Distribution: "play" or "sideload" build (each flavor has its own implementation). AdConfig: the ad unit.
         registerPlugin(DistributionPlugin.class);
         registerPlugin(AdConfigPlugin.class);
+        // The home-screen widget's rows (GoldCandleWidget).
+        registerPlugin(WidgetPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

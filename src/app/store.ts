@@ -74,11 +74,15 @@ export interface State {
   listsVersion: number;
   /** Draw the material cost line on charts of craftable items (0.13). */
   showMaterials: boolean;
+  /** "My trading": the private key of the player's Guilded Market ledger (Discord /craft market ledger), or null. */
+  ledgerKey: string | null;
+  /** Open the "My trading" page (a ?ledger= link). Not saved. */
+  ledgerOpen: boolean;
 }
 
 const KEY = "goldline:v2";
 const PERSISTED: (keyof State)[] = [
-  "lang", "region", "realm", "faction", "theme", "chartItem", "timeframe", "chartType", "indicators", "priceField", "changeMode", "changeWindow", "timeZone", "watchlists", "activeList", "alerts", "dealWatches", "recent", "drawings", "logScale", "onboarded", "itemsAdded", "reviewAsked", "listsVersion", "showMaterials",
+  "lang", "region", "realm", "faction", "theme", "chartItem", "timeframe", "chartType", "indicators", "priceField", "changeMode", "changeWindow", "timeZone", "watchlists", "activeList", "alerts", "dealWatches", "recent", "drawings", "logScale", "onboarded", "itemsAdded", "reviewAsked", "listsVersion", "showMaterials", "ledgerKey",
 ];
 
 function initial(): State {
@@ -112,6 +116,8 @@ function initial(): State {
     reviewAsked: false,
     listsVersion: LISTS_VERSION,
     showMaterials: true,
+    ledgerKey: null,
+    ledgerOpen: false,
   };
   const saved = readJson<Partial<State>>(KEY, {});
   const merged = { ...base, ...pick(saved) };
@@ -200,6 +206,9 @@ export function linkState(search: string): Partial<State> | null {
   const item = Number(q.get("item"));
   const tab = q.get("tab");
   const out: Partial<State> = {};
+  // ?ledger=KEY (Discord /craft market ledger): the player's own trading page.
+  const ledger = q.get("ledger");
+  if (ledger && /^[A-Za-z0-9_-]{24}$/.test(ledger)) Object.assign(out, { ledgerKey: ledger, ledgerOpen: true, tab: "menu", onboarded: true });
   const where = Number.isInteger(house) && house > 0 ? houseSetting(house) : null;
   if (where) Object.assign(out, { ...where, onboarded: true });
   if (Number.isInteger(item) && item > 0) Object.assign(out, { tab: "chart", chartItem: item, compareItem: null });

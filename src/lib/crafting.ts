@@ -157,7 +157,7 @@ export function profitableCrafts(
   quotes: ReadonlyMap<number, Quote>,
   field: "market" | "min",
   cut: number,
-  opts: { profession?: number | null; minAuctions?: number; maxPct?: number; limit?: number; minSales?: number } = {},
+  opts: { profession?: number | null; minAuctions?: number; maxPct?: number; limit?: number; minSales?: number; sort?: CraftSort } = {},
 ): CraftRow[] {
   const price = (id: number) => quotes.get(id)?.[field];
   const rows: CraftRow[] = [];
@@ -171,5 +171,14 @@ export function profitableCrafts(
     if (profit == null || pct == null || pct > (opts.maxPct ?? 1000)) continue;
     rows.push({ item, cost, sell: q[field], profit, pct, soldPerDay: q.soldPerDay });
   }
-  return rows.sort((a, b) => b.profit - a.profit).slice(0, opts.limit ?? 100);
+  const key = CRAFT_SORTS[opts.sort ?? "profit"];
+  return rows.sort((a, b) => key(b) - key(a) || b.profit - a.profit).slice(0, opts.limit ?? 100);
 }
+
+/**
+ * How Profitable crafts are ranked (7 Dec 2026): profit per craft, gold a day (profit per craft times the crafted
+ * item's estimated sales a day, what the market can absorb), or margin. Unknown sales count as none a day.
+ */
+export type CraftSort = "profit" | "perDay" | "margin";
+export const craftGoldPerDay = (row: Pick<CraftRow, "profit" | "soldPerDay">): number => Math.max(0, row.profit) * Math.max(0, row.soldPerDay ?? 0);
+const CRAFT_SORTS: Record<CraftSort, (row: CraftRow) => number> = { profit: (r) => r.profit, perDay: craftGoldPerDay, margin: (r) => r.pct };

@@ -14,6 +14,7 @@ import { RemoveAdsSection } from "./RemoveAdsSection";
 import { FeedbackPage } from "./FeedbackPage";
 import { HelpPage } from "./HelpPage";
 import { PrivacyPage } from "./PrivacyPage";
+import { LedgerPage } from "./LedgerPage";
 import { Icon, relativeTime } from "./parts";
 import { UpdateSection } from "./UpdateBanner";
 
@@ -108,6 +109,13 @@ export function MenuScreen() {
       </div>
 
       <div class="menu-section">
+        <p class="sheet-label">{t(s.lang, "ledgerSection")}</p>
+        <ul class="menu-list">
+          {entry("ledgerTitle", () => setState({ ledgerOpen: true }))}
+        </ul>
+      </div>
+
+      <div class="menu-section">
         <p class="sheet-label">{t(s.lang, "helpSection")}</p>
         <ul class="menu-list">
           {entry("help", () => setPage("help"))}
@@ -139,6 +147,7 @@ export function MenuScreen() {
       {page === "help" && <HelpPage onClose={() => setPage(null)} onFeedback={() => setPage("feedback")} />}
       {page === "feedback" && <FeedbackPage onClose={() => setPage(null)} />}
       {page === "privacy" && <PrivacyPage onClose={() => setPage(null)} />}
+      {s.ledgerOpen && <LedgerPage onClose={() => setState({ ledgerOpen: false })} />}
     </section>
   );
 }

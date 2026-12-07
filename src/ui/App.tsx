@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
+import { dismissInstallTip, showInstallTip } from "../app/webApp";
 import { houseUpdated, isOffline, loadCatalog, loadMeta, loadQuotes, onOfflineChange } from "../data/live";
 import { nextUpdate, staleHours } from "../lib/live";
 import { checkForUpdates, markAppReady } from "../app/updates";
@@ -10,15 +11,17 @@ import { systemNotify } from "../app/notify";
 import { t, type MessageKey } from "../lib/i18n";
 import { formatMoney } from "../lib/money";
 import type { Quote } from "../lib/quotes";
-import { getState, houseId, setState, useStore, type Tab } from "../app/store";
+import { activeWatchlist, getState, houseId, setState, useStore, type Tab } from "../app/store";
+import { updateWidget } from "../app/widget";
+import { WIDGET_ROWS, widgetRows } from "../lib/widget";
 import { ensureNotificationPermission, popBackgroundFired, syncBackgroundAlerts } from "../app/background";
 import { EXIT_WINDOW_MS, closeOnEscape, exitOnBack, handleBack } from "../app/back";
 import { watchKeyboard } from "../app/keyboard";
 import { askForReview, reviewDue } from "../app/rate";
 import { startAds } from "../app/ads";
 import { startBilling } from "../app/removeAds";
-import { bumpRefresh, useMeta } from "./data";
-import { AlertsScreen } from "./AlertsScreen";
+import { bumpRefresh, useMeta, useRefreshVersion } from "./data";
+import { AlertsScreen, houseLabel } from "./AlertsScreen";
 import { ExploreScreen } from "./ExploreScreen";
 import { MenuScreen } from "./MenuScreen";
 import { OverviewScreen } from "./OverviewScreen";
@@ -89,6 +92,19 @@ function StaleBar() {
   return <p class="stale-bar" role="status">{t(s.lang, "stalePrices").replace("{n}", String(hours))}</p>;
 }
 
+/** iPhone or iPad in Safari: how to add GoldCandle to the home screen (once, until closed). */
+function InstallTip() {
+  const s = useStore();
+  const [shown, setShown] = useState(showInstallTip);
+  if (!shown) return null;
+  return (
+    <p class="stale-bar install-tip" role="note">
+      <span>{t(s.lang, "installTip")}</span>
+      <button type="button" class="install-tip-close" aria-label={t(s.lang, "close")} onClick={() => { dismissInstallTip(); setShown(false); }}>×</button>
+    </p>
+  );
+}
+
 /** What the background runner fired while the app was closed: mark it here too. */
 async function collectBackgroundFired(): Promise<void> {
   const { fired, deals } = await popBackgroundFired();
@@ -137,6 +153,7 @@ async function notify(title: "alertFired" | "dealFired", lines: string[]): Promi
 
 export function App() {
   const s = useStore();
+  const refreshVersion = useRefreshVersion();
   const [searching, setSearching] = useState(false);
   const [toast, setToast] = useState<{ title: string; text: string } | null>(null);
   const [offline, setOfflineState] = useState(isOffline());
@@ -201,6 +218,23 @@ export function App() {
       .catch(() => ({}))
       .then((names) => syncBackgroundAlerts(s.alerts, s.lang, names, deals));
   }, [s.alerts, s.dealWatches, s.watchlists, s.lang]);
+
+  // The home-screen widget (Android): the active watchlist's first items in the selected house.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const list = activeWatchlist(s);
+    const house = houseId(s);
+    const items = list.items.slice(0, WIDGET_ROWS);
+    void Promise.all([loadQuotes(house).catch(() => null), loadCatalog().catch(() => null)]).then(([quotes, catalog]) => {
+      if (!quotes) return;
+      const name = (id: number) => catalog?.get(id)?.name[s.lang] ?? `#${id}`;
+      const names = Object.fromEntries(items.map((id) => [id, name(id)]));
+      void updateWidget(
+        { title: list.name[s.lang], house: houseLabel(house, s.lang), updated: Math.floor(Date.now() / 1000), rows: widgetRows(items, quotes, name, s.lang) },
+        { house, items, names, lang: s.lang },
+      );
+    });
+  }, [s.activeList, s.watchlists, houseId(s), s.lang, refreshVersion]);
 
   // A new or changed deal watch is checked right away.
   useEffect(() => {
@@ -289,6 +323,7 @@ export function App() {
     <div class="app">
       {offline && <p class="offline-bar" role="status">{t(s.lang, "offline")}</p>}
       <StaleBar />
+      <InstallTip />
       <UpdateBanner />
       <main class="content">
         {s.tab === "overview" && <OverviewScreen />}

@@ -10,7 +10,7 @@
  * Another region's history files would otherwise use up R2's free writes (12 houses x 64 files an hour each).
  *
  * What goes to R2 (gzip, Content-Encoding: gzip, with Cache-Control):
- * - meta.json, items.json, latest/, index/ (with index/legacy/, the series before method 4), weekly/, recap/, early/:
+ * - meta.json, items.json, latest/, variants/, index/ (with index/legacy/, the series before method 4), weekly/, recap/, early/:
  *   as on the data branch;
  * - early-h/ (hourly prices before our own collection): compacted, hours older than COMPACT_AFTER_DAYS are dropped
  *   (the daily values in early/ keep those days); our own hourly prices are already kept 14 days, then daily;
