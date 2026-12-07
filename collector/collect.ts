@@ -6,7 +6,7 @@
  *
  * Needs BNET_CLIENT_ID and BNET_CLIENT_SECRET. Never writes them anywhere. Formats: docs/DATA.md.
  */
-import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import {
   SHARDS,
@@ -24,7 +24,10 @@ import {
   emptyShard,
   snapshotHour,
   summarizeHouse,
+  summarizeVariants,
+  variantFields,
   type LatestRow,
+  type VariantRow,
   type RawAuction,
   type Shard,
   soldOutPoint,
@@ -146,6 +149,8 @@ interface Snapshot {
   state?: AuctionState;
   /** Listed at the previous snapshot, not now (with sales counted): stored as sold out (store.ts soldOutPoint). */
   soldOut?: number[];
+  /** Gear variants: per item with two or more suffixes listed, each one's price (store.ts summarizeVariants). */
+  variants?: Record<string, VariantRow[]>;
 }
 
 async function fetchHouse(bearer: string, id: number, meta: Meta): Promise<Snapshot | null> {
@@ -171,10 +176,13 @@ async function fetchHouse(bearer: string, id: number, meta: Meta): Promise<Snaps
   // A list that shrank by half or more since the previous snapshot is a partial answer: prices are kept, sales unknown.
   const plausible = auctionCountPlausible(prevState?.a ?? null, auctions.length);
   const sold = plausible ? estimateSold(prevState?.a ?? null, prevState?.t ?? 0, auctions, time) : null;
+  const fields = variantFields(auctions);
+  const variants = summarizeVariants(auctions);
+  log(`house ${id}: variant fields rand ${fields.rand}, bonus_lists ${fields.bonus}, modifiers ${fields.modifiers}, seed ${fields.seed}; ${Object.keys(variants).length} items with variants`);
   log(`house ${id}: ${auctions.length} auctions${plausible ? "" : `, under half of the previous ${Object.keys(prevState!.a).length}: sales not estimated`}`);
   // Sold out (audit W9): only when sales are counted, so a partial or too-late list never marks items as gone.
   const soldOut = sold ? goneItems(prevState!.a, new Set(auctions.map((a) => a.item?.id))) : [];
-  return { time, lastModified, points, stored: false, sold, state: auctionState(auctions), soldOut };
+  return { time, lastModified, points, stored: false, sold, state: auctionState(auctions), soldOut, variants };
 }
 
 /** Add a snapshot to the house's history (h2/, 256 files) and write its latest prices. */
@@ -256,6 +264,12 @@ function withSoldOut(history: ItemHistory, id: number, time: number, sold: Map<n
 function finishHouse(house: (typeof HOUSES)[number], snap: Snapshot, meta: Meta, latest: Record<string, LatestRow>): void {
   const { time, points, sold } = snap;
   writeJson(join(dataDir, "latest", `${house.id}.json`), { t: time, items: latest });
+  // Gear variants: rewritten every snapshot (only what is listed now); no file while no item shows two variants.
+  if (snap.variants) {
+    const path = join(dataDir, "variants", `${house.id}.json`);
+    if (Object.keys(snap.variants).length) writeJson(path, { t: time, items: snap.variants });
+    else if (existsSync(path)) rmSync(path);
+  }
   const entry = { id: house.id, realm: house.realm, faction: house.faction, snapshot: time, lastModified: snap.lastModified, items: points.size };
   meta.houses = [...meta.houses.filter((h) => h.id !== house.id), entry].sort((a, b) => a.id - b.id);
   // The new auction state (what the next snapshot's sales are counted against) waits in state/pending/ until the prices

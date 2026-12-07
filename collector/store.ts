@@ -52,7 +52,8 @@ export function shardOfV2(itemId: number): number {
 export interface RawAuction {
   id?: number;
   time_left?: string;
-  item: { id: number };
+  /** Gear with a random suffix ("of the Eagle") carries it here: `rand` (Classic-style API) or `bonus_lists` (retail-style). */
+  item: { id: number; rand?: number; seed?: number; bonus_lists?: number[]; modifiers?: { type: number; value: number }[] };
   quantity?: number;
   unit_price?: number;
   buyout?: number;
@@ -333,4 +334,59 @@ export function summarizeHouseListings(auctions: readonly RawAuction[]): Map<num
     list.push({ unitPrice, quantity });
   }
   return byItem;
+}
+
+// Gear variants (7 Dec 2026, owner: "do all those"). Random-suffix gear ("of the Eagle") shares one item ID, so its
+// price mixes variants. The auction row names the variant: `rand` on Classic-style houses, `bonus_lists` on retail-style
+// ones (`modifiers` holds things like the player's level, so it is not part of the key). Which one WoW Forever sends is
+// logged per house (variantFields) until the first real run confirms it.
+
+/** "r-40" for rand -40, "b6654.1704" for bonus lists [1704, 6654], or null when the row names no variant. */
+export function variantKey(item: RawAuction["item"] | undefined): string | null {
+  if (!item) return null;
+  if (typeof item.rand === "number" && item.rand !== 0) return `r${item.rand}`;
+  if (Array.isArray(item.bonus_lists) && item.bonus_lists.length) return `b${[...item.bonus_lists].sort((a, b) => a - b).join(".")}`;
+  return null;
+}
+
+/** How many rows carry each field that can name a variant (logged, so the format WoW Forever uses is known). */
+export function variantFields(auctions: readonly RawAuction[]): { rand: number; bonus: number; modifiers: number; seed: number } {
+  const out = { rand: 0, bonus: 0, modifiers: 0, seed: 0 };
+  for (const a of auctions) {
+    if (typeof a.item?.rand === "number" && a.item.rand !== 0) out.rand++;
+    if (a.item?.bonus_lists?.length) out.bonus++;
+    if (a.item?.modifiers?.length) out.modifiers++;
+    if (a.item?.seed != null) out.seed++;
+  }
+  return out;
+}
+
+/** One variant of an item: [key, lowest buyout of one, quantity listed, auctions]. */
+export type VariantRow = [string, number, number, number];
+export const MAX_VARIANTS = 16;
+
+/**
+ * Per item with at least two variants listed: each variant's lowest buyout, quantity and auctions, cheapest first (at
+ * most 16). Items listed as a single variant, or with no variant at all, are left out (their price is already right).
+ */
+export function summarizeVariants(auctions: readonly RawAuction[]): Record<string, VariantRow[]> {
+  const byItem = new Map<number, Map<string, VariantRow>>();
+  for (const a of auctions) {
+    const key = variantKey(a.item);
+    if (!key || !a.item?.id) continue;
+    const quantity = a.quantity ?? 1;
+    const unitPrice = a.unit_price ?? (a.buyout ? Math.floor(a.buyout / Math.max(1, quantity)) : 0);
+    if (unitPrice <= 0 || quantity <= 0) continue;
+    let variants = byItem.get(a.item.id);
+    if (!variants) byItem.set(a.item.id, (variants = new Map()));
+    const row = variants.get(key);
+    if (!row) variants.set(key, [key, unitPrice, quantity, 1]);
+    else { row[1] = Math.min(row[1], unitPrice); row[2] += quantity; row[3]++; }
+  }
+  const out: Record<string, VariantRow[]> = {};
+  for (const [id, variants] of byItem) {
+    if (variants.size < 2) continue;
+    out[String(id)] = [...variants.values()].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0])).slice(0, MAX_VARIANTS);
+  }
+  return out;
 }

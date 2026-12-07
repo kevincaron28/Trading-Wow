@@ -211,6 +211,19 @@ export function parseLatest(items: Record<string, LatestRow>): Map<number, Quote
   return map;
 }
 
+/** One variant of random-suffix gear: [key, lowest buyout of one, quantity listed, auctions] (collector store.ts summarizeVariants). */
+export type VariantRow = [string, number, number, number];
+
+/** Gear variants of a house: items listed with two or more suffixes. Empty when the house has none (no file). */
+export async function loadVariants(house: number): Promise<{ t: number; items: Map<number, VariantRow[]> }> {
+  try {
+    const file = await getJson<{ t: number; items: Record<string, VariantRow[]> }>(`variants/${house}.json`);
+    return { t: file.t, items: new Map(Object.entries(file.items ?? {}).map(([id, rows]) => [Number(id), rows])) };
+  } catch {
+    return { t: 0, items: new Map() };
+  }
+}
+
 type HourRow = [number, number, number, number, number, (number | null)?, number?];
 type DayRow = [number, number, number, number, number, number, number];
 
