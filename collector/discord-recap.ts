@@ -58,13 +58,13 @@ const TEXT = {
   en: {
     daily: "Daily recap", weekly: "Weekly recap", monthly: "Monthly recap",
     ledger: "GoldCandle 100", sector: "Biggest sector move", raid: "Raid consumables", volume: "Gold traded",
-    perDay: "/day", play: "GoldCandle on Google Play", tester: "Test GoldCandle (Android)", market: "Open the market",
+    perDay: "/day", play: "GoldCandle on Google Play", guilded: "Guilded, the guild app", market: "Open the market",
     footer: "GoldCandle · WoW Forever auction house prices · not financial advice",
   },
   fr: {
     daily: "Récap du jour", weekly: "Récap de la semaine", monthly: "Récap du mois",
     ledger: "GoldCandle 100", sector: "Secteur le plus actif", raid: "Consommables de raid", volume: "Or échangé",
-    perDay: "/j", play: "GoldCandle sur Google Play", tester: "Tester GoldCandle (Android)", market: "Ouvrir le marché",
+    perDay: "/j", play: "GoldCandle sur Google Play", guilded: "Guilded, l'appli de guilde", market: "Ouvrir le marché",
     footer: "GoldCandle · Prix de l'hôtel des ventes de WoW Forever · pas un conseil financier",
   },
 } as const;
@@ -89,43 +89,35 @@ export function periodLabel(r: Pick<RecapFile, "kind" | "start" | "end">, lang: 
   return `${d(r.start, { day: "numeric", month: "short" })} – ${d(r.end, { day: "numeric", month: "short", year: "numeric" })}`;
 }
 
-/** GoldCandle on Google Play, the app link once the app is public. */
+/** GoldCandle on Google Play: the app link (the app is public since 6 December 2026). */
 export const PLAY_URL = "https://play.google.com/store/apps/details?id=top.kcaron.goldline";
-/** The closed test's opt-in page: the app link until the kcaron.top tester page is live. */
-export const OPT_IN_URL = "https://play.google.com/apps/testing/top.kcaron.goldline";
-/** The kcaron.top pages, used once GOBLIN_LINKS_LIVE=1: the web app (item pages, the market) and the tester page. */
+/** Guilded, the owner's guild app (Discord bot, WoW addon and phone app), on Google Play: mentioned in every post. */
+export const GUILDED_PLAY_URL = "https://play.google.com/store/apps/details?id=top.kcaron.guilded";
+/** The GoldCandle web app on kcaron.top: item pages and the market. */
 export const KCARON_WEB_URL = "https://kcaron.top/goldcandle/app/";
-export const KCARON_TESTERS_URL: Record<Lang, string> = { en: "https://kcaron.top/goldcandle/testers/", fr: "https://kcaron.top/fr/goldcandle/testers/" };
 
 /**
- * The post's links from the environment. GOBLIN_APP_URL and GOBLIN_WEB_URL win when set. Otherwise
- * GOBLIN_LINKS_LIVE=1 (once the kcaron.top pages are online) uses the kcaron.top tester page and web app; without it,
- * the closed test's opt-in page and no web links (item names in plain text), so nothing links to a missing page.
+ * The post's links from the environment. The app link is always a Play Store listing: GOBLIN_APP_URL when it is one,
+ * else GoldCandle's (a leftover closed-test or tester-page value is ignored). The web link is GOBLIN_WEB_URL, else the
+ * kcaron.top web app.
  */
-export function linksFromEnv(env: Record<string, string | undefined>, lang: Lang): Links {
-  const live = env.GOBLIN_LINKS_LIVE === "1";
-  return {
-    app: env.GOBLIN_APP_URL || (live ? KCARON_TESTERS_URL[lang] : OPT_IN_URL),
-    web: env.GOBLIN_WEB_URL || (live ? KCARON_WEB_URL : undefined),
-  };
+export function linksFromEnv(env: Record<string, string | undefined>, _lang: Lang): Links {
+  const app = env.GOBLIN_APP_URL?.startsWith("https://play.google.com/store/apps/details") ? env.GOBLIN_APP_URL : PLAY_URL;
+  return { app, web: env.GOBLIN_WEB_URL || KCARON_WEB_URL };
 }
 
 /** Where the post's app link goes and what it says. */
 export interface Links {
   /** The web app (GOBLIN_WEB_URL): item pages and the market. */
   web?: string;
-  /**
-   * The app link (GOBLIN_APP_URL): during the closed test, the "become a tester" page ("Tester GoldCandle
-   * (Android)"); the day the app is public, the Play listing ("GoldCandle sur Google Play"). Default: the listing.
-   */
+  /** The app link (GOBLIN_APP_URL): a Play Store listing. Default: GoldCandle's. */
   app?: string;
 }
 
-/** The app link and its label: the Play listing is named as such, any other page is the tester sign-up. */
+/** The app link and its label: a Play Store listing, GoldCandle's unless another listing is given. */
 export function appLink(url: string | undefined, lang: Lang): { label: string; url: string } {
-  const T = TEXT[lang];
-  const u = url && /^https:\/\/[^\s()]+$/.test(url) ? url : PLAY_URL;
-  return { label: u.startsWith("https://play.google.com/store/apps/details") ? T.play : T.tester, url: u };
+  const u = url && /^https:\/\/play\.google\.com\/store\/apps\/details\?[^\s()]+$/.test(url) ? url : PLAY_URL;
+  return { label: TEXT[lang].play, url: u };
 }
 
 /** A page of the web app: an item's chart (?house=113&item=22457) or the Market tab. Null without a web address. */
@@ -188,7 +180,7 @@ export function buildMessage(r: RecapFile, lang: Lang, names: Names, images: rea
   ] as (Field | null | undefined)[]).filter((f): f is Field => !!f);
   // Two by two: Discord puts 3 inline fields in a row, so an empty one closes the first row after two.
   if (fields.length === 4) fields.splice(2, 0, { name: "​", value: "​", inline: true });
-  const linkLine = [`📱 [${app.label}](${app.url})`, market && `🌐 [${T.market}](${market})`].filter(Boolean).join("  ·  ");
+  const linkLine = [`📱 [${app.label}](${app.url})`, market && `🌐 [${T.market}](${market})`, `🛡️ [${T.guilded}](${GUILDED_PLAY_URL})`].filter(Boolean).join("  ·  ");
   const embed: Record<string, unknown> = {
     author: { name: BRAND, icon_url: AVATAR_URL },
     title: trim(`${T[r.kind]} · ${periodLabel(r, lang)} · ${names.house}`, 256),
