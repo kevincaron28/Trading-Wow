@@ -59,11 +59,15 @@ export interface State {
   listsVersion: number;
   /** Draw the material cost line on charts of craftable items (0.13). */
   showMaterials: boolean;
+  /** "My trading": the private key of the player's Guilded Market ledger (Discord /craft market ledger), or null. */
+  ledgerKey: string | null;
+  /** Open the "My trading" page (a ?ledger= link). Not saved. */
+  ledgerOpen: boolean;
 }
 
 const KEY = "goldline:v2";
 const PERSISTED: (keyof State)[] = [
-  "lang", "realm", "faction", "theme", "chartItem", "timeframe", "chartType", "indicators", "priceField", "changeMode", "changeWindow", "timeZone", "watchlists", "activeList", "alerts", "dealWatches", "recent", "drawings", "logScale", "onboarded", "itemsAdded", "reviewAsked", "listsVersion", "showMaterials",
+  "lang", "realm", "faction", "theme", "chartItem", "timeframe", "chartType", "indicators", "priceField", "changeMode", "changeWindow", "timeZone", "watchlists", "activeList", "alerts", "dealWatches", "recent", "drawings", "logScale", "onboarded", "itemsAdded", "reviewAsked", "listsVersion", "showMaterials", "ledgerKey",
 ];
 
 function initial(): State {
@@ -96,6 +100,8 @@ function initial(): State {
     reviewAsked: false,
     listsVersion: LISTS_VERSION,
     showMaterials: true,
+    ledgerKey: null,
+    ledgerOpen: false,
   };
   const saved = readJson<Partial<State>>(KEY, {});
   const merged = { ...base, ...pick(saved) };
@@ -172,6 +178,9 @@ export function linkState(search: string): Partial<State> | null {
   const item = Number(q.get("item"));
   const tab = q.get("tab");
   const out: Partial<State> = {};
+  // ?ledger=KEY (Discord /craft market ledger): the player's own trading page.
+  const ledger = q.get("ledger");
+  if (ledger && /^[A-Za-z0-9_-]{24}$/.test(ledger)) Object.assign(out, { ledgerKey: ledger, ledgerOpen: true, tab: "menu", onboarded: true });
   for (const g of REALM_GROUPS) for (const [f, id] of Object.entries(g.houses)) if (id === house) Object.assign(out, { realm: g.id, faction: f as Faction, onboarded: true });
   if (Number.isInteger(item) && item > 0) Object.assign(out, { tab: "chart", chartItem: item, compareItem: null });
   else if (tab === "overview" || tab === "explore" || tab === "watchlist") out.tab = tab;
