@@ -1,8 +1,10 @@
 # GoldCandle
 
-Live auction house price charts for **World of Warcraft Forever**, as a phone app (Android APK) and a web preview of it,
-in English and French, for the Americas (US) auction houses, and Europe, Korea and Taiwan once their collection is
-turned on (docs/R2_DATA.md, "Other regions"). The Android app is the product; the website is a preview and companion, with no separate features.
+[Install GoldCandle on Google Play](https://play.google.com/store/apps/details?id=top.kcaron.goldline) · [Open the web app](https://kcaron.top/goldcandle/app/)
+
+Follow World of Warcraft Forever auction-house prices in English or French. Choose your region, realm group, and faction to see item price history, build watchlists, and set price alerts.
+
+Archived app screenshots: [Watchlist](https://kcaron.top/assets/products/goldcandle/watchlist-en.webp) · [Price chart](https://kcaron.top/assets/products/goldcandle/chart-en.webp) · [Alerts](https://kcaron.top/assets/products/goldcandle/alerts-en.webp).
 
 - **Watchlists**: twelve prebuilt lists (Flipping, Alchemy & Herbalism, Mining & Blacksmithing, Tailoring,
   Leatherworking & Skinning, Enchanting, Engineering, Elementals, Cooking & Fishing, Raid consumables, Crates & writs,
