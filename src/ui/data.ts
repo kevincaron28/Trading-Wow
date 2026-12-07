@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { loadCatalog, loadHistory, loadIndexes, loadIndexMeta, loadMeta, loadQuotes, loadRecap, loadRecapList, loadWeekly, type IndexMeta, type IndexSeries, type CatalogItem, type ItemHistory, type Meta } from "../data/live";
+import { loadCatalog, loadHistory, loadVariants, type VariantRow, loadIndexes, loadIndexMeta, loadMeta, loadQuotes, loadRecap, loadRecapList, loadWeekly, type IndexMeta, type IndexSeries, type CatalogItem, type ItemHistory, type Meta } from "../data/live";
 import type { Quote } from "../lib/quotes";
 import type { RecapFile, RecapKind, RecapList, WeeklyRecap } from "../lib/weekly";
 import { parseRecipes, type RecipeBook, type RecipeRow } from "../lib/crafting";
@@ -105,4 +105,9 @@ export function useHistories(house: number, ids: readonly number[]): Async<Map<n
     () => Promise.all(ids.map((id) => loadHistory(house, id).then((h) => [id, h] as const, () => [id, { hourly: [], daily: [] } as ItemHistory] as const))).then((rows) => new Map(rows)),
     `histories:${house}:${ids.join(",")}:${v}`,
   );
+}
+
+export function useVariants(house: number): Async<{ t: number; items: Map<number, VariantRow[]> }> {
+  const v = useRefreshVersion();
+  return useAsync(() => loadVariants(house), `variants:${house}:${v}`);
 }

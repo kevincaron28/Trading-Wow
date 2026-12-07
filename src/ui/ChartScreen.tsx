@@ -24,7 +24,8 @@ import {
   type Timeframe,
 } from "../app/store";
 import { ChartEngine } from "./chartEngine";
-import { useCatalog, useHistories, useHistory, useMeta, useQuotes, useRecipes, bumpRefresh } from "./data";
+import { useCatalog, useHistories, useHistory, useMeta, useQuotes, useRecipes, useVariants, bumpRefresh } from "./data";
+import { variantViews } from "../lib/variants";
 import { ChangePill, Icon, ItemIcon, Loading, Money, Sheet, formatPct , ErrorMsg } from "./parts";
 import { SearchScreen } from "./SearchScreen";
 import { HouseBadge } from "./WatchlistScreen";
@@ -267,6 +268,7 @@ export function ChartScreen() {
           <p class="muted small">{t(s.lang, "flipNote")}</p>
         </div>
         {craft && <CraftCard craft={craft} sell={quote?.[s.priceField] ?? null} cut={houseCut(s.faction)} count={itemRecipes?.length ?? 1} />}
+        <GearVariants house={house} itemId={s.chartItem} />
         <AcrossHouses itemId={s.chartItem} />
         <p class="muted small">{t(s.lang, "listedNote")}</p>
       </div>
@@ -348,6 +350,31 @@ export function ChartScreen() {
       )}
       {sheet === "compare" && <SearchScreen onClose={() => setSheet(null)} onPick={(id) => setState({ compareItem: id === s.chartItem ? null : id })} />}
     </section>
+  );
+}
+
+/** Random-suffix gear: each variant listed now with its own lowest buyout (the chart mixes them). */
+function GearVariants({ house, itemId }: { house: number; itemId: number }) {
+  const s = useStore();
+  const variants = useVariants(house);
+  const meta = useMeta();
+  const snapshot = meta.data?.houses.find((h) => h.id === house)?.snapshot ?? null;
+  const rows = variantViews(variants.data?.items.get(itemId), variants.data?.t ?? 0, snapshot);
+  if (!rows.length) return null;
+  return (
+    <div class="flip-card variants-card">
+      <p class="sheet-label">{t(s.lang, "variantsTitle").replace("{n}", String(rows.length))}</p>
+      <ul class="variant-list">
+        {rows.map((r) => (
+          <li key={r.key}>
+            <span>{t(s.lang, "variantLabel").replace("{n}", String(r.label))} <span class="muted small">#{r.code}</span></span>
+            <span class="small muted">{t(s.lang, "variantListed").replace("{n}", String(r.quantity))}</span>
+            <span class={r.cheapest ? "up" : ""}><Money copper={r.min} lang={s.lang} short /></span>
+          </li>
+        ))}
+      </ul>
+      <p class="muted small">{t(s.lang, "variantsNote")}</p>
+    </div>
   );
 }
 
