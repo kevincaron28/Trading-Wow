@@ -278,6 +278,7 @@ model may only use what it lists.
 ## Troubleshooting
 
 - **No Discord recap:** on the VM, `sudo journalctl -u goblin-collector --since today --no-pager | grep -E 'recaps|discord'` (`workflow started for ...`, or why not: `HTTP 401/403/404` from GitHub means the token cannot start workflows). Then GitHub > Actions > Post recap: `Discord answered HTTP 401` or `404` means the webhook was deleted (make a new one, Discord recaps, step 1). Run it again by hand to post.
+- **Where alerts go:** the GitHub email, and the Discord webhook in the repository secret `DISCORD_ALERT_WEBHOOK`, which must be a channel in the owner's K Caron Projects server (Server Settings > Integrations > Webhooks). Alerts never use the recap webhook `DISCORD_RECAP_WEBHOOK`: that channel is in a community server.
 - **Collector stalled (watchdog email):** the Collector watchdog workflow asks Blizzard, twice an hour, when it last refreshed house 113, and fails when that refresh is more than 90 minutes old and not published (or when nothing was published for 24 hours). Blizzard's own gaps (every few hours since late November 2026, none some nights) no longer trigger it. Read the log (table above).
   - `HTTP 401` from Battle.net: the client secret changed; update `collector.env`.
   - `Authentication failed` on push: the GitHub token expired; make a new one (step 3).

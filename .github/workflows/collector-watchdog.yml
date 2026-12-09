@@ -17,8 +17,10 @@ name: Collector watchdog
 # Freshness comes from the files (meta.json's and status.json's own timestamps), never from the data branch's commit:
 # each publish amends the same commit, so its author date stays old.
 # Without the repository variable COLLECTOR_ON_VM = "true", a stalled collector also gets a "Collect prices" run here.
-# Alerts: a failed run emails the owner (GitHub), and posts to Discord (secret DISCORD_ALERT_WEBHOOK, else the recap
-# channel's DISCORD_RECAP_WEBHOOK; never printed) on the first failure and then every 6 hours until it is fixed.
+# Alerts: a failed run emails the owner (GitHub), and posts to Discord (secret DISCORD_ALERT_WEBHOOK, a webhook in the
+# owner's own K Caron Projects server; never printed) on the first failure and then every 6 hours until it is fixed.
+# Never the recap channel's DISCORD_RECAP_WEBHOOK: that channel is in a community server, and failures go to the owner's
+# server only (owner, 9 December 2026).
 
 on:
   schedule:
@@ -120,11 +122,11 @@ jobs:
         env:
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
-          WEBHOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK || secrets.DISCORD_RECAP_WEBHOOK }}
+          WEBHOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK }}
           PROBLEM: ${{ steps.check.outputs.problem }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          [ -n "$WEBHOOK" ] || { echo "::warning::No Discord webhook secret: the GitHub email is the only alert."; exit 0; }
+          [ -n "$WEBHOOK" ] || { echo "::warning::No DISCORD_ALERT_WEBHOOK secret (a webhook in K Caron Projects): the GitHub email is the only alert."; exit 0; }
           previous=$(gh run list -R "$REPO" -w collector-watchdog.yml --status completed -L 1 --json conclusion -q '.[0].conclusion' || echo "")
           hour=$(date -u +%H); minute=$(date -u +%M)
           if [ "$previous" = "failure" ] && ! { [ $((10#$hour % 6)) -eq 0 ] && [ $((10#$minute)) -lt 30 ]; }; then
