@@ -144,6 +144,9 @@ node "$ROOT/collector/extras-status.ts" "$DATA_DIR" prices || echo "status.json 
 if [ "$STORED" != "0" ] || [ -n "$GAPS" ] || [ -n "$PROVENANCE" ] || [ -n "$RESCALED" ]; then publish prices; fi
 promote_state
 echo "prices done at $((SECONDS / 60)) min"
+# The VM's health in status.json (collector/extras-status.ts vmProblem): how long the prices took and the .git size.
+export GOBLIN_PRICES_S=$SECONDS
+GOBLIN_GIT_MB=$( (du -sm "$DATA_DIR/.git" 2>/dev/null || true) | cut -f1); export GOBLIN_GIT_MB
 
 # 4. The extras: they must never stop the prices, and must leave the run time to publish them before the service's
 # 40-minute limit. One-time index backfill first (docs/COLLECTOR_VM.md, "Publish an index backfill"), only when asked
