@@ -23,12 +23,18 @@
  * hour while the collector is alive, even on nights Blizzard does not refresh. The outside uptime check (Guilded repo,
  * scripts/external-uptime.mjs) and the Collector watchdog read it: see `heartbeatProblem`.
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statfsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export interface StepStatus { ok: number; failedRuns: number }
 export interface RecapsStatus extends StepStatus { pending?: number; oldestDue?: number | null; ran?: number }
-export interface ExtrasStatus { v: 1; prices: number; indexes: StepStatus; recaps: RecapsStatus; run?: number; snapshot?: number }
+/**
+ * The collector VM's health (since 9 Dec 2026): disk use of the data's filesystem, the data checkout's .git size and how
+ * long the last price step took. On 8 Dec 2026 a 34 GB .git filled the disk to 95%, the VM swapped, the prices took 26
+ * of the run's 30 minutes and the indexes and recaps ran out of time: `vmProblem` warns well before that.
+ */
+export interface VmStatus { diskUsedPct?: number; diskFreeMb?: number; gitMb?: number; pricesS?: number }
+export interface ExtrasStatus { v: 1; prices: number; indexes: StepStatus; recaps: RecapsStatus; run?: number; snapshot?: number; vm?: VmStatus }
 /** What a run did with the recaps: built at least one due house (`progress`), and the backlog it left. */
 export interface RecapsRun { progress: boolean; pending: number; oldestDue: number | null }
 
@@ -41,6 +47,49 @@ export const MAX_BACKLOG_SECONDS = 48 * 3600;
 export const MAX_RUN_AGE_SECONDS = 3 * 3600;
 /** Alert when the newest snapshot is this old: Blizzard skips some nights, but never half a day (12 h, like the outside check). */
 export const MAX_SNAPSHOT_AGE_SECONDS = 12 * 3600;
+/** Warn when the disk is this full or has less free space, the data .git is this big, or the prices take this long. */
+export const MAX_DISK_USED_PCT = 85;
+export const MIN_DISK_FREE_MB = 4096;
+export const MAX_GIT_MB = 4096;
+export const MAX_PRICES_SECONDS = 20 * 60;
+
+/** What is wrong with the collector VM, or null (a status.json without `vm` is not judged). */
+export function vmProblem(s: Pick<ExtrasStatus, "vm">): string | null {
+  const vm = s.vm;
+  if (!vm) return null;
+  const problems: string[] = [];
+  const gb = (mb: number) => (mb / 1024).toFixed(1);
+  if ((vm.diskUsedPct != null && vm.diskUsedPct >= MAX_DISK_USED_PCT) || (vm.diskFreeMb != null && vm.diskFreeMb < MIN_DISK_FREE_MB)) {
+    problems.push(`collector disk ${vm.diskUsedPct ?? "?"}% full (${vm.diskFreeMb != null ? gb(vm.diskFreeMb) : "?"} GB free)`);
+  }
+  if (vm.gitMb != null && vm.gitMb > MAX_GIT_MB) problems.push(`the data .git is ${gb(vm.gitMb)} GB (should be under 1 GB)`);
+  if (vm.pricesS != null && vm.pricesS > MAX_PRICES_SECONDS) {
+    problems.push(`the prices took ${Math.round(vm.pricesS / 60)} minutes of the 30-minute run (indexes and recaps may run out of time)`);
+  }
+  return problems.length ? problems.join("; ") : null;
+}
+
+/** This run's VM measures: disk from the filesystem, .git size and price time from collector/publish.sh's environment. */
+export function measureVm(dataDir: string, prev: VmStatus | undefined, env: NodeJS.ProcessEnv): VmStatus {
+  const vm: VmStatus = { ...prev };
+  try {
+    const fs = statfsSync(dataDir);
+    const total = fs.blocks * fs.bsize;
+    const free = fs.bavail * fs.bsize;
+    if (total > 0) {
+      vm.diskFreeMb = Math.round(free / 2 ** 20);
+      vm.diskUsedPct = Math.round((1 - free / total) * 100);
+    }
+  } catch {
+    // statfs unavailable: keep the previous values.
+  }
+  const num = (v: string | undefined) => (v && /^\d+$/.test(v) ? Number(v) : undefined);
+  const git = num(env.GOBLIN_GIT_MB);
+  const prices = num(env.GOBLIN_PRICES_S);
+  if (git != null) vm.gitMb = git;
+  if (prices != null) vm.pricesS = prices;
+  return vm;
+}
 
 export function nextStatus(prev: ExtrasStatus | null, prices: number, now: number, indexesOk: boolean, recaps: RecapsRun): ExtrasStatus {
   const old = prev?.indexes;
@@ -103,7 +152,8 @@ function main(): void {
   const meta = JSON.parse(readFileSync(join(dataDir!, "meta.json"), "utf8")) as { updated: number; houses?: { snapshot?: number }[] };
   const prices = meta.updated;
   const now = Math.floor(Date.now() / 1000);
-  const write = (s: ExtrasStatus) => writeFileSync(path, JSON.stringify(withHeartbeat(s, now, meta.houses ?? [])));
+  const vm = measureVm(dataDir!, prev?.vm, process.env);
+  const write = (s: ExtrasStatus) => writeFileSync(path, JSON.stringify({ ...withHeartbeat(s, now, meta.houses ?? []), vm }));
   // Before the first success, the extras count from now (a fresh status.json is not "behind" from 1970).
   const first = () => nextStatus(null, prices, prices, true, { progress: true, pending: 0, oldestDue: null });
   if (indexesOk === "heartbeat") {

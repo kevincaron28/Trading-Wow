@@ -87,8 +87,8 @@ jobs:
           # A missing status.json is a problem too: every run publishes it with the prices.
           if status=$(curl -fsS "https://raw.githubusercontent.com/$REPO/data/status.json?t=$now"); then
             extras=$(printf '%s' "$status" | node --input-type=module -e '
-              import { extrasProblem, heartbeatProblem } from "./collector/extras-status.ts";
-              let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => { const j = JSON.parse(s); console.log([extrasProblem(j), heartbeatProblem(j, Date.now() / 1000)].filter(Boolean).join("; ")); });' || echo "status.json unreadable")
+              import { extrasProblem, heartbeatProblem, vmProblem } from "./collector/extras-status.ts";
+              let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => { const j = JSON.parse(s); console.log([extrasProblem(j), heartbeatProblem(j, Date.now() / 1000), vmProblem(j)].filter(Boolean).join("; ")); });' || echo "status.json unreadable")
           else
             extras="no status.json on the data branch (no collector run has published its status)"
           fi
