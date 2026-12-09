@@ -20,6 +20,7 @@ import { join } from "node:path";
 import { buildRecap, buildWeekly, loadContext, loadHouse, readJson, weeklyLog, type WeeklyFile } from "./weekly.ts";
 import { houseArg, lastRebalance, nextRebalance } from "./indexes.ts";
 import { REBUILD_RECAPS_PATH, dequeue, queued } from "./queue.ts";
+import { REGION_SINCE, parseRegion } from "./regions.ts";
 
 const HOUR = 3_600;
 export type RecapKind = "daily" | "weekly" | "monthly";
@@ -31,6 +32,28 @@ export const KEEP: Record<RecapKind, number> = { daily: 60, weekly: 52, monthly:
 export const LOOKBACK: Record<RecapKind, number> = { daily: 7, weekly: 2, monthly: 1 };
 /** No recap ends before WoW Forever's first full week of prices (the first monthly one is November 2026). */
 const FIRST_END = Date.UTC(2026, 10, 12) / 1000;
+
+/**
+ * Whether a period gets a recap: it ends after FIRST_END and starts no earlier than `since`, when the data directory's
+ * region began collecting (collector/regions.ts REGION_SINCE; 0 for the US). Without it, another region's first weeks
+ * and months would stay "missing" (no prices to build them from) and the house would be rebuilt every run.
+ */
+export const recapCovered = (startH: number, endH: number, since = 0): boolean => endH * HOUR > FIRST_END && startH * HOUR >= since;
+
+/** The data directory's region start (meta.json `region`; the US, or a meta.json without it: 0). */
+export function regionSince(dataDir: string): number {
+  try {
+    return REGION_SINCE[parseRegion(readJson<{ region?: string }>(join(dataDir, "meta.json")).region)];
+  } catch {
+    return 0;
+  }
+}
+
+/** Hours between rolling weekly rebuilds: ROLLING_EVERY_HOURS, or RECAPS_ROLLING_EVERY_H (the other regions use 12, collector/publish-region.sh). */
+export function rollingEveryHours(env: NodeJS.ProcessEnv = process.env): number {
+  const n = Number(env.RECAPS_ROLLING_EVERY_H);
+  return Number.isInteger(n) && n > 0 ? n : ROLLING_EVERY_HOURS;
+}
 
 export interface RecapFile extends WeeklyFile {
   kind: RecapKind;
@@ -119,24 +142,24 @@ export const ROLLING_EVERY_HOURS = 6;
  * that ended without a recap is due since its end, the rolling weekly since it fell ROLLING_EVERY_HOURS behind the
  * latest snapshot. Cheap: reads two small files, no history.
  */
-export function recapsDueSince(dataDir: string, house: number, snapshotH: number): number | null {
+export function recapsDueSince(dataDir: string, house: number, snapshotH: number, since = 0, rollingH = rollingEveryHours()): number | null {
   const due: number[] = [];
   const weeklyPath = join(dataDir, "weekly", `${house}.json`);
   if (!existsSync(weeklyPath)) due.push(snapshotH * HOUR);
   else {
     const end = readJson<{ end?: number }>(weeklyPath).end ?? 0;
-    if (snapshotH * HOUR - end >= ROLLING_EVERY_HOURS * HOUR) due.push(end + ROLLING_EVERY_HOURS * HOUR);
+    if (snapshotH * HOUR - end >= rollingH * HOUR) due.push(end + rollingH * HOUR);
   }
   const dir = join(dataDir, "recap", String(house));
   for (const kind of KINDS) {
-    for (const [, endH, key] of periods(kind, snapshotH, LOOKBACK[kind])) if (endH * HOUR > FIRST_END && !existsSync(join(dir, `${kind}-${key}.json`))) due.push(endH * HOUR);
+    for (const [startH, endH, key] of periods(kind, snapshotH, LOOKBACK[kind])) if (recapCovered(startH, endH, since) && !existsSync(join(dir, `${kind}-${key}.json`))) due.push(endH * HOUR);
   }
   return due.length ? Math.min(...due) : null;
 }
 
 /** Whether a house needs its recaps now (recapsDueSince). */
-export function recapsDue(dataDir: string, house: number, snapshotH: number): boolean {
-  return recapsDueSince(dataDir, house, snapshotH) != null;
+export function recapsDue(dataDir: string, house: number, snapshotH: number, since = 0): boolean {
+  return recapsDueSince(dataDir, house, snapshotH, since) != null;
 }
 
 /**
@@ -148,8 +171,9 @@ export function recapsBacklog(dataDir: string): { pending: number; oldestDue: nu
   const rebuild = queued(dataDir, REBUILD_RECAPS_PATH);
   let pending = 0;
   let oldestDue: number | null = null;
+  const start = regionSince(dataDir);
   for (const { id, snapshot } of houses) {
-    let since = recapsDueSince(dataDir, id, Math.floor(snapshot / HOUR));
+    let since = recapsDueSince(dataDir, id, Math.floor(snapshot / HOUR), start);
     if (since == null && rebuild.has(id)) since = snapshot;
     if (since == null) continue;
     pending++;
@@ -171,6 +195,7 @@ function main(): void {
   const snapshots = new Map(readJson<{ houses: { id: number; snapshot: number }[] }>(join(dataDir, "meta.json")).houses.map((h) => [h.id, h.snapshot]));
   mkdirSync(join(dataDir, "weekly"), { recursive: true });
   const only = houseArg(process.argv);
+  const since = regionSince(dataDir);
   // --max-new N (collector/publish.sh: 1): at most N missing periods built per house a run, newest daily first, so a
   // catch-up spreads over several runs on the slow collector VM instead of outgrowing the run's time.
   const maxArg = process.argv.indexOf("--max-new");
@@ -182,7 +207,7 @@ function main(): void {
   for (const { id: house, faction } of ctx.houses) {
     if (only != null && house !== only) continue;
     const all = rebuild.has(house);
-    if (ifDue && !all && !recapsDue(dataDir, house, Math.floor((snapshots.get(house) ?? 0) / HOUR))) {
+    if (ifDue && !all && !recapsDue(dataDir, house, Math.floor((snapshots.get(house) ?? 0) / HOUR), since)) {
       console.log(`recaps ${house}: nothing due`);
       continue;
     }
@@ -194,7 +219,7 @@ function main(): void {
     // The latest snapshot of the house (meta.json), as buildWeekly's end: the hour the periods are counted to.
     const snapshotH = Math.floor((snapshots.get(house) ?? 0) / HOUR);
     const missing = KINDS.flatMap((kind) => {
-      const p = periods(kind, snapshotH, LOOKBACK[kind]).find(([, endH, key]) => endH * HOUR > FIRST_END && !existsSync(join(dir, `${kind}-${key}.json`)));
+      const p = periods(kind, snapshotH, LOOKBACK[kind]).find(([startH, endH, key]) => recapCovered(startH, endH, since) && !existsSync(join(dir, `${kind}-${key}.json`)));
       return p ? [{ kind, p }] : [];
     });
     // With --max-new (the VM), a run builds at most that many missing periods and nothing else: the rolling weekly
@@ -212,7 +237,7 @@ function main(): void {
     // A house queued by collector/rescale-filled.ts also rebuilds the other recaps it deleted, past --max-new, while
     // REBUILD_SECONDS last (collector/publish.sh gives 0 when the run is short of time); the rest waits for the next run
     // (the house stays queued), so the run's time limit never kills a rebuild halfway.
-    const extra = all ? KINDS.flatMap((kind) => periods(kind, snapshotH, LOOKBACK[kind]).filter(([, endH, key]) => endH * HOUR > FIRST_END && !existsSync(join(dir, `${kind}-${key}.json`))).map((p) => ({ kind, p }))).filter((m) => !todo.some((t) => t.kind === m.kind && t.p[2] === m.p[2])) : [];
+    const extra = all ? KINDS.flatMap((kind) => periods(kind, snapshotH, LOOKBACK[kind]).filter(([startH, endH, key]) => recapCovered(startH, endH, since) && !existsSync(join(dir, `${kind}-${key}.json`))).map((p) => ({ kind, p }))).filter((m) => !todo.some((t) => t.kind === m.kind && t.p[2] === m.p[2])) : [];
     let left = 0;
     for (const [i, { kind, p }] of [...todo, ...extra].entries()) {
       if (i >= todo.length && Date.now() - started > REBUILD_SECONDS * 1000) {

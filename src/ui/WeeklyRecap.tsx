@@ -165,8 +165,9 @@ export function RecapBody({ recap, kind, rolling = false }: { recap: (WeeklyReca
       {recapSummary(w!, kind, lang, names.item, names.index).map((l) => <span class="ov-week-line">{l}</span>)}
     </div>
 
-    <h3 class="section-label">{t(lang, L.idx)}</h3>
-    {w!.indexes == null ? notEnough : (
+    {/* Indexes are built for the US houses only (collector/publish-region.sh): no empty section elsewhere. */}
+    {w!.indexes == null && s.region !== "us" ? null : <h3 class="section-label">{t(lang, L.idx)}</h3>}
+    {w!.indexes == null ? (s.region !== "us" ? null : notEnough) : (
       <ul class="rows">
         {w!.indexes.map(([id, a, b, c]) => (
           <li key={id} class="row">
