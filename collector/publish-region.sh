@@ -24,7 +24,14 @@ if [ ! -f "$DATA_DIR/items.json" ] && [ -n "${GOBLIN_US_DATA_DIR:-}" ] && [ -f "
 fi
 rm -rf "$DATA_DIR/state/pending"
 rm -f "$DATA_DIR/state/last-collect.json"
-GOLDLINE_REGION="$REGION" heap "${COLLECT_HEAP_MB:-256}" node ${ENV_FILE[@]+"${ENV_FILE[@]}"} "$ROOT/collector/collect.ts" "$DATA_DIR"
+# Europe's house (387,534 auctions on 8 Dec 2026, the US's largest 247,720) runs out of a 256 MB heap: once more with a
+# larger one, as the US run does (collector/publish.sh).
+if ! GOLDLINE_REGION="$REGION" heap "${COLLECT_HEAP_MB:-256}" node ${ENV_FILE[@]+"${ENV_FILE[@]}"} "$ROOT/collector/collect.ts" "$DATA_DIR"; then
+  echo "$REGION: collect failed on the small heap; trying once more with a larger one"
+  rm -rf "$DATA_DIR/state/pending"
+  rm -f "$DATA_DIR/state/last-collect.json"
+  GOLDLINE_REGION="$REGION" heap "${REGION_RETRY_HEAP_MB:-450}" node ${ENV_FILE[@]+"${ENV_FILE[@]}"} "$ROOT/collector/collect.ts" "$DATA_DIR"
+fi
 
 STORED=$(node -e 'try { console.log(require(process.argv[1]).stored ?? 0) } catch { console.log(0) }' "$DATA_DIR/state/last-collect.json")
 promote_state() {
