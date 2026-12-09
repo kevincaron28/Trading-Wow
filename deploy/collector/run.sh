@@ -122,7 +122,7 @@ for region in ${GOBLIN_REGIONS:-}; do
   left=$((SERVICE_LIMIT_S - 60 - SECONDS))
   if [ "$left" -lt "${REGION_MIN_LEFT_S:-300}" ]; then echo "$region: skipped, ${left} s left in this run"; continue; fi
   cap="${REGION_MAX_S:-600}"
-  GOBLIN_US_DATA_DIR="$DATA" timeout "$(( left < cap ? left : cap ))" bash "$APP/collector/publish-region.sh" "$region" "/opt/goblin-ledger/data-$region" \
+  GOBLIN_US_DATA_DIR="$DATA" REGION_TIME_S="$(( left < cap ? left : cap ))" timeout "$(( left < cap ? left : cap ))" bash "$APP/collector/publish-region.sh" "$region" "/opt/goblin-ledger/data-$region" \
     || echo "$region: failed or timed out (US prices unaffected)"
 done
 exit "$US_STATUS"

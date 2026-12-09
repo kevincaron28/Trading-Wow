@@ -54,3 +54,36 @@ heap 256 node --env-file-if-exists="$ROOT/.env" "$ROOT/collector/r2-publish.ts" 
 # Only once the prices are on R2: the next snapshot's sales are counted against this one.
 promote_state
 echo "$REGION: published $(date -u +%H:%M) UTC"
+
+# Daily, weekly and monthly recaps and the rolling weekly (since 9 Dec 2026), as for the US but lighter: only with time
+# left in this region's share of the run (REGION_TIME_S, from deploy/collector/run.sh), at most REGION_RECAPS_S for all
+# its houses, one missing period per house a run, the rolling weekly every 12 hours instead of 6, the houses taking
+# turns (state/recaps-start). No indexes outside the US yet: the recaps leave out their index section. What a run builds
+# goes to R2 at once when there is time, otherwise with the next run's prices (r2-publish uploads recap/ and weekly/).
+REGION_TIME_S="${REGION_TIME_S:-600}"
+left() { echo $((REGION_TIME_S - 30 - SECONDS)); }
+RECAPS_BUILT=""
+STEP_START=$SECONDS
+START_FILE="$DATA_DIR/state/recaps-start"
+HOUSES=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).houses.map((h) => h.id).join(" "))' "$DATA_DIR/meta.json")
+FIRST=$(cat "$START_FILE" 2>/dev/null || true)
+ORDERED=$(node -e 'const [first, ...h] = process.argv.slice(1); const i = Math.max(0, h.indexOf(first)); console.log([...h.slice(i), ...h.slice(0, i)].join(" "))' "$FIRST" $HOUSES)
+NEXT_START=""
+RECAPS_LOG=$(mktemp)
+for house in $ORDERED; do
+  if [ $((SECONDS - STEP_START)) -gt "${REGION_RECAPS_S:-150}" ] || [ "$(left)" -lt 60 ]; then NEXT_START="${NEXT_START:-$house}"; continue; fi
+  cap=$(left); [ "$cap" -gt 240 ] && cap=240
+  if RECAPS_ROLLING_EVERY_H="${REGION_ROLLING_EVERY_H:-12}" heap "${REGION_RECAPS_HEAP_MB:-200}" timeout "$cap" node "$ROOT/collector/recaps.ts" "$DATA_DIR" --if-due --max-new 1 --house "$house" > "$RECAPS_LOG" 2>&1; then
+    grep -q "nothing due" "$RECAPS_LOG" || { RECAPS_BUILT=1; grep -E "^recaps $house: (missing|no period|weekly)" "$RECAPS_LOG" | sed "s/^/$REGION: /" || true; }
+  else
+    NEXT_START="${NEXT_START:-$house}"
+    echo "$REGION: recaps $house failed or timed out"
+  fi
+done
+rm -f "$RECAPS_LOG"
+if [ -n "$NEXT_START" ]; then echo "$NEXT_START" > "$START_FILE"; else rm -f "$START_FILE"; fi
+if [ -n "$RECAPS_BUILT" ] && [ "$(left)" -gt 90 ]; then
+  heap 256 timeout "$(left)" node --env-file-if-exists="$ROOT/.env" "$ROOT/collector/r2-publish.ts" "$DATA_DIR" --prefix "$REGION/" --history-every "${REGION_HISTORY_EVERY_H:-3}" >/dev/null \
+    && echo "$REGION: recaps published" || echo "$REGION: recaps not published (with the next run's prices)"
+fi
+echo "$REGION: recaps $(RECAPS_ROLLING_EVERY_H="${REGION_ROLLING_EVERY_H:-12}" node "$ROOT/collector/recaps.ts" "$DATA_DIR" --pending 2>/dev/null || echo "backlog unknown")"

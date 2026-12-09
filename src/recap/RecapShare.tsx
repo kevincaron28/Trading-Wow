@@ -77,7 +77,7 @@ const why = (rows: unknown[] | null | undefined, r: RecapFile, t: Labels) => (ro
 export function RecapShare(p: ShareParams) {
   const data = useAsync<Loaded>(
     async () => {
-      const [recap, catalog, meta, indexes, indexMeta] = await Promise.all([loadRecap(p.house, p.kind, p.key), loadCatalog(), loadMeta(), loadIndexes(p.house), loadIndexMeta()]);
+      const [recap, catalog, meta, indexes, indexMeta] = await Promise.all([loadRecap(p.house, p.kind, p.key), loadCatalog(), loadMeta(), loadIndexes(p.house).catch(() => ({})), loadIndexMeta()]);
       return { recap, catalog, meta, indexes, indexMeta };
     },
     `${p.house}:${p.kind}:${p.key}`,

@@ -42,6 +42,17 @@ export function parseRegion(value: string | undefined): Region {
   return r as Region;
 }
 
+/**
+ * When each region's own collection began (7 Dec 2026, about 14:20 UTC): its recaps (collector/recaps.ts) never cover a
+ * period that starts earlier, where it has no prices (the first daily, 8 Dec, misses its first hour or so). The US has prices from launch (collector/recaps.ts FIRST_END).
+ */
+export const REGION_SINCE: Readonly<Record<Region, number>> = {
+  us: 0,
+  eu: Date.UTC(2026, 11, 7, 13) / 1000,
+  kr: Date.UTC(2026, 11, 7, 13) / 1000,
+  tw: Date.UTC(2026, 11, 7, 13) / 1000,
+};
+
 /** Where a region's files live on R2: the US at the root, the others in their own folder. */
 export const regionPrefix = (region: Region): string => (region === "us" ? "" : `${region}/`);
 
