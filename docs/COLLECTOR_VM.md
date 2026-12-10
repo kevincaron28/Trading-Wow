@@ -65,8 +65,14 @@ systemctl list-timers goblin-collector.timer --no-pager
 **5. Turn off the GitHub schedule.** Once one or two hourly runs have published, open GitHub > Trading-Wow >
 Settings > Secrets and variables > Actions > **Variables** > New repository variable: name `COLLECTOR_ON_VM`, value
 `true`. From then on:
-- "Collect prices" runs only when started by hand (Actions > Collect prices > Run workflow).
-- The watchdog starts nothing. It fails, and GitHub emails you, when prices are more than 2 hours old.
+- "Collect prices" runs only when started by hand (Actions > Collect prices > Run workflow) or by the watchdog.
+- Failover (since 10 Dec 2026): when Blizzard's newest refresh is 50 minutes old and not published (both VM runs of the
+  hour have had their chance), the watchdog starts "Collect prices" on GitHub Actions, which collects it before Blizzard
+  replaces it, so a VM outage leaves no gap. For the app to see it at once, add the VM's four R2 values as repository
+  secrets (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`), for example from a PC with ssh
+  and gh: `ssh <vm> sudo grep '^R2_' /etc/goblin-ledger/collector.env | gh secret set -f - -R kevincaron28/Trading-Wow`.
+  Without them the fallback publishes the GitHub copy only, which the app reads once R2 is 3 hours old.
+- The watchdog fails, and alerts, when prices are more than 90 minutes behind Blizzard.
 
 ## Memory and run order (2 December 2026)
 
@@ -282,8 +288,8 @@ model may only use what it lists.
 - **Collector stalled (watchdog email):** the Collector watchdog workflow asks Blizzard, twice an hour, when it last refreshed house 113, and fails when that refresh is more than 90 minutes old and not published (or when nothing was published for 24 hours). Blizzard's own gaps (every few hours since late November 2026, none some nights) no longer trigger it. Read the log (table above).
   - `HTTP 401` from Battle.net: the client secret changed; update `collector.env`.
   - `Authentication failed` on push: the GitHub token expired; make a new one (step 3).
-  - Killed by the memory limit, or the VM is down: start a run by hand on GitHub (Actions > Collect prices > Run
-    workflow) while you fix it.
+  - Killed by the memory limit, or the VM is down: the watchdog already starts "Collect prices" on GitHub (failover);
+    start one by hand (Actions > Collect prices > Run workflow) if it did not.
 - **Stop collecting on the VM:** `sudo systemctl disable --now goblin-collector.timer`. Then delete the
   `COLLECTOR_ON_VM` variable on GitHub to give the schedule back to GitHub Actions.
 - **Remove everything:** stop the timer as above, then

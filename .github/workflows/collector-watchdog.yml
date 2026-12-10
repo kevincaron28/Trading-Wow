@@ -16,7 +16,7 @@ name: Collector watchdog
 #   the newest snapshot is 12 hours old. The outside uptime check (Guilded repo) reads the same fields.
 # Freshness comes from the files (meta.json's and status.json's own timestamps), never from the data branch's commit:
 # each publish amends the same commit, so its author date stays old.
-# Without the repository variable COLLECTOR_ON_VM = "true", a stalled collector also gets a "Collect prices" run here.
+# Prices behind Blizzard's newest refresh by 50 minutes (VM or not) start a "Collect prices" run here (failover).
 # Alerts: a failed run emails the owner (GitHub), and posts to Discord (secret DISCORD_ALERT_WEBHOOK, a webhook in the
 # owner's own K Caron Projects server; never printed) on the first failure and then every 6 hours until it is fixed.
 # Never the recap channel's DISCORD_RECAP_WEBHOOK: that channel is in a community server, and failures go to the owner's
@@ -54,7 +54,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BNET_CLIENT_ID: ${{ secrets.BNET_CLIENT_ID }}
           BNET_CLIENT_SECRET: ${{ secrets.BNET_CLIENT_SECRET }}
-          ON_VM: ${{ vars.COLLECTOR_ON_VM }}
         run: |
           now=$(date -u +%s)
           read -r updated snapshot < <(curl -fsS "https://raw.githubusercontent.com/$REPO/data/meta.json?t=$now" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const m=JSON.parse(s);const h=(m.houses||[]).find(x=>x.id===113)||{};console.log((m.updated||0)+" "+(h.snapshot||0))})' || echo "0 0")
@@ -72,9 +71,16 @@ jobs:
           fi
 
           stalled=""
+          behind=""
           if [ "$blizzard" -gt 0 ]; then
             echo "Blizzard refreshed house 113 $(( (now - blizzard) / 60 )) min ago ($(date -u -d @"$blizzard" +%d.%m\ %H:%M) UTC)"
             # Our snapshot is Blizzard's refresh time rounded down to the hour.
+            # Failover (owner, 10 Dec 2026: no price gaps): Blizzard serves only its newest refresh, so a refresh the VM has
+            # not published within FAILOVER_S (both of its runs, :00 and :30, have had their chance) is collected by the
+            # GitHub Actions collector (collect.yml) right away, before Blizzard replaces it. Alerts still wait 90 minutes.
+            if [ $(( blizzard - blizzard % 3600 )) -gt "$snapshot" ] && [ $(( now - blizzard )) -gt "${FAILOVER_S:-3000}" ]; then
+              behind=1
+            fi
             if [ $(( blizzard - blizzard % 3600 )) -gt "$snapshot" ] && [ $(( now - blizzard )) -gt 5400 ]; then
               stalled="Blizzard refreshed the auction houses $(( (now - blizzard) / 60 )) minutes ago and GoldCandle has not published it (last published $(( (now - updated) / 60 )) minutes ago)"
             fi
@@ -83,6 +89,18 @@ jobs:
           fi
           if [ -z "$stalled" ] && [ $(( now - updated )) -gt 86400 ]; then
             stalled="GoldCandle has published nothing for $(( (now - updated) / 3600 )) hours"
+          fi
+
+          # Start the GitHub Actions collector when the prices are behind, the VM's or not (a run started by hand always
+          # runs, COLLECTOR_ON_VM or not). It skips a snapshot that is already stored, so a late VM run costs nothing.
+          if [ -n "$behind" ] || [ -n "$stalled" ]; then
+            running=$(gh run list -R "$REPO" -w collect.yml --status in_progress --json databaseId -q 'length' || echo 0)
+            queued=$(gh run list -R "$REPO" -w collect.yml --status queued --json databaseId -q 'length' || echo 0)
+            if [ "$running" = "0" ] && [ "$queued" = "0" ]; then
+              gh workflow run collect.yml -R "$REPO" --ref main && echo "::warning::Prices behind Blizzard: started the GitHub Actions collector (failover)."
+            else
+              echo "the GitHub Actions collector is already running"
+            fi
           fi
 
           # The extras: indexes and recaps (status.json, written by collector/publish.sh on every run since 3 Dec 2026).
@@ -107,13 +125,6 @@ jobs:
           problem="${stalled:+Prices: $stalled. }${extras:+Indexes and recaps: $extras.}"
           echo "problem=$problem" >> "$GITHUB_OUTPUT"
 
-          if [ "$ON_VM" != "true" ]; then
-            running=$(gh run list -R "$REPO" -w collect.yml --status in_progress --json databaseId -q 'length' || echo 0)
-            queued=$(gh run list -R "$REPO" -w collect.yml --status queued --json databaseId -q 'length' || echo 0)
-            if [ "$running" = "0" ] && [ "$queued" = "0" ]; then
-              gh workflow run collect.yml -R "$REPO" --ref main && echo "::notice::Started a collector run."
-            fi
-          fi
           echo "::error::Collector problem: $problem Check the VM (docs/COLLECTOR_VM.md, Troubleshooting)."
           exit 1
 
