@@ -15,7 +15,7 @@ squeezed. A run takes about one minute.
 | `deploy/collector/install.sh` | One-time setup, as root: swap file, git, Node 24 (checksum-verified), user `goblin`, `/opt/goblin-ledger/{app,data}`, the env file, systemd units. Safe to run again |
 | `deploy/collector/run.sh` | One run: updates the collector code from `main`, then `collector/publish.sh` (collect, indexes, weekly recap, push the `data` branch) |
 | `deploy/collector/goblin-collector.service` | The run, as user `goblin`, with the memory and priority limits |
-| `deploy/collector/goblin-collector.timer` | :30 every hour (Blizzard refreshes around :25) and :45 as a retry; a stored snapshot is skipped |
+| `deploy/collector/goblin-collector.timer` | :00 and :30 every hour (Blizzard refreshed around :23 until 9 Dec 2026, around :53 since); a stored snapshot is skipped, so one run an hour does the work |
 | `/etc/goblin-ledger/collector.env` (server only) | `BNET_CLIENT_ID`, `BNET_CLIENT_SECRET`, `GITHUB_TOKEN`, and the four `R2_*` values once R2 is set up ([R2_DATA.md](R2_DATA.md)); mode 0640 root:goblin, never committed |
 
 ## Install (once, after this PR is merged)

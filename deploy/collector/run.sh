@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# One collection on the Oracle VM, started by goblin-collector.timer (about :30 and :45 every hour).
+# One collection on the Oracle VM, started by goblin-collector.timer (about :00 and :30 every hour).
 #   - updates the collector code from GitHub (GOBLIN_APP_REF, default main), as the GitHub Actions job did;
 #   - runs collector/publish.sh, which collects from Blizzard, rebuilds the indexes and the weekly recap, and
 #     publishes the data branch (and Cloudflare R2 when configured).
 # Secrets come from /etc/goblin-ledger/collector.env (EnvironmentFile in goblin-collector.service) and are never
-# printed. A snapshot that is already stored is skipped, so the :45 run only matters when the :30 run failed or
-# Blizzard was late.
+# printed. A snapshot that is already stored is skipped, so of the two runs an hour only the one
+# after Blizzard's refresh (about :23 or :53, it has moved) does the work.
 set -euo pipefail
 
 APP="${GOBLIN_APP_DIR:-/opt/goblin-ledger/app}"
@@ -117,7 +117,7 @@ compact_data || true
 # Other WoW Forever regions (GOBLIN_REGIONS in collector.env, for example "eu" or "eu kr tw"; empty: US only), each
 # into its own data directory and onto R2 only (collector/publish-region.sh). The service stops at 40 minutes; a region
 # starts only with at least REGION_MIN_LEFT_S left and gets at most REGION_MAX_S. A region skipped here is collected
-# by the :45 run or the next hour (a snapshot is never lost while Blizzard serves it, about an hour).
+# by the next run (:00 and :30) (a snapshot is never lost while Blizzard serves it, about an hour).
 for region in ${GOBLIN_REGIONS:-}; do
   left=$((SERVICE_LIMIT_S - 60 - SECONDS))
   if [ "$left" -lt "${REGION_MIN_LEFT_S:-300}" ]; then echo "$region: skipped, ${left} s left in this run"; continue; fi
