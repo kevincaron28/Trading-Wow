@@ -144,3 +144,33 @@ describe("sold-out items (audit M4)", () => {
     expect(soldOutPoint({ h: [], d: [] }, t1)).toBeNull();
   });
 });
+
+describe("repost filter", () => {
+  const T = 1_800_000_000 - (1_800_000_000 % 3600);
+  it("a vanished auction replaced by a new one of the same item and size is a repost, not a sale", () => {
+    const prev = auctionState([
+      { id: 1, item: { id: 10 }, quantity: 20, time_left: "VERY_LONG" },
+      { id: 2, item: { id: 10 }, quantity: 20, time_left: "VERY_LONG" },
+      { id: 3, item: { id: 10 }, quantity: 5, time_left: "VERY_LONG" },
+      { id: 4, item: { id: 10 }, quantity: 20, time_left: "VERY_LONG" },
+    ]);
+    const reposts = new Map<number, number>();
+    // 1 and 2 vanished, one new stack of 20 appeared: one is a repost, the other sold. 3 vanished with no match: sold.
+    // 4 lost 6 units: bought (a cancel removes the whole auction).
+    const sold = estimateSold(prev, T, [{ id: 4, item: { id: 10 }, quantity: 14 }, { id: 9, item: { id: 10 }, quantity: 20 }], T + 3600, reposts)!;
+    expect(sold.get(10)).toBe(20 + 5 + 6);
+    expect(reposts.get(10)).toBe(20);
+  });
+  it("a new auction of another item or size does not cancel a sale out", () => {
+    const prev = auctionState([{ id: 1, item: { id: 10 }, quantity: 20, time_left: "VERY_LONG" }]);
+    const sold = estimateSold(prev, T, [{ id: 5, item: { id: 10 }, quantity: 19 }, { id: 6, item: { id: 11 }, quantity: 20 }], T + 3600)!;
+    expect(sold.get(10)).toBe(20);
+  });
+  it("an auction that could have expired is neither a sale nor a repost", () => {
+    const prev = auctionState([{ id: 1, item: { id: 10 }, quantity: 1, time_left: "SHORT" }]);
+    const reposts = new Map<number, number>();
+    const sold = estimateSold(prev, T, [{ id: 7, item: { id: 10 }, quantity: 1 }], T + 3600, reposts)!;
+    expect(sold.has(10)).toBe(false);
+    expect(reposts.size).toBe(0);
+  });
+});

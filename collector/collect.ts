@@ -180,7 +180,9 @@ async function fetchHouse(bearer: string, id: number, meta: Meta): Promise<Snaps
   const prevState = readJson<{ t: number; a: AuctionState } | null>(join(dataDir, "state", `${id}.json`), null, true);
   // A list that shrank by half or more since the previous snapshot is a partial answer: prices are kept, sales unknown.
   const plausible = auctionCountPlausible(prevState?.a ?? null, auctions.length);
-  const sold = plausible ? estimateSold(prevState?.a ?? null, prevState?.t ?? 0, auctions, time) : null;
+  const reposts = new Map<number, number>();
+  const sold = plausible ? estimateSold(prevState?.a ?? null, prevState?.t ?? 0, auctions, time, reposts) : null;
+  if (sold) log(`house ${id}: ${[...reposts.values()].reduce((a, b) => a + b, 0)} units cancelled and reposted, not counted as sold`);
   const fields = variantFields(auctions);
   const variants = summarizeVariants(auctions);
   log(`house ${id}: variant fields rand ${fields.rand}, bonus_lists ${fields.bonus}, modifiers ${fields.modifiers}, seed ${fields.seed}; ${Object.keys(variants).length} items with variants`);

@@ -305,18 +305,48 @@ export function auctionState(auctions: readonly RawAuction[]): AuctionState {
  * missing quantity. Returns null when the snapshots are more than SOLD_GAP_HOURS apart. Since late November 2026
  * Blizzard refreshes WoW Forever's auction houses every few hours (and not at all some nights): across a gap of 2 to
  * 12 hours only VERY_LONG auctions (12 hours or more left) count, so sales are undercounted rather than invented.
+ *
+ * Repost filter (1.6, 11 Dec 2026): a whole auction that vanished while a NEW auction of the same item and the same
+ * quantity appeared is taken as cancelled and posted again (a seller undercutting or refreshing), not sold. Each new
+ * auction cancels out at most one vanished one. A partly bought stack always counts (a cancel removes the whole
+ * auction). Before the filter, items people repost all day (cloth, ammo) showed several times their listed quantity
+ * as "sold" every day. A real sale followed by someone else posting the same stack size is filtered too: sales still
+ * err low rather than high. `reposts` (optional) receives the quantity filtered per item.
  */
-export function estimateSold(previous: AuctionState | null, previousTime: number, auctions: readonly RawAuction[], time: number): Map<number, number> | null {
+export function estimateSold(
+  previous: AuctionState | null,
+  previousTime: number,
+  auctions: readonly RawAuction[],
+  time: number,
+  reposts?: Map<number, number>,
+): Map<number, number> | null {
   if (!previous || time - previousTime <= 0 || time - previousTime > SOLD_GAP_HOURS * HOUR) return null;
   const now = new Map<number, number>();
-  for (const a of auctions) if (a.id != null) now.set(a.id, a.quantity ?? 1);
+  // New auctions (ids not in the previous snapshot), counted per item and quantity: "item:quantity" -> count.
+  const fresh = new Map<string, number>();
+  for (const a of auctions) {
+    if (a.id == null) continue;
+    now.set(a.id, a.quantity ?? 1);
+    if (a.item?.id && !(a.id in previous)) {
+      const key = `${a.item.id}:${a.quantity ?? 1}`;
+      fresh.set(key, (fresh.get(key) ?? 0) + 1);
+    }
+  }
   const sold = new Map<number, number>();
   for (const [id, [item, qty, left]] of Object.entries(previous)) {
     const current = now.get(Number(id));
     let gone = 0;
-    // Gone before it could have expired: its shortest possible remaining time was longer than the gap.
-    if (current == null) gone = MIN_LEFT_SECONDS[left]! > time - previousTime ? qty : 0;
-    else if (current < qty) gone = qty - current;
+    if (current == null) {
+      // Gone before it could have expired: its shortest possible remaining time was longer than the gap.
+      if (MIN_LEFT_SECONDS[left]! > time - previousTime) {
+        const key = `${item}:${qty}`;
+        const match = fresh.get(key) ?? 0;
+        if (match > 0) {
+          fresh.set(key, match - 1);
+          reposts?.set(item, (reposts.get(item) ?? 0) + qty);
+        } else gone = qty;
+      }
+    } else if (current < qty) gone = qty - current;
     if (gone > 0) sold.set(item, (sold.get(item) ?? 0) + gone);
   }
   return sold;
