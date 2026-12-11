@@ -419,3 +419,23 @@ Checked against every house's snapshot of 20 Nov 19:00 UTC (7,697 items listed) 
   already hold Forever items (Death Lotus, Frilled Lichen, Stranglevine, Legionite Bar, Pristine Scale, Fel Crystal,
   Sage's Tea). Small Blackwater houses 121 and 125 have no Enchanting/Elementals (and 121 no Raid prep) index: fewer than
   5 traded items. New items enter baskets at the monthly rebalance.
+
+## Sales estimates and how they compare with TSM (11 Dec 2026)
+
+Blizzard's API has no sales: `collector/store.ts` `estimateSold` compares each snapshot with the previous one.
+- An auction gone while it still had time left counts as sold; one that could have expired does not; a smaller stack
+  counts its missing units (a cancel always removes a whole auction, so a partial drop is a purchase).
+- **Repost filter (1.6):** an auction gone while a new auction of the same item and quantity appeared is taken as
+  cancelled and posted again (one new auction cancels out at most one gone one), not sold. The collector log prints the
+  units filtered per house. Before it, cancel-and-repost churn showed Runecloth at ~84k "sold" a day against ~14k listed.
+- Gaps over 12 hours and half-empty answers count no sales. All of this errs low rather than high.
+
+TradeSkillMaster, checked 11 Dec 2026 against its support pages:
+- **DBRegionSoldPerDay / DBRegionSaleRate** come from TSM users' own accounting of real sales, averaged per auction house
+  across the region. Sale Rate is sales per posting (0.4 = 40% of postings sell). Sites such as Saddlebag Exchange reuse
+  TSM's soldPerDay. We cannot use that data (the owner stopped all TSM fetching on 22 Nov 2026), so ours is a
+  per-house snapshot estimate. Our "Sell-through" is sold / (sold + listed now), not TSM's Sale Rate.
+- **DBMarket**: lowest 30% of auctions, cut at a 20% price jump past 15%, drop points beyond 1.5 standard deviations,
+  average; then a 14-day weighted average with a half-life of about 2 days. Our market value is the robust formula
+  above (backtested against a TSM-style formula, fooled far less by one cheap listing), per snapshot, by quantity; our
+  "7-day avg" is a plain average of the hourly market values. Intentional differences.
