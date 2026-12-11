@@ -325,7 +325,9 @@ export function App() {
       <StaleBar />
       <InstallTip />
       <UpdateBanner />
-      <main class="content">
+      {/* While the welcome screens are open, the app behind them is inert: Android's WebView ignores aria-modal, so
+          TalkBack (and the emulator smoke test) would otherwise read and tap the hidden tabs. */}
+      <main class="content" inert={!s.onboarded} aria-hidden={!s.onboarded || undefined}>
         {s.tab === "overview" && <OverviewScreen />}
         {s.tab === "watchlist" && <WatchlistScreen onSearch={() => setSearching(true)} />}
         {s.tab === "chart" && <ChartScreen />}
@@ -335,7 +337,7 @@ export function App() {
       </main>
       {/* Room for the native ad banner, which is drawn over it: no height unless an ad is on screen. */}
       <div class="ad-slot" aria-hidden="true" />
-      <nav class="tabbar" aria-label="GoldCandle">
+      <nav class="tabbar" aria-label="GoldCandle" inert={!s.onboarded} aria-hidden={!s.onboarded || undefined}>
         {TABS.map((tab) => (
           <button type="button" class={tab.id === s.tab ? "on" : ""} aria-current={tab.id === s.tab ? "page" : undefined} onClick={() => setState({ tab: tab.id })}>
             <Icon name={tab.icon} />
