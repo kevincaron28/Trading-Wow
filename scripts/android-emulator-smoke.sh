@@ -16,9 +16,11 @@ sudo udevadm control --reload-rules
 sudo udevadm trigger --name-match=kvm
 ls -l /dev/kvm
 
+# The emulator links PulseAudio and libGL even with -noaudio; the runner image no longer ships them.
+sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq libpulse0 libgl1 libnss3 libxcomposite1 libxcursor1 libxi6 libxtst6 >/dev/null
 yes | sdkmanager --licenses >/dev/null || true
-sdkmanager --install "platform-tools" "emulator" "$image" | tail -3
-emulator -version | head -1
+sdkmanager --install "platform-tools" "emulator" "$image" | tr "\r" "\n" | grep -v "%" | tail -3
+emulator -version | head -1 || true
 emulator -accel-check || true
 echo no | avdmanager create avd -n smoke -k "$image" --force
 nohup emulator -avd smoke -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none \
