@@ -24,10 +24,10 @@ export function ItemTooltip({ item, tip, loading, lang }: { item: CatalogItem | 
           </p>
         ))}
         {tip?.requiredLevel ? <p>{t(lang, "requiresLevelLine")} {tip.requiredLevel}</p> : null}
-        {tip && (tip.vendorSell > 0 || tip.vendorBuy > 0) ? (
+        {/* Blizzard gives every item a purchase price, even items no vendor sells: only the sell price is shown. */}
+        {tip && tip.vendorSell > 0 ? (
           <div class="tip-vendor">
-            {tip.vendorSell > 0 && <p><span>{t(lang, "vendorSell")}</span> <Money copper={tip.vendorSell} lang={lang} /></p>}
-            {tip.vendorBuy > 0 && <p><span>{t(lang, "vendorBuy")}</span> <Money copper={tip.vendorBuy} lang={lang} /></p>}
+            <p><span>{t(lang, "vendorSell")}</span> <Money copper={tip.vendorSell} lang={lang} /></p>
           </div>
         ) : tip ? <p class="tip-d">{t(lang, "noVendor")}</p> : null}
         {!tip && !loading && <p class="tip-d small">{t(lang, "tipPending")}</p>}
