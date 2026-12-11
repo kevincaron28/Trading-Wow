@@ -1,6 +1,6 @@
 {
   "name": "goldline",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "description": "Goldline: auction house price charts for World of Warcraft Forever.",
   "type": "module",
