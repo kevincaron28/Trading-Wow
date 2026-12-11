@@ -133,7 +133,9 @@ def blind_walk(a):
     bottom tab bar instead, with a screenshot after each, so the screens still get opened and checked for crashes."""
     size = re.search(r"(\d+)x(\d+)", adb("shell", "wm", "size", check=False))
     w, h = (int(size.group(1)), int(size.group(2))) if size else (1080, 2400)
-    points = [("next", 0.5, 0.775)] * 4 + [(f"tab{i + 1}", (2 * i + 1) / 10, 0.955) for i in range(5)]
+    # Onboarding: Skip (top right), then a Next button (bottom right, beside Back) in case Skip is not there.
+    points = [("skip", 0.92, 0.078)] + [("next", 0.72, 0.875)] * 3
+    points += [(f"tab{i + 1}", (2 * i + 1) / 10, 0.955) for i in range(5)]
     for n, (name, fx, fy) in enumerate(points, 1):
         if not alive(a.package):
             break
