@@ -95,7 +95,13 @@ def label_of(n):
 
 
 def nodes(pkg, show=False):
-    adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", check=False)
+    adb("shell", "rm", "-f", "/sdcard/ui.xml", check=False)
+    msg = adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", check=False)
+    if "dumped to" not in msg:
+        # A screen that never goes idle (an endless animation) makes the normal dump fail: retry compressed.
+        msg = adb("shell", "uiautomator", "dump", "--compressed", "/sdcard/ui.xml", check=False)
+        if show:
+            print("  dump: " + msg.strip()[:200])
     xml = adb("shell", "cat", "/sdcard/ui.xml", check=False)
     try:
         root = ET.fromstring(xml[xml.find("<"):])
@@ -120,6 +126,21 @@ def nodes(pkg, show=False):
             continue
         found.append((label, (x1 + x2) // 2, (y1 + y2) // 2))
     return found
+
+
+def blind_walk(a):
+    """No readable controls (the screen cannot be dumped): tap the usual places of an onboarding Next button and a
+    bottom tab bar instead, with a screenshot after each, so the screens still get opened and checked for crashes."""
+    size = re.search(r"(\d+)x(\d+)", adb("shell", "wm", "size", check=False))
+    w, h = (int(size.group(1)), int(size.group(2))) if size else (1080, 2400)
+    points = [("next", 0.5, 0.775)] * 4 + [(f"tab{i + 1}", (2 * i + 1) / 10, 0.955) for i in range(5)]
+    for n, (name, fx, fy) in enumerate(points, 1):
+        if not alive(a.package):
+            break
+        adb("shell", "input", "tap", str(int(w * fx)), str(int(h * fy)), check=False)
+        time.sleep(4)
+        shot(a.out, f"b{n:02d}-{name}", inline=n in (4, 6, 8))
+    print(f"blind walk: {len(points)} taps")
 
 
 def main():
@@ -152,6 +173,8 @@ def main():
             ((l, x, y) for (l, x, y) in nodes(a.package, show=True) if l.lower() not in tapped and not SKIP.search(l)), None
         )
         if not choice:
+            if step == 1:
+                blind_walk(a)
             print(f"step {step}: nothing new to tap")
             break
         label, x, y = choice
