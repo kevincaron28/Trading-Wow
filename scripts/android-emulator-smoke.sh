@@ -17,16 +17,19 @@ sudo udevadm trigger --name-match=kvm
 ls -l /dev/kvm
 
 yes | sdkmanager --licenses >/dev/null || true
-sdkmanager --install "platform-tools" "emulator" "$image" >/dev/null
-echo no | avdmanager create avd -n smoke -k "$image" -d pixel_6 --force >/dev/null
+sdkmanager --install "platform-tools" "emulator" "$image" | tail -3
+emulator -version | head -1
+emulator -accel-check || true
+echo no | avdmanager create avd -n smoke -k "$image" --force
 nohup emulator -avd smoke -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none \
   -no-snapshot -accel on >"$RUNNER_TEMP/emulator.log" 2>&1 &
-adb wait-for-device
+fail() { echo "::error::$1"; echo "--- emulator log"; tail -80 "$RUNNER_TEMP/emulator.log"; exit 1; }
+timeout 300 adb wait-for-device || fail "The emulator did not start within 5 minutes"
 for i in $(seq 1 120); do
   [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break
   sleep 5
 done
-[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] || { tail -50 "$RUNNER_TEMP/emulator.log"; echo "::error::The emulator did not boot"; exit 1; }
+[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] || fail "The emulator did not finish booting"
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard || true
