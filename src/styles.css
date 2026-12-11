@@ -460,3 +460,21 @@ body.fresh-data .row-price, body.fresh-data .symbol-price .money { animation: fr
 .ledger-sent { margin: 8px 16px 0; }
 .ledger-sort { margin: 8px 16px; }
 .stats dd .small { font-weight: 500; }
+
+/* 1.6: item tooltip and market activity (src/ui/ItemDetails.tsx) */
+.stats .wide { grid-column: 1 / -1; }
+.tip-card { margin: 12px 16px; }
+.tip-card .sheet-label { margin-left: 0; }
+.wow-tip { background: linear-gradient(180deg, #0b1424 0%, #07101d 100%); border: 1px solid #5d6b82; border-radius: 8px; box-shadow: inset 0 0 0 1px #1d2737, 0 2px 8px rgba(0, 0, 0, .25); padding: 10px 12px; color: #fff; font-size: 13.5px; line-height: 1.35; }
+.wow-tip p { margin: 0 0 2px; }
+.wow-tip .tip-name { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.wow-tip .tip-name.q1 { color: #fff; }
+.wow-tip .q0 { color: #9d9d9d; } .wow-tip .q2 { color: #1eff00; } .wow-tip .q3 { color: #0070dd; } .wow-tip .q4 { color: #a335ee; } .wow-tip .q5 { color: #ff8000; }
+.wow-tip .tip-line.two { display: flex; justify-content: space-between; gap: 12px; }
+.wow-tip .tip-g { color: #1eff00; } .wow-tip .tip-y, .wow-tip .tip-y span { color: #ffd100; } .wow-tip .tip-r { color: #ff2020; }
+.wow-tip .tip-d { color: #9d9d9d; } .wow-tip .tip-b { color: #66bbff; }
+.wow-tip .tip-vendor { margin-top: 6px; } .wow-tip .tip-vendor span { color: #fff; }
+.wow-tip .money { color: #fff; }
+.market-card .card-links { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 4px; }
+.prose p { margin: 0 0 10px; line-height: 1.45; }
+.flip-card > p.small, .market-card .card-links { margin-left: 16px; margin-right: 16px; }

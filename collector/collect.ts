@@ -33,6 +33,7 @@ import {
   soldOutPoint,
 } from "./store.ts";
 import type { PricePoint } from "../src/lib/candles.ts";
+import { TIP_SHARDS, TIP_VERSION, tipEntry, tipShard, type TipShard } from "./tooltips.ts";
 import { REGION_HOUSES, REGION_UNUSED, discover, parseRegion, type Discovery, type HouseDef, type Region } from "./regions.ts";
 
 /** GOLDLINE_REGION (default us): which Forever region this run collects (collector/regions.ts). */
@@ -45,6 +46,12 @@ const FALLBACK_STATIC = `static-classic1x-${REGION}`;
 export const HOUSES: readonly HouseDef[] = REGION_HOUSES[REGION];
 /** New catalog entries fetched per run (two API calls each), so a first run stays well under the hourly quota. */
 const CATALOG_PER_RUN = Number(process.env.GOLDLINE_CATALOG_PER_RUN ?? 6000);
+/**
+ * Item tooltips (collector/tooltips.ts) fetched per run for items catalogued before tooltips existed, and the time
+ * they may take: about 7,400 items fill in over a dozen runs without slowing the prices.
+ */
+const TIPS_PER_RUN = Number(process.env.GOLDLINE_TIPS_PER_RUN ?? 700);
+const TIPS_MAX_MS = Number(process.env.GOLDLINE_TIPS_MAX_S ?? 90) * 1_000;
 
 type CatalogRow = [string, string, number, number, number, string];
 interface Meta {
@@ -320,11 +327,19 @@ async function main(): Promise<void> {
     }
   }
   const missing = [...seen].filter((id) => !catalog[id]).slice(0, CATALOG_PER_RUN);
+  // Tooltips are the same in every region: only the US run keeps them.
+  const tips = REGION === "us" ? loadTips() : null;
+  const tipsChanged = new Set<number>();
+  const keepTip = (id: number, body: unknown) => {
+    if (!tips) return;
+    tips[tipShard(id)]!.items[id] = tipEntry(body);
+    tipsChanged.add(tipShard(id));
+  };
   let iconBase = meta.iconBase;
   let fetched = 0;
   let failed = 0;
   await pool(missing, 6, async (id) => {
-    type ItemBody = { name?: Record<string, string>; quality?: { type?: string }; item_class?: { id: number }; item_subclass?: { id: number } };
+    type ItemBody = { name?: Record<string, string>; quality?: { type?: string }; item_class?: { id: number }; item_subclass?: { id: number }; preview_item?: unknown };
     type MediaBody = { assets?: { key: string; value: string }[] };
     // Some vanilla items are only in the Classic Era static data, not Forever's: fall back on 404.
     let ns = STATIC;
@@ -347,9 +362,34 @@ async function main(): Promise<void> {
       item.body.item_subclass?.id ?? -1,
       icon,
     ];
+    keepTip(id, item.body);
     fetched++;
   });
   writeJson(join(dataDir, "items.json"), catalog);
+  // Tooltips for items catalogued before 1.6 (one call each), within a time budget.
+  if (tips) {
+    const tipStarted = Date.now();
+    const noTip = Object.keys(catalog).map(Number).filter((id) => !tips[tipShard(id)]!.items[id]).slice(0, TIPS_PER_RUN);
+    let tipFailed = 0;
+    let tipFetched = 0;
+    await pool(noTip, 6, async (id) => {
+      if (Date.now() - tipStarted > TIPS_MAX_MS) return;
+      try {
+        let res = await api<unknown>(bearer, `/data/wow/item/${id}`, STATIC, 3);
+        if (res.status === 404) res = await api<unknown>(bearer, `/data/wow/item/${id}`, FALLBACK_STATIC, 3);
+        if (res.body) {
+          keepTip(id, res.body);
+          tipFetched++;
+        } else if (res.status === 404) keepTip(id, {});
+        else tipFailed++;
+      } catch {
+        tipFailed++;
+      }
+    });
+    for (const k of tipsChanged) writeJson(join(dataDir, "tip", `${k}.json`), tips[k]);
+    const have = tips.reduce((n, s) => n + Object.keys(s.items).length, 0);
+    log(`tooltips +${tipFetched + fetched}, ${tipFailed} failed (${have} of ${Object.keys(catalog).length} items) in ${Math.round((Date.now() - tipStarted) / 1000)} s`);
+  }
   meta.updated = Math.floor(Date.now() / 1_000);
   meta.iconBase = iconBase;
   writeJson(join(dataDir, "meta.json"), meta);
@@ -383,6 +423,14 @@ async function discoverHouses(bearer: string): Promise<Discovery | null> {
     log(`discovery failed: ${error instanceof Error ? error.message : error}`);
     return null;
   }
+}
+
+/** The 64 tooltip shards; a shard written by an older TIP_VERSION starts empty, so its items are read again. */
+function loadTips(): TipShard[] {
+  return Array.from({ length: TIP_SHARDS }, (_, k) => {
+    const shard = readJson<TipShard>(join(dataDir, "tip", `${k}.json`), { v: TIP_VERSION, items: {} }, true);
+    return shard.v === TIP_VERSION ? shard : { v: TIP_VERSION, items: {} };
+  });
 }
 
 const QUALITY: Record<string, number> = { POOR: 0, COMMON: 1, UNCOMMON: 2, RARE: 3, EPIC: 4, LEGENDARY: 5, ARTIFACT: 6 };

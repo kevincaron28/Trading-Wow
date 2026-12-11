@@ -108,7 +108,7 @@ const fetchedAt = new Map<string, number>();
  * Files kept on the device so the app still shows the last prices offline: in IndexedDB with a size cap
  * (src/lib/offlineFiles.ts), never in localStorage, which stays for the settings, watchlists and alerts.
  */
-const offlineWorthy = (path: string) => path === "meta.json" || path === "items.json" || /^(eu|kr|tw)\/(meta|items)\.json$/.test(path) || path.startsWith("latest/") || path.startsWith("h2/") || path.startsWith("early/") || path.startsWith("early-h/") || path.startsWith("weekly/") || path.startsWith("recap/");
+const offlineWorthy = (path: string) => path === "meta.json" || path === "items.json" || /^(eu|kr|tw)\/(meta|items)\.json$/.test(path) || path.startsWith("latest/") || path.startsWith("h2/") || path.startsWith("early/") || path.startsWith("early-h/") || path.startsWith("weekly/") || path.startsWith("recap/") || path.startsWith("tip/");
 let offlineFiles: OfflineFiles | null = null;
 function files(): OfflineFiles {
   if (!offlineFiles) {
@@ -288,6 +288,30 @@ export function parseLatest(items: Record<string, LatestRow>): Map<number, Quote
 export type VariantRow = [string, number, number, number];
 
 /** Gear variants of a house: items listed with two or more suffixes. Empty when the house has none (no file). */
+/** Tooltip line: [left text, colour, right text] (collector/tooltips.ts). */
+export type TipLine = [string, ("" | "g" | "y" | "r" | "d" | "b" | "q")?, string?];
+/** What an item is and does, as its in-game tooltip shows it, plus its vendor prices (copper, 0 = none). */
+export interface ItemTip {
+  lines: TipLine[];
+  vendorSell: number;
+  vendorBuy: number;
+  itemLevel: number | null;
+  requiredLevel: number | null;
+}
+type TipFile = { v: number; items: Record<string, { s?: number; b?: number; il?: number; rl?: number; en: TipLine[]; fr: TipLine[] }> };
+
+/** One item's tooltip from `tip/{id % 64}.json` (US data, the same text everywhere); null when not published yet. */
+export async function loadTip(itemId: number, lang: Lang): Promise<ItemTip | null> {
+  try {
+    const file = await getJson<TipFile>(`tip/${itemId % 64}.json`);
+    const e = file.items?.[String(itemId)];
+    if (!e) return null;
+    return { lines: (lang === "fr" ? e.fr : e.en) ?? [], vendorSell: e.s ?? 0, vendorBuy: e.b ?? 0, itemLevel: e.il ?? null, requiredLevel: e.rl ?? null };
+  } catch {
+    return null;
+  }
+}
+
 export async function loadVariants(house: number): Promise<{ t: number; items: Map<number, VariantRow[]> }> {
   try {
     const file = await getJson<{ t: number; items: Record<string, VariantRow[]> }>(`variants/${house}.json`);

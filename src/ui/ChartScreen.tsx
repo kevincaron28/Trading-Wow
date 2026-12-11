@@ -10,7 +10,7 @@ import "./chart-tools.css";
 import { changeOver, houseCut } from "../lib/quotes";
 import { flipStats } from "../lib/flip";
 import { PROFESSIONS, bestCost, craftProfit, materialSeries } from "../lib/crafting";
-import { activeZone, formatDate, localeOf } from "../lib/time";
+import { activeZone, formatDate } from "../lib/time";
 import {
   REALM_GROUPS,
   activeWatchlist,
@@ -24,7 +24,9 @@ import {
   type Timeframe,
 } from "../app/store";
 import { ChartEngine } from "./chartEngine";
-import { useCatalog, useHistories, useHistory, useMeta, useQuotes, useRecipes, useVariants, bumpRefresh } from "./data";
+import { useCatalog, useHistories, useHistory, useMeta, useQuotes, useRecipes, useTip, useVariants, bumpRefresh } from "./data";
+import { ItemTooltip, MarketActivity } from "./ItemDetails";
+import { marketStats } from "../lib/marketStats";
 import { variantViews } from "../lib/variants";
 import { ChangePill, Icon, ItemIcon, Loading, Money, Sheet, formatPct , ErrorMsg } from "./parts";
 import { SearchScreen } from "./SearchScreen";
@@ -124,9 +126,9 @@ export function ChartScreen() {
   const hour = changeOver(quote, "1h");
   const shownChange = s.changeWindow === "1h" ? hour : day;
   const flip = flipStats(quote, houseCut(s.faction));
+  const tip = useTip(s.chartItem, s.lang);
+  const activity = useMemo(() => marketStats(history.data?.hourly, quote, tip.data?.vendorSell ?? 0), [history.data, quote, tip.data]);
   const headPrice = quote?.[s.priceField] ?? null;
-  const loc = localeOf(s.lang);
-  const num = (n: number | null, digits = 0) => (n == null ? "–" : n.toLocaleString(loc, { maximumFractionDigits: digits }));
   const pctCell = (n: number | null) => <dd class={n == null ? "" : n >= 0 ? "up" : "down"}>{formatPct(n, s.lang)}</dd>;
   const inList = list.items.includes(s.chartItem);
   const name = item?.name[s.lang] ?? `#${s.chartItem}`;
@@ -249,21 +251,17 @@ export function ChartScreen() {
           <div><dt>{t(s.lang, "minBuyout")}</dt><dd><Money copper={quote?.min} lang={s.lang} /></dd></div>
           <div><dt>{t(s.lang, "change24h")}</dt>{pctCell(day.pct)}</div>
           <div><dt>{t(s.lang, "change1h")}</dt>{pctCell(hour.pct)}</div>
-          <div><dt>{t(s.lang, "avg7d")}</dt><dd><Money copper={quote?.avg7d} lang={s.lang} /></dd></div>
-          <div><dt>{t(s.lang, "listed")}</dt><dd>{!quote ? "–" : quote.listed > 0 ? num(quote.listed) : t(s.lang, "soldOut")}</dd></div>
-          <div><dt>{t(s.lang, "auctions")}</dt><dd>{quote?.auctions ?? "–"}</dd></div>
+          <div class="wide"><dt>{t(s.lang, "avg7d")}</dt><dd><Money copper={quote?.avg7d} lang={s.lang} /></dd></div>
         </dl>
+        <ItemTooltip item={item} tip={tip.data} loading={tip.loading} lang={s.lang} />
+        <MarketActivity quote={quote} flip={flip} stats={activity} lang={s.lang} />
         <div class="flip-card">
           <p class="sheet-label">{t(s.lang, "flipping")}</p>
           <dl class="stats">
-            <div title={t(s.lang, "soldDayHint")}><dt>{t(s.lang, "sold24h")}</dt><dd>{num(flip.sold24h)}</dd></div>
-            <div><dt>{t(s.lang, "soldAvg7d")}</dt><dd>{num(flip.soldAvg7d)}</dd></div>
-            <div><dt>{t(s.lang, "salesTrend")}</dt>{pctCell(flip.salesTrend)}</div>
-            <div><dt>{t(s.lang, "sellThrough")}</dt><dd>{flip.sellThrough == null ? "–" : `${num(flip.sellThrough, 1)}%`}</dd></div>
-            <div><dt>{t(s.lang, "daysSupply")}</dt><dd>{num(flip.daysSupply, 1)}</dd></div>
             <div><dt>{t(s.lang, "flipMargin")}</dt><dd class={flip.margin == null ? "" : flip.margin >= 0 ? "up" : "down"}><Money copper={flip.margin} lang={s.lang} short />{flip.marginPct != null ? ` (${formatPct(flip.marginPct, s.lang)})` : ""}</dd></div>
             <div><dt>{t(s.lang, "spread")}</dt><dd>{formatPct(flip.spreadPct, s.lang, false)}</dd></div>
             <div><dt>{t(s.lang, "vsAvg7d")}</dt>{pctCell(flip.vsAvg7d)}</div>
+            <div><dt>{t(s.lang, "auctions")}</dt><dd>{quote?.auctions ?? "–"}</dd></div>
           </dl>
           <p class="muted small">{t(s.lang, "flipNote")}</p>
         </div>
