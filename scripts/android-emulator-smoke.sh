@@ -8,6 +8,9 @@ apk=$1 pkg=$2 out=$3
 here=$(cd "$(dirname "$0")" && pwd)
 image="system-images;android-35;google_apis;x86_64"
 sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}
+# avdmanager and the emulator must agree on where AVDs live.
+export ANDROID_USER_HOME="$HOME/.android" ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 export PATH="$sdk/cmdline-tools/latest/bin:$sdk/platform-tools:$sdk/emulator:$PATH"
 
 # Hardware acceleration (KVM) makes the emulator usable on these runners.
@@ -22,7 +25,8 @@ yes | sdkmanager --licenses >/dev/null || true
 sdkmanager --install "platform-tools" "emulator" "$image" | tr "\r" "\n" | grep -v "%" | tail -3
 emulator -version | head -1 || true
 emulator -accel-check || true
-echo no | avdmanager create avd -n smoke -k "$image" --force
+echo no | avdmanager create avd -n smoke -k "$image" --force -p "$ANDROID_AVD_HOME/smoke.avd"
+emulator -list-avds
 nohup emulator -avd smoke -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none \
   -no-snapshot -accel on >"$RUNNER_TEMP/emulator.log" 2>&1 &
 fail() { echo "::error::$1"; echo "--- emulator log"; tail -80 "$RUNNER_TEMP/emulator.log"; exit 1; }
