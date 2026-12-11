@@ -39,11 +39,38 @@ def adb(*args, check=True, capture=True):
     return r.stdout if capture else ""
 
 
-def shot(out, name):
+def shot(out, name, inline=False):
     path = os.path.join(out, f"{name}.png")
     with open(path, "wb") as f:
         f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)
     print(f"screenshot {path}")
+    if inline:
+        print_thumbnail(path)
+
+
+def print_thumbnail(path):
+    """Prints a small JPEG of the screenshot as base64 in the log, so it can be checked without the artifact."""
+    try:
+        from PIL import Image
+    except ImportError:
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--user", "pillow"], capture_output=True)
+        try:
+            import site, importlib
+            importlib.reload(site)
+            from PIL import Image
+        except ImportError:
+            print("thumbnail skipped (no Pillow)")
+            return
+    import base64, io
+    img = Image.open(path).convert("RGB")
+    img.thumbnail((300, 640))
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=55)
+    data = base64.b64encode(buf.getvalue()).decode()
+    print(f"THUMB-BEGIN {os.path.basename(path)}")
+    for i in range(0, len(data), 4000):
+        print("THUMB " + data[i:i + 4000])
+    print("THUMB-END")
 
 
 def foreground_package():
@@ -56,18 +83,33 @@ def alive(pkg):
     return adb("shell", "pidof", pkg, check=False).strip() != ""
 
 
-def nodes(pkg):
+def label_of(n):
+    label = (n.get("text") or n.get("content-desc") or "").strip()
+    if label:
+        return label
+    for d in n.iter("node"):  # a clickable web element or card often carries its text on a child
+        t = (d.get("text") or d.get("content-desc") or "").strip()
+        if t:
+            return t
+    return ""
+
+
+def nodes(pkg, show=False):
     adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", check=False)
     xml = adb("shell", "cat", "/sdcard/ui.xml", check=False)
     try:
         root = ET.fromstring(xml[xml.find("<"):])
     except ET.ParseError:
+        print("  (screen dump unreadable)")
         return []
+    if show:
+        texts = [t for t in ((n.get("text") or n.get("content-desc") or "").strip() for n in root.iter("node")) if t]
+        print("  on screen: " + " | ".join(texts[:60]))
     found = []
     for n in root.iter("node"):
         if n.get("package") != pkg:
             continue
-        label = (n.get("text") or n.get("content-desc") or "").strip()
+        label = label_of(n)
         if not label or len(label) > 40 or n.get("clickable") != "true" or n.get("enabled") != "true":
             continue
         m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds", ""))
@@ -93,7 +135,7 @@ def main():
     adb("logcat", "-c")
     adb("shell", "monkey", "-p", a.package, "-c", "android.intent.category.LAUNCHER", "1")
     time.sleep(30)  # first start: JS bundle / WebView load, first network calls
-    shot(a.out, "00-start")
+    shot(a.out, "00-start", inline=True)
     problems = []
     if not alive(a.package):
         problems.append("the app is not running 30 s after launch")
@@ -107,7 +149,7 @@ def main():
                 adb("shell", "monkey", "-p", a.package, "-c", "android.intent.category.LAUNCHER", "1", check=False)
                 time.sleep(8)
         choice = next(
-            ((l, x, y) for (l, x, y) in nodes(a.package) if l.lower() not in tapped and not SKIP.search(l)), None
+            ((l, x, y) for (l, x, y) in nodes(a.package, show=True) if l.lower() not in tapped and not SKIP.search(l)), None
         )
         if not choice:
             print(f"step {step}: nothing new to tap")
@@ -118,14 +160,14 @@ def main():
         adb("shell", "input", "tap", str(x), str(y), check=False)
         time.sleep(4)
         safe = re.sub(r"[^\w-]+", "_", label)[:30]
-        shot(a.out, f"{step:02d}-{safe}")
+        shot(a.out, f"{step:02d}-{safe}", inline=step in (1, 3, 6))
 
     # Background and come back (activity recreation paths), then rotate the screen once.
     adb("shell", "input", "keyevent", "KEYCODE_HOME", check=False)
     time.sleep(3)
     adb("shell", "monkey", "-p", a.package, "-c", "android.intent.category.LAUNCHER", "1", check=False)
     time.sleep(6)
-    shot(a.out, "98-resumed")
+    shot(a.out, "98-resumed", inline=True)
     if not alive(a.package):
         problems.append("the app died after going to the background and back")
 
