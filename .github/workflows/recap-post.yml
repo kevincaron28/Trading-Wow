@@ -10,7 +10,13 @@ run-name: Post recap ${{ github.event.client_payload.house || inputs.house }} ${
 # hand (Actions > Post recap > Run workflow) for a dry run, which posts nothing and keeps the images and the message as
 # an artifact, or to post a recap again.
 #
-# Secrets: DISCORD_RECAP_WEBHOOK (the channel's webhook), RECAP_AI_API_KEY (optional, the summary model's key).
+# After the post, the same recap's written take in English and French goes to the `recap-text` branch for the kcaron.top
+# recap pages (collector/site-text.ts), and kcaron.top is rebuilt (its Cloudflare Pages deploy hook) so the pages show
+# the new recap. Both steps may fail without failing the run: the VM counts a successful run as "posted to Discord", and
+# a failed one would be posted again.
+#
+# Secrets: DISCORD_RECAP_WEBHOOK (the channel's webhook), RECAP_AI_API_KEY (optional, the summary model's key),
+# KCARON_DEPLOY_HOOK (optional, the kcaron Pages project's deploy hook URL).
 # Variables (optional): RECAP_AI_BASE_URL, RECAP_AI_MODEL, GOBLIN_LINKS_LIVE, GOBLIN_APP_URL, GOBLIN_WEB_URL, DISCORD_RECAP_LANG.
 
 on:
@@ -33,7 +39,8 @@ on:
         default: true
 
 permissions:
-  contents: read
+  # write: the website text goes to the recap-text branch (never main).
+  contents: write
 
 # One run per recap at a time: a second event for the same recap waits instead of posting alongside.
 concurrency:
@@ -92,6 +99,42 @@ jobs:
           GOBLIN_LINKS_LIVE: ${{ vars.GOBLIN_LINKS_LIVE }}
           GOBLIN_APP_URL: ${{ vars.GOBLIN_APP_URL }}
           GOBLIN_WEB_URL: ${{ vars.GOBLIN_WEB_URL }}
+      - name: Write the website's recap text (English and French)
+        if: env.DRY == ''
+        continue-on-error: true
+        run: node collector/site-text.ts data --house "$HOUSE" --kind "$KIND" --key "$KEY" --out site-text
+        env:
+          RECAP_AI_API_KEY: ${{ secrets.RECAP_AI_API_KEY }}
+          RECAP_AI_BASE_URL: ${{ vars.RECAP_AI_BASE_URL }}
+          RECAP_AI_MODEL: ${{ vars.RECAP_AI_MODEL }}
+      - name: Publish the text to the recap-text branch
+        if: env.DRY == ''
+        continue-on-error: true
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          [ -f "site-text/$KIND-$KEY.json" ] || { echo "no website text"; exit 0; }
+          mkdir rt && cd rt
+          git init -q && git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git config user.name "GoldCandle" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch -q --depth 1 origin recap-text; then git checkout -q -b recap-text FETCH_HEAD; else git checkout -q --orphan recap-text; fi
+          mkdir -p "$HOUSE" && cp "../site-text/$KIND-$KEY.json" "$HOUSE/"
+          git add -A && git commit -qm "Recap text $HOUSE $KIND $KEY" || { echo "unchanged"; exit 0; }
+          for i in 1 2 3; do
+            git push -q origin HEAD:recap-text && { echo "published $HOUSE/$KIND-$KEY.json"; exit 0; }
+            # Another recap's run pushed first: start again from its commit (each run writes its own file).
+            sleep $((i * 5)); git fetch -q --depth 1 origin recap-text && git reset -q --hard FETCH_HEAD
+            mkdir -p "$HOUSE" && cp "../site-text/$KIND-$KEY.json" "$HOUSE/" && git add -A && git commit -qm "Recap text $HOUSE $KIND $KEY" || exit 0
+          done
+          exit 1
+      - name: Rebuild kcaron.top
+        if: env.DRY == ''
+        continue-on-error: true
+        env:
+          HOOK: ${{ secrets.KCARON_DEPLOY_HOOK }}
+        run: |
+          [ -n "$HOOK" ] || { echo "KCARON_DEPLOY_HOOK is not set: kcaron.top not rebuilt"; exit 0; }
+          curl -fsS --retry 3 -X POST "$HOOK" -o /dev/null && echo "kcaron.top rebuild started"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

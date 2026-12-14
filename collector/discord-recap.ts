@@ -42,13 +42,13 @@ const MAX_UPLOAD = 9_500_000;
 export const FRESH_HOURS: Record<RecapKind, number> = { daily: 12, weekly: 24, monthly: 48 };
 const KINDS: readonly RecapKind[] = ["daily", "weekly", "monthly"];
 
-const REALMS: Record<string, Record<Lang, string>> = {
+export const REALMS: Record<string, Record<Lang, string>> = {
   pvp: { en: "PvP", fr: "JcJ" },
   b: { en: "Normal", fr: "Normal" },
   c: { en: "RP", fr: "JdR" },
   d: { en: "RP-PvP", fr: "JdR-JcJ" },
 };
-const FACTIONS: Record<string, Record<Lang, string>> = {
+export const FACTIONS: Record<string, Record<Lang, string>> = {
   alliance: { en: "Alliance", fr: "Alliance" },
   horde: { en: "Horde", fr: "Horde" },
   blackwater: { en: "Blackwater", fr: "Bourbe-Noire" },
