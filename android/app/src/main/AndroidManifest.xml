@@ -31,6 +31,13 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/goldcandle_widget_info" />
         </receiver>
+        <!-- Second home-screen widget: the house's biggest 24h movers (GoldCandleMoversWidget). -->
+        <receiver android:name=".GoldCandleMoversWidget" android:exported="false" android:label="@string/widget_movers_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/goldcandle_movers_widget_info" />
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

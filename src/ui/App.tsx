@@ -12,8 +12,9 @@ import { t, type MessageKey } from "../lib/i18n";
 import { formatMoney } from "../lib/money";
 import type { Quote } from "../lib/quotes";
 import { activeWatchlist, getState, houseId, setState, useStore, type Tab } from "../app/store";
-import { updateWidget } from "../app/widget";
-import { WIDGET_ROWS, widgetRows } from "../lib/widget";
+import { updateMoversWidget, updateWidget } from "../app/widget";
+import { WIDGET_ROWS, moverCandidates, widgetMovers, widgetRows } from "../lib/widget";
+import { overviewClass, type ClassOf } from "../lib/overview";
 import { ensureNotificationPermission, popBackgroundFired, syncBackgroundAlerts } from "../app/background";
 import { EXIT_WINDOW_MS, closeOnEscape, exitOnBack, handleBack } from "../app/back";
 import { watchKeyboard } from "../app/keyboard";
@@ -235,6 +236,22 @@ export function App() {
       );
     });
   }, [s.activeList, s.watchlists, houseId(s), s.lang, refreshVersion]);
+
+  // The "Market movers" widget (Android): the selected house's biggest 24-hour risers and fallers.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const house = houseId(s);
+    void Promise.all([loadQuotes(house).catch(() => null), loadCatalog().catch(() => null)]).then(([quotes, catalog]) => {
+      if (!quotes || !catalog) return;
+      const name = (id: number) => catalog.get(id)?.name[s.lang] ?? `#${id}`;
+      const classOf: ClassOf = (id) => overviewClass(catalog.get(id));
+      const names = Object.fromEntries(moverCandidates(quotes.values(), classOf).map((id) => [id, name(id)]));
+      void updateMoversWidget(
+        { title: t(s.lang, "biggestMovers"), house: houseLabel(house, s.lang), updated: Math.floor(Date.now() / 1000), ...widgetMovers(quotes.values(), classOf, name, s.lang) },
+        { house, names, lang: s.lang },
+      );
+    });
+  }, [houseId(s), s.lang, refreshVersion]);
 
   // A new or changed deal watch is checked right away.
   useEffect(() => {

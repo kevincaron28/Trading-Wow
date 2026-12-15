@@ -161,11 +161,69 @@ function widgetRows(config, items, now) {
   return { title: config.title || "GoldCandle", house: config.houseLabel || "", updated: now, rows: rows };
 }
 
+// Second widget, "Market movers" (GoldCandleMoversWidget.java): the app sends the house and the names of the items that
+// may qualify (src/lib/widget.ts moverCandidates); each check rewrites "widgetMovers". The rule repeats
+// src/lib/overview.ts movers for the 24-hour window; the class rules are already applied to the candidates.
+addEventListener("syncMovers", function (resolve, reject, args) {
+  try {
+    CapacitorKV.set("moversConfig", JSON.stringify(args || {}));
+    resolve();
+  } catch (e) {
+    reject(e);
+  }
+});
+
+function moverList(items, names, direction) {
+  var rows = [];
+  Object.keys(names).forEach(function (id) {
+    var row = items[id];
+    if (!row) return;
+    var market = row[1];
+    var sold = row[6] != null && row[6] >= 0 ? row[6] : 0;
+    var before = row[4] > 0 ? row[4] : 0;
+    if (row[2] < 20 || sold < 5 || sold * market < 200000 || row[3] < 3 || market < 100 || !before) return;
+    var ratio = market / before;
+    if (ratio > 3 || ratio < 1 / 3) return;
+    var change = (ratio - 1) * 100;
+    if (direction === "up" ? change > 0 : change < 0) rows.push({ id: id, change: change });
+  });
+  rows.sort(function (a, b) {
+    return direction === "up" ? b.change - a.change : a.change - b.change;
+  });
+  return rows.slice(0, 3);
+}
+
+function widgetMovers(config, items, now) {
+  var lang = config.lang || "en";
+  var names = config.names || {};
+  var toRow = function (m) {
+    return { name: names[m.id] || "#" + m.id, change: changeText(m.change, lang), dir: m.change > 0 ? 1 : -1 };
+  };
+  return {
+    title: config.title || "GoldCandle",
+    house: config.houseLabel || "",
+    updated: now,
+    up: moverList(items, names, "up").map(toRow),
+    down: moverList(items, names, "down").map(toRow),
+  };
+}
+
+async function refreshMovers(now, quotes) {
+  var config = readJson("moversConfig", null);
+  if (!config || !config.house || !config.names) return;
+  var items = quotes[config.house] || (await latestItems(config.house));
+  if (!items) return;
+  quotes[config.house] = items;
+  CapacitorKV.set("widgetMovers", JSON.stringify(widgetMovers(config, items, now)));
+}
+
 async function refreshWidget(now, quotes) {
   var config = readJson("widgetConfig", null);
   if (!config || !config.items || config.items.length === 0) return;
   var items = quotes[config.house] || (await latestItems(config.house));
   if (!items) return;
+  // The movers widget usually shows the same house: fetched once per check.
+  quotes[config.house] = items;
   CapacitorKV.set("widgetRows", JSON.stringify(widgetRows(config, items, now)));
 }
 
@@ -189,7 +247,9 @@ addEventListener("checkAlerts", async function (resolve, reject) {
     });
     var watches = readJson("deals", []);
     if (active.length === 0 && watches.length === 0) {
-      await refreshWidget(Math.floor(Date.now() / 1000), {});
+      var idle = {};
+      await refreshWidget(Math.floor(Date.now() / 1000), idle);
+      await refreshMovers(Math.floor(Date.now() / 1000), idle);
       return resolve();
     }
     var lang = (CapacitorKV.get("lang") || {}).value || "en";
@@ -251,6 +311,7 @@ addEventListener("checkAlerts", async function (resolve, reject) {
     }
     if (notes.length > 0) CapacitorNotifications.schedule(notes);
     await refreshWidget(now, quotes);
+    await refreshMovers(now, quotes);
     resolve();
   } catch (e) {
     reject(e);
