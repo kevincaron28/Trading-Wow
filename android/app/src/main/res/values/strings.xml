@@ -6,6 +6,8 @@
     <string name="custom_url_scheme">top.kcaron.goldline</string>
     <string name="widget_label">GoldCandle watchlist</string>
     <string name="widget_description">Prices and 24h change of your watchlist\'s first four items</string>
+    <string name="widget_movers_label">GoldCandle market movers</string>
+    <string name="widget_movers_description">Biggest 24h price risers and fallers in your auction house</string>
     <string name="widget_empty_title">GoldCandle</string>
     <string name="widget_empty_text">Open the app once to fill this widget</string>
 </resources>
