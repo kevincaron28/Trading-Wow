@@ -100,3 +100,16 @@ Owner steps, in Play Console, after the trader switch:
 5. Review **Data safety**: Play handles the payment; the app itself sends no purchase data anywhere.
 6. Merge the updated `PRIVACY.md` into the `legal` branch (the page Play links to) and update the Goblin Ledger privacy
    text on kcaron.top.
+
+## No ads for 24 hours (rewarded video)
+
+Built 16 December 2026 at the owner's request. Settings offers one opt-in rewarded video beside Remove ads; a video
+watched to the end hides the banner for 24 hours (`src/app/adBreak.ts`). Nothing prompts for it anywhere else. Debug
+builds use Google's sample rewarded unit; release builds hide the button until a real unit is set:
+
+1. **AdMob > Apps > GoldCandle > Ad units > Add ad unit > Rewarded**: name it "No ads 24h", reward amount 1, item
+   "no ads 24h". Leave server-side verification off.
+2. Put the new unit ID (`ca-app-pub-6948243189424271/...`) in `android/app/build.gradle`, release block,
+   `admob_rewarded_unit` (it is `""` until then), and ship it in the next app release.
+3. Merge the updated `PRIVACY.md` into the `legal` branch with that release.
+

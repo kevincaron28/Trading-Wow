@@ -47,6 +47,11 @@ Google account owns Remove ads and remembers the answer on your phone; when it d
 software is not started. As for any paid app, Google gives the developer a record of the order (order number, product,
 price, date and country), used for accounting and refunds. "Restore purchase" asks Google Play again.
 
+Settings can also offer **No ads for 24 hours**: if you tap it, Google AdMob shows one short video (a "rewarded" ad,
+non-personalised unless you agreed to personalised ads, like the banner). Google tells the app whether it was watched to
+the end; if so, the app hides the banner for 24 hours and keeps only that end time on your phone. Nothing else is
+sent anywhere, and nothing changes if you never tap it.
+
 ## What stays on your phone
 
 Your settings, watchlists, price alerts, deal alerts and recent searches are saved only on your device, in the app's
@@ -159,6 +164,12 @@ lancement, l'application demande à Google Play si votre compte Google possède 
 téléphone; si oui, aucune publicité n'est demandée et le logiciel publicitaire de Google n'est pas démarré. Comme pour
 toute application payante, Google remet au développeur un relevé de la commande (numéro, produit, prix, date et pays),
 utilisé pour la comptabilité et les remboursements. « Restaurer l'achat » interroge de nouveau Google Play.
+
+Les Réglages peuvent aussi offrir **Aucune pub 24 h** : si vous touchez ce bouton, Google AdMob montre une courte vidéo
+(une publicité « avec récompense », non personnalisée sauf si vous avez accepté les publicités personnalisées, comme la
+bannière). Google indique à l'application si elle a été regardée jusqu'à la fin; si oui, l'application cache la bannière
+pendant 24 heures et garde seulement cette heure de fin sur votre téléphone. Rien d'autre n'est envoyé, et rien ne change
+si vous ne touchez jamais ce bouton.
 
 ## Ce qui reste sur votre téléphone
 

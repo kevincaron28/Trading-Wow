@@ -5,13 +5,16 @@
  * "Teen" at most) and ask for one standard 320x50 banner (BANNER, owner 4 Dec 2026: the adaptive one was too tall). The banner is a native view over the page, just above the tab bar;
  * the page keeps that space free (--ad-h) only while an ad is really there, so nothing shows when none loads.
  */
-import { AdMob, BannerAdPluginEvents, BannerAdPosition, BannerAdSize, MaxAdContentRating } from "@capacitor-community/admob";
+import { AdMob, BannerAdPluginEvents, BannerAdPosition, BannerAdSize, MaxAdContentRating, RewardAdPluginEvents } from "@capacitor-community/admob";
 import { registerPlugin } from "@capacitor/core";
 import { bannerWanted, COVERS, nonPersonalized, retryDelay, setAdPrivacyForm } from "./ads";
+import { adBreakActive, onAdBreak, setAdBreakWatcher } from "./adBreak";
 import { adsRemoved, onRemoveAds, startBilling } from "./removeAds";
 import { getState, subscribe } from "./store";
 
-const AdConfig = registerPlugin<{ get(): Promise<{ bannerUnit: string }> }>("AdConfig");
+// rewardedUnit is empty until the owner creates GoldCandle's rewarded unit in AdMob (docs/play/ads-release.md); older
+// native builds do not send it at all. Either way the "No ads for 24 hours" button stays hidden.
+const AdConfig = registerPlugin<{ get(): Promise<{ bannerUnit: string; rewardedUnit?: string }> }>("AdConfig");
 
 /** Space between the banner and the tab bar, and above the banner, so a tap meant for one does not hit the other
  * (AdMob policy: no ad right against buttons). 12 px, was 4 (audit 3 Dec 2026, S9). */
@@ -38,7 +41,8 @@ function wanted(): boolean {
     onboarded: s.onboarded,
     covered: !!document.querySelector(COVERS),
     typing: document.documentElement.hasAttribute("data-keyboard"),
-    removed: adsRemoved(),
+    // A watched rewarded video hides the banner like Remove ads does, but only for 24 hours (adBreak.ts).
+    removed: adsRemoved() || adBreakActive(),
   });
 }
 
@@ -76,6 +80,7 @@ async function prepare(): Promise<void> {
       consent = { status: info.status };
       failures = 0;
       retryAt = 0;
+      await offerAdBreak();
     } else {
       later();
     }
@@ -86,6 +91,40 @@ async function prepare(): Promise<void> {
     preparing = false;
   }
   if (consent) schedule();
+}
+
+/** Show the Settings button only when this build has a rewarded unit and nobody bought Remove ads. */
+async function offerAdBreak(): Promise<void> {
+  if (adsRemoved()) {
+    setAdBreakWatcher(null);
+    return;
+  }
+  try {
+    const { rewardedUnit } = await AdConfig.get();
+    setAdBreakWatcher(rewardedUnit ? () => watchRewarded(rewardedUnit) : null);
+  } catch {
+    setAdBreakWatcher(null);
+  }
+}
+
+/** One rewarded video: true when Google says it was watched to the end, false when closed early; throws when none loads. */
+async function watchRewarded(adId: string): Promise<boolean> {
+  if (!consent) throw new Error("ads not ready");
+  await AdMob.prepareRewardVideoAd({ adId, npa: nonPersonalized(consent.status) });
+  let earned = false;
+  const handles: { remove(): Promise<void> }[] = [];
+  try {
+    return await new Promise<boolean>((resolve, reject) => {
+      void (async () => {
+        handles.push(await AdMob.addListener(RewardAdPluginEvents.Rewarded, () => { earned = true; }));
+        handles.push(await AdMob.addListener(RewardAdPluginEvents.Dismissed, () => resolve(earned)));
+        handles.push(await AdMob.addListener(RewardAdPluginEvents.FailedToShow, () => reject(new Error("not shown"))));
+        await AdMob.showRewardVideoAd();
+      })().catch(reject);
+    });
+  } finally {
+    await Promise.all(handles.map((h) => h.remove().catch(() => {})));
+  }
 }
 
 /** "Ad privacy choices" in Settings: show Google's form again; the next banner follows the new answer. */
@@ -114,8 +153,9 @@ async function remove(): Promise<void> {
 /** Bring the native banner in line with the screen as it is now. */
 async function apply(): Promise<void> {
   if (adsRemoved()) {
-    // Bought: take the banner away for good, and drop Google's privacy choices from Settings with it.
+    // Bought: take the banner away for good, and drop Google's privacy choices and the video offer from Settings with it.
     setAdPrivacyForm(null);
+    setAdBreakWatcher(null);
     await remove();
     return;
   }
@@ -165,6 +205,7 @@ export async function runBanner(): Promise<void> {
   // At most a few seconds: ads do not wait for a slow Play.
   await Promise.race([startBilling(), pause(BILLING_WAIT_MS)]);
   onRemoveAds(schedule);
+  onAdBreak(schedule);
   await AdMob.addListener(BannerAdPluginEvents.SizeChanged, (size) => {
     // Zero sizes come from hiding or removing the banner; a failed load has its own event.
     if (size.height > 0) {

@@ -14,6 +14,9 @@ Sections 1, 2, 3 and 7 below describe the paused plan, kept for when it can resu
 1 December 2026: the owner chose a banner only. It is built for 1.3.0 (section 4, without rewarded ads or Pro) and not
 published yet; the release steps are in [play/ads-release.md](play/ads-release.md). Settle section 6 first.
 
+16 December 2026: the owner chose to add the opt-in rewarded video, as "no ads for 24 hours" (not as a Pro unlock): built,
+off in release builds until the rewarded unit exists ([play/ads-release.md](play/ads-release.md), last section).
+
 Written 19 November 2026 at the owner's request: "a free version with ads and a paid version without ads that has
 trading strategies integrated". Nothing here is built. Owner decisions are marked **Owner**.
 
