@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { encodeKey, r2ConfigFromEnv, signV4 } from "../collector/r2";
-import { COMPACT_AFTER_DAYS, cachedHash, compactEarlyHourly, compactFromHour, listFiles, mergeShards, sourceStamp, type StatCache } from "../collector/r2-publish";
+import { COMPACT_AFTER_DAYS, GZIP_LEVEL, HISTORY_GZIP_LEVEL, cachedHash, compactEarlyHourly, compactFromHour, listFiles, mergeShardTexts, mergeShards, sourceStamp, type StatCache } from "../collector/r2-publish";
 
 describe("R2 client", () => {
   it("signs like AWS's documented Signature Version 4 example (GET Object with Range)", () => {
@@ -46,6 +46,24 @@ describe("R2 publisher", () => {
     expect(mergeShards([{ items: { "1": "a" } }, { items: { "65": "b" } }])).toEqual({ v: 1, items: { "1": "a", "65": "b" } });
   });
 
+  it("joins the shards' texts without parsing them, to the same JSON as mergeShards", () => {
+    const shards = [
+      { v: 1, items: { "1": { h: [[10, 5, 4, 1, 1, null]], d: [] }, "257": { h: [], d: [[3, 2, 1, 0]] } } },
+      { v: 1, items: {} },
+      { v: 1, items: { "65": { h: [[11, 6, 5, 2, 2, 0, 7]], d: [] } } },
+    ];
+    const text = mergeShardTexts(shards.map((s) => JSON.stringify(s)));
+    expect(JSON.parse(text)).toEqual(mergeShards(shards));
+    expect(mergeShardTexts([JSON.stringify({ v: 1, items: {} })])).toBe('{"v":1,"items":{}}');
+  });
+
+  it("parses a shard written another way instead of joining its text", () => {
+    const pretty = JSON.stringify({ v: 1, items: { "2": { h: [], d: [] } } }, null, 1);
+    const extra = JSON.stringify({ v: 1, note: "x", items: { "66": { h: [], d: [] } } });
+    const text = mergeShardTexts([pretty, extra, JSON.stringify({ v: 1, items: { "130": { h: [], d: [] } } })]);
+    expect(JSON.parse(text)).toEqual({ v: 1, items: { "2": { h: [], d: [] }, "66": { h: [], d: [] }, "130": { h: [], d: [] } } });
+  });
+
   it("lists what R2 holds: h64 instead of h2 and history, compacted early hours, meta.json last", () => {
     const dir = mkdtempSync(join(tmpdir(), "r2-"));
     const put = (rel: string, value: unknown) => {
@@ -68,6 +86,10 @@ describe("R2 publisher", () => {
     const keys = files.map((f) => f.key);
     expect(keys).toEqual(["items.json", "latest/113.json", "early-h/113/0.json", "early-h/113/1.json", "h64/113/0.json", "h64/113/1.json", "meta.json"]);
     expect(Object.keys((JSON.parse(files[4]!.text()!) as { items: object }).items).sort()).toEqual(["256", "64"]);
+    // The histories change every run: a faster gzip level; the rest keep the default.
+    expect(files[4]!.gzipLevel).toBe(HISTORY_GZIP_LEVEL);
+    expect(files[0]!.gzipLevel ?? GZIP_LEVEL).toBe(GZIP_LEVEL);
+    expect(HISTORY_GZIP_LEVEL).toBeLessThan(GZIP_LEVEL);
     expect(JSON.parse(files[2]!.text()!)).toEqual({ items: { "512": [[hour - 2, 5, 5, 5]] } });
     // A file with nothing left after compaction is not published (and gets deleted from R2).
     expect(files[3]!.text()).toBeNull();

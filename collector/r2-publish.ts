@@ -15,7 +15,10 @@
  * - early-h/ (hourly prices before our own collection): compacted, hours older than COMPACT_AFTER_DAYS are dropped
  *   (the daily values in early/ keep those days); our own hourly prices are already kept 14 days, then daily;
  * - h64/{house}/{itemId % 64}.json: the item histories in 64 files per house instead of 256 (h2/), to keep uploads
- *   inside R2's free 1 million writes a month (all history files change every hour).
+ *   inside R2's free 1 million writes a month (all history files change every hour). Since 16 Dec 2026 they are joined
+ *   as text (no parse and stringify of the 700 MB of histories) and gzipped at HISTORY_GZIP_LEVEL: with 14 full days of
+ *   hourly rows, parsing, re-serialising and gzip level 7 took 38 s of CPU a run on a desktop, several minutes on the
+ *   collector VM (the price step reached 20 of the run's 30 minutes on 16 Dec 2026).
  * Not uploaded: history/ (the old duplicate layout), the raw sources (tsm/, ext/, seed/, audit/) and state/.
  * Only changed files are uploaded (sha-256 per file in state/r2-manifest.json); files that disappeared are deleted.
  * A file whose sources have the size and modification time they had at the last run is not even read again: its hash
@@ -29,6 +32,10 @@ import { gzipSync } from "node:zlib";
 import { deleteObject, putObject, r2ConfigFromEnv } from "./r2.ts";
 
 export const R2_SHARDS = 64;
+/** gzip level of the files that change every run (h64/, 768 files, about 700 MB of JSON): 4 is about 3x faster than 7
+ * for about 13% more bytes (measured on 16 Dec 2026 data). Other files keep GZIP_LEVEL (small, rarely changed). */
+export const HISTORY_GZIP_LEVEL = 4;
+export const GZIP_LEVEL = 7;
 /** Early hourly prices are kept this many days, then only their daily value (early/) remains. */
 export const COMPACT_AFTER_DAYS = 30;
 const SHORT_CACHE = "public, max-age=300";
@@ -42,6 +49,8 @@ export interface R2File {
   cache: string;
   /** The files the text is made from (their size and modification time say whether it can have changed). */
   sources: string[];
+  /** gzip level for the upload (default GZIP_LEVEL). */
+  gzipLevel?: number;
   /**
    * Only for texts that also depend on the time (early-h/, compacted): after text(), the hour up to which the same
    * sources give the same text (the first hour the compaction will drop next).
@@ -63,6 +72,27 @@ export function mergeShards(shards: { items: Record<string, unknown> }[]): { v: 
   const items: Record<string, unknown> = {};
   for (const s of shards) Object.assign(items, s.items);
   return { v: 1, items };
+}
+
+/** How collector/collect.ts writes an h2 shard: JSON.stringify({ v: 1, items }). */
+const SHARD_HEAD = '{"v":1,"items":{';
+const SHARD_TAIL = "}}";
+
+/**
+ * mergeShards on the shards' JSON texts, without parsing them: the items of each shard are joined as text (an item id
+ * is in exactly one h2 shard, so no key repeats). The same JSON value as mergeShards (keys in shard order instead of
+ * numeric order, which JSON does not care about). A shard written any other way is parsed and merged as before.
+ */
+export function mergeShardTexts(texts: readonly string[]): string {
+  const bodies: string[] = [];
+  for (const t of texts) {
+    if (!t.startsWith(SHARD_HEAD) || !t.endsWith(SHARD_TAIL)) {
+      return JSON.stringify(mergeShards(texts.map((x) => JSON.parse(x) as { items: Record<string, unknown> })));
+    }
+    const body = t.slice(SHARD_HEAD.length, t.length - SHARD_TAIL.length);
+    if (body) bodies.push(body);
+  }
+  return `${SHARD_HEAD}${bodies.join(",")}${SHARD_TAIL}`;
 }
 
 const readText = (path: string) => readFileSync(path, "utf8");
@@ -110,9 +140,10 @@ export function listFiles(dataDir: string, now: number = Date.now() / 1000): R2F
       if (!parts.length) continue;
       out.push({
         key: `h64/${house}/${k}.json`,
-        text: () => JSON.stringify(mergeShards(parts.map((s) => JSON.parse(readText(join(dataDir, "h2", house, `${s}.json`))) as { items: Record<string, unknown> }))),
+        text: () => mergeShardTexts(parts.map((s) => readText(join(dataDir, "h2", house, `${s}.json`)))),
         cache: SHORT_CACHE,
         sources: parts.map((s) => join(dataDir, "h2", house, `${s}.json`)),
+        gzipLevel: HISTORY_GZIP_LEVEL,
       });
     }
   }
@@ -228,7 +259,7 @@ async function main(): Promise<void> {
       return;
     }
     t = Date.now();
-    const body = gzipSync(text, { level: 7 });
+    const body = gzipSync(text, { level: f.gzipLevel ?? GZIP_LEVEL });
     ms.gzip += Date.now() - t;
     t = Date.now();
     if (!dry) await putObject(cfg!, prefix + f.key, body, { "content-type": "application/json; charset=utf-8", "content-encoding": "gzip", "cache-control": f.cache });
