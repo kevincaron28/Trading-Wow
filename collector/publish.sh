@@ -128,7 +128,11 @@ EOF
     else
       git commit -q -m "GoldCandle data $(date -u +%Y-%m-%dT%H:%MZ)"
     fi
-    git push -q -f origin HEAD:data
+    # Every run rewrites all 3,072 history files (h2/, about 700 MB of JSON once 14 days are kept), and the push packs
+    # them again. With git's defaults (zlib level 6, a delta window of 10) that took 49 s of CPU on a desktop, several
+    # minutes on the collector VM: the price step reached 20 of the run's 30 minutes on 16 Dec 2026. Level 1 and a
+    # window of 3 take 21 s for about 85 MB sent instead of 66 MB (measured on 16 Dec 2026 data, git 2.43 as on the VM).
+    git -c pack.compression="${PUSH_PACK_COMPRESSION:-1}" -c pack.window="${PUSH_PACK_WINDOW:-3}" push -q -f origin HEAD:data
   )
   echo "published $1 $(date -u +%H:%M) UTC"
   # Cloudflare R2 copy (what the app reads first, docs/R2_DATA.md): only when R2 is configured, and never a reason
