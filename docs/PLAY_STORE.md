@@ -31,7 +31,7 @@ cd android && JAVA_HOME="D:/GuildedAndroidLab/jdk/jdk-21.0.13+9" ANDROID_HOME="D
 ## Store listing
 
 Rewritten 27 November 2026 for search and conversion; the research behind it is in [play/aso.md](play/aso.md). It
-describes the app from 1.1.2 plus `main`: send it for review together with the 1.2.0 release.
+describes the app from 1.1.2 plus `main`: send it for review together with the 1.2.0 release. 16 December 2026: an "In beta" section was added at Kevin's request; paste both descriptions into Play Console to show it on the store.
 
 1 December 2026: the "no ads, no tracking" lines were replaced for 1.3.0, which adds a banner ad. Change the Play
 listing and the App content answers only when 1.3.0 is released: [play/ads-release.md](play/ads-release.md).
@@ -44,7 +44,7 @@ The app, the website and the text below use the brand name, GoldCandle (renamed 
 
 **Short description (FR-CA and FR-FR, ≤80):** Prix de l’hôtel des ventes WoW Forever (US) : graphiques, alertes, reventes.
 
-**Full description (EN, 3480 characters):**
+**Full description (EN, 3717 characters):**
 
 ```text
 Check WoW auction house prices from your phone and know what to buy, craft or resell before you log in. GoldCandle is a price tracker for the World of Warcraft Forever auction house on US (Americas) realms, refreshed about every hour from Blizzard's official auction data. Prices read the way they do in game, in gold, silver and copper (g/s/c).
@@ -102,10 +102,14 @@ Check WoW auction house prices from your phone and know what to buy, craft or re
 • No account: your lists and alerts stay on your phone
 • Free, with a small banner ad
 
+■ In beta
+• GoldCandle is in beta: it still needs more testing, and more features are planned before it is complete
+• Planned: alerts that arrive with the app closed, watchlist export and import, gold tools, and one item on every realm group
+
 GoldCandle is an independent fan project and is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment, Inc.
 ```
 
-**Full description (FR-CA and FR-FR, 3685 characters):**
+**Full description (FR-CA and FR-FR, 3853 characters):**
 
 ```text
 Consultez les prix de l’hôtel des ventes WoW sur votre téléphone et sachez quoi acheter, fabriquer ou revendre avant de vous connecter. GoldCandle suit les prix de l’HV de World of Warcraft Forever pour les royaumes des États-Unis (Amériques), mis à jour environ chaque heure à partir des données officielles de Blizzard. Les prix s’affichent comme en jeu, en or, argent et cuivre (g/s/c).
@@ -162,6 +166,10 @@ Consultez les prix de l’hôtel des ventes WoW sur votre téléphone et sachez 
 • Les profits excluent les dépôts
 • Aucun compte : vos listes et alertes restent sur votre téléphone
 • Gratuite, avec une petite bannière publicitaire
+
+■ En bêta
+• GoldCandle est en bêta : il demande encore des tests, et d’autres fonctions sont prévues
+• À venir : alertes app fermée, export et import de listes, outils d’or
 
 GoldCandle est un projet de fan indépendant, sans affiliation avec Blizzard Entertainment. World of Warcraft est une marque de commerce de Blizzard Entertainment, Inc.
 ```

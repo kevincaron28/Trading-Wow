@@ -4,6 +4,15 @@
 
 Follow World of Warcraft Forever auction-house prices in English or French. Choose your region, realm group, and faction to see item price history, build watchlists, and set price alerts.
 
+> **Beta.** GoldCandle is in beta: it works and is updated often, but it still needs more testing, and more features
+> are planned before it is complete. Planned next:
+> - alerts sent from GoldCandle's own server, so they arrive with the app closed;
+> - copy a watchlist as text, and import a list of item IDs;
+> - gold tools: net after the house cut, stack price, and vendor versus auction house;
+> - one item's price on every realm group at once.
+>
+> Found a bug or a wrong price? In the app, open Settings and tap **Report a problem or send feedback**.
+
 Archived app screenshots: [Watchlist](https://kcaron.top/assets/products/goldcandle/watchlist-en.webp) · [Price chart](https://kcaron.top/assets/products/goldcandle/chart-en.webp) · [Alerts](https://kcaron.top/assets/products/goldcandle/alerts-en.webp).
 
 - **Watchlists**: twelve prebuilt lists (Flipping, Alchemy & Herbalism, Mining & Blacksmithing, Tailoring,
