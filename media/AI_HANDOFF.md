@@ -7,7 +7,7 @@ exactly where the last one stopped.
 ## Who's working on what (parallel development)
 - **Claude:** production media engine, broadcast-v2, automated episode generation, guarded publishing, and associated workflows. ChatGPT will not change these files or settings.
 - **ChatGPT:** Blender anchor and newsroom model only, in draft #128 and stacked draft #131 (`chatgpt/grix-art-v3`); no production merge or publishing before Kevin's visual approval.
-- **ChatGPT — in progress (Dec 17):** MPFB skeletal rig, existing CC0 asset weight transfer, seated newsroom posture and private render. Prior V3 art pass is saved in #131. Current handoff: `studio3d/AI_HANDOFF_CHATGPT.md` in that branch. Canonical host: Grix GoldCandle (Kevin approved).
+- **ChatGPT — V5 completed, private motion rendering (Dec 17):** #131 at a13c164: 163-bone MPFB skeleton, all four fitted assets weighted, 98 face keys retained, 8 head-motion cues, desk and visible hands, 38 speech cues/205 frames. 360×640 still inspected; 103-frame private motion test launched. Shoulder seams and goblin facial art still need refinement. No production changes, approval or publishing. Full handoff at `studio3d/AI_HANDOFF_CHATGPT.md` in #131.
 - Before edits, refresh repository refs and read this section; use small commits, separate branches and no force pushes. Update this status at the start and completion of work. If scope overlaps, coordinate here before making changes.
 
 ## Goal (Kevin, Dec 17 2026)
