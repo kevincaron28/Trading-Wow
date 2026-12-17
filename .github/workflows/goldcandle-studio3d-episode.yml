@@ -1,8 +1,13 @@
 name: GoldCandle 3D broadcast episode (R&D)
-# Private R&D: renders one full 3D broadcast with Grix from a verified GoldCandle episode and pushes
-# the MP4 to the studio3d-episodes branch for review. Never publishes anywhere and never touches
-# the production media workflow (broadcast-v2 stays the default there).
+# Renders full 3D broadcasts with Grix from verified GoldCandle episodes, on the same schedule and story rules as
+# the production 2D show (goldcandle-media.yml): daily, Monday weekly, Tuesday/Friday raid prep, and an urgent alert
+# when a real price move qualifies. Each MP4 is kept as artifact goldcandle-3d-<kind>-<key> (30 days) and the latest
+# of each kind is copied to the studio3d-episodes branch for review. It never publishes anywhere and never touches
+# the production media workflow (broadcast-v2 stays the posted format until Kevin switches it).
 on:
+  schedule:
+    # Minute 17, after the hourly collector (:00) and before the 2D engine (:47).
+    - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
       kind:
@@ -10,26 +15,93 @@ on:
         type: choice
         options: [daily, weekly, raid, alert]
         default: daily
+      key:
+        description: Optional YYYY-MM-DD
+        type: string
   push:
     branches: [studio3d-continue]
     paths: ['studio3d/episode3d.py', 'studio3d/perform_grix.py', 'studio3d/render_shard.py', '.github/workflows/goldcandle-studio3d-episode.yml']
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
-  group: studio3d-episode-${{ github.ref }}-${{ inputs.kind || 'daily' }}
-  cancel-in-progress: true
+  group: studio3d-episode-${{ github.ref }}-${{ github.event_name }}-${{ inputs.kind || 'auto' }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 env:
-  KIND: ${{ inputs.kind || 'daily' }}
   TOOLS: ${{ github.workspace }}/../studio-tools
   WORK: /home/runner/studio-work
   BLENDER_USER_RESOURCES: ${{ github.workspace }}/../studio-tools/blender-user
   SHARDS: '6'
 
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+      render: ${{ steps.select.outputs.render }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EVENT: ${{ github.event_name }}
+      INPUT_KIND: ${{ inputs.kind }}
+      INPUT_KEY: ${{ inputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - id: select
+        name: Pick episodes (same calendar as the 2D engine) that have a verified story and no 3D copy yet
+        run: |
+          pip install -q Pillow numpy
+          python - <<'PY'
+          import datetime as d, json, os, subprocess, pathlib
+          now=d.datetime.now(d.timezone.utc)
+          day=now.date() if (now.hour,now.minute)>=(13,30) else now.date()-d.timedelta(days=1)
+          e=os.environ; event=e["EVENT"]; rows=[]
+          def add(kind,key): rows.append({"kind":kind,"key":key})
+          if event in ("workflow_dispatch","push"):
+              k=e.get("INPUT_KIND") or "daily"
+              fallback=now.date() if k=="alert" else day-d.timedelta(days=day.weekday()) if k=="weekly" else day
+              add(k,e.get("INPUT_KEY") or fallback.isoformat())
+          elif now.hour%3!=2:
+              add("alert",now.date().isoformat())
+          else:
+              add("daily",day.isoformat())
+              if day.weekday()==0 and now.weekday()==0:add("weekly",(day-d.timedelta(days=day.weekday())).isoformat())
+              if day.weekday() in (1,4) and now.weekday()==day.weekday():add("raid",day.isoformat())
+              add("alert",now.date().isoformat())
+          keep=[]
+          for r in rows:
+              name=f"goldcandle-3d-{r['kind']}-{r['key']}"
+              if event=="schedule":
+                  n=subprocess.run(["gh","api",f"/repos/{e['GITHUB_REPOSITORY']}/actions/artifacts?name={name}",
+                      "--jq","[.artifacts[]|select(.expired==false)]|length"],capture_output=True,text=True).stdout.strip()
+                  if n not in ("","0"): print("already rendered",name); continue
+              out=pathlib.Path("plan-"+r["kind"])
+              cmd=["python","media/produce.py","--kind",r["kind"],"--key",r["key"],"--out",str(out),"--plan-only"]
+              if event!="schedule": cmd.append("--manual")
+              res=subprocess.run(cmd,capture_output=True,text=True); print(res.stdout[-1500:],res.stderr[-1500:])
+              if (out/"episode.json").exists(): keep.append(r)
+              else: print("no verified story for",r)
+          with open(e["GITHUB_OUTPUT"],"a") as f:
+              f.write("matrix="+json.dumps(keep)+"\n"); f.write("render="+("true" if keep else "false")+"\n")
+          print("3D episodes to render:",keep)
+          PY
+
   prepare:
+    needs: plan
+    if: needs.plan.outputs.render == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        episode: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      KIND: ${{ matrix.episode.kind }}
+      KEY: ${{ matrix.episode.key }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -46,7 +118,8 @@ jobs:
       - name: Verified episode from data.kcaron.top
         run: |
           pip install -q Pillow numpy
-          python media/produce.py --kind "$KIND" --manual --plan-only --out media-plan
+          manual=(); [[ "${{ github.event_name }}" != schedule ]] && manual+=(--manual)
+          python media/produce.py --kind "$KIND" --key "$KEY" --plan-only --out media-plan "${manual[@]}"
           test -f media-plan/episode.json
       - name: Neural English voice (CC0 Piper joe, same guard as production)
         run: |
@@ -79,18 +152,21 @@ jobs:
           cp "$WORK/logs/"*.log "$WORK/ep/" ; rm -f "$WORK/ep/"scene-*.wav "$WORK/ep/performed.blend1"
       - uses: actions/upload-artifact@v4
         with:
-          name: studio3d-ep
+          name: studio3d-ep-${{ matrix.episode.kind }}
           path: /home/runner/studio-work/ep
           retention-days: 3
 
   render:
-    needs: prepare
+    needs: [plan, prepare]
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
+        episode: ${{ fromJSON(needs.plan.outputs.matrix) }}
         shard: [0, 1, 2, 3, 4, 5]
+    env:
+      KIND: ${{ matrix.episode.kind }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -103,7 +179,7 @@ jobs:
       - run: bash studio3d/ci/setup.sh --no-mpfb
       - uses: actions/download-artifact@v4
         with:
-          name: studio3d-ep
+          name: studio3d-ep-${{ matrix.episode.kind }}
           path: /home/runner/studio-work/ep
       - name: Render shard ${{ matrix.shard }}
         run: |
@@ -111,12 +187,19 @@ jobs:
           ls "$WORK/frames" | wc -l
       - uses: actions/upload-artifact@v4
         with:
-          name: studio3d-frames-${{ matrix.shard }}
+          name: studio3d-frames-${{ matrix.episode.kind }}-${{ matrix.shard }}
           path: /home/runner/studio-work/frames
           retention-days: 3
 
   compose:
-    needs: render
+    needs: [plan, render]
+    strategy:
+      fail-fast: false
+      matrix:
+        episode: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      KIND: ${{ matrix.episode.kind }}
+      KEY: ${{ matrix.episode.key }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -129,11 +212,11 @@ jobs:
           pip install -q Pillow numpy
       - uses: actions/download-artifact@v4
         with:
-          name: studio3d-ep
+          name: studio3d-ep-${{ matrix.episode.kind }}
           path: /home/runner/studio-work/ep
       - uses: actions/download-artifact@v4
         with:
-          pattern: studio3d-frames-*
+          pattern: studio3d-frames-${{ matrix.episode.kind }}-*
           merge-multiple: true
           path: /home/runner/studio-work/frames
       - name: Compose the broadcast (graphics, captions, ticker, music, -14 LUFS)
@@ -142,16 +225,31 @@ jobs:
           ls "$WORK/frames" | grep -c png
           python studio3d/episode3d.py compose --plan "$WORK/ep" --frames "$WORK/frames" --out "$WORK/grix-3d-$KIND.mp4"
           ffprobe -v error -show_entries format=duration:stream=width,height,codec_name -of compact "$WORK/grix-3d-$KIND.mp4"
-      - name: Push the review copy to the studio3d-episodes branch (private R&D, not social media)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: goldcandle-3d-${{ matrix.episode.kind }}-${{ matrix.episode.key }}
+          path: /home/runner/studio-work/grix-3d-${{ matrix.episode.kind }}.mp4
+          retention-days: 30
+      - name: Copy the latest of this kind to the studio3d-episodes branch (private review, not social media)
         run: |
           set -e
-          mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
-          git init -q && git checkout -q -b studio3d-episodes
-          d="runs/${GITHUB_RUN_NUMBER}-${KIND}"; mkdir -p "$d"
-          cp "$WORK/grix-3d-$KIND.mp4" "$WORK/ep/timeline.json" "$WORK/ep/episode.json" "$WORK/ep/shots.json" "$d/" 2>/dev/null || true
-          cp "$WORK/ep/"*.log "$d/" 2>/dev/null || true
-          for t in 0.5 2 8 $(python -c "import json;print(round(json.load(open('$WORK/ep/timeline.json'))['total']-1.5,1))"); do
-            ffmpeg -v error -y -ss "$t" -i "$d/grix-3d-$KIND.mp4" -frames:v 1 -vf scale=540:-1 "$d/still-$t.png"; done
-          echo "${GITHUB_SHA}" > "$d/commit.txt"
-          git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "3D episode review copy ${GITHUB_RUN_NUMBER} ${KIND}"
-          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" studio3d-episodes
+          url="https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git"
+          for attempt in 1 2 3 4 5; do
+            rm -rf "$RUNNER_TEMP/out" && mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
+            git init -q && git checkout -q -b studio3d-episodes
+            if git fetch -q --depth 1 "$url" studio3d-episodes 2>/dev/null; then git read-tree FETCH_HEAD && git checkout-index -a -q; fi
+            git rm -r -q --cached --ignore-unmatch runs >/dev/null; rm -rf runs
+            d="latest/${KIND}"; rm -rf "$d"; mkdir -p "$d"
+            cp "$WORK/grix-3d-$KIND.mp4" "$WORK/ep/timeline.json" "$WORK/ep/episode.json" "$WORK/ep/shots.json" "$d/" 2>/dev/null || true
+            cp "$WORK/ep/"*.log "$d/" 2>/dev/null || true
+            for t in 0.5 2 8 $(python -c "import json;print(round(json.load(open('$WORK/ep/timeline.json'))['total']-1.5,1))"); do
+              ffmpeg -v error -y -ss "$t" -i "$d/grix-3d-$KIND.mp4" -frames:v 1 -vf scale=540:-1 "$d/still-$t.png"; done
+            printf '%s\n%s\nrun %s (%s)\n' "${GITHUB_SHA}" "$KEY" "${GITHUB_RUN_NUMBER}" "${{ github.event_name }}" > "$d/commit.txt"
+            git add -A
+            # One commit with no history, so the branch never grows; other kinds' latest copies are kept.
+            tree=$(git write-tree)
+            c=$(git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit-tree "$tree" -m "3D episodes: latest $KIND $KEY (run ${GITHUB_RUN_NUMBER})")
+            if git push -q --force "$url" "$c:refs/heads/studio3d-episodes"; then exit 0; fi
+            sleep $((attempt*15))
+          done
+          exit 1
