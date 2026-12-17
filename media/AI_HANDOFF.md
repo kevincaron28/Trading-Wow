@@ -29,12 +29,18 @@ important broadcasts when market events happen. Vertical 1080x1920 for YouTube S
 | `broadcast_v2.py` | Default renderer since Dec 17: motion broadcast, word-by-word captions, ticker, music bed, ducking, -14 LUFS. Optional goblin PiP (`broadcast-v2-anchor`). |
 | `broadcast.py` | Goblin anchor rig (`Presenter`, `audio_levels`) used by `newsroom-goblin-v1` and the PiP. |
 | `render_package.py`, `review.py` | Render the planned episode in CI; build `review.html` and the job summary. |
+| `publish.py` | Publishing step, **off by default**. `dry-run` writes `publish-plan.json`; `live` uploads only with an approval (per-episode sha256 or Kevin's standing auto-publish), a matching sha256, fresh data and platform secrets. |
+| `.github/workflows/goldcandle-publish.yml` | One-click publish of one reviewed artifact. Skipped unless the repo variable `GOLDCANDLE_PUBLISH` is `manual` or `auto`. |
 | `assets/` | Original goblin portrait + speaking pose + mouth rig. The rig names him "Grix Goldwick"; the README says "Grix GoldCandle". Kevin to pick one name. |
 | Draft PR #128 | ChatGPT's 3D studio R&D (Blender/MPFB). Not approved, not merged. |
 
 Episodes: `daily` (after the 13:00 UTC recap), `weekly` (Mondays), `raid` (Tue/Fri, from the daily recap's
 raid consumables), `alert` (price watch: an item at least ±30% off its 7-day average with liquidity checks).
-Triggers: `repository_dispatch recap-published` from the collector, a cron safety net, manual `workflow_dispatch`.
+Triggers: `repository_dispatch recap-published` from the collector; an hourly cron at minute 47 that checks the
+price watch every hour and, every third hour (UTC hour % 3 == 2), also runs the daily/weekly/raid safety net; manual
+`workflow_dispatch`. Artifact-name dedup means at most one alert per UTC date, and a quiet hour renders nothing.
+Autonomous chain today: data published -> plan -> render -> review artifact (+ dry-run publish plan). The only
+missing link is posting, which waits on Kevin (see Open decisions).
 
 ## Research summary (Dec 17 2026, sources)
 - Hook: show the payoff in the first second, no logo intro; the first line is the claim. TikTok creative guide
@@ -70,6 +76,14 @@ Triggers: `repository_dispatch recap-published` from the collector, a cron safet
   Piper at length-scale 0.92 reading the script from a file; `classic` kept for rollback;
   metadata discloses the presenter when an anchor template is used and asks for TikTok's AI label. Tests: 31.
 
+- 2026-12-17 (Claude, PR "GoldCandle autonomy, publishing switched off"): hourly price-watch checks (urgent
+  broadcasts within the hour); `publish.py` with off / dry-run / live modes and guards; every render now ships a
+  `publish-plan.json`; `publish` job in the media workflow (only when `vars.GOLDCANDLE_PUBLISH == 'auto'`) and a
+  manual one-episode publish workflow; written descriptions show figures as on screen ("44%", "GoldCandle 100
+  index"). The README's review-then-post route (vidIQ / Studio) is unchanged and stays the default. Tests: 41.
+- 2026-12-17: first real-data broadcast-v2 samples rendered by workflow_dispatch (runs 50092342352 daily,
+  50092371300 weekly, 50092376519 raid, 50092380620 alert); all produce jobs succeeded.
+
 ## How to run and test
 ```
 pip install Pillow numpy          # plus ffmpeg (with Flite) and ffprobe
@@ -85,9 +99,17 @@ for layout work and ask Kevin to download artifacts.
 ## Open decisions (Kevin)
 1. Anchor on or off by default (`broadcast-v2` vs `broadcast-v2-anchor`), and the anchor's name.
 2. 3D studio (PR #128) worth continuing, or stay 2D.
-3. Auto-posting: whether to post without review, to which YouTube and TikTok accounts, with which privacy/AI/comment settings.
+3. Auto-posting: whether to post at all through `publish.py`, per-episode approval (`manual`) or unattended (`auto`),
+   to which YouTube and TikTok accounts, with which privacy (YouTube private/unlisted/public; TikTok needs an
+   audited app to post anything but SELF_ONLY), comments on/off, and whether YouTube's altered-content flag
+   (`GOLDCANDLE_YT_SYNTHETIC`) should be on (research says not required for a cartoon + synthetic voice).
+   Kevin must create the API credentials and add them as repo secrets himself; agents never create credentials.
+4. Raid prep days: the raid episode runs Tue and Fri; Kevin's raid nights may differ (he raided Wed Dec 16).
 
 ## Next steps (in order)
-1. Autonomy: hourly "market alert" check for urgent moves, raid-prep timing, publish step built but switched off.
-2. Optional human note per episode (a reviewed sentence) to add commentary without inventing causes.
-3. Real item icons from the GoldCandle app if licensing allows; otherwise keep text-only.
+1. Done Dec 17: hourly alert check and publish step (off). Next: once Kevin answers decision 3, set the repo
+   variable and environment, then do one private test post per platform and verify the real post URL.
+2. Upload the SRT as YouTube captions in `publish.py` (captions.insert) once posting is on.
+3. Match raid episode days to Kevin's raid schedule (decision 4).
+4. Optional human note per episode (a reviewed sentence) to add commentary without inventing causes.
+5. Real item icons from the GoldCandle app if licensing allows; otherwise keep text-only.

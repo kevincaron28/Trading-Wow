@@ -91,4 +91,9 @@ class PipelineTests(unittest.TestCase):
         with patch.dict('os.environ',{},clear=True):
             self.assertIn('Synthetic narration',metadata(e)['youtube']['description'])
             self.assertTrue(metadata(e)['tiktok']['ai_generated_content_label'])
+class ScreenTextTests(unittest.TestCase):
+    def test_written_copy_uses_symbols(self):
+        from produce import screen_text
+        self.assertEqual(screen_text("up 44 percent. The GoldCandle one hundred index rose 3.4 percent over twenty four hours"),
+                         "up 44%. The GoldCandle 100 index rose 3.4% over 24 hours")
 if __name__=='__main__':unittest.main()

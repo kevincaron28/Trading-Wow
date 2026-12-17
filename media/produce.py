@@ -1,6 +1,6 @@
 """Generate English GoldCandle video episodes from its public, versioned JSON feed."""
 from __future__ import annotations
-import argparse, datetime as dt, hashlib, json, math, pathlib, time, urllib.request
+import argparse, datetime as dt, hashlib, json, re, math, pathlib, time, urllib.request
 from zoneinfo import ZoneInfo
 from render import render
 
@@ -177,6 +177,10 @@ def alert_episode(latest,catalog,key,now,history_loader=None):
     ep["scenes"][0]["before_key"]="7D AVERAGE";ep["scenes"][0]["after_key"]="MARKET NOW"
     ep["ticker"]=[(f"7D AVG {gold(avg)}","gold"),(f"NOW {gold(market)}",tone(c)),(f"SOLD 24H {sold:,.0f}","gold")]
     ep["item"]=item;return ep
+def screen_text(s):
+    """Written copy shows figures the way the screen does: '44 percent' -> '44%', 'one hundred index' -> '100 index'."""
+    s=re.sub(r"(\d[\d.,]*) percent",r"\1%",s)
+    return s.replace("one hundred index","100 index").replace("twenty four hours","24 hours")
 def metadata(ep):
     from render import uses_presenter
     experimental = uses_presenter()
@@ -187,7 +191,7 @@ def metadata(ep):
         suffix=f" | GoldCandle {kind.title()} {ep['key']}"
         title=f"WoW Forever: {story['title']} {story['metric']}"[:100-len(suffix)].rstrip()+suffix
     first=f"{ep['type'].title()} • US PvP Horde • {ep['date']} ({ep['period']})."
-    detail=" ".join(s["voice"] for s in ep["scenes"])
+    detail=screen_text(" ".join(s["voice"] for s in ep["scenes"]))
     desc=f"{first}\n{detail}\nMarket values and sales estimates; prices vary by auction house.\n\nTrack prices, charts and alerts with GoldCandle on Android: {PLAY}\nRecaps: {RECAP}\n{disclosure} Independent fan project.\n#WoWForever #AuctionHouse #GoldCandle #WoWGold"
     tiktok=f"{first} {story['title']}: {story['metric']}. Track your auction house — search GoldCandle on Google Play. {disclosure} #WoWForever #AuctionHouse #GoldCandle"
     day=dt.date.fromisoformat(ep["key"]);local=dt.datetime.combine(day,dt.time(12 if kind=="weekly" else 17 if kind in ("alert","raid") else 19),ET)
