@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# The studio pipeline on a Linux runner. Stage 1: rebuild ChatGPT's MPFB Grix and render stills.
+# The studio pipeline on a Linux runner. Stage 1: rebuild ChatGPT's MPFB Grix (plus the goblin
+# stage in grix_goblin.py) and render look-development stills. Full logs go to the previews too.
 set -euo pipefail
 S="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$WORK/grix" "$WORK/previews"
-"$BLENDER" -b --python "$S/create_grix_mpfb.py" -- --out "$WORK/grix" 2>&1 | grep -v "^Fra:" | tail -60
-"$BLENDER" -b "$WORK/grix/grix-mpfb-face-base.blend" --python "$S/portrait_mpfb.py" -- --out "$WORK/portrait" --cpu --size 540 2>&1 | tail -20
-cp "$WORK/portrait/"*.png "$WORK/previews/" || true
+"$BLENDER" -b --python "$S/create_grix_mpfb.py" -- --out "$WORK/grix" > "$WORK/previews/create.log" 2>&1 || { tail -80 "$WORK/previews/create.log"; exit 1; }
+grep -E "GOBLIN|RIG|BONES|POSED|DRESS|SUIT ATLAS|suit:|VIS:|SAVED|Error|error" "$WORK/previews/create.log" | cut -c1-600 || true
+"$BLENDER" -b "$WORK/grix/grix-mpfb-face-base.blend" --python "$S/preview_grix.py" -- --out "$WORK/previews" --size 540 > "$WORK/previews/preview.log" 2>&1 || { tail -60 "$WORK/previews/preview.log"; exit 1; }
+grep -E "PREVIEW|Error" "$WORK/previews/preview.log" || true

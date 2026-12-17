@@ -19,13 +19,19 @@ for k in macro:
     if k.lower()=='muscle':macro[k]=.42
     if k.lower()=='weight':macro[k]=.58
 base=HumanService.create_human(scale=.1,macro_detail_dict=macro);base.name='Grix GoldCandle / adaptable face mesh'
-targets={'l-ear-shape-pointed':1.,'r-ear-shape-pointed':1.,'l-ear-scale-incr':1.,'r-ear-scale-incr':1.,'l-ear-scale-vert-incr':.75,'r-ear-scale-vert-incr':.75,'head-scale-horiz-incr':.34,'nose-scale-depth-incr':.75,'nose-scale-vert-incr':.62,'chin-width-decr':.25,'chin-height-incr':.35,'forehead-scale-vert-incr':.12}
+targets={'mouth-scale-horiz-incr':.45,'head-scale-vert-incr':.18,'l-eye-scale-incr':.35,'r-eye-scale-incr':.35,'l-ear-shape-pointed':1.,'r-ear-shape-pointed':1.,'l-ear-scale-incr':1.,'r-ear-scale-incr':1.,'l-ear-scale-vert-incr':.75,'r-ear-scale-vert-incr':.75,'head-scale-horiz-incr':.34,'nose-scale-depth-incr':.75,'nose-scale-vert-incr':.62,'chin-width-decr':.25,'chin-height-incr':.35,'forehead-scale-vert-incr':.12}
 used=[]
 for name,w in targets.items():
     path=TargetService.target_full_path(name)
     if not path:print('Missing target:',name);continue
     TargetService.load_target(base,path,weight=w);used.append(name)
 print('Applied targets:',used,flush=True)
+# Grix v2 (Claude, continuing ChatGPT's next steps): goblin ears/nose shape key and MPFB rig,
+# both before clothes/eyes/hair so MPFB fits and rigs them to the new head.
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
+import grix_goblin
+grix_goblin.goblin_shape(base)
+rig=grix_goblin.add_rig(HumanService,base)
 # The base material is our own, but the core mesh and morphs are CC0.
 m=bpy.data.materials.new('Grix olive green skin');m.use_nodes=True;bs=m.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=(.13,.31,.065,1);bs.inputs['Roughness'].default_value=.48;bs.inputs['Subsurface Weight'].default_value=.04
 base.data.materials.clear();base.data.materials.append(m)
@@ -53,6 +59,8 @@ names=[k.name for k in base.data.shape_keys.key_blocks];vis=[n for n in names if
 print('ALL SHAPE KEYS:',names,flush=True)
 print('VIS: ',vis,'FACE: ',len(face),flush=True)
 if len(vis)!=15 or len(face)!=52 or not {'eyeBlinkLeft','eyeBlinkRight','jawOpen'}<=set(face):raise RuntimeError('Missing full facial targets')
+grix_goblin.dress([o for o in bpy.data.objects])
+grix_goblin.anchor_pose(rig)
 # Do not render or publish bare/missing clothing; private model only.
 scene=bpy.context.scene;scene['status']='private R&D: original MPFB facial base not broadcast-approved';scene['host']='Grix GoldCandle';scene['source']='MPFB CC0 core assets and formal suit packs'
 bpy.ops.wm.save_as_mainfile(filepath=str(a.out/'grix-mpfb-face-base.blend'))
