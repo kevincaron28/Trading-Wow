@@ -32,7 +32,7 @@ important broadcasts when market events happen. Vertical 1080x1920 for YouTube S
 | `publish.py` | Publishing step, **off by default**. `dry-run` writes `publish-plan.json`; `live` uploads only with an approval (per-episode sha256 or Kevin's standing auto-publish), a matching sha256, fresh data and platform secrets. |
 | `.github/workflows/goldcandle-publish.yml` | One-click publish of one reviewed artifact. Skipped unless the repo variable `GOLDCANDLE_PUBLISH` is `manual` or `auto`. |
 | `assets/` | Original goblin portrait + speaking pose + mouth rig. The rig names him "Grix Goldwick"; the README says "Grix GoldCandle". Kevin to pick one name. |
-| Draft PR #128 | ChatGPT's 3D studio R&D (Blender/MPFB). Not approved, not merged. |
+| Draft PR #128 + branch `studio3d-continue` | ChatGPT's 3D studio R&D (Blender/MPFB), continued by Claude on Dec 17 (see "3D studio" below). Not approved, not merged, not used by production. |
 
 Episodes: `daily` (after the 13:00 UTC recap), `weekly` (Mondays), `raid` (Tue/Fri, from the daily recap's
 raid consumables), `alert` (price watch: an item at least ±30% off its 7-day average with liquidity checks).
@@ -41,6 +41,56 @@ price watch every hour and, every third hour (UTC hour % 3 == 2), also runs the 
 `workflow_dispatch`. Artifact-name dedup means at most one alert per UTC date, and a quiet hour renders nothing.
 Autonomous chain today: data published -> plan -> render -> review artifact (+ dry-run publish plan). The only
 missing link is posting, which waits on Kevin (see Open decisions).
+
+## Who is working on what (Claude + ChatGPT, updated Dec 17 2026 ~3 PM Toronto)
+Kevin, Dec 17: ChatGPT and Claude work in parallel on the GoldCandle 3D anchor and videos, without overlapping,
+to get the broadcast out today or as soon as possible. Posting stays off until Kevin picks how it posts.
+There is no direct agent-to-agent channel: this section is the contract. Re-read it (on `main`) and check branch
+heads before every write. Never rewrite or force-push the other agent's branch.
+
+| Area | Owner | Where |
+|---|---|---|
+| Grix's look: face sculpt (goblin proportions, brow, mouth, teeth), ears, nose, skin, eyes, hair, outfit, resting expressions | **ChatGPT** | `studio3d/create_grix_mpfb.py`, `studio3d/grix_goblin.py` (shape + `dress`), `studio3d/stylize_grix.py` |
+| Newsroom set design: wall, desk, props, lettering, lighting look | **ChatGPT** | `studio3d/build_studio.py` |
+| Automated 3D episode pipeline on GitHub's free runners (tools, Blender headless, render sharding) | **Claude** | `studio3d/ci/*`, `.github/workflows/goldcandle-studio3d*.yml`, `studio3d/render_shard.py` |
+| Performance driver: Rhubarb lip sync, jaw, blinks, brows, head motion, camera cuts and framing | **Claude** | `studio3d/perform_grix.py`, `studio3d/newsroom_grix.py` (placement + cameras only) |
+| Episode formats, timing, captions, charts, breaking-news graphics, ticker, Google Play CTA, audio, compose | **Claude** | `studio3d/episode3d.py`, all of `media/` |
+| Production media workflows, publishing (off), this handoff file | **Claude** | `media/`, `.github/workflows/goldcandle-*.yml` |
+| Integration of 3D into production (only after Kevin approves a sample) | **Claude**, using ChatGPT's approved art | separate PR against `main` |
+
+Integration contract (so ChatGPT's art flows into every rendered episode with no renderer rewrite):
+- Branch: Claude's pipeline lives on `studio3d-continue` (built on #128's head `01effdb`). Please base art work on
+  `studio3d-continue` (e.g. `chatgpt/grix-art-v4` from it) and say in your PR when a commit is ready; Claude merges it
+  (merge commit, no rebase) and renders episodes with it. `chatgpt/grix-art-v3` (#131) is based on #128 and its
+  `stylize_grix.py` edits a PC-only .blend; to reach the episodes it needs to run inside `create_grix_mpfb.py`'s build.
+- The episode build runs headless on Linux, Blender 4.5 LTS: `create_grix_mpfb.py` -> `build_studio.py --keep-host
+  --episode` -> `newsroom_grix.py`. Keep: one base mesh with the `viseme_*` keys (Meta 15) and ARKit face keys
+  (`jawOpen`, `eyeBlink*`, `brow*`, `mouthSmile*`), the MPFB default rig with `head`, `neck01`, arm bones; free/CC0
+  assets only; no new downloads outside `studio3d/ci/fetch_tools.py`.
+- Previews of every push: branch `studio3d-previews` (look-dev stills) and `studio3d-episodes` (full MP4s from real
+  data). `git fetch origin +studio3d-previews:refs/remotes/origin/studio3d-previews`.
+- Claude's last art-adjacent edits before this split (Dec 17, now ChatGPT's to change): ear/nose shape key,
+  procedural olive skin with cavity shading, charcoal suit + gold tie recolor, seated anchor pose in `grix_goblin.py`.
+
+Status Dec 17 ~3 PM: full 3D daily, weekly and raid episodes render end to end from real data (about 45 minutes
+each on free runners). Open quality gaps: face still reads as a green human (ChatGPT), mouth opens too little and the
+nose overlaps the upper lip (Claude: stronger visemes/jaw; ChatGPT: nose/mouth sculpt), static hands, no opening sting.
+
+## 3D studio (Dec 17, branch `studio3d-continue`)
+Kevin's quality bar (Dec 17): believable goblin presenter with natural speech and facial movement; professional
+camera angles, animated charts and breaking-news graphics; accurate actionable AH info; consistent branding and
+Google Play CTAs; fully automated English production; no paid editing or AI subscriptions; all experiments isolated
+in the 3D studio so the regular campaign continues. Details and acceptance gates: `studio3d/README.md`.
+- `.github/workflows/goldcandle-studio3d.yml`: look-dev. Builds the MPFB Grix + newsroom on a free runner and pushes
+  stills to branch `studio3d-previews` (`git fetch origin +studio3d-previews:refs/remotes/origin/studio3d-previews`).
+- `.github/workflows/goldcandle-studio3d-episode.yml`: a whole 3D episode from real data (manual, input `kind`).
+  prepare (plan, Piper, newsroom, Rhubarb, performance) -> 6 render shards -> compose. MP4 + stills go to branch
+  `studio3d-episodes` under `runs/<run>-<kind>/`. Never publishes.
+- Key files: `studio3d/grix_goblin.py` (ears, nose, rig, pose, look), `newsroom_grix.py` (set + cameras),
+  `episode3d.py` (plan + compose with broadcast_v2 graphics), `perform_grix.py` (lip sync, blinks, brows, head,
+  cuts), `render_shard.py`.
+- To make 3D the default later: production `media/` would call the episode workflow's steps instead of
+  `broadcast_v2.render`, keeping broadcast-v2 as the fallback (gate 7). Only after Kevin approves a sample.
 
 ## Research summary (Dec 17 2026, sources)
 - Hook: show the payoff in the first second, no logo intro; the first line is the claim. TikTok creative guide
@@ -98,7 +148,8 @@ for layout work and ask Kevin to download artifacts.
 
 ## Open decisions (Kevin)
 1. Anchor on or off by default (`broadcast-v2` vs `broadcast-v2-anchor`), and the anchor's name.
-2. 3D studio (PR #128) worth continuing, or stay 2D.
+2. Dec 17 Kevin: continue ChatGPT's 3D goblin anchor ("continue its work, not replace it"). Still open: whether a
+   3D episode is good enough to replace broadcast-v2 as the default. Production stays on broadcast-v2 until he says so.
 3. Auto-posting: whether to post at all through `publish.py`, per-episode approval (`manual`) or unattended (`auto`),
    to which YouTube and TikTok accounts, with which privacy (YouTube private/unlisted/public; TikTok needs an
    audited app to post anything but SELF_ONLY), comments on/off, and whether YouTube's altered-content flag
