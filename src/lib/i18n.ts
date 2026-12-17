@@ -1,5 +1,70 @@
-export type Lang = "en" | "fr";
-export const LANGS: readonly Lang[] = ["en", "fr"];
+import { de } from "./lang/de.ts";
+import { es } from "./lang/es.ts";
+import { it } from "./lang/it.ts";
+import { ko } from "./lang/ko.ts";
+import { pt } from "./lang/pt.ts";
+import { ru } from "./lang/ru.ts";
+import { zh } from "./lang/zh.ts";
+
+/**
+ * App languages (17 Dec 2026): English and French, plus the languages WoW ships a client in for the regions GoldCandle
+ * covers (US, EU, KR, TW). `es` is one Spanish for Spain and Latin America, `pt` is Brazilian Portuguese, `zh` is
+ * Traditional Chinese (Taiwan). Item names and tooltips stay English outside English and French.
+ */
+export type Lang = "en" | "fr" | "de" | "es" | "pt" | "it" | "ru" | "ko" | "zh";
+export const LANGS: readonly Lang[] = ["en", "fr", "de", "es", "pt", "it", "ru", "ko", "zh"];
+
+/** The languages of the website and the collector's Discord and site texts (recaps stay English and French). */
+export type SiteLang = "en" | "fr";
+/** The site language for an app language: French for French, English otherwise. */
+export const siteLang = (lang: Lang): SiteLang => (lang === "fr" ? "fr" : "en");
+
+/** Each language's own name, for the language picker. */
+export const LANG_NAMES: Readonly<Record<Lang, string>> = {
+  en: "English",
+  fr: "Français",
+  de: "Deutsch",
+  es: "Español",
+  pt: "Português (Brasil)",
+  it: "Italiano",
+  ru: "Русский",
+  ko: "한국어",
+  zh: "繁體中文",
+};
+
+/** Locale for numbers and dates. */
+export const LOCALES: Readonly<Record<Lang, string>> = {
+  en: "en-US",
+  fr: "fr-CA",
+  de: "de-DE",
+  es: "es-ES",
+  pt: "pt-BR",
+  it: "it-IT",
+  ru: "ru-RU",
+  ko: "ko-KR",
+  zh: "zh-TW",
+};
+
+export const localeOf = (lang: string): string => LOCALES[lang as Lang] ?? "en-US";
+
+/** True where a decimal is written with a comma (12,5). */
+export const decimalComma = (lang: string): boolean => ["fr", "de", "es", "pt", "it", "ru"].includes(lang);
+
+/** "12.5" → "12,5" where the language writes a decimal comma. */
+export const localDecimal = (text: string, lang: string): string => (decimalComma(lang) ? text.replace(".", ",") : text);
+
+/** A percent sign after a number as the language writes it ("12 %" in French, German, Spanish and Russian). */
+export const percentSign = (lang: string): string => (["fr", "de", "es", "ru"].includes(lang) ? " %" : "%");
+
+/** "Label: value" separator (French puts a space before the colon, Chinese uses a full-width colon). */
+export const colon = (lang: string): string => (lang === "fr" ? " : " : lang === "zh" ? "：" : ": ");
+
+/** Text with an English and French version and, optionally, more languages; English when a language is missing. */
+export type Localized = { en: string; fr: string } & Partial<Record<Lang, string>>;
+export const loc = (text: Localized, lang: Lang): string => text[lang] ?? text.en;
+
+/** French item names and tooltips exist (Blizzard's fr_FR); every other language reads the English ones. */
+export const itemLang = (lang: Lang): "en" | "fr" => (lang === "fr" ? "fr" : "en");
 
 const en = {
   tabWatchlist: "Watchlist",
@@ -207,7 +272,7 @@ const en = {
   themeLight: "Light",
   themeSystem: "System",
   dataStatus: "Live data",
-  dataSource: "Prices come from Blizzard's WoW Forever auction house data for the US region, collected about once an hour.",
+  dataSource: "Prices come from Blizzard's WoW Forever auction house data for the Americas, Europe, Korea and Taiwan, collected about once an hour.",
   lastUpdate: "Last update",
   refresh: "Refresh",
   loading: "Loading…",
@@ -403,6 +468,58 @@ const en = {
   tourAlertsTitle: "Alerts and numbers",
   tourAlerts: "Tap the bell on a chart for a price alert, or watch a whole list for deals.",
   tourHelp: "Help & FAQ is in Settings.",
+  agoMinutes: "{n} min ago",
+  agoHours: "{n} h ago",
+  tf1h: "1H",
+  tf4h: "4H",
+  tf1d: "1D",
+  tf1w: "1W",
+  chShare: "Share chart",
+  chLines: "Lines",
+  chPlaceLine: "Place price line",
+  chLog: "Log",
+  chTapChart: "Tap the chart to place a line",
+  chAlertHere: "Alert at this price",
+  chDelete: "Delete",
+  chNoLines: "No lines yet. Use the line tool, then tap the chart.",
+  chAlertMade: "Alert created",
+  chMax: "Max {n} lines",
+  range1d: "1D",
+  range1w: "1W",
+  range1m: "1M",
+  range3m: "3M",
+  range1y: "1Y",
+  rangeAll: "All",
+  wlRemove: "Remove",
+  wlReorder: "Reorder",
+  wlUp: "Move up",
+  wlDown: "Move down",
+  wlOpen: "Open chart",
+  wlMoveTo: "Move to list…",
+  wlCopyTo: "Copy to list…",
+  wlSold: "Sold",
+  wlSoldPerDay: "/day",
+  wlListed: "listed",
+  periodDay: "over the day",
+  periodWeek: "this week",
+  periodMonth: "this month",
+  rsHeld: "The GoldCandle 100 held steady {when} ({pct}).",
+  rsRose: "The GoldCandle 100 rose {pct} {when}.",
+  rsFell: "The GoldCandle 100 fell {pct} {when}.",
+  rsRiser: "Biggest riser: {name} ({pct}).",
+  rsFaller: "Biggest faller: {name} ({pct}).",
+  rsTraded: "Most traded: {name} (~{n} sold a day).",
+  rsRaidUp: "Raid consumables: sales up {pct} on the period before.",
+  rsRaidDown: "Raid consumables: sales down {pct} on the period before.",
+  rsFlipsToday: "Flips spotted: {found}; paying off at today's prices: {paid}.",
+  rsFlipsEnd: "Flips spotted: {found}; paying off at end-of-period prices: {paid}.",
+  rsRebalanceMonthly: "The indexes rebalance on {date} at 15:00 UTC (monthly).",
+  rsRebalanceQuarterly: "The indexes rebalance on {date} at 15:00 UTC (quarterly review).",
+  rsRaids: "The first raids open 9 December, in {n} days.",
+  wkFlipsToday: "{found} spotted · {paid} pay off at today's prices · {reached} reached the target price",
+  wkFlipsEnd: "{found} spotted · {paid} pay off at end-of-period prices · {reached} reached the target price",
+  wkCraftsToday: "{found} spotted · {n} still profitable today",
+  wkCraftsEnd: "{found} spotted · {n} still profitable at the end",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -644,7 +761,7 @@ const fr: Record<MessageKey, string> = {
   themeLight: "Clair",
   themeSystem: "Système",
   dataStatus: "Données en direct",
-  dataSource: "Les prix viennent des données de l’hôtel des ventes de WoW Forever publiées par Blizzard pour la région des États-Unis, relevées environ une fois par heure.",
+  dataSource: "Les prix viennent des données de l’hôtel des ventes de WoW Forever publiées par Blizzard pour les Amériques, l’Europe, la Corée et Taïwan, relevées environ une fois par heure.",
   lastUpdate: "Dernière mise à jour",
   refresh: "Actualiser",
   loading: "Chargement…",
@@ -809,20 +926,89 @@ const fr: Record<MessageKey, string> = {
   tourAlertsTitle: "Alertes et chiffres",
   tourAlerts: "Touchez la cloche d’un graphique pour une alerte de prix, ou surveillez une liste entière.",
   tourHelp: "L’aide et la FAQ sont dans les réglages.",
+  agoMinutes: "il y a {n} min",
+  agoHours: "il y a {n} h",
+  tf1h: "1H",
+  tf4h: "4H",
+  tf1d: "1J",
+  tf1w: "1S",
+  chShare: "Partager le graphique",
+  chLines: "Lignes",
+  chPlaceLine: "Placer une ligne de prix",
+  chLog: "Log",
+  chTapChart: "Touchez le graphique pour placer une ligne",
+  chAlertHere: "Alerte à ce prix",
+  chDelete: "Supprimer",
+  chNoLines: "Aucune ligne. Utilisez l’outil ligne, puis touchez le graphique.",
+  chAlertMade: "Alerte créée",
+  chMax: "Max {n} lignes",
+  range1d: "1J",
+  range1w: "1S",
+  range1m: "1M",
+  range3m: "3M",
+  range1y: "1A",
+  rangeAll: "Tout",
+  wlRemove: "Retirer",
+  wlReorder: "Réordonner",
+  wlUp: "Monter",
+  wlDown: "Descendre",
+  wlOpen: "Ouvrir le graphique",
+  wlMoveTo: "Déplacer vers la liste…",
+  wlCopyTo: "Copier vers la liste…",
+  wlSold: "Vendus",
+  wlSoldPerDay: "/j",
+  wlListed: "en vente",
+  periodDay: "sur la journée",
+  periodWeek: "cette semaine",
+  periodMonth: "ce mois-ci",
+  rsHeld: "Le GoldCandle 100 est resté stable {when} ({pct}).",
+  rsRose: "Le GoldCandle 100 a monté de {pct} {when}.",
+  rsFell: "Le GoldCandle 100 a baissé de {pct} {when}.",
+  rsRiser: "Plus forte hausse : {name} ({pct}).",
+  rsFaller: "Plus forte baisse : {name} ({pct}).",
+  rsTraded: "Le plus échangé : {name} (~{n} vendus par jour).",
+  rsRaidUp: "Consommables de raid : ventes en hausse de {pct} par rapport à la période précédente.",
+  rsRaidDown: "Consommables de raid : ventes en baisse de {pct} par rapport à la période précédente.",
+  rsFlipsToday: "Reventes repérées : {found}; rentables aux prix d’aujourd’hui : {paid}.",
+  rsFlipsEnd: "Reventes repérées : {found}; rentables aux prix de fin de période : {paid}.",
+  rsRebalanceMonthly: "Rééquilibrage mensuel des indices le {date} à 15 h UTC.",
+  rsRebalanceQuarterly: "Rééquilibrage trimestriel des indices le {date} à 15 h UTC.",
+  rsRaids: "Les premiers raids ouvrent le 9 décembre, dans {n} jours.",
+  wkFlipsToday: "Repérées : {found} · rentables aux prix d’aujourd’hui : {paid} · prix visé atteint : {reached}",
+  wkFlipsEnd: "Repérées : {found} · rentables aux prix de fin de période : {paid} · prix visé atteint : {reached}",
+  wkCraftsToday: "Repérés : {found} · encore rentables aujourd’hui : {n}",
+  wkCraftsEnd: "Repérés : {found} · encore rentables en fin de période : {n}",
 };
 
-export const MESSAGES: Record<Lang, Record<MessageKey, string>> = { en, fr };
+export const MESSAGES: Record<Lang, Record<MessageKey, string>> = { en, fr, de, es, pt, it, ru, ko, zh };
 
 export function t(lang: Lang, key: MessageKey): string {
   return MESSAGES[lang][key];
 }
 
-/** French for any fr-* browser language, English otherwise. */
+/** The first supported language in the browser's list (any zh-* reads Traditional Chinese), English otherwise. */
 export function detectLang(preferred: readonly string[]): Lang {
   for (const tag of preferred) {
-    const base = tag.toLowerCase().split("-")[0];
-    if (base === "fr") return "fr";
-    if (base === "en") return "en";
+    const base = tag.toLowerCase().split("-")[0] as Lang;
+    if (LANGS.includes(base)) return base;
   }
   return "en";
 }
+
+/**
+ * The WoW region a first-time user most likely plays in, from the browser's first language tag: Korea and Taiwan by
+ * language, Europe for European countries, the Americas otherwise (Brazil and Latin America play on US realms).
+ */
+export function detectRegion(preferred: readonly string[]): "us" | "eu" | "kr" | "tw" {
+  const tag = (preferred[0] ?? "").toLowerCase();
+  const [base, ...rest] = tag.split("-");
+  const country = rest.find((p) => /^[a-z]{2}$/.test(p));
+  if (base === "ko" || country === "kr") return "kr";
+  if (base === "zh") return country === "tw" || country === "hk" || country === "mo" || rest.includes("hant") ? "tw" : "us";
+  if (country) return EU_COUNTRIES.has(country) ? "eu" : "us";
+  return ["de", "it", "ru", "pl", "nl", "sv", "da", "fi", "nb", "cs", "hu", "ro", "el"].includes(base!) ? "eu" : "us";
+}
+
+const EU_COUNTRIES = new Set(
+  "gb uk ie fr de at ch be nl lu it es pt dk se no fi is pl cz sk hu ro bg gr hr si rs ba me mk al ee lv lt ua by ru md cy mt tr il".split(" "),
+);

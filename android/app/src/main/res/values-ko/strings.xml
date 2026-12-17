@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="widget_label">GoldCandle 관심 목록</string>
+    <string name="widget_description">관심 목록 첫 네 아이템의 가격과 24시간 변동</string>
+    <string name="widget_movers_label">GoldCandle 급등락</string>
+    <string name="widget_movers_description">내 경매장의 24시간 최대 상승·하락 아이템</string>
+    <string name="widget_empty_text">위젯을 채우려면 앱을 한 번 여세요</string>
+</resources>

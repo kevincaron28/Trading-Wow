@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="widget_label">Liste de suivi GoldCandle</string>
+    <string name="widget_description">Prix et variation sur 24 h des quatre premiers objets de ta liste</string>
+    <string name="widget_movers_label">Plus fortes variations GoldCandle</string>
+    <string name="widget_movers_description">Plus fortes hausses et baisses sur 24 h dans ton hôtel des ventes</string>
+    <string name="widget_empty_text">Ouvre l\'app une fois pour remplir ce widget</string>
+</resources>

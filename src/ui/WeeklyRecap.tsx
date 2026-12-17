@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { openChart, useStore } from "../app/store";
-import { t, type Lang } from "../lib/i18n";
+import { t, type Lang, localeOf } from "../lib/i18n";
 import { formatPoints } from "../lib/money";
 import { activeZone, formatDate } from "../lib/time";
 import { pctText, recapSummary, weeklyEmpty, weeklySummary, type RecapFile, type RecapKind, type WeeklyRecap } from "../lib/weekly";
@@ -13,7 +13,7 @@ const WEEK = 7 * 86_400;
 
 /** Day and month in the reader's language and time zone ("Nov 16" / "16 nov."). */
 export function shortDate(t: number, lang: Lang): string {
-  return new Date(t * 1000).toLocaleDateString(lang === "fr" ? "fr-CA" : "en-US", { month: "short", day: "numeric", timeZone: activeZone() });
+  return new Date(t * 1000).toLocaleDateString(localeOf(lang), { month: "short", day: "numeric", timeZone: activeZone() });
 }
 
 /** "Nov 16 – Nov 23" (the 7 days up to the latest snapshot). */
@@ -77,7 +77,7 @@ export function WeeklyFull({ recap, onClose }: { recap: WeeklyRecap | null; onCl
 export function recapPeriod(r: { kind: RecapKind; start: number; end: number }, lang: Lang): string {
   if (r.kind === "daily") return shortDate(r.end, lang);
   if (r.kind === "weekly") return `${shortDate(r.start, lang)} – ${shortDate(r.end, lang)}`;
-  const m = new Date((r.start + 86_400) * 1000).toLocaleDateString(lang === "fr" ? "fr-CA" : "en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+  const m = new Date((r.start + 86_400) * 1000).toLocaleDateString(localeOf(lang), { month: "long", year: "numeric", timeZone: "UTC" });
   return m.charAt(0).toUpperCase() + m.slice(1);
 }
 
@@ -139,7 +139,7 @@ export function RecapBody({ recap, kind, rolling = false }: { recap: (WeeklyReca
   const lang = s.lang;
   const notEnough = <p class="ov-empty">{t(lang, "notEnoughData")}</p>;
   const none = <p class="ov-empty">{t(lang, rolling ? "noneThisWeek" : "noneThisPeriod")}</p>;
-  const perDay = (n: number) => `~${n.toLocaleString(lang === "fr" ? "fr-CA" : "en-US")}${t(lang, "perDayShort")}`;
+  const perDay = (n: number) => `~${n.toLocaleString(localeOf(lang))}${t(lang, "perDayShort")}`;
   const row = (key: string, id: number, sub: ComponentChildren, price: ComponentChildren, pill: ComponentChildren) => (
     <li key={key} class="row">
       <button type="button" class="row-main" onClick={() => openChart(id)}>
@@ -194,7 +194,7 @@ export function RecapBody({ recap, kind, rolling = false }: { recap: (WeeklyReca
 
     {w!.raid !== undefined && (<>
       <h3 class="section-label">{t(lang, "raidConsumables")}</h3>
-      {w!.raid && <p class="hint">{`${w!.raid.soldPerDay.toLocaleString(lang === "fr" ? "fr-CA" : "en-US")} ${t(lang, "raidSold")}`}{w!.raid.change != null && <> · <Pill value={w!.raid.change} lang={lang} /> {t(lang, "periodBefore")}</>}</p>}
+      {w!.raid && <p class="hint">{`${w!.raid.soldPerDay.toLocaleString(localeOf(lang))} ${t(lang, "raidSold")}`}{w!.raid.change != null && <> · <Pill value={w!.raid.change} lang={lang} /> {t(lang, "periodBefore")}</>}</p>}
       {list(w!.raid?.rows, (r) => row(`k${r[0]}`, r[0], perDay(r[1]), <Money copper={r[2]} lang={lang} short />, <Pill value={r[3]} lang={lang} />))}
     </>)}
 
@@ -204,13 +204,17 @@ export function RecapBody({ recap, kind, rolling = false }: { recap: (WeeklyReca
     {list(w!.lows, (r) => row(`l${r[0]}`, r[0], <>{shortDate(r[2], lang)} · {t(lang, "prevRecord")} <Money copper={r[3]} lang={lang} short /></>, <Money copper={r[1]} lang={lang} short />, <Pill value={(r[1] / r[3] - 1) * 100} lang={lang} />))}
 
     <h3 class="section-label">{t(lang, L.flips)}</h3>
-    {w!.flips && <p class="hint">{lang === "fr"
+    {w!.flips && <p class="hint">{lang !== "en" && lang !== "fr"
+      ? t(lang, rolling ? "wkFlipsToday" : "wkFlipsEnd").replace("{found}", String(w!.flips.found)).replace("{paid}", String(w!.flips.paid)).replace("{reached}", String(w!.flips.reached))
+      : lang === "fr"
       ? `${w!.flips.found} repérée${w!.flips.found > 1 ? "s" : ""} · ${w!.flips.paid} rapporte${w!.flips.paid > 1 ? "nt" : ""} aux prix ${rolling ? "d’aujourd’hui" : "de fin de période"} · ${w!.flips.reached} ont atteint le prix visé`
       : `${w!.flips.found} spotted · ${w!.flips.paid} pay off at ${rolling ? "today's" : "end-of-period"} prices · ${w!.flips.reached} reached the target price`}</p>}
     {list(w!.flips?.rows, (r) => row(`p${r[0]}`, r[0], <>{shortDate(r[1], lang)} · <Money copper={r[2]} lang={lang} short /> → <Money copper={r[3]} lang={lang} short />{r[8] != null ? <> · {perDay(r[8])}</> : null}</>, r[5] ? <Money copper={r[5]} lang={lang} short /> : <span class="muted small">{t(lang, "notListed")}</span>, <Pill value={r[6]} lang={lang} />))}
 
     <h3 class="section-label">{t(lang, L.crafts)}</h3>
-    {w!.crafts && <p class="hint">{lang === "fr"
+    {w!.crafts && <p class="hint">{lang !== "en" && lang !== "fr"
+      ? t(lang, rolling ? "wkCraftsToday" : "wkCraftsEnd").replace("{found}", String(w!.crafts.found)).replace("{n}", String(w!.crafts.stillProfitable))
+      : lang === "fr"
       ? `${w!.crafts.found} repéré${w!.crafts.found > 1 ? "s" : ""} · ${w!.crafts.stillProfitable} encore rentable${w!.crafts.stillProfitable > 1 ? "s" : ""} ${rolling ? "aujourd’hui" : "en fin de période"}`
       : `${w!.crafts.found} spotted · ${w!.crafts.stillProfitable} still profitable ${rolling ? "today" : "at the end"}`}</p>}
     {list(w!.crafts?.rows, (r) => row(`c${r[0]}`, r[0], <>{shortDate(r[1], lang)} · {t(lang, "profitThen")} <Money copper={r[2]} lang={lang} short /></>, <span class={r[4] != null && r[4] > 0 ? "up-text" : "down-text"}>{r[4] != null ? <Money copper={r[4]} lang={lang} short /> : "–"}</span>, <Pill value={r[5]} lang={lang} />))}

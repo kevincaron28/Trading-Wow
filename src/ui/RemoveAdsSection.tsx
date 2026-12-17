@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { t } from "../lib/i18n";
+import { t, localeOf } from "../lib/i18n";
 import { adBreakState, breakOn, onAdBreak, watchForAdBreak } from "../app/adBreak";
 import { buyRemoveAds, onRemoveAds, removeAdsState, restoreRemoveAds } from "../app/removeAds";
 import { useStore } from "../app/store";
@@ -8,7 +8,7 @@ import { useStore } from "../app/store";
 function endsAt(until: number, lang: string): string {
   const end = new Date(until);
   const sameDay = end.toDateString() === new Date().toDateString();
-  return end.toLocaleString(lang === "fr" ? "fr-CA" : "en-CA", sameDay ? { hour: "numeric", minute: "2-digit" } : { weekday: "short", hour: "numeric", minute: "2-digit" });
+  return end.toLocaleString(localeOf(lang), sameDay ? { hour: "numeric", minute: "2-digit" } : { weekday: "short", hour: "numeric", minute: "2-digit" });
 }
 
 /**

@@ -3,7 +3,7 @@ import { AH_CATEGORIES, browseItems, categoryCounts, categoryOf } from "../src/l
 import type { CatalogItem } from "../src/data/live";
 import type { Quote } from "../src/lib/quotes";
 
-const item = (id: number, en: string, fr: string, itemClass: number, subclass: number): CatalogItem => ({ id, name: { en, fr }, quality: 1, itemClass, subclass, icon: "" });
+const item = (id: number, en: string, fr: string, itemClass: number, subclass: number): CatalogItem => ({ id, name: { en, fr, de: en, es: en, pt: en, it: en, ru: en, ko: en, zh: en }, quality: 1, itemClass, subclass, icon: "" });
 const quote = (id: number, market: number, listed: number): Quote => ({ id, min: market, market, listed, auctions: 1, prev24h: null, avg7d: market, soldPerDay: null, prev1h: null, soldAvg7d: null });
 
 const items = [

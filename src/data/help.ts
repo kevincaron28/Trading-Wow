@@ -4,6 +4,13 @@
  * files (docs/DATA.md). tests/help.test.ts holds the main ones to the code. Money is g/s/c in both languages.
  */
 import type { Lang } from "../lib/i18n";
+import { helpDe } from "./help/de";
+import { helpEs } from "./help/es";
+import { helpIt } from "./help/it";
+import { helpKo } from "./help/ko";
+import { helpPt } from "./help/pt";
+import { helpRu } from "./help/ru";
+import { helpZh } from "./help/zh";
 
 export interface HelpSection {
   id: "data" | "indexes" | "flips" | "alerts" | "app";
@@ -18,7 +25,7 @@ const en: HelpSection[] = [
     items: [
       {
         q: "Where do the prices come from?",
-        a: ["From Blizzard's auction house data for World of Warcraft Forever, US (Americas) region: all 12 houses (PvP, Normal, RP and RP-PvP; Alliance, Horde and neutral Blackwater)."],
+        a: ["From Blizzard's auction house data for World of Warcraft Forever, for the Americas (US), Europe, Korea and Taiwan. The Americas and Europe have 12 houses each (PvP, Normal, RP and RP-PvP; Alliance, Horde and neutral Blackwater); Korea and Taiwan have the PvP and Normal ones. Indexes and recaps cover the Americas for now."],
       },
       {
         q: "How fresh are they?",
@@ -142,7 +149,7 @@ const fr: HelpSection[] = [
     items: [
       {
         q: "D’où viennent les prix?",
-        a: ["Des données de l’hôtel des ventes de World of Warcraft Forever publiées par Blizzard pour la région des États-Unis (Amériques) : les 12 hôtels (JcJ, Normal, JdR et JdR-JcJ; Alliance, Horde et Bourbe-Noire neutre)."],
+        a: ["Des données de l’hôtel des ventes de World of Warcraft Forever publiées par Blizzard pour les Amériques (US), l’Europe, la Corée et Taïwan. Les Amériques et l’Europe ont 12 hôtels chacune (JcJ, Normal, JdR et JdR-JcJ; Alliance, Horde et Bourbe-Noire neutre); la Corée et Taïwan ont ceux des royaumes JcJ et Normal. Les indices et les récaps couvrent les Amériques pour l’instant."],
       },
       {
         q: "Sont-ils à jour?",
@@ -259,4 +266,4 @@ const fr: HelpSection[] = [
   },
 ];
 
-export const HELP: Record<Lang, HelpSection[]> = { en, fr };
+export const HELP: Record<Lang, HelpSection[]> = { en, fr, de: helpDe, es: helpEs, pt: helpPt, it: helpIt, ru: helpRu, ko: helpKo, zh: helpZh };

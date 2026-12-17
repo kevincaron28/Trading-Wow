@@ -1,5 +1,6 @@
 import type { CatalogItem } from "../data/live";
-import type { Lang } from "./i18n";
+import { localeOf, type Lang, type Localized } from "./i18n.ts";
+import { term } from "./lang/terms.ts";
 import type { Quote } from "./quotes";
 import { nameMatches, normalize } from "./text.ts";
 
@@ -9,22 +10,22 @@ import { nameMatches, normalize } from "./text.ts";
  */
 export interface Subcategory {
   id: string;
-  name: Record<Lang, string>;
+  name: Localized;
   /** Item class and the subclasses it covers (empty list = every subclass of that class). */
   match: readonly [number, readonly number[]][];
 }
 export interface Category {
   id: string;
-  name: Record<Lang, string>;
+  name: Localized;
   icon: string;
   subs: readonly Subcategory[];
 }
 
-const sub = (id: string, en: string, fr: string, cls: number, subclasses: number[] = []): Subcategory => ({ id, name: { en, fr }, match: [[cls, subclasses]] });
+const sub = (id: string, en: string, fr: string, cls: number, subclasses: number[] = []): Subcategory => ({ id, name: term(en, fr), match: [[cls, subclasses]] });
 
 export const AH_CATEGORIES: readonly Category[] = [
   {
-    id: "weapon", name: { en: "Weapons", fr: "Armes" }, icon: "sword",
+    id: "weapon", name: term("Weapons", "Armes"), icon: "sword",
     subs: [
       sub("axe1", "One-Handed Axes", "Haches à une main", 2, [0]),
       sub("axe2", "Two-Handed Axes", "Haches à deux mains", 2, [1]),
@@ -46,7 +47,7 @@ export const AH_CATEGORIES: readonly Category[] = [
     ],
   },
   {
-    id: "armor", name: { en: "Armor", fr: "Armures" }, icon: "shield",
+    id: "armor", name: term("Armor", "Armures"), icon: "shield",
     subs: [
       sub("cloth", "Cloth", "Tissu", 4, [1]),
       sub("leather", "Leather", "Cuir", 4, [2]),
@@ -58,7 +59,7 @@ export const AH_CATEGORIES: readonly Category[] = [
     ],
   },
   {
-    id: "container", name: { en: "Containers", fr: "Conteneurs" }, icon: "bag",
+    id: "container", name: term("Containers", "Conteneurs"), icon: "bag",
     subs: [
       sub("bag", "Bags", "Sacs", 1, [0]),
       sub("soulbag", "Soul Bags", "Sacs d’âmes", 1, [1]),
@@ -69,7 +70,7 @@ export const AH_CATEGORIES: readonly Category[] = [
     ],
   },
   {
-    id: "consumable", name: { en: "Consumables", fr: "Consommables" }, icon: "potion",
+    id: "consumable", name: term("Consumables", "Consommables"), icon: "potion",
     subs: [
       sub("potion", "Potions", "Potions", 0, [1]),
       sub("elixir", "Elixirs", "Élixirs", 0, [2]),
@@ -82,7 +83,7 @@ export const AH_CATEGORIES: readonly Category[] = [
     ],
   },
   {
-    id: "trade", name: { en: "Trade Goods", fr: "Artisanat" }, icon: "anvil",
+    id: "trade", name: term("Trade Goods", "Artisanat"), icon: "anvil",
     subs: [
       sub("cloth", "Cloth", "Tissu", 7, [5]),
       sub("leather", "Leather", "Cuir", 7, [6]),
@@ -96,11 +97,11 @@ export const AH_CATEGORIES: readonly Category[] = [
     ],
   },
   {
-    id: "projectile", name: { en: "Projectiles", fr: "Projectiles" }, icon: "arrow",
+    id: "projectile", name: term("Projectiles", "Projectiles"), icon: "arrow",
     subs: [sub("arrow", "Arrows", "Flèches", 6, [2]), sub("bullet", "Bullets", "Balles", 6, [3]), sub("pother", "Other", "Autres", 6, [0, 1, 4])],
   },
   {
-    id: "recipe", name: { en: "Recipes", fr: "Recettes" }, icon: "scroll",
+    id: "recipe", name: term("Recipes", "Recettes"), icon: "scroll",
     subs: [
       sub("book", "Books", "Livres", 9, [0]),
       sub("lw", "Leatherworking", "Travail du cuir", 9, [1]),
@@ -116,19 +117,19 @@ export const AH_CATEGORIES: readonly Category[] = [
     ],
   },
   {
-    id: "gem", name: { en: "Gems", fr: "Gemmes" }, icon: "gem",
+    id: "gem", name: term("Gems", "Gemmes"), icon: "gem",
     subs: [sub("gems", "Gems", "Gemmes", 3, [])],
   },
   {
-    id: "reagent", name: { en: "Reagents", fr: "Composants" }, icon: "dust",
+    id: "reagent", name: term("Reagents", "Composants"), icon: "dust",
     subs: [sub("reagent", "Reagents", "Composants", 5, []), sub("mreagent", "Class reagents", "Composants de classe", 15, [1])],
   },
   {
-    id: "quest", name: { en: "Quest Items", fr: "Objets de quête" }, icon: "quest",
+    id: "quest", name: term("Quest Items", "Objets de quête"), icon: "quest",
     subs: [sub("quest", "Quest Items", "Objets de quête", 12, []), sub("key", "Keys", "Clés", 13, [])],
   },
   {
-    id: "misc", name: { en: "Miscellaneous", fr: "Divers" }, icon: "misc",
+    id: "misc", name: term("Miscellaneous", "Divers"), icon: "misc",
     subs: [
       sub("junk", "Junk", "Camelote", 15, [0]),
       sub("pet", "Pets", "Mascottes", 15, [2]),
@@ -141,8 +142,8 @@ export const AH_CATEGORIES: readonly Category[] = [
 
 /** "Other" bucket for any class or subclass the table above does not name, so no item is ever hidden. */
 export const OTHER_CATEGORY: Category = {
-  id: "other", name: { en: "Other", fr: "Autres" }, icon: "misc",
-  subs: [{ id: "other", name: { en: "Other", fr: "Autres" }, match: [] }],
+  id: "other", name: term("Other", "Autres"), icon: "misc",
+  subs: [{ id: "other", name: term("Other", "Autres"), match: [] }],
 };
 
 const index = new Map<string, [string, string]>();
@@ -181,12 +182,12 @@ export function browseItems(
       const [c, s] = categoryOf(item);
       if (c !== opts.cat || (opts.sub && s !== opts.sub)) continue;
     }
-    if (q && !(idQuery === item.id || nameMatches(normalize(item.name[opts.lang]), q) || nameMatches(normalize(item.name[opts.lang === "en" ? "fr" : "en"]), q))) continue;
+    if (q && !(idQuery === item.id || nameMatches(normalize(item.name[opts.lang]), q) || nameMatches(normalize(item.name[opts.lang === "fr" ? "en" : "fr"]), q))) continue;
     const quote = quotes?.get(item.id);
     if (opts.onSale && !quote) continue;
     rows.push({ item, quote });
   }
-  const byName = (a: BrowseRow, b: BrowseRow) => a.item.name[opts.lang].localeCompare(b.item.name[opts.lang], opts.lang === "fr" ? "fr" : "en");
+  const byName = (a: BrowseRow, b: BrowseRow) => a.item.name[opts.lang].localeCompare(b.item.name[opts.lang], localeOf(opts.lang));
   if (opts.sort === "name") rows.sort(byName);
   else if (opts.sort === "price") rows.sort((a, b) => (b.quote?.[opts.priceField] ?? -1) - (a.quote?.[opts.priceField] ?? -1) || byName(a, b));
   else rows.sort((a, b) => (b.quote?.listed ?? -1) - (a.quote?.listed ?? -1) || byName(a, b));

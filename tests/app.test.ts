@@ -15,7 +15,7 @@ const T0 = Date.UTC(2026, 10, 18, 0) / 1000;
 describe("data files", () => {
   it("parses the catalog, latest and history files", () => {
     const catalog = parseCatalog({ "13468": ["Black Lotus", "Lotus noir", 2, 7, 9, "134202"], "2589": ["Linen Cloth", "", 1, 7, 5, ""] });
-    expect(catalog.get(13468)).toEqual({ id: 13468, name: { en: "Black Lotus", fr: "Lotus noir" }, quality: 2, itemClass: 7, subclass: 9, icon: "134202" });
+    expect(catalog.get(13468)).toEqual({ id: 13468, name: { en: "Black Lotus", fr: "Lotus noir", de: "Black Lotus", es: "Black Lotus", pt: "Black Lotus", it: "Black Lotus", ru: "Black Lotus", ko: "Black Lotus", zh: "Black Lotus" }, quality: 2, itemClass: 7, subclass: 9, icon: "134202" });
     expect(catalog.get(2589)!.name.fr).toBe("Linen Cloth");
 
     const quotes = parseLatest({ "13468": [120000, 122577, 213, 39, 0, 122577] });

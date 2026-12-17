@@ -8,6 +8,8 @@
  * cost is then incomplete and is never shown as a full cost.
  */
 import type { Candle } from "./candles";
+import type { Localized } from "./i18n";
+import { term } from "./lang/terms.ts";
 import { sellsAtLeast, type Quote } from "./quotes.ts";
 
 /** [recipeId, professionId, craftedItemId, craftedMin, craftedMax, [[reagentId, quantity]...]] */
@@ -30,19 +32,19 @@ export interface RecipeBook {
   vendor: Map<number, number>;
 }
 
-export const PROFESSIONS: Record<number, { en: string; fr: string }> = {
-  171: { en: "Alchemy", fr: "Alchimie" },
-  164: { en: "Blacksmithing", fr: "Forge" },
-  185: { en: "Cooking", fr: "Cuisine" },
-  333: { en: "Enchanting", fr: "Enchantement" },
-  202: { en: "Engineering", fr: "Ingénierie" },
-  129: { en: "First Aid", fr: "Secourisme" },
-  356: { en: "Fishing", fr: "Pêche" },
-  182: { en: "Herbalism", fr: "Herboristerie" },
-  165: { en: "Leatherworking", fr: "Travail du cuir" },
-  186: { en: "Mining", fr: "Minage" },
-  393: { en: "Skinning", fr: "Dépeçage" },
-  197: { en: "Tailoring", fr: "Couture" },
+export const PROFESSIONS: Record<number, Localized> = {
+  171: term("Alchemy", "Alchimie"),
+  164: term("Blacksmithing", "Forge"),
+  185: term("Cooking", "Cuisine"),
+  333: term("Enchanting", "Enchantement"),
+  202: term("Engineering", "Ingénierie"),
+  129: term("First Aid", "Secourisme"),
+  356: term("Fishing", "Pêche"),
+  182: term("Herbalism", "Herboristerie"),
+  165: term("Leatherworking", "Travail du cuir"),
+  186: term("Mining", "Minage"),
+  393: term("Skinning", "Dépeçage"),
+  197: term("Tailoring", "Couture"),
 };
 
 export function parseRecipes(raw: { recipes: RecipeRow[]; vendor: Record<string, number> }): RecipeBook {

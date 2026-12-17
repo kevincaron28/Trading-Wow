@@ -1,3 +1,4 @@
+import { localeOf } from "../lib/i18n";
 import {
   AreaSeries,
   BarSeries,
@@ -141,7 +142,7 @@ export class ChartEngine {
       // Room at the top for the legend, and at the bottom for the volume bars so candles never sit on them.
       rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.14, bottom: input.indicators.includes("volume") && !input.points ? 0.22 : 0.06 }, mode: comparing ? PriceScaleMode.Percentage : input.logScale ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal },
       timeScale: { borderVisible: false },
-      localization: { locale: input.lang === "fr" ? "fr-CA" : "en-US", priceFormatter: comparing ? undefined : fmt },
+      localization: { locale: localeOf(input.lang), priceFormatter: comparing ? undefined : fmt },
     });
 
     const candles = this.shownCandles();

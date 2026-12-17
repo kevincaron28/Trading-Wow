@@ -75,7 +75,8 @@ export function toWall(t: number, zone: string = current): number {
 }
 
 /** Locale for dates and numbers. */
-export const localeOf = (lang: string) => (lang === "fr" ? "fr-CA" : "en-US");
+import { localeOf } from "./i18n";
+export { localeOf };
 
 /** Date in the active zone ("Nov 7, 2026"). */
 export function formatDate(t: number, lang: string, zone: string = current): string {

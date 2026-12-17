@@ -16,7 +16,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Lang } from "../src/lib/i18n.ts";
+import type { SiteLang as Lang } from "../src/lib/i18n.ts";
 import { recapSummary, type RecapFile } from "../src/lib/weekly.ts";
 
 const RAID_LAUNCH = Date.UTC(2026, 11, 9) / 1000;

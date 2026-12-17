@@ -7,7 +7,7 @@ import { NextUpdate } from "./NextUpdate";
 import { HousePicker } from "./HousePicker";
 import { PullToRefresh } from "./PullToRefresh";
 import { BUILT_IN_WATCHLISTS } from "../data/watchlists";
-import { t } from "../lib/i18n";
+import { t, loc, localeOf } from "../lib/i18n";
 import { changeOver } from "../lib/quotes";
 import { REALM_GROUPS, activeWatchlist, copyToList, houseId, openChart, reorderInList, setState, toggleInList, useStore } from "../app/store";
 import { bumpRefresh, useCatalog, useMeta, useQuotes } from "./data";
@@ -84,7 +84,7 @@ export function WatchlistScreen({ onSearch }: { onSearch: () => void }) {
     <section class="screen">
       <header class="topbar">
         <button type="button" class="list-switch" onClick={() => setPicker(true)}>
-          <span>{list.name[s.lang]}</span> <Icon name="chevron" size={18} />
+          <span>{loc(list.name, s.lang)}</span> <Icon name="chevron" size={18} />
         </button>
         <div class="topbar-actions">
           <button type="button" class="icon-btn" onClick={() => setEditing(!editing)} aria-label={t(s.lang, editing ? "done" : "edit")}>
@@ -102,7 +102,7 @@ export function WatchlistScreen({ onSearch }: { onSearch: () => void }) {
       <div class="table-head">
         <button type="button" onClick={() => setSort(sort === "name" ? "list" : "name")} class={sort === "name" ? "on" : ""}>{t(s.lang, "sortName")}</button>
         <span />
-        <button type="button" onClick={() => setSort(sort === "price" ? "sold" : sort === "sold" ? "change" : sort === "change" ? "list" : "price")} class={sort !== "list" && sort !== "name" ? "on" : ""}>{sort === "sold" ? L[s.lang].sold : sort === "change" ? t(s.lang, "sortChange") : t(s.lang, "sortPrice")}</button>
+        <button type="button" onClick={() => setSort(sort === "price" ? "sold" : sort === "sold" ? "change" : sort === "change" ? "list" : "price")} class={sort !== "list" && sort !== "name" ? "on" : ""}>{sort === "sold" ? wl(s.lang).sold : sort === "change" ? t(s.lang, "sortChange") : t(s.lang, "sortPrice")}</button>
         <WindowToggle lang={s.lang} value={s.changeWindow} onChange={(w) => setState({ changeWindow: w })} />
       </div>
       {quotes.error && !quotes.data ? (
@@ -127,7 +127,7 @@ export function WatchlistScreen({ onSearch }: { onSearch: () => void }) {
               <li key={id} data-wl={id} class={`wl-row${drag && i === drag.from ? " dragging" : drag ? " shifting" : ""}`}>
                 {!editing && (
                   <button type="button" class="wl-under" tabIndex={openId === id ? 0 : -1} onClick={() => toggleInList(list.id, id)}>
-                    {L[s.lang].remove}
+                    {wl(s.lang).remove}
                   </button>
                 )}
                 <SwipeRow
@@ -144,7 +144,7 @@ export function WatchlistScreen({ onSearch }: { onSearch: () => void }) {
                       <button
                         type="button"
                         class="wl-handle"
-                        aria-label={L[s.lang].reorder}
+                        aria-label={wl(s.lang).reorder}
                         onPointerDown={(e) => {
                           if (e.button !== 0) return;
                           const h = e.currentTarget.closest("li")?.offsetHeight ?? 56;
@@ -159,8 +159,8 @@ export function WatchlistScreen({ onSearch }: { onSearch: () => void }) {
                         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h16M4 12h16M4 16h16" /></svg>
                       </button>
                       <span class="wl-move">
-                        <button type="button" aria-label={L[s.lang].up} disabled={i === 0} onClick={() => reorderInList(list.id, i, i - 1)}>▲</button>
-                        <button type="button" aria-label={L[s.lang].down} disabled={i === rows.length - 1} onClick={() => reorderInList(list.id, i, i + 1)}>▼</button>
+                        <button type="button" aria-label={wl(s.lang).up} disabled={i === 0} onClick={() => reorderInList(list.id, i, i - 1)}>▲</button>
+                        <button type="button" aria-label={wl(s.lang).down} disabled={i === rows.length - 1} onClick={() => reorderInList(list.id, i, i + 1)}>▼</button>
                       </span>
                     </>
                   )}
@@ -168,7 +168,7 @@ export function WatchlistScreen({ onSearch }: { onSearch: () => void }) {
                     <ItemIcon item={item} meta={meta.data} />
                     <span class="row-name">
                       <span class={`name q${item?.quality ?? 1}`}>{name}</span>
-                      <span class="sub">{quote ? `${quote.listed > 0 ? `${quote.listed.toLocaleString(s.lang === "fr" ? "fr-CA" : "en-US")} ${L[s.lang].listed}` : t(s.lang, "soldOut")}${quote.soldPerDay != null ? ` · ~${Math.round(quote.soldPerDay).toLocaleString(s.lang === "fr" ? "fr-CA" : "en-US")}${L[s.lang].soldPerDay}` : ""}` : t(s.lang, "notListed")}</span>
+                      <span class="sub">{quote ? `${quote.listed > 0 ? `${quote.listed.toLocaleString(localeOf(s.lang))} ${wl(s.lang).listed}` : t(s.lang, "soldOut")}${quote.soldPerDay != null ? ` · ~${Math.round(quote.soldPerDay).toLocaleString(localeOf(s.lang))}${wl(s.lang).soldPerDay}` : ""}` : t(s.lang, "notListed")}</span>
                     </span>
                     <span class="row-price"><Money copper={quote?.[s.priceField]} lang={s.lang} short /></span>
                     <ChangePill pct={pct} abs={abs} mode={s.changeMode} lang={s.lang} />
@@ -195,7 +195,7 @@ export function WatchlistScreen({ onSearch }: { onSearch: () => void }) {
           {!builtIn && (
             <>
               <button type="button" class="btn ghost" onClick={() => {
-                const name = prompt(t(s.lang, "renameList"), list.name[s.lang])?.trim();
+                const name = prompt(t(s.lang, "renameList"), loc(list.name, s.lang))?.trim();
                 if (name) setState((st) => ({ watchlists: st.watchlists.map((w) => (w.id === list.id ? { ...w, name: { en: name, fr: name } } : w)) }));
               }}>{t(s.lang, "renameList")}</button>
               <button type="button" class="btn ghost danger" onClick={() => {
@@ -212,10 +212,10 @@ export function WatchlistScreen({ onSearch }: { onSearch: () => void }) {
         <Sheet title={menu.name} onClose={() => setMenu(null)}>
           {menu.step === "root" ? (
             <ul class="menu-list">
-              <li><button type="button" onClick={() => { openChart(menu.id); setMenu(null); }}>{L[s.lang].open}</button></li>
-              <li><button type="button" onClick={() => setMenu({ ...menu, step: "move" })}>{L[s.lang].moveTo}</button></li>
-              <li><button type="button" onClick={() => setMenu({ ...menu, step: "copy" })}>{L[s.lang].copyTo}</button></li>
-              <li><button type="button" class="danger" onClick={() => { toggleInList(list.id, menu.id); setMenu(null); }}>{L[s.lang].remove}</button></li>
+              <li><button type="button" onClick={() => { openChart(menu.id); setMenu(null); }}>{wl(s.lang).open}</button></li>
+              <li><button type="button" onClick={() => setMenu({ ...menu, step: "move" })}>{wl(s.lang).moveTo}</button></li>
+              <li><button type="button" onClick={() => setMenu({ ...menu, step: "copy" })}>{wl(s.lang).copyTo}</button></li>
+              <li><button type="button" class="danger" onClick={() => { toggleInList(list.id, menu.id); setMenu(null); }}>{wl(s.lang).remove}</button></li>
             </ul>
           ) : (
             <ul class="menu-list">
@@ -260,10 +260,13 @@ export function WatchlistScreen({ onSearch }: { onSearch: () => void }) {
   );
 }
 
-const L: Record<Lang, Record<"remove" | "reorder" | "up" | "down" | "open" | "moveTo" | "copyTo" | "sold" | "soldPerDay" | "listed", string>> = {
-  en: { remove: "Remove", reorder: "Reorder", up: "Move up", down: "Move down", open: "Open chart", moveTo: "Move to list…", copyTo: "Copy to list…", sold: "Sold", soldPerDay: "/day", listed: "listed" },
-  fr: { remove: "Retirer", reorder: "Réordonner", up: "Monter", down: "Descendre", open: "Ouvrir le graphique", moveTo: "Déplacer vers la liste…", copyTo: "Copier vers la liste…", sold: "Vendus", soldPerDay: "/j", listed: "en vente" },
-};
+/** Watchlist row labels (in the app's messages since the 17 Dec 2026 languages). */
+function wl(lang: Lang) {
+  return {
+    remove: t(lang, "wlRemove"), reorder: t(lang, "wlReorder"), up: t(lang, "wlUp"), down: t(lang, "wlDown"), open: t(lang, "wlOpen"),
+    moveTo: t(lang, "wlMoveTo"), copyTo: t(lang, "wlCopyTo"), sold: t(lang, "wlSold"), soldPerDay: t(lang, "wlSoldPerDay"), listed: t(lang, "wlListed"),
+  };
+}
 
 const REVEAL = 80;
 const REMOVE_AT = 140;

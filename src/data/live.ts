@@ -5,7 +5,7 @@
  */
 import type { Candle, PricePoint } from "../lib/candles";
 import { toQuote, type LatestRow, type Quote } from "../lib/quotes";
-import type { Lang } from "../lib/i18n";
+import type { Lang, Localized } from "../lib/i18n";
 import type { RecapFile, RecapKind, RecapList, WeeklyRecap } from "../lib/weekly";
 import { OfflineFiles, indexedDbBackend, migrateLegacy } from "../lib/offlineFiles";
 
@@ -264,11 +264,16 @@ export function loadCatalog(): Promise<Map<number, CatalogItem>> {
   return catalogPromise;
 }
 
+/** An item's name in every app language: Blizzard's French for French, English for the others (17 Dec 2026). */
+function itemNames(en: string, fr: string): Record<Lang, string> {
+  return { en, fr, de: en, es: en, pt: en, it: en, ru: en, ko: en, zh: en };
+}
+
 export function parseCatalog(rows: Record<string, CatalogRow>): Map<number, CatalogItem> {
   const map = new Map<number, CatalogItem>();
   for (const [key, r] of Object.entries(rows)) {
     const id = Number(key);
-    map.set(id, { id, name: { en: r[0], fr: r[1] || r[0] }, quality: r[2], itemClass: r[3], subclass: r[4], icon: r[5] });
+    map.set(id, { id, name: itemNames(r[0], r[1] || r[0]), quality: r[2], itemClass: r[3], subclass: r[4], icon: r[5] });
   }
   return map;
 }
@@ -368,7 +373,7 @@ export function iconUrl(meta: Meta | null, icon: string): string {
   return `${base}${icon}.jpg`;
 }
 
-export interface IndexDefMeta { id: string; name: { en: string; fr: string }; about: { en: string; fr: string }; size: number; cap: number }
+export interface IndexDefMeta { id: string; name: Localized; about: Localized; size: number; cap: number }
 /** index/meta.json: definitions and the rebalance calendar (next, last; since 26 Nov 2026). */
 export interface IndexMeta { baseEnd: number; indexes: IndexDefMeta[]; next?: number; nextQuarterly?: boolean; last?: number | null }
 /** One rebalance: items added and removed with their weights (index/<house>.json `changes`). `launch`: a weekly review of the launch weeks. */
