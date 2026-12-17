@@ -195,9 +195,19 @@ def _skin_detail(m, bsdf):
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     ramp.color_ramp.elements[0].color = (0.022, 0.055, 0.014, 1); ramp.color_ramp.elements[1].color = (0.05, 0.095, 0.025, 1)
     pores = nt.nodes.new("ShaderNodeTexNoise"); pores.inputs["Scale"].default_value = 260.0; pores.inputs["Detail"].default_value = 2.0
-    bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.12; bump.inputs["Distance"].default_value = 0.0008
+    bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.22; bump.inputs["Distance"].default_value = 0.0008
     nt.links.new(tc.outputs["Object"], nz.inputs["Vector"]); nt.links.new(nz.outputs["Fac"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    # Cavity shading from mesh curvature: darker creases (eye sockets, nostrils, mouth corners, ear folds)
+    # and lighter ridges, so the face reads as sculpted goblin skin instead of flat plastic.
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    cav = nt.nodes.new("ShaderNodeValToRGB")
+    cav.color_ramp.elements[0].position = 0.42; cav.color_ramp.elements[0].color = (0.35, 0.33, 0.30, 1)
+    cav.color_ramp.elements[1].position = 0.56; cav.color_ramp.elements[1].color = (1.12, 1.12, 1.05, 1)
+    mul = nt.nodes.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"
+    mul.inputs[0].default_value = 0.85
+    nt.links.new(geo.outputs["Pointiness"], cav.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], mul.inputs[6]); nt.links.new(cav.outputs["Color"], mul.inputs[7])
+    nt.links.new(mul.outputs[2], bsdf.inputs["Base Color"])
     nt.links.new(tc.outputs["Object"], pores.inputs["Vector"]); nt.links.new(pores.outputs["Fac"], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
