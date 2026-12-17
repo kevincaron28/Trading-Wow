@@ -89,9 +89,10 @@ PC (LOCALAPPDATA), so it cannot reach the automated episodes as is. To avoid dup
   needed. When a #131 script step is marked ready, Claude ports it into the `studio3d-continue` build and renders
   real episodes with it, crediting the commit.
 
-Status Dec 17 ~3 PM: full 3D daily, weekly and raid episodes render end to end from real data (about 45 minutes
-each on free runners). Open quality gaps: face still reads as a green human (ChatGPT), mouth opens too little and the
-nose overlaps the upper lip (Claude: stronger visemes/jaw; ChatGPT: nose/mouth sculpt), static hands, no opening sting.
+Status Dec 17 ~4 PM: ChatGPT's art PRs #135 and #136 are merged into `studio3d-continue` (ChatGPT marked its art
+complete and frozen: softer face, tailored ink-blue suit, bronze tie, flat hands, fact board). Claude added the
+opening GoldCandle sting, fuller mouth shapes, a tighter wide shot and the four-format schedule. Remaining: Kevin's
+look at a sample, and his choice of how posting works (off / one click / automatic).
 
 ## 3D studio (Dec 17, branch `studio3d-continue`)
 Kevin's quality bar (Dec 17): believable goblin presenter with natural speech and facial movement; professional
@@ -100,14 +101,23 @@ Google Play CTAs; fully automated English production; no paid editing or AI subs
 in the 3D studio so the regular campaign continues. Details and acceptance gates: `studio3d/README.md`.
 - `.github/workflows/goldcandle-studio3d.yml`: look-dev. Builds the MPFB Grix + newsroom on a free runner and pushes
   stills to branch `studio3d-previews` (`git fetch origin +studio3d-previews:refs/remotes/origin/studio3d-previews`).
-- `.github/workflows/goldcandle-studio3d-episode.yml`: a whole 3D episode from real data (manual, input `kind`).
-  prepare (plan, Piper, newsroom, Rhubarb, performance) -> 6 render shards -> compose. MP4 + stills go to branch
-  `studio3d-episodes` under `runs/<run>-<kind>/`. Never publishes.
-- Key files: `studio3d/grix_goblin.py` (ears, nose, rig, pose, look), `newsroom_grix.py` (set + cameras),
-  `episode3d.py` (plan + compose with broadcast_v2 graphics), `perform_grix.py` (lip sync, blinks, brows, head,
-  cuts), `render_shard.py`.
-- To make 3D the default later: production `media/` would call the episode workflow's steps instead of
-  `broadcast_v2.render`, keeping broadcast-v2 as the fallback (gate 7). Only after Kevin approves a sample.
+- `.github/workflows/goldcandle-studio3d-episode.yml`: whole 3D episodes from real data. Since Dec 17 it runs on
+  the 2D engine's calendar (cron :17 hourly, on main): daily every third hour (dedup), weekly on Mondays, raid prep
+  Tue/Fri, alert when `produce.py` finds a qualifying move (one per day). Also manual (`kind`, `key`) and on pushes to
+  `studio3d-continue` (daily). Jobs: plan (same story rules as production, skips kinds already rendered) ->
+  prepare per kind (Piper, newsroom, Rhubarb, performance) -> 6 render shards per kind -> compose. Output: artifact
+  `goldcandle-3d-<kind>-<key>` (MP4, 30 days) and the latest of each kind on branch `studio3d-episodes` under
+  `latest/<kind>/` (MP4, stills, logs; the branch is rewritten with no history). It never publishes.
+- Key files: `studio3d/grix_goblin.py` + `grix_wardrobe.py` (ChatGPT: face, suit, hands), `build_studio.py`
+  (ChatGPT: set), `newsroom_grix.py` (placement + cameras), `episode3d.py` (plan + compose with broadcast_v2
+  graphics, opening sting), `perform_grix.py` (lip sync, blinks, brows, head, cuts), `render_shard.py`.
+- Posting (Kevin's choice Dec 17: **one click per episode**): job `publish` in the 3D episode workflow waits on
+  environment `goldcandle-publish` (required reviewer kevincaron28). His Approve uploads that run's exact video,
+  YouTube private + TikTok private (SELF_ONLY); Reject or silence posts nothing. Active only when repo variable
+  `GOLDCANDLE_PUBLISH=manual` and the environment secrets exist. Kevin creates the keys himself; steps, secret names
+  and the approval guard are in `media/PUBLISHING_SETUP.md`. The 2D broadcast-v2 production keeps rendering as the
+  fallback and can still be published by hand with `goldcandle-publish.yml`. Never make uploads public or turn on
+  auto-publish without Kevin's own message.
 
 ## Research summary (Dec 17 2026, sources)
 - Hook: show the payoff in the first second, no logo intro; the first line is the claim. TikTok creative guide

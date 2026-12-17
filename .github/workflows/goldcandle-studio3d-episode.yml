@@ -1,0 +1,325 @@
+name: GoldCandle 3D broadcast episode (R&D)
+# Renders full 3D broadcasts with Grix from verified GoldCandle episodes, on the same schedule and story rules as
+# the production 2D show (goldcandle-media.yml): daily, Monday weekly, Tuesday/Friday raid prep, and an urgent alert
+# when a real price move qualifies. Each MP4 is kept as artifact goldcandle-3d-<kind>-<key> (30 days) and the latest
+# of each kind is copied to the studio3d-episodes branch for review. It never publishes anywhere and never touches
+# the production media workflow (broadcast-v2 stays the posted format until Kevin switches it).
+on:
+  schedule:
+    # Minute 17, after the hourly collector (:00) and before the 2D engine (:47).
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: Episode type
+        type: choice
+        options: [daily, weekly, raid, alert]
+        default: daily
+      key:
+        description: Optional YYYY-MM-DD
+        type: string
+  push:
+    branches: [studio3d-continue]
+    paths: ['studio3d/episode3d.py', 'studio3d/perform_grix.py', 'studio3d/render_shard.py', '.github/workflows/goldcandle-studio3d-episode.yml']
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: studio3d-episode-${{ github.ref }}-${{ github.event_name }}-${{ inputs.kind || 'auto' }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+env:
+  TOOLS: ${{ github.workspace }}/../studio-tools
+  WORK: /home/runner/studio-work
+  BLENDER_USER_RESOURCES: ${{ github.workspace }}/../studio-tools/blender-user
+  SHARDS: '6'
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+      render: ${{ steps.select.outputs.render }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EVENT: ${{ github.event_name }}
+      INPUT_KIND: ${{ inputs.kind }}
+      INPUT_KEY: ${{ inputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - id: select
+        name: Pick episodes (same calendar as the 2D engine) that have a verified story and no 3D copy yet
+        run: |
+          pip install -q Pillow numpy
+          python - <<'PY'
+          import datetime as d, json, os, subprocess, pathlib
+          now=d.datetime.now(d.timezone.utc)
+          day=now.date() if (now.hour,now.minute)>=(13,30) else now.date()-d.timedelta(days=1)
+          e=os.environ; event=e["EVENT"]; rows=[]
+          def add(kind,key): rows.append({"kind":kind,"key":key})
+          if event in ("workflow_dispatch","push"):
+              k=e.get("INPUT_KIND") or "daily"
+              fallback=now.date() if k=="alert" else day-d.timedelta(days=day.weekday()) if k=="weekly" else day
+              add(k,e.get("INPUT_KEY") or fallback.isoformat())
+          elif now.hour%3!=2:
+              add("alert",now.date().isoformat())
+          else:
+              add("daily",day.isoformat())
+              if day.weekday()==0 and now.weekday()==0:add("weekly",(day-d.timedelta(days=day.weekday())).isoformat())
+              if day.weekday() in (1,4) and now.weekday()==day.weekday():add("raid",day.isoformat())
+              add("alert",now.date().isoformat())
+          keep=[]
+          for r in rows:
+              name=f"goldcandle-3d-{r['kind']}-{r['key']}"
+              if event=="schedule":
+                  n=subprocess.run(["gh","api",f"/repos/{e['GITHUB_REPOSITORY']}/actions/artifacts?name={name}",
+                      "--jq","[.artifacts[]|select(.expired==false)]|length"],capture_output=True,text=True).stdout.strip()
+                  if n not in ("","0"): print("already rendered",name); continue
+              out=pathlib.Path("plan-"+r["kind"])
+              cmd=["python","media/produce.py","--kind",r["kind"],"--key",r["key"],"--out",str(out),"--plan-only"]
+              if event!="schedule": cmd.append("--manual")
+              res=subprocess.run(cmd,capture_output=True,text=True); print(res.stdout[-1500:],res.stderr[-1500:])
+              if (out/"episode.json").exists(): keep.append(r)
+              else: print("no verified story for",r)
+          with open(e["GITHUB_OUTPUT"],"a") as f:
+              f.write("matrix="+json.dumps(keep)+"\n"); f.write("render="+("true" if keep else "false")+"\n")
+          print("3D episodes to render:",keep)
+          PY
+
+  prepare:
+    needs: plan
+    if: needs.plan.outputs.render == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        episode: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      KIND: ${{ matrix.episode.kind }}
+      KEY: ${{ matrix.episode.key }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../studio-tools/dl
+          key: studio-tools-blender-4.5.18-v1
+      - name: Free tools (Blender 4.5 LTS, MPFB, MakeHuman CC0 packs, Rhubarb)
+        run: bash studio3d/ci/setup.sh
+      - name: Verified episode from data.kcaron.top
+        run: |
+          pip install -q Pillow numpy
+          manual=(); [[ "${{ github.event_name }}" != schedule ]] && manual+=(--manual)
+          python media/produce.py --kind "$KIND" --key "$KEY" --plan-only --out media-plan "${manual[@]}"
+          test -f media-plan/episode.json
+      - name: Neural English voice (CC0 Piper joe, same guard as production)
+        run: |
+          if pip install -q 'piper-tts>=1.5,<2' huggingface_hub && python - <<'PYVOICE'
+          from huggingface_hub import HfApi, hf_hub_download
+          from pathlib import Path
+          repo="rhasspy/piper-voices"
+          revision=HfApi().model_info(repo).sha
+          prefix="en/en_US/joe/medium/"
+          card=Path(hf_hub_download(repo,prefix+"MODEL_CARD",revision=revision)).read_text()
+          if "rdh base model" not in card or "CC0" not in card or "lessac" in card.lower():
+              raise RuntimeError("Narrator license guard failed")
+          for f in ("en_US-joe-medium.onnx","en_US-joe-medium.onnx.json"):
+              hf_hub_download(repo,prefix+f,revision=revision,local_dir="voices")
+          PYVOICE
+          then
+            echo "PIPER_VOICE=$PWD/voices/en/en_US/joe/medium/en_US-joe-medium.onnx" >> "$GITHUB_ENV"
+          fi
+      - name: Grix in the newsroom
+        run: bash studio3d/ci/build_newsroom.sh "$PWD/media-plan/episode.json"
+      - name: Narration, timeline and Rhubarb lip sync
+        run: |
+          python studio3d/episode3d.py plan --episode media-plan/episode.json --out "$WORK/ep"
+          cp media-plan/publication.json "$WORK/ep/publication.json"
+          "$RHUBARB" -q -f json --dialogFile "$WORK/ep/dialog.txt" -o "$WORK/ep/cues.json" "$WORK/ep/voice16k.wav"
+          python -c "import json;d=json.load(open('$WORK/ep/cues.json'));print('RHUBARB cues',len(d['mouthCues']),'duration',d['metadata']['duration'])"
+      - name: Performance (visemes, blinks, brows, head motion, camera cuts)
+        run: |
+          "$BLENDER" -b "$WORK/newsroom/grix-newsroom.blend" --python studio3d/perform_grix.py -- --cues "$WORK/ep/cues.json" --plan "$WORK/ep" --out "$WORK/ep/performed.blend" > "$WORK/logs/perform.log" 2>&1 || { tail -60 "$WORK/logs/perform.log"; exit 1; }
+          grep PERFORM "$WORK/logs/perform.log"
+          cp "$WORK/logs/"*.log "$WORK/ep/" ; rm -f "$WORK/ep/"scene-*.wav "$WORK/ep/performed.blend1"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio3d-ep-${{ matrix.episode.kind }}
+          path: /home/runner/studio-work/ep
+          retention-days: 3
+
+  render:
+    needs: [plan, prepare]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        episode: ${{ fromJSON(needs.plan.outputs.matrix) }}
+        shard: [0, 1, 2, 3, 4, 5]
+    env:
+      KIND: ${{ matrix.episode.kind }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../studio-tools/dl
+          key: studio-tools-blender-4.5.18-v1
+      - run: bash studio3d/ci/setup.sh --no-mpfb
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio3d-ep-${{ matrix.episode.kind }}
+          path: /home/runner/studio-work/ep
+      - name: Render shard ${{ matrix.shard }}
+        run: |
+          "$BLENDER" -b "$WORK/ep/performed.blend" --python studio3d/render_shard.py -- --shard ${{ matrix.shard }} --shards "$SHARDS" --out "$WORK/frames" 2>&1 | grep -E "SHARD|Error|rror" | tail -400
+          ls "$WORK/frames" | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio3d-frames-${{ matrix.episode.kind }}-${{ matrix.shard }}
+          path: /home/runner/studio-work/frames
+          retention-days: 3
+
+  compose:
+    needs: [plan, render]
+    strategy:
+      fail-fast: false
+      matrix:
+        episode: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      KIND: ${{ matrix.episode.kind }}
+      KEY: ${{ matrix.episode.key }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter fonts-dejavu-core >/dev/null
+          pip install -q Pillow numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio3d-ep-${{ matrix.episode.kind }}
+          path: /home/runner/studio-work/ep
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: studio3d-frames-${{ matrix.episode.kind }}-*
+          merge-multiple: true
+          path: /home/runner/studio-work/frames
+      - name: Compose the broadcast (graphics, captions, ticker, music, -14 LUFS)
+        run: |
+          cp "$WORK/ep/shots.json" "$WORK/frames/" 2>/dev/null || true
+          ls "$WORK/frames" | grep -c png
+          python studio3d/episode3d.py compose --plan "$WORK/ep" --frames "$WORK/frames" --out "$WORK/grix-3d-$KIND.mp4"
+          ffprobe -v error -show_entries format=duration:stream=width,height,codec_name -of compact "$WORK/grix-3d-$KIND.mp4"
+      - name: Package for one-click publishing (video + publication.json with its sha256)
+        id: pkg
+        run: |
+          mkdir -p "$WORK/pub"
+          python - <<'PY'
+          import hashlib, json, os, pathlib, shutil
+          w=pathlib.Path(os.environ["WORK"]); k=os.environ["KIND"]
+          md=json.loads((w/"ep"/"publication.json").read_text())
+          video=w/"pub"/(md["episode_id"]+".mp4"); shutil.copy(w/f"grix-3d-{k}.mp4",video)
+          md["sha256"]=hashlib.sha256(video.read_bytes()).hexdigest(); md["format"]="3d-grix"
+          (w/"pub"/"publication.json").write_text(json.dumps(md,indent=2,ensure_ascii=False))
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f: f.write(f"sha256={md['sha256']}\n")
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:
+              f.write(f"### 3D {k} episode {md['episode_id']}\n\nYouTube title: {md['youtube']['title']}\n\n"
+                      f"sha256 `{md['sha256']}`\n\nWatch it on branch `studio3d-episodes`, folder `latest/{k}/`, "
+                      "or download the artifact below. Approving the waiting publish step uploads this exact file "
+                      "(YouTube private, TikTok private).\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: goldcandle-3d-${{ matrix.episode.kind }}-${{ matrix.episode.key }}
+          path: /home/runner/studio-work/pub
+          retention-days: 30
+      - name: Copy the latest of this kind to the studio3d-episodes branch (private review, not social media)
+        run: |
+          set -e
+          url="https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git"
+          for attempt in 1 2 3 4 5; do
+            rm -rf "$RUNNER_TEMP/out" && mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
+            git init -q && git checkout -q -b studio3d-episodes
+            if git fetch -q --depth 1 "$url" studio3d-episodes 2>/dev/null; then git read-tree FETCH_HEAD && git checkout-index -a -q; fi
+            git rm -r -q --cached --ignore-unmatch runs >/dev/null; rm -rf runs
+            d="latest/${KIND}"; rm -rf "$d"; mkdir -p "$d"
+            cp "$WORK/grix-3d-$KIND.mp4" "$WORK/ep/timeline.json" "$WORK/ep/episode.json" "$WORK/ep/shots.json" "$d/" 2>/dev/null || true
+            cp "$WORK/ep/"*.log "$d/" 2>/dev/null || true
+            for t in 0.5 2 8 $(python -c "import json;print(round(json.load(open('$WORK/ep/timeline.json'))['total']-1.5,1))"); do
+              ffmpeg -v error -y -ss "$t" -i "$d/grix-3d-$KIND.mp4" -frames:v 1 -vf scale=540:-1 "$d/still-$t.png"; done
+            printf '%s\n%s\nrun %s (%s)\n' "${GITHUB_SHA}" "$KEY" "${GITHUB_RUN_NUMBER}" "${{ github.event_name }}" > "$d/commit.txt"
+            git add -A
+            # One commit with no history, so the branch never grows; other kinds' latest copies are kept.
+            tree=$(git write-tree)
+            c=$(git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit-tree "$tree" -m "3D episodes: latest $KIND $KEY (run ${GITHUB_RUN_NUMBER})")
+            if git push -q --force "$url" "$c:refs/heads/studio3d-episodes"; then exit 0; fi
+            sleep $((attempt*15))
+          done
+          exit 1
+
+  publish:
+    # Kevin's one click: this job waits on the goldcandle-publish environment, whose required reviewer is Kevin.
+    # GitHub shows "Review deployments" on the run (and notifies him); Approve uploads this run's exact video,
+    # YouTube private and TikTok private (SELF_ONLY). Reject, or no answer, posts nothing. Only scheduled runs on
+    # main ask, and only when the repository variable GOLDCANDLE_PUBLISH is 'manual'.
+    needs: [plan, compose]
+    if: vars.GOLDCANDLE_PUBLISH == 'manual' && github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        episode: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ubuntu-24.04
+    environment: goldcandle-publish
+    concurrency:
+      group: publish-goldcandle-3d-${{ matrix.episode.kind }}-${{ matrix.episode.key }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ARTIFACT: goldcandle-3d-${{ matrix.episode.kind }}-${{ matrix.episode.key }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require Kevin's approval of this run (never posts if the environment has no reviewer)
+        run: |
+          set -euo pipefail
+          ok=$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" --jq \
+            "[.[] | select(.state==\"approved\" and .user.login==\"${{ github.repository_owner }}\") | .environments[].name] | index(\"goldcandle-publish\") != null")
+          [[ "$ok" == true ]] || { echo "No approval by ${{ github.repository_owner }} on goldcandle-publish; nothing posted."; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT }}
+          path: episode
+      - name: Upload (guards in media/publish.py; only platforms whose keys exist)
+        env:
+          GOLDCANDLE_PUBLISH: live
+          GOLDCANDLE_YT_PRIVACY: ${{ vars.GOLDCANDLE_YT_PRIVACY || 'private' }}
+          GOLDCANDLE_TIKTOK_PRIVACY: ${{ vars.GOLDCANDLE_TIKTOK_PRIVACY || 'SELF_ONLY' }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+        run: |
+          set -euo pipefail
+          export GOLDCANDLE_APPROVED_SHA=$(python -c "import json;print(json.load(open('episode/publication.json'))['sha256'])")
+          args=()
+          [[ -n "$YOUTUBE_REFRESH_TOKEN" ]] && args+=(--platform youtube)
+          [[ -n "$TIKTOK_REFRESH_TOKEN" ]] && args+=(--platform tiktok)
+          (( ${#args[@]} )) || { echo "No YouTube or TikTok keys in the goldcandle-publish environment yet; nothing posted."; exit 1; }
+          python media/publish.py episode "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
