@@ -140,6 +140,12 @@ def anchor_pose(rig):
             if _aim(rig, bone, d): done.append(bone)
     for bone, d in (("neck01", (0, -0.12, 1.0)), ("head", (0, -0.06, 1.0))):
         if _aim(rig, bone, d): done.append(bone)
+    # Goblin proportions: a bigger head on narrower shoulders.
+    hb = rig.pose.bones.get("head")
+    if hb: hb.scale = (1.14, 1.14, 1.14); done.append("head-scale")
+    for side in ("L", "R"):
+        cb = rig.pose.bones.get(f"clavicle.{side}")
+        if cb: cb.scale = (0.9, 0.9, 0.9); done.append(cb.name)
     print("POSED", done, flush=True)
     return done
 
@@ -181,6 +187,20 @@ def img_recolor_suit(img):
     print("SUIT ATLAS", img.name, "tie px", int(tie.sum()), "shirt px", int(shirt.sum()), "cloth px", int(cloth.sum()), flush=True)
     return True
 
+def _skin_detail(m, bsdf):
+    """Procedural (original, no textures) skin: mottled olive tones and fine pore bump."""
+    nt = m.node_tree
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 18.0; nz.inputs["Detail"].default_value = 6.0
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = (0.022, 0.055, 0.014, 1); ramp.color_ramp.elements[1].color = (0.05, 0.095, 0.025, 1)
+    pores = nt.nodes.new("ShaderNodeTexNoise"); pores.inputs["Scale"].default_value = 260.0; pores.inputs["Detail"].default_value = 2.0
+    bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.12; bump.inputs["Distance"].default_value = 0.0008
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"]); nt.links.new(nz.outputs["Fac"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    nt.links.new(tc.outputs["Object"], pores.inputs["Vector"]); nt.links.new(pores.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
 def dress(objects):
     """Grix's look: textured green skin, amber eyes, charcoal-navy suit, gold tie, dark hair."""
     log = []
@@ -197,7 +217,7 @@ def dress(objects):
             if kind == "skin":
                 n = _tint_textures(m, 0.76, 1.15, 0.72)
                 if bsdf:
-                    if not n: bsdf.inputs["Base Color"].default_value = (0.032, 0.072, 0.018, 1)
+                    if not n: _skin_detail(m, bsdf)
                     bsdf.inputs["Roughness"].default_value = 0.6
                     if "Subsurface Weight" in bsdf.inputs: bsdf.inputs["Subsurface Weight"].default_value = 0.05
                     if "Subsurface Radius" in bsdf.inputs: bsdf.inputs["Subsurface Radius"].default_value = (0.35, 0.6, 0.2)

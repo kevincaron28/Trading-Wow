@@ -19,7 +19,7 @@ for k in macro:
     if k.lower()=='muscle':macro[k]=.42
     if k.lower()=='weight':macro[k]=.58
 base=HumanService.create_human(scale=.1,macro_detail_dict=macro);base.name='Grix GoldCandle / adaptable face mesh'
-targets={'mouth-scale-horiz-incr':.45,'head-scale-vert-incr':.18,'l-eye-scale-incr':.35,'r-eye-scale-incr':.35,'l-ear-shape-pointed':1.,'r-ear-shape-pointed':1.,'l-ear-scale-incr':1.,'r-ear-scale-incr':1.,'l-ear-scale-vert-incr':.75,'r-ear-scale-vert-incr':.75,'head-scale-horiz-incr':.34,'nose-scale-depth-incr':.75,'nose-scale-vert-incr':.62,'chin-width-decr':.25,'chin-height-incr':.35,'forehead-scale-vert-incr':.12}
+targets={'mouth-scale-horiz-incr':.8,'head-scale-vert-incr':.18,'l-eye-scale-incr':.7,'r-eye-scale-incr':.7,'l-ear-shape-pointed':1.,'r-ear-shape-pointed':1.,'l-ear-scale-incr':1.,'r-ear-scale-incr':1.,'l-ear-scale-vert-incr':.75,'r-ear-scale-vert-incr':.75,'head-scale-horiz-incr':.34,'nose-scale-depth-incr':.75,'nose-scale-vert-incr':.62,'chin-width-decr':.25,'chin-height-incr':.35,'forehead-scale-vert-incr':.12}
 used=[]
 for name,w in targets.items():
     path=TargetService.target_full_path(name)
@@ -30,7 +30,7 @@ print('Applied targets:',used,flush=True)
 # both before clothes/eyes/hair so MPFB fits and rigs them to the new head.
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 import grix_goblin
-grix_goblin.goblin_shape(base)
+grix_goblin.goblin_shape(base,ears=1.0,nose=1.5)
 rig=grix_goblin.add_rig(HumanService,base)
 # The base material is our own, but the core mesh and morphs are CC0.
 m=bpy.data.materials.new('Grix olive green skin');m.use_nodes=True;bs=m.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=(.13,.31,.065,1);bs.inputs['Roughness'].default_value=.48;bs.inputs['Subsurface Weight'].default_value=.04
