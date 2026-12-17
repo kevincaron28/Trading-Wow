@@ -256,7 +256,10 @@ jobs:
           for attempt in 1 2 3 4 5; do
             rm -rf "$RUNNER_TEMP/out" && mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
             git init -q && git checkout -q -b studio3d-episodes
-            if git fetch -q --depth 1 "$url" studio3d-episodes 2>/dev/null; then git read-tree FETCH_HEAD && git checkout-index -a -q; fi
+            lease="studio3d-episodes:"
+            if git fetch -q --depth 1 "$url" studio3d-episodes 2>/dev/null; then
+              git read-tree FETCH_HEAD && git checkout-index -a -q; lease="studio3d-episodes:$(git rev-parse FETCH_HEAD)"
+            fi
             git rm -r -q --cached --ignore-unmatch runs >/dev/null; rm -rf runs
             d="latest/${KIND}"; rm -rf "$d"; mkdir -p "$d"
             cp "$WORK/grix-3d-$KIND.mp4" "$WORK/ep/timeline.json" "$WORK/ep/episode.json" "$WORK/ep/shots.json" "$d/" 2>/dev/null || true
@@ -268,7 +271,9 @@ jobs:
             # One commit with no history, so the branch never grows; other kinds' latest copies are kept.
             tree=$(git write-tree)
             c=$(git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit-tree "$tree" -m "3D episodes: latest $KIND $KEY (run ${GITHUB_RUN_NUMBER})")
-            if git push -q --force "$url" "$c:refs/heads/studio3d-episodes"; then exit 0; fi
+            # The lease makes a push fail (and retry with a fresh fetch) when another kind pushed since our fetch,
+            # so two episodes finishing together never wipe each other's latest copy.
+            if git push -q --force-with-lease="$lease" "$url" "$c:refs/heads/studio3d-episodes"; then exit 0; fi
             sleep $((attempt*15))
           done
           exit 1

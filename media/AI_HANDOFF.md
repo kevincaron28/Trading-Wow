@@ -91,8 +91,12 @@ PC (LOCALAPPDATA), so it cannot reach the automated episodes as is. To avoid dup
 
 Status Dec 17 ~4 PM: ChatGPT's art PRs #135 and #136 are merged into `studio3d-continue` (ChatGPT marked its art
 complete and frozen: softer face, tailored ink-blue suit, bronze tie, flat hands, fact board). Claude added the
-opening GoldCandle sting, fuller mouth shapes, a tighter wide shot and the four-format schedule. Remaining: Kevin's
-look at a sample, and his choice of how posting works (off / one click / automatic).
+opening GoldCandle sting, fuller mouth shapes, a tighter wide shot and the four-format schedule (merged to main in
+#137). Kevin chose "One click per episode" (4:01 PM): each 3D episode waits on his approval in the GitHub
+`goldcandle-publish` environment, then uploads YouTube private / TikTok SELF_ONLY. He creates the keys himself from
+`media/PUBLISHING_SETUP.md`; until then nothing can post. Voice loudness now measured and set to -14 LUFS with a
+-1.5 dBFS limiter (was about -17). Known polish gaps for later: the mouth opens modestly (a speaking smile), the face
+still reads partly human, hands stay flat on the desk.
 
 ## 3D studio (Dec 17, branch `studio3d-continue`)
 Kevin's quality bar (Dec 17): believable goblin presenter with natural speech and facial movement; professional

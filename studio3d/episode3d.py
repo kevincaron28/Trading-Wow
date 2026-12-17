@@ -13,7 +13,7 @@ action. Graphics, captions, ticker, music bed and loudness come from media/broad
       30 fps 1080x1920 H.264/AAC from the 15 fps Blender frames plus broadcast graphics
 """
 from __future__ import annotations
-import argparse, json, math, pathlib, subprocess as sp, sys, wave
+import argparse, json, math, pathlib, re, subprocess as sp, sys, wave
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -144,6 +144,20 @@ def pip(img: Image.Image, head_uv) -> Image.Image:
 _g = Image.new("L", (1, H)); _g.putdata([int(235 * min(1, (640 - y) / 260)) if y < 640 else int(200 * min(1, (y - 1000) / 450)) if y > 1000 else 0 for y in range(H)])
 SHADE = _g.resize((W, H))
 
+def loud_filter(wav):
+    """Measure the mix as it will be muxed (48 kHz stereo), raise it to -14 LUFS integrated and hold peaks under
+    about -1.5 dBFS with a limiter. The single dynamic loudnorm pass used before landed near -17 LUFS on 20-30 s clips."""
+    pre = "aresample=48000,aformat=channel_layouts=stereo"
+    try:
+        r = sp.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(wav), "-af", pre + ",ebur128", "-f", "null", "-"],
+                   capture_output=True, text=True, check=True)
+        i = float(re.findall(r"I:\s+(-?[0-9.]+) LUFS", r.stderr)[-1])
+        gain = max(-12.0, min(14.0, -14.0 - i))
+        return f"{pre},volume={gain:.2f}dB,alimiter=limit=0.84:attack=3:release=60:level=false"
+    except Exception as e:  # never fail an episode over loudness; fall back to the single pass
+        print("loudness measure failed, single pass:", e)
+        return "aresample=48000,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000"
+
 def compose(plan_dir: pathlib.Path, frames: pathlib.Path, out: pathlib.Path):
     meta = json.loads((plan_dir / "timeline.json").read_text()); ep = json.loads((plan_dir / "episode.json").read_text())
     shots = json.loads((frames / "shots.json").read_text()) if (frames / "shots.json").exists() else {}
@@ -155,7 +169,7 @@ def compose(plan_dir: pathlib.Path, frames: pathlib.Path, out: pathlib.Path):
     statics = [v2.card_static(ep, scenes[k]) if sc["shot"] == "chart" else None for k, sc in enumerate(timeline)]
     hdr = Image.new("RGBA", (W, 420), (0, 0, 0, 0)); v2.header(hdr, ep, True)
     args = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", f"{W}x{H}", "-framerate", str(FPS), "-i", "-",
-            "-i", str(plan_dir / "mix.wav"), "-af", "aresample=48000,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000", "-ac", "2", "-t", f"{total:.3f}",
+            "-i", str(plan_dir / "mix.wav"), "-af", loud_filter(plan_dir / "mix.wav"), "-ac", "2", "-t", f"{total:.3f}",
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-threads", "2",
             "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-movflags", "+faststart", str(out)]
     proc = sp.Popen(args, stdin=sp.PIPE)
