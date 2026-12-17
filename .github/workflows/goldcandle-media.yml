@@ -4,8 +4,9 @@ on:
   repository_dispatch:
     types: [recap-published]
   schedule:
-    # Three-hour safety net + price watch; avoid collisions with the hourly collector.
-    - cron: '47 2,5,8,11,14,17,20,23 * * *'
+    # Hourly urgent price watch; daily/weekly/raid safety net every third hour (2,5,8,...,23 UTC).
+    # Minute 47 avoids collisions with the hourly collector.
+    - cron: '47 * * * *'
   workflow_dispatch:
     inputs:
       kind:
@@ -58,6 +59,8 @@ jobs:
               if e["HOUSE"]=="113" and e["EVENT_KIND"] in ("daily","weekly"):
                   add(e["EVENT_KIND"],e["EVENT_KEY"])
                   if e["EVENT_KIND"]=="daily" and day.weekday() in (1,4):add("raid",e["EVENT_KEY"])
+          elif now.hour%3!=2:
+              add("alert",now.date().isoformat())
           else:
               add("daily",day.isoformat())
               if day.weekday()==0 and now.weekday()==0:add("weekly",(day-d.timedelta(days=day.weekday())).isoformat())
@@ -164,6 +167,11 @@ jobs:
         if: env.RENDER == 'true'
         run: |
           python media/review.py media-output >> "$GITHUB_STEP_SUMMARY"
+      - name: Publishing plan (dry run, nothing is sent)
+        if: env.RENDER == 'true'
+        env:
+          GOLDCANDLE_PUBLISH: dry-run
+        run: python media/publish.py media-output
       - uses: actions/upload-artifact@v4
         if: env.RENDER == 'true'
         with:
@@ -172,3 +180,42 @@ jobs:
           retention-days: 14
           overwrite: true
           if-no-files-found: error
+  # Unattended posting. Skipped unless Kevin sets the repository variable GOLDCANDLE_PUBLISH to 'auto'
+  # and adds the platform secrets. Never runs on pull requests or forced re-renders.
+  publish:
+    needs: [plan, produce]
+    if: vars.GOLDCANDLE_PUBLISH == 'auto' && github.event_name != 'pull_request' && inputs.force != true && needs.plan.outputs.matrix != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        episode: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ubuntu-24.04
+    environment: goldcandle-publish
+    concurrency:
+      group: publish-113-${{ matrix.episode.kind }}-${{ matrix.episode.key }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - id: get
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: goldcandle-113-${{ matrix.episode.kind }}-${{ matrix.episode.key }}
+          path: episode
+      - name: Post (guards in media/publish.py)
+        if: steps.get.outcome == 'success'
+        env:
+          GOLDCANDLE_PUBLISH: live
+          GOLDCANDLE_AUTOPUBLISH: 'on'
+          GOLDCANDLE_YT_PRIVACY: ${{ vars.GOLDCANDLE_YT_PRIVACY || 'private' }}
+          GOLDCANDLE_TIKTOK_PRIVACY: ${{ vars.GOLDCANDLE_TIKTOK_PRIVACY || 'SELF_ONLY' }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+          PLATFORMS: ${{ vars.GOLDCANDLE_PLATFORMS || 'youtube tiktok' }}
+        run: |
+          args=(); for p in $PLATFORMS; do args+=(--platform "$p"); done
+          python media/publish.py episode "${args[@]}"
