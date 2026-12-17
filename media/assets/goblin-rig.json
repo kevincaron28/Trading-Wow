@@ -1,0 +1,15 @@
+{
+  "name": "Grix Goldwick",
+  "size": [
+    1536,
+    1024
+  ],
+  "mouth": [
+    642,
+    376,
+    258,
+    142
+  ],
+  "asset": "Original AI-generated goblin anchor for GoldCandle, December 17 2026",
+  "animation": "Localized original speaking-frame blend driven by narration amplitude"
+}
