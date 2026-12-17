@@ -78,6 +78,17 @@ Integration contract (so ChatGPT's art flows into every rendered episode with no
 - Claude's last art-adjacent edits before this split (Dec 17, now ChatGPT's to change): ear/nose shape key,
   procedural olive skin with cavity shading, charcoal suit + gold tie recolor, seated anchor pose in `grix_goblin.py`.
 
+Reconciled with ChatGPT's own note (branch `chatgpt/parallel-handoff`, written before this section reached main):
+ChatGPT's split matches this table. ChatGPT's #131 (`chatgpt/grix-art-v3`, head a13c164: 163-bone MPFB rig, fitted
+asset weights, seated desk pose, visible hands, head-motion cues) builds on .blend files that exist only on Kevin's
+PC (LOCALAPPDATA), so it cannot reach the automated episodes as is. To avoid duplicate work:
+- ChatGPT: focus on the goblin face sculpt, hands, shoulder seams, outfit and set; express each change as a script
+  step that runs from a fresh MPFB build (as `create_grix_mpfb.py` does), not as edits to a saved PC .blend.
+- Claude: already runs rig, seated pose, head motion, blinks, brows, Rhubarb lip sync and camera cuts headless for
+  every episode (`grix_goblin.py`, `perform_grix.py`), so speech/motion tests with System.Speech on the PC are not
+  needed. When a #131 script step is marked ready, Claude ports it into the `studio3d-continue` build and renders
+  real episodes with it, crediting the commit.
+
 Status Dec 17 ~3 PM: full 3D daily, weekly and raid episodes render end to end from real data (about 45 minutes
 each on free runners). Open quality gaps: face still reads as a green human (ChatGPT), mouth opens too little and the
 nose overlaps the upper lip (Claude: stronger visemes/jaw; ChatGPT: nose/mouth sculpt), static hands, no opening sting.
