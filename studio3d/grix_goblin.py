@@ -40,6 +40,21 @@ def _weights(obj, key):
     d = np.linalg.norm(_coords(obj.data, key) - _coords(obj.data, keys[key].relative_key.name), axis=1)
     return d / d.max() if d.max() > 0 else None
 
+def _smooth(me, delta, iters):
+    """Average each moved vertex's offset with its neighbours, so shaped areas blend into the head."""
+    e = np.empty(len(me.edges) * 2, dtype=np.int64); me.edges.foreach_get("vertices", e); e = e.reshape(-1, 2)
+    moved = np.linalg.norm(delta, axis=1) > 1e-6
+    keep = moved.copy()
+    for _ in range(2):  # let the smoothing reach a 2-ring around shaped areas
+        grow = keep.copy(); grow[e[keep[e[:, 0]], 1]] = True; grow[e[keep[e[:, 1]], 0]] = True; keep = grow
+    for _ in range(iters):
+        acc = np.zeros_like(delta); cnt = np.zeros(len(delta))
+        np.add.at(acc, e[:, 0], delta[e[:, 1]]); np.add.at(acc, e[:, 1], delta[e[:, 0]])
+        np.add.at(cnt, e[:, 0], 1); np.add.at(cnt, e[:, 1], 1)
+        avg = acc / np.maximum(cnt, 1)[:, None]
+        delta = np.where(keep[:, None], 0.5 * delta + 0.5 * avg, delta)
+    return delta
+
 def goblin_shape(obj, ears=1.0, nose=1.0):
     """Adds and enables the 'grix-goblin' shape key. Returns counts for the log."""
     p = mixed(obj); delta = np.zeros_like(p)
@@ -62,16 +77,18 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
             z = p[sel, 2]; zc = np.percentile(z, 40); z1 = z.max()
             tip = np.clip((z - zc) / max(z1 - zc, 1e-6), 0, 1)
             d = np.zeros((int(sel.sum()), 3))
-            d[:, 0] = s * 0.075 * ears * t * (0.35 + 0.65 * tip)   # out
-            d[:, 2] = 0.040 * ears * t * tip                       # up
-            d[:, 1] = 0.030 * ears * t * (0.3 + 0.7 * tip)         # back (+y is behind the face)
+            d[:, 0] = s * 0.115 * ears * t * (0.45 + 0.55 * tip)  # out: long, mostly sideways
+            d[:, 2] = 0.022 * ears * t * tip                       # a little up at the tip
+            d[:, 1] = 0.034 * ears * t * (0.3 + 0.7 * tip)         # back (+y is behind the face)
             delta[sel] += d; print(f"GOBLIN ear side {s}: {int(sel.sum())} vertices, skull x {x0:.3f}, tip x {x1:.3f}", flush=True)
-    # Nose: lengthen forward and a little down; the nose-depth target marks the nose vertices.
+    # Nose: the nose-depth target marks the nose; the most forward part (the tip) moves the most.
     w = _weights(obj, "nose-scale-depth-incr")
     if w is not None:
-        sel = (w > 0.03) & head
-        tip = (w[sel] ** 1.5)[:, None]
-        delta[sel] += tip * np.array([0.0, -0.040 * nose, -0.008 * nose])
+        sel = (w > 0.02) & head
+        fwd = -p[sel, 1]; f = np.clip((fwd - fwd.min()) / max(np.ptp(fwd), 1e-6), 0, 1) ** 2
+        k = (f * np.sqrt(w[sel]))[:, None]
+        delta[sel] += k * np.array([0.0, -0.045 * nose, -0.010 * nose])
+    delta = _smooth(obj.data, delta, 8)
     me = obj.data
     if "grix-goblin" in me.shape_keys.key_blocks:
         obj.shape_key_remove(me.shape_keys.key_blocks["grix-goblin"])
@@ -180,8 +197,8 @@ def dress(objects):
             if kind == "skin":
                 n = _tint_textures(m, 0.76, 1.15, 0.72)
                 if bsdf:
-                    if not n: bsdf.inputs["Base Color"].default_value = (0.045, 0.12, 0.022, 1)
-                    bsdf.inputs["Roughness"].default_value = 0.55
+                    if not n: bsdf.inputs["Base Color"].default_value = (0.032, 0.072, 0.018, 1)
+                    bsdf.inputs["Roughness"].default_value = 0.6
                     if "Subsurface Weight" in bsdf.inputs: bsdf.inputs["Subsurface Weight"].default_value = 0.05
                     if "Subsurface Radius" in bsdf.inputs: bsdf.inputs["Subsurface Radius"].default_value = (0.35, 0.6, 0.2)
                 log.append(("skin", m.name, n))
@@ -193,7 +210,7 @@ def dress(objects):
                 if bsdf and not n: bsdf.inputs["Base Color"].default_value = (0.03, 0.025, 0.02, 1)
                 log.append(("hair", m.name, n))
             elif kind == "suit":
-                if any(img_recolor_suit(nd.image) for nd in (m.node_tree.nodes if m.use_nodes else []) if nd.type == "TEX_IMAGE" and nd.image and "normal" not in nd.image.name.lower()):
+                if any(img_recolor_suit(nd.image) for nd in (m.node_tree.nodes if m.use_nodes else []) if nd.type == "TEX_IMAGE" and nd.image and not any(k in nd.image.name.lower() for k in ("normal", "bump", "_nm", "rough", "spec", "disp"))):
                     log.append(("suit-atlas", m.name, 1))
                 elif "tie" in mn:
                     for nd in [x for x in m.node_tree.nodes if x.type == "TEX_IMAGE"]: m.node_tree.nodes.remove(nd)
