@@ -122,32 +122,35 @@ def skin(mat, has_pigment=True):
     tone = g.math("ADD", g.math("MULTIPLY", big, .65), g.math("MULTIPLY", mid, .35))
     ramp = g.node("ShaderNodeValToRGB"); g.link(tone, ramp.inputs["Fac"])
     e = ramp.color_ramp.elements
-    e[0].position, e[0].color = .30, (.030, .082, .014, 1)
-    e[1].position, e[1].color = .72, (.105, .205, .040, 1)
-    e.new(.52).color = (.058, .150, .024, 1)
+    e[0].position, e[0].color = .40, (.022, .060, .010, 1)
+    e[1].position, e[1].color = .62, (.125, .215, .040, 1)
+    e.new(.51).color = (.052, .135, .020, 1)
     col = ramp.outputs["Color"]
     if has_pigment:  # ChatGPT's face pigment (warm ears and nose, cheeks, brows, lips) stays on top
         pig = g.node("ShaderNodeVertexColor", layer_name="GC face pigment").outputs["Color"]
-        col = g.mix(.55, col, pig)
+        col = g.mix(.35, col, pig)
     # Freckles and liver spots, sparse.
-    spots = g.rng(g.voronoi(v, 34, rand=1.0), .0, .16, 1., 0.)
-    sparse = g.rng(g.noise(v, 5.0, 2), .52, .62)
-    col = g.mix(g.math("MULTIPLY", g.math("MULTIPLY", spots, sparse), .55), col, (.020, .048, .010, 1))
+    spots = g.rng(g.voronoi(v, 14, rand=1.0), .0, .24, 1., 0.)
+    sparse = g.rng(g.noise(v, 4.0, 2), .45, .58)
+    col = g.mix(g.math("MULTIPLY", g.math("MULTIPLY", spots, sparse), .75), col, (.016, .040, .008, 1))
+    # Broad darker olive patches, like painted shadow tones.
+    patch = g.rng(g.noise(v, 3.0, 3, .5, .6), .48, .62, 0., .55)
+    col = g.mix(patch, col, (.028, .070, .014, 1))
     # Small warts: smooth cells give a raised bump and a slightly yellower top.
-    wart_cells = g.voronoi(v, 16, rand=.9)
-    warts = g.math("MULTIPLY", g.rng(wart_cells, .0, .10, 1., 0.), g.rng(g.noise(v, 3.1, 2), .56, .66))
-    col = g.mix(g.math("MULTIPLY", warts, .45), col, (.125, .190, .045, 1))
+    wart_cells = g.voronoi(v, 9, rand=.9)
+    warts = g.math("MULTIPLY", g.rng(wart_cells, .0, .15, 1., 0.), g.rng(g.noise(v, 3.1, 2), .50, .62))
+    col = g.mix(g.math("MULTIPLY", warts, .6), col, (.150, .205, .050, 1))
     # Painted top light: up-facing planes (brow, nose bridge, cheekbones) a touch lighter and warmer.
     nz = g.node("ShaderNodeSeparateXYZ"); g.link(g.node("ShaderNodeNewGeometry").outputs["Normal"], nz.inputs[0])
     col = g.mix(g.rng(nz.outputs["Z"], .15, .85, 0., .22), col, (.150, .235, .055, 1), "SCREEN")
     # Creases: ambient occlusion and curvature darken folds (eye sockets, nostrils, ear bowls, mouth corners).
-    ao = g.node("ShaderNodeAmbientOcclusion", only_local=True); ao.inputs["Distance"].default_value = .035
-    occl = g.rng(ao.outputs["AO"], .25, 1., .30, 1.)
-    point = g.rng(g.node("ShaderNodeNewGeometry").outputs["Pointiness"], .44, .56, .55, 1.12)
+    ao = g.node("ShaderNodeAmbientOcclusion", only_local=True); ao.inputs["Distance"].default_value = .07
+    occl = g.rng(ao.outputs["AO"], .35, 1., .18, 1.)
+    point = g.rng(g.node("ShaderNodeNewGeometry").outputs["Pointiness"], .45, .55, .45, 1.18)
     shade = g.math("MULTIPLY", occl, point)
     sh = g.node("ShaderNodeCombineXYZ")
     for i in range(3): g.link(shade, sh.inputs[i])
-    col = g.mix(.85, col, sh.outputs[0], "MULTIPLY")
+    col = g.mix(1., col, sh.outputs[0], "MULTIPLY")
     g.link(col, b.inputs["Base Color"])
     # Oily, broken-up highlights rather than plastic.
     _put(g, b, "Roughness", g.rng(g.noise(v, 9, 3), .3, .7, .38, .62))
@@ -160,9 +163,9 @@ def skin(mat, has_pigment=True):
     wave = g.node("ShaderNodeTexWave", wave_type="BANDS", bands_direction="Z")
     g.link(v, wave.inputs["Vector"]); wave.inputs["Scale"].default_value = 9.0
     wave.inputs["Distortion"].default_value = 3.0; wave.inputs["Detail"].default_value = 2.0
-    height = g.math("ADD", g.math("MULTIPLY", pores, .35), g.math("MULTIPLY", warts, .9))
-    height = g.math("ADD", height, g.math("MULTIPLY", wave.outputs["Fac"], .12))
-    _put(g, b, "Normal", g.bump(height, .35, .002))
+    height = g.math("ADD", g.math("MULTIPLY", pores, .35), g.math("MULTIPLY", warts, 1.4))
+    height = g.math("ADD", height, g.math("MULTIPLY", wave.outputs["Fac"], .2))
+    _put(g, b, "Normal", g.bump(height, .55, .003))
     return True
 
 
@@ -171,8 +174,11 @@ def eyes(mat):
     if b is None: return False
     base = b.inputs["Base Color"]
     src = base.links[0].from_socket if base.is_linked else None
-    warm = (.98, .80, .42, 1)  # yellowed sclera and amber iris
-    if src is not None: g.link(g.mix(.85, src, warm, "MULTIPLY"), base)
+    warm = (1.0, .78, .30, 1)  # yellowed sclera and amber-gold iris: goblin, not human
+    if src is not None:
+        hs = g.node("ShaderNodeHueSaturation"); g.link(src, hs.inputs["Color"])
+        hs.inputs["Hue"].default_value = .52; hs.inputs["Saturation"].default_value = 1.9; hs.inputs["Value"].default_value = 1.6
+        g.link(g.mix(1., hs.outputs["Color"], warm, "MULTIPLY"), base)
     else: base.default_value = (.85, .62, .25, 1)
     _put(g, b, "Roughness", .18); _put(g, b, "Specular IOR Level", .55)
     _put(g, b, "Coat Weight", 1.0); _put(g, b, "Coat Roughness", .02); _put(g, b, "Coat IOR", 1.38)
