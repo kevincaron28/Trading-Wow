@@ -24,7 +24,7 @@ concurrency:
 env:
   KIND: ${{ inputs.kind || 'daily' }}
   TOOLS: ${{ github.workspace }}/../studio-tools
-  WORK: ${{ github.workspace }}/../studio-work
+  WORK: /home/runner/studio-work
   BLENDER_USER_RESOURCES: ${{ github.workspace }}/../studio-tools/blender-user
   SHARDS: '6'
 
@@ -80,7 +80,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: studio3d-ep
-          path: ${{ github.workspace }}/../studio-work/ep
+          path: /home/runner/studio-work/ep
           retention-days: 3
 
   render:
@@ -103,7 +103,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: studio3d-ep
-          path: ${{ github.workspace }}/../studio-work/ep
+          path: /home/runner/studio-work/ep
       - name: Render shard ${{ matrix.shard }}
         run: |
           "$BLENDER" -b "$WORK/ep/performed.blend" --python studio3d/render_shard.py -- --shard ${{ matrix.shard }} --shards "$SHARDS" --out "$WORK/frames" 2>&1 | grep -E "SHARD|Error|rror" | tail -400
@@ -111,7 +111,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: studio3d-frames-${{ matrix.shard }}
-          path: ${{ github.workspace }}/../studio-work/frames
+          path: /home/runner/studio-work/frames
           retention-days: 3
 
   compose:
@@ -129,12 +129,12 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: studio3d-ep
-          path: ${{ github.workspace }}/../studio-work/ep
+          path: /home/runner/studio-work/ep
       - uses: actions/download-artifact@v4
         with:
           pattern: studio3d-frames-*
           merge-multiple: true
-          path: ${{ github.workspace }}/../studio-work/frames
+          path: /home/runner/studio-work/frames
       - name: Compose the broadcast (graphics, captions, ticker, music, -14 LUFS)
         run: |
           cp "$WORK/ep/shots.json" "$WORK/frames/" 2>/dev/null || true
