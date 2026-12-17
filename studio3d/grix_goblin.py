@@ -45,34 +45,33 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
     p = mixed(obj); delta = np.zeros_like(p)
     top = p[:, 2].max(); H = top - p[:, 2].min()
     head = p[:, 2] > top - 0.15 * H
-    # Ears: the CC0 ear-scale target moves only ear vertices, more at the rim than at the root.
-    for side, names in ((1, ("l-ear-scale-incr", "l-ear-shape-pointed")), (-1, ("r-ear-scale-incr", "r-ear-shape-pointed"))):
-        w = None
-        for n in names:
-            wn = _weights(obj, n)
-            if wn is not None: w = wn if w is None else np.maximum(w, wn)
-        if w is None: continue
-        sel = (w > 0.02) & head & (np.sign(p[:, 0]) == np.sign(side) if side else True)
-        if not sel.any():  # MakeHuman's l/r can be mirrored relative to Blender x
-            sel = (w > 0.02) & head
-            sel &= np.sign(p[:, 0]) == np.sign(np.average(p[sel, 0], weights=w[sel]))
-        s = np.sign(np.average(p[sel, 0], weights=w[sel]))
-        root = np.average(p[sel], axis=0, weights=(1 - w[sel]) ** 2 + 1e-6)
-        ww = np.clip(w[sel], 0, 1)
-        rel = p[sel] - root
-        # Grow the ear outward and up from its root, then sweep it back: a long goblin ear.
-        grow = (1.0 + 1.9 * ears * ww)[:, None]
-        new = root + rel * grow
-        new[:, 0] += s * 0.055 * ears * ww ** 1.4          # out
-        new[:, 2] += 0.030 * ears * ww ** 1.8              # up
-        new[:, 1] += 0.022 * ears * ww ** 1.6              # back (+y is behind the face)
-        delta[sel] += new - p[sel]
+    # Ears: the CC0 ear targets mark which vertices are ear. Each ear vertex moves by how far it
+    # already sticks out from the skull (t), so the root stays on the head and the rim stretches
+    # into one long blade that sweeps out, up and back. Smooth by construction (no spikes).
+    w = None
+    for n in ("l-ear-shape-pointed", "r-ear-shape-pointed", "l-ear-scale-incr", "r-ear-scale-incr"):
+        wn = _weights(obj, n)
+        if wn is not None: w = wn if w is None else np.maximum(w, wn)
+    if w is not None:
+        cand = (w > 0.04) & head
+        for s in (1, -1):
+            sel = cand & (np.sign(p[:, 0]) == s)
+            if sel.sum() < 20: continue
+            ax = np.abs(p[sel, 0]); x0 = np.percentile(ax, 30); x1 = ax.max()
+            t = np.clip((ax - x0) / max(x1 - x0, 1e-6), 0, 1) ** 1.2
+            z = p[sel, 2]; zc = np.percentile(z, 40); z1 = z.max()
+            tip = np.clip((z - zc) / max(z1 - zc, 1e-6), 0, 1)
+            d = np.zeros((int(sel.sum()), 3))
+            d[:, 0] = s * 0.075 * ears * t * (0.35 + 0.65 * tip)   # out
+            d[:, 2] = 0.040 * ears * t * tip                       # up
+            d[:, 1] = 0.030 * ears * t * (0.3 + 0.7 * tip)         # back (+y is behind the face)
+            delta[sel] += d; print(f"GOBLIN ear side {s}: {int(sel.sum())} vertices, skull x {x0:.3f}, tip x {x1:.3f}", flush=True)
     # Nose: lengthen forward and a little down; the nose-depth target marks the nose vertices.
     w = _weights(obj, "nose-scale-depth-incr")
     if w is not None:
         sel = (w > 0.03) & head
         tip = (w[sel] ** 1.5)[:, None]
-        delta[sel] += tip * np.array([0.0, -0.028 * nose, -0.006 * nose])
+        delta[sel] += tip * np.array([0.0, -0.040 * nose, -0.008 * nose])
     me = obj.data
     if "grix-goblin" in me.shape_keys.key_blocks:
         obj.shape_key_remove(me.shape_keys.key_blocks["grix-goblin"])
@@ -170,25 +169,30 @@ def dress(objects):
     log = []
     for o in objects:
         if o.type != "MESH": continue
-        name = o.name.lower()
+        is_base = bool(o.data.shape_keys and "viseme_PP" in o.data.shape_keys.key_blocks)
         for m in _all_materials(o):
             mn = m.name.lower(); bsdf = _principled(m)
-            if name.startswith("grix") or "skin" in mn or "body" in mn:
+            kind = ("suit" if any(k in mn for k in ("suit", "jacket", "tie")) else
+                    "eyes" if any(k in mn for k in ("high-poly", "low-poly", "eye")) and "brow" not in mn and "lash" not in mn else
+                    "hair" if any(k in mn for k in ("hair", "short0", "brow", "lash")) else
+                    "teeth" if any(k in mn for k in ("teeth", "tongue")) else
+                    "skin" if is_base or "skin" in mn else "other")
+            if kind == "skin":
                 n = _tint_textures(m, 0.76, 1.15, 0.72)
                 if bsdf:
-                    if not n: bsdf.inputs["Base Color"].default_value = (0.10, 0.27, 0.05, 1)
+                    if not n: bsdf.inputs["Base Color"].default_value = (0.045, 0.12, 0.022, 1)
                     bsdf.inputs["Roughness"].default_value = 0.55
-                    if "Subsurface Weight" in bsdf.inputs: bsdf.inputs["Subsurface Weight"].default_value = 0.08
+                    if "Subsurface Weight" in bsdf.inputs: bsdf.inputs["Subsurface Weight"].default_value = 0.05
                     if "Subsurface Radius" in bsdf.inputs: bsdf.inputs["Subsurface Radius"].default_value = (0.35, 0.6, 0.2)
                 log.append(("skin", m.name, n))
-            elif "eye" in name and "brow" not in name and "lash" not in name:
+            elif kind == "eyes":
                 n = _tint_textures(m, 0.58, 1.6, 0.9)  # brown/blue irises toward amber
                 log.append(("eyes", m.name, n))
-            elif "hair" in name or "brow" in name or "lash" in name:
+            elif kind == "hair":
                 n = _tint_textures(m, 0.5, 0.4, 0.25)
                 if bsdf and not n: bsdf.inputs["Base Color"].default_value = (0.03, 0.025, 0.02, 1)
                 log.append(("hair", m.name, n))
-            elif "suit" in name or "jacket" in name or "tie" in mn or "suit" in mn:
+            elif kind == "suit":
                 if any(img_recolor_suit(nd.image) for nd in (m.node_tree.nodes if m.use_nodes else []) if nd.type == "TEX_IMAGE" and nd.image and "normal" not in nd.image.name.lower()):
                     log.append(("suit-atlas", m.name, 1))
                 elif "tie" in mn:

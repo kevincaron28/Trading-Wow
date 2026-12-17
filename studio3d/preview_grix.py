@@ -26,7 +26,7 @@ cube('Anchor desk',(x,y-H*.16,top-H*.40),(H*.75,H*.22,.05),wood);cube('Desk gold
 def light(name,off,power,size,col,tz):
     loc=(x+H*off[0],y+H*off[1],tz+H*off[2]);bpy.ops.object.light_add(type='AREA',location=loc);o=bpy.context.object;o.name=name
     o.rotation_euler=(Vector((x,y,tz))-o.location).to_track_quat('-Z','Y').to_euler();o.data.energy=power;o.data.size=size*H;o.data.color=col
-light('Key',(-.35,-.6,.30),180,.5,(1,.87,.67),head_z);light('Fill',(.35,-.55,.12),70,.55,(.69,.82,1),head_z);light('Rim',(.15,.35,.25),220,.3,(.7,.8,1),head_z)
+light('Key',(-.35,-.6,.30),110,.5,(1,.87,.67),head_z);light('Fill',(.35,-.55,.12),45,.55,(.69,.82,1),head_z);light('Rim',(.15,.35,.25),220,.3,(.7,.8,1),head_z)
 scene.world.color=(.01,.012,.018)
 scene.render.engine='CYCLES';scene.cycles.device='CPU';scene.cycles.samples=a.samples;scene.cycles.use_denoising=True
 try:scene.view_settings.view_transform='AgX';scene.view_settings.look='AgX - Medium High Contrast'
