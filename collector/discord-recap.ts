@@ -28,7 +28,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { join } from "node:path";
 import { formatMoneyShort } from "../src/lib/money.ts";
 import { pctText, recapSummary, type RecapFile, type RecapKind, type RecapList } from "../src/lib/weekly.ts";
-import type { Lang } from "../src/lib/i18n.ts";
+import type { SiteLang as Lang } from "../src/lib/i18n.ts";
 import { aiConfigFromEnv, summarize, type CardChangeLike } from "./recap-ai.ts";
 
 const HOUR = 3_600;

@@ -3,7 +3,7 @@ import type { CatalogItem } from "../data/live";
 import { searchCatalog } from "../lib/search";
 import { onBack } from "../app/back";
 import { CATEGORIES } from "../data/watchlists";
-import { t } from "../lib/i18n";
+import { t, loc } from "../lib/i18n";
 import { activeWatchlist, houseId, openChart, toggleInList, useStore } from "../app/store";
 import { useCatalog, useMeta, useQuotes } from "./data";
 import { Icon, ItemIcon, Loading, Money, EmptyState } from "./parts";
@@ -43,7 +43,7 @@ export function SearchScreen({ onClose, onPick }: { onClose: () => void; onPick?
       <div class="chips" role="group">
         <button type="button" class={category === null ? "chip on" : "chip"} onClick={() => setCategory(null)}>{t(s.lang, "allCategories")}</button>
         {CATEGORIES.map((c) => (
-          <button type="button" class={category === c.id ? "chip on" : "chip"} onClick={() => setCategory(category === c.id ? null : c.id)}>{c.name[s.lang]}</button>
+          <button type="button" class={category === c.id ? "chip on" : "chip"} onClick={() => setCategory(category === c.id ? null : c.id)}>{loc(c.name, s.lang)}</button>
         ))}
       </div>
       {!catalog.data ? (
@@ -67,7 +67,7 @@ export function SearchScreen({ onClose, onPick }: { onClose: () => void; onPick?
                     <span class="row-price"><Money copper={quote?.[s.priceField]} lang={s.lang} short /></span>
                   </button>
                   {!onPick && (
-                    <button type="button" class={`icon-btn ${inList ? "accent" : ""}`} aria-pressed={inList} aria-label={`${t(s.lang, inList ? "inList" : "addTo")} ${list.name[s.lang]}`} onClick={() => toggleInList(list.id, item.id)}>
+                    <button type="button" class={`icon-btn ${inList ? "accent" : ""}`} aria-pressed={inList} aria-label={`${t(s.lang, inList ? "inList" : "addTo")} ${loc(list.name, s.lang)}`} onClick={() => toggleInList(list.id, item.id)}>
                       <Icon name={inList ? "check" : "plus"} />
                     </button>
                   )}

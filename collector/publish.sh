@@ -64,6 +64,12 @@ if ! heap "${COLLECT_HEAP_MB:-256}" node ${ENV_FILE[@]+"${ENV_FILE[@]}"} "$ROOT/
   heap 450 node ${ENV_FILE[@]+"${ENV_FILE[@]}"} "$ROOT/collector/collect.ts" "$DATA_DIR"
 fi
 
+# WoW Forever's own item tables (wago.tools, hotfixes applied; refreshed once a day by collector/game-items.ts) fill and
+# correct the names, icons and tooltips that Blizzard's API lacks or lags (collector/game-apply.ts, 17 Dec 2026).
+# Never a reason to stop the prices: both steps keep the previous files on any failure.
+heap 450 timeout "${GAME_ITEMS_TIMEOUT_S:-300}" node "$ROOT/collector/game-items.ts" "$DATA_DIR" || echo "game tables not refreshed (previous ones kept)"
+heap 256 timeout 120 node "$ROOT/collector/game-apply.ts" "$DATA_DIR" || echo "game tables not applied"
+
 # Where earlier prices came from stays private (collector/private-provenance.ts; does nothing once done).
 PROVENANCE=""
 case "$(heap 256 node "$ROOT/collector/private-provenance.ts" "$DATA_DIR" || echo "provenance step failed")" in

@@ -1,3 +1,4 @@
+import { localeOf } from "../lib/i18n";
 import { activeZone } from "../lib/time";
 import { Capacitor } from "@capacitor/core";
 import { formatMoney } from "../lib/money";
@@ -48,7 +49,7 @@ export function buildChartImage(o: ShareChartOpts): HTMLCanvasElement {
   g.textAlign = "left";
   g.fillStyle = muted;
   g.font = `${13 * px}px system-ui, sans-serif`;
-  const date = new Date().toLocaleDateString(o.lang === "fr" ? "fr-CA" : "en-CA", { year: "numeric", month: "short", day: "numeric", timeZone: activeZone() });
+  const date = new Date().toLocaleDateString(localeOf(o.lang), { year: "numeric", month: "short", day: "numeric", timeZone: activeZone() });
   g.fillText(`${o.houseLabel} · ${date}`, pad, 48 * px);
   g.drawImage(o.chart, 0, headH);
   g.fillStyle = accent;

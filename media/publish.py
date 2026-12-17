@@ -1,0 +1,176 @@
+"""Publishing step for rendered GoldCandle episodes. OFF unless Kevin turns it on.
+
+Modes (env GOLDCANDLE_PUBLISH, default "off"):
+  off      do nothing, touch no network (the default everywhere)
+  dry-run  build the exact YouTube / TikTok requests and write publish-plan.json; no network
+  live     upload, but only when every guard below passes
+
+Guards for live (all required):
+  * the MP4's sha256 matches publication.json (the file Kevin reviewed is the file sent)
+  * approval: GOLDCANDLE_APPROVED_SHA equals that sha256 (Kevin approved this exact episode),
+    or GOLDCANDLE_AUTOPUBLISH == "on" (Kevin's standing yes for unattended posting)
+  * the data is fresh enough for its kind (an old alert is never posted)
+  * the platform's own credentials are present as GitHub secrets (none exist today)
+
+YouTube: Data API v3 resumable upload (videos.insert, snippet+status), privacy from
+GOLDCANDLE_YT_PRIVACY (default "private"). TikTok: Content Posting API direct post with
+FILE_UPLOAD, privacy from GOLDCANDLE_TIKTOK_PRIVACY (default "SELF_ONLY"; unaudited TikTok apps
+can only post SELF_ONLY), AI-generated label always on.
+Usage: python media/publish.py <episode dir> [--platform youtube] [--platform tiktok]
+"""
+import argparse, datetime as dt, hashlib, json, os, pathlib, sys, urllib.error, urllib.parse, urllib.request
+
+MODES = ("off", "dry-run", "live")
+PLATFORMS = ("youtube", "tiktok")
+# Oldest data each kind may carry when it goes out.
+MAX_AGE = {"alert": dt.timedelta(hours=6), "daily": dt.timedelta(hours=36),
+           "raid": dt.timedelta(hours=36), "weekly": dt.timedelta(days=8)}
+YT_TOKEN = "https://oauth2.googleapis.com/token"
+YT_UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status"
+TT_TOKEN = "https://open.tiktokapis.com/v2/oauth/token/"
+TT_INIT = "https://open.tiktokapis.com/v2/post/publish/video/init/"
+
+class Refused(Exception):
+    """A guard stopped the upload. Nothing was sent."""
+
+def mode():
+    m = os.environ.get("GOLDCANDLE_PUBLISH", "off").strip().lower() or "off"
+    if m not in MODES: raise Refused(f"Unknown GOLDCANDLE_PUBLISH={m!r}; use one of {MODES}")
+    return m
+
+def load(folder):
+    folder = pathlib.Path(folder)
+    md = json.loads((folder / "publication.json").read_text())
+    video = folder / (md["episode_id"] + ".mp4")
+    return md, video
+
+def kind_of(md):
+    return md["episode_id"].split("-")[2]
+
+def check_file(md, video):
+    if not video.exists(): raise Refused(f"Missing video {video.name}")
+    digest = hashlib.sha256(video.read_bytes()).hexdigest()
+    if digest != md.get("sha256"): raise Refused("Video does not match the reviewed sha256")
+    return digest
+
+def check_fresh(md, now):
+    stamp = dt.datetime.fromisoformat(md["data_timestamp_utc"])
+    if now - stamp > MAX_AGE[kind_of(md)]:
+        raise Refused(f"Data from {stamp.isoformat()} is too old for a {kind_of(md)} episode")
+
+def check_approval(digest):
+    if os.environ.get("GOLDCANDLE_AUTOPUBLISH", "").lower() == "on": return "standing approval"
+    if os.environ.get("GOLDCANDLE_APPROVED_SHA", "").strip().lower() == digest: return "approved this episode"
+    raise Refused("No approval: set GOLDCANDLE_APPROVED_SHA to this episode's sha256, or turn on auto-publish")
+
+def youtube_request(md):
+    y = md["youtube"]
+    privacy = os.environ.get("GOLDCANDLE_YT_PRIVACY", "private")
+    if privacy not in ("private", "unlisted", "public"): raise Refused(f"Bad GOLDCANDLE_YT_PRIVACY={privacy!r}")
+    body = {"snippet": {"title": y["title"][:100], "description": y["description"][:5000],
+                        "tags": ["WoW Forever", "World of Warcraft", "Auction House", "GoldCandle", "WoW Gold"],
+                        "categoryId": "20", "defaultLanguage": y.get("language", "en"),
+                        "defaultAudioLanguage": y.get("language", "en")},
+            "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": bool(y.get("made_for_kids", False)),
+                       "containsSyntheticMedia": os.environ.get("GOLDCANDLE_YT_SYNTHETIC", "off") == "on",
+                       "embeddable": True}}
+    return {"url": YT_UPLOAD, "body": body}
+
+def tiktok_request(md, size):
+    t = md["tiktok"]
+    privacy = os.environ.get("GOLDCANDLE_TIKTOK_PRIVACY", "SELF_ONLY")
+    if privacy not in ("SELF_ONLY", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR", "PUBLIC_TO_EVERYONE"):
+        raise Refused(f"Bad GOLDCANDLE_TIKTOK_PRIVACY={privacy!r}")
+    body = {"post_info": {"title": t["caption"][:2200], "privacy_level": privacy,
+                          "disable_comment": False, "disable_duet": False, "disable_stitch": False,
+                          "video_cover_timestamp_ms": 500, "is_aigc": True,
+                          "brand_content_toggle": False, "brand_organic_toggle": bool(t.get("own_brand", True))},
+            "source_info": {"source": "FILE_UPLOAD", "video_size": size, "chunk_size": size, "total_chunk_count": 1}}
+    return {"url": TT_INIT, "body": body}
+
+def plan(md, video, platforms):
+    size = video.stat().st_size if video.exists() else 0
+    out = {"episode_id": md["episode_id"], "sha256": md.get("sha256"), "platforms": {}}
+    if "youtube" in platforms: out["platforms"]["youtube"] = youtube_request(md)
+    if "tiktok" in platforms: out["platforms"]["tiktok"] = tiktok_request(md, size)
+    return out
+
+# ---- network (only reached in live mode) ----
+def http(method, url, headers=None, body=None):
+    req = urllib.request.Request(url, data=body, method=method, headers=headers or {})
+    try:
+        with urllib.request.urlopen(req, timeout=300) as r:
+            return r.status, dict(r.headers), r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, dict(e.headers), e.read()
+
+def need(*names):
+    vals = [os.environ.get(n, "") for n in names]
+    missing = [n for n, v in zip(names, vals) if not v]
+    if missing: raise Refused("Missing secrets: " + ", ".join(missing))
+    return vals
+
+def form(d): return urllib.parse.urlencode(d).encode()
+
+def upload_youtube(req, data, send):
+    cid, secret, refresh = need("YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN")
+    s, _, b = send("POST", YT_TOKEN, {"Content-Type": "application/x-www-form-urlencoded"},
+                   form({"client_id": cid, "client_secret": secret, "refresh_token": refresh, "grant_type": "refresh_token"}))
+    if s != 200: raise RuntimeError(f"YouTube token refresh failed ({s})")
+    auth = {"Authorization": "Bearer " + json.loads(b)["access_token"]}
+    s, h, _ = send("POST", req["url"], {**auth, "Content-Type": "application/json; charset=UTF-8",
+                   "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(len(data))},
+                   json.dumps(req["body"]).encode())
+    location = {k.lower(): v for k, v in h.items()}.get("location")
+    if s != 200 or not location: raise RuntimeError(f"YouTube upload session failed ({s})")
+    s, _, b = send("PUT", location, {**auth, "Content-Type": "video/mp4"}, data)
+    if s not in (200, 201): raise RuntimeError(f"YouTube upload failed ({s})")
+    return {"video_id": json.loads(b)["id"]}
+
+def upload_tiktok(req, data, send):
+    key, secret, refresh = need("TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET", "TIKTOK_REFRESH_TOKEN")
+    s, _, b = send("POST", TT_TOKEN, {"Content-Type": "application/x-www-form-urlencoded"},
+                   form({"client_key": key, "client_secret": secret, "refresh_token": refresh, "grant_type": "refresh_token"}))
+    if s != 200: raise RuntimeError(f"TikTok token refresh failed ({s})")
+    auth = {"Authorization": "Bearer " + json.loads(b)["access_token"]}
+    s, _, b = send("POST", req["url"], {**auth, "Content-Type": "application/json; charset=UTF-8"}, json.dumps(req["body"]).encode())
+    d = json.loads(b) if b else {}
+    if s != 200 or d.get("error", {}).get("code", "ok") != "ok": raise RuntimeError(f"TikTok init failed ({s})")
+    n = len(data)
+    s, _, _ = send("PUT", d["data"]["upload_url"], {"Content-Type": "video/mp4", "Content-Length": str(n),
+                   "Content-Range": f"bytes 0-{n-1}/{n}"}, data)
+    if s not in (200, 201): raise RuntimeError(f"TikTok upload failed ({s})")
+    return {"publish_id": d["data"]["publish_id"]}
+
+def run(folder, platforms=PLATFORMS, now=None, send=http):
+    """Returns a result dict; writes publish-plan.json (dry-run, live) and publish-result.json (live)."""
+    m = mode()
+    folder = pathlib.Path(folder)
+    if m == "off": return {"mode": "off", "message": "Publishing is off. Nothing was sent."}
+    md, video = load(folder)
+    p = plan(md, video, platforms)
+    (folder / "publish-plan.json").write_text(json.dumps(p, indent=2, ensure_ascii=False))
+    if m == "dry-run": return {"mode": "dry-run", "message": "Dry run: requests written to publish-plan.json. Nothing was sent.", "plan": p}
+    digest = check_file(md, video)
+    check_fresh(md, now or dt.datetime.now(dt.timezone.utc))
+    why = check_approval(digest)
+    data = video.read_bytes(); done = {}
+    for name, req in p["platforms"].items():
+        done[name] = (upload_youtube if name == "youtube" else upload_tiktok)(req, data, send)
+    result = {"mode": "live", "approval": why, "episode_id": md["episode_id"], "sha256": digest, "posted": done,
+              "posted_at_utc": dt.datetime.now(dt.timezone.utc).isoformat()}
+    (folder / "publish-result.json").write_text(json.dumps(result, indent=2))
+    return result
+
+def main():
+    a = argparse.ArgumentParser(); a.add_argument("folder")
+    a.add_argument("--platform", action="append", choices=PLATFORMS)
+    args = a.parse_args()
+    try:
+        r = run(args.folder, tuple(args.platform or PLATFORMS))
+    except Refused as e:
+        print(f"Not published: {e}"); sys.exit(2)
+    print(r["message"] if "message" in r else f"Posted {r['episode_id']}: {json.dumps(r['posted'])}")
+
+if __name__ == "__main__":
+    main()

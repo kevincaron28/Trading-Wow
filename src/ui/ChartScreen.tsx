@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Candle } from "../lib/candles";
 import { candlesFor } from "../data/series";
-import { t, type Lang } from "../lib/i18n";
+import { t, type Lang, type MessageKey, loc, localeOf, colon } from "../lib/i18n";
 import { newAlertId } from "../lib/alerts";
 import { requestWebNotifications } from "../app/notify";
 import { MAX_LINES, RANGES, addLine, alertOpFor, earliestPoint, removeLine, type ChartRange } from "../lib/ranges";
@@ -35,18 +35,22 @@ import { shareChart } from "./share";
 import { shareLink } from "../app/shareLink";
 import { itemUrl } from "../lib/links";
 
-const L = {
-  en: { share: "Share chart", lines: "Lines", placeLine: "Place price line", log: "Log", tapChart: "Tap the chart to place a line", alertHere: "Alert at this price", del: "Delete", noLines: "No lines yet. Use the line tool, then tap the chart.", alertMade: "Alert created", max: `Max ${MAX_LINES} lines`, ranges: { "1d": "1D", "1w": "1W", "1m": "1M", "3m": "3M", "1y": "1Y", all: "All" } as Record<ChartRange, string> },
-  fr: { share: "Partager le graphique", lines: "Lignes", placeLine: "Placer une ligne de prix", log: "Log", tapChart: "Touchez le graphique pour placer une ligne", alertHere: "Alerte à ce prix", del: "Supprimer", noLines: "Aucune ligne. Utilisez l’outil ligne, puis touchez le graphique.", alertMade: "Alerte créée", max: `Max ${MAX_LINES} lignes`, ranges: { "1d": "1J", "1w": "1S", "1m": "1M", "3m": "3M", "1y": "1A", all: "Tout" } as Record<ChartRange, string> },
-};
+/** Chart tool labels (in the app's messages since the 17 Dec 2026 languages). */
+function chartLabels(lang: Lang) {
+  const tr = (k: MessageKey) => t(lang, k);
+  return {
+    share: tr("chShare"), lines: tr("chLines"), placeLine: tr("chPlaceLine"), log: tr("chLog"), tapChart: tr("chTapChart"), alertHere: tr("chAlertHere"),
+    del: tr("chDelete"), noLines: tr("chNoLines"), alertMade: tr("chAlertMade"), max: tr("chMax").replace("{n}", String(MAX_LINES)),
+    ranges: { "1d": tr("range1d"), "1w": tr("range1w"), "1m": tr("range1m"), "3m": tr("range3m"), "1y": tr("range1y"), all: tr("rangeAll") } as Record<ChartRange, string>,
+  };
+}
 
 const TIMEFRAMES: Timeframe[] = ["1h", "4h", "1d", "1w"];
 const CHART_TYPES: ChartType[] = ["candles", "bars", "line", "area", "heikin"];
 const INDICATOR_KEYS: IndicatorKey[] = ["volume", "sma20", "ema50", "bb", "rsi", "macd"];
 
 export function tfLabel(tf: Timeframe, lang: Lang): string {
-  if (lang === "fr") return { "1h": "1H", "4h": "4H", "1d": "1J", "1w": "1S" }[tf];
-  return tf.toUpperCase();
+  return lang === "en" ? tf.toUpperCase() : t(lang, `tf${tf}` as MessageKey);
 }
 
 export function ChartScreen() {
@@ -67,7 +71,7 @@ export function ChartScreen() {
   const [lineMsg, setLineMsg] = useState("");
   const itemKey = String(s.chartItem);
   const lines = s.drawings[itemKey] ?? [];
-  const lt = L[s.lang];
+  const lt = chartLabels(s.lang);
   const placeRef = useRef<(p: number) => void>(() => {});
   placeRef.current = (price) => {
     setState((st) => ({ drawings: { ...st.drawings, [itemKey]: addLine(st.drawings[itemKey] ?? [], price) } }));
@@ -165,7 +169,7 @@ export function ChartScreen() {
             <h1 class={`name q${item?.quality ?? 1}`}>{name}</h1>
             <div class="symbol-price">
               <Money copper={headPrice} lang={s.lang} />
-              <button type="button" class="pill-btn" aria-label={`${t(s.lang, "sortChange")}${s.lang === "fr" ? " : " : ": "}${t(s.lang, s.changeWindow === "1h" ? "windowHour" : "windowDay")}`} onClick={() => setState({ changeWindow: s.changeWindow === "1h" ? "1d" : "1h" })}>
+              <button type="button" class="pill-btn" aria-label={`${t(s.lang, "sortChange")}${colon(s.lang)}${t(s.lang, s.changeWindow === "1h" ? "windowHour" : "windowDay")}`} onClick={() => setState({ changeWindow: s.changeWindow === "1h" ? "1d" : "1h" })}>
                 <ChangePill pct={shownChange.pct} abs={shownChange.abs} mode={s.changeMode} lang={s.lang} />
                 <span class="pill-window">{t(s.lang, s.changeWindow === "1h" ? "windowHour" : "windowDay")}</span>
               </button>
@@ -173,7 +177,7 @@ export function ChartScreen() {
           </div>
         </div>
         <div class="topbar-actions">
-          <button type="button" class={`icon-btn ${inList ? "accent" : ""}`} aria-pressed={inList} aria-label={`${t(s.lang, "addTo")} ${list.name[s.lang]}`} onClick={() => toggleInList(list.id, s.chartItem)}>
+          <button type="button" class={`icon-btn ${inList ? "accent" : ""}`} aria-pressed={inList} aria-label={`${t(s.lang, "addTo")} ${loc(list.name, s.lang)}`} onClick={() => toggleInList(list.id, s.chartItem)}>
             <Icon name="star" filled={inList} />
           </button>
           <button type="button" class={`icon-btn ${sharing ? "busy" : ""}`} aria-busy={sharing} aria-label={sharing ? t(s.lang, "preparing") : lt.share} title={lt.share} onClick={() => { setShareNote(""); setSheet("share"); }}>
@@ -212,7 +216,7 @@ export function ChartScreen() {
               <span>H <b><Money copper={shown.high} lang={s.lang} short /></b></span>
               <span>L <b><Money copper={shown.low} lang={s.lang} short /></b></span>
               <span>C <b><Money copper={shown.close} lang={s.lang} short /></b></span>
-              <span>{t(s.lang, "volume")} <b>{shown.volume.toLocaleString(s.lang === "fr" ? "fr-CA" : "en-US")}</b></span>
+              <span>{t(s.lang, "volume")} <b>{shown.volume.toLocaleString(localeOf(s.lang))}</b></span>
             </>
           ) : null}
           {s.compareItem && <span class="compare-tag">vs {catalog.data?.get(s.compareItem)?.name[s.lang]}</span>}
@@ -324,7 +328,7 @@ export function ChartScreen() {
                       const cur = quote?.[s.priceField];
                       if (cur == null) return;
                       requestWebNotifications(); setState((st) => ({ alerts: [...st.alerts, { id: newAlertId(), itemId: st.chartItem, house: houseId(st), field: st.priceField, op: alertOpFor(price, cur), price, active: true, createdAt: Math.floor(Date.now() / 1000) }] }));
-                      setLineMsg(`${lt.alertMade}${s.lang === "fr" ? " : " : ": "}${formatMoneyAxis(price, s.lang)}`);
+                      setLineMsg(`${lt.alertMade}${colon(s.lang)}${formatMoneyAxis(price, s.lang)}`);
                     }}>{lt.alertHere}</button>
                     <button type="button" onClick={() => setState((st) => ({ drawings: { ...st.drawings, [itemKey]: removeLine(st.drawings[itemKey] ?? [], price) } }))}>{lt.del}</button>
                   </span>
@@ -415,7 +419,7 @@ function AlertSheet({ itemId, name, current, onClose }: { itemId: number; name: 
   const [gold, setGold] = useState(current ? String(Math.round((current / 10_000) * 100) / 100) : "");
   const price = Math.round(Number(gold.replace(",", ".")) * 10_000);
   return (
-    <Sheet title={`${t(s.lang, "setAlert")}${s.lang === "fr" ? " : " : ": "}${name}`} onClose={onClose}>
+    <Sheet title={`${t(s.lang, "setAlert")}${colon(s.lang)}${name}`} onClose={onClose}>
       <p class="sheet-label">{t(s.lang, s.priceField === "market" ? "market" : "minBuyout")} · {t(s.lang, "alertWhen")}</p>
       <div class="seg">
         {(["below", "above"] as const).map((o) => (
@@ -442,7 +446,7 @@ function CraftCard({ craft, sell, cut, count }: { craft: import("../lib/crafting
   const catalog = useCatalog();
   const meta = useMeta();
   const { profit, pct } = craftProfit(craft.perItem, sell, cut);
-  const prof = PROFESSIONS[craft.recipe.profession]?.[s.lang] ?? "";
+  const prof = PROFESSIONS[craft.recipe.profession] ? loc(PROFESSIONS[craft.recipe.profession]!, s.lang) : "";
   const makes = craft.recipe.makes;
   return (
     <div class="craft-card">

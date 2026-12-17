@@ -11,7 +11,7 @@ import type { ComponentChildren } from "preact";
 import { loadCatalog, loadIndexMeta, loadIndexes, loadMeta, loadRecap, type CatalogItem, type IndexMeta, type IndexSeries, type Meta } from "../data/live";
 import type { RecapFile, RecapKind } from "../lib/weekly";
 import { RAID_LAUNCH, pageHasContent } from "../lib/weekly";
-import type { Lang } from "../lib/i18n";
+import type { SiteLang as Lang } from "../lib/i18n";
 import { toCandles, type Timeframe } from "../lib/candles";
 import { formatPoints } from "../lib/money";
 import { ChartEngine } from "../ui/chartEngine";

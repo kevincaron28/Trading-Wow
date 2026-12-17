@@ -6,10 +6,15 @@ STORY={"title":"Major Rejuvenation Potion","label":"TOP GAINER","metric":"+116%"
 class BroadcastTests(unittest.TestCase):
     def test_production_default_has_no_anchor(self):
         from unittest.mock import patch
-        from render import render
-        with patch.dict('os.environ',{},clear=True), patch('render.render_classic',return_value={'template':'classic'}) as classic:
-            self.assertEqual(render(EP,'unused.mp4')['template'],'classic')
+        import render
+        with patch.dict('os.environ',{},clear=True):
+            self.assertEqual(render.template(),'broadcast-v2')
+            self.assertFalse(render.uses_presenter())
+        with patch.dict('os.environ',{'GOLDCANDLE_TEMPLATE':'classic'}), patch('render.render_classic',return_value={'template':'classic'}) as classic:
+            self.assertEqual(render.render(EP,'unused.mp4')['template'],'classic')
             classic.assert_called_once()
+        with patch.dict('os.environ',{'GOLDCANDLE_TEMPLATE':'nope'}):
+            with self.assertRaises(ValueError):render.template()
     def test_calibrated_portrait_all_poses(self):
         a=Presenter()
         frames=[a.frame(i,0) for i in range(4)]

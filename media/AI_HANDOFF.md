@@ -1,0 +1,115 @@
+# GoldCandle News Broadcast: AI handoff
+
+Read this first, then `media/README.md`. Update this file in every PR that touches `media/` or
+`.github/workflows/goldcandle-media.yml`, so the next agent (Claude, ChatGPT or another) can resume
+exactly where the last one stopped.
+
+## Goal (Kevin, Dec 17 2026)
+A fully autonomous system that produces a professional-looking GoldCandle market news broadcast for
+WoW Forever (US PvP Horde, house 113): every day, every week, for raid nights/raid prep, and urgent or
+important broadcasts when market events happen. Vertical 1080x1920 for YouTube Shorts and TikTok.
+
+## Hard rules (do not break)
+1. Every number on screen or in narration comes from the live GoldCandle public JSON (`https://data.kcaron.top/`).
+   No invented prices, causes, profits or predictions. Wording may be lively ("jumped", "more than doubled")
+   only when the number says so. No "buy now" advice: the presenter reports data, it does not advise.
+2. Synthetic voice and any AI presenter are disclosed (on screen, in the description, TikTok AI label on).
+3. Voice: Piper `en_US-joe-medium` only after the CC0 license check in the workflow; Flite is the offline fallback.
+   Music and sounds are synthesized in code (`broadcast_v2.synth_music`, `whoosh`, `hit`): no samples, no stock.
+4. No paid APIs or new credentials without Kevin's yes.
+5. Publishing is never automatic until Kevin explicitly says yes to auto-posting, names the accounts and
+   the settings. Until then every episode is a private GitHub Actions artifact with a review page.
+6. Keep the presenter-free look as default until Kevin approves an anchor look.
+
+## What exists (Dec 17 2026)
+| File | Role |
+|---|---|
+| `produce.py` | Fetches the recap/latest JSON, verifies it (identity, period, staleness, liquidity, % coherence), writes the script (`episode.json`) and metadata (`publication.json`). |
+| `render.py` | Template switch (`GOLDCANDLE_TEMPLATE`), TTS (`speak`), Shorts format check, the old `classic` and `newsroom-goblin-v1` renderers. |
+| `broadcast_v2.py` | Default renderer since Dec 17: motion broadcast, word-by-word captions, ticker, music bed, ducking, -14 LUFS. Optional goblin PiP (`broadcast-v2-anchor`). |
+| `broadcast.py` | Goblin anchor rig (`Presenter`, `audio_levels`) used by `newsroom-goblin-v1` and the PiP. |
+| `render_package.py`, `review.py` | Render the planned episode in CI; build `review.html` and the job summary. |
+| `publish.py` | Publishing step, **off by default**. `dry-run` writes `publish-plan.json`; `live` uploads only with an approval (per-episode sha256 or Kevin's standing auto-publish), a matching sha256, fresh data and platform secrets. |
+| `.github/workflows/goldcandle-publish.yml` | One-click publish of one reviewed artifact. Skipped unless the repo variable `GOLDCANDLE_PUBLISH` is `manual` or `auto`. |
+| `assets/` | Original goblin portrait + speaking pose + mouth rig. The rig names him "Grix Goldwick"; the README says "Grix GoldCandle". Kevin to pick one name. |
+| Draft PR #128 | ChatGPT's 3D studio R&D (Blender/MPFB). Not approved, not merged. |
+
+Episodes: `daily` (after the 13:00 UTC recap), `weekly` (Mondays), `raid` (Tue/Fri, from the daily recap's
+raid consumables), `alert` (price watch: an item at least ±30% off its 7-day average with liquidity checks).
+Triggers: `repository_dispatch recap-published` from the collector; an hourly cron at minute 47 that checks the
+price watch every hour and, every third hour (UTC hour % 3 == 2), also runs the daily/weekly/raid safety net; manual
+`workflow_dispatch`. Artifact-name dedup means at most one alert per UTC date, and a quiet hour renders nothing.
+Autonomous chain today: data published -> plan -> render -> review artifact (+ dry-run publish plan). The only
+missing link is posting, which waits on Kevin (see Open decisions).
+
+## Research summary (Dec 17 2026, sources)
+- Hook: show the payoff in the first second, no logo intro; the first line is the claim. TikTok creative guide
+  https://ads.tiktok.com/business/en/guides/video-advertising-guide ; YouTube Shorts deep dive
+  https://blog.youtube/creator-and-artist-stories/youtube-shorts-deep-dive/ . Key metric: "Stayed to watch"
+  https://support.google.com/youtube/answer/12220281
+- Length 20-35 s (weekly up to ~45 s); a visual change every 2-4 s (TikTok guide above; vendor data:
+  https://www.opus.pro/blog/ideal-youtube-shorts-length-format-retention ,
+  https://www.revid.ai/blog/the-anatomy-of-a-viral-short-2026 ).
+- Captions: animated word-by-word, 2-4 words per chunk, stroke/plate, away from the right rail and bottom UI.
+  TikTok in-feed margins on 1080x1920: top 240, bottom 660, sides 120, right rail 180
+  (https://www.manypixels.co/blog/social-media-design/tiktok-ad-specs); no official organic Shorts spec.
+  We keep story content inside x 64-880, y 230-1450.
+- Faceless formats perform well; a constant talking head is discouraged; use an anchor as a small/short element.
+- Audio: -14 LUFS integrated, about -1 dBTP; music bed under voice; whoosh/hit on transitions and reveals.
+  https://www.forasoft.com/learn/audio-for-video/articles-audio/lufs-targets-per-platform-2026
+- CTA: Shorts links are not clickable (since Aug 2023), so keep the CTA spoken and short ("Search GoldCandle").
+  https://techcrunch.com/2023/08/10/youtube-is-disabling-links-on-shorts-to-cut-down-on-spam
+- Disclosure: YouTube's altered/synthetic label is for realistic content; cartoons/animation are exempt
+  (https://support.google.com/youtube/answer/14328491). TikTok wants its AI label on realistic AI audio/video;
+  turn it on (https://support.tiktok.com/en/using-tiktok/creating-videos/ai-generated-content).
+- Monetization: YouTube "inauthentic content" (July 2025, reworded July 2026) targets mass-produced templated AI
+  videos with minimal variation (https://support.google.com/youtube/answer/1311392). Mitigations here: the hook
+  wording varies per episode (`produce.variant`), the music progression varies per episode, the story order
+  follows the data, each episode reports different verified numbers. "Why it moved" commentary was NOT added
+  because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
+
+## Change log
+- 2026-12-17 (Claude, PR "GoldCandle broadcast v2"): new default `broadcast-v2` renderer; lead with the biggest
+  verified move; factual hook phrases with per-episode variants; shorter spoken prices (exact on screen);
+  "that is its daily high/low" only when the sparkline proves it; raid scenes get sold/day bars when the counts
+  agree with the change; alert episodes open with "Market alert."; MARKET WIRE ticker of other verified movers;
+  Piper at length-scale 0.92 reading the script from a file; `classic` kept for rollback;
+  metadata discloses the presenter when an anchor template is used and asks for TikTok's AI label. Tests: 31.
+
+- 2026-12-17 (Claude, PR "GoldCandle autonomy, publishing switched off"): hourly price-watch checks (urgent
+  broadcasts within the hour); `publish.py` with off / dry-run / live modes and guards; every render now ships a
+  `publish-plan.json`; `publish` job in the media workflow (only when `vars.GOLDCANDLE_PUBLISH == 'auto'`) and a
+  manual one-episode publish workflow; written descriptions show figures as on screen ("44%", "GoldCandle 100
+  index"). The README's review-then-post route (vidIQ / Studio) is unchanged and stays the default. Tests: 41.
+- 2026-12-17: first real-data broadcast-v2 samples rendered by workflow_dispatch (runs 50092342352 daily,
+  50092371300 weekly, 50092376519 raid, 50092380620 alert); all produce jobs succeeded.
+
+## How to run and test
+```
+pip install Pillow numpy          # plus ffmpeg (with Flite) and ffprobe
+python -m unittest discover -s media -p 'test_*.py' -v
+cd media && python produce.py --kind daily --key 2026-12-16 --manual --out ../media-output
+GOLDCANDLE_TEMPLATE=broadcast-v2-anchor python produce.py --kind daily --key 2026-12-16 --manual --out ../media-anchor
+python produce.py --kind daily --key 2026-12-16 --manual --fixtures DIR --now 2026-12-17T15:00:00+00:00   # offline replay
+```
+Real-data samples: GitHub Actions > GoldCandle Media Engine > Run workflow (kind, key), then download the artifact
+and open `review.html`. Sandboxed agents may not reach data.kcaron.top or the artifact download host: use fixtures
+for layout work and ask Kevin to download artifacts.
+
+## Open decisions (Kevin)
+1. Anchor on or off by default (`broadcast-v2` vs `broadcast-v2-anchor`), and the anchor's name.
+2. 3D studio (PR #128) worth continuing, or stay 2D.
+3. Auto-posting: whether to post at all through `publish.py`, per-episode approval (`manual`) or unattended (`auto`),
+   to which YouTube and TikTok accounts, with which privacy (YouTube private/unlisted/public; TikTok needs an
+   audited app to post anything but SELF_ONLY), comments on/off, and whether YouTube's altered-content flag
+   (`GOLDCANDLE_YT_SYNTHETIC`) should be on (research says not required for a cartoon + synthetic voice).
+   Kevin must create the API credentials and add them as repo secrets himself; agents never create credentials.
+4. Raid prep days: the raid episode runs Tue and Fri; Kevin's raid nights may differ (he raided Wed Dec 16).
+
+## Next steps (in order)
+1. Done Dec 17: hourly alert check and publish step (off). Next: once Kevin answers decision 3, set the repo
+   variable and environment, then do one private test post per platform and verify the real post URL.
+2. Upload the SRT as YouTube captions in `publish.py` (captions.insert) once posting is on.
+3. Match raid episode days to Kevin's raid schedule (decision 4).
+4. Optional human note per episode (a reviewed sentence) to add commentary without inventing causes.
+5. Real item icons from the GoldCandle app if licensing allows; otherwise keep text-only.

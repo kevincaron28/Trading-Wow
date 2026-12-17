@@ -52,6 +52,8 @@ const CATALOG_PER_RUN = Number(process.env.GOLDLINE_CATALOG_PER_RUN ?? 6000);
  */
 const TIPS_PER_RUN = Number(process.env.GOLDLINE_TIPS_PER_RUN ?? 700);
 const TIPS_MAX_MS = Number(process.env.GOLDLINE_TIPS_MAX_S ?? 90) * 1_000;
+/** Tooltips built from the game tables (Blizzard had none) asked of Blizzard again per run. */
+const TABLE_TIPS_PER_RUN = Number(process.env.GOLDLINE_TABLE_TIPS_PER_RUN ?? 60);
 
 type CatalogRow = [string, string, number, number, number, string];
 interface Meta {
@@ -372,6 +374,12 @@ async function main(): Promise<void> {
   if (tips) {
     const tipStarted = Date.now();
     const noTip = Object.keys(catalog).map(Number).filter((id) => !tips[tipShard(id)]!.items[id]).slice(0, TIPS_PER_RUN);
+    // Tooltips built from the game's own tables (collector/game-apply.ts) because Blizzard had none: asked again a
+    // few at a time, and replaced only once Blizzard has a real tooltip (it adds durability, sets and sockets).
+    const fromTables = new Set(
+      Object.keys(catalog).map(Number).filter((id) => tips[tipShard(id)]!.items[id]?.g).sort(() => Math.random() - 0.5).slice(0, TABLE_TIPS_PER_RUN),
+    );
+    noTip.push(...fromTables);
     let tipFailed = 0;
     let tipFetched = 0;
     await pool(noTip, 6, async (id) => {
@@ -379,7 +387,12 @@ async function main(): Promise<void> {
       try {
         let res = await api<unknown>(bearer, `/data/wow/item/${id}`, STATIC, 3);
         if (res.status === 404) res = await api<unknown>(bearer, `/data/wow/item/${id}`, FALLBACK_STATIC, 3);
-        if (res.body) {
+        if (fromTables.has(id)) {
+          if ((res.body as { preview_item?: unknown } | null)?.preview_item) {
+            keepTip(id, res.body);
+            tipFetched++;
+          }
+        } else if (res.body) {
           keepTip(id, res.body);
           tipFetched++;
         } else if (res.status === 404) keepTip(id, {});

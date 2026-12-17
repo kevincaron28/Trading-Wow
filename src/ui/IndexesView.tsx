@@ -4,7 +4,7 @@ import { houseId, openChart, setState, useStore } from "../app/store";
 import { activeZone, formatDate, formatDateTime, toWall } from "../lib/time";
 import type { BasketChange, IndexDefMeta, IndexMeta, IndexPeriod, IndexSeries } from "../data/live";
 import { toCandles, type Timeframe } from "../lib/candles";
-import { t } from "../lib/i18n";
+import { t, loc, localeOf, colon, type Lang } from "../lib/i18n";
 import { ChartEngine } from "./chartEngine";
 import { tfLabel } from "./ChartScreen";
 import { formatPoints } from "../lib/money";
@@ -16,8 +16,8 @@ const HOUR = 3_600;
 const LAUNCH_BUCKET_END = Date.UTC(2026, 10, 5) / 1000;
 
 /** "Base 100 = ..." date: launch when the series starts there, else its base day (without early prices). */
-export function baseLabel(series: IndexSeries | undefined, baseEnd: number, lang: "en" | "fr"): string {
-  const fmt = (sec: number) => new Date(sec * 1000).toLocaleDateString(lang === "fr" ? "fr-CA" : "en-US", { dateStyle: "medium", timeZone: "UTC" });
+export function baseLabel(series: IndexSeries | undefined, baseEnd: number, lang: Lang): string {
+  const fmt = (sec: number) => new Date(sec * 1000).toLocaleDateString(localeOf(lang), { dateStyle: "medium", timeZone: "UTC" });
   const start = series?.link || (series?.method ?? 0) >= 4 ? series?.periods[0]?.start : undefined;
   if (start == null) return fmt(baseEnd - 1);
   return start <= LAUNCH_BUCKET_END ? t(lang, "launchLabel") : fmt(start);
@@ -49,7 +49,7 @@ export function summarize(s: IndexSeries | undefined): { value: number; change: 
 /** The change shown for the chosen window (24h by default). */
 const pick = (sum: { change: number | null; change1h: number | null }, w: "1d" | "1h") => (w === "1h" ? sum.change1h : sum.change);
 
-function ChangeCell({ value, lang }: { value: number | null; lang: "en" | "fr" }) {
+function ChangeCell({ value, lang }: { value: number | null; lang: Lang }) {
   return <span class={`pill ${value == null ? "" : value >= 0 ? "up" : "down"}`}>{formatPct(value, lang)}</span>;
 }
 
@@ -97,7 +97,7 @@ export function IndexesView() {
             <li key={d.id} class="row">
               <button type="button" class="row-main index-row" onClick={() => setOpen(d.id)}>
                 <span class="row-name">
-                  <span class="name">{d.name[s.lang]}</span>
+                  <span class="name">{loc(d.name, s.lang)}</span>
                   <span class="sub">
                     {data.data![d.id]!.periods.at(-1)!.basket.length} {t(s.lang, "itemsCount")}
                     {/* The base is in the line above the list; a row repeats it only when its own base differs. */}
@@ -119,14 +119,14 @@ export function IndexesView() {
 }
 
 /** "Next rebalance: 1 Dec 2026, 15:00 UTC (monthly)". */
-export function nextRebalanceText(m: Pick<IndexMeta, "next" | "nextQuarterly">, lang: "en" | "fr"): string {
+export function nextRebalanceText(m: Pick<IndexMeta, "next" | "nextQuarterly">, lang: Lang): string {
   if (m.next == null) return "";
-  const date = new Date(m.next * 1000).toLocaleDateString(lang === "fr" ? "fr-CA" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-  return `${t(lang, "nextRebalance")}${lang === "fr" ? " : " : ": "}${date}, ${lang === "fr" ? "15 h" : "15:00"} UTC (${t(lang, m.nextQuarterly ? "quarterlyReview" : "monthlyRebalance")})`;
+  const date = new Date(m.next * 1000).toLocaleDateString(lang === "en" ? "en-GB" : localeOf(lang), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return `${t(lang, "nextRebalance")}${colon(lang)}${date}, ${lang === "fr" ? "15 h" : "15:00"} UTC (${t(lang, m.nextQuarterly ? "quarterlyReview" : "monthlyRebalance")})`;
 }
 
 /** Basket changes, newest first. */
-function ChangeHistory({ changes, lang, name }: { changes: BasketChange[] | undefined; lang: "en" | "fr"; name: (id: number) => string }) {
+function ChangeHistory({ changes, lang, name }: { changes: BasketChange[] | undefined; lang: Lang; name: (id: number) => string }) {
   if (!changes?.length) return <p class="muted small">{t(lang, "noRebalanceYet")}</p>;
   return (
     <div>
@@ -186,7 +186,7 @@ function IndexDetail({ def, series, baseEnd, calendar, onClose }: { def: IndexDe
       <div class="index-head">
         <button type="button" class="crumb-back" aria-label={t(s.lang, "back")} onClick={onClose}><Icon name="back" size={18} /></button>
         <div>
-          <h2>{def.name[s.lang]}</h2>
+          <h2>{loc(def.name, s.lang)}</h2>
           {sum && (
             <p class="index-value">
               <b>{pts(sum.value, s.lang)}</b>{" "}
@@ -204,9 +204,9 @@ function IndexDetail({ def, series, baseEnd, calendar, onClose }: { def: IndexDe
           ))}
         </div>
       </div>
-      <div ref={holder} class="chart index-chart" role="img" aria-label={`${def.name[s.lang]}: ${candles.length} ${t(s.lang, "points")}`} />
+      <div ref={holder} class="chart index-chart" role="img" aria-label={`${loc(def.name, s.lang)}: ${candles.length} ${t(s.lang, "points")}`} />
       <div class="details">
-        <p class="small">{def.about[s.lang]}</p>
+        <p class="small">{loc(def.about, s.lang)}</p>
         <p class="muted small">
           {`${t(s.lang, "indexBase")} ${baseLabel(series, baseEnd, s.lang)}`}
           {lastChange != null ? ` · ${t(s.lang, "indexRebalanced")} ${fmtDate(lastChange)}` : ""}

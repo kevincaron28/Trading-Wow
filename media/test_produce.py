@@ -12,11 +12,14 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(key_for('daily',NOW.replace(hour=13,minute=20)),'2026-12-16')
     def test_english_gold(self):
         self.assertEqual(gold(42998),'4g 29s 98c')
-        self.assertEqual(speech_gold(42998),'4 gold, 29 silver, 98 copper')
+        self.assertEqual(speech_gold(42998),'4 gold, 30 silver')
+        self.assertEqual(speech_gold(1730000),'173 gold')
+        self.assertEqual(speech_gold(4250),'42 silver, 50 copper')
     def test_verified_episode(self):
         e=recap_episode(recap(),CAT,'daily',KEY,NOW)
         self.assertEqual(e['scenes'][0]['metric'],'+100%')
         self.assertEqual(e['scenes'][0]['title'],'Test Potion')
+        self.assertEqual(e['scenes'][1]['label'],'MARKET INDEX')
         self.assertEqual(e['scenes'][2]['metric'],'−50%')
         self.assertEqual(len(e['scenes']),3)
         self.assertTrue(metadata(e)['approval_required'])
@@ -35,6 +38,8 @@ class PipelineTests(unittest.TestCase):
         e=alert_episode(data,CAT,KEY,NOW)
         self.assertEqual(e['scenes'][0]['metric'],'+100%')
         self.assertIn('seven day average',e['scenes'][0]['voice'])
+        self.assertTrue(e['scenes'][0]['voice'].startswith('Market alert.'))
+        self.assertEqual(e['ticker'][0],('7D AVG 2g','gold'))
         self.assertEqual(e['scenes'][0]['before_key'],'7D AVERAGE')
     def test_price_watch_stale_or_no_sales(self):
         self.assertIsNone(alert_episode({'t':NOW.timestamp()-14400,'items':{}},CAT,KEY,NOW))
@@ -48,4 +53,47 @@ class PipelineTests(unittest.TestCase):
         monday=dt.datetime(2026,12,21,14,tzinfo=UTC)
         self.assertEqual(key_for('weekly',monday),'2026-12-21')
         self.assertEqual(key_for('weekly',monday.replace(hour=12)),'2026-12-14')
+    def test_biggest_move_leads(self):
+        r=recap();r['risers']=[[1,20000,24000,20,500]];r['fallers']=[[2,40000,10000,-75,600]]
+        e=recap_episode(r,CAT,'daily',KEY,NOW)
+        self.assertEqual(e['scenes'][0]['label'],'TOP FALLER')
+        self.assertIn('lost more than half its value',e['scenes'][0]['voice'])
+        self.assertEqual([x['label'] for x in e['scenes']],['TOP FALLER','MARKET INDEX','TOP GAINER'])
+    def test_move_phrases_are_factual(self):
+        self.assertEqual(move_phrase(120),'more than doubled')
+        self.assertEqual(move_phrase(100),'doubled')
+        self.assertEqual(move_phrase(30),'jumped 30 percent')
+        self.assertEqual(move_phrase(5),'rose 5.0 percent')
+        self.assertEqual(move_phrase(-10),'fell 10 percent')
+        self.assertEqual(move_phrase(-30),'dropped 30 percent')
+    def test_period_high_only_when_true(self):
+        self.assertEqual(spark_extreme([1,2,3,4],4),'high')
+        self.assertEqual(spark_extreme([4,3,2,1],1),'low')
+        self.assertIsNone(spark_extreme([1,5,3,4],4))
+        self.assertIsNone(spark_extreme([1,2,3,None],3))
+    def test_raid_bars_need_consistent_counts(self):
+        self.assertEqual(raid_bars(dict(soldPerDay=130,prevSoldPerDay=100,change=30))['after_label'],'130/day')
+        self.assertEqual(raid_bars(dict(soldPerDay=130,prevSoldPerDay=100,change=12)),{})
+        self.assertEqual(raid_bars(dict(soldPerDay=130,prevSoldPerDay=None,change=30)),{})
+    def test_hook_variants_are_deterministic(self):
+        a=recap_episode(recap(),CAT,'daily',KEY,NOW)['scenes'][0]['voice']
+        self.assertEqual(a,recap_episode(recap(),CAT,'daily',KEY,NOW)['scenes'][0]['voice'])
+        self.assertIn('Test Potion',a)
+    def test_ticker_uses_only_verified_movers(self):
+        r=recap();r['risers'].append([2,30000,36000,20,200]);r['risers'].append([1,30000,36000,99,100])
+        e=recap_episode(r,CAT,'daily',KEY,NOW)
+        self.assertEqual(e['ticker'],[('TEST HERB +20%','up')])
+    def test_metadata_discloses_presenter(self):
+        from unittest.mock import patch
+        e=recap_episode(recap(),CAT,'daily',KEY,NOW)
+        with patch.dict('os.environ',{'GOLDCANDLE_TEMPLATE':'broadcast-v2-anchor'}):
+            self.assertIn('cartoon presenter',metadata(e)['youtube']['description'])
+        with patch.dict('os.environ',{},clear=True):
+            self.assertIn('Synthetic narration',metadata(e)['youtube']['description'])
+            self.assertTrue(metadata(e)['tiktok']['ai_generated_content_label'])
+class ScreenTextTests(unittest.TestCase):
+    def test_written_copy_uses_symbols(self):
+        from produce import screen_text
+        self.assertEqual(screen_text("up 44 percent. The GoldCandle one hundred index rose 3.4 percent over twenty four hours"),
+                         "up 44%. The GoldCandle 100 index rose 3.4% over 24 hours")
 if __name__=='__main__':unittest.main()

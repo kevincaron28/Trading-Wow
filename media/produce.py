@@ -1,6 +1,6 @@
 """Generate English GoldCandle video episodes from its public, versioned JSON feed."""
 from __future__ import annotations
-import argparse, datetime as dt, hashlib, json, math, pathlib, time, urllib.request
+import argparse, datetime as dt, hashlib, json, re, math, pathlib, time, urllib.request
 from zoneinfo import ZoneInfo
 from render import render
 
@@ -35,8 +35,30 @@ def gold(copper):
     c=round(copper); g,r=divmod(c,10000);s,c=divmod(r,100)
     return " ".join(v for v in (f"{g:,}g" if g else "",f"{s}s" if s else "",f"{c}c" if c else "") if v)
 def speech_gold(copper):
-    c=round(copper);g,r=divmod(c,10000);s,c=divmod(r,100)
-    return ", ".join(v for v in (f"{g} gold" if g else "",f"{s} silver" if s else "",f"{c} copper" if c else "") if v)
+    """Spoken price: exact below 1 gold, otherwise rounded to the nearest silver (or gold from 100g).
+    The exact value is always on screen; this only keeps narration short."""
+    c=round(copper)
+    if c<10000:
+        s,c=divmod(c,100)
+        return ", ".join(v for v in (f"{s} silver" if s else "",f"{c} copper" if c else "") if v)
+    if c>=1_000_000:return f"{round(c/10000):,} gold"
+    g,s=divmod(round(c/100),100)
+    return f"{g} gold, {s} silver" if s else f"{g} gold"
+def move_phrase(c):
+    """Factual, spoken description of a percentage move (no causes)."""
+    if c>200:return "more than tripled"
+    if c>100:return "more than doubled"
+    if c==100:return "doubled"
+    if c<-50:return f"lost more than half its value, down {speech_pct(c)}"
+    return f"{'jumped' if c>=25 else 'rose' if c>0 else 'dropped' if c<=-25 else 'fell' if c<0 else 'held at'} {speech_pct(c)}"
+def spark_extreme(spark,after):
+    """'high'/'low' when the period's last chart point is the period's highest/lowest known price."""
+    vals=[v for v in spark or [] if positive(v)]
+    if len(vals)<4 or not positive(after) or vals[-1]!=(spark or [None])[-1] or abs(vals[-1]-after)>after*.001:return None
+    return "high" if vals[-1]>=max(vals) else "low" if vals[-1]<=min(vals) else None
+def variant(key,n):
+    """Deterministic per-episode choice, so consecutive episodes do not read as one repeated template."""
+    return int(hashlib.sha256(str(key).encode()).hexdigest(),16)%n
 def name(catalog,item):
     row=catalog.get(str(item))
     return row[0].strip() if isinstance(row,list) and row and isinstance(row[0],str) and row[0].strip() else None
@@ -73,32 +95,58 @@ def base_episode(kind,key,end):
       "house":"US • PVP HORDE","filename":f"goldcandle-113-{kind}-{key}","kind":kind,"key":key,"snapshot":end,
       "source":BASE+(f"latest/{HOUSE}.json" if kind=="alert" else f"recap/{HOUSE}/{'daily' if kind=='raid' else kind}-{key}.json"),
       "scenes":[]}
+def raid_bars(raid):
+    """Units sold per day before/after, only when both are published and agree with the change."""
+    b,a,c=raid.get("prevSoldPerDay"),raid.get("soldPerDay"),raid.get("change")
+    if not consistent(b,a,c):return {}
+    return dict(before=b,after=a,before_label=f"{b:,.0f}/day",after_label=f"{a:,.0f}/day",before_key="PREVIOUS PERIOD",after_key="THIS PERIOD")
+def ticker_rows(rows,catalog,limit=6):
+    """Extra verified movers for the on-screen market wire: (text, tone)."""
+    return [(f"{name(catalog,x[0]).upper()} {pct(x[3])}",tone(x[3])) for x in rows[:limit]]
 def recap_episode(r,catalog,kind,key,now,manual=False):
     check_recap(r,"weekly" if kind=="weekly" else "daily",key,now,manual)
     ep=base_episode(kind,key,r["end"])
     win="the week" if kind=="weekly" else "the day"
+    window="this week" if kind=="weekly" else "in 24 hours"
     market=next((x for x in r.get("indexes") or [] if len(x)>=4 and x[0]=="gl100" and consistent(x[1],x[2],x[3])),None)
     risers=valid_movers(r.get("risers"),catalog,1); fallers=valid_movers(r.get("fallers"),catalog,-1)
-    def mover(row,tag):
-        item,b,a,c,sold=row[:5]; title=name(catalog,item)
-        return compare(tag,title,b,a,c,f"{title} {direction(c)} {speech_pct(c)} to {speech_gold(a)}.",price=True,spark=(r.get("sparks") or {}).get(str(item)),note=f"Estimated sales/day: {sold:,.0f}")
+    sparks=r.get("sparks") or {}
+    def mover(row,tag,lead=False):
+        item,b,a,c,sold=row[:5]; title=name(catalog,item); spark=sparks.get(str(item))
+        phrase=move_phrase(c); price=speech_gold(a)
+        if lead:
+            v=variant(key,3)
+            voice=[f"{title} {phrase} {window}, to {price}.",
+                   f"Biggest {'gainer' if c>0 else 'faller'} {window}: {title}. It {phrase}, to {price}.",
+                   f"{title} is {'up' if c>0 else 'down'} {speech_pct(c)} {window}, now {price}."][v]
+        else:
+            voice=f"{title} {phrase}, to {price}."
+        ext=spark_extreme(spark,a)
+        if ext:voice+=f" That is its {'weekly' if kind=='weekly' else 'daily'} {ext}."
+        return compare(tag,title,b,a,c,voice,price=True,spark=spark,note=f"Estimated sales/day: {sold:,.0f}")
     if kind=="raid":
         raid=r.get("raid") or {}; change=raid.get("change")
         if r.get("salesKnown") is False or not number(change):return None
-        ep["scenes"].append(dict(label="RAID CONSUMABLES",title="Estimated sales",metric=pct(change),tone=tone(change),note="Versus the previous daily period",voice=f"Estimated raid consumable sales {direction(change)} {speech_pct(change)} versus the previous day."))
+        lead=["Raid night shopping check:","Raid prep report:","Before raid night,"][variant(key,3)]
+        ep["scenes"].append(dict(label="RAID CONSUMABLES",title="Estimated sales",metric=pct(change),tone=tone(change),note="Versus the previous daily period",voice=f"{lead} estimated raid consumable sales {direction(change)} {speech_pct(change)} versus the previous day.",**raid_bars(raid)))
         rows=[x for x in raid.get("rows",[]) if len(x)>=4 and name(catalog,x[0]) and positive(x[2]) and number(x[3])]
-        for item,sold,price,c in sorted(rows,key=lambda x:-abs(x[3]))[:2]:
-            ep["scenes"].append(dict(label="CONSUMABLE WATCH",title=name(catalog,item),metric=gold(price),tone=tone(c),note=f"{pct(c)} market price change",spark=(r.get("sparks") or {}).get(str(item)),voice=f"{name(catalog,item)} was {speech_gold(price)}, {abs(c):.1f} percent {'higher' if c>=0 else 'lower'}."))
+        rows=sorted(rows,key=lambda x:-abs(x[3]))
+        for item,sold,price,c in rows[:2]:
+            ep["scenes"].append(dict(label="CONSUMABLE WATCH",title=name(catalog,item),metric=gold(price),tone=tone(c),note=f"{pct(c)} market price change",spark=sparks.get(str(item)),voice=f"{name(catalog,item)} is {speech_gold(price)}, {speech_pct(c)} {'higher' if c>=0 else 'lower'}."))
+        ep["ticker"]=[(f"{name(catalog,x[0]).upper()} {pct(x[3])}",tone(x[3])) for x in rows[2:8]]
     else:
         if not market or not (risers or fallers):return None
         index=compare("MARKET INDEX","GoldCandle 100",*market[1:4],f"The GoldCandle one hundred index {direction(market[3])} {speech_pct(market[3])} over {win}.",note="100 most-traded items")
-        if kind=="weekly":ep["scenes"].append(index)
-        if risers:ep["scenes"].append(mover(risers[0],"TOP GAINER"))
-        if kind=="daily":ep["scenes"].append(index)
-        if fallers:ep["scenes"].append(mover(fallers[0],"TOP FALLER"))
+        top=[x for x in (risers[:1]+fallers[:1])]
+        top.sort(key=lambda x:-abs(x[3]))
+        # Payoff first: the single biggest verified move opens the episode, the index follows.
+        ep["scenes"].append(mover(top[0],"TOP GAINER" if top[0][3]>0 else "TOP FALLER",lead=True))
+        ep["scenes"].append(index)
+        if len(top)>1:ep["scenes"].append(mover(top[1],"TOP GAINER" if top[1][3]>0 else "TOP FALLER"))
         raid=r.get("raid") or {}
         if r.get("salesKnown") is not False and number(raid.get("change")):
-            c=raid["change"];ep["scenes"].append(dict(label="RAID MARKET",title="Estimated consumable sales",metric=pct(c),tone=tone(c),note="Versus the previous period",voice=f"Estimated raid consumable sales {direction(c)} {speech_pct(c)} versus the previous period."))
+            c=raid["change"];ep["scenes"].append(dict(label="RAID MARKET",title="Estimated consumable sales",metric=pct(c),tone=tone(c),note="Versus the previous period",voice=f"Raid consumable sales {direction(c)} {speech_pct(c)} versus the previous period.",**raid_bars(raid)))
+        ep["ticker"]=ticker_rows(risers[1:],catalog,4)+ticker_rows(fallers[1:],catalog,4)
     if len(ep["scenes"])<2:return None
     return ep
 def alert_episode(latest,catalog,key,now,history_loader=None):
@@ -124,25 +172,30 @@ def alert_episode(latest,catalog,key,now,history_loader=None):
     if candidate is None:return None
     _,item,market,avg,c,sold=candidate
     title=name(catalog,item);ep=base_episode("alert",key,stamp)
-    ep["scenes"]=[compare("PRICE WATCH",title,avg,market,c,f"{title} is {speech_pct(c)} {'above' if c>0 else 'below'} its seven day average.",price=True,note="Current market vs 7-day average"),
+    ep["scenes"]=[compare("PRICE WATCH",title,avg,market,c,f"Market alert. {title} is {speech_pct(c)} {'above' if c>0 else 'below'} its seven day average, at {speech_gold(market)}.",price=True,note="Current market vs 7-day average"),
        dict(label="MARKET ACTIVITY",title=title,metric=f"{sold:,.0f}",tone="gold",note="Estimated sales in the last 24 hours",voice=f"Estimated sales over the last twenty four hours: {sold:,.0f}. Check the auction house before trading.")]
     ep["scenes"][0]["before_key"]="7D AVERAGE";ep["scenes"][0]["after_key"]="MARKET NOW"
+    ep["ticker"]=[(f"7D AVG {gold(avg)}","gold"),(f"NOW {gold(market)}",tone(c)),(f"SOLD 24H {sold:,.0f}","gold")]
     ep["item"]=item;return ep
+def screen_text(s):
+    """Written copy shows figures the way the screen does: '44 percent' -> '44%', 'one hundred index' -> '100 index'."""
+    s=re.sub(r"(\d[\d.,]*) percent",r"\1%",s)
+    return s.replace("one hundred index","100 index").replace("twenty four hours","24 hours")
 def metadata(ep):
-    import os
-    experimental = os.environ.get("GOLDCANDLE_TEMPLATE") == "newsroom-goblin-v1"
-    disclosure = "Synthetic presenter and narration." if experimental else "Synthetic narration."
+    from render import uses_presenter
+    experimental = uses_presenter()
+    disclosure = "AI-generated cartoon presenter and synthetic narration." if experimental else "Synthetic narration (AI voice)."
     story=ep["scenes"][0];kind=ep["kind"]
     title=f"WoW Forever: {story['title']} {story['metric']} | GoldCandle {kind.title()} {ep['key']}"
     if len(title)>100:
         suffix=f" | GoldCandle {kind.title()} {ep['key']}"
         title=f"WoW Forever: {story['title']} {story['metric']}"[:100-len(suffix)].rstrip()+suffix
     first=f"{ep['type'].title()} • US PvP Horde • {ep['date']} ({ep['period']})."
-    detail=" ".join(s["voice"] for s in ep["scenes"])
+    detail=screen_text(" ".join(s["voice"] for s in ep["scenes"]))
     desc=f"{first}\n{detail}\nMarket values and sales estimates; prices vary by auction house.\n\nTrack prices, charts and alerts with GoldCandle on Android: {PLAY}\nRecaps: {RECAP}\n{disclosure} Independent fan project.\n#WoWForever #AuctionHouse #GoldCandle #WoWGold"
     tiktok=f"{first} {story['title']}: {story['metric']}. Track your auction house — search GoldCandle on Google Play. {disclosure} #WoWForever #AuctionHouse #GoldCandle"
     day=dt.date.fromisoformat(ep["key"]);local=dt.datetime.combine(day,dt.time(12 if kind=="weekly" else 17 if kind in ("alert","raid") else 19),ET)
-    return {"episode_id":ep["filename"],"source":ep["source"],"data_timestamp_utc":dt.datetime.fromtimestamp(ep["snapshot"],UTC).isoformat(),"proposed_publish_at":local.isoformat(),"youtube":{"title":title,"description":desc,"language":"en","made_for_kids":False},"tiktok":{"caption":tiktok,"language":"en","own_brand":True,"synthetic_narration":True},"alert_item":ep.get("item"),"approval_required":True,"publication_status":"awaiting_review","play_store":PLAY}
+    return {"episode_id":ep["filename"],"source":ep["source"],"data_timestamp_utc":dt.datetime.fromtimestamp(ep["snapshot"],UTC).isoformat(),"proposed_publish_at":local.isoformat(),"youtube":{"title":title,"description":desc,"language":"en","made_for_kids":False},"tiktok":{"caption":tiktok,"language":"en","own_brand":True,"synthetic_narration":True,"ai_generated_content_label":True},"alert_item":ep.get("item"),"approval_required":True,"publication_status":"awaiting_review","play_store":PLAY}
 def main():
     p=argparse.ArgumentParser();p.add_argument("--kind",choices=["daily","weekly","alert","raid"],required=True);p.add_argument("--key");p.add_argument("--manual",action="store_true");p.add_argument("--out",type=pathlib.Path,default=pathlib.Path("media-output"));p.add_argument("--fixtures",type=pathlib.Path);p.add_argument("--now");p.add_argument("--capture",type=pathlib.Path);p.add_argument("--plan-only",action="store_true");args=p.parse_args()
     now=dt.datetime.fromisoformat(args.now).astimezone(UTC) if args.now else dt.datetime.now(UTC);key=args.key or key_for(args.kind,now)

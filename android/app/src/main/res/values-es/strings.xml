@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="widget_label">Lista de seguimiento de GoldCandle</string>
+    <string name="widget_description">Precios y cambio en 24 h de los primeros cuatro objetos de tu lista</string>
+    <string name="widget_movers_label">Mayores cambios de GoldCandle</string>
+    <string name="widget_movers_description">Mayores subidas y bajadas de precio en 24 h en tu casa de subastas</string>
+    <string name="widget_empty_text">Abre la app una vez para llenar este widget</string>
+</resources>

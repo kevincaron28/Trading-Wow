@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { Capacitor } from "@capacitor/core";
-import { LANGS, t, type MessageKey } from "../lib/i18n";
+import { LANGS, LANG_NAMES, t, type Lang, type MessageKey, localeOf } from "../lib/i18n";
 import { houseId, realmGroupsOf, setState, useStore } from "../app/store";
 import { clearCache, houseUpdated } from "../data/live";
 import { bumpRefresh, useMeta } from "./data";
@@ -45,11 +45,11 @@ export function MenuScreen() {
         <p class="sheet-label">{t(s.lang, "house")}</p>
         <HouseBadge />
         <p class="sheet-label">{t(s.lang, "language")}</p>
-        <div class="seg">
-          {LANGS.map((l) => (
-            <button type="button" class={l === s.lang ? "on" : ""} aria-pressed={l === s.lang} onClick={() => setState({ lang: l })}>{l === "en" ? "English" : "Français"}</button>
-          ))}
-        </div>
+        <label class="field">
+          <select aria-label={t(s.lang, "language")} value={s.lang} onChange={(e) => setState({ lang: (e.target as HTMLSelectElement).value as Lang })}>
+            {LANGS.map((l) => <option value={l}>{LANG_NAMES[l]}</option>)}
+          </select>
+        </label>
         <p class="sheet-label">{t(s.lang, "theme")}</p>
         <div class="seg">
           {(["dark", "light", "system"] as const).map((th) => (
@@ -96,7 +96,7 @@ export function MenuScreen() {
                   return (
                     <tr>
                       <td>{g.label[s.lang]} · {t(s.lang, f === "blackwater" ? "blackwaterShort" : f)}</td>
-                      <td>{h ? `${h.items.toLocaleString(s.lang === "fr" ? "fr-CA" : "en-US")}` : "–"}</td>
+                      <td>{h ? `${h.items.toLocaleString(localeOf(s.lang))}` : "–"}</td>
                       <td>{h ? relativeTime(houseUpdated(h)!, s.lang) : "–"}</td>
                     </tr>
                   );

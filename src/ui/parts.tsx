@@ -2,7 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { iconUrl, type CatalogItem, type Meta } from "../data/live";
 import { onBack } from "../app/back";
-import { t, type Lang } from "../lib/i18n";
+import { t, type Lang, localeOf, localDecimal, percentSign } from "../lib/i18n";
 import { getState } from "../app/store";
 import { splitCopper, COIN_SUFFIX } from "../lib/money";
 
@@ -57,7 +57,7 @@ export function Money({ copper, lang, short = false }: { copper: number | null |
   const c = splitCopper(copper);
   const s = COIN_SUFFIX[lang];
   const parts: ComponentChildren[] = [];
-  if (c.gold > 0) parts.push(<span class="g" key="g">{c.gold.toLocaleString(lang === "fr" ? "fr-CA" : "en-US")}{s.gold}</span>);
+  if (c.gold > 0) parts.push(<span class="g" key="g">{c.gold.toLocaleString(localeOf(lang))}{s.gold}</span>);
   // Silver and copper take two digits after a larger coin (13g 06s), so prices line up in a column.
   const pad = (n: number, after: boolean) => (after ? String(n).padStart(2, "0") : String(n));
   if (c.silver > 0 && !(short && c.gold >= 100)) parts.push(<span class="s" key="s">{pad(c.silver, c.gold > 0)}{s.silver}</span>);
@@ -68,7 +68,7 @@ export function Money({ copper, lang, short = false }: { copper: number | null |
 export function formatPct(value: number | null, lang: Lang, signed = true): string {
   if (value == null || !Number.isFinite(value)) return "–";
   const text = `${signed && value > 0 ? "+" : ""}${value.toFixed(Math.abs(value) >= 100 ? 0 : 2)}%`;
-  return lang === "fr" ? text.replace(".", ",").replace("%", " %") : text;
+  return localDecimal(text, lang).replace("%", percentSign(lang));
 }
 
 /** 24h / 1h switch for price changes (the choice is saved and used everywhere). */
@@ -206,7 +206,7 @@ export function ErrorMsg({ text, retry, retryLabel }: { text: string; retry: () 
 
 export function relativeTime(unixSeconds: number, lang: Lang): string {
   const minutes = Math.max(0, Math.round((Date.now() / 1000 - unixSeconds) / 60));
-  if (minutes < 60) return lang === "fr" ? `il y a ${minutes} min` : `${minutes} min ago`;
+  if (minutes < 60) return t(lang, "agoMinutes").replace("{n}", String(minutes));
   const hours = Math.round(minutes / 60);
-  return lang === "fr" ? `il y a ${hours} h` : `${hours} h ago`;
+  return t(lang, "agoHours").replace("{n}", String(hours));
 }

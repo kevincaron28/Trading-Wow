@@ -1,0 +1,61 @@
+name: GoldCandle publish one episode
+run-name: GoldCandle publish • ${{ inputs.artifact }}
+# Kevin's one-click approval for a single reviewed episode. Does nothing unless the repository
+# variable GOLDCANDLE_PUBLISH is 'manual' or 'auto' and the platform secrets exist.
+on:
+  workflow_dispatch:
+    inputs:
+      artifact:
+        description: Artifact name from the review run, e.g. goldcandle-113-daily-2026-12-17
+        type: string
+        required: true
+      sha256:
+        description: The sha256 shown on the review page (your approval of that exact video)
+        type: string
+        required: true
+      platforms:
+        type: choice
+        options: [youtube tiktok, youtube, tiktok]
+        default: youtube tiktok
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  publish:
+    if: vars.GOLDCANDLE_PUBLISH == 'manual' || vars.GOLDCANDLE_PUBLISH == 'auto'
+    runs-on: ubuntu-24.04
+    environment: goldcandle-publish
+    concurrency:
+      group: publish-${{ inputs.artifact }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ARTIFACT: ${{ inputs.artifact }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the reviewed artifact
+        run: |
+          set -euo pipefail
+          [[ "$ARTIFACT" =~ ^goldcandle-113-(daily|weekly|raid|alert)-[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "Bad artifact name"; exit 1; }
+          id=$(gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts?name=$ARTIFACT" --jq '[.artifacts[] | select(.expired == false)][0].id')
+          [[ -n "$id" && "$id" != null ]] || { echo "Artifact not found or expired"; exit 1; }
+          gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > episode.zip
+          mkdir episode && unzip -q episode.zip -d episode
+      - name: Post (guards in media/publish.py)
+        env:
+          GOLDCANDLE_PUBLISH: live
+          GOLDCANDLE_APPROVED_SHA: ${{ inputs.sha256 }}
+          GOLDCANDLE_YT_PRIVACY: ${{ vars.GOLDCANDLE_YT_PRIVACY || 'private' }}
+          GOLDCANDLE_TIKTOK_PRIVACY: ${{ vars.GOLDCANDLE_TIKTOK_PRIVACY || 'SELF_ONLY' }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+          PLATFORMS: ${{ inputs.platforms }}
+        run: |
+          args=(); for p in $PLATFORMS; do args+=(--platform "$p"); done
+          python media/publish.py episode "${args[@]}"

@@ -1,10 +1,10 @@
-import { t } from "../lib/i18n";
+import { t, type Lang } from "../lib/i18n";
 import { DealAlerts } from "./DealAlerts";
 import { REALM_GROUPS, houseSetting, openChart, setState, useStore } from "../app/store";
 import { useCatalog, useMeta } from "./data";
 import { Icon, ItemIcon, Money, EmptyState } from "./parts";
 
-export function houseLabel(house: number, lang: "en" | "fr"): string {
+export function houseLabel(house: number, lang: Lang): string {
   const where = houseSetting(house);
   if (!where) return `#${house}`;
   const group = REALM_GROUPS.find((g) => g.id === where.realm)!;
