@@ -26,8 +26,8 @@ No invented charts, profits or predictions; no extracted game assets.
 
 ## Improved facial rig route
 MPFB is installed on the connected PC. Its official core assets are CC0.
-Download only selected official CC0 asset packs (visemes02, faceunits01, system
-assets, suits01) and retain source/license records. The MPFB installed service
+Verified download and safe extraction on the PC of official CC0 packs: visemes02, faceunits01, makehuman_system_assets_cc0, suits01_cc0. Sources: https://static.makehumancommunity.org/assets/assetpacks.html and https://static.makehumancommunity.org/assets/assetpacks/visemes02.html.
+The MPFB model generator and blendshape animation scripts are `create_grix_mpfb.py` and `animate_mpfb.py`. The first build loaded all 12 selected goblin morphs, suit, eyes, teeth and short hair, and all 15 Meta mouth shapes; facial unit name detection initially failed and was corrected. The corrected build saved a fully clothed deformable face base and animated all 38 genuine Rhubarb timing cues across 205 frames, with all 15 Meta visemes and 52 ARKit-style expression shapes present. The model has not yet passed a visual or audio quality review. Use portrait_mpfb.py for private camera/lighting tests. The files reside under the connected PC LOCALAPPDATA/GoldCandleStudio/grix-model. The real test audio and cue JSON reside under speech-test; the System.Speech audio was only a test. Verify the rendering benchmark and camera framing, then use a commercially cleared neural voice for the actual pilot before approval. The MPFB installed service
 API exposes `HumanService.create_human`, `TargetService.load_target` and
 `FaceService.load_targets` for genuine facial blendshapes. Use custom pointed
 ear targets, longer nose, cheekbones, and green material to create an original

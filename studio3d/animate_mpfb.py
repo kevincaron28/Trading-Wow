@@ -24,7 +24,7 @@ for c in cues:
     pose(max(1,f-1),previous,.85);pose(f,label,.85);pose(end,label,.85)
     previous=label;last=e
 # Blink at long pauses, plus no blinks during the first/last frame.
-for name in ('!ex-eyeBlinkLeft','!ex-eyeBlinkRight'):
+for name in ('!ex-eyeBlinkLeft','!ex-eyeBlinkRight','eyeBlinkLeft','eyeBlinkRight'):
     if name in keys:
         k=keys[name]
         for frame,value in [(1,0),(max(3,round(last*fps*.40)-2),0),(max(4,round(last*fps*.40)),.92),(max(5,round(last*fps*.40)+3),0),(math.ceil(last*fps),0)]:

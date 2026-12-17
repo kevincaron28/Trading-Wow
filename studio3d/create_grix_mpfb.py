@@ -45,9 +45,10 @@ for part,patterns in [('Eyes',['*high-poly*.mhclo','*low-poly*.mhclo','*eyes*.mh
         except Exception as e:print('Optional asset failed',part,str(e))
     else:print('Optional asset missing',part)
 FaceService.load_targets(base,load_microsoft_visemes=False,load_meta_visemes=True,load_arkit_faceunits=True)
-names=[k.name for k in base.data.shape_keys.key_blocks];vis=[n for n in names if n.startswith('viseme_')];face=[n for n in names if n.startswith('!ex-')]
+names=[k.name for k in base.data.shape_keys.key_blocks];vis=[n for n in names if n.startswith('viseme_')];face=[n for n in names if n.startswith(('brow','cheek','eye','jaw','mouth','noseSneer','tongue')) and n not in used]
+print('ALL SHAPE KEYS:',names,flush=True)
 print('VIS: ',vis,'FACE: ',len(face),flush=True)
-if len(vis)<15 or len(face)<45:raise RuntimeError('Missing full facial targets')
+if len(vis)!=15 or len(face)!=52 or not {'eyeBlinkLeft','eyeBlinkRight','jawOpen'}<=set(face):raise RuntimeError('Missing full facial targets')
 # Do not render or publish bare/missing clothing; private model only.
 scene=bpy.context.scene;scene['status']='private R&D: original MPFB facial base not broadcast-approved';scene['host']='Grix GoldCandle';scene['source']='MPFB CC0 core assets and formal suit packs'
 bpy.ops.wm.save_as_mainfile(filepath=str(a.out/'grix-mpfb-face-base.blend'))
