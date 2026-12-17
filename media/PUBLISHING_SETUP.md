@@ -1,0 +1,91 @@
+# GoldCandle publishing: one click per episode (Kevin's choice, Dec 17 2026)
+
+How it works once the setup below is done:
+
+1. The 3D episode workflow (`goldcandle-studio3d-episode.yml`, on main) renders each daily, weekly, raid and alert
+   episode on schedule.
+2. When a video is ready, its run stops at the step **publish** and GitHub shows **Review deployments** on the run.
+   GitHub emails Kevin and shows it in the GitHub mobile app.
+3. Kevin watches the video (branch `studio3d-episodes`, folder `latest/<kind>/`, or the run's artifact), then presses
+   **Approve and deploy**. That uploads that exact file (sha256 checked) to YouTube as **private** and to TikTok as
+   **private (SELF_ONLY)**. **Reject**, or no answer, posts nothing.
+4. Old data is never posted: an alert must be approved within 6 hours, daily and raid within 36 hours, weekly within
+   8 days (`media/publish.py`).
+5. Kevin makes a video public himself in YouTube Studio / the TikTok app when he's happy with it.
+
+Without the setup nothing posts: the publish step only runs when the variable below is `manual`, and it refuses to
+upload unless the run shows Kevin's own approval.
+
+## A. GitHub (about 3 minutes)
+
+Repository `kevincaron28/Trading-Wow` → **Settings**:
+
+1. **Environments → New environment** → name `goldcandle-publish` → **Configure environment**.
+   - Tick **Required reviewers**, add `kevincaron28`, **Save protection rules**.
+   - **Deployment branches and tags** → **Selected branches and tags** → add `main`.
+2. In the same environment page, **Environment secrets → Add environment secret**, six secrets (from parts B and C):
+   `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`,
+   `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN`.
+   YouTube alone is fine; TikTok is skipped while its secrets are missing.
+3. **Secrets and variables → Actions → Variables → New repository variable**: `GOLDCANDLE_PUBLISH` = `manual`.
+   (Remove it, or set `off`, to stop all publishing at once.)
+
+## B. YouTube keys (about 10 minutes)
+
+Sign in with the Google account that owns the YouTube channel the videos should go to.
+
+1. https://console.cloud.google.com → project menu → **New project** → name `GoldCandle Publisher` → Create.
+2. **APIs & Services → Library** → search **YouTube Data API v3** → **Enable**.
+3. **APIs & Services → OAuth consent screen** (Google Auth Platform): User type **External**, app name
+   `GoldCandle Publisher`, your email as support and developer contact. **Data access / Scopes → Add scope**:
+   `https://www.googleapis.com/auth/youtube.upload`. **Audience → Publish app** (move it to **In production**;
+   in Testing the key stops working after 7 days). Google will say the app is unverified; that's fine for your own
+   channel.
+4. **Credentials → Create credentials → OAuth client ID** → type **Web application** → under **Authorized redirect
+   URIs** add `https://developers.google.com/oauthplayground` → Create. Copy the **Client ID** and **Client secret**.
+5. Open https://developers.google.com/oauthplayground → gear icon (top right) → tick **Use your own OAuth
+   credentials** → paste the Client ID and secret.
+6. Left box **Input your own scopes**: `https://www.googleapis.com/auth/youtube.upload` → **Authorize APIs** → pick
+   the Google account, then the **GoldCandle channel** if Google asks which channel → Advanced → continue → Allow.
+7. **Exchange authorization code for tokens** → copy the **Refresh token**.
+8. Put the three values in GitHub (part A step 2): `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`,
+   `YOUTUBE_REFRESH_TOKEN`.
+
+YouTube rule to know: videos uploaded through the API by an **unverified** project stay locked to private until the
+project passes YouTube's free API audit (https://support.google.com/youtube/contact/yt_api_form). Private first is
+what you picked, so uploads work right away; to make them public you will need that audit (Claude can prepare the
+answers).
+
+## C. TikTok keys (needs TikTok's app review for anything beyond private)
+
+1. https://developers.tiktok.com → log in with the TikTok account the videos should go to → **Manage apps →
+   Connect an app** (name `GoldCandle Publisher`, category Entertainment).
+2. In the app: add products **Login Kit** and **Content Posting API**; in Content Posting API turn on **Direct Post**.
+   Scopes: `user.info.basic`, `video.publish`.
+3. **Login Kit → Redirect URI**: `https://kcaron.top/goldcandle/` (any https page you own works).
+4. Copy the **Client key** and **Client secret**.
+5. Use **Sandbox** first: add your TikTok account as a **target user**, or **Submit for review** for production.
+   Until TikTok approves (audits) the app, every post is private (SELF_ONLY), which matches your choice.
+6. Get the refresh token. In a browser open (put your client key in place of `CLIENT_KEY`):
+   `https://www.tiktok.com/v2/auth/authorize/?client_key=CLIENT_KEY&scope=user.info.basic,video.publish&response_type=code&redirect_uri=https%3A%2F%2Fkcaron.top%2Fgoldcandle%2F&state=gc`
+   Allow it. The browser lands on your page; copy the `code=` value from the address bar (up to `&`).
+7. In Command Prompt (replace the three values):
+
+   ```
+   curl -s -X POST https://open.tiktokapis.com/v2/oauth/token/ -H "Content-Type: application/x-www-form-urlencoded" -d "client_key=CLIENT_KEY&client_secret=CLIENT_SECRET&code=CODE&grant_type=authorization_code&redirect_uri=https%3A%2F%2Fkcaron.top%2Fgoldcandle%2F"
+   ```
+
+   Copy `refresh_token` from the answer (valid one year).
+8. Put the three values in GitHub (part A step 2): `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`,
+   `TIKTOK_REFRESH_TOKEN`.
+
+## For the next AI
+
+- Approval flow: job `publish` in `.github/workflows/goldcandle-studio3d-episode.yml` (environment
+  `goldcandle-publish`). Guard: the job checks `/actions/runs/<id>/approvals` for an `approved` review by the
+  repository owner on that environment and exits without posting otherwise, so an environment without reviewers
+  can never post on its own. `media/publish.py` then checks sha256, data age and keys.
+- One approval covers every episode waiting in that run (e.g. daily + raid on Tuesday).
+- Manual re-publish of any artifact (2D `goldcandle-113-*` or 3D `goldcandle-3d-*`): workflow
+  `goldcandle-publish.yml` with the artifact name and its sha256.
+- Never set `GOLDCANDLE_AUTOPUBLISH` or make uploads public without Kevin's own message saying so.

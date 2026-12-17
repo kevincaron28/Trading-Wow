@@ -111,9 +111,13 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
 - Key files: `studio3d/grix_goblin.py` + `grix_wardrobe.py` (ChatGPT: face, suit, hands), `build_studio.py`
   (ChatGPT: set), `newsroom_grix.py` (placement + cameras), `episode3d.py` (plan + compose with broadcast_v2
   graphics, opening sting), `perform_grix.py` (lip sync, blinks, brows, head, cuts), `render_shard.py`.
-- Posting: production (`goldcandle-media.yml` + `goldcandle-publish.yml`) still posts nothing and still renders the
-  2D broadcast-v2. To post the 3D cut later, the publisher would take `goldcandle-3d-<kind>-<key>` when it exists
-  and fall back to the 2D artifact otherwise. Only after Kevin approves a 3D sample and picks how posting works.
+- Posting (Kevin's choice Dec 17: **one click per episode**): job `publish` in the 3D episode workflow waits on
+  environment `goldcandle-publish` (required reviewer kevincaron28). His Approve uploads that run's exact video,
+  YouTube private + TikTok private (SELF_ONLY); Reject or silence posts nothing. Active only when repo variable
+  `GOLDCANDLE_PUBLISH=manual` and the environment secrets exist. Kevin creates the keys himself; steps, secret names
+  and the approval guard are in `media/PUBLISHING_SETUP.md`. The 2D broadcast-v2 production keeps rendering as the
+  fallback and can still be published by hand with `goldcandle-publish.yml`. Never make uploads public or turn on
+  auto-publish without Kevin's own message.
 
 ## Research summary (Dec 17 2026, sources)
 - Hook: show the payoff in the first second, no logo intro; the first line is the claim. TikTok creative guide
