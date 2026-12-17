@@ -47,3 +47,21 @@
    Claude's renderer. Agree file ownership and integration contract first.
 4. Re-check overlap and current branch SHAs before every write/merge;
    never publish 3D preview or merge it without user quality approval.
+
+### V4 body rig checkpoint
+- Read current main media/AI_HANDOFF.md and media/README.md first; no "who's working
+  on what" section was present on the published main or two known media branches.
+  Added the requested coordination-only section in PR #133 (main direct push
+  rejected; normal PR used instead). Blender work only, no production edits.
+- `pose_grix.py` uses MPFB's default built-in skeleton and original CC0 MHCLO
+  mapping for all four fitted assets (eyes 1,064, hair 2,984, teeth 3,868, suit
+  9,980 vertices). The actual rig has 163 bones and retains all 98 face keys.
+  Arms were posed down and forearms toward the desk, not a fabricated 2D image.
+- Tested on Kevin's Blender 4.5.12: success, 360x640 still rendered in 2.73s
+  at 64 samples. Saved only new files in
+  LOCALAPPDATA/GoldCandleStudio/chatgpt-pose-v4/grix-newsdesk-v4.blend/.png.
+  Visually inspected: relaxed shoulders rather than T-pose, but clothing seams
+  still show at shoulders, desk not sufficiently visible, green-human facial
+  proportions and art direction require improvement. No publication approval.
+- Next: preserve-volume armature settings, desk framing, head/brow movement,
+  actual V4 motion and licensed voice review.
