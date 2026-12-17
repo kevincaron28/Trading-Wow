@@ -1,0 +1,173 @@
+name: GoldCandle Media Engine
+run-name: GoldCandle media • ${{ github.event_name }} • ${{ github.event.client_payload.key || inputs.key || 'current' }}
+on:
+  repository_dispatch:
+    types: [recap-published]
+  schedule:
+    # Three-hour safety net + price watch; avoid collisions with the hourly collector.
+    - cron: '47 2,5,8,11,14,17,20,23 * * *'
+  workflow_dispatch:
+    inputs:
+      kind:
+        type: choice
+        options: [daily, weekly, alert, raid]
+        default: daily
+      key:
+        description: Optional YYYY-MM-DD; historical recaps are dated, never live
+        type: string
+      force:
+        description: Render even if an artifact already exists (does not publish)
+        type: boolean
+        default: false
+  pull_request:
+    paths: ['media/**', '.github/workflows/goldcandle-media.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+    steps:
+      - id: select
+        env:
+          EVENT: ${{ github.event_name }}
+          HOUSE: ${{ github.event.client_payload.house }}
+          EVENT_KIND: ${{ github.event.client_payload.kind }}
+          EVENT_KEY: ${{ github.event.client_payload.key }}
+          INPUT_KIND: ${{ inputs.kind }}
+          INPUT_KEY: ${{ inputs.key }}
+        run: |
+          python - <<'PY'
+          import datetime as d, json, os
+          now=d.datetime.now(d.timezone.utc)
+          day=now.date() if (now.hour,now.minute)>=(13,30) else now.date()-d.timedelta(days=1)
+          e=os.environ; event=e["EVENT"]; rows=[]
+          def add(kind,key):
+              if d.date.fromisoformat(key).isoformat()!=key: raise ValueError("Invalid date")
+              rows.append({"kind":kind,"key":key})
+          if event=="pull_request":
+              pass
+          elif event=="workflow_dispatch":
+              k=e["INPUT_KIND"]; fallback=now.date() if k=="alert" else day-d.timedelta(days=day.weekday()) if k=="weekly" else day
+              add(k,e["INPUT_KEY"] or fallback.isoformat())
+          elif event=="repository_dispatch":
+              if e["HOUSE"]=="113" and e["EVENT_KIND"] in ("daily","weekly"):
+                  add(e["EVENT_KIND"],e["EVENT_KEY"])
+                  if e["EVENT_KIND"]=="daily" and day.weekday() in (1,4):add("raid",e["EVENT_KEY"])
+          else:
+              add("daily",day.isoformat())
+              if day.weekday()==0 and now.weekday()==0:add("weekly",(day-d.timedelta(days=day.weekday())).isoformat())
+              if day.weekday() in (1,4) and now.weekday()==day.weekday():add("raid",day.isoformat())
+              add("alert",now.date().isoformat())
+          with open(e["GITHUB_OUTPUT"],"a") as f:f.write("matrix="+json.dumps(rows)+"\n")
+          PY
+  tests:
+    runs-on: ubuntu-24.04
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install Pillow
+      - run: python -m unittest discover -s media -p 'test_*.py' -v
+  produce:
+    needs: plan
+    if: needs.plan.outputs.matrix != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        episode: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: media-113-${{ matrix.episode.kind }}-${{ matrix.episode.key }}
+      cancel-in-progress: false
+    env:
+      KIND: ${{ matrix.episode.kind }}
+      KEY: ${{ matrix.episode.key }}
+      ARTIFACT: goldcandle-113-${{ matrix.episode.kind }}-${{ matrix.episode.key }}
+      GH_TOKEN: ${{ github.token }}
+      EVENT: ${{ github.event_name }}
+      FORCE: ${{ inputs.force }}
+    steps:
+      - name: Skip finished episode (unless explicitly forced)
+        id: dedup
+        run: |
+          set -euo pipefail
+          count=$(gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts?name=$ARTIFACT" --jq '[.artifacts[] | select(.expired == false)] | length')
+          if [[ "$count" != 0 && "$FORCE" != true ]]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Already rendered $ARTIFACT" >> "$GITHUB_STEP_SUMMARY"
+          else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.dedup.outputs.skip != 'true'
+      - uses: actions/setup-python@v5
+        if: steps.dedup.outputs.skip != 'true'
+        with:
+          python-version: '3.12'
+      - name: Verify data and choose the story first
+        if: steps.dedup.outputs.skip != 'true'
+        run: |
+          pip install Pillow
+          manual=()
+          [[ "$EVENT" == workflow_dispatch ]] && manual+=(--manual)
+          python media/produce.py --kind "$KIND" --key "$KEY" --out media-plan --plan-only "${manual[@]}"
+          if [[ -f media-plan/episode.json ]]; then echo "RENDER=true" >> "$GITHUB_ENV"; fi
+      - name: Install local renderer and neural English voice
+        if: env.RENDER == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-inter fonts-dejavu-core
+          # Use an explicitly checked CC0-trained voice. If the model or its license check fails, use Flite.
+          if pip install 'piper-tts>=1.5,<2' huggingface_hub && python - <<'PYVOICE'
+          from huggingface_hub import HfApi, hf_hub_download
+          from pathlib import Path
+          repo="rhasspy/piper-voices"
+          revision=HfApi().model_info(repo).sha
+          prefix="en/en_US/joe/medium/"
+          card=Path(hf_hub_download(repo,prefix+"MODEL_CARD",revision=revision)).read_text()
+          if "rdh base model" not in card or "CC0" not in card or "lessac" in card.lower():
+              raise RuntimeError("Narrator license guard failed")
+          for f in ("en_US-joe-medium.onnx","en_US-joe-medium.onnx.json"):
+              hf_hub_download(repo,prefix+f,revision=revision,local_dir="voices")
+          PYVOICE
+          then
+            echo "PIPER_VOICE=$PWD/voices/en/en_US/joe/medium/en_US-joe-medium.onnx" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/setup-node@v4
+        if: env.RENDER == 'true' && matrix.episode.kind != 'alert'
+        with:
+          node-version: 24
+          cache: npm
+      - name: Capture the real GoldCandle recap screen (optional)
+        if: env.RENDER == 'true' && matrix.episode.kind != 'alert'
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx vite build
+          recap_kind="$KIND"
+          [[ "$KIND" == raid ]] && recap_kind=daily
+          node scripts/render-recap.mjs --house 113 --kind "$recap_kind" --key "$KEY" --lang en --pages overview --out media-capture
+      - name: Render from the verified episode
+        if: env.RENDER == 'true'
+        run: |
+          python media/render_package.py media-plan media-output
+      - name: Prepare review dashboard
+        if: env.RENDER == 'true'
+        run: |
+          python media/review.py media-output >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: env.RENDER == 'true'
+        with:
+          name: ${{ env.ARTIFACT }}
+          path: media-output/
+          retention-days: 14
+          overwrite: true
+          if-no-files-found: error
