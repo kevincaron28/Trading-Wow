@@ -293,7 +293,134 @@ def tailor_shoulders(obj, rig):
             "seam_vertices": verts}
 
 
-def _cloth_material(mat):
+_TAILOR_ATTR = "grix_tailor_native"
+_PALETTE_NODE = "Grix market desk palette V6"
+
+
+def _tailor_coordinates(obj, rig):
+    """Rest-space coordinates remain attached to the fabric through animation.
+
+    The attribute is a shader input only. It does not change mesh points, UVs,
+    topology, skinning or pose. Z is relative to the measured shoulder line.
+    """
+    centres = [b.head_local.z for side in ("L", "R")
+               if (b := rig.data.bones.get(f"upperarm01.{side}")) is not None]
+    if not centres:
+        return False
+    shoulder_z = sum(centres) / len(centres)
+    mat = rig.matrix_world.inverted() @ obj.matrix_world
+    attr = obj.data.attributes.get(_TAILOR_ATTR)
+    if attr is not None and (attr.domain != "POINT" or attr.data_type != "FLOAT_VECTOR"):
+        return False
+    if attr is None:
+        attr = obj.data.attributes.new(_TAILOR_ATTR, "FLOAT_VECTOR", "POINT")
+    points = []
+    for v in obj.data.vertices:
+        point = mat @ v.co
+        points.extend((point.x, point.y, point.z - shoulder_z))
+    attr.data.foreach_set("vector", points)
+    return True
+
+
+def _set_socket(nt, socket, value):
+    if isinstance(value, (int, float, tuple, list)):
+        socket.default_value = value
+    else:
+        nt.links.new(value, socket)
+
+
+def _palette_finish(mat, bsdf, patterned=True):
+    """Node-layer art direction on the existing CC0 atlas; no pixel mutation.
+
+    The upstream suit recolor maps cloth to cool navy, the tie to warm brass,
+    and retains an achromatic shirt. Soft warm/cool/luminance separation
+    therefore retains those textile boundaries even if the source atlas was
+    packed/reloaded. Source luminance survives within each color family.
+    """
+    nt = mat.node_tree
+    if nt.nodes.get(_PALETTE_NODE):
+        return True
+    def node(kind, label):
+        n = nt.nodes.new(kind); n.name = n.label = label
+        return n
+    def unary(op, a, label):
+        n = node("ShaderNodeMath", label); n.operation = op
+        _set_socket(nt, n.inputs[0], a)
+        return n.outputs[0]
+    def binary(op, a, b, label):
+        n = node("ShaderNodeMath", label); n.operation = op
+        _set_socket(nt, n.inputs[0], a); _set_socket(nt, n.inputs[1], b)
+        return n.outputs[0]
+    def ramp(value, lo, hi, a, b, label):
+        n = node("ShaderNodeMapRange", label); n.clamp = True
+        n.interpolation_type = "SMOOTHSTEP"
+        _set_socket(nt, n.inputs["Value"], value)
+        for key, val in (("From Min", lo), ("From Max", hi), ("To Min", a), ("To Max", b)):
+            n.inputs[key].default_value = val
+        return n.outputs["Result"]
+    def mix(fac, a, b, label, mode="MIX"):
+        n = node("ShaderNodeMixRGB", label); n.blend_type = mode
+        _set_socket(nt, n.inputs[0], fac); _set_socket(nt, n.inputs[1], a); _set_socket(nt, n.inputs[2], b)
+        return n.outputs[0]
+    base = bsdf.inputs["Base Color"]
+    # A plain single-part material without a color link can still retain its
+    # distinct gold/shirt family from the upstream dress() base color.
+    source = base.links[0].from_socket if base.is_linked else tuple(base.default_value)
+    rgb = node("ShaderNodeSeparateColor", "Grix suit atlas RGB")
+    rgb.mode = "RGB"; _set_socket(nt, rgb.inputs[0], source)
+    red, green, blue = rgb.outputs[:3]
+    hsv = node("ShaderNodeSeparateColor", "Grix suit atlas HSV")
+    hsv.mode = "HSV"; _set_socket(nt, hsv.inputs[0], source)
+    grey = node("ShaderNodeRGBToBW", "Grix cloth original shade")
+    _set_socket(nt, grey.inputs[0], source); lum = grey.outputs[0]
+    warmth = binary("SUBTRACT", red, blue, "Grix brass warmth")
+    warm = ramp(warmth, .025, .10, 0., 1., "Grix tie warmth mask")
+    saturation = ramp(hsv.outputs[1], .12, .48, 0., 1., "Grix pigmented silk mask")
+    tie = binary("MULTIPLY", warm, saturation, "Grix atlas tie mask")
+    white = ramp(lum, .35, .80, 0., 1., "Grix bright collar mask")
+    # Keep the atlas's highlights and lapel shading in a much richer navy.
+    shade = ramp(lum, .0, .22, .60, 1.36, "Grix preserve navy shade")
+    navy = mix(1., (.010,.026,.057,1), shade, "Grix midnight wool", "MULTIPLY")
+    collar = mix(white, navy, (.69,.66,.55,1), "Grix champagne shirt")
+    # Re-map the bright gold atlas into warm bronze silk. Its tonal variation
+    # stays visible without a yellow/orange neon tie.
+    silkshade = ramp(lum, .045, .5, .68, 1.29, "Grix retain silk detail")
+    silk = mix(1., (.24,.105,.027,1), silkshade, "Grix antiqued silk", "MULTIPLY")
+    if patterned:
+        attr = node("ShaderNodeAttribute", "Grix sewn pattern coordinates")
+        attr.attribute_name = _TAILOR_ATTR
+        axes = node("ShaderNodeSeparateXYZ", "Grix native cloth axes")
+        nt.links.new(attr.outputs["Vector"], axes.inputs[0])
+        # Narrow diagonal woven stripes run through the tie in rest-space,
+        # so there is no sliding pattern when the rig bends or camera cuts.
+        skew = binary("MULTIPLY", axes.outputs[0], 1.25, "Grix angled silk grain")
+        diag = binary("ADD", skew, axes.outputs[2], "Grix diagonal grain")
+        period = binary("MULTIPLY", diag, 2*math.pi*38., "Grix woven stripe spacing")
+        waves = unary("SINE", period, "Grix silk stripe waves")
+        stripe = ramp(waves, .75, .98, 0., .42, "Grix fine silk braid")
+        silk = mix(stripe, silk, (.34,.188,.061,1), "Grix muted bronze embroidery")
+        # A restrained horizontal gold thread accent reads as a tie-bar at
+        # the news desk, but is genuinely a flat textile detail, not a floating
+        # prop. The atlas tie mask clips it to the silk boundaries.
+        offset = binary("ADD", axes.outputs[2], .13, "Grix tie accent height")
+        dist = unary("ABSOLUTE", offset, "Grix tie accent distance")
+        band = ramp(dist, .0015, .0035, .72, 0., "Grix narrow brass ribbon")
+        silk = mix(band, silk, (.46,.275,.082,1), "Grix woven gold signature")
+    palette = mix(tie, collar, silk, _PALETTE_NODE)
+    nt.links.new(palette, base)
+    # Shading remains matte over cloth; silk has a slightly tighter highlight.
+    # No glossy plastic shirt and no metallic jacket. Preserve bump maps.
+    for key, val in (("Roughness", mix(tie, (.73,.73,.73,1), (.53,.53,.53,1), "Grix textile roughness")),
+                     ("Metallic", 0.), ("Specular IOR Level", .23),
+                     ("Coat Weight", 0.), ("Sheen Weight", .14)):
+        socket = bsdf.inputs.get(key)
+        if socket is not None:
+            for link in list(socket.links): nt.links.remove(link)
+            _set_socket(nt, socket, val)
+    return True
+
+
+def _cloth_material(mat, patterned=True):
     """Subtle original woven fabric texture; retain existing suit atlas and normals."""
     if not mat.use_nodes:
         return False
@@ -301,6 +428,7 @@ def _cloth_material(mat):
     bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
     if bsdf is None:
         return False
+    _palette_finish(mat, bsdf, patterned)
     # Restrict to the suit materials; the original atlas contains charcoal
     # lapels, shirt and gold tie. Matte satin is a compromise on shared UVs.
     # Keep existing texture-driven roughness if present.
@@ -348,9 +476,10 @@ def finish_wardrobe(base, rig, objects=None):
         if not any(m.type == "ARMATURE" and m.object == rig for m in obj.modifiers):
             continue
         garments.append(tailor_shoulders(obj, rig))
+        patterned = _tailor_coordinates(obj, rig)
         for slot in obj.material_slots:
             if slot.material is not None and slot.material not in materials:
-                if _cloth_material(slot.material):
+                if _cloth_material(slot.material, patterned):
                     materials.add(slot.material)
     if face_before != tuple(k.name for k in base.data.shape_keys.key_blocks):
         raise RuntimeError("Wardrobe may not modify facial controls")

@@ -28,7 +28,9 @@ navy2=mat('Dark blue fabric',(.025,.065,.115),0,.65)
 gold=mat('Brushed brass',(.70,.39,.10),.58,.36)
 floor=mat('Polished slate',(.018,.026,.037),.08,.48)
 wall=mat('Studio acoustic panel',(.029,.052,.080),.08,.68)
-screen=mat('Screen substrate',(.008,.020,.037),.02,.62)
+screen=mat('Screen substrate',(.007,.018,.036),.02,.62)
+feature=mat('Embossed satin navy',(.017,.042,.072),.20,.50)
+feature_edge=mat('Muted sapphire inlay',(.025,.075,.115),.22,.42)
 blue=mat('Backlit cyan',(.035,.23,.34),.05,.48,.45)
 lightgold=mat('Gold light strip',(.82,.46,.11),.06,.46,.85)
 white=mat('Screen text',(.88,.92,.98),0,.46,.55)
@@ -134,7 +136,21 @@ if episode:
 else:
     txt('Placeholder label','PRIVATE STUDIO TEST',(0,2.41,3.87),.24,white,4.60)
     txt('Display disclaimer','NO LIVE DATA',(0,2.41,3.69),.12,lightgold,4.20)
-# Low-key decorative bands deliberately blank below the facts panel: a clean backdrop gives
+# Physical backdrop texture: a subtle studio signature, not a displayed data series.
+# The original beveled candle motif is off-axis and monochrome so it remains secondary
+# to the real picture. Its geometry never touches the desk or the imported anchor.
+for side in (-1,1):
+    xx=side*1.37
+    for i in range(3):
+        x0=xx+side*.17*i
+        line('Subtle relief / wall contour',[(x0,2.602,1.36),(x0+side*.38,2.602,1.73),
+             (x0+side*.38,2.602,2.80),(x0+side*.13,2.602,3.06)],feature_edge,.010)
+# The raised station emblem is fixed on the outer wing; no fictitious chart or quote.
+cube('Secondary candle / stem',(2.78,2.38,1.94),(.13,.055,.36),feature,.018)
+cube('Secondary candle / wick',(2.78,2.35,2.15),(.018,.04,.08),gold,.004)
+flame=ell('Secondary candle / warm metal',(2.78,2.35,2.27),(.060,.027,.105),gold)
+flame.rotation_euler.y=-.20
+# Low-key decorative bands deliberately keep the centre beneath the facts panel clear:
 # Grix's silhouette contrast in the portrait crops, with no simulated data or extra labels.
 for side in (-1,1):
     # Slim, dim side channels sit outside the host's widest facial silhouette.
@@ -207,8 +223,9 @@ light('Rim',(0,2,5),(0,0,2.5),680,3.7,(.58,.78,1))
 light('Backdrop',(0,1.82,5.74),(0,2.72,2.8),90,4.4,(.64,.78,1))
 # Wall washers are separate from Key/Fill/Rim (which Claude repositions for the real anchor).
 # They're between the presenter and backdrop, aimed at the wall rather than the character.
-light('Wall wash left',(-2.8,1.72,3.64),(-2.8,2.65,2.38),48,1.9,(.42,.67,1))
-light('Wall wash right',(2.8,1.72,3.64),(2.8,2.65,2.38),40,1.9,(.62,.76,1))
+light('Wall wash left',(-2.8,1.72,3.64),(-2.8,2.65,2.38),64,1.5,(.32,.58,1))
+light('Wall wash right',(2.8,1.72,3.64),(2.8,2.65,2.38),58,1.6,(.62,.78,1))
+light('Low wall gradient',(0,1.70,1.04),(0,2.72,2.25),26,2.6,(.28,.48,.82))
 scene=bpy.context.scene;scene.camera=cam;scene.render.engine='BLENDER_EEVEE_NEXT';scene.eevee.taa_render_samples=32
 scene.render.resolution_x=a.size;scene.render.resolution_y=round(a.size*16/9);scene.render.resolution_percentage=100;scene.render.fps=30;scene.frame_start=1;scene.frame_end=120
 scene.world.color=(.045,.045,.045);scene.view_settings.view_transform='AgX'

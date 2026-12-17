@@ -15,11 +15,11 @@ bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=Fals
 macro=TargetService.get_default_macro_info_dict();print('Default macro',macro,flush=True)
 for k in macro:
     if k.lower()=='gender':macro[k]=.92
-    if k.lower()=='age':macro[k]=.64
+    if k.lower()=='age':macro[k]=.72
     if k.lower()=='muscle':macro[k]=.42
     if k.lower()=='weight':macro[k]=.58
 base=HumanService.create_human(scale=.1,macro_detail_dict=macro);base.name='Grix GoldCandle / adaptable face mesh'
-targets={'mouth-scale-horiz-incr':.90,'head-scale-vert-incr':.14,'l-eye-scale-incr':.95,'r-eye-scale-incr':.95,'l-ear-shape-pointed':1.,'r-ear-shape-pointed':1.,'l-ear-scale-incr':1.,'r-ear-scale-incr':1.,'l-ear-scale-vert-incr':.75,'r-ear-scale-vert-incr':.75,'head-scale-horiz-incr':.46,'nose-scale-depth-incr':.55,'nose-scale-vert-incr':.08,'chin-width-decr':.34,'chin-height-incr':.30,'forehead-scale-vert-incr':.12}
+targets={'mouth-scale-horiz-incr':.90,'head-scale-vert-incr':.14,'l-eye-scale-incr':.95,'r-eye-scale-incr':.95,'l-ear-shape-pointed':1.,'r-ear-shape-pointed':1.,'l-ear-scale-incr':1.,'r-ear-scale-incr':1.,'l-ear-scale-vert-incr':.75,'r-ear-scale-vert-incr':.75,'head-scale-horiz-incr':.72,'nose-scale-depth-incr':.55,'nose-scale-vert-incr':.08,'chin-width-decr':.46,'chin-height-incr':.22,'forehead-scale-vert-incr':.26}
 used=[]
 for name,w in targets.items():
     path=TargetService.target_full_path(name)
@@ -30,7 +30,7 @@ print('Applied targets:',used,flush=True)
 # both before clothes/eyes/hair so MPFB fits and rigs them to the new head.
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 import grix_goblin
-grix_goblin.goblin_shape(base,ears=.79,nose=.92)
+grix_goblin.goblin_shape(base,ears=.77,nose=1.0)
 rig=grix_goblin.add_rig(HumanService,base)
 # The base material is our own, but the core mesh and morphs are CC0.
 m=bpy.data.materials.new('Grix olive green skin');m.use_nodes=True;bs=m.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=(.13,.31,.065,1);bs.inputs['Roughness'].default_value=.48;bs.inputs['Subsurface Weight'].default_value=.04

@@ -119,9 +119,11 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
             ez = z[sel]; zc = np.percentile(ez, 40); z1 = ez.max()
             tip = np.clip((ez-zc)/max(z1-zc, 1e-6), 0, 1)
             d = np.zeros((int(sel.sum()), 3))
-            d[:, 0] = s * 0.104 * ears * t * (0.40 + 0.60 * tip)
-            d[:, 2] = ears*t*(0.027*tip - .004*(1-tip))
-            d[:, 1] = 0.042*ears*t*(0.25 + 0.75*tip)
+            d[:, 0] = s * 0.112 * ears * t * (0.33 + 0.67 * tip)
+            d[:, 2] = ears*t*(0.041*tip - .009*(1-tip))
+            # Narrow the broad paddle silhouette towards the tip, retaining the ear root.
+            d[:, 2] -= ears * t**1.35 * (ez - zc) * .25
+            d[:, 1] = 0.050*ears*t*(0.25 + 0.75*tip)
             delta[sel] += unit*d
             print(f"GOBLIN ear side {s}: {int(sel.sum())} vertices, skull x {x0:.3f}, tip x {x1:.3f}", flush=True)
     # Keep the nose long and hooked in profile, but turn the tip UP instead
@@ -134,17 +136,26 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
             q = z[sel]; nz = np.clip((q - np.percentile(q, 10))/max(np.percentile(q,90)-np.percentile(q,10),1e-6),0,1)
             low = 1-nz
             strength = f*np.sqrt(w[sel])
-            delta[sel, 1] -= unit * nose * strength * (.021 + .009*nz)
-            delta[sel, 2] += unit * nose * strength * (.006 + .011*low)
+            delta[sel, 1] -= unit * nose * strength * (.036 + .009*nz)
+            delta[sel, 2] += unit * nose * strength * (.008 + .016*low)
             # Broader alae and a narrower raised bridge create a distinctive
             # nose without moving the central upper-lip target.
-            delta[sel, 0] += unit * nose * np.sign(x[sel]) * np.sqrt(w[sel]) * (.004*low - .002*nz)
+            delta[sel, 0] += unit * nose * np.sign(x[sel]) * np.sqrt(w[sel]) * (.006*low - .003*nz)
     # Derive orbital and lip anchors from real local morph supports rather
     # than hardcoding the PC mesh's absolute coordinates.
     mouth = _landmark(obj, "mouth-scale-horiz-incr", p, head, .17)
     lip_w = _weights(obj, "mouth-scale-horiz-incr")
     # Smoothly protect the mouth from orbital and jaw sculpt offsets.
     protection = np.ones(len(p)) if lip_w is None else 1-np.clip(lip_w/.22,0,1)
+    # Enlarge the native eye target by a fraction of its exact delta rather
+    # than editing eyelid vertices or changing the rig. MPFB refits its eye
+    # proxies and assets to this key before speech targets are loaded.
+    # Keep this association intact: a raw eyeball scale would mismatch lids.
+    keys = obj.data.shape_keys.key_blocks
+    for name in ("l-eye-scale-incr", "r-eye-scale-incr"):
+        if name in keys:
+            k = keys[name]
+            delta += .65 * (_coords(obj.data, name) - _coords(obj.data, k.relative_key.name))
     for side in ("l", "r"):
         eye = _landmark(obj, side+"-eye-scale-incr", p, head)
         if eye is None: continue
@@ -152,31 +163,38 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
         sx = 1 if ex >= 0 else -1
         front = np.clip((ey+.014*unit-y)/(.026*unit),0,1)*head
         # A brow overhang with a stern inner end and rising outer edge.
-        slope = .16*sx*(x-ex)
-        brow = np.exp(-((x-ex)/(.032*unit))**2-((z-(ez+.027*unit+slope))/(.011*unit))**2)*front*protection
-        rim_protection = 1-np.exp(-((x-ex)/(.021*unit))**2-((z-ez)/(.012*unit))**2)
+        slope = .25*sx*(x-ex)
+        brow = np.exp(-((x-ex)/(.038*unit))**2-((z-(ez+.026*unit+slope))/(.012*unit))**2)*front*protection
+        rim_protection = 1-np.exp(-((x-ex)/(.024*unit))**2-((z-ez)/(.015*unit))**2)
         brow *= rim_protection
         # Angular cheek bone and tapered lower-jaw flank, localized away
         # from eyelids and mouth so facial targets remain additive.
-        cheek = np.exp(-((x-ex*1.43)/(.026*unit))**2-((z-(ez-.029*unit))/(.018*unit))**2)*front*protection*rim_protection
-        hollow = np.exp(-((x-ex*1.44)/(.020*unit))**2-((z-(ez-.059*unit))/(.018*unit))**2)*front*protection
+        cheek = np.exp(-((x-ex*1.55)/(.030*unit))**2-((z-(ez-.030*unit))/(.019*unit))**2)*front*protection*rim_protection
+        hollow = np.exp(-((x-ex*1.58)/(.024*unit))**2-((z-(ez-.062*unit))/(.022*unit))**2)*front*protection
         temple = np.exp(-((x-ex*1.72)/(.025*unit))**2-((z-(ez+.019*unit))/(.029*unit))**2)*front
-        delta[:, 1] += unit*(-.019*brow-.013*cheek+.006*hollow+.004*temple)
-        delta[:, 2] += unit*(-.001*brow+.004*cheek)
-        delta[:, 0] += unit*sx*(.010*cheek-.005*hollow-.003*temple)
+        delta[:, 1] += unit*(-.027*brow-.026*cheek+.012*hollow+.008*temple)
+        delta[:, 2] += unit*(.001*brow+.006*cheek)
+        delta[:, 0] += unit*sx*(.017*cheek-.010*hollow-.004*temple)
         if mouth is not None:
             mx,my,mz=mouth
             jaw = np.exp(-((x-(mx+sx*.047*unit))/(.031*unit))**2-((z-(mz-.027*unit))/(.023*unit))**2)*front*protection
-            delta[:, 0] -= unit*sx*.009*jaw
-        print(f"ART V5 {side} eye landmark {eye.tolist()}", flush=True)
+            delta[:, 0] -= unit*sx*.015*jaw
+        print(f"ART V6 {side} eye landmark {eye.tolist()}", flush=True)
     if mouth is not None:
         mx,my,mz=mouth
         # A smaller, slightly projected chin lends a goblin silhouette;
         # the center of the mouth and its animated rim remain untouched.
         chin = np.exp(-((x-mx)/(.031*unit))**2-((z-(mz-.044*unit))/(.020*unit))**2)
         chin *= head*np.clip((my+.025*unit-y)/(.035*unit),0,1)*protection
-        delta[:, 1] -= unit*.007*chin
-        delta[:, 0] -= unit*.004*np.sign(x-mx)*chin
+        delta[:, 1] -= unit*.014*chin
+        delta[:, 0] -= unit*.008*np.sign(x-mx)*chin
+        # Subtle upward corner bias produces an engaged resting expression,
+        # not a baked open mouth: both lips move together in this region.
+        # Do not alter animated relative mouth key coordinates.
+        corner = np.exp(-((np.abs(x-mx)-.032*unit)/(.013*unit))**2-((z-mz)/(.016*unit))**2)
+        corner *= head*np.clip((my+.018*unit-y)/(.028*unit),0,1)
+        delta[:, 2] += unit*.0035*corner
+        delta[:, 0] += unit*.005*corner*np.sign(x-mx)
     delta = _smooth(obj.data, delta, 4)
     # Ensure this new art key is not a cause of a reduced gap between the
     # sampled lower nose and upper lip. If the lower nose does move down,
@@ -186,10 +204,16 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
         n,l=masks
         gap0 = np.percentile(z[n], 10)-np.percentile(z[l], 90)
         gap1 = np.percentile((z+delta[:, 2])[n], 10)-np.percentile((z+delta[:, 2])[l], 90)
-        if gap1 < gap0 and w is not None:
-            correction = min(.009*unit, gap0-gap1+.001*unit)
-            delta[:, 2] += correction*np.clip(w/.35,0,1)*head
-        print(f"ART V5 sampled neutral clearance before {gap0*1000:.2f} mm, after {(np.percentile((z+delta[:,2])[n],10)-np.percentile((z+delta[:,2])[l],90))*1000:.2f} mm", flush=True)
+        # Allow an additional 4 mm margin for compressed E/RR vowels.
+        # This is a support proxy, not actual mesh collision detection.
+        minimum = max(gap0+.001*unit, .0065*unit)
+        if gap1 < minimum and w is not None and lip_w is not None:
+            correction = min(.010*unit, minimum-gap1)
+            # Lift the nasal region, taper back into philtrum/cheeks;
+            # exclude any stronger upper-lip influence.
+            nasal = np.clip(w/.25,0,1) * np.clip((w-lip_w)/.18,0,1) * head
+            delta[:, 2] += correction*nasal
+        print(f"ART V6 sampled neutral clearance before {gap0*1000:.2f} mm, after {(np.percentile((z+delta[:,2])[n],10)-np.percentile((z+delta[:,2])[l],90))*1000:.2f} mm", flush=True)
     me = obj.data
     if "grix-goblin" in me.shape_keys.key_blocks:
         obj.shape_key_remove(me.shape_keys.key_blocks["grix-goblin"])
@@ -230,7 +254,7 @@ def face_clearance_report(obj):
                                  "inspect":bool(gap<.002 or distances.min()<.002)})
     report["min_sample_distance_mm"]=min(s["nearest_surface_sample_mm"] for s in report["states"])
     report["min_projected_gap_mm"]=min(s["projected_gap_mm"] for s in report["states"])
-    print("ART V5 CLEARANCE", report, flush=True)
+    print("ART V6 CLEARANCE", report, flush=True)
     return report
 
 def add_rig(HumanService, obj):
@@ -320,6 +344,87 @@ def img_recolor_suit(img):
     print("SUIT ATLAS", img.name, "tie px", int(tie.sum()), "shirt px", int(shirt.sum()), "cloth px", int(cloth.sum()), flush=True)
     return True
 
+def _pigment_face(obj):
+    """Original ear/nose/cheek/under-eye/lip colour field on the CC0 base.
+
+    It follows the same skin mesh and existing rig; it does not add UV
+    textures or painted objects that can float away during speech.
+    """
+    p=mixed(obj)
+    x,y,z=p.T
+    H=max(np.ptp(z), 1e-6)
+    unit=np.clip(H/1.75,.80,1.20)
+    head=z>z.max()-.15*H
+    rgb=np.tile((.041,.104,.019),(len(p),1))
+    def wash(f, colour):
+        f=np.clip(f,0,1)[:,None]
+        rgb[:] = rgb*(1-f)+np.array(colour)[None,:]*f
+    ew=None
+    for k in ("l-ear-shape-pointed","r-ear-shape-pointed","l-ear-scale-incr","r-ear-scale-incr"):
+        w=_weights(obj,k)
+        if w is not None: ew=w if ew is None else np.maximum(ew,w)
+    if ew is not None:
+        # Ear folds are warmer than olive facial skin, tips remain green.
+        shade=np.clip(ew/.38,0,1)*head
+        wash(.68*shade,(.105,.089,.026))
+    nw=_weights(obj,"nose-scale-depth-incr")
+    if nw is not None:
+        wash(.70*np.clip(nw/.4,0,1)*head,(.108,.093,.023))
+    for side in ("l","r"):
+        eye=_landmark(obj,side+"-eye-scale-incr",p,head)
+        if eye is None: continue
+        ex,ey,ez=eye
+        front=np.clip((ey+.012*unit-y)/(.023*unit),0,1)*head
+        cheek=np.exp(-((x-ex*1.45)/(.027*unit))**2-((z-ez+.035*unit)/(.019*unit))**2)*front
+        bag=np.exp(-((x-ex)/(.024*unit))**2-((z-ez+.017*unit)/(.008*unit))**2)*front
+        wash(.66*cheek,(.087,.101,.022))
+        wash(.58*bag,(.020,.035,.010))
+    mw=_weights(obj,"mouth-scale-horiz-incr")
+    mouth=_landmark(obj,"mouth-scale-horiz-incr",p,head,.17)
+    if mw is not None and mouth is not None:
+        mx,my,mz=mouth
+        core=np.exp(-((x-mx)/(.034*unit))**4-((z-mz)/(.009*unit))**2)
+        core*=np.clip((my+.007*unit-y)/(.014*unit),0,1)*head
+        wash(.74*core*np.clip(mw/.42,0,1),(.066,.053,.017))
+    attr=obj.data.color_attributes.get("GC face pigment")
+    if attr is None: attr=obj.data.color_attributes.new(name="GC face pigment",type="FLOAT_COLOR",domain="POINT")
+    rgba=np.column_stack((rgb,np.ones(len(p)))).astype(np.float32)
+    attr.data.foreach_set("color",rgba.ravel())
+
+def _style_hair(obj):
+    """A small original swept crown deformation, roots and weights unchanged."""
+    if not any(t in obj.name.lower() for t in ("short01","male_hair","hair01")): return
+    v=_coords(obj.data)
+    if len(v)<50: return
+    top=float(v[:,2].max()); bottom=float(v[:,2].min()); height=top-bottom
+    if height<.015: return
+    # Crown silhouette: asymmetric, slightly peaked and swept across forehead.
+    # Only the upper half moves, leaving scalp contact and temples fixed.
+    # Use object-local coordinates, and scale offsets by fitted hair height.
+    x,y,z=v.T
+    cx=float((x.min()+x.max())*.5)
+    wx=max(float(np.ptp(x))*.5,.001)
+    upper=np.clip((z-bottom)/height-.48,0,.52)/.52
+    crown=upper**1.5
+    sx=np.clip((x-cx)/wx,-1,1)
+    d=np.zeros_like(v)
+    # Keep the original fitted coverage; an exaggerated sweep can uncover
+    # the scalp on the opposite temple. Modest outward lift follows the
+    # hair cap rather than shifting the full upper section sideways.
+    cy=float((y.min()+y.max())*.5)
+    d[:,0]=-.045*height*crown + .038*(x-cx)*upper
+    d[:,2]=height*crown*(.045-.055*sx)
+    d[:,1]=.022*height*crown + .035*(y-cy)*upper
+    me=obj.data
+    if me.shape_keys:
+        for k in me.shape_keys.key_blocks:
+            points=_coords(me,k.name)+d
+            k.data.foreach_set("co",points.ravel())
+    else:
+        me.vertices.foreach_set("co",(v+d).ravel())
+    me.update()
+    print("ART V6 original swept crown",obj.name,"max delta",float(np.linalg.norm(d,axis=1).max()),flush=True)
+
 def _skin_detail(m, bsdf):
     """Procedural (original, no textures) skin: mottled olive tones and fine pore bump."""
     nt = m.node_tree
@@ -343,7 +448,14 @@ def _skin_detail(m, bsdf):
     mul = nt.nodes.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"
     mul.inputs[0].default_value = 0.22
     nt.links.new(geo.outputs["Pointiness"], cav.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], mul.inputs[6]); nt.links.new(cav.outputs["Color"], mul.inputs[7])
+    # The low-frequency spatial pigment field adds facial identity without
+    # replacing fine procedural skin colour or altering the motion rig.
+    attr=nt.nodes.new("ShaderNodeVertexColor"); attr.layer_name="GC face pigment"
+    pigment=nt.nodes.new("ShaderNodeMixRGB"); pigment.blend_type="MIX"
+    pigment.inputs[0].default_value=.68
+    nt.links.new(ramp.outputs["Color"],pigment.inputs[1])
+    nt.links.new(attr.outputs["Color"],pigment.inputs[2])
+    nt.links.new(pigment.outputs["Color"],mul.inputs[6]); nt.links.new(cav.outputs["Color"], mul.inputs[7])
     nt.links.new(mul.outputs[2], bsdf.inputs["Base Color"])
     nt.links.new(tc.outputs["Object"], pores.inputs["Vector"]); nt.links.new(pores.outputs["Fac"], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
@@ -364,6 +476,8 @@ def dress(objects):
     for o in objects:
         if o.type != "MESH": continue
         is_base = bool(o.data.shape_keys and "viseme_PP" in o.data.shape_keys.key_blocks)
+        if is_base: _pigment_face(o)
+        else: _style_hair(o)
         for m in _all_materials(o):
             mn = m.name.lower(); bsdf = _principled(m)
             kind = ("suit" if any(k in mn for k in ("suit", "jacket", "tie")) else
