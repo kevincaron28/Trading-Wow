@@ -3,10 +3,14 @@ Run in Blender with MPFB 2.0.18 enabled and its CC0 packs installed.
 """
 import bpy, argparse, sys, pathlib, math
 from mathutils import Vector
-from bl_ext.blender_org.mpfb.services.humanservice import HumanService
-from bl_ext.blender_org.mpfb.services.targetservice import TargetService
-from bl_ext.blender_org.mpfb.services.faceservice import FaceService
-p=argparse.ArgumentParser();p.add_argument('--data',required=True,type=pathlib.Path);p.add_argument('--out',required=True,type=pathlib.Path);p.add_argument('--render',action='store_true');a=p.parse_args(sys.argv[sys.argv.index('--')+1:]);a.out.mkdir(parents=True,exist_ok=True)
+import importlib
+# MPFB installs as blender_org (Extensions site, Kevin's PC) or user_default (zip install, CI).
+_mpfb=next(m for m in ('bl_ext.blender_org.mpfb','bl_ext.user_default.mpfb') if importlib.util.find_spec(m))
+HumanService=importlib.import_module(_mpfb+'.services.humanservice').HumanService
+TargetService=importlib.import_module(_mpfb+'.services.targetservice').TargetService
+FaceService=importlib.import_module(_mpfb+'.services.faceservice').FaceService
+LocationService=importlib.import_module(_mpfb+'.services.locationservice').LocationService
+p=argparse.ArgumentParser();p.add_argument('--data',type=pathlib.Path,default=pathlib.Path(LocationService.get_user_data()));p.add_argument('--out',required=True,type=pathlib.Path);p.add_argument('--render',action='store_true');a=p.parse_args(sys.argv[sys.argv.index('--')+1:]);a.out.mkdir(parents=True,exist_ok=True)
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 macro=TargetService.get_default_macro_info_dict();print('Default macro',macro,flush=True)
 for k in macro:

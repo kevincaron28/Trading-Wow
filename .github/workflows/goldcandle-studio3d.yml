@@ -1,0 +1,56 @@
+name: GoldCandle 3D studio (R&D)
+# Private R&D for the 3D goblin anchor (studio3d/). Never publishes and never touches the
+# production media workflow. Renders previews and pushes them to the studio3d-previews branch.
+on:
+  push:
+    branches: [studio3d-continue]
+    paths: ['studio3d/**', '.github/workflows/goldcandle-studio3d.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: studio3d-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  studio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      TOOLS: ${{ github.workspace }}/../studio-tools
+      WORK: ${{ github.workspace }}/../studio-work
+      BLENDER_USER_RESOURCES: ${{ github.workspace }}/../studio-tools/blender-user
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../studio-tools/dl
+          key: studio-tools-${{ hashFiles('studio3d/ci/fetch_tools.py') }}
+      - name: System packages
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter fonts-dejavu-core libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 >/dev/null
+      - name: Fetch official free tools (Blender 4.5 LTS, MPFB, MakeHuman CC0 packs, Rhubarb)
+        run: python studio3d/ci/fetch_tools.py --dest "$TOOLS" 2>&1 | tee "$RUNNER_TEMP/fetch.log"
+      - name: Install MPFB and CC0 packs into Blender
+        run: |
+          B=$(python -c "import json;print(json.load(open('$TOOLS/tools.json'))['blender'])")
+          echo "BLENDER=$B" >> "$GITHUB_ENV"
+          "$B" -b --python studio3d/ci/install_mpfb.py -- --tools "$TOOLS/tools.json" 2>&1 | tee "$RUNNER_TEMP/install.log"
+      - name: Run the studio pipeline
+        run: bash studio3d/ci/run_studio.sh 2>&1 | tee "$RUNNER_TEMP/studio.log"
+      - name: Publish previews to the studio3d-previews branch (private R&D, not social media)
+        if: always()
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/prev" && cd "$RUNNER_TEMP/prev"
+          git init -q && git checkout -q -b studio3d-previews
+          dest="runs/${GITHUB_RUN_NUMBER}"; mkdir -p "$dest"
+          cp "$RUNNER_TEMP"/*.log "$dest"/ 2>/dev/null || true
+          if [ -d "$WORK/previews" ]; then cp -r "$WORK/previews/." "$dest/"; fi
+          echo "${GITHUB_SHA}" > "$dest/commit.txt"
+          git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "Studio previews run ${GITHUB_RUN_NUMBER}"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" studio3d-previews
