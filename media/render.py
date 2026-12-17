@@ -125,7 +125,8 @@ def speak(txt,wav, fallback='slt'):
             # piper_tts is the current package; older installations use piper.
             import importlib.util
             mod="piper_tts" if importlib.util.find_spec("piper_tts") else "piper"
-            sp.run([sys.executable,"-m",mod,"-m",voice,"-f",str(wav),"--",txt.read_text()],check=True,timeout=90)
+            # Slightly brisker than default (research: ~160-175 wpm suits Shorts); text from file, not argv.
+            sp.run([sys.executable,"-m",mod,"-m",voice,"-f",str(wav),"-i",str(txt),"--length-scale",os.environ.get("PIPER_LENGTH_SCALE","0.92"),"--sentence-silence","0.15"],check=True,timeout=90)
             return "piper"
         except (OSError,sp.SubprocessError,ValueError):
             print("Neural voice unavailable; using offline fallback",flush=True)
@@ -165,10 +166,26 @@ def render_classic(ep,out):
     print(out,round(duration(out),2),'seconds',flush=True)
     return {"template":"classic","voice_engine":engine,"synthetic_presenter":False}
 
+TEMPLATES=("broadcast-v2","broadcast-v2-anchor","classic","newsroom-goblin-v1")
+def template():
+    """GOLDCANDLE_TEMPLATE picks the look. Default broadcast-v2 (presenter-free motion broadcast);
+    classic = the first chart format (rollback); the two anchor looks are opt-in until Kevin approves one."""
+    t=os.environ.get("GOLDCANDLE_TEMPLATE") or "broadcast-v2"
+    if t not in TEMPLATES:raise ValueError(f"unknown GOLDCANDLE_TEMPLATE {t!r}")
+    return t
+def uses_presenter():return template() in ("broadcast-v2-anchor","newsroom-goblin-v1")
 def render(ep,out):
-    """Default to anchor-free charts. The prototype is opt-in only."""
-    if os.environ.get("GOLDCANDLE_TEMPLATE")!="newsroom-goblin-v1":
-        return render_classic(ep,out)
+    t=template()
+    if t=="classic":return render_classic(ep,out)
+    if t.startswith("broadcast-v2"):
+        from broadcast_v2 import render_v2
+        out=pathlib.Path(out)
+        info=render_v2(ep,out,lambda txt,wav:speak(txt,wav,fallback='slt'),presenter=t=="broadcast-v2-anchor")
+        subs=info.pop("subtitles")
+        out.with_suffix('.srt').write_text('\n'.join(f"{i}\n{stamp(a)} --> {stamp(b)}\n{line}\n" for i,(a,b,line) in enumerate(subs,1)),encoding="utf-8")
+        validate_video(out)
+        print(out,round(duration(out),2),'seconds',flush=True)
+        return info
     from broadcast import Presenter, render_clip, TEMPLATE
     out=pathlib.Path(out);out.parent.mkdir(parents=True,exist_ok=True)
     host=Presenter()
