@@ -122,13 +122,13 @@ def skin(mat, has_pigment=True):
     tone = g.math("ADD", g.math("MULTIPLY", big, .65), g.math("MULTIPLY", mid, .35))
     ramp = g.node("ShaderNodeValToRGB"); g.link(tone, ramp.inputs["Fac"])
     e = ramp.color_ramp.elements
-    e[0].position, e[0].color = .40, (.022, .060, .010, 1)
-    e[1].position, e[1].color = .62, (.125, .215, .040, 1)
-    e.new(.51).color = (.052, .135, .020, 1)
+    e[0].position, e[0].color = .40, (.030, .062, .010, 1)
+    e[1].position, e[1].color = .62, (.150, .215, .040, 1)
+    e.new(.51).color = (.068, .135, .020, 1)
     col = ramp.outputs["Color"]
     if has_pigment:  # ChatGPT's face pigment (warm ears and nose, cheeks, brows, lips) stays on top
         pig = g.node("ShaderNodeVertexColor", layer_name="GC face pigment").outputs["Color"]
-        col = g.mix(.35, col, pig)
+        col = g.mix(.50, col, pig)
     # Freckles and liver spots, sparse.
     spots = g.rng(g.voronoi(v, 14, rand=1.0), .0, .24, 1., 0.)
     sparse = g.rng(g.noise(v, 4.0, 2), .45, .58)
@@ -137,9 +137,9 @@ def skin(mat, has_pigment=True):
     patch = g.rng(g.noise(v, 3.0, 3, .5, .6), .48, .62, 0., .55)
     col = g.mix(patch, col, (.028, .070, .014, 1))
     # Small warts: smooth cells give a raised bump and a slightly yellower top.
-    wart_cells = g.voronoi(v, 9, rand=.9)
+    wart_cells = g.voronoi(v, 7, rand=.9)
     warts = g.math("MULTIPLY", g.rng(wart_cells, .0, .15, 1., 0.), g.rng(g.noise(v, 3.1, 2), .50, .62))
-    col = g.mix(g.math("MULTIPLY", warts, .6), col, (.150, .205, .050, 1))
+    col = g.mix(g.math("MULTIPLY", warts, .8), col, (.200, .230, .060, 1))
     # Painted top light: up-facing planes (brow, nose bridge, cheekbones) a touch lighter and warmer.
     nz = g.node("ShaderNodeSeparateXYZ"); g.link(g.node("ShaderNodeNewGeometry").outputs["Normal"], nz.inputs[0])
     col = g.mix(g.rng(nz.outputs["Z"], .15, .85, 0., .22), col, (.150, .235, .055, 1), "SCREEN")
@@ -163,7 +163,7 @@ def skin(mat, has_pigment=True):
     wave = g.node("ShaderNodeTexWave", wave_type="BANDS", bands_direction="Z")
     g.link(v, wave.inputs["Vector"]); wave.inputs["Scale"].default_value = 9.0
     wave.inputs["Distortion"].default_value = 3.0; wave.inputs["Detail"].default_value = 2.0
-    height = g.math("ADD", g.math("MULTIPLY", pores, .35), g.math("MULTIPLY", warts, 1.4))
+    height = g.math("ADD", g.math("MULTIPLY", pores, .35), g.math("MULTIPLY", warts, 2.2))
     height = g.math("ADD", height, g.math("MULTIPLY", wave.outputs["Fac"], .2))
     _put(g, b, "Normal", g.bump(height, .55, .003))
     return True
