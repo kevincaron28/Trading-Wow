@@ -130,3 +130,13 @@ are the steps from the "Next:" line, done on GitHub's free Linux runners so the 
 - **Still open against the gates:** face still reads partly human (gate 1); review lip sync at 1x
   and frame by frame (gate 2); hands are open and static; no opening sting yet (gate 4); Kevin's
   approval of quality and posting (gate 6). Production stays on broadcast-v2 until Kevin approves.
+
+## Schedule and publishing (Dec 17 evening)
+- ChatGPT's art is final (#135, #136 merged; ChatGPT froze it). Episodes now render with that Grix.
+- `goldcandle-studio3d-episode.yml` runs on main at minute 17 every hour with the 2D show's calendar (daily,
+  Monday weekly, Tue/Fri raid, alerts). Output: artifact `goldcandle-3d-<kind>-<key>` and `latest/<kind>/` on
+  branch `studio3d-episodes`.
+- Kevin chose one click per episode: the `publish` job waits for his Approve, then uploads YouTube private and
+  TikTok private. Setup: `media/PUBLISHING_SETUP.md`.
+- Known gaps for later polish: the mouth opens modestly (mostly a speaking smile), the face still reads partly
+  human, hands rest without gestures.
