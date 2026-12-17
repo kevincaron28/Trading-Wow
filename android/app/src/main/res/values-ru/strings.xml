@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="widget_label">Список GoldCandle</string>
+    <string name="widget_description">Цены и изменение за 24 ч первых четырёх предметов вашего списка</string>
+    <string name="widget_movers_label">Лидеры рынка GoldCandle</string>
+    <string name="widget_movers_description">Самые большие рост и падение цен за 24 ч на вашем аукционе</string>
+    <string name="widget_empty_text">Откройте приложение один раз, чтобы заполнить виджет</string>
+</resources>

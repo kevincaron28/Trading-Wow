@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="widget_label">GoldCandle 關注清單</string>
+    <string name="widget_description">關注清單前四件物品的價格與 24 小時變動</string>
+    <string name="widget_movers_label">GoldCandle 漲跌排行</string>
+    <string name="widget_movers_description">你的拍賣場 24 小時內漲跌最大的物品</string>
+    <string name="widget_empty_text">開啟 App 一次即可填入此小工具</string>
+</resources>

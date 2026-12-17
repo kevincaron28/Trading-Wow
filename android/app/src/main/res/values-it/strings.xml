@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="widget_label">Lista osservati GoldCandle</string>
+    <string name="widget_description">Prezzi e variazione a 24 h dei primi quattro oggetti della tua lista</string>
+    <string name="widget_movers_label">Maggiori variazioni GoldCandle</string>
+    <string name="widget_movers_description">Maggiori rialzi e ribassi di prezzo a 24 h nella tua casa d\'aste</string>
+    <string name="widget_empty_text">Apri l\'app una volta per riempire questo widget</string>
+</resources>

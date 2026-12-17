@@ -11,7 +11,7 @@
  */
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import type { Lang } from "../src/lib/i18n.ts";
+import type { SiteLang as Lang } from "../src/lib/i18n.ts";
 import type { RecapFile, RecapKind } from "../src/lib/weekly.ts";
 import { aiConfigFromEnv, summarize, type CardChangeLike, type AiConfig, type Summary, type SummaryNames } from "./recap-ai.ts";
 import { FACTIONS, REALMS } from "./discord-recap.ts";

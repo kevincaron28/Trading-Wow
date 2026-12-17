@@ -3,7 +3,7 @@ import { onBack } from "../app/back";
 import type { ComponentChildren } from "preact";
 import { houseId, openChart, useStore } from "../app/store";
 import { clearCache, houseUpdated } from "../data/live";
-import { t, type Lang } from "../lib/i18n";
+import { t, type Lang, localeOf } from "../lib/i18n";
 import { houseCut, type Quote } from "../lib/quotes";
 import { breadth, investments, movers, overviewClass, quickFlips, salesVolume, seriesChange, topCrafts, type ClassOf } from "../lib/overview";
 import { formatPoints } from "../lib/money";
@@ -18,7 +18,7 @@ import { HouseBadge } from "./WatchlistScreen";
 const ROWS = 5;
 
 function num(n: number, lang: Lang): string {
-  return Math.round(n).toLocaleString(lang === "fr" ? "fr-CA" : "en-US");
+  return Math.round(n).toLocaleString(localeOf(lang));
 }
 
 /** Wide sparkline of the last 7 days of the index (hourly values). */

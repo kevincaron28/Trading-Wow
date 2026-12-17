@@ -1,6 +1,6 @@
 import { useMemo, useState } from "preact/hooks";
 import { deals, findFlips, mostListed, topMovers } from "../lib/explore";
-import { t, type MessageKey } from "../lib/i18n";
+import { t, type MessageKey, loc, localeOf, colon } from "../lib/i18n";
 import { change24h, houseCut, salesPerDay, type Quote } from "../lib/quotes";
 import { SALES_STEPS, loadFilters, saveFilters, type MoneyFilters } from "../app/filters";
 import { houseId, openChart, setState, useStore, type Faction } from "../app/store";
@@ -102,7 +102,7 @@ export function ExploreScreen() {
 
   const factionName = (f: Faction) => t(s.lang, f === "blackwater" ? "blackwaterShort" : f);
   const name = (id: number) => catalog.data?.get(id)?.name[s.lang] ?? `#${id}`;
-  const num = (n: number) => n.toLocaleString(s.lang === "fr" ? "fr-CA" : "en-US");
+  const num = (n: number) => n.toLocaleString(localeOf(s.lang));
   /** "~12/day · 40 listed": what makes a row worth acting on. */
   const demand = (q: Quote | undefined) => {
     if (!q) return "";
@@ -142,7 +142,7 @@ export function ExploreScreen() {
           <p>{t(s.lang, "craftsHint")}</p>
           <div class="chips small" role="tablist">
             {[null, ...CRAFT_PROFESSIONS].map((p) => (
-              <button type="button" role="tab" aria-selected={p === profession} class={p === profession ? "chip on" : "chip"} onClick={() => setProfession(p)}>{p == null ? t(s.lang, "allCategories") : PROFESSIONS[p]![s.lang]}</button>
+              <button type="button" role="tab" aria-selected={p === profession} class={p === profession ? "chip on" : "chip"} onClick={() => setProfession(p)}>{p == null ? t(s.lang, "allCategories") : loc(PROFESSIONS[p]!, s.lang)}</button>
             ))}
           </div>
           <div class="filter-row" role="group" aria-label={t(s.lang, "craftSort")}>
@@ -230,7 +230,7 @@ export function ExploreScreen() {
                     <span class="sub">{t(s.lang, "avg7dShort")} <Money copper={quote.avg7d} lang={s.lang} short /></span>
                     <span class="sub">{demand(quote)}</span>
                   </>) : (
-                    <span class="sub">{view === "topSellers" ? `${t(s.lang, "soldDay")}${s.lang === "fr" ? " : " : ": "}${num(quote.soldPerDay ?? 0)}` : `${num(quote.listed)} ${t(s.lang, "listedShort")} · ${quote.auctions} ${t(s.lang, "auctionsShort")}`}</span>
+                    <span class="sub">{view === "topSellers" ? `${t(s.lang, "soldDay")}${colon(s.lang)}${num(quote.soldPerDay ?? 0)}` : `${num(quote.listed)} ${t(s.lang, "listedShort")} · ${quote.auctions} ${t(s.lang, "auctionsShort")}`}</span>
                   )}
                 </span>
                 <span class="row-price"><Money copper={view === "deals" ? quote.min : quote[s.priceField]} lang={s.lang} short /></span>

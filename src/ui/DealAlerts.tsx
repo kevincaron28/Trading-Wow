@@ -3,7 +3,7 @@ import { activeWatchlist, houseSetting, houseId, openChart, setState, useStore }
 import { requestWebNotifications } from "../app/notify";
 import { newAlertId } from "../lib/alerts";
 import { DEAL_STEPS } from "../lib/dealAlerts";
-import { t } from "../lib/i18n";
+import { t, loc } from "../lib/i18n";
 import { useCatalog, useMeta, useQuotes } from "./data";
 import { houseLabel } from "./AlertsScreen";
 import { Icon, ItemIcon, Money } from "./parts";
@@ -36,7 +36,7 @@ export function DealAlerts() {
         <label class="field">
           <span>{t(s.lang, "dealList")}</span>
           <select value={listId} onChange={(e) => setListId((e.target as HTMLSelectElement).value)}>
-            {s.watchlists.map((l) => <option value={l.id}>{l.name[s.lang]}</option>)}
+            {s.watchlists.map((l) => <option value={l.id}>{loc(l.name, s.lang)}</option>)}
           </select>
         </label>
         <p class="sheet-label">{t(s.lang, "dealThreshold")}</p>
@@ -73,11 +73,11 @@ function Watch({ id }: { id: string }) {
       <div class="row">
         <div class="row-main">
           <span class="row-name">
-            <span class="name">{list.name[s.lang]}</span>
+            <span class="name">{loc(list.name, s.lang)}</span>
             <span class="sub">{houseLabel(watch.house, s.lang)} · {t(s.lang, "dealUnder").replace("{n}", String(watch.pct))}</span>
           </span>
         </div>
-        <button type="button" class="icon-btn danger" aria-label={`${t(s.lang, "remove")} ${list.name[s.lang]}`} onClick={() => setState((st) => ({ dealWatches: st.dealWatches.filter((x) => x.id !== id) }))}>
+        <button type="button" class="icon-btn danger" aria-label={`${t(s.lang, "remove")} ${loc(list.name, s.lang)}`} onClick={() => setState((st) => ({ dealWatches: st.dealWatches.filter((x) => x.id !== id) }))}>
           <Icon name="trash" size={20} />
         </button>
       </div>

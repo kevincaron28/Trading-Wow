@@ -8,7 +8,7 @@ import { UpdateBanner } from "./UpdateBanner";
 import { evaluateAlerts, type PriceAlert } from "../lib/alerts";
 import { evaluateDealWatch, mergeReported, type DealHit, type DealWatch } from "../lib/dealAlerts";
 import { systemNotify } from "../app/notify";
-import { t, type MessageKey } from "../lib/i18n";
+import { t, type MessageKey, loc, colon, percentSign } from "../lib/i18n";
 import { formatMoney } from "../lib/money";
 import type { Quote } from "../lib/quotes";
 import { activeWatchlist, getState, houseId, setState, useStore, type Tab } from "../app/store";
@@ -137,10 +137,10 @@ async function dealLines(found: { watch: DealWatch; hits: DealHit[] }[]): Promis
   const { lang, watchlists } = getState();
   const catalog = await loadCatalog().catch(() => null);
   return found.map(({ watch, hits }) => {
-    const list = watchlists.find((l) => l.id === watch.listId)?.name[lang] ?? "";
-    const best = hits.slice(0, 3).map((h) => `${catalog?.get(h.itemId)?.name[lang] ?? `#${h.itemId}`} ${formatMoney(h.price, lang)} (-${Math.floor(h.discount)}${lang === "fr" ? " %" : "%"})`);
+    const list = ((n) => (n ? loc(n, lang) : ""))(watchlists.find((l) => l.id === watch.listId)?.name);
+    const best = hits.slice(0, 3).map((h) => `${catalog?.get(h.itemId)?.name[lang] ?? `#${h.itemId}`} ${formatMoney(h.price, lang)} (-${Math.floor(h.discount)}${percentSign(lang)})`);
     const more = hits.length > 3 ? ` ${t(lang, "andMore").replace("{n}", String(hits.length - 3))}` : "";
-    return `${list}${lang === "fr" ? " : " : ": "}${best.join(", ")}${more}`;
+    return `${list}${colon(lang)}${best.join(", ")}${more}`;
   });
 }
 
@@ -211,7 +211,7 @@ export function App() {
     if (s.alerts.some((a) => a.active) || s.dealWatches.length > 0) void ensureNotificationPermission();
     const deals = s.dealWatches.flatMap((w) => {
       const list = s.watchlists.find((l) => l.id === w.listId);
-      return list ? [{ ...w, listName: list.name[s.lang], items: list.items }] : [];
+      return list ? [{ ...w, listName: loc(list.name, s.lang), items: list.items }] : [];
     });
     const ids = [...s.alerts.map((a) => a.itemId), ...deals.flatMap((d) => d.items)];
     void loadCatalog()
@@ -231,7 +231,7 @@ export function App() {
       const name = (id: number) => catalog?.get(id)?.name[s.lang] ?? `#${id}`;
       const names = Object.fromEntries(items.map((id) => [id, name(id)]));
       void updateWidget(
-        { title: list.name[s.lang], house: houseLabel(house, s.lang), updated: Math.floor(Date.now() / 1000), rows: widgetRows(items, quotes, name, s.lang) },
+        { title: loc(list.name, s.lang), house: houseLabel(house, s.lang), updated: Math.floor(Date.now() / 1000), rows: widgetRows(items, quotes, name, s.lang) },
         { house, items, names, lang: s.lang },
       );
     });

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { LANGS, t, type MessageKey } from "../lib/i18n";
+import { LANGS, LANG_NAMES, t, type Lang, type MessageKey } from "../lib/i18n";
 import { setState, useStore } from "../app/store";
 import { HousePicker } from "./HousePicker";
 import { onBack } from "../app/back";
@@ -33,13 +33,11 @@ export function Onboarding() {
             <WelcomeArt />
             <h1 id="welcome-title">{t(s.lang, "welcomeTitle")}</h1>
             <p>{t(s.lang, "welcomeText")}</p>
-            <div class="seg">
-              {LANGS.map((l) => (
-                <button type="button" class={l === s.lang ? "on" : ""} aria-pressed={l === s.lang} onClick={() => setState({ lang: l })}>
-                  {l === "en" ? "English" : "Français"}
-                </button>
-              ))}
-            </div>
+            <label class="field">
+              <select aria-label={t(s.lang, "language")} value={s.lang} onChange={(e) => setState({ lang: (e.target as HTMLSelectElement).value as Lang })}>
+                {LANGS.map((l) => <option value={l}>{LANG_NAMES[l]}</option>)}
+              </select>
+            </label>
           </>
         )}
         {step === 1 && (

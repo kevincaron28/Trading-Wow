@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="widget_label">GoldCandle-Merkliste</string>
+    <string name="widget_description">Preise und 24-Std.-Änderung der ersten vier Gegenstände deiner Merkliste</string>
+    <string name="widget_movers_label">GoldCandle-Marktbeweger</string>
+    <string name="widget_movers_description">Größte Preisanstiege und -rückgänge der letzten 24 Std. in deinem Auktionshaus</string>
+    <string name="widget_empty_text">Öffne die App einmal, um dieses Widget zu füllen</string>
+</resources>

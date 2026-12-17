@@ -3,7 +3,7 @@ import type { ComponentChildren } from "preact";
 import { onBack } from "../app/back";
 import { houseId, openChart, useStore } from "../app/store";
 import { AH_CATEGORIES, OTHER_CATEGORY, browseItems, categoryCounts, findCategory, type BrowseRow, type BrowseSort } from "../lib/categories";
-import { t } from "../lib/i18n";
+import { t, loc, localeOf } from "../lib/i18n";
 import { bumpRefresh, useCatalog, useMeta, useQuotes } from "./data";
 import { EmptyState, ErrorMsg, Icon, ItemIcon, Loading, Money } from "./parts";
 
@@ -103,9 +103,9 @@ export function BrowseView() {
   if (catalog.error && !catalog.data) return <ErrorMsg text={t(s.lang, "loadError")} retry={bumpRefresh} retryLabel={t(s.lang, "retry")} />;
   if (!catalog.data) return <Loading text={t(s.lang, "loading")} />;
 
-  const subName = sub === "*" && category ? `${t(s.lang, "allIn")} ${category.name[s.lang]}` : category?.subs.find((x) => x.id === sub)?.name[s.lang];
-  const fmt = (n: number) => n.toLocaleString(s.lang === "fr" ? "fr-CA" : "en-US");
-  const scope = subName ?? category?.name[s.lang];
+  const subName = sub === "*" && category ? `${t(s.lang, "allIn")} ${loc(category.name, s.lang)}` : (category?.subs.find((x) => x.id === sub) ? loc(category.subs.find((x) => x.id === sub)!.name, s.lang) : undefined);
+  const fmt = (n: number) => n.toLocaleString(localeOf(s.lang));
+  const scope = subName ?? (category ? loc(category.name, s.lang) : undefined);
 
   return (
     <div class="browse">
@@ -126,7 +126,7 @@ export function BrowseView() {
           <button type="button" class="crumb-back" aria-label={t(s.lang, "back")} onClick={up}><Icon name="back" size={18} /></button>
           <button type="button" class="crumb" onClick={() => { setCat(null); setSub(null); }}>{t(s.lang, "browseCategories")}</button>
           <span aria-hidden="true">›</span>
-          <button type="button" class={`crumb ${sub ? "" : "on"}`} onClick={() => setSub(null)}>{category.name[s.lang]}</button>
+          <button type="button" class={`crumb ${sub ? "" : "on"}`} onClick={() => setSub(null)}>{loc(category.name, s.lang)}</button>
           {subName && (<><span aria-hidden="true">›</span><span class="crumb on">{subName}</span></>)}
         </nav>
       )}
@@ -149,7 +149,7 @@ export function BrowseView() {
             <li key={c.id}>
               <button type="button" class="cat-row" onClick={() => { setCat(c.id); setSub(null); }}>
                 <CatIcon name={c.icon} />
-                <span class="cat-name">{c.name[s.lang]}</span>
+                <span class="cat-name">{loc(c.name, s.lang)}</span>
                 <span class="cat-count">{fmt(counts.get(c.id) ?? 0)}</span>
                 <Icon name="chevronRight" size={18} />
               </button>
@@ -163,7 +163,7 @@ export function BrowseView() {
           <li>
             <button type="button" class="cat-row all" onClick={() => setSub("*")}>
               <CatIcon name={category.icon} />
-              <span class="cat-name">{t(s.lang, "allIn")} {category.name[s.lang]}</span>
+              <span class="cat-name">{t(s.lang, "allIn")} {loc(category.name, s.lang)}</span>
               <span class="cat-count">{fmt(counts.get(category.id) ?? 0)}</span>
               <Icon name="chevronRight" size={18} />
             </button>
@@ -172,7 +172,7 @@ export function BrowseView() {
             <li key={x.id}>
               <button type="button" class="cat-row" onClick={() => setSub(x.id)}>
                 <span class="cat-icon spacer" />
-                <span class="cat-name">{x.name[s.lang]}</span>
+                <span class="cat-name">{loc(x.name, s.lang)}</span>
                 <span class="cat-count">{fmt(counts.get(`${category.id}/${x.id}`) ?? 0)}</span>
                 <Icon name="chevronRight" size={18} />
               </button>

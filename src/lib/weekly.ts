@@ -2,7 +2,7 @@
  * Weekly recap (collector/weekly.ts writes weekly/<house>.json): types and the plain-language summary shown on the
  * Market tab. The summary only restates numbers from the file; it never predicts.
  */
-import type { Lang } from "./i18n.ts";
+import { colon, localDecimal, localeOf, percentSign, t, type Lang, type MessageKey } from "./i18n.ts";
 
 export interface WeeklyRecap {
   v: 1;
@@ -48,7 +48,7 @@ export interface RecapList {
 }
 
 /** The period in a sentence ("this week" / "cette semaine"). */
-const PERIOD: Record<RecapKind, Record<Lang, string>> = {
+const PERIOD: Record<RecapKind, Record<"en" | "fr", string>> = {
   daily: { en: "over the day", fr: "sur la journée" },
   weekly: { en: "this week", fr: "cette semaine" },
   monthly: { en: "this month", fr: "ce mois-ci" },
@@ -71,7 +71,7 @@ export function pctText(value: number, lang: Lang, signed = false): string {
   const abs = Math.abs(value);
   const n = abs >= 10 ? Math.round(abs).toString() : abs.toFixed(1);
   const sign = signed ? (value > 0 ? "+" : value < 0 ? "-" : "") : "";
-  return lang === "fr" ? `${sign}${n.replace(".", ",")} %` : `${sign}${n}%`;
+  return `${sign}${localDecimal(n, lang)}${percentSign(lang)}`;
 }
 
 /** Below this, an index "held steady". */
@@ -107,6 +107,7 @@ export function recapSummary(
   indexName: (id: string) => string,
   now: number = Date.now() / 1000,
 ): string[] {
+  if (lang !== "en" && lang !== "fr") return otherSummary(w, kind, lang, itemName, indexName, now);
   const fr = lang === "fr";
   const when = PERIOD[kind][lang];
   const out: string[] = [];
@@ -150,6 +151,51 @@ export function recapSummary(
   }
   const days = Math.ceil((RAID_LAUNCH - now) / 86_400);
   if (days > 1) out.push(fr ? `Les premiers raids ouvrent le 9 décembre, dans ${days} jours.` : `The first raids open 9 December, in ${days} days.`);
+  return out;
+}
+
+/**
+ * The same summary in the languages added on 17 Dec 2026, from message templates ({pct}, {when}, {name}, {n}, ...).
+ * Plurals are avoided by the wording, so one template serves every count.
+ */
+function otherSummary(
+  w: WeeklyRecap & { rebalance?: RecapFile["rebalance"] },
+  kind: RecapKind,
+  lang: Lang,
+  itemName: (id: number) => string,
+  indexName: (id: string) => string,
+  now: number,
+): string[] {
+  const fill = (key: MessageKey, v: Record<string, string | number>) => t(lang, key).replace(/\{(\w+)\}/g, (m, k: string) => (k in v ? String(v[k]) : m));
+  const when = t(lang, kind === "daily" ? "periodDay" : kind === "weekly" ? "periodWeek" : "periodMonth");
+  const out: string[] = [];
+  const gl = w.indexes?.find(([id]) => id === "gl100");
+  if (gl) {
+    const c = gl[3];
+    out.push(fill(Math.abs(c) < FLAT ? "rsHeld" : c > 0 ? "rsRose" : "rsFell", { when, pct: pctText(c, lang, Math.abs(c) < FLAT) }));
+  }
+  const cats = (w.indexes ?? []).filter(([id, , , c]) => id !== "gl100" && Math.abs(c) >= NOTABLE);
+  const fell = cats.filter((x) => x[3] < 0).sort((a, b) => a[3] - b[3])[0];
+  const rose = cats.filter((x) => x[3] > 0).sort((a, b) => b[3] - a[3])[0];
+  const parts: string[] = [];
+  if (fell) parts.push(`${indexName(fell[0])}${colon(lang)}${pctText(fell[3], lang, true)}`);
+  if (rose) parts.push(`${indexName(rose[0])}${colon(lang)}${pctText(rose[3], lang, true)}`);
+  if (parts.length) out.push(`${parts.join(lang === "zh" ? "；" : "; ")}${lang === "zh" ? "。" : "."}`);
+  const top = w.risers?.[0];
+  if (top) out.push(fill("rsRiser", { name: itemName(top[0]), pct: pctText(top[3], lang, true) }));
+  const drop = w.fallers?.[0];
+  if (drop) out.push(fill("rsFaller", { name: itemName(drop[0]), pct: pctText(drop[3], lang, true) }));
+  const busiest = w.traded?.[0];
+  if (busiest) out.push(fill("rsTraded", { name: itemName(busiest[0]), n: busiest[2].toLocaleString(localeOf(lang)) }));
+  if (w.raid?.change != null && Math.abs(w.raid.change) >= NOTABLE) out.push(fill(w.raid.change > 0 ? "rsRaidUp" : "rsRaidDown", { pct: pctText(w.raid.change, lang) }));
+  if (w.flips && w.flips.found > 0) out.push(fill(kind === "weekly" ? "rsFlipsToday" : "rsFlipsEnd", { found: w.flips.found, paid: w.flips.paid }));
+  const reb = w.rebalance;
+  if (reb && reb.next - w.end <= 7 * 86_400 && reb.next > w.end) {
+    const date = new Date(reb.next * 1000).toLocaleDateString(localeOf(lang), { day: "numeric", month: "long", timeZone: "UTC" });
+    out.push(fill(reb.quarterly ? "rsRebalanceQuarterly" : "rsRebalanceMonthly", { date }));
+  }
+  const days = Math.ceil((RAID_LAUNCH - now) / 86_400);
+  if (days > 1) out.push(fill("rsRaids", { n: days }));
   return out;
 }
 

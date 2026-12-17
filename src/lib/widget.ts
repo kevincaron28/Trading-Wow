@@ -4,7 +4,7 @@
  * public/runners/alerts.js builds the same rows while the app is closed; tests/widget.test.ts holds both to it.
  */
 import { formatMoney } from "./money";
-import type { Lang } from "./i18n";
+import { localDecimal, percentSign, type Lang } from "./i18n.ts";
 import { changeOver, type Quote } from "./quotes";
 import { isLiquid, movers, type ClassOf, type Mover } from "./overview";
 
@@ -16,7 +16,7 @@ export interface WidgetData { title: string; house: string; updated: number; row
 export function formatChange(pct: number | null, lang: Lang): string {
   if (pct == null || !Number.isFinite(pct)) return "–";
   const text = `${pct > 0 ? "+" : ""}${pct.toFixed(1)}`;
-  return lang === "fr" ? `${text.replace(".", ",")} %` : `${text}%`;
+  return `${localDecimal(text, lang)}${percentSign(lang)}`;
 }
 
 export function widgetRows(items: readonly number[], quotes: ReadonlyMap<number, Quote>, names: (id: number) => string, lang: Lang): WidgetRow[] {

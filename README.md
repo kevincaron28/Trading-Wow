@@ -2,7 +2,7 @@
 
 [Install GoldCandle on Google Play](https://play.google.com/store/apps/details?id=top.kcaron.goldline) · [Open the web app](https://kcaron.top/goldcandle/app/)
 
-Follow World of Warcraft Forever auction-house prices in English or French. Choose your region, realm group, and faction to see item price history, build watchlists, and set price alerts.
+Follow World of Warcraft Forever auction-house prices in English, French, German, Spanish, Brazilian Portuguese, Italian, Russian, Korean or Traditional Chinese (item names in English or French). Choose your region, realm group, and faction to see item price history, build watchlists, and set price alerts.
 
 > **Beta.** GoldCandle is in beta: it works and is updated often, but it still needs more testing, and more features
 > are planned before it is complete. Planned next:

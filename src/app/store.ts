@@ -2,7 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { BUILT_IN_WATCHLISTS, LISTS_VERSION, addNewListItems, type WatchlistDef } from "../data/watchlists";
 import type { PriceAlert } from "../lib/alerts";
 import type { DealWatch } from "../lib/dealAlerts";
-import { LANGS, detectLang, type Lang } from "../lib/i18n";
+import { LANGS, detectLang, detectRegion, type Lang } from "../lib/i18n";
 import { readJson, writeJson } from "../lib/storage";
 import { DEVICE_TZ, setActiveZone } from "../lib/time";
 import { REGIONS, REGION_BASE, houseKey, regionOfHouse, setCatalogRegion, type Region } from "../data/live";
@@ -16,18 +16,18 @@ export type PriceField = "market" | "min";
 
 /** Realm groups and their auction house IDs (probe of 17 Nov 2026, docs/PLAN.md); realm types matched 18 Nov (docs/DATA.md). */
 export const REALM_GROUPS: readonly { id: string; label: Record<Lang, string>; houses: Record<Faction, number> }[] = [
-  { id: "pvp", label: { en: "PvP", fr: "JcJ" }, houses: { alliance: 110, horde: 113, blackwater: 116 } },
-  { id: "b", label: { en: "Normal", fr: "Normal" }, houses: { alliance: 111, horde: 114, blackwater: 117 } },
-  { id: "c", label: { en: "RP", fr: "JdR" }, houses: { alliance: 119, horde: 120, blackwater: 121 } },
-  { id: "d", label: { en: "RP-PvP", fr: "JdR-JcJ" }, houses: { alliance: 123, horde: 124, blackwater: 125 } },
+  { id: "pvp", label: { en: "PvP", fr: "JcJ", de: "PvP", es: "PvP", pt: "PvP", it: "PvP", ru: "PvP", ko: "PvP", zh: "PvP" }, houses: { alliance: 110, horde: 113, blackwater: 116 } },
+  { id: "b", label: { en: "Normal", fr: "Normal", de: "Normal", es: "Normal", pt: "Normal", it: "Normale", ru: "Обычный", ko: "일반", zh: "一般" }, houses: { alliance: 111, horde: 114, blackwater: 117 } },
+  { id: "c", label: { en: "RP", fr: "JdR", de: "RP", es: "RP", pt: "RP", it: "GdR", ru: "RP", ko: "RP", zh: "RP" }, houses: { alliance: 119, horde: 120, blackwater: 121 } },
+  { id: "d", label: { en: "RP-PvP", fr: "JdR-JcJ", de: "RP-PvP", es: "RP-PvP", pt: "RP-PvP", it: "GdR-PvP", ru: "RP-PvP", ko: "RP-PvP", zh: "RP-PvP" }, houses: { alliance: 123, horde: 124, blackwater: 125 } },
 ];
 
 /** Regions and their names in the pickers. KR and TW have only the PvP and Normal rulesets. */
 export const REGION_LABELS: Readonly<Record<Region, Record<Lang, string>>> = {
-  us: { en: "Americas (US)", fr: "Amériques (US)" },
-  eu: { en: "Europe (EU)", fr: "Europe (EU)" },
-  kr: { en: "Korea (KR)", fr: "Corée (KR)" },
-  tw: { en: "Taiwan (TW)", fr: "Taïwan (TW)" },
+  us: { en: "Americas (US)", fr: "Amériques (US)", de: "Amerika (US)", es: "América (US)", pt: "Américas (US)", it: "Americhe (US)", ru: "Америка (US)", ko: "미주 (US)", zh: "美洲 (US)" },
+  eu: { en: "Europe (EU)", fr: "Europe (EU)", de: "Europa (EU)", es: "Europa (EU)", pt: "Europa (EU)", it: "Europa (EU)", ru: "Европа (EU)", ko: "유럽 (EU)", zh: "歐洲 (EU)" },
+  kr: { en: "Korea (KR)", fr: "Corée (KR)", de: "Korea (KR)", es: "Corea (KR)", pt: "Coreia (KR)", it: "Corea (KR)", ru: "Корея (KR)", ko: "한국 (KR)", zh: "韓國 (KR)" },
+  tw: { en: "Taiwan (TW)", fr: "Taïwan (TW)", de: "Taiwan (TW)", es: "Taiwán (TW)", pt: "Taiwan (TW)", it: "Taiwan (TW)", ru: "Тайвань (TW)", ko: "대만 (TW)", zh: "台灣 (TW)" },
 };
 /** The realm groups a region has. */
 export function realmGroupsOf(region: Region): typeof REALM_GROUPS {
@@ -87,9 +87,11 @@ const PERSISTED: (keyof State)[] = [
 
 function initial(): State {
   const nav = typeof navigator === "undefined" ? [] : (navigator.languages ?? [navigator.language]);
+  const saved = readJson<Partial<State>>(KEY, {});
   const base: State = {
     lang: detectLang(nav),
-    region: "us",
+    // A first run starts in the region the phone's language points to (Korean → KR, de-DE → EU); earlier users keep the US.
+    region: Object.keys(saved).length > 0 ? "us" : detectRegion(nav),
     realm: "pvp",
     faction: "horde",
     theme: "dark",
@@ -119,7 +121,6 @@ function initial(): State {
     ledgerKey: null,
     ledgerOpen: false,
   };
-  const saved = readJson<Partial<State>>(KEY, {});
   const merged = { ...base, ...pick(saved) };
   if (!LANGS.includes(merged.lang)) merged.lang = base.lang;
   if (!REGIONS.includes(merged.region)) merged.region = base.region;
