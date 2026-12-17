@@ -10,10 +10,13 @@ args.add_argument('--size',type=int,default=540)
 args.add_argument('--no-render',action='store_true')
 args.add_argument('--cpu',action='store_true',help='Render a CPU-safe preview with Cycles')
 args.add_argument('--episode',type=Path,help='Validated episode JSON; replaces placeholder display')
+args.add_argument('--keep-host',action='store_true',help='Build the set around the MPFB Grix already in the opened .blend (skips the primitive host)')
 a=args.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 out=Path(a.out).resolve();out.mkdir(parents=True,exist_ok=True)
 episode=json.loads(a.episode.read_text()) if a.episode else None
-bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
+if not a.keep_host:bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
+else:
+    for o in [o for o in bpy.data.objects if o.type in ('CAMERA','LIGHT') or o.name.startswith(('Studio wall','Gold vertical trim','Anchor desk','Desk gold edge'))]:bpy.data.objects.remove(o,do_unlink=True)
 def mat(name,c,metal=0,rough=.4,emit=0):
     m=bpy.data.materials.new(name);m.diffuse_color=(*c,1);m.use_nodes=True
     p=m.node_tree.nodes.get('Principled BSDF');p.inputs['Base Color'].default_value=(*c,1);p.inputs['Metallic'].default_value=metal;p.inputs['Roughness'].default_value=rough
@@ -97,40 +100,41 @@ cube('Desk light',(0,-1.70,.92),(3.55,.035,.04),lightgold,.012)
 cube('Desk counter',(0,-1.02,1.14),(4.12,1.46,.17),navy,.12)
 cube('Desk counter trim',(0,-1.02,1.095),(4.17,1.5,.055),gold,.08)
 txt('Desk logo','GC  /  MARKET DESK',(0,-1.72,.59),.23,white)
-# Original modular 3D goblin proof, not an extracted game model.
-host=pivot('Grix GoldCandle / prototype host',(0,0,0))
-head=pivot('HEAD_CTL',(0,0,2.58));parent(head,host)
-parent(ell('Tailored blazer torso',(0,.04,1.71),(.72,.38,.72),navy2),host)
-parent(ell('Shirt panel',(0,-.285,1.91),(.33,.095,.48),ivory),host)
-for sign in (-1,1):
-    lap=ell('Gold-edged lapel',(sign*.28,-.32,1.96),(.16,.075,.43),navy);lap.rotation_euler.y=-sign*.40;parent(lap,host)
-    sleeve=ell('Sleeve',(sign*.60,-.02,1.56),(.23,.25,.46),navy2);sleeve.rotation_euler.y=sign*.3;parent(sleeve,host)
-    parent(ell('Forearm',(sign*.56,-.4,1.30),(.21,.42,.17),navy2),host)
-    parent(ell('Hand',(sign*.48,-.82,1.27),(.19,.22,.11),skin),host)
-parent(ell('Tie knot',(0,-.402,2.05),(.10,.045,.105),gold),host)
-parent(ell('Tie blade',(0,-.395,1.81),(.085,.04,.24),gold),host)
-parent(ell('Neck',(0,0,2.13),(.24,.25,.33),skin),host)
-ell('Cranium',(0,.01,2.83),(.54,.43,.59),skin,head)
-ell('Jaw',(0,-.08,2.49),(.39,.34,.30),skin,head)
-ell('Nose bridge',(0,-.41,2.78),(.17,.19,.19),skin,head)
-ell('Nose tip',(0,-.59,2.68),(.145,.19,.115),skin,head)
-for sign in (-1,1):
-    ell('Cheek',(sign*.32,-.31,2.63),(.195,.135,.175),skin,head)
-    ear=ell('Pointed ear',(sign*.67,.01,2.88),(.43,.11,.145),skin,head);ear.rotation_euler.y=-sign*.46
-    e=ell('Inner ear',(sign*.73,-.086,2.91),(.29,.037,.075),earinner,head);e.rotation_euler.y=-sign*.46
-    ell('Eye socket',(sign*.245,-.402,2.90),(.18,.104,.106),skinshade,head)
-    ell('Sclera',(sign*.245,-.47,2.90),(.13,.075,.078),ivory,head)
-    ell('Iris',(sign*.245,-.549,2.9),(.052,.026,.056),iris,head)
-    ell('Pupil',(sign*.245,-.577,2.90),(.026,.011,.032),black,head)
-    ell('Eye glint',(sign*.245-.018,-.588,2.93),(.015,.007,.015),ivory,head)
-    brow=ell('Brow',(sign*.24,-.44,3.05),(.205,.085,.058),skinshade,head);brow.rotation_euler.y=sign*.13
-    ell('Sideburn',(sign*.49,.015,3.05),(.13,.25,.23),hair,head)
-ell('Hair cap',(0,.12,3.14),(.53,.41,.27),hair,head)
-for i in range(5):
-    lock=ell('Swept pompadour',(-.29+i*.12,-.16,3.35),(.14,.27,.12),hair,head);lock.rotation_euler.y=-.35
-mouth=ell('MOUTH_CTL',(0,-.435,2.47),(.235,.067,.065),black,head)
-lower=ell('Lower lip',(0,-.457,2.425),(.23,.07,.035),skinshade,head)
-teeth=ell('Upper teeth',(0,-.48,2.486),(.19,.03,.026),ivory,head)
+if not a.keep_host:
+    # Original modular 3D goblin proof, not an extracted game model.
+    host=pivot('Grix GoldCandle / prototype host',(0,0,0))
+    head=pivot('HEAD_CTL',(0,0,2.58));parent(head,host)
+    parent(ell('Tailored blazer torso',(0,.04,1.71),(.72,.38,.72),navy2),host)
+    parent(ell('Shirt panel',(0,-.285,1.91),(.33,.095,.48),ivory),host)
+    for sign in (-1,1):
+        lap=ell('Gold-edged lapel',(sign*.28,-.32,1.96),(.16,.075,.43),navy);lap.rotation_euler.y=-sign*.40;parent(lap,host)
+        sleeve=ell('Sleeve',(sign*.60,-.02,1.56),(.23,.25,.46),navy2);sleeve.rotation_euler.y=sign*.3;parent(sleeve,host)
+        parent(ell('Forearm',(sign*.56,-.4,1.30),(.21,.42,.17),navy2),host)
+        parent(ell('Hand',(sign*.48,-.82,1.27),(.19,.22,.11),skin),host)
+    parent(ell('Tie knot',(0,-.402,2.05),(.10,.045,.105),gold),host)
+    parent(ell('Tie blade',(0,-.395,1.81),(.085,.04,.24),gold),host)
+    parent(ell('Neck',(0,0,2.13),(.24,.25,.33),skin),host)
+    ell('Cranium',(0,.01,2.83),(.54,.43,.59),skin,head)
+    ell('Jaw',(0,-.08,2.49),(.39,.34,.30),skin,head)
+    ell('Nose bridge',(0,-.41,2.78),(.17,.19,.19),skin,head)
+    ell('Nose tip',(0,-.59,2.68),(.145,.19,.115),skin,head)
+    for sign in (-1,1):
+        ell('Cheek',(sign*.32,-.31,2.63),(.195,.135,.175),skin,head)
+        ear=ell('Pointed ear',(sign*.67,.01,2.88),(.43,.11,.145),skin,head);ear.rotation_euler.y=-sign*.46
+        e=ell('Inner ear',(sign*.73,-.086,2.91),(.29,.037,.075),earinner,head);e.rotation_euler.y=-sign*.46
+        ell('Eye socket',(sign*.245,-.402,2.90),(.18,.104,.106),skinshade,head)
+        ell('Sclera',(sign*.245,-.47,2.90),(.13,.075,.078),ivory,head)
+        ell('Iris',(sign*.245,-.549,2.9),(.052,.026,.056),iris,head)
+        ell('Pupil',(sign*.245,-.577,2.90),(.026,.011,.032),black,head)
+        ell('Eye glint',(sign*.245-.018,-.588,2.93),(.015,.007,.015),ivory,head)
+        brow=ell('Brow',(sign*.24,-.44,3.05),(.205,.085,.058),skinshade,head);brow.rotation_euler.y=sign*.13
+        ell('Sideburn',(sign*.49,.015,3.05),(.13,.25,.23),hair,head)
+    ell('Hair cap',(0,.12,3.14),(.53,.41,.27),hair,head)
+    for i in range(5):
+        lock=ell('Swept pompadour',(-.29+i*.12,-.16,3.35),(.14,.27,.12),hair,head);lock.rotation_euler.y=-.35
+    mouth=ell('MOUTH_CTL',(0,-.435,2.47),(.235,.067,.065),black,head)
+    lower=ell('Lower lip',(0,-.457,2.425),(.23,.07,.035),skinshade,head)
+    teeth=ell('Upper teeth',(0,-.48,2.486),(.19,.03,.026),ivory,head)
 # Reusable camera and lighting.
 def camera(name,loc,target,focal):
     bpy.ops.object.camera_add(location=loc);o=bpy.context.object;o.name=name;o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler();o.data.lens=focal;return o
@@ -147,11 +151,12 @@ scene.render.resolution_x=a.size;scene.render.resolution_y=round(a.size*16/9);sc
 scene.world.color=(.045,.045,.045);scene.view_settings.view_transform='AgX'
 if a.cpu:
     scene.render.engine='CYCLES';scene.cycles.device='CPU';scene.cycles.samples=32;scene.cycles.use_denoising=False
-# Test movement only, intentionally not presented as speech sync.
-for f,op,tilt in [(1,.065,0),(30,.12,.035),(55,.055,-.035),(80,.095,.025),(120,.065,0)]:
-    mouth.scale.z=op;mouth.keyframe_insert(data_path='scale',frame=f)
-    lower.location.z=-.155-(op-.065)*.4;lower.keyframe_insert(data_path='location',frame=f)
-    head.rotation_euler.z=tilt;head.keyframe_insert(data_path='rotation_euler',frame=f)
+if not a.keep_host:
+    # Test movement only, intentionally not presented as speech sync.
+    for f,op,tilt in [(1,.065,0),(30,.12,.035),(55,.055,-.035),(80,.095,.025),(120,.065,0)]:
+        mouth.scale.z=op;mouth.keyframe_insert(data_path='scale',frame=f)
+        lower.location.z=-.155-(op-.065)*.4;lower.keyframe_insert(data_path='location',frame=f)
+        head.rotation_euler.z=tilt;head.keyframe_insert(data_path='rotation_euler',frame=f)
 scene.frame_set(1);scene['status']='R&D ONLY — no production approval';scene['host']='Grix GoldCandle'
 scene.render.image_settings.file_format='PNG';scene.render.filepath=str(out/'studio-preview.png')
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'goldcandle-studio-alpha.blend'))

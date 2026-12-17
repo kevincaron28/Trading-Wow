@@ -8,3 +8,8 @@ mkdir -p "$WORK/grix" "$WORK/previews"
 grep -E "GOBLIN|RIG|BONES|POSED|DRESS|SUIT ATLAS|suit:|VIS:|SAVED|Error|error" "$WORK/previews/create.log" | cut -c1-600 || true
 "$BLENDER" -b "$WORK/grix/grix-mpfb-face-base.blend" --python "$S/preview_grix.py" -- --out "$WORK/previews" --size 540 > "$WORK/previews/preview.log" 2>&1 || { tail -60 "$WORK/previews/preview.log"; exit 1; }
 grep -E "PREVIEW|Error" "$WORK/previews/preview.log" || true
+# Stage 2: ChatGPT's newsroom set (build_studio.py) around the MPFB Grix, plus newsroom_grix.py.
+"$BLENDER" -b "$WORK/grix/grix-mpfb-face-base.blend" --python "$S/build_studio.py" -- --out "$WORK/set" --keep-host --no-render --cpu > "$WORK/previews/set.log" 2>&1 || { tail -60 "$WORK/previews/set.log"; exit 1; }
+"$BLENDER" -b "$WORK/set/goldcandle-studio-alpha.blend" --python "$S/newsroom_grix.py" -- --out "$WORK/newsroom" --stills --size 540 > "$WORK/previews/newsroom.log" 2>&1 || { tail -60 "$WORK/previews/newsroom.log"; exit 1; }
+grep -E "NEWSROOM|Error" "$WORK/previews/newsroom.log" || true
+cp "$WORK/newsroom/"*.png "$WORK/previews/" || true
