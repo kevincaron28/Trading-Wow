@@ -114,8 +114,8 @@ def get_cam(name):
     if name in cams: return cams[name]
     bpy.ops.object.camera_add(); c = bpy.context.object; c.name = name; cams[name] = c; return c
 hx, hy, hz = H
-aim(get_cam('CAM_01 / Anchor wide'), (0, hy - 8.2, hz + 0.35), (0, hy, hz - 0.85), 40, 5.6)
-aim(get_cam('CAM_02 / Presenter close'), (0, hy - 3.4, hz + 0.08), (0, hy, hz - 0.12), 70, 2.8)
+aim(get_cam('CAM_01 / Anchor wide'), (0, hy - 6.4, hz + 0.25), (0, hy, hz - 0.95), 44, 5.6)
+aim(get_cam('CAM_02 / Presenter close'), (0, hy - 3.4, hz + 0.12), (0, hy, hz + 0.06), 58, 2.8)
 aim(get_cam('CAM_03 / Three-quarter'), (2.9, hy - 4.3, hz + 0.2), (0, hy, hz - 0.3), 58, 3.2)
 scene.camera = cams['CAM_02 / Presenter close']
 scene['head_world'] = list(H)

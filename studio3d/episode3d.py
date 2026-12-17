@@ -1,0 +1,181 @@
+"""GoldCandle 3D broadcast: plan and compose an episode around the MPFB Grix (private R&D).
+
+Continues ChatGPT's studio3d pilot (pilot.py: verified episode -> narration -> Rhubarb -> Blender
+-> frames -> mux) from a single intro line to a whole broadcast, keeping its editorial rule from
+studio3d/README.md: open on the anchor with the headline, then full-screen charts, then the call to
+action. Graphics, captions, ticker, music bed and loudness come from media/broadcast_v2.py so the
+3D episode and the production template share one look. Production never imports this file.
+
+  python studio3d/episode3d.py plan --episode media-plan/episode.json --out EP
+      narration per scene (Piper when PIPER_VOICE is set, else Flite), the same timing rules as
+      broadcast_v2, voice track for Rhubarb, mixed audio, timeline.json, dialog.txt
+  python studio3d/episode3d.py compose --plan EP --frames FRAMES --out video.mp4
+      30 fps 1080x1920 H.264/AAC from the 15 fps Blender frames plus broadcast graphics
+"""
+from __future__ import annotations
+import argparse, json, math, pathlib, subprocess as sp, sys, wave
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "media"))
+import broadcast_v2 as v2  # noqa: E402
+
+W, H, FPS, SR = v2.W, v2.H, v2.FPS, v2.SR
+ANCHOR_FPS = 15
+CTA_TEXT = "Free on Google Play. Search GoldCandle."
+
+def check_episode(ep):
+    # Same guard as ChatGPT's pilot.py: only verified GoldCandle recaps for the US PvP Horde house.
+    assert ep["source"].startswith("https://data.kcaron.top/"), "unverified source"
+    assert ep["house"] == "US • PVP HORDE" and ep["scenes"] and all(s.get("voice") for s in ep["scenes"])
+
+def write_wav(path, x, sr=SR):
+    x = np.clip(x, -1, 1)
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes((x * 32000).astype("<i2").tobytes())
+
+def plan(ep_path: pathlib.Path, out: pathlib.Path):
+    from render import speak
+    ep = json.loads(ep_path.read_text()); check_episode(ep)
+    out.mkdir(parents=True, exist_ok=True); (out / "episode.json").write_text(json.dumps(ep, indent=2, ensure_ascii=False))
+    seed = int.from_bytes(ep.get("key", "0").encode()[-4:].rjust(4, b"0"), "big")
+    scenes = ep["scenes"] + [{"voice": CTA_TEXT, "cta": True}]
+    timeline, engines, at = [], set(), 0.0
+    for i, s in enumerate(scenes):
+        txt, wav = out / f"scene-{i}.txt", out / f"scene-{i}.wav"
+        txt.write_text(s["voice"]); engines.add(speak(txt, wav))
+        x = v2.read_wav(wav); a, b = v2.speech_span(x)
+        lead_in = 0.0 if i == 0 else 0.2
+        length = max(2.4 if not s.get("cta") else 2.6, lead_in + (b - a) + 0.45)
+        # Anchor shots: the opening headline and the sign-off. Middle scenes are full-screen charts.
+        shot = "anchor" if i == 0 else ("cta" if s.get("cta") else "chart")
+        timeline.append(dict(index=i, shot=shot, start=at, length=length, vstart=at + lead_in, vstart_in=a, vend_in=b,
+                             tone=s.get("tone", "gold"), voice=s["voice"],
+                             words=[(at + lead_in + s0, at + lead_in + s1, w) for s0, s1, w in v2.word_times(s["voice"], 0, b - a)]))
+        at += length
+    total = at
+    if total < 10: timeline[-1]["length"] += 10 - total; total = 10.0
+    if total > 59: raise ValueError(f"episode too long for Shorts: {total:.1f}s")
+    n = int(total * SR) + SR
+    voice = np.zeros(n, np.float32); sfx = np.zeros(n, np.float32)
+    for k, sc in enumerate(timeline):
+        x = v2.read_wav(out / f"scene-{k}.wav")
+        v2.place(voice, x[int(sc["vstart_in"] * SR): int(sc["vend_in"] * SR)], sc["vstart"])
+        if k: v2.place(sfx, v2.whoosh(seed + k), sc["start"] - 0.18, 0.55)
+        if sc["shot"] == "chart": v2.place(sfx, v2.hit(1320 if sc["tone"] != "down" else 990), sc["start"] + 0.7, 0.4)
+    music = v2.synth_music(total + 1, seed)[:n]
+    hop = SR // 50; env = np.abs(voice[: n // hop * hop]).reshape(-1, hop).max(axis=1)
+    duck = np.repeat(np.where(env > 0.02, 0.45, 1.0), hop)
+    duck = np.convolve(duck, np.ones(2400) / 2400, mode="same")[:n]
+    duck = np.pad(duck, (0, max(0, n - len(duck))), constant_values=1.0)[:n]
+    voice *= 0.9 / max(1e-6, np.abs(voice).max())
+    write_wav(out / "voice.wav", voice[: int(total * SR)])
+    write_wav(out / "mix.wav", voice + sfx + 0.16 * music * duck)
+    sp.run(["ffmpeg", "-y", "-v", "error", "-i", str(out / "voice.wav"), "-ar", "16000", "-ac", "1", str(out / "voice16k.wav")], check=True)
+    (out / "dialog.txt").write_text(" ".join(sc["voice"] for sc in timeline), encoding="utf-8")
+    meta = dict(total=total, fps=FPS, anchor_fps=ANCHOR_FPS, voice_engine=",".join(sorted(engines)), seed=seed,
+                frames_30=math.ceil(total * FPS), timeline=timeline)
+    (out / "timeline.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
+    print(f"PLAN {len(timeline)} scenes, {total:.2f}s, voice {meta['voice_engine']}", flush=True)
+    return meta
+
+# ---------------------------------------------------------------- compose
+def lower_third(ep, sc, t) -> Image.Image:
+    """Breaking-news style strap: kind tag, headline metric, story title. Slides in over 0.35 s."""
+    s = ep["scenes"][0]
+    tag = v2.KIND_TAG.get(ep.get("kind", "daily"), "MARKET NEWS")
+    tag = "BREAKING" if ep.get("kind") == "alert" else "TOP STORY"
+    im = Image.new("RGBA", (W, 330), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    e = v2.ease(min(1, t / 0.35)); x0 = int(-W * (1 - e)) + v2.SAFE_L
+    tone = v2.TONE.get(s.get("tone"), v2.GOLD)
+    f_tag = v2.font(34); tw = d.textlength(tag, font=f_tag)
+    d.rounded_rectangle((x0, 0, x0 + tw + 44, 58), 10, fill=v2.RED if ep.get("kind") == "alert" else v2.GOLD)
+    d.text((x0 + 22, 9), tag, font=f_tag, fill=v2.INK)
+    d.rounded_rectangle((x0, 68, v2.SAFE_R, 252), 18, fill=(*v2.INK, 236), outline=tone, width=4)
+    f_m = v2.fit(d, s["metric"], 80, v2.SAFE_R - x0 - 60)
+    d.text((x0 + 28, 80), s["metric"], font=f_m, fill=tone)
+    f_t = v2.fit(d, s["title"], 42, v2.SAFE_R - x0 - 60, minsize=26)
+    d.text((x0 + 28, 186), s["title"], font=f_t, fill=v2.WHITE)
+    return im
+
+def anchor_frame(frames_dir, idx, cache={}):
+    files = cache.setdefault("files", sorted(pathlib.Path(frames_dir).glob("frame-*.png")))
+    f = files[min(idx, len(files) - 1)]
+    if cache.get("last") != f:
+        cache["last"] = f; cache["img"] = Image.open(f).convert("RGB")
+    return cache["img"]
+
+def full_anchor(img: Image.Image) -> Image.Image:
+    return img.resize((W, H), Image.Resampling.LANCZOS) if img.size != (W, H) else img.copy()
+
+def pip(img: Image.Image, head_uv) -> Image.Image:
+    """Circular picture-in-picture of the 3D anchor's face, gold ring, like the v2 anchor bubble."""
+    side = 230; u, v = head_uv; w, h = img.size; r = int(w * 0.34)
+    cx, cy = int(u * w), int((1 - v) * h)
+    face = img.crop((cx - r, cy - r, cx + r, cy + r)).resize((side, side), Image.Resampling.LANCZOS)
+    mask = Image.new("L", (side, side), 0); ImageDraw.Draw(mask).ellipse((0, 0, side - 1, side - 1), fill=255)
+    out = Image.new("RGBA", (side + 14, side + 14), (0, 0, 0, 0)); d = ImageDraw.Draw(out)
+    d.ellipse((0, 0, side + 13, side + 13), fill=v2.GOLD); out.paste(face, (7, 7), mask)
+    return out
+
+_g = Image.new("L", (1, H)); _g.putdata([int(215 * min(1, 1.25 * (1 - y / 620))) if y < 620 else int(200 * min(1, (y - 1000) / 450)) if y > 1000 else 0 for y in range(H)])
+SHADE = _g.resize((W, H))
+
+def compose(plan_dir: pathlib.Path, frames: pathlib.Path, out: pathlib.Path):
+    meta = json.loads((plan_dir / "timeline.json").read_text()); ep = json.loads((plan_dir / "episode.json").read_text())
+    shots = json.loads((frames / "shots.json").read_text()) if (frames / "shots.json").exists() else {}
+    head_uv = shots.get("pip_head_uv", [0.5, 0.58])
+    timeline, total = meta["timeline"], meta["total"]
+    for sc in timeline: sc["groups"] = v2.chunks(v2.display_words([tuple(w) for w in sc["words"]]))
+    bg = v2.background(meta["seed"]); v2.header(bg, ep, True)
+    scenes = ep["scenes"] + [{"voice": CTA_TEXT, "cta": True}]
+    statics = [v2.card_static(ep, scenes[k]) if sc["shot"] == "chart" else None for k, sc in enumerate(timeline)]
+    hdr = Image.new("RGBA", (W, 420), (0, 0, 0, 0)); v2.header(hdr, ep, True)
+    args = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", f"{W}x{H}", "-framerate", str(FPS), "-i", "-",
+            "-i", str(plan_dir / "mix.wav"), "-af", "aresample=48000,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000", "-ac", "2", "-t", f"{total:.3f}",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-threads", "2",
+            "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-movflags", "+faststart", str(out)]
+    proc = sp.Popen(args, stdin=sp.PIPE)
+    try:
+        for f in range(math.ceil(total * FPS)):
+            now = f / FPS
+            k = next(i for i, sc in enumerate(timeline) if now < sc["start"] + sc["length"] or i == len(timeline) - 1)
+            sc = timeline[k]; t = now - sc["start"]
+            a3d = anchor_frame(frames, int(now * meta["anchor_fps"]))
+            if sc["shot"] == "chart":
+                im = bg.copy()
+                card = v2.draw_card_dynamic(statics[k][0], statics[k][1], scenes[k], t, False)
+                e = v2.ease(t / 0.32); slide = int(90 * (1 - e))
+                if e < 1: card.putalpha(card.getchannel("A").point(lambda q: int(q * e)))
+                im.paste(card, (v2.CARD[0] + slide, v2.CARD[1]), card)
+                b = pip(a3d, head_uv); im.paste(b, (v2.SAFE_L - 6, v2.CAPTION_Y - 40), b)
+            else:
+                im = full_anchor(a3d)
+                # darken the top and bottom so graphics read on the set
+                im.paste((8, 12, 20), (0, 0, W, H), SHADE)
+                im.paste(hdr, (0, 0), hdr)
+                if sc["shot"] == "anchor":
+                    lt = lower_third(ep, sc, max(0, t - 0.6)); im.paste(lt, (0, 1070), lt)
+                else:
+                    cta = v2.cta_card(t); cta = cta.resize((int(cta.width * .62), int(cta.height * .62)), Image.Resampling.LANCZOS)
+                    im.paste(cta, ((W - cta.width) // 2, v2.TICKER[1] - cta.height - 14), cta)
+            im.paste(v2.ticker_strip(ep.get("ticker") or [], now), (0, v2.TICKER[1]))
+            group = next((g for g in sc["groups"] if g[0][0] - 0.05 <= now < g[-1][1] + 0.25), None)
+            if group and sc["shot"] == "chart": v2.caption(im, group, now, True)
+            elif group:  # anchor shots: captions sit above the head, clear of the face and the strap
+                ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); v2.caption(ov, group, now, False)
+                ov = ov.crop((0, v2.CAPTION_Y - 20, W, v2.CAPTION_Y + 200)); im.paste(ov, (0, 432), ov)
+            proc.stdin.write(im.convert("RGB").tobytes())
+    finally:
+        proc.stdin.close(); rc = proc.wait()
+    if rc: raise sp.CalledProcessError(rc, args)
+    print("COMPOSED", out, f"{total:.2f}s", flush=True)
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(); sub = p.add_subparsers(dest="cmd", required=True)
+    a1 = sub.add_parser("plan"); a1.add_argument("--episode", type=pathlib.Path, required=True); a1.add_argument("--out", type=pathlib.Path, required=True)
+    a2 = sub.add_parser("compose"); a2.add_argument("--plan", type=pathlib.Path, required=True); a2.add_argument("--frames", type=pathlib.Path, required=True); a2.add_argument("--out", type=pathlib.Path, required=True)
+    a = p.parse_args()
+    if a.cmd == "plan": plan(a.episode, a.out)
+    else: compose(a.plan, a.frames, a.out)

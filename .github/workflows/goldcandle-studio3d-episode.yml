@@ -1,0 +1,156 @@
+name: GoldCandle 3D broadcast episode (R&D)
+# Private R&D: renders one full 3D broadcast with Grix from a verified GoldCandle episode and pushes
+# the MP4 to the studio3d-episodes branch for review. Never publishes anywhere and never touches
+# the production media workflow (broadcast-v2 stays the default there).
+on:
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: Episode type
+        type: choice
+        options: [daily, weekly, raid, alert]
+        default: daily
+  push:
+    branches: [studio3d-continue]
+    paths: ['studio3d/episode3d.py', 'studio3d/perform_grix.py', 'studio3d/render_shard.py', '.github/workflows/goldcandle-studio3d-episode.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: studio3d-episode-${{ github.ref }}-${{ inputs.kind || 'daily' }}
+  cancel-in-progress: true
+
+env:
+  KIND: ${{ inputs.kind || 'daily' }}
+  TOOLS: ${{ github.workspace }}/../studio-tools
+  WORK: ${{ github.workspace }}/../studio-work
+  BLENDER_USER_RESOURCES: ${{ github.workspace }}/../studio-tools/blender-user
+  SHARDS: '6'
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../studio-tools/dl
+          key: studio-tools-${{ hashFiles('studio3d/ci/fetch_tools.py') }}
+      - name: Free tools (Blender 4.5 LTS, MPFB, MakeHuman CC0 packs, Rhubarb)
+        run: bash studio3d/ci/setup.sh
+      - name: Verified episode from data.kcaron.top
+        run: |
+          pip install -q Pillow numpy
+          python media/produce.py --kind "$KIND" --manual --plan-only --out media-plan
+          test -f media-plan/episode.json
+      - name: Neural English voice (CC0 Piper joe, same guard as production)
+        run: |
+          if pip install -q 'piper-tts>=1.5,<2' huggingface_hub && python - <<'PYVOICE'
+          from huggingface_hub import HfApi, hf_hub_download
+          from pathlib import Path
+          repo="rhasspy/piper-voices"
+          revision=HfApi().model_info(repo).sha
+          prefix="en/en_US/joe/medium/"
+          card=Path(hf_hub_download(repo,prefix+"MODEL_CARD",revision=revision)).read_text()
+          if "rdh base model" not in card or "CC0" not in card or "lessac" in card.lower():
+              raise RuntimeError("Narrator license guard failed")
+          for f in ("en_US-joe-medium.onnx","en_US-joe-medium.onnx.json"):
+              hf_hub_download(repo,prefix+f,revision=revision,local_dir="voices")
+          PYVOICE
+          then
+            echo "PIPER_VOICE=$PWD/voices/en/en_US/joe/medium/en_US-joe-medium.onnx" >> "$GITHUB_ENV"
+          fi
+      - name: Grix in the newsroom
+        run: bash studio3d/ci/build_newsroom.sh "$PWD/media-plan/episode.json"
+      - name: Narration, timeline and Rhubarb lip sync
+        run: |
+          python studio3d/episode3d.py plan --episode media-plan/episode.json --out "$WORK/ep"
+          "$RHUBARB" -q -f json --dialogFile "$WORK/ep/dialog.txt" -o "$WORK/ep/cues.json" "$WORK/ep/voice16k.wav"
+          python -c "import json;d=json.load(open('$WORK/ep/cues.json'));print('RHUBARB cues',len(d['mouthCues']),'duration',d['metadata']['duration'])"
+      - name: Performance (visemes, blinks, brows, head motion, camera cuts)
+        run: |
+          "$BLENDER" -b "$WORK/newsroom/grix-newsroom.blend" --python studio3d/perform_grix.py -- --cues "$WORK/ep/cues.json" --plan "$WORK/ep" --out "$WORK/ep/performed.blend" > "$WORK/logs/perform.log" 2>&1 || { tail -60 "$WORK/logs/perform.log"; exit 1; }
+          grep PERFORM "$WORK/logs/perform.log"
+          cp "$WORK/logs/"*.log "$WORK/ep/" ; rm -f "$WORK/ep/"scene-*.wav "$WORK/ep/performed.blend1"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio3d-ep
+          path: ${{ github.workspace }}/../studio-work/ep
+          retention-days: 3
+
+  render:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../studio-tools/dl
+          key: studio-tools-${{ hashFiles('studio3d/ci/fetch_tools.py') }}
+      - run: bash studio3d/ci/setup.sh --no-mpfb
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio3d-ep
+          path: ${{ github.workspace }}/../studio-work/ep
+      - name: Render shard ${{ matrix.shard }}
+        run: |
+          "$BLENDER" -b "$WORK/ep/performed.blend" --python studio3d/render_shard.py -- --shard ${{ matrix.shard }} --shards "$SHARDS" --out "$WORK/frames" 2>&1 | grep -E "SHARD|Error|rror" | tail -400
+          ls "$WORK/frames" | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio3d-frames-${{ matrix.shard }}
+          path: ${{ github.workspace }}/../studio-work/frames
+          retention-days: 3
+
+  compose:
+    needs: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter fonts-dejavu-core >/dev/null
+          pip install -q Pillow numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio3d-ep
+          path: ${{ github.workspace }}/../studio-work/ep
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: studio3d-frames-*
+          merge-multiple: true
+          path: ${{ github.workspace }}/../studio-work/frames
+      - name: Compose the broadcast (graphics, captions, ticker, music, -14 LUFS)
+        run: |
+          cp "$WORK/ep/shots.json" "$WORK/frames/" 2>/dev/null || true
+          ls "$WORK/frames" | grep -c png
+          python studio3d/episode3d.py compose --plan "$WORK/ep" --frames "$WORK/frames" --out "$WORK/grix-3d-$KIND.mp4"
+          ffprobe -v error -show_entries format=duration:stream=width,height,codec_name -of compact "$WORK/grix-3d-$KIND.mp4"
+      - name: Push the review copy to the studio3d-episodes branch (private R&D, not social media)
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
+          git init -q && git checkout -q -b studio3d-episodes
+          d="runs/${GITHUB_RUN_NUMBER}-${KIND}"; mkdir -p "$d"
+          cp "$WORK/grix-3d-$KIND.mp4" "$WORK/ep/timeline.json" "$WORK/ep/episode.json" "$WORK/ep/shots.json" "$d/" 2>/dev/null || true
+          cp "$WORK/ep/"*.log "$d/" 2>/dev/null || true
+          for t in 0.5 2 8 $(python -c "import json;print(round(json.load(open('$WORK/ep/timeline.json'))['total']-1.5,1))"); do
+            ffmpeg -v error -y -ss "$t" -i "$d/grix-3d-$KIND.mp4" -frames:v 1 -vf scale=540:-1 "$d/still-$t.png"; done
+          echo "${GITHUB_SHA}" > "$d/commit.txt"
+          git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "3D episode review copy ${GITHUB_RUN_NUMBER} ${KIND}"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" studio3d-episodes
