@@ -22,6 +22,8 @@ export interface TipEntry {
   rl?: number;
   en: TipLine[];
   fr: TipLine[];
+  /** 1: built from the game's own tables (collector/game-tables.ts) because Blizzard's API had no tooltip for it. */
+  g?: 1;
 }
 export interface TipShard {
   v: number;
