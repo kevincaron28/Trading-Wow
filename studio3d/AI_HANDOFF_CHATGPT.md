@@ -65,3 +65,15 @@
   proportions and art direction require improvement. No publication approval.
 - Next: preserve-volume armature settings, desk framing, head/brow movement,
   actual V4 motion and licensed voice review.
+
+### V5 motion and framing checkpoint
+- `newsroom_motion.py` enables preserve-volume deformation on the weighted meshes,
+  applies 8 restrained quaternion head-motion keyframes, preserves 38 actual
+  Rhubarb speech cues across 205 frames, moves the desk into shot and widens
+  the camera. Actual 360x640 render completed in 2.75s at 64 samples, inspected.
+  The desk and hands are visible; wardrobe shoulder seams, brow/eyes, hair and
+  original goblin character quality still need art cleanup. Not production-ready.
+- Saved new files in LOCALAPPDATA/GoldCandleStudio/chatgpt-motion-v5/.
+  A private 103-frame motion preview with the existing test WAV was launched
+  in chatgpt-motion-v5-preview; check completion before claiming success.
+  No public release or changes to media/ renderers/workflows.
