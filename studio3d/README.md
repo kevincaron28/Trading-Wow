@@ -19,10 +19,25 @@ No invented charts, profits or predictions; no extracted game assets.
   recognition, scene rendering, audio mux, format checks and SHA256.
   No publishing or automatic switching. It must be exercised with real audio
   and Rhubarb installed; do not claim a pass from a mock fixture.
-- The connected Windows device reported GTX 1060 6GB, not RTX 3060. Prefer Eevee
+- The connected Windows device reported GTX 1060 6GB, not RTX 3060. Portable Blender 4.5.12 LTS and Rhubarb 1.13.0 are installed (verified version output). MPFB 2.0.18 is enabled in an isolated Blender user directory. An actual 6.83-second private English System.Speech test produced 38 Rhubarb mouth cues; the test voice is not cleared for production. Prefer Eevee
   where supported, benchmark before exporting full clips; fallback CPU Cycles
   for tests. Use only free open tools, original models and commercially cleared
   voice weights. Never download from unofficial sources.
+
+## Improved facial rig route
+MPFB is installed on the connected PC. Its official core assets are CC0.
+Download only selected official CC0 asset packs (visemes02, faceunits01, system
+assets, suits01) and retain source/license records. The MPFB installed service
+API exposes `HumanService.create_human`, `TargetService.load_target` and
+`FaceService.load_targets` for genuine facial blendshapes. Use custom pointed
+ear targets, longer nose, cheekbones, and green material to create an original
+goblin; don't reproduce proprietary game assets. Map actual Rhubarb cues to
+Meta viseme shape keys (sil, PP, DD, E, aa, O, U, FF, TH), add blinks using face
+units. Validate exact target names and blendshape deformation instead of
+assuming the asset downloads succeeded. Fit an original/formal CC0 suit.
+A genuine model with facial topology is preferred to the current separated
+primitive mouth shapes. The first preview has text partly behind the head:
+move headline to a separate unobstructed graphic section/cutaway before approval.
 
 ## Local setup and execution
 Python 3, FFmpeg (including ffprobe), Blender 4.3+ or 4.5 LTS, and Rhubarb Lip Sync
