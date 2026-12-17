@@ -80,3 +80,21 @@ are never publication assets.
 
 Success is a consistently trustworthy and attractive broadcast; audience ranking
 and downloads are goals, not claims or guarantees.
+
+### Portrait and private motion preview checkpoint (Dec 17)
+The initial real 540x960 EEVEE portrait rendered on the connected GTX 1060,
+but was visibly overexposed and the T-pose looked unsuitable. The second
+pass, `refine_portrait.py`, produced a 360x640 render in 4.38 seconds
+after startup at 64 samples, with all five textures packed. Skin color and
+lighting are substantially improved, but the character still reads as a
+green human with small pointed ears; the suit and backdrop need art direction,
+and the shoulder pose needs rigging. Neither portrait is approved.
+`render_mpfb_preview.py` renders actual cue-driven frames at 15 or 30 fps
+and uses Blender's own video sequencer to mux WAV narration into H.264/AAC.
+An independent three-frame local smoke test verified both streams via ffprobe.
+The full private 6.83-second preview was initiated on the PC in
+LOCALAPPDATA/GoldCandleStudio/private-pilot-v2; inspect its process/output
+before calling it successful. Do not publish this temporary technical voice.
+Next: original goblin silhouette and ears, more expressive brows and eyes,
+deliberate dark tailored wardrobe, seated pose/upper-body rig, properly
+branded graphics and a cleared voice; inspect mouth movement at actual speed.
