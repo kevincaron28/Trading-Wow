@@ -4,7 +4,7 @@ Run in the newsroom file made by newsroom_grix.py:
   blender -b grix-newsroom.blend --python perform_grix.py -- --cues cues.json --plan EP --out performed.blend
 
 * Mouth: ChatGPT's Rhubarb -> Meta viseme mapping from animate_mpfb.py (X sil, A PP, B DD, C E, D aa,
-  E O, F U, G FF, H TH) at its 0.85 strength, with a short approach from the previous shape, plus
+  E O, F U, G FF, H TH) at full strength (0.85 in ChatGPT's first pass), with a short approach from the previous shape, plus
   jawOpen on the open vowels so the jaw moves with the lips.
 * Eyes: blinks every 2.5 to 5 s (seeded, so a re-render is identical) instead of one fixed blink.
 * Brows and smile: a brow lift as each new story starts, a small smile on the sign-off.
@@ -31,10 +31,10 @@ fr = lambda t: 1 + round(t * FPS)
 
 # ---- mouth (ChatGPT's mapping)
 mapping = {'X': 'sil', 'A': 'PP', 'B': 'DD', 'C': 'E', 'D': 'aa', 'E': 'O', 'F': 'U', 'G': 'FF', 'H': 'TH'}
-jaw = {'D': .38, 'E': .22, 'C': .14, 'F': .1, 'H': .08}
+jaw = {'D': .52, 'E': .32, 'C': .2, 'F': .14, 'H': .1, 'B': .06}  # Dec 17: wider than ChatGPT's first pass, reads at phone size
 vis = [keys['viseme_' + v] for v in set(mapping.values())]
 cues = json.loads(a.cues.read_text())['mouthCues']; assert cues
-def mouth(frame, label, w=.85):
+def mouth(frame, label, w=1.0):
     for k in vis:
         k.value = w if (k.name == 'viseme_' + mapping[label] and label != 'X') else 0.0; k.keyframe_insert('value', frame=frame)
     if 'jawOpen' in keys:

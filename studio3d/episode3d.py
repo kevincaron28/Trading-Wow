@@ -92,11 +92,33 @@ def lower_third(ep, sc, t) -> Image.Image:
     f_tag = v2.font(34); tw = d.textlength(tag, font=f_tag)
     d.rounded_rectangle((x0, 0, x0 + tw + 44, 58), 10, fill=v2.RED if ep.get("kind") == "alert" else v2.GOLD)
     d.text((x0 + 22, 9), tag, font=f_tag, fill=v2.INK)
-    d.rounded_rectangle((x0, 68, v2.SAFE_R, 252), 18, fill=(*v2.INK, 236), outline=tone, width=4)
+    d.rounded_rectangle((x0, 68, v2.SAFE_R + x0 - v2.SAFE_L, 252), 18, fill=(*v2.INK, 236), outline=tone, width=4)
     f_m = v2.fit(d, s["metric"], 80, v2.SAFE_R - x0 - 60)
     d.text((x0 + 28, 80), s["metric"], font=f_m, fill=tone)
     f_t = v2.fit(d, s["title"], 42, v2.SAFE_R - x0 - 60, minsize=26)
     d.text((x0 + 28, 186), s["title"], font=f_t, fill=v2.WHITE)
+    return im
+
+STING = 1.0  # seconds: opening ident over the wide shot
+
+def sting(ep, now) -> Image.Image | None:
+    """Opening ident (gate 4): gold rules sweep in, GOLDCANDLE + episode tag, then clear for the anchor."""
+    if now >= STING: return None
+    a = min(1, now / 0.18) * min(1, (STING - now) / 0.25)
+    im = Image.new("RGBA", (W, 360), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rectangle((0, 40, W, 320), fill=(*v2.INK, int(210 * a)))
+    sweep = v2.ease(min(1, now / 0.45))
+    for y in (40, 316):
+        x1 = int(W * sweep) if y == 40 else W - int(W * sweep)
+        d.rectangle((0, y, x1, y + 4) if y == 40 else (x1, y, W, y + 4), fill=(*v2.GOLD, int(255 * a)))
+    tag = "BREAKING NEWS" if ep.get("kind") == "alert" else v2.KIND_TAG.get(ep.get("kind", "daily"), "MARKET NEWS")
+    f1 = v2.font(108); f2 = v2.font(40)
+    rise = int(26 * (1 - v2.ease(min(1, now / 0.35))))
+    w1 = d.textlength("GOLDCANDLE", font=f1)
+    d.text(((W - w1) / 2, 92 + rise), "GOLDCANDLE", font=f1, fill=(*v2.GOLD, int(255 * a)))
+    w2 = d.textlength(tag, font=f2)
+    col = v2.RED if ep.get("kind") == "alert" else v2.WHITE
+    d.text(((W - w2) / 2, 232 + rise), tag, font=f2, fill=(*col, int(255 * a)))
     return im
 
 def anchor_frame(frames_dir, idx, cache={}):
@@ -156,10 +178,12 @@ def compose(plan_dir: pathlib.Path, frames: pathlib.Path, out: pathlib.Path):
                 im.paste((8, 12, 20), (0, 0, W, H), SHADE)
                 im.paste(hdr, (0, 0), hdr)
                 if sc["shot"] == "anchor":
-                    lt = lower_third(ep, sc, max(0, t - 0.6)); im.paste(lt, (0, 1070), lt)
+                    if now >= STING: lt = lower_third(ep, sc, now - STING); im.paste(lt, (0, 1070), lt)  # strap after the sting
                 else:
                     cta = v2.cta_card(t); cta = cta.resize((int(cta.width * .62), int(cta.height * .62)), Image.Resampling.LANCZOS)
                     im.paste(cta, ((W - cta.width) // 2, v2.TICKER[1] - cta.height - 14), cta)
+            st = sting(ep, now)
+            if st: im.paste(st, (0, 640), st)
             im.paste(v2.ticker_strip(ep.get("ticker") or [], now), (0, v2.TICKER[1]))
             group = next((g for g in sc["groups"] if g[0][0] - 0.05 <= now < g[-1][1] + 0.25), None)
             if group and sc["shot"] == "chart": v2.caption(im, group, now, True)
