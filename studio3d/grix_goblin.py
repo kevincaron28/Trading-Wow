@@ -77,7 +77,7 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
             z = p[sel, 2]; zc = np.percentile(z, 40); z1 = z.max()
             tip = np.clip((z - zc) / max(z1 - zc, 1e-6), 0, 1)
             d = np.zeros((int(sel.sum()), 3))
-            d[:, 0] = s * 0.115 * ears * t * (0.45 + 0.55 * tip)  # out: long, mostly sideways
+            d[:, 0] = s * 0.100 * ears * t * (0.45 + 0.55 * tip)  # out: long, mostly sideways
             d[:, 2] = 0.022 * ears * t * tip                       # a little up at the tip
             d[:, 1] = 0.034 * ears * t * (0.3 + 0.7 * tip)         # back (+y is behind the face)
             delta[sel] += d; print(f"GOBLIN ear side {s}: {int(sel.sum())} vertices, skull x {x0:.3f}, tip x {x1:.3f}", flush=True)
@@ -87,8 +87,25 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
         sel = (w > 0.02) & head
         fwd = -p[sel, 1]; f = np.clip((fwd - fwd.min()) / max(np.ptp(fwd), 1e-6), 0, 1) ** 2
         k = (f * np.sqrt(w[sel]))[:, None]
-        delta[sel] += k * np.array([0.0, -0.045 * nose, -0.010 * nose])
-    delta = _smooth(obj.data, delta, 8)
+        delta[sel] += k * np.array([0.0, -0.030 * nose, 0.009 * nose])
+    # Sculpt the brow ridge and upper cheek using each eye target as an anatomical
+    # landmark. Localized smooth offsets preserve the eyelid rim and lip region.
+    for side, sign in (("l", 1), ("r", -1)):
+        ew = _weights(obj, side + "-eye-scale-incr")
+        if ew is None: continue
+        sel = (ew > 0.23) & head
+        if sel.sum() < 12: continue
+        eye = np.average(p[sel], axis=0, weights=ew[sel])
+        # Targets may differ by side; use the measured x rather than guessing.
+        ex, ey, ez = eye
+        x, y, z = p.T
+        front = np.clip((ey + 0.012 - y) / 0.026, 0, 1)
+        brow = np.exp(-((x-ex)/0.030)**2-((z-(ez+0.028))/0.013)**2) * front * head
+        cheek = np.exp(-((x-ex*1.20)/0.024)**2-((z-(ez-0.038))/0.021)**2) * front * head
+        delta[:, 1] -= 0.010 * brow + 0.006 * cheek
+        delta[:, 2] += 0.004 * brow
+        print(f"ART V4 {side} eye landmark {eye.tolist()}", flush=True)
+    delta = _smooth(obj.data, delta, 5)
     me = obj.data
     if "grix-goblin" in me.shape_keys.key_blocks:
         obj.shape_key_remove(me.shape_keys.key_blocks["grix-goblin"])
@@ -193,7 +210,7 @@ def _skin_detail(m, bsdf):
     tc = nt.nodes.new("ShaderNodeTexCoord")
     nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 18.0; nz.inputs["Detail"].default_value = 6.0
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (0.022, 0.055, 0.014, 1); ramp.color_ramp.elements[1].color = (0.05, 0.095, 0.025, 1)
+    ramp.color_ramp.elements[0].color = (0.033, 0.080, 0.017, 1); ramp.color_ramp.elements[1].color = (0.078, 0.17, 0.035, 1)
     pores = nt.nodes.new("ShaderNodeTexNoise"); pores.inputs["Scale"].default_value = 260.0; pores.inputs["Detail"].default_value = 2.0
     bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.22; bump.inputs["Distance"].default_value = 0.0008
     nt.links.new(tc.outputs["Object"], nz.inputs["Vector"]); nt.links.new(nz.outputs["Fac"], ramp.inputs["Fac"])
@@ -204,7 +221,7 @@ def _skin_detail(m, bsdf):
     cav.color_ramp.elements[0].position = 0.42; cav.color_ramp.elements[0].color = (0.35, 0.33, 0.30, 1)
     cav.color_ramp.elements[1].position = 0.56; cav.color_ramp.elements[1].color = (1.12, 1.12, 1.05, 1)
     mul = nt.nodes.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"
-    mul.inputs[0].default_value = 0.85
+    mul.inputs[0].default_value = 0.22
     nt.links.new(geo.outputs["Pointiness"], cav.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], mul.inputs[6]); nt.links.new(cav.outputs["Color"], mul.inputs[7])
     nt.links.new(mul.outputs[2], bsdf.inputs["Base Color"])

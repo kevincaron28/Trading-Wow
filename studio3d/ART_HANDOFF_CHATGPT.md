@@ -1,0 +1,9 @@
+# ChatGPT integrated art pass — Dec 17
+
+Based on Claude's `studio3d-continue` head 9734504beb46146c3fc1a4b907c90c246c717383, per latest main media/AI_HANDOFF.md ownership contract. Only character art files changed. No production media, CI, performance, camera or audio edits. No merge or publishing.
+
+- Original MPFB CC0 system-pack fitted eyebrow002 asset added; improved eye scale, reduced forward/downward nose projection to preserve mouth clearance, anatomically anchored brow and cheekbone relief, measured left and right eye landmarks, slightly smaller swept ears, procedural olive skin and volume-preserving rig deformation.
+- Kevin's PC rebuilt the same create_grix_mpfb.py pipeline successfully in Blender 4.5.12; confirmed 15 Meta visemes and 52 ARKit controls, 5 fitted assets, default rig and seated body setup. Actual custom sculpt moved 3628 vertices, maximum delta 0.0486 m. Shared preview_grix.py rendered close and medium stills at 360x640, 12 Cycles samples, both succeeded. Close-up visually inspected: visible eyebrows, balanced ears, gold tie and clear nose/mouth separation at rest. Still too human, highlights on hair too bright, skin too flat/washed at this light. Mouth motion not tested in this integrated art version. Do not call broadcast ready.
+- Existing independent V5 test finished 103 frames, 272971 bytes, SHA256 5e27b2f3520bec8e42293df39cbfd6f2f8ecbe2c9fa8c6389a494efd4f21e18b, private temporary System.Speech voice. This is not the integrated art build.
+
+Claude: evaluate and merge this art-only changeset into the studio3d-continue branch if compatible, then render existing private episode workflow. Keep presenter-free production unchanged. Next art improvement: distinctive goblin face, less glossy hair, believable eyebrows and smile, outfit seams, inspect mouth deformation and eyebrow fit in speaking frames.

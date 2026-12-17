@@ -19,7 +19,7 @@ for k in macro:
     if k.lower()=='muscle':macro[k]=.42
     if k.lower()=='weight':macro[k]=.58
 base=HumanService.create_human(scale=.1,macro_detail_dict=macro);base.name='Grix GoldCandle / adaptable face mesh'
-targets={'mouth-scale-horiz-incr':.8,'head-scale-vert-incr':.18,'l-eye-scale-incr':.7,'r-eye-scale-incr':.7,'l-ear-shape-pointed':1.,'r-ear-shape-pointed':1.,'l-ear-scale-incr':1.,'r-ear-scale-incr':1.,'l-ear-scale-vert-incr':.75,'r-ear-scale-vert-incr':.75,'head-scale-horiz-incr':.34,'nose-scale-depth-incr':.75,'nose-scale-vert-incr':.62,'chin-width-decr':.25,'chin-height-incr':.35,'forehead-scale-vert-incr':.12}
+targets={'mouth-scale-horiz-incr':.8,'head-scale-vert-incr':.18,'l-eye-scale-incr':.95,'r-eye-scale-incr':.95,'l-ear-shape-pointed':1.,'r-ear-shape-pointed':1.,'l-ear-scale-incr':1.,'r-ear-scale-incr':1.,'l-ear-scale-vert-incr':.75,'r-ear-scale-vert-incr':.75,'head-scale-horiz-incr':.34,'nose-scale-depth-incr':.55,'nose-scale-vert-incr':.18,'chin-width-decr':.25,'chin-height-incr':.35,'forehead-scale-vert-incr':.12}
 used=[]
 for name,w in targets.items():
     path=TargetService.target_full_path(name)
@@ -30,7 +30,7 @@ print('Applied targets:',used,flush=True)
 # both before clothes/eyes/hair so MPFB fits and rigs them to the new head.
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 import grix_goblin
-grix_goblin.goblin_shape(base,ears=1.0,nose=1.5)
+grix_goblin.goblin_shape(base,ears=.78,nose=.95)
 rig=grix_goblin.add_rig(HumanService,base)
 # The base material is our own, but the core mesh and morphs are CC0.
 m=bpy.data.materials.new('Grix olive green skin');m.use_nodes=True;bs=m.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=(.13,.31,.065,1);bs.inputs['Roughness'].default_value=.48;bs.inputs['Subsurface Weight'].default_value=.04
@@ -45,7 +45,7 @@ if not suit:raise RuntimeError('No formal suit; refuse to save or render a bare 
 print('suit:',suit,flush=True)
 HumanService.add_mhclo_asset(str(suit),base,asset_type='Clothes')
 # MPFB geometry assets vary by installed pack. Load explicitly only if available.
-for part,patterns in [('Eyes',['*high-poly*.mhclo','*low-poly*.mhclo','*eyes*.mhclo']),('Teeth',['*teeth*.mhclo']),('Hair',['*short01*.mhclo','*male_hair*.mhclo','*hair01*.mhclo'])]:
+for part,patterns in [('Eyes',['*high-poly*.mhclo','*low-poly*.mhclo','*eyes*.mhclo']),('Teeth',['*teeth*.mhclo']),('Eyebrows',['*eyebrow002*.mhclo','*eyebrow001*.mhclo']),('Hair',['*short01*.mhclo','*male_hair*.mhclo','*hair01*.mhclo'])]:
     found=None
     for pat in patterns:
         candidates=sorted(p for p in a.data.rglob(pat) if part.lower() in str(p.parent).lower())
@@ -61,6 +61,11 @@ print('VIS: ',vis,'FACE: ',len(face),flush=True)
 if len(vis)!=15 or len(face)!=52 or not {'eyeBlinkLeft','eyeBlinkRight','jawOpen'}<=set(face):raise RuntimeError('Missing full facial targets')
 grix_goblin.dress([o for o in bpy.data.objects])
 grix_goblin.anchor_pose(rig)
+# Keep shoulder volume on the base and all weighted wardrobe meshes.
+for o in bpy.data.objects:
+    if o.type == "MESH":
+        for mod in o.modifiers:
+            if mod.type == "ARMATURE" and mod.object == rig: mod.use_deform_preserve_volume=True
 # Do not render or publish bare/missing clothing; private model only.
 scene=bpy.context.scene;scene['status']='private R&D: original MPFB facial base not broadcast-approved';scene['host']='Grix GoldCandle';scene['source']='MPFB CC0 core assets and formal suit packs'
 bpy.ops.wm.save_as_mainfile(filepath=str(a.out/'grix-mpfb-face-base.blend'))
