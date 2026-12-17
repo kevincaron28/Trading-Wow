@@ -137,6 +137,10 @@ scene.view_settings.view_transform = 'AgX'
 try: scene.view_settings.look = 'AgX - Medium High Contrast'
 except Exception: pass
 scene.render.resolution_x = a.size; scene.render.resolution_y = round(a.size * 16 / 9); scene.render.resolution_percentage = 100
+# Materials and textures (Claude, Dec 17 evening): goblin skin, eyes, suit, walnut desk, metal, stone.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import grix_materials
+grix_materials.apply(H, cams.get('CAM_02 / Presenter close'))
 scene['status'] = 'private R&D: MPFB Grix at the GoldCandle market desk; not broadcast-approved'
 bpy.ops.wm.save_as_mainfile(filepath=str(a.out / 'grix-newsroom.blend'))
 print('NEWSROOM saved', a.out / 'grix-newsroom.blend', flush=True)

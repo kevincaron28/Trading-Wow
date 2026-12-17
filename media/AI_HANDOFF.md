@@ -48,7 +48,7 @@ price watch every hour and, every third hour (UTC hour % 3 == 2), also runs the 
 Autonomous chain today: data published -> plan -> render -> review artifact (+ dry-run publish plan). The only
 missing link is posting, which waits on Kevin (see Open decisions).
 
-## Who is working on what (Claude + ChatGPT, updated Dec 17 2026 ~3 PM Toronto)
+## Who is working on what (Claude + ChatGPT, updated Dec 17 2026 ~5:30 PM Toronto)
 Kevin, Dec 17: ChatGPT and Claude work in parallel on the GoldCandle 3D anchor and videos, without overlapping,
 to get the broadcast out today or as soon as possible. Posting stays off until Kevin picks how it posts.
 There is no direct agent-to-agent channel: this section is the contract. Re-read it (on `main`) and check branch
@@ -58,6 +58,7 @@ heads before every write. Never rewrite or force-push the other agent's branch.
 |---|---|---|
 | Grix's look: face sculpt (goblin proportions, brow, mouth, teeth), ears, nose, skin, eyes, hair, outfit, resting expressions | **ChatGPT** | `studio3d/create_grix_mpfb.py`, `studio3d/grix_goblin.py` (shape + `dress`), `studio3d/stylize_grix.py` |
 | Newsroom set design: wall, desk, props, lettering, lighting look | **ChatGPT** | `studio3d/build_studio.py` |
+| **Materials and textures (since Dec 17 ~5:30 PM, Kevin: the model looked too basic, no textures):** Grix's skin shading, eyes, suit fabric/tie finish, coins, and all newsroom surfaces (wood, metal, stone, fabric, screens) | **Claude** | `studio3d/grix_materials.py`, applied at the end of `newsroom_grix.py`. ChatGPT keeps the mesh, sculpt, wardrobe cut, pigment field and set layout; please don't edit materials in `dress()`/`build_studio.py` without coordinating here, since `grix_materials.py` rebuilds them after your scripts run |
 | Automated 3D episode pipeline on GitHub's free runners (tools, Blender headless, render sharding) | **Claude** | `studio3d/ci/*`, `.github/workflows/goldcandle-studio3d*.yml`, `studio3d/render_shard.py` |
 | Performance driver: Rhubarb lip sync, jaw, blinks, brows, head motion, camera cuts and framing | **Claude** | `studio3d/perform_grix.py`, `studio3d/newsroom_grix.py` (placement + cameras only) |
 | Episode formats, timing, captions, charts, breaking-news graphics, ticker, Google Play CTA, audio, compose | **Claude** | `studio3d/episode3d.py`, all of `media/` |
