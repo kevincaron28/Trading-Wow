@@ -16,23 +16,24 @@ out=Path(a.out).resolve();out.mkdir(parents=True,exist_ok=True)
 episode=json.loads(a.episode.read_text()) if a.episode else None
 if not a.keep_host:bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 else:
-    for o in [o for o in bpy.data.objects if o.type in ('CAMERA','LIGHT') or o.name.startswith(('Studio wall','Gold vertical trim','Anchor desk','Desk gold edge'))]:bpy.data.objects.remove(o,do_unlink=True)
+    for o in [o for o in bpy.data.objects if o.type in ('CAMERA','LIGHT') or o.get('goldcandle_set_asset') or o.name.startswith(('Studio wall','Gold vertical trim','Anchor desk','Desk gold edge'))]:bpy.data.objects.remove(o,do_unlink=True)
+before_set=set(bpy.data.objects)
 def mat(name,c,metal=0,rough=.4,emit=0):
     m=bpy.data.materials.new(name);m.diffuse_color=(*c,1);m.use_nodes=True
     p=m.node_tree.nodes.get('Principled BSDF');p.inputs['Base Color'].default_value=(*c,1);p.inputs['Metallic'].default_value=metal;p.inputs['Roughness'].default_value=rough
     if emit:p.inputs['Emission Color'].default_value=(*c,1);p.inputs['Emission Strength'].default_value=emit
     return m
-navy=mat('Midnight navy',(.016,.034,.062),.35,.29)
+navy=mat('Midnight navy',(.012,.022,.038),.16,.38)
 navy2=mat('Dark blue fabric',(.025,.065,.115),0,.65)
-gold=mat('Brushed brass',(.88,.46,.08),.72,.24)
-floor=mat('Polished slate',(.025,.045,.06),.4,.22)
-wall=mat('Studio acoustic panel',(.037,.073,.108),.2,.55)
-screen=mat('Screen substrate',(.008,.025,.045),.1,.36)
-blue=mat('Backlit cyan',(.08,.5,.72),.1,.35,1.7)
-lightgold=mat('Gold light strip',(.96,.52,.1),.1,.35,2)
-white=mat('Screen text',(.83,.93,1),0,.45,.8)
-green=mat('Positive tick',(.065,.6,.32),0,.36,1.1)
-red=mat('Negative tick',(.8,.12,.12),0,.35,.7)
+gold=mat('Brushed brass',(.70,.39,.10),.58,.36)
+floor=mat('Polished slate',(.018,.026,.037),.08,.48)
+wall=mat('Studio acoustic panel',(.029,.052,.080),.08,.68)
+screen=mat('Screen substrate',(.008,.020,.037),.02,.62)
+blue=mat('Backlit cyan',(.035,.23,.34),.05,.48,.45)
+lightgold=mat('Gold light strip',(.82,.46,.11),.06,.46,.85)
+white=mat('Screen text',(.88,.92,.98),0,.46,.55)
+green=mat('Positive tick',(.065,.6,.32),0,.36,.60)
+red=mat('Negative tick',(.8,.12,.12),0,.35,.50)
 skin=mat('Olive goblin skin',(.115,.28,.047),0,.48)
 earinner=mat('Warm ear cartilage',(.25,.15,.058),0,.6)
 skinshade=mat('Deep skin',(.065,.14,.028),0,.57)
@@ -40,6 +41,17 @@ ivory=mat('Teeth and shirt',(.91,.92,.84),0,.43)
 iris=mat('Amber iris',(.95,.49,.07),.15,.3)
 black=mat('Pupil and mouth',(.018,.009,.012),0,.4)
 hair=mat('Charcoal hair',(.045,.04,.028),0,.58)
+# Purpose-built set finishes; matte panels prevent hot reflections behind the presenter.
+panel_dark=mat('Dark brushed panel',(.012,.022,.036),.16,.58)
+carbon=mat('Counter graphite',(.014,.021,.028),.16,.48)
+recess=mat('Panel shadow recess',(.004,.008,.013),0,.66)
+for m in (wall,screen,panel_dark,carbon):
+    m.node_tree.nodes.get('Principled BSDF').inputs['Specular IOR Level'].default_value=.24
+# Slight procedural grain, not a downloaded stock material. Only the rear acoustic panels use it.
+n=wall.node_tree.nodes; l=wall.node_tree.links
+noise=n.new('ShaderNodeTexNoise');noise.inputs['Scale'].default_value=135;noise.inputs['Detail'].default_value=2
+bump=n.new('ShaderNodeBump');bump.inputs['Strength'].default_value=.11;bump.inputs['Distance'].default_value=.015
+l.new(noise.outputs['Fac'],bump.inputs['Height']);l.new(bump.outputs['Normal'],n.get('Principled BSDF').inputs['Normal'])
 def use(o,m):o.data.materials.append(m);return o
 def cube(n,loc,scale,m,bev=.03):
     bpy.ops.mesh.primitive_cube_add(size=1,location=loc);o=bpy.context.object;o.name=n;o.dimensions=scale;bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
@@ -55,11 +67,16 @@ def ell(n,loc,scale,m,parent=None):
 def rod(n,p,q,r,m):
     p,q=Vector(p),Vector(q);bpy.ops.mesh.primitive_cylinder_add(vertices=32,radius=r,depth=(q-p).length,location=(p+q)/2);o=bpy.context.object;o.name=n;o.rotation_euler=(q-p).to_track_quat('Z','Y').to_euler()
     return use(o,m)
-def txt(n,body,loc,size,m):
-    cu=bpy.data.curves.new(n,'FONT');cu.body=body;cu.align_x='CENTER';cu.size=size;cu.extrude=.001
+def txt(n,body,loc,size,m,max_width=None):
+    cu=bpy.data.curves.new(n,'FONT');cu.body=body;cu.align_x='CENTER';cu.size=size;cu.extrude=.001;cu.space_character=1.055
     for path in ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf','C:/Windows/Fonts/arialbd.ttf'):
         if Path(path).exists():cu.font=bpy.data.fonts.load(path);break
-    ob=bpy.data.objects.new(n,cu);bpy.context.collection.objects.link(ob);ob.location=loc;ob.rotation_euler=(math.pi/2,0,0);return use(ob,m)
+    ob=bpy.data.objects.new(n,cu);bpy.context.collection.objects.link(ob);ob.location=loc;ob.rotation_euler=(math.pi/2,0,0);use(ob,m)
+    # Fit the actual rendered glyph width rather than estimating from character count.
+    if max_width:
+        bpy.context.view_layer.update()
+        if ob.dimensions.x>max_width:ob.scale*=max_width/ob.dimensions.x
+    return ob
 def line(n,points,m,r=.025):
     cu=bpy.data.curves.new(n,'CURVE');cu.dimensions='3D';cu.bevel_depth=r;cu.bevel_resolution=3
     sp=cu.splines.new('POLY');sp.points.add(len(points)-1)
@@ -69,37 +86,79 @@ def parent(o,p):
     bpy.context.view_layer.update();w=o.matrix_world.copy();o.parent=p;o.matrix_world=w;return o
 def pivot(n,loc):
     o=bpy.data.objects.new(n,None);bpy.context.collection.objects.link(o);o.location=loc;return o
-# Physical newsroom set: actual geometry, light bars, independent cameras.
+# Physical studio built around Claude's unchanged framing / placement contract.
+# The counter remains centre z=1.14, height=.17, centre y=-1.02, depth=1.46.
+# Sleek navy/brass architecture. No fictional price charts; data only from --episode.
 cube('Studio floor',(0,0,-.12),(16,16,.24),floor)
-cube('Central wall',(0,3,3.9),(12,.3,8),navy,.1)
-cube('Upper dark panel',(0,2.81,6.4),(12,.16,2.5),navy,.04)
+cube('Central wall',(0,3.06,3.90),(12,.32,8),navy,.06)
+cube('Rear wall inset',(0,2.87,3.68),(7.95,.18,6.05),recess,.10)
+# Deeply recessed matte panels inside the wall. Repeated vertical seams feel architectural.
+cube('Market video wall',(0,2.72,2.56),(7.35,.20,2.64),screen,.085)
 for side in (-1,1):
-    panel=cube('Angled side wall',(side*4.4,1.9,2.6),(3.9,.25,5.4),navy,.04);panel.rotation_euler.z=side*.33
-    for i in range(5):cube('Vertical architectural strip',(side*(2.55+i*.34),2.76,2.65),(.09,.1,5.2),gold,.015)
-cube('Upper display frame',(0,2.77,4.6),(7.4,.3,.92),navy,.12)
-cube('Gold top trim',(0,2.56,5.02),(7.4,.07,.055),lightgold,.015)
-txt('Network wordmark','GOLDCANDLE',(0,2.52,4.58),.52,white)
-txt('Network subtitle','MARKET NEWS',(0,2.52,4.26),.22,lightgold)
-cube('Market video wall',(0,2.75,2.63),(7.4,.24,2.8),screen,.09)
-for z in (1.65,2.05,2.45,2.85,3.25,3.65):cube('Grid line',(0,2.60,z),(7.0,.018,.009),wall,.001)
-for x in (-3,-2,-1,0,1,2,3):cube('Grid line',(x,2.6,2.65),(.009,.018,2.2),wall,.001)
-# Only exact verified observations may appear as news. Decorative chart is omitted.
+    cube('Inlaid brass jamb',(side*3.69,2.55,2.72),(.055,.09,2.92),gold,.012)
+    cube('Wall practical',(side*3.53,2.52,2.69),(.027,.055,2.51),blue,.009)
+    # Outboard ribbed columns and angle wings leave room for Claude's own cog/lantern dressing.
+    panel=cube('Angled side wall',(side*4.55,1.94,2.67),(3.9,.25,5.40),panel_dark,.045)
+    panel.rotation_euler.z=side*.33
+    for i in range(4):
+        xx=side*(2.76+i*.21)
+        cube('Vertical architectural strip',(xx,2.75,2.67),(.043,.16,5.25),panel_dark,.012)
+    # Gold line only on the edges, rather than a bright grid behind the face.
+    cube('Architectural brass edge',(side*3.28,2.62,2.62),(.018,.10,5.12),gold,.004)
+# Header panel is deliberately above the head in the vertical wide shot.
+cube('Upper dark panel',(0,2.80,6.30),(11.7,.18,2.50),panel_dark,.05)
+cube('Upper display frame',(0,2.63,4.61),(7.38,.24,1.05),navy,.08)
+cube('Header face inset',(0,2.48,4.61),(6.99,.06,.87),screen,.06)
+cube('Gold top trim',(0,2.43,5.10),(7.23,.035,.028),gold,.004)
+cube('Header underline',(0,2.42,4.13),(6.9,.02,.019),lightgold,.004)
+# Minimal original candle mark, not a price-chart icon. Gold flame and stem.
+cube('Network candle stem',(-1.25,2.34,4.67),(.145,.05,.30),gold,.027)
+cube('Network candle wick',(-1.25,2.30,4.85),(.025,.035,.06),gold,.005)
+mark=ell('Network candle flame',(-1.25,2.28,4.97),(.065,.022,.084),lightgold)
+txt('Network wordmark','GOLDCANDLE',(.27,2.34,4.59),.44,white,3.7)
+txt('Network subtitle','M A R K E T   N E W S',(.27,2.34,4.30),.165,lightgold,3.7)
+# A slim top-of-wall fact band uses verified episode data only. The same facts are repeated in
+# Claude's video overlay (safe zones); the set remains sensible when cropped to either close camera.
+cube('Facts panel',(0,2.49,3.86),(5.95,.075,.45),panel_dark,.055)
+cube('Facts panel accent',(0,2.43,4.075),(5.65,.018,.012),gold,.004)
 if episode:
     story=episode['scenes'][0]
-    txt('Market headline',story['metric'],(0,2.48,3.65),.49,green if story.get('tone')=='up' else red)
-    txt('Market item',story['title'][:60],(0,2.48,3.30),min(.25,8.5/max(1,len(story['title']))),white)
-    txt('Date and market',episode['date']+' / '+episode['house'],(0,2.48,3.03),.15,white)
+    metric=story.get('metric','')
+    tone=story.get('tone')
+    tone_mat=green if tone=='up' else red if tone=='down' else white
+    # Separate headline from context, with glyph-fit rather than truncating the factual value.
+    txt('Market headline',str(metric),(-1.85,2.41,3.77),.26,tone_mat,1.90)
+    cube('Facts separator',(-.62,2.40,3.86),(.012,.018,.24),gold,.003)
+    txt('Market item',str(story.get('title','')),(1.13,2.41,3.86),.20,white,3.32)
+    txt('Date and market',str(episode['date'])+' / '+str(episode['house']),(1.13,2.41,3.71),.10,white,3.30)
 else:
-    txt('Placeholder label','PRIVATE STUDIO TEST',(0,2.48,3.65),.27,white)
-    txt('Display disclaimer','NO LIVE DATA',(0,2.48,3.35),.19,blue)
-# Desk layered accents.
-cube('Desk pedestal',(0,-.92,.55),(3.7,1.12,1.1),navy,.16)
-cube('Desk facade',(0,-1.52,.62),(3.9,.16,.85),wall,.11)
-cube('Desk fascia inset',(0,-1.64,.65),(3.48,.08,.58),navy,.09)
-cube('Desk light',(0,-1.70,.92),(3.55,.035,.04),lightgold,.012)
-cube('Desk counter',(0,-1.02,1.14),(4.12,1.46,.17),navy,.12)
-cube('Desk counter trim',(0,-1.02,1.095),(4.17,1.5,.055),gold,.08)
-txt('Desk logo','GC  /  MARKET DESK',(0,-1.72,.59),.23,white)
+    txt('Placeholder label','PRIVATE STUDIO TEST',(0,2.41,3.87),.24,white,4.60)
+    txt('Display disclaimer','NO LIVE DATA',(0,2.41,3.69),.12,lightgold,4.20)
+# Low-key decorative bands deliberately blank below the facts panel: a clean backdrop gives
+# Grix's silhouette contrast in the portrait crops, with no simulated data or extra labels.
+for side in (-1,1):
+    # Slim, dim side channels sit outside the host's widest facial silhouette.
+    # Distinct dark depth, not overlaid fake bars or numerical data.
+    cube('Portrait side channel',(side*1.94,2.59,2.60),(.19,.10,1.65),panel_dark,.03)
+    cube('Portrait cyan practical',(side*1.94,2.52,2.60),(.018,.021,1.44),blue,.005)
+    cube('Portrait brass cap',(side*1.94,2.51,3.42),(.16,.024,.024),gold,.005)
+    cube('Lower wall wing',(side*2.8,2.54,1.75),(1.13,.12,.98),panel_dark,.045)
+    cube('Wall wing brass strip',(side*2.8,2.45,1.30),(1.05,.018,.018),gold,.004)
+# Desk: exact same counter footprint and height for anchored hands and Claude's props.
+cube('Desk plinth',(0,-1.03,.12),(3.85,1.31,.21),recess,.10)
+cube('Desk pedestal',(0,-.92,.55),(3.7,1.12,1.1),navy,.14)
+cube('Desk facade',(0,-1.52,.62),(3.9,.16,.85),panel_dark,.10)
+cube('Desk fascia inset',(0,-1.64,.65),(3.48,.08,.58),screen,.07)
+cube('Desk light',(0,-1.70,.92),(3.55,.035,.027),lightgold,.007)
+cube('Desk counter',(0,-1.02,1.14),(4.12,1.46,.17),carbon,.12)
+cube('Desk counter trim',(0,-1.02,1.095),(4.17,1.5,.055),gold,.075)
+for side in (-1,1):
+    cube('Desk corner inlay',(side*1.73,-1.70,.62),(.035,.022,.47),gold,.009)
+    cube('Desk fascia light',(side*1.08,-1.69,.40),(.68,.022,.012),blue,.004)
+txt('Desk logo','GOLDCANDLE',(0,-1.72,.70),.205,white,2.52)
+txt('Desk subtitle','M A R K E T   D E S K',(0,-1.72,.51),.105,lightgold,2.52)
+# Tag the set for clean, repeatable --keep-host rebuilds without touching imported host data.
+for o in set(bpy.data.objects)-before_set:o['goldcandle_set_asset']=True
 if not a.keep_host:
     # Original modular 3D goblin proof, not an extracted game model.
     host=pivot('Grix GoldCandle / prototype host',(0,0,0))
@@ -142,10 +201,14 @@ def light(name,loc,target,power,size,color):
     bpy.ops.object.light_add(type='AREA',location=loc);o=bpy.context.object;o.name=name;o.data.energy=power;o.data.shape='DISK';o.data.size=size;o.data.color=color;o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler()
 cam=camera('CAM_01 / Anchor wide',(0,-10.4,3.1),(0,0,2.65),48)
 camera('CAM_02 / Presenter close',(0,-7.9,3.4),(0,0,2.65),62)
-light('Key',(-3,-4,6),(0,0,2.5),700,4,(1,.86,.64))
-light('Fill',(3,-3,4),(0,0,2.5),460,4,(.62,.8,1))
-light('Rim',(0,2,5),(0,0,2.5),950,3,(.42,.68,1))
-light('Backdrop',(0,0,5),(0,3,3),120,5,(.45,.62,1))
+light('Key',(-3,-4,6),(0,0,2.5),520,4.4,(1,.91,.78))
+light('Fill',(3,-3,4),(0,0,2.5),300,4.5,(.78,.88,1))
+light('Rim',(0,2,5),(0,0,2.5),680,3.7,(.58,.78,1))
+light('Backdrop',(0,1.82,5.74),(0,2.72,2.8),90,4.4,(.64,.78,1))
+# Wall washers are separate from Key/Fill/Rim (which Claude repositions for the real anchor).
+# They're between the presenter and backdrop, aimed at the wall rather than the character.
+light('Wall wash left',(-2.8,1.72,3.64),(-2.8,2.65,2.38),48,1.9,(.42,.67,1))
+light('Wall wash right',(2.8,1.72,3.64),(2.8,2.65,2.38),40,1.9,(.62,.76,1))
 scene=bpy.context.scene;scene.camera=cam;scene.render.engine='BLENDER_EEVEE_NEXT';scene.eevee.taa_render_samples=32
 scene.render.resolution_x=a.size;scene.render.resolution_y=round(a.size*16/9);scene.render.resolution_percentage=100;scene.render.fps=30;scene.frame_start=1;scene.frame_end=120
 scene.world.color=(.045,.045,.045);scene.view_settings.view_transform='AgX'
@@ -161,3 +224,4 @@ scene.frame_set(1);scene['status']='R&D ONLY — no production approval';scene['
 scene.render.image_settings.file_format='PNG';scene.render.filepath=str(out/'studio-preview.png')
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'goldcandle-studio-alpha.blend'))
 if not a.no_render:bpy.ops.render.render(write_still=True)
+

@@ -55,14 +55,56 @@ def _smooth(me, delta, iters):
         delta = np.where(keep[:, None], 0.5 * delta + 0.5 * avg, delta)
     return delta
 
+def _landmark(obj, key, p, mask, cutoff=0.23):
+    """Find a weighted target centroid in the current morphological mesh."""
+    w = _weights(obj, key)
+    if w is None: return None
+    sel = (w > cutoff) & mask
+    if int(sel.sum()) < 12: return None
+    return np.average(p[sel], axis=0, weights=w[sel])
+
+
+def _facial_masks(obj, p):
+    """Anatomical nose/lip proxies based on the installed CC0 target supports.
+
+    These are conservative surface samples, not a semantic lip segmentation.
+    They are useful for non-destructive clearance diagnostics and art tuning.
+    """
+    top = p[:, 2].max()
+    height = max(np.ptp(p[:, 2]), 1e-6)
+    head = p[:, 2] > top - 0.15 * height
+    nose_w = _weights(obj, "nose-scale-depth-incr")
+    mouth_w = _weights(obj, "mouth-scale-horiz-incr")
+    if nose_w is None or mouth_w is None: return None
+    ns = (nose_w > .17) & head
+    ms = (mouth_w > .17) & head
+    if ns.sum() < 12 or ms.sum() < 12: return None
+    # Ignore shared target support, where motion would otherwise create
+    # false nose/lip distances of zero.
+    nose = ns & (nose_w >= mouth_w)
+    lip = ms & (mouth_w > nose_w)
+    if nose.sum() < 12 or lip.sum() < 12: return None
+    center_x = np.median(p[lip, 0])
+    xwidth = max(np.percentile(np.abs(p[lip, 0]-center_x), 72), .006)
+    # Central lower nose and central upper lip, excluding extrema/outliers.
+    central = np.abs(p[:, 0]-center_x) <= xwidth
+    nz = p[nose, 2]
+    lz = p[lip, 2]
+    low_nose = nose & central & (p[:, 2] <= np.percentile(nz, 45))
+    upper_lip = lip & central & (p[:, 2] >= np.percentile(lz, 60))
+    if not low_nose.any() or not upper_lip.any(): return None
+    return low_nose, upper_lip
+
+
 def goblin_shape(obj, ears=1.0, nose=1.0):
-    """Adds and enables the 'grix-goblin' shape key. Returns counts for the log."""
+    """Create an original angular goblin shape without modifying expression keys."""
     p = mixed(obj); delta = np.zeros_like(p)
-    top = p[:, 2].max(); H = top - p[:, 2].min()
+    top = p[:, 2].max(); H = max(top - p[:, 2].min(), 1e-6)
     head = p[:, 2] > top - 0.15 * H
-    # Ears: the CC0 ear targets mark which vertices are ear. Each ear vertex moves by how far it
-    # already sticks out from the skull (t), so the root stays on the head and the rim stretches
-    # into one long blade that sweeps out, up and back. Smooth by construction (no spikes).
+    x, y, z = p.T
+    # Meter-scale offsets, adapt modestly if the MPFB scale changes.
+    unit = np.clip(H / 1.75, .80, 1.20)
+    # Ears: keep roots stable, sweep a narrow pointed rim out/back/up.
     w = None
     for n in ("l-ear-shape-pointed", "r-ear-shape-pointed", "l-ear-scale-incr", "r-ear-scale-incr"):
         wn = _weights(obj, n)
@@ -70,52 +112,126 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
     if w is not None:
         cand = (w > 0.04) & head
         for s in (1, -1):
-            sel = cand & (np.sign(p[:, 0]) == s)
+            sel = cand & (np.sign(x) == s)
             if sel.sum() < 20: continue
-            ax = np.abs(p[sel, 0]); x0 = np.percentile(ax, 30); x1 = ax.max()
-            t = np.clip((ax - x0) / max(x1 - x0, 1e-6), 0, 1) ** 1.2
-            z = p[sel, 2]; zc = np.percentile(z, 40); z1 = z.max()
-            tip = np.clip((z - zc) / max(z1 - zc, 1e-6), 0, 1)
+            ax = np.abs(x[sel]); x0 = np.percentile(ax, 30); x1 = ax.max()
+            t = np.clip((ax-x0)/max(x1-x0, 1e-6), 0, 1)**1.25
+            ez = z[sel]; zc = np.percentile(ez, 40); z1 = ez.max()
+            tip = np.clip((ez-zc)/max(z1-zc, 1e-6), 0, 1)
             d = np.zeros((int(sel.sum()), 3))
-            d[:, 0] = s * 0.100 * ears * t * (0.45 + 0.55 * tip)  # out: long, mostly sideways
-            d[:, 2] = 0.022 * ears * t * tip                       # a little up at the tip
-            d[:, 1] = 0.034 * ears * t * (0.3 + 0.7 * tip)         # back (+y is behind the face)
-            delta[sel] += d; print(f"GOBLIN ear side {s}: {int(sel.sum())} vertices, skull x {x0:.3f}, tip x {x1:.3f}", flush=True)
-    # Nose: the nose-depth target marks the nose; the most forward part (the tip) moves the most.
+            d[:, 0] = s * 0.104 * ears * t * (0.40 + 0.60 * tip)
+            d[:, 2] = ears*t*(0.027*tip - .004*(1-tip))
+            d[:, 1] = 0.042*ears*t*(0.25 + 0.75*tip)
+            delta[sel] += unit*d
+            print(f"GOBLIN ear side {s}: {int(sel.sum())} vertices, skull x {x0:.3f}, tip x {x1:.3f}", flush=True)
+    # Keep the nose long and hooked in profile, but turn the tip UP instead
+    # of extending towards the lip. Lower nose gets less forward displacement.
     w = _weights(obj, "nose-scale-depth-incr")
     if w is not None:
-        sel = (w > 0.02) & head
-        fwd = -p[sel, 1]; f = np.clip((fwd - fwd.min()) / max(np.ptp(fwd), 1e-6), 0, 1) ** 2
-        k = (f * np.sqrt(w[sel]))[:, None]
-        delta[sel] += k * np.array([0.0, -0.030 * nose, 0.009 * nose])
-    # Sculpt the brow ridge and upper cheek using each eye target as an anatomical
-    # landmark. Localized smooth offsets preserve the eyelid rim and lip region.
-    for side, sign in (("l", 1), ("r", -1)):
-        ew = _weights(obj, side + "-eye-scale-incr")
-        if ew is None: continue
-        sel = (ew > 0.23) & head
-        if sel.sum() < 12: continue
-        eye = np.average(p[sel], axis=0, weights=ew[sel])
-        # Targets may differ by side; use the measured x rather than guessing.
+        sel = (w > .02) & head
+        if sel.sum() >= 12:
+            fwd = -y[sel]; f = np.clip((fwd - fwd.min()) / max(np.ptp(fwd), 1e-6), 0, 1)**1.55
+            q = z[sel]; nz = np.clip((q - np.percentile(q, 10))/max(np.percentile(q,90)-np.percentile(q,10),1e-6),0,1)
+            low = 1-nz
+            strength = f*np.sqrt(w[sel])
+            delta[sel, 1] -= unit * nose * strength * (.021 + .009*nz)
+            delta[sel, 2] += unit * nose * strength * (.006 + .011*low)
+            # Broader alae and a narrower raised bridge create a distinctive
+            # nose without moving the central upper-lip target.
+            delta[sel, 0] += unit * nose * np.sign(x[sel]) * np.sqrt(w[sel]) * (.004*low - .002*nz)
+    # Derive orbital and lip anchors from real local morph supports rather
+    # than hardcoding the PC mesh's absolute coordinates.
+    mouth = _landmark(obj, "mouth-scale-horiz-incr", p, head, .17)
+    lip_w = _weights(obj, "mouth-scale-horiz-incr")
+    # Smoothly protect the mouth from orbital and jaw sculpt offsets.
+    protection = np.ones(len(p)) if lip_w is None else 1-np.clip(lip_w/.22,0,1)
+    for side in ("l", "r"):
+        eye = _landmark(obj, side+"-eye-scale-incr", p, head)
+        if eye is None: continue
         ex, ey, ez = eye
-        x, y, z = p.T
-        front = np.clip((ey + 0.012 - y) / 0.026, 0, 1)
-        brow = np.exp(-((x-ex)/0.030)**2-((z-(ez+0.028))/0.013)**2) * front * head
-        cheek = np.exp(-((x-ex*1.20)/0.024)**2-((z-(ez-0.038))/0.021)**2) * front * head
-        delta[:, 1] -= 0.010 * brow + 0.006 * cheek
-        delta[:, 2] += 0.004 * brow
-        print(f"ART V4 {side} eye landmark {eye.tolist()}", flush=True)
-    delta = _smooth(obj.data, delta, 5)
+        sx = 1 if ex >= 0 else -1
+        front = np.clip((ey+.014*unit-y)/(.026*unit),0,1)*head
+        # A brow overhang with a stern inner end and rising outer edge.
+        slope = .16*sx*(x-ex)
+        brow = np.exp(-((x-ex)/(.032*unit))**2-((z-(ez+.027*unit+slope))/(.011*unit))**2)*front*protection
+        rim_protection = 1-np.exp(-((x-ex)/(.021*unit))**2-((z-ez)/(.012*unit))**2)
+        brow *= rim_protection
+        # Angular cheek bone and tapered lower-jaw flank, localized away
+        # from eyelids and mouth so facial targets remain additive.
+        cheek = np.exp(-((x-ex*1.43)/(.026*unit))**2-((z-(ez-.029*unit))/(.018*unit))**2)*front*protection*rim_protection
+        hollow = np.exp(-((x-ex*1.44)/(.020*unit))**2-((z-(ez-.059*unit))/(.018*unit))**2)*front*protection
+        temple = np.exp(-((x-ex*1.72)/(.025*unit))**2-((z-(ez+.019*unit))/(.029*unit))**2)*front
+        delta[:, 1] += unit*(-.019*brow-.013*cheek+.006*hollow+.004*temple)
+        delta[:, 2] += unit*(-.001*brow+.004*cheek)
+        delta[:, 0] += unit*sx*(.010*cheek-.005*hollow-.003*temple)
+        if mouth is not None:
+            mx,my,mz=mouth
+            jaw = np.exp(-((x-(mx+sx*.047*unit))/(.031*unit))**2-((z-(mz-.027*unit))/(.023*unit))**2)*front*protection
+            delta[:, 0] -= unit*sx*.009*jaw
+        print(f"ART V5 {side} eye landmark {eye.tolist()}", flush=True)
+    if mouth is not None:
+        mx,my,mz=mouth
+        # A smaller, slightly projected chin lends a goblin silhouette;
+        # the center of the mouth and its animated rim remain untouched.
+        chin = np.exp(-((x-mx)/(.031*unit))**2-((z-(mz-.044*unit))/(.020*unit))**2)
+        chin *= head*np.clip((my+.025*unit-y)/(.035*unit),0,1)*protection
+        delta[:, 1] -= unit*.007*chin
+        delta[:, 0] -= unit*.004*np.sign(x-mx)*chin
+    delta = _smooth(obj.data, delta, 4)
+    # Ensure this new art key is not a cause of a reduced gap between the
+    # sampled lower nose and upper lip. If the lower nose does move down,
+    # lift its affected region smoothly, never adjusting facial animation.
+    masks = _facial_masks(obj, p)
+    if masks is not None:
+        n,l=masks
+        gap0 = np.percentile(z[n], 10)-np.percentile(z[l], 90)
+        gap1 = np.percentile((z+delta[:, 2])[n], 10)-np.percentile((z+delta[:, 2])[l], 90)
+        if gap1 < gap0 and w is not None:
+            correction = min(.009*unit, gap0-gap1+.001*unit)
+            delta[:, 2] += correction*np.clip(w/.35,0,1)*head
+        print(f"ART V5 sampled neutral clearance before {gap0*1000:.2f} mm, after {(np.percentile((z+delta[:,2])[n],10)-np.percentile((z+delta[:,2])[l],90))*1000:.2f} mm", flush=True)
     me = obj.data
     if "grix-goblin" in me.shape_keys.key_blocks:
         obj.shape_key_remove(me.shape_keys.key_blocks["grix-goblin"])
     kb = obj.shape_key_add(name="grix-goblin", from_mix=False)
     base = _coords(me, me.shape_keys.key_blocks[0].name)
+    if not np.isfinite(delta).all(): raise RuntimeError("Nonfinite facial sculpt data")
     kb.data.foreach_set("co", (base + delta).ravel())
     kb.value = 1.0
     moved = int((np.linalg.norm(delta, axis=1) > 1e-5).sum())
     print(f"GOBLIN shape: {moved} vertices moved, max {np.linalg.norm(delta, axis=1).max():.4f} m", flush=True)
     return moved
+
+
+def face_clearance_report(obj):
+    """Non-destructive geometric QA in neutral + every full viseme + jawOpen.
+
+    Distances sample disjoint target-support patches. A projected negative gap
+    flags an inspection candidate, not a proven 3-D mesh collision. This does
+    not certify the lip sync or edit Claude's animation driver.
+    """
+    p = mixed(obj)
+    masks = _facial_masks(obj, p)
+    if masks is None:
+        return {"status": "unavailable", "reason": "insufficient target-support samples"}
+    n,l=masks; keys=obj.data.shape_keys.key_blocks
+    states=[("neutral", None)]+[(k.name,k) for k in keys if k.name.startswith("viseme_") or k.name=="jawOpen"]
+    report={"status":"sampled", "nose_points":int(n.sum()), "lip_points":int(l.sum()),
+            "note":"Support-patch geometric proxies only; inspect actual moving mouth and fitted teeth.",
+            "states":[]}
+    for name,k in states:
+        q=p
+        if k is not None:
+            q=p+(1-float(k.value))*(_coords(obj.data,k.name)-_coords(obj.data,k.relative_key.name))
+        gap=np.percentile(q[n,2],10)-np.percentile(q[l,2],90)
+        distances=np.linalg.norm(q[n,None,:]-q[None,l,:],axis=-1)
+        report["states"].append({"key":name,"projected_gap_mm":round(float(gap)*1000,3),
+                                 "nearest_surface_sample_mm":round(float(distances.min())*1000,3),
+                                 "inspect":bool(gap<.002 or distances.min()<.002)})
+    report["min_sample_distance_mm"]=min(s["nearest_surface_sample_mm"] for s in report["states"])
+    report["min_projected_gap_mm"]=min(s["projected_gap_mm"] for s in report["states"])
+    print("ART V5 CLEARANCE", report, flush=True)
+    return report
 
 def add_rig(HumanService, obj):
     """MPFB's built-in default rig, added before clothes so MPFB rigs the clothes too."""
@@ -210,9 +326,13 @@ def _skin_detail(m, bsdf):
     tc = nt.nodes.new("ShaderNodeTexCoord")
     nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 18.0; nz.inputs["Detail"].default_value = 6.0
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (0.033, 0.080, 0.017, 1); ramp.color_ramp.elements[1].color = (0.078, 0.17, 0.035, 1)
-    pores = nt.nodes.new("ShaderNodeTexNoise"); pores.inputs["Scale"].default_value = 260.0; pores.inputs["Detail"].default_value = 2.0
-    bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.22; bump.inputs["Distance"].default_value = 0.0008
+    ramp.color_ramp.elements[0].position = .20
+    ramp.color_ramp.elements[0].color = (.019, .056, .011, 1)
+    ramp.color_ramp.elements[1].position = .80
+    ramp.color_ramp.elements[1].color = (.080, .166, .039, 1)
+    ramp.color_ramp.elements.new(.50).color = (.042, .105, .019, 1)
+    pores = nt.nodes.new("ShaderNodeTexNoise"); pores.inputs["Scale"].default_value = 510.0; pores.inputs["Detail"].default_value = 2.0
+    bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.26; bump.inputs["Distance"].default_value = 0.00042
     nt.links.new(tc.outputs["Object"], nz.inputs["Vector"]); nt.links.new(nz.outputs["Fac"], ramp.inputs["Fac"])
     # Cavity shading from mesh curvature: darker creases (eye sockets, nostrils, mouth corners, ear folds)
     # and lighter ridges, so the face reads as sculpted goblin skin instead of flat plastic.
@@ -227,6 +347,16 @@ def _skin_detail(m, bsdf):
     nt.links.new(mul.outputs[2], bsdf.inputs["Base Color"])
     nt.links.new(tc.outputs["Object"], pores.inputs["Vector"]); nt.links.new(pores.outputs["Fac"], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+def _finish_surface(mat, bsdf, values):
+    """Set physically restrained reflectance even when asset maps link sockets."""
+    if bsdf is None: return
+    for name, value in values.items():
+        sock=bsdf.inputs.get(name)
+        if sock is None: continue
+        for link in list(sock.links): mat.node_tree.links.remove(link)
+        sock.default_value=value
+
 
 def dress(objects):
     """Grix's look: textured green skin, amber eyes, charcoal-navy suit, gold tie, dark hair."""
@@ -245,17 +375,31 @@ def dress(objects):
                 n = _tint_textures(m, 0.76, 1.15, 0.72)
                 if bsdf:
                     if not n: _skin_detail(m, bsdf)
-                    bsdf.inputs["Roughness"].default_value = 0.6
+                    _finish_surface(m, bsdf, {"Roughness": .68, "Specular IOR Level": .28,
+                                                  "Metallic": 0., "Coat Weight": 0.})
                     if "Subsurface Weight" in bsdf.inputs: bsdf.inputs["Subsurface Weight"].default_value = 0.05
                     if "Subsurface Radius" in bsdf.inputs: bsdf.inputs["Subsurface Radius"].default_value = (0.35, 0.6, 0.2)
                 log.append(("skin", m.name, n))
             elif kind == "eyes":
-                n = _tint_textures(m, 0.58, 1.6, 0.9)  # brown/blue irises toward amber
+                n = _tint_textures(m, .53, 1.50, .84)  # preserve pupil/sclera, warmer brown iris
+                _finish_surface(m, bsdf, {"Roughness": .25, "Metallic": 0.,
+                                           "Specular IOR Level": .32, "Coat Weight": .035})
                 log.append(("eyes", m.name, n))
             elif kind == "hair":
-                n = _tint_textures(m, 0.5, 0.4, 0.25)
-                if bsdf and not n: bsdf.inputs["Base Color"].default_value = (0.03, 0.025, 0.02, 1)
+                n = _tint_textures(m, .50, .78, .40)
+                if bsdf and not n: bsdf.inputs["Base Color"].default_value=(.025,.018,.012,1)
+                # The rim lamp made the old hair look white/plastic. Leave
+                # alpha and normal maps intact, but enforce restrained gloss.
+                _finish_surface(m,bsdf,{"Roughness":.74,"Specular IOR Level":.18,
+                                        "Metallic":0.,"Coat Weight":0.,"Sheen Weight":0.})
                 log.append(("hair", m.name, n))
+            elif kind == "teeth":
+                n=_tint_textures(m,.50,.86,.93)
+                if bsdf and not n and "tongue" not in mn:
+                    bsdf.inputs["Base Color"].default_value=(.69,.61,.43,1)
+                _finish_surface(m,bsdf,{"Roughness":.44,"Specular IOR Level":.30,
+                                        "Metallic":0.,"Coat Weight":0.})
+                log.append(("teeth",m.name,n))
             elif kind == "suit":
                 if any(img_recolor_suit(nd.image) for nd in (m.node_tree.nodes if m.use_nodes else []) if nd.type == "TEX_IMAGE" and nd.image and not any(k in nd.image.name.lower() for k in ("normal", "bump", "_nm", "rough", "spec", "disp"))):
                     log.append(("suit-atlas", m.name, 1))
@@ -273,3 +417,4 @@ def dress(objects):
                     log.append(("suit", m.name, n))
     print("DRESS", log, flush=True)
     return log
+

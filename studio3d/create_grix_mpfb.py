@@ -1,7 +1,7 @@
 """Private R&D: original Grix using MPFB CC0 base/targets, not WoW assets.
 Run in Blender with MPFB 2.0.18 enabled and its CC0 packs installed.
 """
-import bpy, argparse, sys, pathlib, math
+import bpy, argparse, sys, pathlib, math, json
 from mathutils import Vector
 import importlib
 # MPFB installs as blender_org (Extensions site, Kevin's PC) or user_default (zip install, CI).
@@ -19,7 +19,7 @@ for k in macro:
     if k.lower()=='muscle':macro[k]=.42
     if k.lower()=='weight':macro[k]=.58
 base=HumanService.create_human(scale=.1,macro_detail_dict=macro);base.name='Grix GoldCandle / adaptable face mesh'
-targets={'mouth-scale-horiz-incr':.8,'head-scale-vert-incr':.18,'l-eye-scale-incr':.95,'r-eye-scale-incr':.95,'l-ear-shape-pointed':1.,'r-ear-shape-pointed':1.,'l-ear-scale-incr':1.,'r-ear-scale-incr':1.,'l-ear-scale-vert-incr':.75,'r-ear-scale-vert-incr':.75,'head-scale-horiz-incr':.34,'nose-scale-depth-incr':.55,'nose-scale-vert-incr':.18,'chin-width-decr':.25,'chin-height-incr':.35,'forehead-scale-vert-incr':.12}
+targets={'mouth-scale-horiz-incr':.90,'head-scale-vert-incr':.14,'l-eye-scale-incr':.95,'r-eye-scale-incr':.95,'l-ear-shape-pointed':1.,'r-ear-shape-pointed':1.,'l-ear-scale-incr':1.,'r-ear-scale-incr':1.,'l-ear-scale-vert-incr':.75,'r-ear-scale-vert-incr':.75,'head-scale-horiz-incr':.46,'nose-scale-depth-incr':.55,'nose-scale-vert-incr':.08,'chin-width-decr':.34,'chin-height-incr':.30,'forehead-scale-vert-incr':.12}
 used=[]
 for name,w in targets.items():
     path=TargetService.target_full_path(name)
@@ -30,7 +30,7 @@ print('Applied targets:',used,flush=True)
 # both before clothes/eyes/hair so MPFB fits and rigs them to the new head.
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 import grix_goblin
-grix_goblin.goblin_shape(base,ears=.78,nose=.95)
+grix_goblin.goblin_shape(base,ears=.79,nose=.92)
 rig=grix_goblin.add_rig(HumanService,base)
 # The base material is our own, but the core mesh and morphs are CC0.
 m=bpy.data.materials.new('Grix olive green skin');m.use_nodes=True;bs=m.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=(.13,.31,.065,1);bs.inputs['Roughness'].default_value=.48;bs.inputs['Subsurface Weight'].default_value=.04
@@ -59,8 +59,13 @@ names=[k.name for k in base.data.shape_keys.key_blocks];vis=[n for n in names if
 print('ALL SHAPE KEYS:',names,flush=True)
 print('VIS: ',vis,'FACE: ',len(face),flush=True)
 if len(vis)!=15 or len(face)!=52 or not {'eyeBlinkLeft','eyeBlinkRight','jawOpen'}<=set(face):raise RuntimeError('Missing full facial targets')
+# Record an inspectable proxy for every facial target without modifying the driver.
+qa = grix_goblin.face_clearance_report(base)
+(a.out / 'grix-face-art-check.json').write_text(json.dumps(qa, indent=2), encoding='utf-8')
 grix_goblin.dress([o for o in bpy.data.objects])
 grix_goblin.anchor_pose(rig)
+import grix_wardrobe
+grix_wardrobe.finish_wardrobe(base, rig)
 # Keep shoulder volume on the base and all weighted wardrobe meshes.
 for o in bpy.data.objects:
     if o.type == "MESH":
@@ -70,3 +75,4 @@ for o in bpy.data.objects:
 scene=bpy.context.scene;scene['status']='private R&D: original MPFB facial base not broadcast-approved';scene['host']='Grix GoldCandle';scene['source']='MPFB CC0 core assets and formal suit packs'
 bpy.ops.wm.save_as_mainfile(filepath=str(a.out/'grix-mpfb-face-base.blend'))
 print('SAVED MODEL: ',a.out/'grix-mpfb-face-base.blend',flush=True)
+
