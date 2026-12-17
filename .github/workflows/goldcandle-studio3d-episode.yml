@@ -143,6 +143,7 @@ jobs:
       - name: Narration, timeline and Rhubarb lip sync
         run: |
           python studio3d/episode3d.py plan --episode media-plan/episode.json --out "$WORK/ep"
+          cp media-plan/publication.json "$WORK/ep/publication.json"
           "$RHUBARB" -q -f json --dialogFile "$WORK/ep/dialog.txt" -o "$WORK/ep/cues.json" "$WORK/ep/voice16k.wav"
           python -c "import json;d=json.load(open('$WORK/ep/cues.json'));print('RHUBARB cues',len(d['mouthCues']),'duration',d['metadata']['duration'])"
       - name: Performance (visemes, blinks, brows, head motion, camera cuts)
@@ -225,10 +226,28 @@ jobs:
           ls "$WORK/frames" | grep -c png
           python studio3d/episode3d.py compose --plan "$WORK/ep" --frames "$WORK/frames" --out "$WORK/grix-3d-$KIND.mp4"
           ffprobe -v error -show_entries format=duration:stream=width,height,codec_name -of compact "$WORK/grix-3d-$KIND.mp4"
+      - name: Package for one-click publishing (video + publication.json with its sha256)
+        id: pkg
+        run: |
+          mkdir -p "$WORK/pub"
+          python - <<'PY'
+          import hashlib, json, os, pathlib, shutil
+          w=pathlib.Path(os.environ["WORK"]); k=os.environ["KIND"]
+          md=json.loads((w/"ep"/"publication.json").read_text())
+          video=w/"pub"/(md["episode_id"]+".mp4"); shutil.copy(w/f"grix-3d-{k}.mp4",video)
+          md["sha256"]=hashlib.sha256(video.read_bytes()).hexdigest(); md["format"]="3d-grix"
+          (w/"pub"/"publication.json").write_text(json.dumps(md,indent=2,ensure_ascii=False))
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f: f.write(f"sha256={md['sha256']}\n")
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:
+              f.write(f"### 3D {k} episode {md['episode_id']}\n\nYouTube title: {md['youtube']['title']}\n\n"
+                      f"sha256 `{md['sha256']}`\n\nWatch it on branch `studio3d-episodes`, folder `latest/{k}/`, "
+                      "or download the artifact below. Approving the waiting publish step uploads this exact file "
+                      "(YouTube private, TikTok private).\n")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: goldcandle-3d-${{ matrix.episode.kind }}-${{ matrix.episode.key }}
-          path: /home/runner/studio-work/grix-3d-${{ matrix.episode.kind }}.mp4
+          path: /home/runner/studio-work/pub
           retention-days: 30
       - name: Copy the latest of this kind to the studio3d-episodes branch (private review, not social media)
         run: |
@@ -253,3 +272,54 @@ jobs:
             sleep $((attempt*15))
           done
           exit 1
+
+  publish:
+    # Kevin's one click: this job waits on the goldcandle-publish environment, whose required reviewer is Kevin.
+    # GitHub shows "Review deployments" on the run (and notifies him); Approve uploads this run's exact video,
+    # YouTube private and TikTok private (SELF_ONLY). Reject, or no answer, posts nothing. Only scheduled runs on
+    # main ask, and only when the repository variable GOLDCANDLE_PUBLISH is 'manual'.
+    needs: [plan, compose]
+    if: vars.GOLDCANDLE_PUBLISH == 'manual' && github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        episode: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ubuntu-24.04
+    environment: goldcandle-publish
+    concurrency:
+      group: publish-goldcandle-3d-${{ matrix.episode.kind }}-${{ matrix.episode.key }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ARTIFACT: goldcandle-3d-${{ matrix.episode.kind }}-${{ matrix.episode.key }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require Kevin's approval of this run (never posts if the environment has no reviewer)
+        run: |
+          set -euo pipefail
+          ok=$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" --jq \
+            "[.[] | select(.state==\"approved\" and .user.login==\"${{ github.repository_owner }}\") | .environments[].name] | index(\"goldcandle-publish\") != null")
+          [[ "$ok" == true ]] || { echo "No approval by ${{ github.repository_owner }} on goldcandle-publish; nothing posted."; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT }}
+          path: episode
+      - name: Upload (guards in media/publish.py; only platforms whose keys exist)
+        env:
+          GOLDCANDLE_PUBLISH: live
+          GOLDCANDLE_YT_PRIVACY: ${{ vars.GOLDCANDLE_YT_PRIVACY || 'private' }}
+          GOLDCANDLE_TIKTOK_PRIVACY: ${{ vars.GOLDCANDLE_TIKTOK_PRIVACY || 'SELF_ONLY' }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+        run: |
+          set -euo pipefail
+          export GOLDCANDLE_APPROVED_SHA=$(python -c "import json;print(json.load(open('episode/publication.json'))['sha256'])")
+          args=()
+          [[ -n "$YOUTUBE_REFRESH_TOKEN" ]] && args+=(--platform youtube)
+          [[ -n "$TIKTOK_REFRESH_TOKEN" ]] && args+=(--platform tiktok)
+          (( ${#args[@]} )) || { echo "No YouTube or TikTok keys in the goldcandle-publish environment yet; nothing posted."; exit 1; }
+          python media/publish.py episode "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
