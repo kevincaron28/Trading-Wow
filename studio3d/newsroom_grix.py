@@ -115,8 +115,12 @@ def get_cam(name):
     bpy.ops.object.camera_add(); c = bpy.context.object; c.name = name; cams[name] = c; return c
 hx, hy, hz = H
 aim(get_cam('CAM_01 / Anchor wide'), (0, hy - 6.4, hz + 0.25), (0, hy, hz - 0.95), 44, 5.6)
-aim(get_cam('CAM_02 / Presenter close'), (0, hy - 3.4, hz + 0.12), (0, hy, hz + 0.06), 58, 2.8)
-aim(get_cam('CAM_03 / Three-quarter'), (2.9, hy - 4.3, hz + 0.2), (0, hy, hz - 0.3), 58, 3.2)
+# Close and three-quarter cameras look slightly below the head so the face sits in the upper-middle of the
+# Shorts frame, clear of the lower-third strap and the CTA card; focus stays on the face.
+_face = Vector((0, hy, hz + 0.06))
+_c2 = (0, hy - 3.4, hz + 0.12); _c3 = (2.9, hy - 4.3, hz + 0.2)
+aim(get_cam('CAM_02 / Presenter close'), _c2, (0, hy, hz - 0.27), 58, 2.2, (_face - Vector(_c2)).length)
+aim(get_cam('CAM_03 / Three-quarter'), _c3, (0, hy, hz - 0.55), 58, 3.2, (_face - Vector(_c3)).length)
 scene.camera = cams['CAM_02 / Presenter close']
 scene['head_world'] = list(H)
 

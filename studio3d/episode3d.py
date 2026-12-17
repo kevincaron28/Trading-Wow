@@ -119,7 +119,7 @@ def pip(img: Image.Image, head_uv) -> Image.Image:
     d.ellipse((0, 0, side + 13, side + 13), fill=v2.GOLD); out.paste(face, (7, 7), mask)
     return out
 
-_g = Image.new("L", (1, H)); _g.putdata([int(215 * min(1, 1.25 * (1 - y / 620))) if y < 620 else int(200 * min(1, (y - 1000) / 450)) if y > 1000 else 0 for y in range(H)])
+_g = Image.new("L", (1, H)); _g.putdata([int(235 * min(1, (640 - y) / 260)) if y < 640 else int(200 * min(1, (y - 1000) / 450)) if y > 1000 else 0 for y in range(H)])
 SHADE = _g.resize((W, H))
 
 def compose(plan_dir: pathlib.Path, frames: pathlib.Path, out: pathlib.Path):
