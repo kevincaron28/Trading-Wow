@@ -4,6 +4,12 @@ Read this first, then `media/README.md`. Update this file in every PR that touch
 `.github/workflows/goldcandle-media.yml`, so the next agent (Claude, ChatGPT or another) can resume
 exactly where the last one stopped.
 
+## Who's working on what (parallel development)
+- **Claude:** production media engine, broadcast-v2, automated episode generation, guarded publishing, and associated workflows. ChatGPT will not change these files or settings.
+- **ChatGPT:** Blender anchor and newsroom model only, in draft #128 and stacked draft #131 (`chatgpt/grix-art-v3`); no production merge or publishing before Kevin's visual approval.
+- **ChatGPT — in progress (Dec 17):** MPFB skeletal rig, existing CC0 asset weight transfer, seated newsroom posture and private render. Prior V3 art pass is saved in #131. Current handoff: `studio3d/AI_HANDOFF_CHATGPT.md` in that branch. Canonical host: Grix GoldCandle (Kevin approved).
+- Before edits, refresh repository refs and read this section; use small commits, separate branches and no force pushes. Update this status at the start and completion of work. If scope overlaps, coordinate here before making changes.
+
 ## Goal (Kevin, Dec 17 2026)
 A fully autonomous system that produces a professional-looking GoldCandle market news broadcast for
 WoW Forever (US PvP Horde, house 113): every day, every week, for raid nights/raid prep, and urgent or
