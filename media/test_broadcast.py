@@ -4,6 +4,12 @@ from broadcast import Presenter, caption_groups, caption_at, audio_levels, _page
 EP={"kind":"daily","type":"DAILY MARKET","date":"DEC 16, 2026","period":"24H • ENDS 13:00 UTC","house":"US • PVP HORDE","scenes":[]}
 STORY={"title":"Major Rejuvenation Potion","label":"TOP GAINER","metric":"+116%","tone":"up","voice":"Potion rose 116 percent to four gold.","note":"Estimated sales/day: 185","before":19899,"after":42998,"before_label":"1g 98s 99c","after_label":"4g 29s 98c","spark":[19899,21000,50000,42998]}
 class BroadcastTests(unittest.TestCase):
+    def test_production_default_has_no_anchor(self):
+        from unittest.mock import patch
+        from render import render
+        with patch.dict('os.environ',{},clear=True), patch('render.render_classic',return_value={'template':'classic'}) as classic:
+            self.assertEqual(render(EP,'unused.mp4')['template'],'classic')
+            classic.assert_called_once()
     def test_calibrated_portrait_all_poses(self):
         a=Presenter()
         frames=[a.frame(i,0) for i in range(4)]

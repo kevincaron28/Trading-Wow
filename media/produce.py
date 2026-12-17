@@ -129,6 +129,9 @@ def alert_episode(latest,catalog,key,now,history_loader=None):
     ep["scenes"][0]["before_key"]="7D AVERAGE";ep["scenes"][0]["after_key"]="MARKET NOW"
     ep["item"]=item;return ep
 def metadata(ep):
+    import os
+    experimental = os.environ.get("GOLDCANDLE_TEMPLATE") == "newsroom-goblin-v1"
+    disclosure = "Synthetic presenter and narration." if experimental else "Synthetic narration."
     story=ep["scenes"][0];kind=ep["kind"]
     title=f"WoW Forever: {story['title']} {story['metric']} | GoldCandle {kind.title()} {ep['key']}"
     if len(title)>100:
@@ -136,8 +139,8 @@ def metadata(ep):
         title=f"WoW Forever: {story['title']} {story['metric']}"[:100-len(suffix)].rstrip()+suffix
     first=f"{ep['type'].title()} • US PvP Horde • {ep['date']} ({ep['period']})."
     detail=" ".join(s["voice"] for s in ep["scenes"])
-    desc=f"{first}\n{detail}\nMarket values and sales estimates; prices vary by auction house.\n\nTrack prices, charts and alerts with GoldCandle on Android: {PLAY}\nRecaps: {RECAP}\nOriginal synthetic goblin presenter and narration. Independent fan project.\n#WoWForever #AuctionHouse #GoldCandle #WoWGold"
-    tiktok=f"{first} {story['title']}: {story['metric']}. Track your auction house — search GoldCandle on Google Play. Synthetic presenter and narration. #WoWForever #AuctionHouse #GoldCandle"
+    desc=f"{first}\n{detail}\nMarket values and sales estimates; prices vary by auction house.\n\nTrack prices, charts and alerts with GoldCandle on Android: {PLAY}\nRecaps: {RECAP}\n{disclosure} Independent fan project.\n#WoWForever #AuctionHouse #GoldCandle #WoWGold"
+    tiktok=f"{first} {story['title']}: {story['metric']}. Track your auction house — search GoldCandle on Google Play. {disclosure} #WoWForever #AuctionHouse #GoldCandle"
     day=dt.date.fromisoformat(ep["key"]);local=dt.datetime.combine(day,dt.time(12 if kind=="weekly" else 17 if kind in ("alert","raid") else 19),ET)
     return {"episode_id":ep["filename"],"source":ep["source"],"data_timestamp_utc":dt.datetime.fromtimestamp(ep["snapshot"],UTC).isoformat(),"proposed_publish_at":local.isoformat(),"youtube":{"title":title,"description":desc,"language":"en","made_for_kids":False},"tiktok":{"caption":tiktok,"language":"en","own_brand":True,"synthetic_narration":True},"alert_item":ep.get("item"),"approval_required":True,"publication_status":"awaiting_review","play_store":PLAY}
 def main():
