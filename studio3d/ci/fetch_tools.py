@@ -40,23 +40,33 @@ class Links(html.parser.HTMLParser):
 def links(url):
     p = Links(); p.feed(get(url).decode("utf-8", "replace")); return [urllib.request.urljoin(url, h) for h in p.hrefs]
 
+# Pinned build, checked against the official blender-4.5.18.sha256 on Dec 17. download.blender.org sometimes
+# answers 403 to a GitHub runner, so the same file is also tried on Blender's official release mirrors;
+# the pinned sha256 makes every copy verifiable, whichever server it came from.
+BLENDER_VER = "4.5.18"
+BLENDER_SHA = "1109ac2261edee8d1074283ddefc6f150a7590e1d6c73ac00144ce64cc81ffad"
+BLENDER_MIRRORS = (BLENDER_DIR,
+    "https://mirrors.ocf.berkeley.edu/blender/release/Blender4.5/",
+    "https://mirror.clarkson.edu/blender/release/Blender4.5/",
+    "https://ftp.halifax.rwth-aachen.de/blender/release/Blender4.5/",
+    "https://ftp.nluug.nl/pub/graphics/blender/release/Blender4.5/")
+
 def blender(dest):
-    # Reuse a cached, already-verified download (with its sha256 list) before asking the mirror again.
-    cached = sorted((dest / "dl").glob("blender-4.5.*-linux-x64.tar.xz"))
-    cached = [t for t in cached if (dest / "dl" / (t.name.split("-linux")[0] + ".sha256")).exists()]
-    if cached:
-        tar = cached[-1]; ver = re.search(r"blender-(4\.5\.\d+)", tar.name).group(1)
-        print("cached", tar, flush=True)
-    else:
-        names = [u for u in links(BLENDER_DIR) if re.search(r"blender-4\.5\.\d+-linux-x64\.tar\.xz$", u)]
-        url = max(names, key=lambda u: int(re.search(r"4\.5\.(\d+)", u).group(1)))
-        ver = re.search(r"blender-(4\.5\.\d+)", url).group(1)
-        tar = save(url, dest / "dl" / url.rsplit("/", 1)[1])
-    sums_path = dest / "dl" / f"blender-{ver}.sha256"
-    if not sums_path.exists(): sums_path.write_bytes(get(BLENDER_DIR + f"blender-{ver}.sha256"))
-    sums = sums_path.read_text()
-    want = next(l.split()[0] for l in sums.splitlines() if l.strip().endswith(tar.name))
-    if hashlib.sha256(tar.read_bytes()).hexdigest() != want: sys.exit("Blender checksum mismatch")
+    name = f"blender-{BLENDER_VER}-linux-x64.tar.xz"
+    tar = dest / "dl" / name; tar.parent.mkdir(parents=True, exist_ok=True)
+    if tar.exists() and hashlib.sha256(tar.read_bytes()).hexdigest() != BLENDER_SHA: tar.unlink()
+    for base in BLENDER_MIRRORS:
+        if tar.exists(): break
+        try:
+            data = get(base + name, tries=2)
+        except Exception as e:
+            print("mirror failed", base, e, flush=True); continue
+        if hashlib.sha256(data).hexdigest() == BLENDER_SHA:
+            tar.write_bytes(data); print("fetched", base + name, len(data), "bytes", BLENDER_SHA, flush=True)
+        else:
+            print("checksum mismatch from", base, flush=True)
+    if not tar.exists(): sys.exit("Blender could not be downloaded from any official mirror")
+    ver = BLENDER_VER
     out = dest / "blender"
     if not out.exists():
         with tarfile.open(tar) as t: t.extractall(dest / "dl", filter="data")
