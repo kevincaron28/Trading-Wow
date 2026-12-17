@@ -98,3 +98,35 @@ before calling it successful. Do not publish this temporary technical voice.
 Next: original goblin silhouette and ears, more expressive brows and eyes,
 deliberate dark tailored wardrobe, seated pose/upper-body rig, properly
 branded graphics and a cleared voice; inspect mouth movement at actual speed.
+
+### Claude checkpoint (Dec 17, branch `studio3d-continue`, built on this branch)
+Kevin asked Claude to continue this work, not replace it. Everything above still applies; these
+are the steps from the "Next:" line, done on GitHub's free Linux runners so the PC is optional.
+
+- **Runs without the PC.** `.github/workflows/goldcandle-studio3d.yml` downloads the same official
+  free tools (`ci/fetch_tools.py`: Blender 4.5 LTS with sha256 check, MPFB 2.0.18 from
+  extensions.blender.org, MakeHuman CC0 packs, Rhubarb 1.13), installs MPFB (`ci/install_mpfb.py`)
+  and runs `create_grix_mpfb.py` unchanged in spirit. Look-dev stills go to the `studio3d-previews`
+  branch (`runs/<n>/`), since artifacts are not visible to every reviewer.
+- **Goblin silhouette** (`grix_goblin.py`, called from `create_grix_mpfb.py` before clothes so MPFB
+  fits them): one extra shape key from the CC0 ear and nose targets' own vertex masks: long ears
+  that sweep out and back from the skull, longer nose, then an edge-smoothing pass. Bigger eyes and
+  wider mouth via the existing targets. MPFB default rig; arms lowered onto the desk; head x1.14 on
+  narrower shoulders. Look: procedural olive skin (no textures), amber eyes, dark hair, the suit
+  atlas recoloured to charcoal with a gold tie.
+- **Newsroom** (`build_studio.py --keep-host`, then `newsroom_grix.py`): ChatGPT's set is built
+  around the MPFB Grix instead of the primitive host; Grix is scaled x2 and placed with his hands
+  on the counter; the three cameras are aimed at his real head (CAM_01 wide, CAM_02 close, new
+  CAM_03 three-quarter); gold coin stacks, a lit gold candle, brass cogs, lantern light.
+- **Whole episodes** (`.github/workflows/goldcandle-studio3d-episode.yml`, manual or on push):
+  verified episode from data.kcaron.top (`media/produce.py --plan-only`), Piper joe narration
+  with the production license guard, `episode3d.py plan` (same timing rules as broadcast_v2),
+  Rhubarb on the whole voice track, `perform_grix.py` (ChatGPT's viseme mapping plus jaw, seeded
+  blinks, brow lifts per story, smile on the sign-off, head sway and nods, camera cuts), six
+  parallel `render_shard.py` jobs (Cycles CPU, 720x1280, 15 fps), then `episode3d.py compose`
+  (broadcast_v2 header, ticker, word captions, music bed, -14 LUFS; anchor headline shot with a
+  TOP STORY / BREAKING strap, full-screen chart cards with Grix in a gold bubble, Google Play
+  sign-off on the three-quarter camera). The MP4 and stills go to the `studio3d-episodes` branch.
+- **Still open against the gates:** face still reads partly human (gate 1); review lip sync at 1x
+  and frame by frame (gate 2); hands are open and static; no opening sting yet (gate 4); Kevin's
+  approval of quality and posting (gate 6). Production stays on broadcast-v2 until Kevin approves.
