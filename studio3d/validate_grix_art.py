@@ -105,6 +105,9 @@ poses=[
     ('neutral',{}),
     ('vowel-aa',{'viseme_aa':.82,'jawOpen':.35}),
     ('labiodental-ff',{'viseme_FF':.8}),
+    ('vowel-e',{'viseme_E':1.0,'jawOpen':.25}),
+    ('rhotic-rr',{'viseme_RR':1.0,'jawOpen':.20}),
+    ('blink',{'eyeBlinkLeft':1.0,'eyeBlinkRight':1.0}),
     ('smile',{'mouthSmileLeft':.55,'mouthSmileRight':.55,'browOuterUpLeft':.25,'browOuterUpRight':.25}),
 ]
 for label,vals in poses:
@@ -115,7 +118,7 @@ for label,vals in poses:
     ns=cur[noseids];ls=cur[lipids]
     sep=float(np.min(np.linalg.norm(ns[:,None,:]-ls[None,:,:],axis=2)))
     report['poses'].append({'name':label,'changed_vertices':int((moved>1e-5).sum()),'max_displacement_m':round(float(moved.max()),5),'approx_nose_lip_nearest_m':round(sep,5)})
-    for shot,offset in [('front',(0,-.95,.02)),('three-quarter',(.38,-.88,.02))] if label in ('neutral','vowel-aa') else [('front',(0,-.95,.02))]:
+    for shot,offset in [('front',(0,-.95,.02)),('three-quarter',(.38,-.88,.02))] if label in ('neutral','vowel-aa','vowel-e','rhotic-rr') else [('front',(0,-.95,.02))]:
         cam.location=target+Vector(offset);cam.rotation_euler=(target-cam.location).to_track_quat('-Z','Y').to_euler()
         s.render.filepath=str((a.out/f'{label}-{shot}.png').resolve())
         bpy.ops.render.render(write_still=True)

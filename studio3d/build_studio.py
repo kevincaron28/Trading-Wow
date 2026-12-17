@@ -28,7 +28,9 @@ navy2=mat('Dark blue fabric',(.025,.065,.115),0,.65)
 gold=mat('Brushed brass',(.70,.39,.10),.58,.36)
 floor=mat('Polished slate',(.018,.026,.037),.08,.48)
 wall=mat('Studio acoustic panel',(.029,.052,.080),.08,.68)
-screen=mat('Screen substrate',(.008,.020,.037),.02,.62)
+screen=mat('Screen substrate',(.007,.018,.036),.02,.62)
+feature=mat('Embossed satin navy',(.017,.042,.072),.20,.50)
+feature_edge=mat('Muted sapphire inlay',(.025,.075,.115),.22,.42)
 blue=mat('Backlit cyan',(.035,.23,.34),.05,.48,.45)
 lightgold=mat('Gold light strip',(.82,.46,.11),.06,.46,.85)
 white=mat('Screen text',(.88,.92,.98),0,.46,.55)
@@ -119,22 +121,35 @@ txt('Network wordmark','GOLDCANDLE',(.27,2.34,4.59),.44,white,3.7)
 txt('Network subtitle','M A R K E T   N E W S',(.27,2.34,4.30),.165,lightgold,3.7)
 # A slim top-of-wall fact band uses verified episode data only. The same facts are repeated in
 # Claude's video overlay (safe zones); the set remains sensible when cropped to either close camera.
-cube('Facts panel',(0,2.49,3.86),(5.95,.075,.45),panel_dark,.055)
-cube('Facts panel accent',(0,2.43,4.075),(5.65,.018,.012),gold,.004)
+cube('Facts panel',(0,2.49,3.46),(3.30,.075,.38),panel_dark,.045)
+cube('Facts panel accent',(0,2.43,3.64),(3.14,.018,.012),gold,.004)
 if episode:
     story=episode['scenes'][0]
     metric=story.get('metric','')
     tone=story.get('tone')
     tone_mat=green if tone=='up' else red if tone=='down' else white
-    # Separate headline from context, with glyph-fit rather than truncating the factual value.
-    txt('Market headline',str(metric),(-1.85,2.41,3.77),.26,tone_mat,1.90)
-    cube('Facts separator',(-.62,2.40,3.86),(.012,.018,.24),gold,.003)
-    txt('Market item',str(story.get('title','')),(1.13,2.41,3.86),.20,white,3.32)
-    txt('Date and market',str(episode['date'])+' / '+str(episode['house']),(1.13,2.41,3.71),.10,white,3.30)
+    txt('Market headline',str(metric),(-1.05,2.41,3.40),.21,tone_mat,.90)
+    cube('Facts separator',(-.48,2.40,3.46),(.012,.018,.19),gold,.003)
+    txt('Market item',str(story.get('title','')),(.55,2.41,3.48),.16,white,1.88)
+    txt('Date and market',str(episode['date'])+' / '+str(episode['house']),(0.55,2.41,3.34),.075,white,1.88)
 else:
-    txt('Placeholder label','PRIVATE STUDIO TEST',(0,2.41,3.87),.24,white,4.60)
-    txt('Display disclaimer','NO LIVE DATA',(0,2.41,3.69),.12,lightgold,4.20)
-# Low-key decorative bands deliberately blank below the facts panel: a clean backdrop gives
+    txt('Placeholder label','PRIVATE STUDIO TEST',(0,2.41,3.48),.18,white,2.95)
+    txt('Display disclaimer','NO LIVE DATA',(0,2.41,3.35),.10,lightgold,2.95)
+# Physical backdrop texture: a subtle studio signature, not a displayed data series.
+# The original beveled candle motif is off-axis and monochrome so it remains secondary
+# to the real picture. Its geometry never touches the desk or the imported anchor.
+for side in (-1,1):
+    xx=side*1.37
+    for i in range(3):
+        x0=xx+side*.17*i
+        line('Subtle relief / wall contour',[(x0,2.602,1.36),(x0+side*.38,2.602,1.73),
+             (x0+side*.38,2.602,2.80),(x0+side*.13,2.602,3.06)],feature_edge,.010)
+# The raised station emblem is fixed on the outer wing; no fictitious chart or quote.
+cube('Secondary candle / stem',(2.78,2.38,1.94),(.13,.055,.36),feature,.018)
+cube('Secondary candle / wick',(2.78,2.35,2.15),(.018,.04,.08),gold,.004)
+flame=ell('Secondary candle / warm metal',(2.78,2.35,2.27),(.060,.027,.105),gold)
+flame.rotation_euler.y=-.20
+# Low-key decorative bands deliberately keep the centre beneath the facts panel clear:
 # Grix's silhouette contrast in the portrait crops, with no simulated data or extra labels.
 for side in (-1,1):
     # Slim, dim side channels sit outside the host's widest facial silhouette.
@@ -207,8 +222,9 @@ light('Rim',(0,2,5),(0,0,2.5),680,3.7,(.58,.78,1))
 light('Backdrop',(0,1.82,5.74),(0,2.72,2.8),90,4.4,(.64,.78,1))
 # Wall washers are separate from Key/Fill/Rim (which Claude repositions for the real anchor).
 # They're between the presenter and backdrop, aimed at the wall rather than the character.
-light('Wall wash left',(-2.8,1.72,3.64),(-2.8,2.65,2.38),48,1.9,(.42,.67,1))
-light('Wall wash right',(2.8,1.72,3.64),(2.8,2.65,2.38),40,1.9,(.62,.76,1))
+light('Wall wash left',(-2.8,1.72,3.64),(-2.8,2.65,2.38),64,1.5,(.32,.58,1))
+light('Wall wash right',(2.8,1.72,3.64),(2.8,2.65,2.38),58,1.6,(.62,.78,1))
+light('Low wall gradient',(0,1.70,1.04),(0,2.72,2.25),26,2.6,(.28,.48,.82))
 scene=bpy.context.scene;scene.camera=cam;scene.render.engine='BLENDER_EEVEE_NEXT';scene.eevee.taa_render_samples=32
 scene.render.resolution_x=a.size;scene.render.resolution_y=round(a.size*16/9);scene.render.resolution_percentage=100;scene.render.fps=30;scene.frame_start=1;scene.frame_end=120
 scene.world.color=(.045,.045,.045);scene.view_settings.view_transform='AgX'
