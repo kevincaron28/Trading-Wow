@@ -114,7 +114,7 @@ def get_cam(name):
     if name in cams: return cams[name]
     bpy.ops.object.camera_add(); c = bpy.context.object; c.name = name; cams[name] = c; return c
 hx, hy, hz = H
-aim(get_cam('CAM_01 / Anchor wide'), (0, hy - 6.4, hz + 0.25), (0, hy, hz - 0.95), 44, 5.6)
+aim(get_cam('CAM_01 / Anchor wide'), (0, hy - 6.4, hz + 0.25), (0, hy, hz - 0.95), 50, 5.6)
 # Close and three-quarter cameras look slightly below the head so the face sits in the upper-middle of the
 # Shorts frame, clear of the lower-third strap and the CTA card; focus stays on the face.
 _face = Vector((0, hy, hz + 0.06))
