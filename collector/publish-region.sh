@@ -33,6 +33,12 @@ if ! GOLDLINE_REGION="$REGION" heap "${COLLECT_HEAP_MB:-256}" node ${ENV_FILE[@]
   GOLDLINE_REGION="$REGION" heap "${REGION_RETRY_HEAP_MB:-450}" node ${ENV_FILE[@]+"${ENV_FILE[@]}"} "$ROOT/collector/collect.ts" "$DATA_DIR"
 fi
 
+# Names, quality and icons of items Blizzard's API does not know, from the game tables the US run keeps
+# (collector/game-apply.ts; this region keeps no tooltips). Never a reason to stop.
+if [ -n "${GOBLIN_US_DATA_DIR:-}" ] && [ -f "$GOBLIN_US_DATA_DIR/state/game-items.json" ]; then
+  heap 256 timeout 60 node "$ROOT/collector/game-apply.ts" "$DATA_DIR" --game "$GOBLIN_US_DATA_DIR/state/game-items.json" --catalog-only || echo "$REGION: game tables not applied"
+fi
+
 STORED=$(node -e 'try { console.log(require(process.argv[1]).stored ?? 0) } catch { console.log(0) }' "$DATA_DIR/state/last-collect.json")
 promote_state() {
   local f

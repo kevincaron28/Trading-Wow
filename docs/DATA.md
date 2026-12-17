@@ -439,3 +439,37 @@ TradeSkillMaster, checked 11 Dec 2026 against its support pages:
   average; then a 14-day weighted average with a half-life of about 2 days. Our market value is the robust formula
   above (backtested against a TSM-style formula, fooled far less by one cheap listing), per snapshot, by quantity; our
   "7-day avg" is a plain average of the hourly market values. Intentional differences.
+
+## Item names, tooltips and recipes from the game's own tables (17 Dec 2026)
+
+**Problem.** Item names, icons and tooltips came only from Blizzard's item API (`/data/wow/item`, static-forever,
+classic1x as fallback). On 17 Dec 2026, of the 7,949 items listed on the US houses, 22 had no name at all and 297 had
+only a name (filled from ahprice.com by `audit-catalog.ts --fill`): no icon, class, stats or tooltip. Nearly all are
+WoW Forever's new items (ids 216xxx to 288xxx), which the API does not serve. Where the API does have an item it lags
+the game's hotfixes: against an auction addon's item cache from the live client (build 71427, 4,618 items) the API had
+11 wrong qualities and 4 wrong names (the tables none), and matched 4,244 vendor prices to the tables' 4,326; on 598
+known recipes it had 34 wrong reagent lists (Forever lowered many counts) and one recipe missing.
+
+**Source.** wago.tools exports every WoW Forever client table with Blizzard's hotfixes applied
+(`https://wago.tools/db2/<Table>/csv?build=<build>&useHotfixes=1`, `&locale=frFR` for French). Those matched the live
+client on 100% of names, qualities and recipe reagents (the cache's vendor prices disagree with both sources on about
+6% of items, probably random-suffix gear). French hotfix rows are not exported, so a new item's French name
+stays English until Blizzard's API has it.
+
+**Steps (US run, collector/publish.sh).**
+- `collector/game-items.ts` (about 20 s, once a day or when the build changes): downloads the tables and writes
+  `state/game-items.json` (private) with each item's names, quality, class, icon, levels, vendor prices, stats (item
+  level budget × the item's percentages), armour, melee damage and Use/Equip/Chance on hit texts.
+- `collector/game-apply.ts` (under a second, every run): adds listed items Blizzard does not know, completes name-only
+  rows, and corrects names, quality, vendor prices, required level, armour, stats, melee damage and changed effect texts
+  in `items.json` and `tip/` (`correctCatalogRow`, `correctTip` in `collector/game-tables.ts`, where the rules are).
+  Tooltips built from the tables carry `g: 1`; collect.ts asks Blizzard for 60 of them a run and keeps Blizzard's once it
+  has one (it adds durability, sets and sockets). Other regions get the catalog part (`--catalog-only`).
+- Checks before merging (17 Dec data): the stat formula gave Blizzard's numbers on 2,296 of 2,372 unchanged items (the
+  rest within 1, where Blizzard's number is kept), armour on 4,087 of 4,175 and melee damage on 655 of 672.
+- Recipes: `collector/build-recipes-wago.ts` rebuilds `src/data/recipes.json` from SkillLineAbility, SpellEffect and
+  SpellReagents (run after a patch; it ships with the app). 17 Dec: 8 new recipes, 212 with other reagents, 639 of 639
+  known recipes now match the game.
+
+**New items** need no list: any item that appears on an auction house is in that run's catalog, from Blizzard's API or
+from the tables.
