@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 ASSETS=pathlib.Path(__file__).resolve().parent/'assets'
 FPS=15
-HOST_NAME="Grix Goldwick"
+HOST_NAME="Grix GoldCandle"
 TEMPLATE="newsroom-goblin-v1"
 SHOT=(68,176,914,740)
 CARD=(68,768,914,1352)

@@ -166,8 +166,8 @@ def render_classic(ep,out):
     return {"template":"classic","voice_engine":engine,"synthetic_presenter":False}
 
 def render(ep,out):
-    """Default to the original goblin anchor, keeping the classic renderer for rollback."""
-    if os.environ.get("GOLDCANDLE_TEMPLATE")=="classic":
+    """Default to anchor-free charts. The prototype is opt-in only."""
+    if os.environ.get("GOLDCANDLE_TEMPLATE")!="newsroom-goblin-v1":
         return render_classic(ep,out)
     from broadcast import Presenter, render_clip, TEMPLATE
     out=pathlib.Path(out);out.parent.mkdir(parents=True,exist_ok=True)
