@@ -1,6 +1,6 @@
 # GoldCandle Media Engine
 
-English-only video preparation for KCaronProjects on YouTube Shorts and TikTok. Generation is independent of publishing and of the app/Discord workflow. No keys, uploaded credentials or external API spend are required. All numbers come from the live GoldCandle versioned public JSON; templates are deterministic rather than asking a model to guess numbers. The narrator is synthetic and disclosed.
+English-only video preparation for KCaronProjects on YouTube Shorts and TikTok. Generation is independent of publishing and of the app/Discord workflow. No keys, uploaded credentials or external API spend are required. All numbers come from the live GoldCandle versioned public JSON; templates are deterministic rather than asking a model to guess numbers. The original goblin presenter and narrator are synthetic and disclosed.
 
 ## How it works
 - The existing collector dispatches `recap-published` after the R2 data is committed; the new workflow reacts only to house 113 (US PvP Horde) daily/weekly events.
@@ -10,6 +10,11 @@ English-only video preparation for KCaronProjects on YouTube Shorts and TikTok. 
 - The job checks artifact existence by episode identifier and serialized concurrency to suppress duplicate renders. Artifact retention is 14 days; historical manual rerenders are opt-in. The external publishing workflow must also deduplicate per episode and platform, never automatically repost errors or consecutive identical watches without reviewing current prices.
 - Optional real GoldCandle recap overview capture via the existing English Playwright share renderer; if it fails the branded CTA still works. 1080 × 1920 H.264/AAC, English burned-in captions and SRT, source and data time, metadata, SHA256, a local review.html, a workflow job summary.
 - Neural narration: Piper `en_US-joe-medium`, only downloaded when its same-revision MODEL_CARD declares CC0 and the rdh CC0 base, as listed in https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/COMMERCIAL_USE.md. Offline Flite is the fallback. No stock music, external trademarks, or presenter impersonation.
+
+## Newsroom presentation
+- Default template `newsroom-goblin-v1` features Grix Goldwick, an original goblin market anchor. The bundled artwork is original, not extracted in-game models. The renderer animates four mouth poses using the synthesized voice amplitude, with gentle movement, a broadcast lower third, timed caption groups and verified market charts. This is a lightweight 2D animation, not exact phoneme lip-sync or full 3D motion.
+- All four episode kinds use the same presenter. The publication metadata records the actual template, presenter, voice engine and synthetic presenter status. No paid avatar/video API or new credentials are needed.
+- Set `GOLDCANDLE_TEMPLATE=classic` to restore the previous chart-only template locally.
 
 ## Run / review
 Open GitHub Actions > GoldCandle Media Engine. Run manually for a kind/date to generate a private review artifact. The event + schedule produce artifacts automatically once merged. Download and unzip an artifact, open review.html. The proposed times reflect America/Toronto: recaps 19:00, weekly Monday 12:00, alerts/raid 17:00. If the proposed time has passed or another channel post conflicts, show a new time for approval.

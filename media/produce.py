@@ -136,8 +136,8 @@ def metadata(ep):
         title=f"WoW Forever: {story['title']} {story['metric']}"[:100-len(suffix)].rstrip()+suffix
     first=f"{ep['type'].title()} • US PvP Horde • {ep['date']} ({ep['period']})."
     detail=" ".join(s["voice"] for s in ep["scenes"])
-    desc=f"{first}\n{detail}\nMarket values and sales estimates; prices vary by auction house.\n\nTrack prices, charts and alerts with GoldCandle on Android: {PLAY}\nRecaps: {RECAP}\nSynthetic narration. Independent fan project.\n#WoWForever #AuctionHouse #GoldCandle #WoWGold"
-    tiktok=f"{first} {story['title']}: {story['metric']}. Track your auction house — search GoldCandle on Google Play. Synthetic narration. #WoWForever #AuctionHouse #GoldCandle"
+    desc=f"{first}\n{detail}\nMarket values and sales estimates; prices vary by auction house.\n\nTrack prices, charts and alerts with GoldCandle on Android: {PLAY}\nRecaps: {RECAP}\nOriginal synthetic goblin presenter and narration. Independent fan project.\n#WoWForever #AuctionHouse #GoldCandle #WoWGold"
+    tiktok=f"{first} {story['title']}: {story['metric']}. Track your auction house — search GoldCandle on Google Play. Synthetic presenter and narration. #WoWForever #AuctionHouse #GoldCandle"
     day=dt.date.fromisoformat(ep["key"]);local=dt.datetime.combine(day,dt.time(12 if kind=="weekly" else 17 if kind in ("alert","raid") else 19),ET)
     return {"episode_id":ep["filename"],"source":ep["source"],"data_timestamp_utc":dt.datetime.fromtimestamp(ep["snapshot"],UTC).isoformat(),"proposed_publish_at":local.isoformat(),"youtube":{"title":title,"description":desc,"language":"en","made_for_kids":False},"tiktok":{"caption":tiktok,"language":"en","own_brand":True,"synthetic_narration":True},"alert_item":ep.get("item"),"approval_required":True,"publication_status":"awaiting_review","play_store":PLAY}
 def main():
@@ -157,7 +157,7 @@ def main():
     if args.capture and args.capture.is_file():ep["capture"]=str(args.capture.resolve())
     (args.out/"episode.json").write_text(json.dumps(ep,indent=2,ensure_ascii=False))
     if not args.plan_only:
-        video=args.out/(ep["filename"]+".mp4");render(ep,video)
+        video=args.out/(ep["filename"]+".mp4");md["render"]=render(ep,video)
         md["sha256"]=hashlib.sha256(video.read_bytes()).hexdigest()
     (args.out/"publication.json").write_text(json.dumps(md,indent=2,ensure_ascii=False))
     print(json.dumps(md,ensure_ascii=False))

@@ -118,7 +118,7 @@ def caption(im,voice):
     d.rounded_rectangle((68,1388,914,1556),radius=16,fill='#101721',outline='#34465C',width=2)
     for i,l in enumerate(lines[:4]):label(d,88,1404+i*35,l,size,WHITE,maxw=800)
 
-def speak(txt,wav):
+def speak(txt,wav, fallback='slt'):
     voice=os.environ.get("PIPER_VOICE")
     if voice:
         try:
@@ -129,7 +129,7 @@ def speak(txt,wav):
             return "piper"
         except (OSError,sp.SubprocessError,ValueError):
             print("Neural voice unavailable; using offline fallback",flush=True)
-    run(['-f','lavfi','-i',f'flite=textfile={txt}:voice=slt','-ar','48000','-ac','2',str(wav)])
+    run(['-f','lavfi','-i',f'flite=textfile={txt}:voice={fallback}','-ar','48000','-ac','2',str(wav)])
     return "flite"
 
 def validate_video(out):
@@ -140,7 +140,7 @@ def validate_video(out):
         raise ValueError("Export failed Shorts format check")
     return raw
 
-def render(ep,out):
+def render_classic(ep,out):
     out=pathlib.Path(out);out.parent.mkdir(parents=True,exist_ok=True)
     scenes=ep['scenes']+[{'voice':'Track your auction house with GoldCandle, free on Google Play.'}]
     subs=[];elapsed=0
@@ -163,6 +163,36 @@ def render(ep,out):
         out.with_suffix('.srt').write_text('\n'.join(subs))
     validate_video(out)
     print(out,round(duration(out),2),'seconds',flush=True)
+    return {"template":"classic","voice_engine":engine,"synthetic_presenter":False}
+
+def render(ep,out):
+    """Default to the original goblin anchor, keeping the classic renderer for rollback."""
+    if os.environ.get("GOLDCANDLE_TEMPLATE")=="classic":
+        return render_classic(ep,out)
+    from broadcast import Presenter, render_clip, TEMPLATE
+    out=pathlib.Path(out);out.parent.mkdir(parents=True,exist_ok=True)
+    host=Presenter()
+    scenes=ep['scenes']+[{'voice':'Track your auction house with GoldCandle, free on Google Play.'}]
+    elapsed=0.;subentries=[];engines=set()
+    with tempfile.TemporaryDirectory() as td:
+        td=pathlib.Path(td);clips=[]
+        for i,s in enumerate(scenes):
+            wav=td/f'{i}.wav';clip=td/f'{i}.mp4';txt=td/f'{i}.txt'
+            txt.write_text(s['voice'])
+            engines.add(speak(txt,wav,fallback='rms'))
+            seconds=max(4,math.ceil((duration(wav)+.65)*30)/30)
+            groups=render_clip(ep,s,i,len(scenes),wav,clip,seconds,host,cta=i==len(scenes)-1)
+            actual=duration(clip)
+            for start,end,line in groups:
+                if line:subentries.append((elapsed+start,elapsed+min(end,actual-.02),line))
+            elapsed+=actual;clips.append(clip)
+        manifest=td/'list.txt';manifest.write_text(''.join(f"file '{c}'\n" for c in clips))
+        run(['-f','concat','-safe','0','-i',str(manifest),'-c','copy','-movflags','+faststart',str(out)])
+    out.with_suffix('.srt').write_text('\n'.join(f"{i}\n{stamp(start)} --> {stamp(end)}\n{line}\n" for i,(start,end,line) in enumerate(subentries,1)),encoding="utf-8")
+    validate_video(out)
+    print(out,round(duration(out),2),'seconds',flush=True)
+    return {"template":TEMPLATE,"presenter":host.name,"voice_engine":",".join(sorted(engines)),"synthetic_presenter":True,"animation":"audio-driven approximate mouth motion"}
+
 if __name__=='__main__':
     episodes=json.loads(pathlib.Path(sys.argv[1] if len(sys.argv)>1 else P/'episodes.json').read_text())
     if isinstance(episodes,dict):episodes=[episodes]
