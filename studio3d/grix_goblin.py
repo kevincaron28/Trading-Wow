@@ -136,8 +136,8 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
             q = z[sel]; nz = np.clip((q - np.percentile(q, 10))/max(np.percentile(q,90)-np.percentile(q,10),1e-6),0,1)
             low = 1-nz
             strength = f*np.sqrt(w[sel])
-            delta[sel, 1] -= unit * nose * strength * (.036 + .009*nz)
-            delta[sel, 2] += unit * nose * strength * (.008 + .016*low)
+            delta[sel, 1] -= unit * nose * strength * (.026 + .010*nz)
+            delta[sel, 2] += unit * nose * strength * (.007 + .010*low)
             # Broader alae and a narrower raised bridge create a distinctive
             # nose without moving the central upper-lip target.
             delta[sel, 0] += unit * nose * np.sign(x[sel]) * np.sqrt(w[sel]) * (.006*low - .003*nz)
@@ -163,7 +163,7 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
         sx = 1 if ex >= 0 else -1
         front = np.clip((ey+.014*unit-y)/(.026*unit),0,1)*head
         # A brow overhang with a stern inner end and rising outer edge.
-        slope = .25*sx*(x-ex)
+        slope = .10*sx*(x-ex)
         brow = np.exp(-((x-ex)/(.038*unit))**2-((z-(ez+.026*unit+slope))/(.012*unit))**2)*front*protection
         rim_protection = 1-np.exp(-((x-ex)/(.024*unit))**2-((z-ez)/(.015*unit))**2)
         brow *= rim_protection
@@ -172,8 +172,8 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
         cheek = np.exp(-((x-ex*1.55)/(.030*unit))**2-((z-(ez-.030*unit))/(.019*unit))**2)*front*protection*rim_protection
         hollow = np.exp(-((x-ex*1.58)/(.024*unit))**2-((z-(ez-.062*unit))/(.022*unit))**2)*front*protection
         temple = np.exp(-((x-ex*1.72)/(.025*unit))**2-((z-(ez+.019*unit))/(.029*unit))**2)*front
-        delta[:, 1] += unit*(-.027*brow-.026*cheek+.012*hollow+.008*temple)
-        delta[:, 2] += unit*(.001*brow+.006*cheek)
+        delta[:, 1] += unit*(-.017*brow-.026*cheek+.012*hollow+.008*temple)
+        delta[:, 2] += unit*(.004*brow+.006*cheek)
         delta[:, 0] += unit*sx*(.017*cheek-.010*hollow-.004*temple)
         if mouth is not None:
             mx,my,mz=mouth
@@ -193,7 +193,7 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
         # Do not alter animated relative mouth key coordinates.
         corner = np.exp(-((np.abs(x-mx)-.032*unit)/(.013*unit))**2-((z-mz)/(.016*unit))**2)
         corner *= head*np.clip((my+.018*unit-y)/(.028*unit),0,1)
-        delta[:, 2] += unit*.0035*corner
+        delta[:, 2] += unit*.0050*corner
         delta[:, 0] += unit*.005*corner*np.sign(x-mx)
     delta = _smooth(obj.data, delta, 4)
     # Ensure this new art key is not a cause of a reduced gap between the
@@ -378,7 +378,14 @@ def _pigment_face(obj):
         cheek=np.exp(-((x-ex*1.45)/(.027*unit))**2-((z-ez+.035*unit)/(.019*unit))**2)*front
         bag=np.exp(-((x-ex)/(.024*unit))**2-((z-ez+.017*unit)/(.008*unit))**2)*front
         wash(.66*cheek,(.087,.101,.022))
-        wash(.58*bag,(.020,.035,.010))
+        wash(.42*bag,(.025,.047,.013))
+        # Original tapered brow pigment follows the same face topology and
+        # brow blendshapes; no extra meshes or separate skin attachments.
+        side_sign=1 if ex>=0 else -1
+        u=(x-ex)/(.034*unit)
+        arch=ez+.026*unit+.004*unit*(1-u*u)+.12*side_sign*(x-ex)
+        brow_band=np.exp(-((z-arch)/(.0045*unit))**2-np.abs(u)**4)*front
+        wash(.75*brow_band,(.018,.026,.011))
     mw=_weights(obj,"mouth-scale-horiz-incr")
     mouth=_landmark(obj,"mouth-scale-horiz-incr",p,head,.17)
     if mw is not None and mouth is not None:
@@ -446,7 +453,7 @@ def _skin_detail(m, bsdf):
     cav.color_ramp.elements[0].position = 0.42; cav.color_ramp.elements[0].color = (0.35, 0.33, 0.30, 1)
     cav.color_ramp.elements[1].position = 0.56; cav.color_ramp.elements[1].color = (1.12, 1.12, 1.05, 1)
     mul = nt.nodes.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"
-    mul.inputs[0].default_value = 0.22
+    mul.inputs[0].default_value = 0.10
     nt.links.new(geo.outputs["Pointiness"], cav.inputs["Fac"])
     # The low-frequency spatial pigment field adds facial identity without
     # replacing fine procedural skin colour or altering the motion rig.

@@ -121,21 +121,20 @@ txt('Network wordmark','GOLDCANDLE',(.27,2.34,4.59),.44,white,3.7)
 txt('Network subtitle','M A R K E T   N E W S',(.27,2.34,4.30),.165,lightgold,3.7)
 # A slim top-of-wall fact band uses verified episode data only. The same facts are repeated in
 # Claude's video overlay (safe zones); the set remains sensible when cropped to either close camera.
-cube('Facts panel',(0,2.49,3.86),(5.95,.075,.45),panel_dark,.055)
-cube('Facts panel accent',(0,2.43,4.075),(5.65,.018,.012),gold,.004)
+cube('Facts panel',(0,2.49,3.46),(3.30,.075,.38),panel_dark,.045)
+cube('Facts panel accent',(0,2.43,3.64),(3.14,.018,.012),gold,.004)
 if episode:
     story=episode['scenes'][0]
     metric=story.get('metric','')
     tone=story.get('tone')
     tone_mat=green if tone=='up' else red if tone=='down' else white
-    # Separate headline from context, with glyph-fit rather than truncating the factual value.
-    txt('Market headline',str(metric),(-1.85,2.41,3.77),.26,tone_mat,1.90)
-    cube('Facts separator',(-.62,2.40,3.86),(.012,.018,.24),gold,.003)
-    txt('Market item',str(story.get('title','')),(1.13,2.41,3.86),.20,white,3.32)
-    txt('Date and market',str(episode['date'])+' / '+str(episode['house']),(1.13,2.41,3.71),.10,white,3.30)
+    txt('Market headline',str(metric),(-1.05,2.41,3.40),.21,tone_mat,.90)
+    cube('Facts separator',(-.48,2.40,3.46),(.012,.018,.19),gold,.003)
+    txt('Market item',str(story.get('title','')),(.55,2.41,3.48),.16,white,1.88)
+    txt('Date and market',str(episode['date'])+' / '+str(episode['house']),(0.55,2.41,3.34),.075,white,1.88)
 else:
-    txt('Placeholder label','PRIVATE STUDIO TEST',(0,2.41,3.87),.24,white,4.60)
-    txt('Display disclaimer','NO LIVE DATA',(0,2.41,3.69),.12,lightgold,4.20)
+    txt('Placeholder label','PRIVATE STUDIO TEST',(0,2.41,3.48),.18,white,2.95)
+    txt('Display disclaimer','NO LIVE DATA',(0,2.41,3.35),.10,lightgold,2.95)
 # Physical backdrop texture: a subtle studio signature, not a displayed data series.
 # The original beveled candle motif is off-axis and monochrome so it remains secondary
 # to the real picture. Its geometry never touches the desk or the imported anchor.
