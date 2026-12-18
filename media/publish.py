@@ -23,9 +23,10 @@ import argparse, datetime as dt, hashlib, json, os, pathlib, sys, urllib.error, 
 
 MODES = ("off", "dry-run", "live")
 PLATFORMS = ("youtube", "tiktok")
-# Oldest data each kind may carry when it goes out.
+# Oldest data each kind may carry when it goes out. A weekly's data ends at the US weekly reset (media/produce.py), so
+# it can go out until the next reset (10:00 Toronto time in winter, 11:00 in summer), when the next week's recap is due.
 MAX_AGE = {"alert": dt.timedelta(hours=6), "daily": dt.timedelta(hours=36),
-           "raid": dt.timedelta(hours=36), "weekly": dt.timedelta(days=8),
+           "raid": dt.timedelta(hours=36), "weekly": dt.timedelta(days=7),
            "news": dt.timedelta(hours=24)}
 YT_TOKEN = "https://oauth2.googleapis.com/token"
 YT_UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status"

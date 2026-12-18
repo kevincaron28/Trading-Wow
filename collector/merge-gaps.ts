@@ -20,7 +20,8 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { FILLED_PATH, HOURLY_KEEP_SECONDS, dayCandle, filledMarket, nearOwnMarket, ownMarketRatio, ownRows, type Filled, type HourRow, type ItemHistory, type Shard } from "./store.ts";
-import { KINDS, LOOKBACK, periods } from "./recaps.ts";
+import { KINDS, LOOKBACK, periods, regionOf } from "./recaps.ts";
+import type { Region } from "./regions.ts";
 
 type FillRow = [number, number, number, number, number];
 const readJson = <T>(path: string, fallback: T): T => (existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as T) : fallback);
@@ -88,11 +89,11 @@ export function mergeHouse(dataDir: string, house: number, now: number): { items
 }
 
 /** Delete the house's recaps (within the look-back, so they are rebuilt) whose period covers a filled hour. */
-export function staleRecaps(dataDir: string, house: number, hours: ReadonlySet<number>, latestH: number): string[] {
+export function staleRecaps(dataDir: string, house: number, hours: ReadonlySet<number>, latestH: number, region: Region = regionOf(dataDir)): string[] {
   const dir = join(dataDir, "recap", String(house));
   const gone: string[] = [];
   for (const kind of KINDS) {
-    for (const [startH, endH, key] of periods(kind, latestH, LOOKBACK[kind])) {
+    for (const [startH, endH, key] of periods(kind, latestH, LOOKBACK[kind], region)) {
       const file = join(dir, `${kind}-${key}.json`);
       if (!existsSync(file) || ![...hours].some((h) => h > startH && h <= endH)) continue;
       rmSync(file);

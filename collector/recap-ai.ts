@@ -114,7 +114,7 @@ export function factsFor(r: RecapFile, names: SummaryNames, lang: Lang, changes:
   if (daysToRaids > 0) numbers.push(daysToRaids);
 
   const json: Record<string, unknown> = {
-    period: { kind: r.kind, from: day(r.start, lang), to: day(r.end, lang), endsAt: "13:00 UTC" },
+    period: { kind: r.kind, from: day(r.start, lang), to: day(r.end, lang), endsAt: endsAt(r) },
     auctionHouse: names.house,
     daysUntilRaidsOpen: daysToRaids > 0 ? daysToRaids : 0,
   };
@@ -170,6 +170,16 @@ export function factsFor(r: RecapFile, names: SummaryNames, lang: Lang, changes:
   }
   const catalog = [...new Set([...names.catalog].map((n) => n.toLowerCase()).filter((n) => n.length >= 6))];
   return { json, allowed: { numbers, coppers, pcts, entities, items, catalog } };
+}
+
+/**
+ * When the period ends, as the model may say it: "13:00 UTC" for a day, a month and an older week (to Monday
+ * 13:00 UTC, until December 2026), and a week's end hour with "(weekly reset)" since the weeks run from reset to reset
+ * (collector/recaps.ts: "15:00 UTC (weekly reset)" in the US).
+ */
+export function endsAt(r: Pick<RecapFile, "kind" | "end">): string {
+  const h = new Date(r.end * 1000).getUTCHours();
+  return `${String(h).padStart(2, "0")}:00 UTC${r.kind === "weekly" && h !== 13 ? " (weekly reset)" : ""}`;
 }
 
 /** The WoW Forever notes the model may use: the "Facts for the summaries" list of docs/WOW_FOREVER_CONTEXT.md. */
