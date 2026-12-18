@@ -210,9 +210,8 @@ def _strands(ob, group, count, length, normal, align, mat_name, children=8, clum
     mod = ob.modifiers.new(f"Grix {group}", "PARTICLE_SYSTEM")
     ps = mod.particle_system; ps.vertex_group_density = group
     st = ps.settings; st.name = f"Grix {group}"
-    st.type = "HAIR"; st.count = count; st.hair_length = length; st.use_advanced_hair = True
+    st.type = "HAIR"; st.count = count; st.hair_length = length; st.use_advanced_hair = False  # advanced mode takes length from velocity (made metre-long spikes)
     st.emit_from = "FACE"; st.use_emit_random = True
-    st.normal_factor = normal; st.object_align_factor = align
     st.child_type = "INTERPOLATED"; st.rendered_child_count = children  # keep low: default 100 made renders 30x slower
     for prop in ("child_percent", "child_nbr", "child_display_percent"):  # renamed across Blender versions
         if hasattr(st, prop):
@@ -296,7 +295,7 @@ def add_hair(hd, rig):
     # Strands on the outer surface, combed back and up.
     fz = hair.vertex_groups.new(name="grix_hair_strands")
     fz.add(list(range(nv)), 1.0, "REPLACE")
-    _strands(hair, "grix_hair_strands", 2600, u * .022, .35, (0, u * .030, u * .010), "Grix hair", children=6, clump=.55, rough=u * .0012, radius=u * .00045, kink=u * .0012)
+    _strands(hair, "grix_hair_strands", 2600, u * .010, .35, (0, u * .030, u * .010), "Grix hair", children=6, clump=.55, rough=u * .0010, radius=u * .00045, kink=u * .0012)
     hair["grix_accessory"] = True
     log("hair shell", nv, "verts", len(sel_f), "faces", border, "rim edges; max thickness %.4f" % float(t.max()))
     return hair
