@@ -210,7 +210,10 @@ def news_episode(tracker: dict, post_loader, catalog: dict, prices: dict, key: s
     intro = {"HOTFIXES": "Blizzard just posted new hotfixes for WoW Forever",
              "PATCH NOTES": "Blizzard just posted patch notes for WoW Forever",
              "SERVER NEWS": "Blizzard posted a server update for WoW Forever"}.get(label, "Blizzard posted news for WoW Forever")
-    voice = f"{intro}. {short(title, 14).rstrip('…')}." + (f" {total} changes are listed. Here is what matters for your gold." if total >= 2 else "")
+    market_hit = any(hit for _, _, hit in changes)
+    voice = f"{intro}. {short(title, 14).rstrip('…')}." + (
+        (f" {total} changes are listed. Here is what matters for your gold." if market_hit else f" {total} changes are listed. Here are the main ones.")
+        if total >= 2 else "")
     ep["scenes"] = [dict(label=label, title=short(title, 10), metric=count, tone="gold",
                          note=f"Official Blizzard forum post • {stamp}", voice=voice)]
     for head, text, hit in changes:
@@ -224,7 +227,14 @@ def news_episode(tracker: dict, post_loader, catalog: dict, prices: dict, key: s
                 g = market / 10000
                 scene["metric"] = f"{g:,.0f}g" if g >= 10 else f"{g:.2f}g" if g >= 1 else f"{market / 100:.0f}s"
                 scene["note"] = f"{nm}: market price now on US PvP Horde"
-                scene["voice"] += f" {nm} trades near {speech_gold(market)} on the auction house right now."
+                avg = row[5] if len(row) > 5 and isinstance(row[5], (int, float)) and row[5] > 0 else None
+                c = (market / avg - 1) * 100 if avg else 0
+                if abs(c) >= 5:
+                    # The price and how far it sits from its own week, so viewers see whether the market already moved.
+                    scene["voice"] += f" {nm} trades near {speech_gold(market)}, {abs(c):.0f} percent {'above' if c > 0 else 'below'} its seven day average."
+                    scene["note"] += f" • {'+' if c > 0 else '−'}{abs(c):.0f}% vs 7-day average"
+                else:
+                    scene["voice"] += f" {nm} trades near {speech_gold(market)} on the auction house right now."
         ep["scenes"].append(scene)
     if not changes:
         ep["scenes"][0]["voice"] += " Check the full post on the Blizzard forums for the details."

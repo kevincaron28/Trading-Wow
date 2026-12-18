@@ -160,3 +160,11 @@ Kevin's feedback on the first trading floor: too CG, side monitors at odd angles
   cogs are painted brass, the floor is flagstones, and monitors sit in chunky iron housings with brass bolts.
   Materials are mostly matte, like WoW, and are swapped per set object so nothing Grix shares changes.
 - Desk monitors and side towers now face the camera square.
+
+## News team (Dec 18)
+
+Each episode kind has its own goblin anchor, built with Grix's pipeline (`news_team.py`, `create_anchor_mpfb.py`,
+`anchor_shape.py`, `anchor_style.py`): Grix for daily and weekly, Zip for price alerts, Mags for raid prep and
+Fenwick for Blizzard news. `ci/build_newsroom.sh` reads the kind from `episode.json` (`news_team.py for <episode>`)
+and builds that anchor into the same `grix-newsroom.blend`, so performance, rendering and compose are unchanged.
+`GC_ANCHOR=<id>` forces one anchor. Preview stills: `goldcandle-studio3d-team.yml`.

@@ -1,0 +1,54 @@
+name: GoldCandle anchor voice previews
+# Narrates sample episode plans with each anchor's goblin voice (no video) and checks clarity and lip sync:
+# speech recognition word errors (goblin voice vs plain voice) and Rhubarb mouth cues. About 10 minutes of CPU.
+# Manual only (Dec 18, Kevin: keep GitHub runners free for the Grix renders); previews are usually made locally.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: goldcandle-voice-preview
+  cancel-in-progress: true
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install ffmpeg, Rhubarb, voices and speech recognition
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q numpy 'faster-whisper>=1.0,<2'
+          bash media/ci/install_anchor_voices.sh
+          curl -fsSL -o rh.zip https://github.com/DanielSWolf/rhubarb-lip-sync/releases/download/v1.13.0/Rhubarb-Lip-Sync-1.13.0-Linux.zip
+          unzip -q rh.zip && echo "RHUBARB=$PWD/Rhubarb-Lip-Sync-1.13.0-Linux/rhubarb" >> "$GITHUB_ENV"
+      - name: Narrate the sample plans
+        env:
+          ASR_MODEL: base.en
+        working-directory: media
+        run: |
+          test -n "${KOKORO_MODEL:-}" || { echo "::error::Kokoro voices did not install"; exit 1; }
+          python voice_preview.py ../voice-previews ci/voice-samples/*.json
+      - name: Clarity and lip sync gate
+        run: |
+          python - <<'PY'
+          import json, sys
+          bad = []
+          for r in json.load(open("voice-previews/voice-report.json")):
+              c, l = r["clarity"], r["lip_sync"]
+              print(f"{r['file']}: {r['seconds']}s, pitch {r['pitch_hz']} Hz, word errors {c['word_error']:.0%} (plain voice {c['plain_voice_word_error']:.0%}), mouth cues {l['mouth_cues']} (plain {l['plain_voice_mouth_cues']})")
+              print("   heard:", c["heard"])
+              if c["word_error"] > max(0.15, c["plain_voice_word_error"] + 0.08): bad.append(f"{r['file']} is harder to understand than the plain voice")
+              if abs(l["mouth_cues"] - l["plain_voice_mouth_cues"]) > 0.15 * l["plain_voice_mouth_cues"]: bad.append(f"{r['file']} lip sync differs from the plain voice")
+              if r["seconds"] > 58: bad.append(f"{r['file']} is too long for Shorts")
+          if bad: print("\n".join(bad)); sys.exit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: goldcandle-voice-previews
+          path: voice-previews/
+          retention-days: 14

@@ -113,7 +113,7 @@ jobs:
         id: dedup
         run: |
           set -euo pipefail
-          count=$(gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts?name=$ARTIFACT" --jq '[.artifacts[] | select(.expired == false)] | length')
+          count=$(gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts?name=$ARTIFACT" --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main")] | length')
           if [[ "$count" != 0 && "$FORCE" != true ]]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "Already rendered $ARTIFACT" >> "$GITHUB_STEP_SUMMARY"
@@ -153,6 +153,8 @@ jobs:
           then
             echo "PIPER_VOICE=$PWD/voices/en/en_US/joe/medium/en_US-joe-medium.onnx" >> "$GITHUB_ENV"
           fi
+          # One goblin voice per anchor (media/voices.py); falls back to the Piper voice above if it fails.
+          bash media/ci/install_anchor_voices.sh
       - uses: actions/setup-node@v4
         if: env.RENDER == 'true' && matrix.episode.kind != 'alert'
         with:

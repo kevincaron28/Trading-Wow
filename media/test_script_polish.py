@@ -1,0 +1,67 @@
+"""The Dec 18 script polish: every number from the recap, tight enough for Shorts, one voice per desk."""
+import unittest, datetime as dt, json, pathlib
+from produce import *
+import voices
+UTC=dt.timezone.utc
+NOW=dt.datetime(2026,12,17,15,tzinfo=UTC); KEY='2026-12-17'; END=dt.datetime(2026,12,17,13,tzinfo=UTC).timestamp()
+CAT={str(i):[f'Item {i}',''] for i in range(1,9)}
+def full():
+    return dict(v=1,house=113,kind='daily',key=KEY,start=END-86400,end=END,salesKnown=True,
+        indexes=[['gl100',100,90,-10],['herbs',100,60,-40],['raidprep',100,70,-30]],
+        risers=[[1,20000,40000,100,200]],fallers=[[2,40000,20000,-50,350]],sparks={},
+        flips=dict(found=10,paid=8,reached=7,rows=[[3,END-3600,10000,20000,8000,19000,90,1,50],[4,END-3600,10000,90000,70000,80000,700,1,5],[5,END-3600,10000,90000,70000,0,None,0,500]]),
+        crafts=dict(found=4,stillProfitable=2,rows=[[6,END,50000,40,900000,30],[7,END,90000,50,None,None]]),
+        volume=dict(perDay=7_700_000_000,prevPerDay=7_653_000_000,change=0.6141),
+        highs=[[8,600000,END,500000,30,40]],
+        raid=dict(soldPerDay=222721,prevSoldPerDay=192000,change=16.0005,rows=[[1,5000,197500,-46],[2,4000,12000,-40],[3,300,188500,-43],[4,200,280000,-20]]))
+def words(e):return sum(len(s['voice'].split()) for s in e['scenes'])
+class ScriptPolish(unittest.TestCase):
+    def test_flip_rules(self):
+        f=best_flip(full()['flips'],CAT)
+        self.assertEqual(f[0],3)                      # item 4 sells under 10 a day, item 5 never reached its target
+    def test_craft_uses_todays_profit(self):
+        self.assertEqual(best_craft(full()['crafts'],CAT)[0],6)
+    def test_daily_has_the_extra_stories_within_budget(self):
+        e=recap_episode(full(),CAT,'daily',KEY,NOW)
+        labels=[s['label'] for s in e['scenes']]
+        self.assertEqual(labels[:2],['TOP GAINER','MARKET INDEX'])
+        self.assertIn('FLIP OF THE DAY',labels)
+        self.assertLessEqual(words(e),WORD_BUDGET['daily'])
+        self.assertIn('Herbs moved most: down 40 percent',e['scenes'][1]['voice'])
+        self.assertEqual((e['anchor'],e['cta']),('grix',voices.SIGN_OFF['grix']))
+    def test_weekly_scorecard_and_records(self):
+        r=full();r.update(kind='weekly',start=END-7*86400)
+        e=recap_episode(r,CAT,'weekly',KEY,NOW)
+        s={x['label']:x for x in e['scenes']}
+        self.assertEqual(s['FLIP SCORECARD']['metric'],'7/10')
+        self.assertLessEqual(words(e),WORD_BUDGET['weekly'])
+    def test_volume_numbers(self):
+        self.assertEqual(speech_amount(770004),'about 770 thousand')
+        self.assertEqual(speech_amount(1049594),'about 1.05 million')
+        self.assertEqual(short_amount(1049594),'1.05M')
+        self.assertEqual(short_gold(2680605),'268g');self.assertEqual(short_gold(45700),'4g 57s');self.assertEqual(short_gold(6626),'66s')
+    def test_raid_prep(self):
+        e=recap_episode(full(),CAT,'raid',KEY,NOW)
+        self.assertEqual(e['scenes'][0]['label'],'RAID PREP INDEX')
+        self.assertIn('Raiders bought about 223 thousand',e['scenes'][1]['voice'])
+        self.assertIn('Item 1: 19 gold, 75 silver, down 46 percent.',[s['voice'] for s in e['scenes']])
+        self.assertLessEqual(words(e),WORD_BUDGET['raid'])
+        self.assertEqual(e['anchor'],'mags')
+    def test_no_advice_words(self):
+        for kind in ('daily','raid'):
+            text=' '.join(s['voice'] for s in recap_episode(full(),CAT,kind,KEY,NOW)['scenes']).lower()
+            for w in ('buy now','sell now','you should','invest','guaranteed'):self.assertNotIn(w,text)
+    def test_alert_detail(self):
+        data={'t':NOW.timestamp(),'items':{'1':[10,40000,50,4,35000,20000,200]}}
+        e=alert_episode(data,CAT,KEY,NOW)
+        self.assertIn('with 50 listed now',e['scenes'][1]['voice'])
+        self.assertEqual(e['anchor'],'zip')
+    def test_each_desk_has_its_own_voice(self):
+        bases={tuple(p['kokoro']) for p in voices.PROFILES.values()}
+        self.assertEqual(len(bases),4)
+        for k in ('daily','weekly','alert','raid','news'):self.assertIn(voices.anchor_for(k),voices.SIGN_OFF)
+        for line in voices.SIGN_OFF.values():self.assertIn('Search GoldCandle',line)
+        for p in voices.PROFILES.values():
+            self.assertAlmostEqual(sum(w for _,w in p['kokoro']),1.0)   # a blend, not a louder voice
+            self.assertLessEqual(p['pitch'],2**(3/12))                   # small lift only (v1 sounded processed)
+if __name__=='__main__':unittest.main()

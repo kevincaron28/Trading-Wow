@@ -63,7 +63,7 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(move_phrase(120),'more than doubled')
         self.assertEqual(move_phrase(100),'doubled')
         self.assertEqual(move_phrase(30),'jumped 30 percent')
-        self.assertEqual(move_phrase(5),'rose 5.0 percent')
+        self.assertEqual(move_phrase(5),'rose 5 percent')  # spoken without a trailing .0
         self.assertEqual(move_phrase(-10),'fell 10 percent')
         self.assertEqual(move_phrase(-30),'dropped 30 percent')
     def test_period_high_only_when_true(self):

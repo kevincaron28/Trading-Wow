@@ -45,7 +45,7 @@ jobs:
           ARTIFACT: ${{ steps.ep.outputs.artifact }}
         run: |
           set -euo pipefail
-          id=$(gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts?name=$ARTIFACT" --jq '[.artifacts[] | select(.expired == false)][0].id')
+          id=$(gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts?name=$ARTIFACT" --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main")][0].id')
           [[ -n "$id" && "$id" != null ]] || { echo "Artifact not found or expired"; exit 1; }
           gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > episode.zip
           mkdir episode && unzip -q episode.zip -d episode
@@ -74,6 +74,8 @@ jobs:
             msg=$(printf 'Posted on YouTube: %s\n\n<!-- goldcandle-posted -->' "$link")
           else
             why=$(grep -E '^(Not published|youtube not posted)' out.txt 2>/dev/null | head -1 || true)
-            msg=$(printf 'Not posted on YouTube. %s\nDetails: %s\nReopen and close this issue to try again.' "${why:-The upload step failed.}" "$RUN_URL")
+            if [[ "$why" == *"too old"* ]]; then retry='This episode can no longer be posted, so there is nothing to retry.'
+            else retry='Reopen and close this issue to try again.'; fi
+            msg=$(printf 'Not posted on YouTube. %s\nDetails: %s\n%s' "${why:-The upload step failed.}" "$RUN_URL" "$retry")
           fi
           gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" -f body="$msg" >/dev/null

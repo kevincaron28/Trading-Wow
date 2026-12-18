@@ -88,7 +88,7 @@ jobs:
               name=f"goldcandle-3d-{r['kind']}-{r['key']}"
               if event=="schedule":
                   n=subprocess.run(["gh","api",f"/repos/{e['GITHUB_REPOSITORY']}/actions/artifacts?name={name}",
-                      "--jq","[.artifacts[]|select(.expired==false)]|length"],capture_output=True,text=True).stdout.strip()
+                      "--jq","[.artifacts[]|select(.expired==false and .workflow_run.head_branch==\"main\")]|length"],capture_output=True,text=True).stdout.strip()
                   if n not in ("","0"): print("already rendered",name); continue
               out=pathlib.Path("plan-"+r["kind"])
               cmd=["python","media/produce.py","--kind",r["kind"],"--key",r["key"],"--out",str(out),"--plan-only"]
@@ -147,6 +147,8 @@ jobs:
           then
             echo "PIPER_VOICE=$PWD/voices/en/en_US/joe/medium/en_US-joe-medium.onnx" >> "$GITHUB_ENV"
           fi
+          # One goblin voice per anchor (media/voices.py); falls back to the Piper voice above if it fails.
+          bash media/ci/install_anchor_voices.sh
       - name: Grix in the newsroom
         run: bash studio3d/ci/build_newsroom.sh "$PWD/media-plan/episode.json"
       - name: Narration, timeline and Rhubarb lip sync
@@ -166,9 +168,42 @@ jobs:
           path: /home/runner/studio-work/ep
           retention-days: 3
 
-  render:
+  where:
+    # Picks where the heavy render shards run, just before they start. Kevin's PC is a self-hosted runner (label
+    # goldcandle-render, inside WSL2 Ubuntu, see studio3d/ci/pc-runner/README.md). While it is on and its runner service
+    # is up, it sets the repository variable GOLDCANDLE_PC_HEARTBEAT to the current Unix time every 5 minutes.
+    # A heartbeat newer than 10 minutes sends the first GOLDCANDLE_PC_SHARDS shards (default 4) of each episode to the
+    # PC; everything else, and every shard when the PC is off, runs on GitHub's ubuntu runners as before.
+    # GOLDCANDLE_PC_RENDER=off turns the PC off for renders without touching the PC. Pull requests never reach the PC.
     needs: [plan, prepare]
     runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      pc: ${{ steps.pick.outputs.pc }}
+      pc_shards: ${{ steps.pick.outputs.pc_shards }}
+    steps:
+      - id: pick
+        env:
+          BEAT: ${{ vars.GOLDCANDLE_PC_HEARTBEAT }}
+          SWITCH: ${{ vars.GOLDCANDLE_PC_RENDER }}
+          WANT: ${{ vars.GOLDCANDLE_PC_SHARDS }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          now=$(date +%s); pc=false; why="no heartbeat from the PC"
+          n=${WANT:-4}; [[ "$n" =~ ^[0-9]+$ ]] || n=4; (( n > SHARDS )) && n=$SHARDS
+          if [[ "$GITHUB_REPOSITORY" != kevincaron28/trading-wow ]]; then why="not Kevin's repository"
+          elif [[ "$SWITCH" == off ]]; then why="GOLDCANDLE_PC_RENDER is off"
+          elif [[ "$EVENT" == pull_request* ]]; then why="pull requests never run on the PC"
+          elif [[ "$BEAT" =~ ^[0-9]+$ ]] && (( now - BEAT < 600 )); then pc=true; why="PC heartbeat $(( now - BEAT ))s ago"
+          elif [[ -n "$BEAT" ]]; then why="PC heartbeat is $(( (now - BEAT) / 60 )) min old"; fi
+          (( n == 0 )) && pc=false
+          echo "pc=$pc" >> "$GITHUB_OUTPUT"; echo "pc_shards=$n" >> "$GITHUB_OUTPUT"
+          echo "Render on Kevin's PC: $pc ($why); PC shards: $n of $SHARDS" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  render:
+    needs: [plan, prepare, where]
+    # The PC takes the first pc_shards shards of each episode when it is on; the rest stay on GitHub.
+    runs-on: ${{ (needs.where.outputs.pc == 'true' && matrix.shard < fromJSON(needs.where.outputs.pc_shards)) && fromJSON('["self-hosted","linux","x64","goldcandle-render"]') || 'ubuntu-24.04' }}
     timeout-minutes: 150
     strategy:
       fail-fast: false
@@ -186,6 +221,8 @@ jobs:
         with:
           path: ${{ github.workspace }}/../studio-tools/dl
           key: studio-tools-blender-4.5.18-v1
+      - name: Empty the work folder (the PC runner keeps files between jobs)
+        run: rm -rf "$WORK"
       - run: bash studio3d/ci/setup.sh --no-mpfb
       - uses: actions/download-artifact@v4
         with:
@@ -247,11 +284,12 @@ jobs:
           md["sha256"]=hashlib.sha256(video.read_bytes()).hexdigest(); md["format"]="3d-grix"
           (w/"pub"/"publication.json").write_text(json.dumps(md,indent=2,ensure_ascii=False))
           with open(os.environ["GITHUB_OUTPUT"],"a") as f: f.write(f"sha256={md['sha256']}\n")
+          folder="latest" if os.environ["GITHUB_REF"]=="refs/heads/main" else "branches/"+os.environ["GITHUB_REF_NAME"].replace("/","-")
           with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:
               f.write(f"### 3D {k} episode {md['episode_id']}\n\nYouTube title: {md['youtube']['title']}\n\n"
-                      f"sha256 `{md['sha256']}`\n\nWatch it on branch `studio3d-episodes`, folder `latest/{k}/`, "
-                      "or download the artifact below. Approving the waiting publish step uploads this exact file "
-                      "(YouTube private, TikTok private).\n")
+                      f"sha256 `{md['sha256']}`\n\nWatch it on branch `studio3d-episodes`, folder `{folder}/{k}/`, "
+                      "or download the artifact below. Scheduled runs on main post through the publish job below "
+                      "(with tap mode, Kevin's Ready to post issue); manual and branch runs never post.\n")
           PY
       - uses: actions/upload-artifact@v4
         with:
@@ -270,7 +308,11 @@ jobs:
               git read-tree FETCH_HEAD && git checkout-index -a -q; lease="studio3d-episodes:$(git rev-parse FETCH_HEAD)"
             fi
             git rm -r -q --cached --ignore-unmatch runs >/dev/null; rm -rf runs
-            d="latest/${KIND}"; rm -rf "$d"; mkdir -p "$d"
+            # Main's episodes go to latest/<kind> (the "Watch first" link on Kevin's ready-to-post notice); test renders
+            # from other branches go to branches/<branch>/<kind>, so they never replace the video Kevin is about to post.
+            d="latest/${KIND}"
+            [[ "$GITHUB_REF" == refs/heads/main ]] || d="branches/${GITHUB_REF_NAME//\//-}/${KIND}"
+            rm -rf "$d"; mkdir -p "$d"
             cp "$WORK/grix-3d-$KIND.mp4" "$WORK/ep/timeline.json" "$WORK/ep/episode.json" "$WORK/ep/shots.json" "$d/" 2>/dev/null || true
             cp "$WORK/ep/"*.log "$d/" 2>/dev/null || true
             for t in 0.5 2 8 $(python -c "import json;print(round(json.load(open('$WORK/ep/timeline.json'))['total']-1.5,1))"); do
@@ -370,4 +412,4 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           WATCH_URL: ${{ github.server_url }}/${{ github.repository }}/blob/studio3d-episodes/latest/${{ matrix.episode.kind }}/grix-3d-${{ matrix.episode.kind }}.mp4
-        run: bash media/open_ready_issue.sh episode"
+        run: bash media/open_ready_issue.sh episode

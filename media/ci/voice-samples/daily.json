@@ -1,0 +1,178 @@
+{
+  "type": "DAILY MARKET",
+  "date": "DEC 18, 2026",
+  "period": "24H • ENDS 13:00 UTC",
+  "house": "US • PVP HORDE",
+  "filename": "goldcandle-113-daily-2026-12-18",
+  "kind": "daily",
+  "key": "2026-12-18",
+  "snapshot": 1797598800,
+  "source": "https://data.kcaron.top/recap/113/daily-2026-12-18.json",
+  "scenes": [
+    {
+      "label": "TOP GAINER",
+      "title": "EZ-Thro Shell",
+      "metric": "+84%",
+      "tone": "up",
+      "before": 19089,
+      "after": 35085,
+      "before_label": "1g 90s 89c",
+      "after_label": "3g 50s 85c",
+      "voice": "Biggest gainer in 24 hours: EZ-Thro Shell. It jumped 84 percent, to 3 gold, 51 silver.",
+      "note": "Estimated sales/day: 149",
+      "spark": [
+        19089,
+        19089,
+        19089,
+        19089,
+        19089,
+        19089,
+        19089,
+        19089,
+        19089,
+        19089,
+        19089,
+        19089,
+        19089,
+        19089,
+        45089,
+        45089,
+        45089,
+        45089,
+        45087,
+        45085,
+        39822,
+        36752,
+        35918,
+        35085
+      ]
+    },
+    {
+      "label": "MARKET INDEX",
+      "title": "GoldCandle 100",
+      "metric": "−9.3%",
+      "tone": "down",
+      "before": 27.6,
+      "after": 25.04,
+      "before_label": "27.60",
+      "after_label": "25.04",
+      "voice": "The GoldCandle one hundred index fell 9.3 percent in 24 hours. Herbs moved most: down 39 percent.",
+      "note": "100 most-traded items • Herbs −39%",
+      "spark": null
+    },
+    {
+      "label": "TOP FALLER",
+      "title": "Black Lotus",
+      "metric": "−46%",
+      "tone": "down",
+      "before": 163248,
+      "after": 88205,
+      "before_label": "16g 32s 48c",
+      "after_label": "8g 82s 5c",
+      "voice": "Black Lotus dropped 46 percent, to 8 gold, 82 silver. That is its daily low.",
+      "note": "Estimated sales/day: 1,686",
+      "spark": [
+        163248,
+        163259,
+        165073,
+        169999,
+        174598,
+        174598,
+        174617,
+        174929,
+        174929,
+        175807,
+        176586,
+        177945,
+        177945,
+        177945,
+        104993,
+        101493,
+        97925,
+        93812,
+        93448,
+        93174,
+        93057,
+        89624,
+        89103,
+        88205
+      ]
+    },
+    {
+      "label": "FLIP OF THE DAY",
+      "title": "Elixir of Sages",
+      "metric": "+66s",
+      "tone": "up",
+      "before": 11108,
+      "after": 18667,
+      "before_label": "1g 11s 8c",
+      "after_label": "1g 86s 67c",
+      "before_key": "SPOTTED AT",
+      "after_key": "TARGET",
+      "note": "GoldCandle flip finder • reached its target",
+      "spark": [
+        30000,
+        30000,
+        30000,
+        30000,
+        29940,
+        29809,
+        29794,
+        29794,
+        29717,
+        29700,
+        29698,
+        29693,
+        29252,
+        29250,
+        29250,
+        26628,
+        26579,
+        26574,
+        26500,
+        24112,
+        21881,
+        21564,
+        21101,
+        20100
+      ],
+      "voice": "Flip of the day: Elixir of Sages. Spotted at 1 gold, 11 silver, it hit its 1 gold, 87 silver target."
+    }
+  ],
+  "ticker": [
+    [
+      "RECORD HIGH FLASK OF NATURAL AGGRESSION 59g 99c",
+      "up"
+    ],
+    [
+      "MOLTEN FOUNDRY +68%",
+      "up"
+    ],
+    [
+      "FEL HIDE +41%",
+      "up"
+    ],
+    [
+      "PRISTINE SCALE +41%",
+      "up"
+    ],
+    [
+      "GREATER SHADOW PROTECTION POTION +26%",
+      "up"
+    ],
+    [
+      "FLASK OF SUPREME POWER −44%",
+      "down"
+    ],
+    [
+      "MAJOR SPELLBLASTING POTION −43%",
+      "down"
+    ],
+    [
+      "FLASK OF THE TITANS −43%",
+      "down"
+    ]
+  ],
+  "anchor": "grix",
+  "cta": "Heh. Grix out. Search GoldCandle, free on Google Play."
+}
