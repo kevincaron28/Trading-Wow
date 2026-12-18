@@ -111,3 +111,21 @@ answers).
 - Manual re-publish of any artifact (2D `goldcandle-113-*` or 3D `goldcandle-3d-*`): workflow
   `goldcandle-publish.yml` with the artifact name and its sha256.
 - Never set `GOLDCANDLE_AUTOPUBLISH` or make uploads public without Kevin's own message saying so.
+
+## Automatic posting (Dec 18 2026)
+
+On Dec 18 Kevin asked for episodes to go out on their own, with no approval step, breaking news fastest.
+
+- **Switch:** repository variable `GOLDCANDLE_PUBLISH=auto` (`manual` brings back the one-click approval; also add
+  kevincaron28 back as required reviewer on the `goldcandle-publish` environment, which auto mode runs without).
+- **Who posts what:** the fast 2D engine (`goldcandle-media.yml`) posts breaking-news alerts; it now checks every 15
+  minutes, 7 minutes after each collector run, so an alert goes out within about 20 minutes of the move. The 3D show
+  (`goldcandle-studio3d-episode.yml`) posts daily, weekly and raid episodes about an hour after their data, once
+  rendered. `GOLDCANDLE_SHOW=2d` makes the 2D engine post every kind; `3d-all` makes the 3D show post alerts too.
+- **Privacy:** `GOLDCANDLE_YT_PRIVACY` (`public` for open posting; YouTube stopped locking unverified API projects to
+  private on Nov 2 2026) and `GOLDCANDLE_TIKTOK_PRIVACY`, which must stay `SELF_ONLY` until TikTok audits the app:
+  TikTok keeps every post from an unaudited app visible only to the account owner.
+- **Guards that stay on in auto mode** (media/publish.py): the uploaded MP4 must match its reviewed sha256, alerts older
+  than 6 hours and daily or raid data older than 36 hours are never posted, and each episode posts once.
+- **Legal pages** for the TikTok and Google listings: https://kcaron.top/goldcandle/news/terms/ and
+  https://kcaron.top/goldcandle/news/privacy/ (repo kevincaron28/kcaron, `site/news-legal.mjs`).
