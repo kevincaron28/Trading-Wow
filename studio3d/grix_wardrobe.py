@@ -122,7 +122,7 @@ def rest_hands(rig):
     for side, sign in (("L", 1), ("R", -1)):
         # Forearms turn inward instead of splaying sideways. Preserve current
         # upper-arm/clavicle posture to avoid introducing new shoulder creases.
-        _aim(rig, f"lowerarm01.{side}", (-0.12 * sign, -1.0, -0.07))
+        _aim(rig, f"lowerarm01.{side}", (-0.12 * sign, -1.0, -0.035))  # flatter, so the forearm lies along the desk
         finger_count = 0
         floor = None
         roll_total = 0.0

@@ -54,6 +54,42 @@ if hands:
     if fwd < COUNTER_BACK - 0.05: pass
     elif fwd > COUNTER_BACK - 0.1: root.location.y -= fwd - (COUNTER_BACK - 0.25)
 bpy.context.view_layer.update()
+
+# Desk contact (Kevin, Dec 18: "the hands hover over the desk"). The wrist-bone guess above leaves
+# the palms ~5 cm up, so finish the placement from the real skinned meshes: find the lowest point of
+# Grix (hands, fingers, sleeves) that sits over the counter and drop him until it touches the top.
+# Anything rigged to the same armature counts, so the news team built from this rig gets it too.
+def desk_contact(gap=0.003):
+    import numpy as np
+    desk = bpy.data.objects.get('Desk counter')
+    if desk is not None:
+        bb = [desk.matrix_world @ Vector(c) for c in desk.bound_box]
+        top = max(v.z for v in bb); x0, x1 = min(v.x for v in bb), max(v.x for v in bb)
+        y0, y1 = min(v.y for v in bb), max(v.y for v in bb)
+    else:
+        top, x0, x1, y0, y1 = COUNTER_TOP, -2.06, 2.06, COUNTER_FRONT, COUNTER_BACK
+    dg = bpy.context.evaluated_depsgraph_get(); low = None; who = None
+    for o in bpy.data.objects:
+        if o.type != 'MESH' or o.hide_render: continue
+        if not (o.parent == rig or any(m.type == 'ARMATURE' and m.object == rig for m in o.modifiers) or o == base): continue
+        ev = o.evaluated_get(dg); me = ev.to_mesh()
+        n = len(me.vertices)
+        if n:
+            co = np.empty(n * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+            M = np.array(ev.matrix_world); w = co @ M[:3, :3].T + M[:3, 3]
+            over = (w[:, 0] > x0) & (w[:, 0] < x1) & (w[:, 1] > y0) & (w[:, 1] < y1)
+            if over.any():
+                z = float(w[over, 2].min())
+                if low is None or z < low: low, who = z, o.name
+        ev.to_mesh_clear()
+    if low is None:
+        print('NEWSROOM desk contact: nothing over the counter, kept wrist placement', flush=True); return None
+    drop = top + gap - low
+    root.location.z += drop; bpy.context.view_layer.update()
+    print('NEWSROOM desk contact top %.3f lowest %.3f (%s) moved %.3f m' % (top, low, who, drop), flush=True)
+    return drop
+if rig is not None:
+    desk_contact()
 H = head_point()
 print('NEWSROOM host scale %.2f location %s head %s hands %s' % (scale, tuple(round(v, 3) for v in root.location), tuple(round(v, 3) for v in H), [tuple(round(v, 2) for v in h) for h in hands]), flush=True)
 
