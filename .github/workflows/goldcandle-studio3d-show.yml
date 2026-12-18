@@ -1,0 +1,222 @@
+name: GoldCandle Live show (3D news team, R&D)
+# One feels-live show with the whole news team (studio3d/show3d.py): Grix hosts and hands off to Zip (alerts),
+# Fenwick (Blizzard news) and Mags (raid prep). Rendered and free. This workflow never posts anything: it runs only
+# when started by hand or by a push to the show's work branch, and keeps the MP4 as an artifact for review.
+# Each anchor is built in its own newsroom and renders only the frames where it is on screen.
+on:
+  workflow_dispatch:
+    inputs:
+      key:
+        description: Day of the show (YYYY-MM-DD, default today's data day)
+        type: string
+      size:
+        description: Render width (1080 full quality, 720 quick preview)
+        type: choice
+        options: ['1080', '720']
+        default: '1080'
+  push:
+    branches: [claude/goldcandle-live-show]
+    paths: ['studio3d/show3d.py', 'studio3d/show_script.py', 'studio3d/show_cameras.py', 'studio3d/render_ranges.py', '.github/workflows/goldcandle-studio3d-show.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: studio3d-show-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TOOLS: ${{ github.workspace }}/../studio-tools
+  WORK: /home/runner/studio-work
+  BLENDER_USER_RESOURCES: ${{ github.workspace }}/../studio-tools/blender-user
+  SIZE: ${{ inputs.size || '720' }}
+  PER_JOB: '80'   # frames per render job
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      anchors: ${{ steps.plan.outputs.anchors }}
+      shards: ${{ steps.plan.outputs.shards }}
+      key: ${{ steps.plan.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter fonts-dejavu-core >/dev/null
+          pip install -q Pillow numpy
+      - name: Anchor voices (Kokoro-82M, free and offline)
+        run: bash media/ci/install_anchor_voices.sh
+      - name: Verified episodes for each desk (data.kcaron.top and Blizzard's own posts)
+        env:
+          INPUT_KEY: ${{ inputs.key }}
+        run: |
+          python - <<'PY'
+          import datetime as d, os, subprocess, pathlib
+          now = d.datetime.now(d.timezone.utc)
+          day = now.date() if (now.hour, now.minute) >= (13, 30) else now.date() - d.timedelta(days=1)
+          key = os.environ.get("INPUT_KEY") or day.isoformat()
+          for kind in ("daily", "alert", "raid", "news"):
+              k = key if kind != "alert" or os.environ.get("INPUT_KEY") else now.date().isoformat()
+              out = pathlib.Path("eps") / kind
+              r = subprocess.run(["python", "media/produce.py", "--kind", kind, "--key", k, "--out", str(out), "--plan-only", "--manual"],
+                                 capture_output=True, text=True)
+              print(kind, k, r.stdout[-800:], r.stderr[-800:])
+              if not (out / "episode.json").exists(): print("no verified story for", kind)
+          with open(os.environ["GITHUB_ENV"], "a") as f: f.write(f"SHOW_KEY={key}\n")
+          PY
+          test -f eps/daily/episode.json
+      - id: plan
+        name: Script, voices, master mix and one plan per anchor
+        run: |
+          python studio3d/test_show_script.py
+          python studio3d/show3d.py plan --episodes eps --out "$WORK/show"
+          cat "$WORK/show/script.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -rf "$WORK/show/lines"
+          python - <<'PY'
+          import json, math, os, pathlib
+          w = pathlib.Path(os.environ["WORK"]) / "show"; per = int(os.environ["PER_JOB"])
+          anchors = json.loads((w / "timeline.json").read_text())["anchors"]
+          shards = []
+          for a in anchors:
+              n = len(json.loads((w / "anchors" / a / "ranges.json").read_text())); k = max(1, math.ceil(n / per))
+              shards += [{"anchor": a, "shard": i, "shards": k} for i in range(k)]
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("anchors=" + json.dumps(anchors) + "\n"); f.write("shards=" + json.dumps(shards) + "\n")
+              f.write("key=" + os.environ["SHOW_KEY"] + "\n")
+          print(len(shards), "render jobs for", anchors)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: show-plan
+          path: /home/runner/studio-work/show
+          retention-days: 3
+
+  prepare:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        anchor: ${{ fromJSON(needs.plan.outputs.anchors) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      A: ${{ matrix.anchor }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../studio-tools/dl
+          key: studio-tools-blender-4.5.18-v1
+      - name: Free tools (Blender 4.5 LTS, MPFB, MakeHuman CC0 packs, Rhubarb)
+        run: bash studio3d/ci/setup.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: show-plan
+          path: /home/runner/studio-work/show
+      - name: ${{ matrix.anchor }} in the newsroom (own desk, own verified headline on the wall)
+        run: |
+          pip install -q Pillow numpy
+          GC_ANCHOR="$A" bash studio3d/ci/build_newsroom.sh "$WORK/show/anchors/$A/desk-episode.json"
+      - name: Lip sync, performance and camera cuts for the whole show
+        run: |
+          P="$WORK/show/anchors/$A"
+          "$RHUBARB" -q -f json --dialogFile "$P/dialog.txt" -o "$P/cues.json" "$P/voice16k.wav"
+          "$BLENDER" -b "$WORK/newsroom/grix-newsroom.blend" --python studio3d/perform_grix.py -- --cues "$P/cues.json" --plan "$P" --out "$P/performed.blend" > "$WORK/logs/perform.log" 2>&1 || { tail -60 "$WORK/logs/perform.log"; exit 1; }
+          grep PERFORM "$WORK/logs/perform.log"
+          "$BLENDER" -b "$P/performed.blend" --python studio3d/show_cameras.py -- --cams "$P/cams.json" --shots "$P/shots.json" --out "$P/performed.blend" > "$WORK/logs/cams.log" 2>&1 || { tail -40 "$WORK/logs/cams.log"; exit 1; }
+          grep "SHOW CAMERAS" "$WORK/logs/cams.log"
+          mkdir -p "$WORK/out" && cp "$P/performed.blend" "$P/shots.json" "$P/ranges.json" "$WORK/out/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: show-anchor-${{ matrix.anchor }}
+          path: /home/runner/studio-work/out
+          retention-days: 3
+
+  render:
+    needs: [plan, prepare]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../studio-tools/dl
+          key: studio-tools-blender-4.5.18-v1
+      - run: bash studio3d/ci/setup.sh --no-mpfb
+      - uses: actions/download-artifact@v4
+        with:
+          name: show-anchor-${{ matrix.job.anchor }}
+          path: /home/runner/studio-work/a
+      - name: Render ${{ matrix.job.anchor }} slice ${{ matrix.job.shard }}
+        run: |
+          "$BLENDER" -b "$WORK/a/performed.blend" --python studio3d/render_ranges.py -- --ranges "$WORK/a/ranges.json" --shard ${{ matrix.job.shard }} --shards ${{ matrix.job.shards }} --size "$SIZE" --out "$WORK/frames" 2>&1 | grep -E "RANGES|Error|rror" | tail -200
+          ls "$WORK/frames" | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: show-frames-${{ matrix.job.anchor }}-${{ matrix.job.shard }}
+          path: /home/runner/studio-work/frames
+          retention-days: 3
+
+  compose:
+    needs: [plan, render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      KEY: ${{ needs.plan.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter fonts-dejavu-core >/dev/null
+          pip install -q Pillow numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: show-plan
+          path: /home/runner/studio-work/show
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: show-frames-*
+          path: /home/runner/studio-work/dl
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: show-anchor-*
+          path: /home/runner/studio-work/meta
+      - name: Frames per anchor
+        env:
+          ANCHORS: ${{ needs.plan.outputs.anchors }}
+        run: |
+          for a in $(python -c "import json,os;print(' '.join(json.loads(os.environ['ANCHORS'])))"); do
+            mkdir -p "$WORK/frames/$a"
+            find "$WORK/dl" -path "*/show-frames-$a-*/frame-*.png" -exec mv -t "$WORK/frames/$a" {} +
+            cp "$WORK/meta/show-anchor-$a/shots.json" "$WORK/frames/$a/"
+            echo "$a: $(ls "$WORK/frames/$a" | grep -c png) frames"
+          done
+      - name: Compose the show (cuts, boxes, charts, captions, ticker, -14 LUFS)
+        run: |
+          python studio3d/show3d.py compose --plan "$WORK/show" --frames "$WORK/frames" --out "$WORK/pub/goldcandle-live-$KEY.mp4"
+          ffprobe -v error -show_entries format=duration:stream=width,height,codec_name -of compact "$WORK/pub/goldcandle-live-$KEY.mp4"
+          cp "$WORK/show/script.txt" "$WORK/show/timeline.json" "$WORK/pub/"
+          for t in 1 6 12 20 30 40 50 60; do ffmpeg -v error -y -ss "$t" -i "$WORK/pub/goldcandle-live-$KEY.mp4" -frames:v 1 -vf scale=540:-1 "$WORK/pub/still-$t.png" || true; done
+          echo "Review artifact goldcandle-live-$KEY (not posted anywhere)." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: goldcandle-live-${{ needs.plan.outputs.key }}
+          path: /home/runner/studio-work/pub
+          retention-days: 30

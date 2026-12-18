@@ -88,6 +88,7 @@ heads before every write. Never rewrite or force-push the other agent's branch.
 | Automated 3D episode pipeline on GitHub's free runners (tools, Blender headless, render sharding) | **Claude** | `studio3d/ci/*`, `.github/workflows/goldcandle-studio3d*.yml`, `studio3d/render_shard.py` |
 | Performance driver: Rhubarb lip sync, jaw, blinks, brows, head motion, camera cuts and framing | **Claude** | `studio3d/perform_grix.py`, `studio3d/newsroom_grix.py` (placement + cameras only) |
 | Episode formats, timing, captions, charts, breaking-news graphics, ticker, Google Play CTA, audio, compose | **Claude** | `studio3d/episode3d.py`, all of `media/` |
+| GoldCandle Live: the feels-live news-team show (script, banter, multi-anchor cuts, ON AIR bug, compose) | **Claude** (Dec 18, Kevin picked "Feels-live show") | `studio3d/show_script.py`, `studio3d/show3d.py`, `studio3d/show_cameras.py`, `studio3d/render_ranges.py`, `.github/workflows/goldcandle-studio3d-show.yml` |
 | Production media workflows, publishing (off), this handoff file | **Claude** | `media/`, `.github/workflows/goldcandle-*.yml` |
 | Integration of 3D into production (only after Kevin approves a sample) | **Claude**, using ChatGPT's approved art | separate PR against `main` |
 
@@ -177,6 +178,15 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-18 (Claude, PR "GoldCandle Live show"): new feels-live show with the whole news team. Grix hosts from
+  start to finish (cold open, every handoff, sign-off) and throws to Zip (alerts first), Fenwick and Mags; short
+  two-voice handoffs and Grix's reactions. Stories are produce.py's verified scene lines word for word; banter has
+  no numbers of its own except the Blizzard change count copied from the post (`test_show_script.py` checks every
+  number). Layouts: quad box, two-shot split, single with strap, full-screen chart (each desk's lead story cuts from
+  the anchor to its chart), ON AIR bug with the data time in ET (no fake running clock), BREAKING NEWS bar, gold
+  wipes. Length: about 75 s, hard limit 90 s (Kevin asked why 3D cut off at 59 s; that was YouTube's old 60 s
+  Shorts cap, Shorts now take up to 3 minutes). Each anchor renders only the frames where it is on screen. The
+  workflow never posts; review artifact only.
 - 2026-12-17 (Claude, PR "GoldCandle broadcast v2"): new default `broadcast-v2` renderer; lead with the biggest
   verified move; factual hook phrases with per-episode variants; shorter spoken prices (exact on screen);
   "that is its daily high/low" only when the sparkline proves it; raid scenes get sold/day bars when the counts

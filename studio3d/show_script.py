@@ -1,0 +1,267 @@
+"""GoldCandle Live: one feels-live show with the whole news team (Claude, Dec 18 2026; Kevin picked
+"Feels-live show": rendered, free, posted only with his tap, not a real livestream).
+
+Grix hosts from the trading floor and throws to Zip (price alerts), Fenwick (Blizzard news) and Mags (raid
+prep) for their part of the day, with short handoffs and reactions between them, then signs off. Pure Python
+(no bpy), so tests and the planner can import it.
+
+Rule 1 of media/AI_HANDOFF.md holds for every line: the stories are the verified scene lines produce.py already
+wrote for each desk, copied word for word. Banter adds no numbers, prices, causes or advice: it is names, handoffs
+and reactions whose direction comes from the scene's own tone and percentage. The only number banter may say is
+one copied from a scene (the count of Blizzard changes). test_show_script.py checks every number in the show
+against its sources.
+
+  build(episodes, budget) -> show dict with "beats" (who speaks, what, which shot), consumed by show3d.py.
+"""
+from __future__ import annotations
+import hashlib, re
+
+NAMES = {"grix": "Grix", "zip": "Zip", "mags": "Mags", "fenwick": "Fenwick"}
+DESK_LABEL = {"grix": "LEAD ANCHOR", "zip": "ALERTS DESK", "mags": "RAID PREP", "fenwick": "BLIZZARD NEWS"}
+DESK = {"daily": "grix", "weekly": "grix", "alert": "zip", "raid": "mags", "news": "fenwick"}
+STRAP = {"daily": "TOP STORY", "weekly": "WEEK IN GOLD", "alert": "BREAKING", "raid": "RAID PREP", "news": "BLIZZARD NEWS"}
+WPS = 2.75          # spoken words per second (Kokoro anchors at their desk speeds, a little conservative)
+GAP = 0.3           # seconds of air per beat
+BUDGET = 75.0       # target length (Kevin, Dec 18: no 59 s cut-off; Shorts take up to 3 min, so keep it tight at about 75 s)
+BIG = 30.0          # a move this size (percent) gets the bigger reaction
+
+# Scene priority per desk (indices into that episode's scenes): the lead story is always kept.
+PRIORITY = {"daily": [0, 1, 3, 2], "weekly": [0, 1, 3, 2, 4], "alert": [0, 1], "raid": [0, 2, 1, 3, 4, 5], "news": [0, 1, 2, 3, 4]}
+
+COLD_OPEN = ["Live from the GoldCandle trading floor, I'm Grix{with}.",
+             "This is GoldCandle, live from the trading floor. I'm Grix{with}.",
+             "You're on the GoldCandle floor, live. I'm Grix{with}."]
+TOSS = {"alert": ["Breaking news first. Zip, what's moving?", "First, a price alert. Zip?", "Zip's waving at me. Breaking news, Zip?"],
+        "raid": ["Raid night shopping. Mags, what's on the list?", "Mags, you've got the raid list?", "Raiders, this one's for you. Mags?"],
+        "news": ["Fenwick, anything from Blizzard?", "Blizzard posted again. Fenwick?", "Fenwick, you read the fine print?"]}
+REPLY = {"alert": ["Big one, Grix!", "Hot off the wire, Grix!", "On it, Grix!"],
+         "raid_down": ["Good news for raiders, Grix.", "Cheaper night, Grix."],
+         "raid_up": ["Bring gold, Grix.", "Pricier night, Grix."],
+         "raid": ["Right here, Grix.", "Sure do, Grix."],
+         "news_count": ["Fresh from Blizzard, Grix: {n} changes.", "{n} changes today, Grix."],
+         "news": ["Fresh from Blizzard, Grix.", "Right here, Grix."]}
+BRIDGE = ["Now, the big board.", "Back to the big board.", "On the big board today:"]
+REACT = {"up_big": ["Heh. Somebody's having a good day.", "Now that's a jump.", "Heh. That one's running."],
+         "up": ["Nice.", "Heh. Not bad."],
+         "down_big": ["Ouch.", "Oof. That's a big drop.", "Cheaper for buyers, then."],
+         "down": ["A little cheaper, then.", "Noted."],
+         "gold": ["Good to know.", "Noted."]}
+LINK = {"mags": ["{item}? That's on my raid list, Fenwick.", "That's on my raid list too, Fenwick."],
+        "grix": ["Heh. {item} was on my board today too.", "{item} again. It was on my board too."]}
+SIGN = ["That's the floor, live. For {team}, I'm Grix. Search GoldCandle, free on Google Play.",
+        "That's GoldCandle Live. For {team}, Grix out. Search GoldCandle, free on Google Play."]
+SIGN_SOLO = ["That's the floor, live. Grix out. Search GoldCandle, free on Google Play."]
+
+PCT = re.compile(r"([+\-−]?\d+(?:\.\d+)?)\s*%")
+
+
+def pct(text):
+    m = PCT.search(str(text or ""))
+    return float(m.group(1).replace("−", "-")) if m else None
+
+
+def words(text):
+    return len(str(text).split())
+
+
+def seconds(text):
+    return words(text) / WPS + GAP
+
+
+def team_phrase(ids):
+    names = [NAMES[i] for i in ids]
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+class Picker:
+    """Deterministic choice per episode key, so a re-render says the same thing and two days differ."""
+    def __init__(self, key):
+        self.key = str(key)
+
+    def __call__(self, slot, options):
+        h = int(hashlib.sha256(f"{self.key}/{slot}".encode()).hexdigest()[:8], 16)
+        return options[h % len(options)]
+
+
+def lead_mood(scene):
+    tone, p = scene.get("tone", "gold"), pct(scene.get("metric"))
+    if tone in ("up", "down"):
+        return tone + ("_big" if p is not None and abs(p) >= BIG else "")
+    return "gold"
+
+
+def news_count(ep):
+    """Number of listed changes, only when the scene says so in its own words ("3 changes are listed")."""
+    s = ep["scenes"][0]
+    m = re.search(r"\b(\d+) changes? (?:are|is) listed", s.get("voice", ""))
+    if m and str(s.get("metric", "")).strip() == m.group(1):
+        return int(m.group(1))
+    return None
+
+
+def items_named(ep, idx):
+    """Item names a desk's chosen scenes name (scene titles that are items, as produce.py writes them)."""
+    out = []
+    for i in idx:
+        s = ep["scenes"][i]; t = str(s.get("title", ""))
+        if t and not re.search(r"\b(index|GoldCandle 100|Sold in|Flips|Across|Flasks, elixirs|Hotfixes|Patch)\b", t, re.I) and len(t) < 40:
+            out.append(t)
+    return out
+
+
+def segment_scenes(kind, ep, keep, skip_lead=False):
+    order = [i for i in PRIORITY.get(kind, range(len(ep["scenes"]))) if i < len(ep["scenes"]) and not (skip_lead and i == 0)]
+    return sorted(order[:keep])
+
+
+def build(episodes: dict, budget: float = BUDGET, max_extra: int = 3, timing=None):
+    """episodes: kind -> verified episode (produce.py --plan-only output). Needs "daily" or "weekly" for Grix.
+    timing(beat) -> seconds, when the planner already knows a line's real spoken length (show3d.py); else words/WPS."""
+    timing = timing or (lambda b: seconds(b["voice"]))
+    host_kind = "weekly" if "weekly" in episodes else "daily"
+    if host_kind not in episodes:
+        raise ValueError("a show needs Grix's daily or weekly episode")
+    host = episodes[host_kind]
+    pick = Picker(host.get("key", host.get("date", "")))
+    guests = [k for k in ("alert", "news", "raid") if k in episodes and episodes[k].get("scenes")]
+    # Breaking alerts go first; the others follow by how much they matter today.
+    def score(k):
+        ep = episodes[k]
+        if k == "alert": return 99.0
+        if k == "news": return 1.5 if len(ep["scenes"]) > 1 else 0.6
+        p = pct(ep["scenes"][0].get("metric")); return abs(p) / 40 if p is not None else 0.5
+    later = sorted([k for k in guests if k != "alert"], key=score, reverse=True)
+
+    # How many scenes each desk keeps: start full, trim until the estimate fits. Reactions are what make it
+    # feel like a team, so they outlast a desk's third story; a guest desk is dropped only as the last resort.
+    keep = {k: min(len(PRIORITY.get(k, episodes[k]["scenes"])), len(episodes[k]["scenes"]), 1 + max_extra) for k in [host_kind] + guests}
+    flags = dict(react=2, link=True, bridge=True)
+    order_kinds = list(guests)
+    show = None
+    for _ in range(60):
+        show = _assemble(episodes, host_kind, order_kinds, later, keep, flags, pick)
+        est = sum(timing(b) for b in show["beats"])
+        show["estimate"] = round(est, 1)
+        if est <= budget:
+            return show
+        live = [k for k in keep if k in order_kinds + [host_kind]]
+        over = lambda floor: {k: keep[k] for k in live if keep[k] > floor}
+        if flags["link"] and est - budget < 3:
+            flags["link"] = False; continue
+        if over(2):
+            k = max(over(2), key=lambda k: (keep[k], k == host_kind)); keep[k] -= 1; continue
+        if flags["react"] > 1:
+            flags["react"] -= 1; continue
+        if over(1):
+            k = max(over(1), key=lambda k: (keep[k], k != host_kind)); keep[k] -= 1; continue
+        if flags["link"]:
+            flags["link"] = False; continue
+        if flags["bridge"]:  # the host's bridge line goes before the last reaction: the banter is the point
+            flags["bridge"] = False; continue
+        if flags["react"]:
+            flags["react"] = 0; continue
+        if order_kinds:  # drop the least important guest desk (the breaking alert last)
+            drop = min(order_kinds, key=score); order_kinds.remove(drop); later = [k for k in later if k != drop]; continue
+        return show
+    return show
+
+
+def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
+    host = episodes[host_kind]
+    present = ["grix"] + [DESK[k] for k in (["alert"] if "alert" in guests else []) + later]
+    beats = []
+    def beat(speaker, voice, shot, role, kind=None, scene=None, partner=None, strap=None):
+        beats.append(dict(speaker=speaker, voice=voice.strip(), shot=shot, role=role, kind=kind, partner=partner,
+                          scene=scene, tone=(scene or {}).get("tone", "gold"), strap=strap))
+
+    others = [p for p in present if p != "grix"]
+    beat("grix", pick("open", COLD_OPEN).format(**{"with": (", with " + team_phrase(others)) if others else ""}),
+         "quad", "open", kind=host_kind, scene=host["scenes"][0])
+    chosen_items = {}; reacted = [0]
+
+    def guest(kind):
+        ep = episodes[kind]; a = DESK[kind]
+        n = news_count(ep) if kind == "news" and len(ep["scenes"]) > 1 else None
+        idx = segment_scenes(kind, ep, keep[kind], skip_lead=n is not None)
+        beat("grix", pick("toss-" + kind, TOSS[kind]), "two", "toss", kind=kind, partner=a)
+        lead = ep["scenes"][0]
+        if kind == "news":
+            if n is not None:  # "3 changes" is copied from the post's own scene (metric and voice agree)
+                beat(a, pick("reply-news", REPLY["news_count"]).format(n=n), "two", "reply", kind=kind, partner="grix", scene=lead)
+            else:
+                beat(a, pick("reply-news0", REPLY["news"]), "two", "reply", kind=kind, partner="grix")
+        elif kind == "raid":
+            m = lead_mood(lead); slot = "raid_down" if m.startswith("down") else "raid_up" if m.startswith("up") else "raid"
+            beat(a, pick("reply-raid", REPLY[slot]), "two", "reply", kind=kind, partner="grix", scene=lead)
+        else:
+            beat(a, pick("reply-" + kind, REPLY[kind]), "two", "reply", kind=kind, partner="grix", scene=lead)
+        for j, i in enumerate(idx):
+            s = ep["scenes"][i]
+            beat(a, s["voice"], "single" if j == 0 else "chart", "story", kind=kind, scene=s, strap=STRAP[kind] if j == 0 else None)
+        chosen_items[kind] = items_named(ep, idx)
+        story = ep["scenes"][idx[0]]
+        if kind == "news" and flags["link"]:
+            said = " ".join(ep["scenes"][i]["voice"] for i in idx)
+            for other in ("raid", "daily", "weekly"):
+                if other in episodes and (other in guests or other == host_kind):
+                    names = items_named(episodes[other], segment_scenes(other, episodes[other], keep.get(other, 1)))
+                    hit = next((n for n in names if n in said), None)
+                    if hit:
+                        who = DESK[other]
+                        beat(who, pick("link-" + who, LINK[who]).format(item=hit), "two", "link", kind=kind, partner=a)
+                        break
+        if flags["react"] > reacted[0]:
+            reacted[0] += 1
+            mood = lead_mood(story) if kind != "news" else "gold"
+            line = pick("react-" + kind, REACT[mood])
+            beat("grix", f"{line} Thanks, {NAMES[a]}.", "two", "react", kind=kind, partner=a, scene=story)
+
+    if "alert" in guests:
+        guest("alert")
+    idx = segment_scenes(host_kind, host, keep[host_kind])
+    for j, i in enumerate(idx):
+        s = host["scenes"][i]; v = s["voice"]
+        if j == 0 and beats and flags["bridge"] and len(beats) > 1:
+            v = pick("bridge", BRIDGE) + " " + v
+        beat("grix", v, "single" if j == 0 else "chart", "story", kind=host_kind, scene=s, strap=STRAP[host_kind] if j == 0 else None)
+    for k in later:
+        if k in guests:
+            guest(k)
+    team = team_phrase(others) if others else ""
+    beat("grix", pick("sign", SIGN if others else SIGN_SOLO).format(team=team), "quad", "sign", kind=host_kind)
+
+    ticker = []
+    for k in ["alert", host_kind] + later:
+        if k in episodes and (k == host_kind or k in guests):
+            ticker += [t for t in (episodes[k].get("ticker") or []) if t not in ticker]
+    return dict(kind="show", key=host.get("key"), date=host.get("date"), period=host.get("period"), house=host.get("house"),
+                snapshot=host.get("snapshot"), source=host.get("source"), type="GOLDCANDLE LIVE",
+                desks=[k for k in ["alert", host_kind] + later if k == host_kind or k in guests],
+                anchors=present, ticker=ticker[:12], beats=beats,
+                sources={k: episodes[k].get("source") for k in episodes})
+
+
+def numbers(text):
+    """Numbers as a viewer hears them (digits only; "one hundred" style words come from produce.py itself)."""
+    return re.findall(r"\d+(?:[.,]\d+)?", str(text))
+
+
+def check(show, episodes):
+    """Rule 1 guard: every number spoken in the show appears in its verified source scenes."""
+    corpus = " ".join(f"{s.get('voice', '')} {s.get('metric', '')} {s.get('title', '')}" for ep in episodes.values() for s in ep["scenes"])
+    have = set(numbers(corpus))
+    bad = [(b["speaker"], n, b["voice"]) for b in show["beats"] for n in numbers(b["voice"]) if n not in have]
+    if bad:
+        raise ValueError(f"show says numbers its sources don't: {bad}")
+    return True
+
+
+if __name__ == "__main__":
+    import json, sys, pathlib
+    eps = {}
+    for f in sys.argv[1:]:
+        e = json.loads(pathlib.Path(f).read_text()); eps[e["kind"]] = e
+    s = build(eps); check(s, eps)
+    for b in s["beats"]:
+        print(f"{b['speaker']:8} {b['shot']:6} {b['role']:5} {b['voice']}")
+    print("estimate", s["estimate"], "s")

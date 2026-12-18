@@ -1,0 +1,506 @@
+"""GoldCandle Live: plan and compose the feels-live news show with the whole news team (private R&D).
+
+Kevin picked "Feels-live show" (Dec 18 2026): one rendered show where Grix hosts and hands off to Zip (alerts),
+Fenwick (Blizzard news) and Mags (raid prep), with banter, an on-air bug, a data clock, breaking banners and
+multi-camera cuts. It is not a real livestream, it is free, and it posts only with Kevin's tap (publishing is not
+wired here at all). The script comes from show_script.py, whose stories are produce.py's verified scene lines.
+
+Each anchor is built in its own newsroom by the existing news-team pipeline (build_newsroom.sh with GC_ANCHOR) and
+performs the whole show: their own lines lip-synced, everyone else's beats as "listen" (no mouth, small brow and
+head reactions). Each anchor renders only the frames where they are on screen (render_ranges.py), and compose cuts
+between them: quad box (cold open, sign-off), two-shot split (handoffs, reactions), single (stories) and chart
+(card with the speaker in a bubble).
+
+  python studio3d/show3d.py plan --episodes DIR --out SHOW
+      DIR holds <kind>/episode.json (produce.py --plan-only). Writes the master timeline and mix, and per anchor
+      SHOW/anchors/<id>/ (episode.json, timeline.json, voice16k.wav, dialog.txt, cams.json, ranges.json).
+  python studio3d/show3d.py compose --plan SHOW --frames FRAMES --out show.mp4
+      FRAMES/<id>/frame-NNNNN.png (15 fps index + 1) and FRAMES/<id>/shots.json from the renders.
+  python studio3d/show3d.py compose --plan SHOW --stills STILLS --out animatic.mp4
+      Same show with one still picture per anchor (STILLS/<id>.png): a quick animatic without Blender.
+"""
+from __future__ import annotations
+import argparse, bisect, datetime as dt, hashlib, json, math, pathlib, re, subprocess as sp, sys
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(ROOT / "media")); sys.path.insert(0, str(HERE))
+import broadcast_v2 as v2  # noqa: E402
+import episode3d as e3  # noqa: E402
+import show_script as S  # noqa: E402
+
+W, H, FPS, SR = v2.W, v2.H, v2.FPS, v2.SR
+ANCHOR_FPS = 15
+CAP = 90.0            # hard limit. The old 59 s cut-off was YouTube's former 60 s Shorts cap; Shorts now take up to 3
+                      # minutes, so the show aims for show_script.BUDGET (about 75 s) and never runs past 90 s.
+SEGMENT_SHOTS = ("single", "chart")
+TAIL = {"story": 0.42, "sign": 0.7}
+MIN_LEN = {"story": 2.2, "sign": 3.2, "open": 2.4}
+
+# ----------------------------------------------------------------------------- plan
+
+def _gap(prev, b):
+    """Air before a beat: tight between the two voices of a handoff, more before a new story."""
+    if prev is None: return 0.55          # under the opening sting
+    if b["role"] in ("reply", "react", "link"): return 0.12
+    if b["role"] == "story" and prev["role"] == "story": return 0.3
+    return 0.2
+
+
+def _speak_all(beats, out, cache):
+    from render import speak
+    engines = set()
+    for i, b in enumerate(beats):
+        h = hashlib.sha1((b["speaker"] + "|" + b["voice"]).encode()).hexdigest()[:12]
+        wav = out / "lines" / f"{h}.wav"
+        if h not in cache:
+            wav.parent.mkdir(parents=True, exist_ok=True)
+            txt = wav.with_suffix(".txt"); txt.write_text(b["voice"])
+            engines.add(speak(txt, wav, anchor=b["speaker"]) or "")
+            x = v2.read_wav(wav); a, e = v2.speech_span(x)
+            cache[h] = (str(wav), a, e)
+        b["wav"], b["vin"], b["vout"] = cache[h]
+    return engines
+
+
+def _time(beats):
+    at, prev = 0.0, None
+    for i, b in enumerate(beats):
+        lead = _gap(prev, b); dur = b["vout"] - b["vin"]
+        length = max(MIN_LEN.get(b["role"], 0.9), lead + dur + TAIL.get(b["role"], 0.22))
+        b.update(index=i, start=round(at, 3), length=round(length, 3), vstart=round(at + lead, 3),
+                 words=[(at + lead + s0, at + lead + s1, w) for s0, s1, w in v2.word_times(b["voice"], 0, dur)])
+        at += length; prev = b
+    return at
+
+
+def _visible(b, anchors):
+    if b["shot"] == "quad": return list(anchors)
+    if b["shot"] == "two": return [b["speaker"], b["partner"]]
+    return [b["speaker"]]
+
+
+def _cams(beats, who):
+    """Camera per beat for one anchor: close-ups in boxes; a wide establishing shot when their desk first takes the
+    full screen, then close-up and three-quarter singles alternating so a long segment still cuts."""
+    out, seen, k = [], False, 0
+    for b in beats:
+        cam = "CAM_02"
+        if b["shot"] == "single" and b["speaker"] == who:
+            if not seen:
+                out.append((b["start"], "CAM_01")); out.append((b["start"] + min(1.0, b["length"] * 0.3), "CAM_02"))
+                seen = True; k += 1; continue
+            cam = "CAM_03" if k % 2 else "CAM_02"; k += 1
+        out.append((b["start"], cam))
+        if b["role"] == "sign" and b["speaker"] == who: out.append((b["start"] + sign_split(b), "CAM_03"))
+    # drop repeats
+    clean = []
+    for t, c in out:
+        if not clean or clean[-1][1] != c: clean.append((round(t, 3), c))
+    return clean
+
+
+def lead_split(b, first):
+    """The first story of each desk opens on the anchor (with the strap), then its chart takes the screen."""
+    return min(2.6, 0.4 * b["length"]) if first and b["role"] == "story" and b["shot"] == "single" and b["length"] >= 4.5 else None
+
+
+def sign_split(b):
+    """The sign-off opens on the whole team, then cuts to Grix alone with the Google Play card."""
+    return min(2.4, 0.45 * b["length"])
+
+
+def _anchor_shot(b, who):
+    if b["speaker"] != who: return "listen"
+    if b["role"] == "sign": return "cta"
+    if b["shot"] == "chart": return "chart"
+    return "anchor"
+
+
+def plan(ep_dir: pathlib.Path, out: pathlib.Path):
+    episodes = {}
+    for f in sorted(ep_dir.glob("*/episode.json")):
+        ep = json.loads(f.read_text()); e3.check_episode(ep); episodes[ep.get("kind", f.parent.name)] = ep
+    out.mkdir(parents=True, exist_ok=True)
+    budget, cache, engines = S.BUDGET, {}, set()
+
+    def timing(b):  # real spoken length once a line has been voiced, plus its air; the word estimate before that
+        h = hashlib.sha1((b["speaker"] + "|" + b["voice"]).encode()).hexdigest()[:12]
+        if h not in cache: return S.seconds(b["voice"])
+        _, a, e = cache[h]
+        return max(MIN_LEN.get(b["role"], 0.9), (e - a) + (0.72 if b["role"] == "story" else 0.4))
+
+    for attempt in range(5):
+        show = S.build(episodes, budget=budget if attempt == 0 else min(CAP - 0.6, S.BUDGET + 4), timing=timing); S.check(show, episodes)
+        beats = show["beats"]; engines |= _speak_all(beats, out, cache)
+        total = _time(beats)
+        print(f"PLAN try {attempt + 1}: budget {budget:.1f}s, estimate {show['estimate']}s, real {total:.2f}s, {len(beats)} beats", flush=True)
+        if total <= CAP: break
+    else:
+        raise ValueError(f"show too long: {total:.1f}s (limit {CAP:.0f}s)")
+    seed = int(hashlib.sha1(show["key"].encode()).hexdigest()[:8], 16)
+    anchors = [a for a in ("grix", "zip", "fenwick", "mags") if any(b["speaker"] == a for b in beats)]
+
+    # ---- master mix: voices, a whoosh on each layout change, card hits, a breaking stinger, ducked music bed
+    n = int(total * SR) + SR
+    voice = np.zeros(n, np.float32); sfx = np.zeros(n, np.float32)
+    firsts = {}
+    for k, b in enumerate(beats):
+        if b["role"] == "story" and b["shot"] == "single": firsts.setdefault((b["kind"], b["speaker"]), k)
+    per = {a: np.zeros(n, np.float32) for a in anchors}
+    for k, b in enumerate(beats):
+        x = v2.read_wav(b["wav"])[int(b["vin"] * SR): int(b["vout"] * SR)]
+        v2.place(voice, x, b["vstart"]); v2.place(per[b["speaker"]], x, b["vstart"])
+        prev = beats[k - 1] if k else None
+        if prev and (prev["shot"] != b["shot"] or b["role"] == "toss"): v2.place(sfx, v2.whoosh(seed + k), b["start"] - 0.18, 0.5)
+        ls = lead_split(b, firsts.get((b["kind"], b["speaker"])) == k)
+        if b["shot"] == "chart" or ls is not None:
+            v2.place(sfx, v2.hit(1320 if b["tone"] != "down" else 990), b["start"] + (ls or 0.0) + 0.7, 0.35)
+            if ls is not None: v2.place(sfx, v2.whoosh(seed + 99 + k), b["start"] + ls - 0.18, 0.45)
+        if b["kind"] == "alert" and b["role"] == "story" and not (prev and prev["kind"] == "alert" and prev["role"] == "story"):
+            for j, f0 in enumerate((1568, 1568, 2093)): v2.place(sfx, v2.hit(f0, 0.12), b["start"] + 0.05 + j * 0.16, 0.45)
+    music = v2.synth_music(total + 1, seed)[:n]
+    hop = SR // 50; env = np.abs(voice[: n // hop * hop]).reshape(-1, hop).max(axis=1)
+    duck = np.repeat(np.where(env > 0.02, 0.45, 1.0), hop)
+    duck = np.convolve(duck, np.ones(2400) / 2400, mode="same")[:n]
+    duck = np.pad(duck, (0, max(0, n - len(duck))), constant_values=1.0)[:n]
+    g = 0.9 / max(1e-6, np.abs(voice).max()); voice *= g
+    e3.write_wav(out / "voice.wav", voice[: int(total * SR)])
+    e3.write_wav(out / "mix.wav", voice + sfx + 0.16 * music * duck)
+
+    # ---- one plan folder per anchor, in the shape perform_grix.py reads (master times, own voice only)
+    for a in anchors:
+        d = out / "anchors" / a; d.mkdir(parents=True, exist_ok=True)
+        e3.write_wav(d / "voice.wav", np.clip(per[a] * g, -1, 1)[: int(total * SR)])
+        sp.run(["ffmpeg", "-y", "-v", "error", "-i", str(d / "voice.wav"), "-ar", "16000", "-ac", "1", str(d / "voice16k.wav")], check=True)
+        tl = []
+        for b in beats:
+            own = b["speaker"] == a
+            tl.append(dict(index=b["index"], shot=_anchor_shot(b, a), start=b["start"], length=b["length"],
+                           vstart=b["vstart"], tone=b["tone"], voice=b["voice"] if own else "", words=b["words"] if own else []))
+        a_seed = int(hashlib.sha1((show["key"] + a).encode()).hexdigest()[:8], 16)
+        (d / "timeline.json").write_text(json.dumps(dict(total=total, fps=FPS, anchor_fps=ANCHOR_FPS, seed=a_seed,
+                                                        frames_30=math.ceil(total * FPS), timeline=tl), indent=1))
+        # grix_face reads the on-screen metric per timeline index for the mood (the scene each beat is about)
+        (d / "episode.json").write_text(json.dumps(dict(kind="show", scenes=[dict(metric=(b["scene"] or {}).get("metric"), tone=b["tone"]) for b in beats]), indent=1))
+        (d / "dialog.txt").write_text(" ".join(b["voice"] for b in beats if b["speaker"] == a), encoding="utf-8")
+        (d / "cams.json").write_text(json.dumps(_cams(beats, a)))
+        frames = set()
+        for b in beats:
+            if a in _visible(b, anchors):
+                lo = max(0, int(b["start"] * ANCHOR_FPS) - 1); hi = min(math.ceil(total * ANCHOR_FPS), math.ceil((b["start"] + b["length"]) * ANCHOR_FPS) + 1)
+                frames.update(range(lo, hi))
+        (d / "ranges.json").write_text(json.dumps(sorted(frames)))
+        # the newsroom wall shows this anchor's own verified headline
+        kind = next(k for k, v in S.DESK.items() if v == a and k in episodes)
+        (d / "desk-episode.json").write_text(json.dumps(episodes[kind], indent=1, ensure_ascii=False))
+        print(f"ANCHOR {a}: {sum(1 for b in beats if b['speaker'] == a)} lines, {len(frames)} frames on screen", flush=True)
+
+    for b in beats: b.pop("wav", None)
+    meta = dict(total=total, fps=FPS, anchor_fps=ANCHOR_FPS, seed=seed, anchors=anchors, voice_engine=",".join(sorted(engines)),
+                frames_30=math.ceil(total * FPS), show={k: v for k, v in show.items() if k != "beats"}, timeline=beats)
+    (out / "timeline.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False))
+    (out / "episodes.json").write_text(json.dumps(episodes, indent=1, ensure_ascii=False))
+    (out / "script.txt").write_text("\n".join(f"{b['start']:5.1f}  {b['speaker']:8s} {b['shot']:6s} {b['voice']}" for b in beats), encoding="utf-8")
+    print(f"PLAN {len(beats)} beats, {total:.2f}s, anchors {anchors}, voice {meta['voice_engine']}", flush=True)
+    return meta
+
+# ----------------------------------------------------------------------------- compose: graphics
+
+def data_clock(show):
+    """The moment the data is from, in Eastern time ("8:00 AM ET"), from the host episode's own period line.
+    The bug never shows a running clock: the show is rendered, so it shows when its numbers were taken."""
+    m = re.search(r"(\d{1,2}):(\d{2})\s*UTC", show.get("period", ""))
+    try:
+        if not m: raise ValueError
+        from zoneinfo import ZoneInfo
+        d = dt.date.fromisoformat(show["key"])
+        t = dt.datetime(d.year, d.month, d.day, int(m.group(1)), int(m.group(2)), tzinfo=dt.timezone.utc).astimezone(ZoneInfo("America/New_York"))
+        return t.strftime("%-I:%M %p ET").replace("AM", "AM").upper()
+    except Exception:
+        return ""
+
+
+def header(show) -> Image.Image:
+    im = Image.new("RGBA", (W, 420), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    v2.logo(d, v2.SAFE_L, 254, 0.9)
+    d.text((v2.SAFE_L + 62, 250), "GOLDCANDLE", font=v2.font(46, "Black"), fill=v2.GOLD)
+    d.text((v2.SAFE_L + 64, 302), "LIVE FROM THE TRADING FLOOR", font=v2.font(22, "SemiBold"), fill=v2.WHITE)
+    sub = f"{show['date']}  •  {show['house']}  •  AI anchors & AI voices"
+    d.text((v2.SAFE_L, 364), sub, font=v2.fit(d, sub, 25, v2.SAFE_R - v2.SAFE_L, "SemiBold"), fill=v2.MUTED)
+    return im
+
+
+def on_air_bug(now, clock) -> Image.Image:
+    """Top-right bug: pulsing red dot + ON AIR, and the time the numbers were taken under it."""
+    im = Image.new("RGBA", (330, 110), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    f = v2.font(30, "Black"); txt = "ON AIR"; tw = d.textlength(txt, font=f)
+    x1 = 326; x0 = x1 - tw - 72
+    d.rounded_rectangle((x0, 0, x1, 50), 10, fill=(200, 30, 40))
+    a = 0.55 + 0.45 * (0.5 + 0.5 * math.sin(now * 2 * math.pi / 1.1))
+    d.ellipse((x0 + 16, 15, x0 + 36, 35), fill=(255, 255, 255, int(255 * a)))
+    d.text((x0 + 48, 8), txt, font=f, fill=v2.WHITE)
+    if clock:
+        f2 = v2.font(22, "SemiBold"); c = "DATA " + clock; cw = d.textlength(c, font=f2)
+        d.rounded_rectangle((x1 - cw - 24, 58, x1, 92), 8, fill=(*v2.INK, 225))
+        d.text((x1 - cw - 12, 63), c, font=f2, fill=v2.GOLD)
+    return im
+
+
+def strap(b, t, first) -> Image.Image:
+    """Story strap: desk pill (BREAKING in red for alerts) with the anchor's name, the metric, the title. Slides in,
+    holds, then folds to a slim bar over the ticker like episode3d.lower_third."""
+    s = b["scene"]; kind = b["kind"]
+    tag = S.STRAP.get(kind, "TOP STORY"); who = f"{S.NAMES[b['speaker']].upper()}  •  {S.DESK_LABEL[b['speaker']]}"
+    im = Image.new("RGBA", (W, 330), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    e = v2.ease(min(1, t / 0.35)) if first else 1.0; x0 = int(-W * (1 - e)) + v2.SAFE_L
+    tone = v2.TONE.get(s.get("tone"), v2.GOLD); pill = v2.RED if kind == "alert" else v2.GOLD
+    fold = max(0.0, min(1.0, (t - e3.STRAP_FULL) / 0.5)); right = v2.SAFE_R + x0 - v2.SAFE_L
+    if fold < .5:
+        a = 1 - v2.ease(fold * 2); dy = int(60 * (1 - a))
+        f_tag = v2.font(34); tw = d.textlength(tag, font=f_tag)
+        d.rounded_rectangle((x0, dy, x0 + tw + 44, 58 + dy), 10, fill=(*pill, int(255 * a)))
+        d.text((x0 + 22, 9 + dy), tag, font=f_tag, fill=(*v2.INK, int(255 * a)))
+        f_w = v2.fit(d, who, 26, right - (x0 + tw + 64), "SemiBold", minsize=18)
+        d.text((x0 + tw + 60, 17 + dy), who, font=f_w, fill=(*v2.WHITE, int(255 * a)), stroke_width=3, stroke_fill=(6, 10, 16))
+        d.rounded_rectangle((x0, 68 + dy, right, 252), 18, fill=(*v2.INK, int(236 * a)), outline=(*tone, int(255 * a)), width=4)
+        f_m = v2.fit(d, s["metric"], 80, v2.SAFE_R - x0 - 60)
+        d.text((x0 + 28, 80 + dy), s["metric"], font=f_m, fill=(*tone, int(255 * a)))
+        f_t = v2.fit(d, s["title"], 42, v2.SAFE_R - x0 - 60, minsize=26)
+        d.text((x0 + 28, 186 + dy), s["title"], font=f_t, fill=(*v2.WHITE, int(255 * a)))
+    if fold > .5:
+        a = v2.ease(fold * 2 - 1); y0 = 186
+        d.rounded_rectangle((x0, y0, right, 252), 12, fill=(*v2.INK, int(232 * a)), outline=(*tone, int(255 * a)), width=3)
+        f_tag = v2.font(26); tw = d.textlength(tag, font=f_tag)
+        d.rounded_rectangle((x0 + 10, y0 + 10, x0 + tw + 38, 242), 8, fill=(*pill, int(255 * a)))
+        d.text((x0 + 24, y0 + 15), tag, font=f_tag, fill=(*v2.INK, int(255 * a)))
+        mx = x0 + tw + 56
+        f_m = v2.fit(d, s["metric"], 40, right - mx - 20, minsize=24)
+        d.text((mx, y0 + 11), s["metric"], font=f_m, fill=(*tone, int(255 * a)))
+    return im
+
+
+def breaking_banner(t) -> Image.Image | None:
+    """Red BREAKING NEWS bar that wipes across under the header as Zip's alert story starts (1.8 s)."""
+    if not 0 <= t < 1.8: return None
+    a = min(1, t / 0.12) * min(1, (1.8 - t) / 0.25)
+    im = Image.new("RGBA", (W, 96), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    x1 = int(W * v2.ease(min(1, t / 0.3)))
+    d.rectangle((0, 8, x1, 88), fill=(200, 30, 40, int(240 * a)))
+    d.rectangle((0, 8, x1, 13), fill=(*v2.GOLD, int(255 * a))); d.rectangle((0, 83, x1, 88), fill=(*v2.GOLD, int(255 * a)))
+    f = v2.font(52, "Black"); txt = "BREAKING NEWS"
+    if x1 > 200: d.text((v2.SAFE_L, 18), txt, font=f, fill=(255, 255, 255, int(255 * a)))
+    return im
+
+
+def sting(now) -> Image.Image | None:
+    if now >= e3.STING: return None
+    a = min(1, now / 0.18) * min(1, (e3.STING - now) / 0.25)
+    im = Image.new("RGBA", (W, 360), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rectangle((0, 40, W, 320), fill=(*v2.INK, int(210 * a)))
+    sweep = v2.ease(min(1, now / 0.45))
+    d.rectangle((0, 40, int(W * sweep), 44), fill=(*v2.GOLD, int(255 * a)))
+    d.rectangle((W - int(W * sweep), 316, W, 320), fill=(*v2.GOLD, int(255 * a)))
+    rise = int(26 * (1 - v2.ease(min(1, now / 0.35))))
+    for txt, f, y, col in (("GOLDCANDLE", v2.font(108), 92, v2.GOLD), ("THE TRADING FLOOR", v2.font(40), 232, v2.WHITE)):
+        w = d.textlength(txt, font=f); d.text(((W - w) / 2, y + rise), txt, font=f, fill=(*col, int(255 * a)))
+    return im
+
+
+def wipe(im, t):
+    """Gold diagonal wipe over a cut: a band sweeps across in 0.24 s centred on the cut (t is time from the cut)."""
+    if not -0.12 <= t < 0.12: return
+    p = (t + 0.12) / 0.24; x = int(-500 + p * (W + 1000))
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
+    d.polygon([(x - 160, 0), (x + 40, 0), (x - 260, H), (x - 460, H)], fill=(*v2.GOLD, 235))
+    d.polygon([(x + 70, 0), (x + 110, 0), (x - 190, H), (x - 230, H)], fill=(*v2.INK, 200))
+    im.paste(ov, (0, 0), ov)
+
+# ----------------------------------------------------------------------------- compose: pictures
+
+class Frames:
+    """Rendered frames of each anchor at 15 fps (only the frames where they are on screen), or one still each."""
+    def __init__(self, frames=None, stills=None):
+        self.files, self.idx, self.uv, self.cache = {}, {}, {}, {}
+        if stills:
+            for p in pathlib.Path(stills).glob("*.png"):
+                self.files[p.stem] = [p]; self.idx[p.stem] = [0]
+                uv = json.loads(p.with_suffix(".json").read_text()) if p.with_suffix(".json").exists() else [0.5, 0.58]
+                self.uv[p.stem] = {"CAM_01": uv, "CAM_02": uv, "CAM_03": uv}
+            self.cams = {}
+        else:
+            for d in pathlib.Path(frames).iterdir():
+                if not d.is_dir(): continue
+                fl = sorted(d.glob("frame-*.png")); self.files[d.name] = fl
+                self.idx[d.name] = [int(f.stem.split("-")[1]) - 1 for f in fl]
+                sh = json.loads((d / "shots.json").read_text()) if (d / "shots.json").exists() else {}
+                self.uv[d.name] = sh.get("head_uv") or {c: sh.get("pip_head_uv", [0.5, 0.58]) for c in ("CAM_01", "CAM_02", "CAM_03")}
+            self.cams = {}
+
+    def set_cams(self, plan_dir):
+        for a in self.files:
+            f = plan_dir / "anchors" / a / "cams.json"
+            self.cams[a] = json.loads(f.read_text()) if f.exists() else [[0, "CAM_02"]]
+
+    def cam(self, a, now):
+        c = "CAM_02"
+        for t0, name in self.cams.get(a, []):
+            if t0 <= now + 1e-6: c = name
+        return c
+
+    def get(self, a, now):
+        idx = self.idx.get(a)
+        if not idx: return None
+        i = int(now * ANCHOR_FPS); k = bisect.bisect_right(idx, i) - 1
+        k = max(0, min(len(idx) - 1, k)); f = self.files[a][k]
+        if self.cache.get(a, (None,))[0] != f:
+            self.cache[a] = (f, Image.open(f).convert("RGB"))
+        return self.cache[a][1]
+
+
+def crop_head(img, uv, bw, bh, zoom=1.0, up=0.38):
+    """Crop a box of aspect bw:bh around the head (head at `up` of the box height), then scale to bw x bh."""
+    w, h = img.size; u, v = uv; cx, cy = u * w, (1 - v) * h
+    ch = min(h, h * 0.36 / zoom * max(1.0, bh / bw)); cw = ch * bw / bh
+    if cw > w: cw = w; ch = cw * bh / bw
+    x0 = min(max(0, cx - cw / 2), w - cw); y0 = min(max(0, cy - ch * up), h - ch)
+    return img.crop((int(x0), int(y0), int(x0 + cw), int(y0 + ch))).resize((bw, bh), Image.Resampling.LANCZOS)
+
+
+def box(img, uv, bw, bh, name, speaking, zoom=1.0):
+    pic = crop_head(img, uv, bw, bh, zoom)
+    if not speaking: pic = ImageEnhance.Brightness(pic).enhance(0.82)
+    out = Image.new("RGBA", (bw + 12, bh + 12), (0, 0, 0, 0)); d = ImageDraw.Draw(out)
+    d.rounded_rectangle((0, 0, bw + 11, bh + 11), 18, fill=v2.GOLD if speaking else v2.LINE)
+    m = Image.new("L", (bw, bh), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, bw - 1, bh - 1), 14, fill=255)
+    out.paste(pic, (6, 6), m)
+    f = v2.font(28 if bw > 420 else 24, "Black"); tw = d.textlength(name, font=f)
+    d.rounded_rectangle((16, bh - 46, 16 + tw + 28, bh - 4), 10, fill=(*v2.INK, 230))
+    d.text((30, bh - 41), name, font=f, fill=v2.GOLD if speaking else v2.WHITE)
+    if speaking:  # small red on-air dot by the name
+        d.ellipse((16 + tw + 36, bh - 34, 16 + tw + 54, bh - 16), fill=(220, 40, 50))
+    return out
+
+
+def backdrop(img, seed, cache={}):
+    key = id(img)
+    if cache.get("k") != key:
+        small = img.resize((W // 6, H // 6), Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(6))
+        im = small.resize((W, H), Image.Resampling.BICUBIC)
+        cache["im"] = Image.blend(im, Image.new("RGB", (W, H), (10, 12, 18)), 0.62); cache["k"] = key
+    return cache["im"].copy()
+
+
+TOP, BOTTOM = 440, 1120   # box area between the header and the caption line
+
+
+def layout(im, fr, b, now, anchors):
+    vis = _visible(b, anchors); spk = b["speaker"]
+    imgs = {a: fr.get(a, now) for a in vis}
+    if any(v is None for v in imgs.values()): return
+    n = len(vis)
+    if b["shot"] == "two" or n == 2:
+        order = [b["speaker"], b["partner"]] if b["shot"] == "two" else vis
+        if order[0] != "grix" and "grix" in order: order = order[::-1]   # host always on the left
+        bw, bh = 492, BOTTOM - TOP
+        for i, a in enumerate(order):
+            pic = box(imgs[a], fr.uv[a][fr.cam(a, now)], bw, bh, S.NAMES[a], a == spk, zoom=0.75)
+            im.paste(pic, (34 + i * (bw + 28), TOP), pic)
+    else:
+        rows = [vis[:2], vis[2:]] if n > 2 else [vis]
+        rh = (BOTTOM - TOP - 20) // len(rows)
+        for r, row in enumerate(rows):
+            bw = 492 if len(row) == 2 else 620
+            x0 = (W - (len(row) * (bw + 12) + (len(row) - 1) * 16)) // 2
+            for i, a in enumerate(row):
+                pic = box(imgs[a], fr.uv[a][fr.cam(a, now)], bw, rh - 12, S.NAMES[a], a == spk, zoom=1.0)
+                im.paste(pic, (x0 + i * (bw + 28), TOP + r * (rh + 20)), pic)
+
+
+def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None, start=0.0, end=None):
+    meta = json.loads((plan_dir / "timeline.json").read_text()); episodes = json.loads((plan_dir / "episodes.json").read_text())
+    beats, total, anchors, show = meta["timeline"], meta["total"], meta["anchors"], meta["show"]
+    fr = Frames(frames, stills); fr.set_cams(plan_dir)
+    for b in beats: b["groups"] = v2.chunks(v2.display_words([tuple(w) for w in b["words"]]))
+    hdr = header(show); clock = data_clock(show)
+    first_story = {}
+    for k, b in enumerate(beats):
+        if b["role"] == "story" and b["shot"] == "single": first_story.setdefault((b["kind"], b["speaker"]), k)
+    statics = {}
+    for k, b in enumerate(beats):
+        if b["shot"] == "chart" or lead_split(b, first_story.get((b["kind"], b["speaker"])) == k) is not None:
+            statics[k] = v2.card_static(episodes[b["kind"]], b["scene"])
+    alert_start = next((b["start"] for b in beats if b["kind"] == "alert" and b["role"] == "story"), None)
+    cuts = [b["start"] for k, b in enumerate(beats) if k and (b["shot"] != beats[k - 1]["shot"] or b["role"] == "toss")]
+    cuts += [b["start"] + lead_split(b, first_story.get((b["kind"], b["speaker"])) == k) for k, b in enumerate(beats)
+             if lead_split(b, first_story.get((b["kind"], b["speaker"])) == k) is not None]
+    cuts += [b["start"] + sign_split(b) for b in beats if b["role"] == "sign"]
+    end = total if end is None else min(total, end)
+    args = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", f"{W}x{H}", "-framerate", str(FPS), "-i", "-",
+            "-ss", f"{start:.3f}", "-i", str(plan_dir / "mix.wav"), "-af", e3.loud_filter(plan_dir / "mix.wav"), "-ac", "2", "-t", f"{end - start:.3f}",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-threads", "2",
+            "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-movflags", "+faststart", str(out)]
+    proc = sp.Popen(args, stdin=sp.PIPE)
+    try:
+        for f in range(int(start * FPS), math.ceil(end * FPS)):
+            now = f / FPS
+            k = next(i for i, b in enumerate(beats) if now < b["start"] + b["length"] or i == len(beats) - 1)
+            b = beats[k]; t = now - b["start"]; spk = b["speaker"]
+            main = fr.get(spk, now)
+            shot = b["shot"]
+            ls = lead_split(b, first_story.get((b["kind"], spk)) == k)
+            if ls is not None and t >= ls: shot = "chart"
+            if b["role"] == "sign" and t >= sign_split(b): shot = "single"
+            if shot == "single" and main is not None:
+                im = e3.full_anchor(main)
+                im.paste((8, 12, 20), (0, 0, W, H), e3.SHADE); im.paste(hdr, (0, 0), hdr)
+                if b["role"] == "story":
+                    k0 = first_story.get((b["kind"], spk), k)
+                    st = strap(b, now - beats[k0]["start"], k == k0); im.paste(st, (0, 1070), st)
+                elif b["role"] == "sign":
+                    c = v2.cta_card(t); c = c.resize((int(c.width * .62), int(c.height * .62)), Image.Resampling.LANCZOS)
+                    im.paste(c, ((W - c.width) // 2, v2.TICKER[1] - c.height - 14), c)
+            elif shot == "chart" and main is not None:
+                im = e3.set_backdrop(main, int(now * ANCHOR_FPS), hdr)
+                tc = t - (ls or 0.0)
+                card = v2.draw_card_dynamic(statics[k][0], statics[k][1], b["scene"], tc, False)
+                e = v2.ease(tc / 0.32); slide = int(90 * (1 - e))
+                if e < 1: card.putalpha(card.getchannel("A").point(lambda q: int(q * e)))
+                im.paste(card, (v2.CARD[0] + slide, v2.CARD[1]), card)
+                p = e3.pip(main, fr.uv[spk]["CAM_02"]); im.paste(p, (v2.SAFE_L - 6, v2.CAPTION_Y - 40), p)
+            else:
+                im = backdrop(main if main is not None else Image.new("RGB", (W, H), v2.INK), meta["seed"])
+                im.paste((8, 12, 20), (0, 0, W, H), e3.SHADE); im.paste(hdr, (0, 0), hdr)
+                layout(im, fr, b, now, anchors)
+            bug = on_air_bug(now, clock); im.paste(bug, (v2.SAFE_R + 150 - bug.width, 246), bug)
+            if alert_start is not None:
+                bb = breaking_banner(now - alert_start)
+                if bb: im.paste(bb, (0, 960), bb)
+            sg = sting(now)
+            if sg: im.paste(sg, (0, 640), sg)
+            im.paste(v2.ticker_strip(show.get("ticker") or [], now), (0, v2.TICKER[1]))
+            group = next((g for g in b["groups"] if g[0][0] - 0.05 <= now < g[-1][1] + 0.25), None)
+            if group and shot == "chart": v2.caption(im, group, now, True)
+            elif group and shot == "single":
+                ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); v2.caption(ov, group, now, False)
+                ov = ov.crop((0, v2.CAPTION_Y - 20, W, v2.CAPTION_Y + 200)); im.paste(ov, (0, 432), ov)
+            elif group: v2.caption(im, group, now, False)
+            for c in cuts: wipe(im, now - c)
+            proc.stdin.write(im.convert("RGB").tobytes())
+    finally:
+        proc.stdin.close(); rc = proc.wait()
+    if rc: raise sp.CalledProcessError(rc, args)
+    print("COMPOSED", out, f"{end - start:.2f}s of {total:.2f}s", flush=True)
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(); sub = p.add_subparsers(dest="cmd", required=True)
+    a1 = sub.add_parser("plan"); a1.add_argument("--episodes", type=pathlib.Path, required=True); a1.add_argument("--out", type=pathlib.Path, required=True)
+    a2 = sub.add_parser("compose"); a2.add_argument("--plan", type=pathlib.Path, required=True); a2.add_argument("--out", type=pathlib.Path, required=True)
+    g = a2.add_mutually_exclusive_group(required=True); g.add_argument("--frames", type=pathlib.Path); g.add_argument("--stills", type=pathlib.Path)
+    a2.add_argument("--start", type=float, default=0.0); a2.add_argument("--end", type=float)
+    a = p.parse_args()
+    if a.cmd == "plan": plan(a.episodes, a.out)
+    else: compose(a.plan, a.out, a.frames, a.stills, a.start, a.end)
