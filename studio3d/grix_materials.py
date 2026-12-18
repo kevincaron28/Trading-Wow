@@ -115,9 +115,9 @@ def _rest_attribute(base):
 import os
 # v11 materials pass: strength tries, one per look-dev variant (GRIX_VARIANT); "a" is the default build.
 MAT = {
-    "a": dict(bump=.85, warm=.60, freck=.95, suit_sat=1.45, suit_val=.85),
-    "b": dict(bump=1.15, warm=.75, freck=1.0, suit_sat=1.6, suit_val=.72),
-    "c": dict(bump=1.15, warm=.95, freck=1.0, suit_sat=1.7, suit_val=.65),
+    "a": dict(bump=1.15, warm=.95, freck=1.0, suit_sat=1.7, suit_val=.65, pig_sat=1.7),  # picked: try "c" of Dec 18 1:55 PM
+    "b": dict(bump=1.15, warm=.95, freck=1.0, suit_sat=1.7, suit_val=.65, pig_sat=2.2),
+    "c": dict(bump=1.15, warm=.95, freck=1.0, suit_sat=1.7, suit_val=.65, pig_sat=1.3),
 }
 M = MAT.get(os.environ.get("GRIX_VARIANT", "a"), MAT["a"])
 
@@ -142,6 +142,10 @@ def skin(mat, has_pigment=True):
     if has_pigment:  # ChatGPT's face pigment (warm ears and nose, cheeks, brows, lips) stays on top
         vc = g.node("ShaderNodeVertexColor", layer_name="GC face pigment")
         pig = vc.outputs["Color"]
+        # v11: warmer, more saturated peach-orange nose and inner ears, like ChatGPT's sheet.
+        ps = g.node("ShaderNodeHueSaturation"); g.link(pig, ps.inputs["Color"])
+        ps.inputs["Saturation"].default_value = M.get("pig_sat", 1.7); ps.inputs["Hue"].default_value = .49
+        pig = g.mix(1., ps.outputs["Color"], (1.0, .78, .55, 1), "MULTIPLY")
         col = g.mix(.50, col, pig)
         col = g.mix(vc.outputs["Alpha"], col, pig)  # v11: peach nose and pink inner ears stay strong
     # v11: ochre warmth in broad patches (ChatGPT's cheeks and jowls go yellow-orange).

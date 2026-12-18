@@ -372,7 +372,7 @@ def add_glasses(hd, rig):
 def _coin_material():
     m = bpy.data.materials.get("Grix gold coin") or bpy.data.materials.new("Grix gold coin")
     m.use_nodes = True; b = _principled(m)
-    b.inputs["Base Color"].default_value = (1.0, .66, .18, 1); b.inputs["Metallic"].default_value = 1.0
+    b.inputs["Base Color"].default_value = (.90, .52, .10, 1); b.inputs["Metallic"].default_value = 1.0  # v11: rich gold
     b.inputs["Roughness"].default_value = .28
     return m
 
@@ -655,10 +655,10 @@ def premade_hair(hd, rig):
             else:
                 for l in list(b.inputs["Base Color"].links): m.node_tree.links.remove(l)
                 b.inputs["Base Color"].default_value = (.030, .012, .040, 1)
-            b.inputs["Roughness"].default_value = .33  # v11f: glossy combed black like the reference
+            b.inputs["Roughness"].default_value = .45  # v11: combed, soft sheen (was .33, read as grey plastic)
             _grey_sides(m, b)
-            if "Specular IOR Level" in b.inputs: b.inputs["Specular IOR Level"].default_value = .55
-            if "Coat Weight" in b.inputs: b.inputs["Coat Weight"].default_value = .20
+            if "Specular IOR Level" in b.inputs: b.inputs["Specular IOR Level"].default_value = .38
+            if "Coat Weight" in b.inputs: b.inputs["Coat Weight"].default_value = .05
             if "Coat Roughness" in b.inputs: b.inputs["Coat Roughness"].default_value = .25
         log("premade hair", o.name)
     return True
@@ -698,7 +698,7 @@ def premade_glasses(hd, rig):
             # Keep the asset's alpha (open lenses), turn the frame into polished gold wire.
             for name in ("Base Color", "Metallic", "Roughness"):
                 for l in list(b.inputs[name].links): m.node_tree.links.remove(l)
-            b.inputs["Base Color"].default_value = (1.0, .70, .24, 1)
+            b.inputs["Base Color"].default_value = (.92, .54, .11, 1)  # v11: same gold as _gold_material
             b.inputs["Metallic"].default_value = 1.0; b.inputs["Roughness"].default_value = .22
             # Clear lenses: the texture's lens alpha is partial, the frame's is full; push lenses to ~0.
             al = list(b.inputs["Alpha"].links)
