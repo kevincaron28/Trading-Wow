@@ -119,11 +119,13 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
             ez = z[sel]; zc = np.percentile(ez, 40); z1 = ez.max()
             tip = np.clip((ez-zc)/max(z1-zc, 1e-6), 0, 1)
             d = np.zeros((int(sel.sum()), 3))
+            # v8: longer and swept UP and back at the tip (a sideways, drooping ear reads as another
+            # famous green character; an up-swept spike reads as a market goblin).
             d[:, 0] = s * 0.112 * ears * t * (0.33 + 0.67 * tip)
-            d[:, 2] = ears*t*(0.041*tip - .009*(1-tip))
+            d[:, 2] = ears*t*(0.055*tip - .006*(1-tip)) + ears*t**2.2*.020
             # Narrow the broad paddle silhouette towards the tip, retaining the ear root.
             d[:, 2] -= ears * t**1.35 * (ez - zc) * .25
-            d[:, 1] = 0.050*ears*t*(0.25 + 0.75*tip)
+            d[:, 1] = 0.062*ears*t*(0.25 + 0.75*tip)
             delta[sel] += unit*d
             print(f"GOBLIN ear side {s}: {int(sel.sum())} vertices, skull x {x0:.3f}, tip x {x1:.3f}", flush=True)
     # Keep the nose long and hooked in profile, but turn the tip UP instead
@@ -140,7 +142,7 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
             delta[sel, 2] += unit * nose * strength * (.007 + .010*low)
             # Broader alae and a narrower raised bridge create a distinctive
             # nose without moving the central upper-lip target.
-            delta[sel, 0] += unit * nose * np.sign(x[sel]) * np.sqrt(w[sel]) * (.006*low - .003*nz)
+            delta[sel, 0] += unit * nose * np.sign(x[sel]) * np.sqrt(w[sel]) * (-.0035*low - .0045*nz)  # v8: slim, pointed
     # Derive orbital and lip anchors from real local morph supports rather
     # than hardcoding the PC mesh's absolute coordinates.
     mouth = _landmark(obj, "mouth-scale-horiz-incr", p, head, .17)
@@ -155,7 +157,7 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
     for name in ("l-eye-scale-incr", "r-eye-scale-incr"):
         if name in keys:
             k = keys[name]
-            delta += .65 * (_coords(obj.data, name) - _coords(obj.data, k.relative_key.name))
+            delta += .90 * (_coords(obj.data, name) - _coords(obj.data, k.relative_key.name))  # v8: bigger, livelier eyes
     for side in ("l", "r"):
         eye = _landmark(obj, side+"-eye-scale-incr", p, head)
         if eye is None: continue
@@ -355,7 +357,7 @@ def _pigment_face(obj):
     H=max(np.ptp(z), 1e-6)
     unit=np.clip(H/1.75,.80,1.20)
     head=z>z.max()-.15*H
-    rgb=np.tile((.041,.104,.019),(len(p),1))
+    rgb=np.tile((.070,.160,.018),(len(p),1))  # v8: brighter yellow-green goblin base
     def wash(f, colour):
         f=np.clip(f,0,1)[:,None]
         rgb[:] = rgb*(1-f)+np.array(colour)[None,:]*f
@@ -539,3 +541,100 @@ def dress(objects):
     print("DRESS", log, flush=True)
     return log
 
+
+
+# ---------- v8 gold accessories (Claude, Dec 18) ----------
+def _gold_material():
+    m = bpy.data.materials.get("Grix gold jewellery") or bpy.data.materials.new("Grix gold jewellery")
+    m.use_nodes = True; b = _principled(m)
+    b.inputs["Base Color"].default_value = (1.0, .70, .24, 1)
+    b.inputs["Metallic"].default_value = 1.0; b.inputs["Roughness"].default_value = .20
+    return m
+
+def _glass_material():
+    m = bpy.data.materials.get("Grix monocle lens") or bpy.data.materials.new("Grix monocle lens")
+    m.use_nodes = True; b = _principled(m)
+    b.inputs["Base Color"].default_value = (.95, .97, 1.0, 1)
+    b.inputs["Roughness"].default_value = .02
+    if "Transmission Weight" in b.inputs: b.inputs["Transmission Weight"].default_value = 1.0
+    b.inputs["IOR"].default_value = 1.45
+    if "Alpha" in b.inputs: b.inputs["Alpha"].default_value = .35
+    return m
+
+def _ring(name, centre, radius, thick, normal, mat, rig, bone="head", lens=None):
+    """A torus (and optional lens disc) at rest-pose world coordinates, skinned 100% to one bone."""
+    bm_verts = []; faces = []
+    nU, nV = 48, 12
+    n = Vector(normal).normalized()
+    a = n.orthogonal().normalized(); b = n.cross(a).normalized()
+    for i in range(nU):
+        u = 2 * math.pi * i / nU
+        c = a * math.cos(u) + b * math.sin(u)
+        for j in range(nV):
+            v = 2 * math.pi * j / nV
+            p = Vector(centre) + c * (radius + thick * math.cos(v)) + n * (thick * math.sin(v))
+            bm_verts.append(p)
+    for i in range(nU):
+        for j in range(nV):
+            i2 = (i + 1) % nU; j2 = (j + 1) % nV
+            faces.append((i*nV+j, i2*nV+j, i2*nV+j2, i*nV+j2))
+    mats = [mat]
+    if lens is not None:
+        start = len(bm_verts); bm_verts.append(Vector(centre))
+        for i in range(nU):
+            u = 2 * math.pi * i / nU
+            bm_verts.append(Vector(centre) + (a * math.cos(u) + b * math.sin(u)) * radius)
+        for i in range(nU):
+            faces.append((start, start + 1 + i, start + 1 + (i + 1) % nU))
+        mats.append(lens)
+    me = bpy.data.meshes.new(name); me.from_pydata([tuple(v) for v in bm_verts], [], faces); me.update()
+    for m in mats: me.materials.append(m)
+    if lens is not None:
+        for f in me.polygons: f.material_index = 1 if f.index >= nU * nV else 0
+    for f in me.polygons: f.use_smooth = True
+    ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob)
+    if rig is not None:
+        ob.parent = rig; ob.matrix_parent_inverse = rig.matrix_world.inverted()
+        vg = ob.vertex_groups.new(name=bone); vg.add(list(range(len(me.vertices))), 1.0, "REPLACE")
+        mod = ob.modifiers.new("Armature", "ARMATURE"); mod.object = rig
+    ob["grix_accessory"] = True
+    return ob
+
+def gold_accessories(obj, rig):
+    """Original trade-goblin bling: gold hoops in both ears (two on his left) and a gold monocle.
+
+    Built in rest pose from the goblin head's own landmarks and skinned to the head bone, so they
+    follow every head turn. Names avoid 'eye'/'suit' so later material passes leave them alone.
+    """
+    if rig is None or (rig.pose.bones.get("head") is None): print("ACCESSORIES skipped: no head bone"); return []
+    p = mixed(obj); x, y, z = p.T; mw = obj.matrix_world
+    top = z.max(); H = max(np.ptp(z), 1e-6); head = z > top - .15 * H
+    ew = None
+    for k in ("l-ear-shape-pointed", "r-ear-shape-pointed", "l-ear-scale-incr", "r-ear-scale-incr"):
+        w = _weights(obj, k)
+        if w is not None: ew = w if ew is None else np.maximum(ew, w)
+    gold = _gold_material(); made = []
+    if ew is not None:
+        for s, rings in ((1, (.42, .62)), (-1, (.50,))):
+            sel = (ew > .04) & head & (np.sign(x) == s)
+            if sel.sum() < 20: continue
+            ax = np.abs(x[sel]); x0 = np.percentile(ax, 30); x1 = ax.max(); P = p[sel]
+            for k, f in enumerate(rings):
+                xt = x0 + f * (x1 - x0)
+                band = np.abs(ax - xt) < .06 * (x1 - x0) + .002
+                if band.sum() < 3: continue
+                q = P[band]; low = q[np.argmin(q[:, 2])]
+                r = .0095 if k == 0 else .0075
+                c = Vector((low[0], low[1] + .002, low[2] - r * .78))
+                # Hoop faces the camera, tilted with the ear, so it reads clearly from the front.
+                nrm = Vector((0.35 * s, -1.0, 0.0))
+                made.append(_ring(f"Grix gold hoop {'L' if s > 0 else 'R'}{k+1}", mw @ c, r, .0013, (mw.to_3x3() @ nrm), gold, rig))
+    eye = _landmark(obj, "r-eye-scale-incr", p, head)
+    if eye is not None:
+        ex, ey, ez = eye; r = .0175
+        near = head & (np.abs(x - ex) < r * 1.25) & (np.abs(z - ez) < r * 1.25)
+        front = float(y[near].min()) if near.any() else ey - .012
+        c = Vector((ex, front - .0045, ez + .001))
+        made.append(_ring("Grix gold monocle", mw @ c, r, .0016, mw.to_3x3() @ Vector((0, -1, 0)), gold, rig, lens=_glass_material()))
+    print("ACCESSORIES", [o.name for o in made], flush=True)
+    return made

@@ -122,9 +122,10 @@ def skin(mat, has_pigment=True):
     tone = g.math("ADD", g.math("MULTIPLY", big, .65), g.math("MULTIPLY", mid, .35))
     ramp = g.node("ShaderNodeValToRGB"); g.link(tone, ramp.inputs["Fac"])
     e = ramp.color_ramp.elements
-    e[0].position, e[0].color = .40, (.030, .062, .010, 1)
-    e[1].position, e[1].color = .62, (.150, .215, .040, 1)
-    e.new(.51).color = (.068, .135, .020, 1)
+    # v8: brighter, warmer yellow-green (classic goblin) so Grix pops against the navy set.
+    e[0].position, e[0].color = .40, (.050, .105, .012, 1)
+    e[1].position, e[1].color = .62, (.260, .360, .050, 1)
+    e.new(.51).color = (.120, .230, .028, 1)
     col = ramp.outputs["Color"]
     if has_pigment:  # ChatGPT's face pigment (warm ears and nose, cheeks, brows, lips) stays on top
         pig = g.node("ShaderNodeVertexColor", layer_name="GC face pigment").outputs["Color"]

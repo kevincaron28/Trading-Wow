@@ -24,6 +24,8 @@ targets={'mouth-scale-horiz-incr':.90,'head-scale-vert-incr':.14,'l-eye-scale-in
          # hooked longer nose, heavy forward brow ridge. Missing names in an MPFB pack are skipped and logged.
          'head-invertedtriangle':.70,'chin-prominent-incr':.45,'nose-hump-incr':.75,'nose-point-width-decr':.40,'eyebrows-trans-forward':.85,'eyebrows-angle-down':.45,'cheek-bones-incr':.35}
 targets['chin-width-decr']=1.0;targets['chin-height-incr']=.40;targets['nose-scale-vert-incr']=.30;targets['head-scale-horiz-incr']=.55
+# Goblin v8 (Claude, Dec 18; Kevin: best, most fun goblin that stands out): wider grin, bigger eyes, slimmer pointed nose tip.
+targets['mouth-scale-horiz-incr']=1.0;targets['l-eye-scale-incr']=1.0;targets['r-eye-scale-incr']=1.0;targets['nose-point-width-decr']=1.0;targets['nose-nostrils-width-decr']=.60;targets['nose-scale-horiz-decr']=.45
 used=[]
 for name,w in targets.items():
     path=TargetService.target_full_path(name)
@@ -34,7 +36,7 @@ print('Applied targets:',used,flush=True)
 # both before clothes/eyes/hair so MPFB fits and rigs them to the new head.
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 import grix_goblin
-grix_goblin.goblin_shape(base,ears=1.2,nose=1.55)  # v7: bigger ears, longer hooked nose
+grix_goblin.goblin_shape(base,ears=1.25,nose=1.75)  # v8: up-swept ears, longer slimmer nose
 rig=grix_goblin.add_rig(HumanService,base)
 # The base material is our own, but the core mesh and morphs are CC0.
 m=bpy.data.materials.new('Grix olive green skin');m.use_nodes=True;bs=m.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=(.13,.31,.065,1);bs.inputs['Roughness'].default_value=.48;bs.inputs['Subsurface Weight'].default_value=.04
@@ -75,6 +77,7 @@ for o in bpy.data.objects:
     if o.type == "MESH":
         for mod in o.modifiers:
             if mod.type == "ARMATURE" and mod.object == rig: mod.use_deform_preserve_volume=True
+grix_goblin.gold_accessories(base, rig)  # v8: gold hoops and monocle, skinned to the head bone
 # Do not render or publish bare/missing clothing; private model only.
 scene=bpy.context.scene;scene['status']='private R&D: original MPFB facial base not broadcast-approved';scene['host']='Grix GoldCandle';scene['source']='MPFB CC0 core assets and formal suit packs'
 bpy.ops.wm.save_as_mainfile(filepath=str(a.out/'grix-mpfb-face-base.blend'))
