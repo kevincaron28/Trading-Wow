@@ -928,7 +928,8 @@ def _hair_fit(hd, obs):
     floor_z = hd.ez + span * ((1 - tb) * -.10 + tb * -.48)
     cran = ss(y, temple_y - .004 * u, temple_y + .008 * u) * ss(z, floor_z - .006 * u, floor_z + .006 * u)
     cran[~np.isin(np.arange(len(hd.p)), skull)] = 0
-    foot = np.maximum(foot, cran)
+    # Previews 86/88: the ray footprint left dark blotches on the temples; keep only the smooth barber map.
+    foot = cran
     me = base.data
     sc = me.attributes.get("grix_scalp")
     if sc is not None:
@@ -950,7 +951,9 @@ def _hair_fit(hd, obs):
                 i = skull[hit[1]]; nn = Vector(hd.n[i]); d = (q - hit[0]).dot(nn)
                 # Preview 86: pushing every card within 4.5 mm out puffed the hair into a beret. Only cards
                 # actually inside the skull move, just past its surface.
-                if d < 0 and hit[2] < .03 * u:
+                # Previews 86/88: a card near the ear root measured against a sideways normal got shoved up to
+                # 3 cm out (a beret). Only cards a few mm inside move, at most 6 mm.
+                if -.006 * u < d < 0 and hit[2] < .015 * u:
                     q = q + nn * (clear - d); co[k] = Mi @ q; pushed += 1
             f = float(keep(np.array([q.z]), np.array([q.y]))[0])
             if ke is not None:
