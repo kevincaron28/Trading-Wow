@@ -128,7 +128,7 @@ import grix_look as L
 hd = L.Head(base)
 steps = [("brows", lambda: L.premade_brows(hd, rig) or L.add_brows(hd, rig)), ("tube brows", lambda: L.tube_brows(hd, rig)),
          ("shoes", L.premade_shoes), ("teeth", lambda: L.fix_teeth(hd)), ("expressions", lambda: L.add_expressions(base)),
-         ("suit details", lambda: L.suit_details(hd, rig)), ("hands", lambda: L.big_hands(rig))]
+         ("suit details", lambda: L.suit_details(hd, rig)), ("hands", lambda: L.big_hands(rig, SPEC.get("hands", 1.22)))]
 if SPEC.get('glasses'): steps.insert(2, ("glasses", lambda: L.add_glasses(hd, rig)))
 if SPEC.get('earrings'): steps.insert(3, ("earrings", lambda: L.add_coin_earrings(hd, rig)))
 if SPEC.get('monocle'): steps.insert(3, ("monocle and hoops", lambda: grix_goblin.gold_accessories(base, rig)))

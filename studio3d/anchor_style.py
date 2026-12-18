@@ -81,6 +81,22 @@ for slot in base.material_slots:
     if m and not m.get('grix_hair') and tint_base_color(m, s['hue'], s['sat'], s['val'], 'GC anchor skin tone'):
         note('skin', m.name, s)
 
+# 1b. Review (Dec 18): smoother, more stylised skin. Fine bump/normal detail on the skin reads as
+# "corrugated rubber", so keep only 30% of it. Monocle lens: no refraction so the eye stays readable.
+for slot in base.material_slots:
+    m = slot.material
+    if not (m and m.use_nodes and not m.get('grix_hair')): continue
+    for n in m.node_tree.nodes:
+        if n.type in ('BUMP', 'NORMAL_MAP') and not n.inputs['Strength'].is_linked:
+            n.inputs['Strength'].default_value *= .3; note('skin smooth', m.name, n.type)
+lens = bpy.data.materials.get('Grix monocle lens')
+if lens and lens.use_nodes:
+    lb = bsdf(lens)
+    if lb:
+        lb.inputs['IOR'].default_value = 1.0
+        if 'Alpha' in lb.inputs: lb.inputs['Alpha'].default_value = .15
+        note('monocle', 'IOR 1.0')
+
 # 2. Suit: the wardrobe palette nodes (grix_wardrobe._palette_finish, grix_look.suit_details) by label.
 SUIT = {  # label -> (input index, spec key)
     'Grix midnight wool': (1, 'wool'), 'Grix champagne shirt': (2, 'shirt'), 'Grix antiqued silk': (1, 'tie'),
