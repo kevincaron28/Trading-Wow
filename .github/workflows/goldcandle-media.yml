@@ -49,11 +49,14 @@ jobs:
           EVENT_KEY: ${{ github.event.client_payload.key }}
           INPUT_KIND: ${{ inputs.kind }}
           INPUT_KEY: ${{ inputs.key }}
+          SHOW: ${{ vars.GOLDCANDLE_SHOW || '3d' }}
         run: |
           python - <<'PY'
           import datetime as d, json, os, pathlib
           now=d.datetime.now(d.timezone.utc)
           day=now.date() if (now.hour,now.minute)>=(13,30) else now.date()-d.timedelta(days=1)
+          # Weekly: the last US weekly reset (Tuesday 15:00 UTC) whose reset-to-reset recap is ready (from 15:30 UTC).
+          wday=now.date() if (now.hour,now.minute)>=(15,30) else now.date()-d.timedelta(days=1); wkey=(wday-d.timedelta(days=(wday.weekday()-1)%7)).isoformat()
           e=os.environ; event=e["EVENT"]; rows=[]
           def add(kind,key):
               if d.date.fromisoformat(key).isoformat()!=key: raise ValueError("Invalid date")
@@ -63,19 +66,22 @@ jobs:
           elif event!="workflow_dispatch" and pathlib.Path("GOLDCANDLE_EPISODES_PAUSED").exists():
               print("Automatic episodes are paused (GOLDCANDLE_EPISODES_PAUSED on main); nothing scheduled.")
           elif event=="workflow_dispatch":
-              k=e["INPUT_KIND"]; fallback=now.date() if k=="alert" else day-d.timedelta(days=day.weekday()) if k=="weekly" else day
+              k=e["INPUT_KIND"]; fallback=now.date() if k=="alert" else d.date.fromisoformat(wkey) if k=="weekly" else day
               add(k,e["INPUT_KEY"] or fallback.isoformat())
           elif event=="repository_dispatch" and e["ACTION"]!="collector-check":
               if e["HOUSE"]=="113" and e["EVENT_KIND"] in ("daily","weekly"):
                   add(e["EVENT_KIND"],e["EVENT_KEY"])
                   if e["EVENT_KIND"]=="daily" and day.weekday() in (1,4):add("raid",e["EVENT_KEY"])
           elif now.hour%3!=2:
-              add("alert",now.date().isoformat())
+              # Grix hosts every kind on the 3D show, breaking news included (Kevin, Dec 18), so this engine only
+              # watches for alerts when it is the posted show (GOLDCANDLE_SHOW=2d). That also keeps runners free
+              # for the 3D alert render.
+              if e["SHOW"]=="2d": add("alert",now.date().isoformat())
           else:
               add("daily",day.isoformat())
-              if day.weekday()==0 and now.weekday()==0:add("weekly",(day-d.timedelta(days=day.weekday())).isoformat())
+              if now.weekday()==1 and wkey==now.date().isoformat():add("weekly",wkey)
               if day.weekday() in (1,4) and now.weekday()==day.weekday():add("raid",day.isoformat())
-              add("alert",now.date().isoformat())
+              if e["SHOW"]=="2d": add("alert",now.date().isoformat())
           with open(e["GITHUB_OUTPUT"],"a") as f:f.write("matrix="+json.dumps(rows)+"\n")
           PY
   tests:
@@ -193,9 +199,9 @@ jobs:
           overwrite: true
           if-no-files-found: error
   # Unattended posting. Skipped unless the repository variable GOLDCANDLE_PUBLISH is 'auto'. Never runs on pull
-  # requests or forced re-renders. While the posted show is the 3D one (GOLDCANDLE_SHOW unset or '3d'), this fast 2D
-  # engine posts only breaking-news alerts, and goldcandle-studio3d-episode.yml posts daily, weekly and raid episodes.
-  # GOLDCANDLE_SHOW='2d' makes this engine post every kind.
+  # requests or forced re-renders. While the posted show is the 3D one (GOLDCANDLE_SHOW unset, '3d' or '3d-all'),
+  # goldcandle-studio3d-episode.yml posts every kind with Grix hosting, breaking news included, and this engine posts
+  # nothing. GOLDCANDLE_SHOW='2d' makes this engine post every kind again.
   publish:
     needs: [plan, produce]
     if: vars.GOLDCANDLE_PUBLISH == 'auto' && github.event_name != 'pull_request' && inputs.force != true && needs.plan.outputs.matrix != '[]'
@@ -220,7 +226,7 @@ jobs:
           SHOW: ${{ vars.GOLDCANDLE_SHOW || '3d' }}
           KIND: ${{ matrix.episode.kind }}
         run: |
-          if [[ "$SHOW" == 2d || "$KIND" == alert ]]; then echo "post=true" >> "$GITHUB_OUTPUT"
+          if [[ "$SHOW" == 2d ]]; then echo "post=true" >> "$GITHUB_OUTPUT"
           else echo "post=false" >> "$GITHUB_OUTPUT"; echo "The 3D show posts $KIND episodes; nothing posted here." >> "$GITHUB_STEP_SUMMARY"; fi
       - id: get
         if: steps.mine.outputs.post == 'true'

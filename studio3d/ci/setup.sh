@@ -3,10 +3,13 @@
 # Usage: bash studio3d/ci/setup.sh [--no-mpfb]   (exports BLENDER and RHUBARB to GITHUB_ENV)
 set -euo pipefail
 PKGS="ffmpeg fonts-inter fonts-dejavu-core libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0"
-# Kevin's PC runner has these preinstalled: skip apt there; otherwise wait for the dpkg lock instead of failing.
-if dpkg -s $PKGS >/dev/null 2>&1; then echo "System packages already installed"; else
-  sudo apt-get -o DPkg::Lock::Timeout=600 update -qq
-  sudo apt-get -o DPkg::Lock::Timeout=600 install -y -qq $PKGS >/dev/null
+# Kevin's PC runner keeps its packages between jobs, so skip apt when they're all there already. Otherwise wait up to
+# 5 minutes for another apt (an updater, or a cancelled job's leftover apt-get) instead of failing on the dpkg lock.
+if ! dpkg-query -W -f='${Status}\n' $PKGS 2>/dev/null | grep -vq 'install ok installed' && [[ $(dpkg-query -W $PKGS 2>/dev/null | wc -l) -eq $(wc -w <<<"$PKGS") ]]; then
+  echo "System packages already installed"
+else
+  sudo apt-get -o DPkg::Lock::Timeout=300 update -qq
+  sudo apt-get -o DPkg::Lock::Timeout=300 install -y -qq $PKGS >/dev/null
 fi
 EXTRA=""; [[ "${1:-}" == "--no-mpfb" ]] && EXTRA="--render-only"
 python studio3d/ci/fetch_tools.py --dest "$TOOLS" $EXTRA > "$RUNNER_TEMP/fetch.log" 2>&1 || { tail -40 "$RUNNER_TEMP/fetch.log"; exit 1; }

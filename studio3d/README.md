@@ -134,7 +134,7 @@ are the steps from the "Next:" line, done on GitHub's free Linux runners so the 
 ## Schedule and publishing (Dec 17 evening)
 - ChatGPT's art is final (#135, #136 merged; ChatGPT froze it). Episodes now render with that Grix.
 - `goldcandle-studio3d-episode.yml` runs on main at minute 17 every hour with the 2D show's calendar (daily,
-  Monday weekly, Tue/Fri raid, alerts). Output: artifact `goldcandle-3d-<kind>-<key>` and `latest/<kind>/` on
+  Tuesday weekly after the reset, Tue/Fri raid, alerts). Output: artifact `goldcandle-3d-<kind>-<key>` and `latest/<kind>/` on
   branch `studio3d-episodes`.
 - Kevin chose one click per episode: the `publish` job waits for his Approve, then uploads YouTube private and
   TikTok private. Setup: `media/PUBLISHING_SETUP.md`.
