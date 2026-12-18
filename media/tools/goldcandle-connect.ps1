@@ -15,9 +15,17 @@ $TikTokRedirect = 'https://kcaron.top/goldcandle/'
 function Say([string]$text) { Write-Host ''; Write-Host $text -ForegroundColor Yellow }
 function Ok([string]$text)  { Write-Host "  $text" -ForegroundColor Green }
 
+# Windows PowerShell turns a program's error text into a stop when errors are set to Stop, even when the
+# program only reports "not signed in". Run outside programs (gh, winget) with errors set to Continue and
+# go by their exit code instead.
+function Run-Native([scriptblock]$block) {
+    $ErrorActionPreference = 'Continue'
+    & $block
+}
+
 function Save-Secret([string]$name, [string]$value) {
     if ([string]::IsNullOrWhiteSpace($value)) { throw "Nothing to save for $name." }
-    gh secret set $name --env $EnvName --repo $Repo --body $value.Trim() *> $null
+    Run-Native { gh secret set $name --env $EnvName --repo $Repo --body $value.Trim() *> $null }
     if ($LASTEXITCODE -ne 0) { throw "GitHub did not accept $name." }
     Ok "Saved $name"
 }
@@ -38,14 +46,14 @@ try {
     # --- GitHub tool -------------------------------------------------------------------------------
     if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
         Say 'Installing the GitHub tool (one time). If Windows asks, say Yes.'
-        winget install --id GitHub.cli -e
+        Run-Native { winget install --id GitHub.cli -e }
         $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
         if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { throw 'The GitHub tool did not install. Close this window and run the file again.' }
     }
-    gh auth status -h github.com *> $null
+    Run-Native { gh auth status -h github.com *> $null }
     if ($LASTEXITCODE -ne 0) {
         Say 'GitHub sign-in (one time): copy the 8-character code shown below, press Enter, paste the code in the browser page, then click Authorize.'
-        gh auth login -h github.com -p https -w -s repo
+        Run-Native { gh auth login -h github.com -p https -w -s repo }
         if ($LASTEXITCODE -ne 0) { throw 'GitHub sign-in did not finish.' }
     }
     Ok 'GitHub is ready'
