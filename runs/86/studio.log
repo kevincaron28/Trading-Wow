@@ -1,0 +1,74 @@
+GOBLIN ear side 1: 495 vertices, skull x 0.074, tip x 0.097
+GOBLIN ear side -1: 495 vertices, skull x 0.074, tip x 0.097
+GOBLIN shape: 4412 vertices moved, max 0.1298 m
+RIG Grix GoldCandle / adaptable face mesh.rig
+suit: /home/runner/work/Trading-Wow/Trading-Wow/../studio-tools/blender-user/extensions/.user/user_default/mpfb/data/clothes/toigo_male_suit_tie_and_jacket/toigo_male_suit_tie_and_jacket.mhclo
+VIS:  ['viseme_aa', 'viseme_CH', 'viseme_DD', 'viseme_E', 'viseme_FF', 'viseme_I', 'viseme_kk', 'viseme_nn', 'viseme_O', 'viseme_PP', 'viseme_RR', 'viseme_sil', 'viseme_SS', 'viseme_TH', 'viseme_U'] FACE:  52
+SUIT ATLAS Suit-tie-Jacket-diff.png tie px 351361 shirt px 238438 cloth px 3604505
+DRESS [('skin', 'Grix olive green skin', 0), ('eyes', 'Grix GoldCandle / adaptable face mesh.high-poly', 1), ('hair', 'Grix GoldCandle / adaptable face mesh.mindfront_eyebrows_03', 0), ('hair', 'Grix GoldCandle / adaptable face mesh.short02', 1), ('teeth', 'Grix GoldCandle / adaptable face mesh.teeth_base', 1), ('suit-atlas', 'Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j', 1)]
+BONES ['root', 'pelvis.L', 'upperleg01.L', 'upperleg02.L', 'lowerleg01.L', 'lowerleg02.L', 'foot.L', 'toe1-1.L', 'toe1-2.L', 'toe2-1.L', 'toe2-2.L', 'toe2-3.L', 'toe3-1.L', 'toe3-2.L', 'toe3-3.L', 'toe4-1.L', 'toe4-2.L', 'toe4-3.L', 'toe5-1.L', 'toe5-2.L', 'toe5-3.L', 'pelvis.R', 'upperleg01.R', 'upperleg02.R', 'lowerleg01.R', 'lowerleg02.R', 'foot.R', 'toe1-1.R', 'toe1-2.R', 'toe2-1.R', 'toe2-2.R', 'toe2-3.R', 'toe3-1.R', 'toe3-2.R', 'toe3-3.R', 'toe4-1.R', 'toe4-2.R', 'toe4-3.R', 'toe5-1.R', 'toe5-2.R', 'toe5-3.R', 'spine05', 'spine04', 'spine03', 'spine02', 'breast.L', 'breast.R', 'spine01'
+POSED ['spine02', 'spine01', 'upperarm01.L', 'lowerarm01.L', 'wrist.L', 'upperarm01.R', 'lowerarm01.R', 'wrist.R', 'neck01', 'head', 'head-scale 1.48', 'clavicle.L', 'clavicle.R']
+LOOK V11 head top 1.727 eye z 1.593 front -0.226 back 0.067 skull x 0.061 unit 1.00
+LOOK V11 variant h2 {'hair': 'short04', 'lens_cut': 0.86, 'coin_r': 0.02, 'coin_out': 0.016, 'brow_r': 0.0042, 'premade_brows': False, 'hair_lift': 0.005, 'premade_glasses': False, 'glasses_r': 0.015, 'glasses_wire': 0.0007, 'glasses_lens': False, 'glasses_clear': 0.0045, 'hair_lines': (-0.3, -0.2, -0.52, -0.42)}
+LOOK V11 scalp shadow verts 411
+LOOK V11 hair fit: skull 5018 ear 444 verts, eye y -0.136 temple y -0.087, cranium verts 458
+LOOK V11 hair fit: 883 hair verts pushed out of the skull, 404 faded (sides/back/ears), ear y -0.028, footprint verts 893, crop verts 36
+LOOK V11 premade hair Grix GoldCandle / adaptable face mesh.short02
+LOOK V11 premade brows hidden for this variant
+LOOK V11 tube brows ['Grix bushy brow l', 'Grix bushy brow r'] radius 0.0042
+LOOK V11 premade glasses removed; building Grix's own frames
+LOOK V11 glasses l plane set by skin at (0.0328 -0.1679 1.5780)
+LOOK V11 glasses rim l fit after 0 steps, rim points in skin 0
+LOOK V11 glasses rim l centre (0.0357 -0.1728 1.5936) r 0.0150 eye (0.0342 -0.1361 1.5926) depth ahead of eye 0.0366
+LOOK V11 glasses r plane set by skin at (-0.0328 -0.1679 1.5780)
+LOOK V11 glasses rim r fit after 0 steps, rim points in skin 0
+LOOK V11 glasses rim r centre (-0.0357 -0.1727 1.5936) r 0.0150 eye (-0.0342 -0.1361 1.5926) depth ahead of eye 0.0366
+LOOK V11 glasses bridge at y -0.1744 z 1.5972 (eye z 1.5926, inner rims z 1.5992, nose half-width 0.0080)
+LOOK V11 glasses arm path (0.050 -0.171 1.597) (0.053 -0.166 1.597) (0.053 -0.154 1.597) (0.061 -0.143 1.597) (0.063 -0.131 1.597) (0.080 -0.120 1.597) (0.080 -0.109 1.597) (0.080 -0.097 1.597) (0.091 -0.086 1.597) (0.091 -0.075 1.598) (0.091 -0.063 1.598) (0.059 -0.052 1.587)
+LOOK V11 glasses arm L to ear root y -0.0632 z 1.6093 (arm z 1.5977)
+LOOK V11 glasses arm path (-0.050 -0.171 1.597) (-0.053 -0.166 1.597) (-0.053 -0.154 1.597) (-0.061 -0.143 1.597) (-0.063 -0.131 1.597) (-0.080 -0.120 1.597) (-0.080 -0.109 1.597) (-0.080 -0.097 1.597) (-0.091 -0.086 1.597) (-0.091 -0.075 1.598) (-0.091 -0.063 1.598) (-0.059 -0.052 1.587)
+LOOK V11 glasses arm R to ear root y -0.0632 z 1.6093 (arm z 1.5977)
+LOOK V11 glasses Grix gold glasses verts 3360 wire 0.00070 lens False
+LOOK V11 premade shoes Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+LOOK V11 earring L lobe (0.112 -0.035 1.541) band 0.34 coin x 0.112 neck x 0.037
+LOOK V11 earring R lobe (-0.112 -0.035 1.541) band 0.34 coin x 0.112 neck x 0.037
+LOOK V11 coin earrings ['Grix coin earring ring L', 'Grix coin earring bail L', 'Grix GoldCandle coin earring L', 'Grix coin earring ring R', 'Grix coin earring bail R', 'Grix GoldCandle coin earring R']
+LOOK V11 teeth moved forward 0.0042, scaled; gold tooth faces 131
+LOOK V11 expression Grix_Happy keys 15 missing []
+LOOK V11 expression Grix_Shocked keys 11 missing []
+LOOK V11 expression Grix_Smug keys 11 missing []
+LOOK V11 expression Grix_Angry keys 17 missing []
+LOOK V11 expression Grix_Laughing keys 14 missing []
+LOOK V11 suit classes cloth 8186 shirt 772 tie 1022
+LOOK V11 suit vest verts 345, trim verts 1326 (open edges 760)
+LOOK V11 suit extras ['Grix vest button 1', 'Grix vest button 2', 'Grix vest button 3', 'Grix gold pocket square']
+LOOK V11 hands scaled 1.22 ['wrist.L', 'wrist.R']
+SAVED MODEL:  /home/runner/work/Trading-Wow/Trading-Wow/../studio-work/grix/grix-mpfb-face-base.blend
+grep: /home/runner/work/Trading-Wow/Trading-Wow/../studio-work/previews/preview.log: No such file or directory
+NEWSROOM desk contact pass 0: hands to top 1.225 (moved 0.052), body back 0.035
+NEWSROOM desk contact pass 1: hands to top 1.225 (moved -0.000), body back 0.000
+NEWSROOM desk contact hands lowest 1.228 over counter 689 pts, body clear of edge
+NEWSROOM host scale 2.00 location (0.0, 0.085, -1.001) head (-0.002, -0.035, 2.323) hands [(0.34, -0.54, 2.33), (-0.34, -0.54, 2.33)]
+NEWSROOM still before HD
+NEWSROOM saved /home/runner/work/Trading-Wow/Trading-Wow/../studio-work/newsroom/grix-newsroom.blend
+NEWSROOM still CAM_01 / Anchor wide
+NEWSROOM still CAM_02 / Presenter close
+NEWSROOM still CAM_03 / Three-quarter
+LOOK expression keys ['Grix_Happy', 'Grix_Shocked', 'Grix_Smug', 'Grix_Angry', 'Grix_Laughing']
+LOOK still front
+LOOK still side
+LOOK still three-quarter
+LOOK still expr-happy
+LOOK still expr-laughing
+MOTION rig measured: chest (0.0, -0.047, 1.392) chin (-0.001, -0.064, 1.555) shoulder width 0.310 arm {'L': 0.411, 'R': 0.411} palm sign {'L': -1.0, 'R': 1.0}
+MOTION gestures [(1.15, 'open', 1.1), (4.8, 'rub', 1.6), (8.35, 'point', 2.4), (13.35, 'point', 2.4), (18.25, 'flip', 1.25), (20.45, 'open', 1.0)]
+MOTION still motion-00-idle-cam02-00.60s.jpg
+MOTION still motion-01-open-cam02-01.92s.jpg
+MOTION still motion-02-open-cam01-01.92s.jpg
+MOTION still motion-03-rub-cam02-05.57s.jpg
+MOTION still motion-04-point-cam02-09.12s.jpg
+MOTION still motion-05-point-cam02-14.12s.jpg
+MOTION still motion-06-flip-cam02-19.02s.jpg
+MOTION still motion-07-flip-cam01-19.02s.jpg
+MOTION still motion-08-open-cam02-21.22s.jpg
+MOTION still motion-09-open-cam01-21.22s.jpg
