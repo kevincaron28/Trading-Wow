@@ -7,7 +7,7 @@ name: GoldCandle Live show (3D news team, R&D)
 # episodes: Grix opens on the floor, tosses to the right desk, and signs off. One show per run, same calendar and the
 # same pause file as goldcandle-studio3d-episode.yml, kept as artifact goldcandle-live-<kind>-<key>. Posting then goes
 # through the same publish rules (GOLDCANDLE_PUBLISH, GOLDCANDLE_YT_MODE tap). Breaking alerts stay with the episode
-# workflow. Without GOLDCANDLE_FORMAT=live the scheduled runs do nothing.
+# workflow. The live show is the posting format by default (Kevin, Dec 18); GOLDCANDLE_FORMAT=solo turns it off.
 on:
   schedule:
     # Minute 29: after the collector (:00) and the 3D episode planner (:17).
@@ -66,7 +66,7 @@ env:
 jobs:
   plan:
     # Scheduled runs only when Kevin switched the posting format to the live show.
-    if: ${{ (github.event_name != 'schedule' && github.event_name != 'repository_dispatch') || vars.GOLDCANDLE_FORMAT == 'live' }}
+    if: ${{ (github.event_name != 'schedule' && github.event_name != 'repository_dispatch') || (vars.GOLDCANDLE_FORMAT || 'live') == 'live' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
@@ -517,7 +517,7 @@ jobs:
     # Same rules as the 3D episode workflow's publish job: GOLDCANDLE_PUBLISH manual (Kevin approves the run) or auto,
     # GOLDCANDLE_YT_MODE tap (a Ready to post issue; closing it posts on YouTube). Only scheduled runs on main post.
     needs: [plan, compose]
-    if: ${{ vars.GOLDCANDLE_FORMAT == 'live' && needs.plan.outputs.kind != '' && (vars.GOLDCANDLE_PUBLISH == 'manual' || (vars.GOLDCANDLE_PUBLISH == 'auto' && vars.GOLDCANDLE_SHOW != '2d')) && (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && github.ref == 'refs/heads/main' }}
+    if: ${{ (vars.GOLDCANDLE_FORMAT || 'live') == 'live' && needs.plan.outputs.kind != '' && (vars.GOLDCANDLE_PUBLISH == 'manual' || (vars.GOLDCANDLE_PUBLISH == 'auto' && vars.GOLDCANDLE_SHOW != '2d')) && (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     environment: goldcandle-publish
     permissions:
