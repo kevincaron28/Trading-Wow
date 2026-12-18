@@ -112,6 +112,16 @@ def _rest_attribute(base):
     at.data.foreach_set("vector", rest.astype(np.float32).ravel())
 
 
+import os
+# v11 materials pass: strength tries, one per look-dev variant (GRIX_VARIANT); "a" is the default build.
+MAT = {
+    "a": dict(bump=.85, warm=.60, freck=.95, suit_sat=1.45, suit_val=.85),
+    "b": dict(bump=1.15, warm=.75, freck=1.0, suit_sat=1.6, suit_val=.72),
+    "c": dict(bump=1.15, warm=.95, freck=1.0, suit_sat=1.7, suit_val=.65),
+}
+M = MAT.get(os.environ.get("GRIX_VARIANT", "a"), MAT["a"])
+
+
 def skin(mat, has_pigment=True):
     g = G(mat); b = g.bsdf()
     if b is None: return False
@@ -135,12 +145,12 @@ def skin(mat, has_pigment=True):
         col = g.mix(.50, col, pig)
         col = g.mix(vc.outputs["Alpha"], col, pig)  # v11: peach nose and pink inner ears stay strong
     # v11: ochre warmth in broad patches (ChatGPT's cheeks and jowls go yellow-orange).
-    warm = g.rng(g.noise(v, 1.6, 2, .5, .4), .46, .66, 0., .60)
+    warm = g.rng(g.noise(v, 1.6, 2, .5, .4), .46, .66, 0., M["warm"])
     col = g.mix(warm, col, (.520, .330, .030, 1))
     # Freckles and liver spots, sparse.
     spots = g.rng(g.voronoi(v, 18, rand=1.0), .0, .26, 1., 0.)
     sparse = g.rng(g.noise(v, 4.0, 2), .40, .56)
-    col = g.mix(g.math("MULTIPLY", g.math("MULTIPLY", spots, sparse), .95), col, (.120, .050, .008, 1))  # v11: brown freckles
+    col = g.mix(g.math("MULTIPLY", g.math("MULTIPLY", spots, sparse), M["freck"]), col, (.120, .050, .008, 1))  # v11: brown freckles
     fine = g.rng(g.voronoi(v, 38, rand=1.0), .0, .16, 1., 0.)
     col = g.mix(g.math("MULTIPLY", g.math("MULTIPLY", fine, g.rng(g.noise(v, 6.0, 2), .40, .62)), .55), col, (.230, .120, .020, 1))
     # Broad darker olive patches, like painted shadow tones.
@@ -181,7 +191,7 @@ def skin(mat, has_pigment=True):
     height = g.math("ADD", height, g.math("MULTIPLY", wave.outputs["Fac"], .45))  # v11: deeper wrinkles
     height = g.math("ADD", height, g.math("MULTIPLY", fine_w.outputs["Fac"], .18))
     height = g.math("ADD", height, g.math("MULTIPLY", g.rng(leather, .0, .06, 0., 1.), .30))
-    _put(g, b, "Normal", g.bump(height, .70, .003))
+    _put(g, b, "Normal", g.bump(height, M["bump"], .003))
     return True
 
 
@@ -217,7 +227,7 @@ def suit(mat):
     if bc.is_linked:
         src = bc.links[0].from_socket
         hs = g.node("ShaderNodeHueSaturation"); g.link(src, hs.inputs["Color"])
-        hs.inputs["Saturation"].default_value = 1.45; hs.inputs["Value"].default_value = .85
+        hs.inputs["Saturation"].default_value = M["suit_sat"]; hs.inputs["Value"].default_value = M["suit_val"]
         mott = g.rng(g.noise(v, 22, 4, .6), .35, .65, .78, 1.12)
         mv = g.node("ShaderNodeCombineXYZ")
         for i in range(3): g.link(mott, mv.inputs[i])

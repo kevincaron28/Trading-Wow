@@ -28,9 +28,9 @@ LOG = []
 import os
 VARIANTS = {
     "a": dict(hair="short04"),  # Kevin picked slicked back (short04), Dec 18 8:33 AM
-    "b": dict(hair="short02"),
-    "c": dict(hair="short03"),
-    "d": dict(hair="short01"),
+    "b": dict(hair="short04"),  # b-d: same hair, material strength tries (grix_materials.MAT)
+    "c": dict(hair="short04"),
+    "d": dict(hair="short04"),
 }
 for _v in VARIANTS.values():
     for _k, _d in dict(lens_cut=.86, coin_r=.020, coin_out=.016, brow_r=.0042, premade_brows=False, hair_lift=.010).items():
@@ -643,13 +643,13 @@ def premade_hair(hd, rig):
             m = m.copy(); s.material = m; m["grix_hair"] = True; b = _principled(m)
             if b is None: continue
             # Keep the strand texture and its alpha; push it to near-black with a soft sheen (not plastic).
-            if _tint_textures(m, .5, .25, .26):
+            if _tint_textures(m, .5, .30, .36):
                 # v11 materials pass: aubergine black like ChatGPT's sheet, not neutral grey-black.
                 nt = m.node_tree
                 for hs in [x for x in nt.nodes if x.type == "HUE_SAT"]:
                     for lk in list(hs.outputs["Color"].links):
                         mx = nt.nodes.new("ShaderNodeMixRGB"); mx.blend_type = "MULTIPLY"; mx.inputs[0].default_value = 1.
-                        mx.inputs[2].default_value = (.55, .22, .90, 1)
+                        mx.inputs[2].default_value = (.45, .16, .72, 1)
                         to = lk.to_socket; nt.links.remove(lk)
                         nt.links.new(hs.outputs["Color"], mx.inputs[1]); nt.links.new(mx.outputs[0], to)
             else:

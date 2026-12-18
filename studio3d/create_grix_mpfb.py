@@ -66,7 +66,7 @@ for part,patterns in [('Eyes',['*high-poly*.mhclo','*low-poly*.mhclo','*eyes*.mh
 # rigged by MPFB like the suit. grix_look.py recolours them (gold wire glasses, black brows, dark shoes) and only
 # builds its own glasses/brows if these are missing.
 import os as _os
-_HAIR={'a':'short04','b':'short02','c':'short03','d':'short01'}.get(_os.environ.get('GRIX_VARIANT','a'),'short02')
+_HAIR={'a':'short04','b':'short04','c':'short04','d':'short04'}.get(_os.environ.get('GRIX_VARIANT','a'),'short02')
 print('PREMADE hair choices', sorted({p.name for p in a.data.rglob('*.mhclo') if 'hair' in str(p).lower()}), flush=True)
 if not find_one('*%s*.mhclo'%_HAIR): _HAIR='short02'
 for part,pat in [('Hair','*%s*.mhclo'%_HAIR),('Clothes','*toigo_round_glasses*.mhclo'),('Eyebrows','*mindfront_eyebrows_03*.mhclo'),('Clothes','*toigo_ankle_boots_male*.mhclo')]:
