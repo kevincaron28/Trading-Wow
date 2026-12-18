@@ -865,6 +865,8 @@ def _hair_fit(hd, obs):
     ear_geo = hd.head & (hd.ear_w > .05) & (np.abs(x) > hd.skull_x + .012 * u)
     skull = np.nonzero(hd.head & ~ear_geo)[0]
     ear = np.nonzero(ear_geo)[0]
+    span = max(hd.top - hd.ez, 1e-3)
+    ear_y = float(np.mean(y[ear])) if len(ear) else hd.ey + .17 * u
     kd = kdtree.KDTree(len(skull))
     for j, i in enumerate(skull): kd.insert(Vector(hd.p[i]), j)
     kd.balance()
@@ -873,8 +875,6 @@ def _hair_fit(hd, obs):
         ke = kdtree.KDTree(len(ear))
         for j, i in enumerate(ear): ke.insert(Vector(hd.p[i]), j)
         ke.balance()
-    span = max(hd.top - hd.ez, 1e-3)
-    ear_y = float(np.mean(y[ear])) if len(ear) else hd.ey + .17 * u
 
     def keep(zz, yy):
         """1 where hair (dark) stays, 0 where the side/back is cropped; side line above the ear root, back line lower."""
@@ -903,6 +903,17 @@ def _hair_fit(hd, obs):
         hit = bvh.ray_cast(pv + nv * .001, nv, .09 * u)
         if hit[0] is not None:
             foot[i] = float(np.clip((.09 * u - hit[3]) / (.02 * u), 0, 1))
+    # Preview 83: the ray test still left the skull above and behind the ear bare. Add the barber's map of the
+    # cranium as well: everything behind the sideburn line, above the ear root on the sides and above the
+    # nape at the back (smooth ~1 cm edges). The face and neck stay skin.
+    def ss(v, a, b):
+        t = np.clip((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+    temple_y = hd.ey + .45 * (ear_y - hd.ey)
+    tb = ss(y, ear_y + .005 * u, ear_y + .035 * u)
+    floor_z = hd.ez + span * ((1 - tb) * -.10 + tb * -.48)
+    cran = ss(y, temple_y - .004 * u, temple_y + .008 * u) * ss(z, floor_z - .006 * u, floor_z + .006 * u)
+    cran[~np.isin(np.arange(len(hd.p)), skull)] = 0
+    foot = np.maximum(foot, cran)
     me = base.data
     sc = me.attributes.get("grix_scalp")
     if sc is not None:
@@ -937,7 +948,7 @@ def _hair_fit(hd, obs):
     crop = 1 - keep(z + .03 * span, y)
     at = me.attributes.get("grix_crop") or me.attributes.new("grix_crop", "FLOAT", "POINT")
     at.data.foreach_set("value", crop.astype(np.float32))
-    log("hair fit: skull %d ear %d verts" % (len(skull), len(ear)))
+    log("hair fit: skull %d ear %d verts, eye y %.3f temple y %.3f, cranium verts %d" % (len(skull), len(ear), hd.ey, temple_y, int((cran > .5).sum())))
     log("hair fit: %d hair verts pushed out of the skull, %d faded (sides/back/ears), ear y %.3f, footprint verts %d, crop verts %d"
         % (pushed, faded, ear_y, int((foot > .5).sum()), int(((foot > .5) & (crop > .5)).sum())))
 
