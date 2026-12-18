@@ -378,45 +378,58 @@ def _coin_material():
 
 
 def add_coin_earrings(hd, rig):
-    """A gold ring through each lobe with a GoldCandle chart coin (three rising bars and an arrow)."""
+    """Small gold earrings (Dec 18, Kevin: the big coins looked buggy): a thin hoop through the lower
+    rim of each long ear, a little bail, and a small GoldCandle chart coin hanging from it, facing
+    forward. Placed out along the ear (not at the jaw) and checked for clearance from the neck."""
     u = hd.unit; gold = _gold_material(); coin = _coin_material(); mw = hd.base.matrix_world
     x, y, z = hd.p.T; made = []
+    RR, RT = .0058 * u, .0011 * u        # hoop radius, wire thickness
+    BR, BT = .0019 * u, .0008 * u        # bail radius, wire thickness
+    R, TH = .0092 * u, .0022 * u         # coin radius, thickness
+    body = hd.head & (hd.ear_w < .02)
     for sx in (1, -1):
-        sel = (hd.ear_w > .04) & hd.head & (np.sign(x) == sx)
-        if sel.sum() < 20: continue
-        ax = np.abs(x[sel]); x0 = np.percentile(ax, 25); x1 = ax.max()
-        root = sel.copy(); root[sel] = (ax - x0) / max(x1 - x0, 1e-6) < .30
-        if root.sum() < 5: root = sel
-        # v11c: hang from the ear's lower edge at mouth height (the lowest ear vertex sits behind the collar).
-        hi = root & (z > hd.ez - .045 * hd.unit)
-        if hi.sum() >= 3: root = hi
-        lobe = hd.p[root][np.argmin(z[root])]
-        rr = .0085 * u
-        ring_c = Vector((lobe[0] + sx * .001 * u, lobe[1], lobe[2] - rr * .55))
-        made.append(_ring(f"Grix coin earring ring {'L' if sx > 0 else 'R'}", mw @ ring_c, rr, .0018 * u, mw.to_3x3() @ Vector((sx, -.35, 0)), gold, rig))
-        R = V["coin_r"] * u  # v11d: ChatGPT-sized coins beside the jaw
-        cc = ring_c + Vector((sx * V["coin_out"] * u, -.004 * u, -(rr + R * .85)))
-        nrm = Vector((.30 * sx, -1, 0)).normalized()
-        dv, df, a, b, n = _disc(cc, nrm, R, .0040 * u)
+        ear = (hd.ear_w > .04) & hd.head & (np.sign(x) == sx)
+        if ear.sum() < 20: continue
+        ax = np.abs(x); tip = float(ax[ear].max()); s0 = hd.skull_x
+        frac = (ax - s0) / max(tip - s0, 1e-6)
+        pick = None
+        for f0 in (.18, .26, .34, .42, .50):
+            band = ear & (frac > f0) & (frac < f0 + .12)
+            if band.sum() < 3: continue
+            lobe = hd.p[band][np.argmin(z[band])]
+            ring_c = Vector((lobe[0], lobe[1], lobe[2] - RR * .60))
+            bail_c = ring_c + Vector((0, 0, -RR))
+            cc = bail_c + Vector((0, 0, -(BR * .7 + R)))
+            # Clearance: nothing of the head/neck within the coin's reach (x span ~R) at its height.
+            near = body & (np.abs(z - cc.z) < R * 1.3) & (np.abs(y - cc.y) < R * 2.5)
+            neck_x = float(np.abs(x[near]).max()) if near.any() else 0.0
+            pick = (lobe, ring_c, bail_c, cc, neck_x, f0)
+            if abs(cc.x) - R * .97 > neck_x + .004 * u: break
+        if pick is None: continue
+        lobe, ring_c, bail_c, cc, neck_x, f0 = pick
+        log("earring %s lobe (%.3f %.3f %.3f) band %.2f coin x %.3f neck x %.3f" % ("L" if sx > 0 else "R", lobe[0], lobe[1], lobe[2], f0, abs(cc.x), neck_x))
+        tag = 'L' if sx > 0 else 'R'
+        # Hoop through the ear rim: plane holds the vertical and the ear's forward-facing normal.
+        hoop_n = Vector((sx, -.45, 0)).normalized()
+        made.append(_ring(f"Grix coin earring ring {tag}", mw @ ring_c, RR, RT, mw.to_3x3() @ hoop_n, gold, rig))
+        # Coin faces forward and a little outward; the bail sits in the coin's plane, linked through the hoop.
+        nrm = Vector((.25 * sx, -1, 0)).normalized()
+        made.append(_ring(f"Grix coin earring bail {tag}", mw @ bail_c, BR, BT, mw.to_3x3() @ nrm, gold, rig))
+        dv, df, a, b, n = _disc(cc, nrm, R, TH)
         parts = [(dv, df)]
-        # Raised rim ring on the front face.
-        front = cc - n * (.0013 * u)
-        # (front face is toward -n? the disc normal points away from the viewer side; emboss on the -y side)
         face_dir = n if n.y < 0 else -n
-        front = cc + face_dir * (.0013 * u)
+        front = cc + face_dir * (TH * .5)
         up = Vector((0, 0, 1)); side = face_dir.cross(up).normalized(); up = side.cross(face_dir).normalized() * -1
         if up.z < 0: up = -up
-        for k, h in enumerate((.35, .55, .80)):
-            bx = (k - 1) * .0090 * u
-            bc = front + side * bx + up * (-.0094 * u + h * .0103 * u) + face_dir * (.0005 * u)
-            parts.append(_box(bc, side, up, face_dir, .0030 * u, h * .0103 * u, .0006 * u))
-        # Arrow: a slanted bar above the chart.
-        arrow_c = front + side * (.0005 * u) + up * (.0117 * u) + face_dir * (.0005 * u)
+        k = R / (.020 * u)  # chart emboss was drawn for a .020 coin
+        for i, h in enumerate((.35, .55, .80)):
+            bc = front + side * ((i - 1) * .0090 * u * k) + up * ((-.0094 + h * .0103) * u * k) + face_dir * (.0004 * u)
+            parts.append(_box(bc, side, up, face_dir, .0030 * u * k, h * .0103 * u * k, .0005 * u))
+        arrow_c = front + side * (.0005 * u * k) + up * (.0117 * u * k) + face_dir * (.0004 * u)
         diag = (side + up * .55).normalized(); perp = face_dir.cross(diag).normalized()
-        parts.append(_box(arrow_c, diag, perp, face_dir, .0117 * u, .0012 * u, .0005 * u))
+        parts.append(_box(arrow_c, diag, perp, face_dir, .0117 * u * k, .0012 * u * k, .0004 * u))
         CV, CF = _merge(parts)
-        CV = [mw @ v for v in CV]
-        made.append(_skin_to(_new_object(f"Grix GoldCandle coin earring {'L' if sx > 0 else 'R'}", CV, CF, [coin]), rig))
+        made.append(_skin_to(_new_object(f"Grix GoldCandle coin earring {tag}", [mw @ v for v in CV], CF, [coin]), rig))
     log("coin earrings", [o.name for o in made])
     return made
 
