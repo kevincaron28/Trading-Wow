@@ -6,7 +6,7 @@ name: GoldCandle 3D Zip at the screen wall (R&D)
 on:
   push:
     branches: ['claude/goldcandle-zip-wall**']
-    paths: ['studio3d/stand_wall.py', 'studio3d/ci/run_wall.sh', 'studio3d/wall_sheet.py', '.github/workflows/goldcandle-studio3d-wall.yml']
+    paths: ['studio3d/stand_wall.py', 'studio3d/ci/run_wall.sh', 'studio3d/wall_sheet.py', 'studio3d/ci/setup.sh', '.github/workflows/goldcandle-studio3d-wall.yml']
   workflow_dispatch:
     inputs:
       size:
