@@ -378,7 +378,8 @@ def _surface_front(hd, px, pz, rad, mask=None):
 def _push_out_side(hd, pt, sx, clear, rad):
     """Move a point outward (in x) so it clears the side of the head (skull, cheek and ear root)."""
     x, y, z = hd.p.T
-    sel = hd.head & (np.sign(x) == sx) & (np.hypot(y - pt.y, z - pt.z) < rad) & (hd.ear_w < .15)  # skull, not the ear flap
+    # skull, cheek and temple, not the big ear flap that fans out sideways
+    sel = hd.head & (np.sign(x) == sx) & (np.hypot(y - pt.y, z - pt.z) < rad) & ((hd.ear_w < .15) | (np.abs(x) < hd.skull_x + .012 * hd.unit))
     if sel.sum() >= 3:
         need = float(np.abs(x[sel]).max()) + clear
         if abs(pt.x) < need: pt = Vector((sx * need, pt.y, pt.z))
@@ -409,23 +410,6 @@ def add_glasses(hd, rig):
         w = _weights(hd.base, k)
         if w is not None: nw = np.maximum(nw, w)
     nose = (nw > .08) & hd.head
-    # Debug profile (look-dev): front-most skin on the face midline and at the eye column, per height.
-    try:
-        dg = bpy.context.evaluated_depsgraph_get(); ev = hd.base.evaluated_get(dg); me = ev.to_mesh()
-        pe = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", pe); pe = pe.reshape(-1, 3); ev.to_mesh_clear()
-        if len(pe) != len(x): pe = None
-    except Exception as ex_:
-        pe = None; log("glasses debug: no evaluated mesh", repr(ex_))
-    ex0 = abs(float(np.mean([e[0] for e in hd.eyes.values()])))
-    for dz in (-.030, -.020, -.010, -.005, 0, .005, .010, .020, .030):
-        zz = ez + dz * u; row = []
-        for cxx in (0.0, ex0):
-            sel = hd.head & (np.abs(np.abs(x) - cxx) < .003 * u) & (np.abs(z - zz) < .0025 * u)
-            row.append("x%.3f y %.4f nose %d" % (cxx, float(y[sel].min()) if sel.any() else 9, int((sel & nose).sum())))
-            if pe is not None:
-                se = hd.head & (np.abs(np.abs(pe[:, 0]) - cxx) < .003 * u) & (np.abs(pe[:, 2] - zz) < .0025 * u)
-                row.append("evaluated y %.4f z~%.4f" % (float(pe[se, 1].min()) if se.any() else 9, zz))
-        log("glasses profile dz %+.3f: %s" % (dz, " | ".join(row)))
     parts = []; rims = {}
     for s, e in sorted(hd.eyes.items()):
         ex, ey, eze = e; sx = 1 if ex >= 0 else -1
@@ -481,22 +465,31 @@ def add_glasses(hd, rig):
         c, r, n, up, side = rims[sx]
         return c + (side * math.cos(ang) + up * math.sin(ang)) * r
 
-    # Bridge: from each inner rim (a bit above centre) up and back over the nose ridge, resting on it.
-    a_in = math.radians(180 - 28)
+    # Bridge: Grix's nose juts out right below eye level and there is a deep notch above it, so the bridge
+    # runs nearly straight between the inner rims at the lens plane and rests where the nose's top slope
+    # comes up to that plane (instead of arching out to the nose ridge, which floated in profile views).
+    a_in = math.radians(180 - 22)
     pL, pR = rp(1, a_in), rp(-1, a_in)
-    bz = (pL.z + pR.z) / 2 + .0035 * u
-    rest = _surface_front(hd, 0.0, bz, .003 * u)
-    by = (rest if rest is not None else nose_y) - wire * 1.05
+    plane_y = (pL.y + pR.y) / 2
+    mid_sel = hd.head & (np.abs(x) < .003 * u)
+    bz = None
+    for zz in np.arange(ez - .006 * u, ez + .016 * u, .0005 * u):
+        row = mid_sel & (np.abs(z - zz) < .0008 * u)
+        if row.sum() >= 1 and float(y[row].min()) >= plane_y + wire:   # skin is behind the bridge from here up
+            bz = float(zz); break
+    if bz is None: bz = (pL.z + pR.z) / 2
+    bz = max(bz, (pL.z + pR.z) / 2 - .002 * u)
+    by = plane_y
     mid = Vector((0, by, bz))
     bridge = []
     for t in map(float, np.linspace(0, 1, 9)):
         # quadratic arch L -> mid -> R, then keep it on or just in front of the skin
         q = (1 - t) ** 2 * pR + 2 * (1 - t) * t * (mid * 2 - (pL + pR) / 2) + t ** 2 * pL
-        f = _surface_front(hd, q.x, q.z, .0025 * u)
+        f = _surface_front(hd, q.x, q.z, .0009 * u)
         if f is not None and q.y > f - wire: q = Vector((q.x, f - wire, q.z))
         bridge.append(q)
     bv, bf = _tube(bridge, wire, 10); parts.append((bv, bf, 0))
-    log("glasses bridge rests at y %.4f z %.4f (nose ridge y %.4f, nose half-width %.4f)" % (by, bz, nose_y, nose_hw))
+    log("glasses bridge at y %.4f z %.4f (eye z %.4f, inner rims z %.4f, nose half-width %.4f)" % (by, bz, ez, (pL.z + pR.z) / 2, nose_hw))
 
     # Temple arms: outer rim -> hinge -> along the head side -> over the ear root -> down behind it.
     for sx in (1, -1):
@@ -520,6 +513,7 @@ def add_glasses(hd, rig):
         tip = Vector((over.x - sx * .0015 * u, ey_root + .010 * u, arm_z - .012 * u))   # earpiece, tucked behind the root
         pts.append(tip)
         av, af = _tube(pts, wire * .95, 8); parts.append((av, af, 0))
+        log("glasses arm path", " ".join("(%.3f %.3f %.3f)" % tuple(q) for q in pts))
         log("glasses arm %s to ear root y %.4f z %.4f (arm z %.4f)" % ("L" if sx > 0 else "R", ey_root, ez_root, arm_z))
 
     # One object, two materials (gold wire, optional lens), 100% on the head bone.
