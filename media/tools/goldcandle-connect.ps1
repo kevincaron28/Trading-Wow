@@ -130,7 +130,7 @@ try {
     Say 'Your browser opens TikTok now. Make sure you are signed in as the GoldCandle account (grix.goldcandle) and click Authorize. When the kcaron.top page opens, click its address bar and press Ctrl+C.'
     $ttUrl = 'https://www.tiktok.com/v2/auth/authorize/' +
         '?client_key=' + [uri]::EscapeDataString($tkey) +
-        '&scope=user.info.basic,video.publish&response_type=code' +
+        '&scope=user.info.basic,video.publish,video.upload&response_type=code' +
         '&redirect_uri=' + [uri]::EscapeDataString($TikTokRedirect) + '&state=gc'
     Start-Process $ttUrl
     $back = Wait-Clipboard { param($v) $v -match '[?&]code=' }
@@ -151,7 +151,7 @@ try {
 
     Write-Host ''
     Write-Host 'All done. YouTube and TikTok are connected. Nothing was posted.' -ForegroundColor Cyan
-    Write-Host 'You can delete the Google key file from Downloads now:' $keyFile.Name
+    if ($keyFile) { Write-Host 'You can delete the Google key file from Downloads now:' $keyFile.Name }
 }
 catch {
     Write-Host ''
