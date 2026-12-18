@@ -178,7 +178,7 @@ heads = {'grix': head(host_rig, host_face)}
 rigs = {'grix': (host_rig, host_face)}
 keeps = {'grix': host_keep}; seated = {'grix': 0.0}; standing = set()
 coll = scene.collection
-for gdir in sorted(d for d in a.guests.iterdir() if (d / 'performed.blend').exists()):
+for gdir in sorted(d for d in a.guests.iterdir() if (d / 'performed.blend').exists() and d.name != 'stage'):
     gid = gdir.name
     with bpy.data.libraries.load(str(gdir / 'performed.blend'), link=False) as (src, dst):
         dst.objects = list(src.objects)
@@ -193,7 +193,7 @@ for gdir in sorted(d for d in a.guests.iterdir() if (d / 'performed.blend').exis
         standing.add(gid)
     else:
         ph = SEATS.get(gid, (-1) ** len(seated) * (0.5 + 0.35 * (len(seated) // 2)))
-        rig.matrix_world = about_c(ph) @ rig.matrix_world; seated[gid] = ph
+        rig.matrix_basis = about_c(ph) @ rig.matrix_basis; seated[gid] = ph   # basis: keeps the rig's own constraints
     rigs[gid] = (rig, face); heads[gid] = head(rig, face)
     print('STAGE guest', gid, 'objects', len(keep), 'head', tuple(round(v, 2) for v in heads[gid]), flush=True)
 bpy.ops.outliner.orphans_purge(do_recursive=True)
@@ -237,9 +237,11 @@ def frame_pair(name, h1, h2):
 
 everyone = list(heads.values())
 centre = sum(everyone, Vector()) / len(everyone)
-xs = [v.x for v in everyone]; span = max(xs) - min(xs) + 1.6
-half_w = 36 * 9 / 16 / 2 / 24
-aim('STAGE_WIDE', Vector((centre.x, -1.6 - span / 2 / half_w, centre.z + 0.9)), centre - Vector((0, 0, 0.9)), 24, 8.0)
+xs = [v.x for v in everyone]; span = max(xs) - min(xs) + 1.2
+# The room: everyone across the frame, aimed at the desk so the floor stays a band at the bottom (Dec 18 stills
+# showed half a frame of floor).
+half_w = 36 * 9 / 16 / 2 / 28; ay = sum(heads[g].y for g in seated) / len(seated)
+aim('STAGE_WIDE', Vector((centre.x, ay - span / 2 / half_w, TOP + 1.4)), Vector((centre.x, ay, TOP + 0.35)), 28, 8.0)
 for gid, h in heads.items():
     aim(f'CLOSE_{gid}', h + off2, h - Vector((0, 0, 0.27)), lens2, 2.4)
     o3 = Matrix.Rotation(rigs[gid][0].rotation_euler.z - host_rig.rotation_euler.z, 3, 'Z') @ off3
@@ -352,8 +354,17 @@ def subjects(cam):
 
 
 def others(P, T, lens, cam, frames):
-    want = subjects(cam)
-    return sum(int(in_frame(P, T, lens, anchor_points(g, f_)[0]).sum()) for f_ in frames for g in heads if g not in want)
+    """Points of anyone else in frame beside or in front of the people the shot is about (someone standing at the
+    wall far behind them is background, not a problem)."""
+    want = subjects(cam); f = np.array((Vector(T) - Vector(P)).normalized())
+    far = max((heads[g] - Vector(P)).dot(Vector(f)) for g in want) + .3
+    n = 0
+    for f_ in frames:
+        for g in heads:
+            if g in want: continue
+            w = anchor_points(g, f_)[0]; m = in_frame(P, T, lens, w) & (((w - np.array(P)) @ f) < far)
+            n += int(m.sum())
+    return n
 
 
 def faces_blocked(P, cam, frames):

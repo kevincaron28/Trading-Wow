@@ -273,7 +273,7 @@ jobs:
       - name: Everyone in one newsroom, with the show's camera cuts
         run: |
           mkdir -p "$WORK/guests" "$WORK/out" "$WORK/logs"
-          for d in "$WORK"/meta/show-anchor-*; do a=${d##*show-anchor-}; [ "$a" = grix ] || mv "$d" "$WORK/guests/$a"; done
+          for d in "$WORK"/meta/show-anchor-*; do a=${d##*show-anchor-}; [ "$a" = grix ] || [ "$a" = stage ] || mv "$d" "$WORK/guests/$a"; done
           "$BLENDER" -b "$WORK/meta/show-anchor-grix/performed.blend" --python studio3d/show_stage.py -- --guests "$WORK/guests" --plan "$WORK/show" --out "$WORK/out/performed.blend" --shots "$WORK/out/shots.json" > "$WORK/logs/stage.log" 2>&1 || { tail -60 "$WORK/logs/stage.log"; exit 1; }
           grep -E "STAGE|rror" "$WORK/logs/stage.log" | cut -c1-300
           test -f "$WORK/out/performed.blend"
