@@ -13,24 +13,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Read Blizzard's WoW Forever forum and show what a news episode would use
-        working-directory: media
-        run: |
-          python - <<'PY'
-          import json, news
-          def tryget(path):
-              try:
-                  d = news.fetch(path, tries=1); print("OK", path, json.dumps(d)[:700]); return d
-              except Exception as e:
-                  print("FAIL", path, repr(e)[:200]); return None
-          tp = tryget("t/2403040.json")
-          if tp:
-              for p in tp["post_stream"]["posts"][:3]:
-                  print("POST", {k: p.get(k) for k in ("username","name","staff","moderator","admin","primary_group_name","flair_name","flair_group_id","user_title","title_is_group","created_at","post_number")})
-          tryget("groups/blizzard-tracker/posts.json")
-          tryget("search.json?q=category%3A346%20order%3Alatest%20in%3Afirst")
-          tryget("c/wow-forever/346/l/top.json?period=weekly")
-          PY
       - name: Full plan-only news episode for a recent day
         working-directory: media
         run: |

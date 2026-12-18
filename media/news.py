@@ -1,6 +1,8 @@
 """GoldCandle "news" episodes: Blizzard's own WoW Forever posts (hotfixes, patch notes, blue posts), read by Grix.
 
-Free, no keys: the public JSON of Blizzard's US forums (Discourse), category WoW: Forever (346) and its subcategories.
+Free, no keys: the public JSON of Blizzard's US forums (Discourse). Blizzard's own blue tracker
+(groups/blizzard-tracker/posts.json) lists every staff post; we keep the WoW Forever ones (category or "Forever" in the
+topic title), then read that topic's staff posts in full.
 - Only posts by Blizzard staff count (Discourse staff/moderator/admin flags, a Blizzard group or title, or a known
   community manager name). Player posts are never read out.
 - One news episode per UTC day (its key is the date), built from the staff posts made that UTC day so far.
@@ -11,7 +13,8 @@ from __future__ import annotations
 import datetime as dt, html, html.parser, json, re, time, urllib.request
 
 FORUM = "https://us.forums.blizzard.com/en/wow/"
-CATEGORY = "c/wow-forever/346/l/latest.json"
+TRACKER = "groups/blizzard-tracker/posts.json"
+FOREVER_CATEGORIES = {346, 352}  # WoW: Forever and its Bug Report subcategory (seen on the hotfix threads)
 UTC = dt.timezone.utc
 # Known Blizzard community managers on the WoW forums, used when the forum JSON carries no staff flag.
 BLUES = {"kaivax", "linxy", "aggrend", "randiri", "blizzard"}
@@ -49,41 +52,66 @@ def base_name(username) -> str:
     """Forum usernames carry a numeric suffix (Kaivax-1234567); the community manager list holds bare names."""
     return re.sub(r"-\d+$", "", str(username or "")).lower()
 
-def candidates(latest: dict, start: dt.datetime) -> list[dict]:
-    """Topics in WoW: Forever bumped since start with a staff member among their posters."""
-    users = {u.get("id"): u for u in latest.get("users", []) if isinstance(u, dict)}
+def forever_topics(tracker: dict, start: dt.datetime, now: dt.datetime) -> list[int]:
+    """Topic ids of WoW Forever staff posts made since start, newest first (one entry per topic)."""
+    rows = []
+    for p in tracker.get("posts", []) if isinstance(tracker, dict) else []:
+        if not isinstance(p, dict) or not isinstance(p.get("topic_id"), int): continue
+        t = when(p.get("created_at") or "")
+        if not t or not start <= t <= now: continue
+        title = str(p.get("topic_title") or "")
+        if p.get("category_id") not in FOREVER_CATEGORIES and not re.search(r"\bforever\b", title, re.I): continue
+        rows.append((t, p["topic_id"]))
     out = []
-    for t in (latest.get("topic_list") or {}).get("topics", []):
-        if not isinstance(t, dict) or not isinstance(t.get("id"), int): continue
-        last = when(t.get("last_posted_at") or t.get("bumped_at") or "")
-        if not last or last < start: continue
-        staff = any(is_staff(users.get(p.get("user_id"))) for p in t.get("posters", []) if isinstance(p, dict))
-        staff = staff or base_name(t.get("last_poster_username")) in BLUES
-        if staff: out.append(t)
-    out.sort(key=lambda t: t.get("last_posted_at") or "", reverse=True)
+    for _, tid in sorted(rows, reverse=True):
+        if tid not in out: out.append(tid)
     return out[:MAX_TOPICS]
 
+DATE_LINE = re.compile(r"^(january|february|march|april|may|june|july|august|september|october|november|december)\s+\d", re.I)
+
 class _Lines(html.parser.HTMLParser):
-    """List items of a post, each with the heading above it."""
+    """The innermost list items of a post, each with the heading it sits under.
+
+    Blizzard's notes use <p><strong>Section</strong></p> or <hN> headings and nested lists (Mage > Arcane > change).
+    A heading is a short heading tag or a paragraph that is all bold; dates ("December 17, 2026") are skipped.
+    """
     def __init__(self):
-        super().__init__(); self.items = []; self.heading = ""; self.buf = None; self.hbuf = None; self.depth = 0
+        super().__init__(); self.items = []; self.heading = ""; self.stack = []; self.hbuf = None
+        self.p = None; self.p_bold = 0; self.in_strong = 0
     def handle_starttag(self, tag, attrs):
         if tag in ("h1", "h2", "h3", "h4"): self.hbuf = []
+        elif tag == "p" and not self.stack: self.p = []; self.p_bold = 0
+        elif tag == "strong": self.in_strong += 1
         elif tag == "li":
-            self.depth += 1
-            if self.depth == 1: self.buf = []
+            if self.stack: self.stack[-1]["parent"] = True
+            self.stack.append({"text": [], "parent": False, "label": ""})
+    def _set_heading(self, text):
+        text = " ".join(text.split())
+        if text and not DATE_LINE.match(text) and len(text) <= 60: self.heading = text
     def handle_endtag(self, tag):
         if tag in ("h1", "h2", "h3", "h4") and self.hbuf is not None:
-            self.heading = " ".join("".join(self.hbuf).split()); self.hbuf = None
-        elif tag == "li":
-            if self.depth == 1 and self.buf is not None:
-                text = " ".join("".join(self.buf).split())
-                if len(text) >= 12: self.items.append((self.heading, text))
-                self.buf = None
-            self.depth = max(0, self.depth - 1)
+            self._set_heading("".join(self.hbuf)); self.hbuf = None
+        elif tag == "p" and self.p is not None:
+            text = "".join(self.p)
+            if text.strip() and self.p_bold >= len(text.strip()) - 1: self._set_heading(text)
+            self.p = None
+        elif tag == "strong": self.in_strong = max(0, self.in_strong - 1)
+        elif tag == "li" and self.stack:
+            li = self.stack.pop()
+            text = " ".join("".join(li["text"]).split())
+            if not li["parent"] and len(text) >= 12:
+                parents = [x["label"] for x in self.stack if x["label"]]
+                self.items.append((parents[0] if parents else self.heading, text))
     def handle_data(self, data):
         if self.hbuf is not None: self.hbuf.append(data)
-        if self.buf is not None: self.buf.append(data)
+        if self.p is not None:
+            self.p.append(data)
+            if self.in_strong: self.p_bold += len(data.strip())
+        if self.stack:
+            li = self.stack[-1]
+            if li["parent"]: return
+            li["text"].append(data)
+            if not li["label"] and data.strip(): li["label"] = " ".join(data.split())
 
 def lines(cooked: str):
     p = _Lines(); p.feed(cooked or ""); return p.items
@@ -146,17 +174,19 @@ def pick_changes(posts: list[dict], names: dict, limit: int = 3):
     total = sum(len(lines(p.get("cooked", ""))) for p in posts)
     return out, total
 
-def news_episode(latest: dict, topic_loader, catalog: dict, prices: dict, key: str, now: dt.datetime,
+def news_episode(tracker: dict, topic_loader, catalog: dict, prices: dict, key: str, now: dt.datetime,
                  base_episode, gold, speech_gold):
     """The day's news episode, or None when Blizzard staff posted nothing in WoW: Forever this UTC day."""
     day = dt.date.fromisoformat(key)
     start = dt.datetime.combine(day, dt.time(0), UTC)
     if not start <= now < start + dt.timedelta(days=1, hours=6): return None
     found = []
-    for t in candidates(latest, start):
-        topic = topic_loader(t["id"])
+    for tid in forever_topics(tracker, start, now):
+        topic = topic_loader(tid)
+        if not isinstance(topic, dict): continue
+        topic.setdefault("id", tid)
         posts = staff_posts(topic, start, now)
-        if posts: found.append((max(p["_at"] for p in posts), t, posts))
+        if posts: found.append((max(p["_at"] for p in posts), topic, posts))
     if not found: return None
     found.sort(key=lambda r: r[0], reverse=True)
     newest, topic, posts = found[0]

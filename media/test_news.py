@@ -3,18 +3,20 @@ import news
 from produce import base_episode, gold, speech_gold, metadata
 UTC=dt.timezone.utc
 NOW=dt.datetime(2026,12,18,19,30,tzinfo=UTC)
-BLUE={"id":1,"username":"Kaivax","moderator":True}
-def latest(topics, users=(BLUE,{"id":2,"username":"PlayerOne"})):
-    return {"users":list(users),"topic_list":{"topics":topics}}
-def topic_row(tid,title,at,uid=1,last="Kaivax"):
-    return {"id":tid,"title":title,"last_posted_at":at,"posters":[{"user_id":uid}],"last_poster_username":last}
-COOKED=("<h3>Classes</h3><ul><li>Fixed an issue where Shamans could not cast Earth Shock while moving.</li></ul>"
-        "<h3>Items</h3><ul><li>Test Potion now has a 2 minute cooldown, up from 1 minute.</li>"
+def latest(rows):
+    return {"posts":rows}
+def topic_row(tid,title,at,cat=352):
+    return {"id":tid*10,"topic_id":tid,"topic_title":title,"created_at":at,"category_id":cat}
+# Shaped like Blizzard's real hotfix posts: bold paragraphs as sections, a date line, nested class lists.
+COOKED=("<h2><a class=\"anchor\" href=\"#x\"></a><strong>Hotfixes</strong></h2><hr><p><strong>December 18, 2026</strong></p>"
+        "<p><strong>Classes</strong></p><ul><li><strong>Shaman</strong><ul><li><strong>Elemental</strong><ul>"
+        "<li>Fixed an issue where Shamans could not cast Earth Shock while moving.</li></ul></li></ul></li></ul>"
+        "<p><strong>Items</strong></p><ul><li>Test Potion now has a 2 minute cooldown, up from 1 minute.</li>"
         "<li>Black Lotus drop rate increased in Burning Steppes.</li></ul>")
 TOPIC={"id":7,"title":"WoW: Forever Hotfixes - December 18, 2026","post_stream":{"posts":[
-    {"id":1,"post_number":1,"username":"Kaivax","moderator":True,"created_at":"2026-11-25T19:00:00Z","cooked":"<ul><li>An old hotfix from last month</li></ul>"},
+    {"id":1,"post_number":1,"username":"Kaivax","staff":True,"created_at":"2026-11-25T19:00:00Z","cooked":"<ul><li>An old hotfix from last month</li></ul>"},
     {"id":2,"post_number":5,"username":"PlayerOne","created_at":"2026-12-18T18:30:00Z","cooked":"<ul><li>Player text that must never be read out</li></ul>"},
-    {"id":3,"post_number":6,"username":"Kaivax","moderator":True,"created_at":"2026-12-18T19:00:00Z","cooked":COOKED}]}}
+    {"id":3,"post_number":6,"username":"Kaivax","staff":True,"user_title":"Community Manager","created_at":"2026-12-18T19:00:00Z","cooked":COOKED}]}}
 CAT={"1":["Test Potion"],"2":["Black Lotus"]}
 PRICES={"1":[0,42998,50],"2":[0,1730000,5]}
 def make(lat=None, topic=TOPIC, now=NOW, key="2026-12-18"):
@@ -33,8 +35,9 @@ class NewsTests(unittest.TestCase):
         self.assertEqual(e["scenes"][1]["metric"],"4.30g"); self.assertEqual(e["scenes"][2]["metric"],"173g")
         self.assertIn("173 gold",e["scenes"][2]["voice"]); self.assertEqual(e["scenes"][3]["metric"],"FIXED")
         self.assertEqual(len(e["scenes"]),4)
+        self.assertEqual(e["scenes"][1]["label"],"ITEMS"); self.assertEqual(e["scenes"][3]["label"],"SHAMAN")
     def test_nothing_from_players_or_yesterday(self):
-        self.assertIsNone(make(lat=latest([topic_row(7,"Bug","2026-12-18T19:00:00Z",uid=2,last="PlayerOne")])))
+        self.assertIsNone(make(lat=latest([topic_row(7,"Retail hotfixes","2026-12-18T19:00:00Z",cat=5)])))
         self.assertIsNone(make(lat=latest([topic_row(7,"Old","2026-12-17T19:00:00Z")])))
         self.assertIsNone(make(now=dt.datetime(2026,12,19,12,tzinfo=UTC),key="2026-12-19"))
     def test_staff_detection(self):
@@ -43,6 +46,11 @@ class NewsTests(unittest.TestCase):
         self.assertTrue(news.is_staff({"username":"Linxy"}))
         self.assertTrue(news.is_staff({"username":"Kaivax-1234567"}))
         self.assertFalse(news.is_staff({"username":"Grix","user_title":"Goblin"}))
+    def test_tracker_keeps_forever_only_newest_first(self):
+        rows=[topic_row(1,"Retail notes","2026-12-18T18:00:00Z",cat=5),topic_row(2,"WoW: Forever Hotfixes","2026-12-18T17:00:00Z",cat=99),
+              topic_row(3,"Bug thread","2026-12-18T19:00:00Z"),topic_row(3,"Bug thread","2026-12-18T18:30:00Z"),topic_row(4,"Old","2026-12-17T10:00:00Z")]
+        start=dt.datetime(2026,12,18,tzinfo=UTC)
+        self.assertEqual(news.forever_topics(latest(rows),start,NOW),[3,2])
     def test_metadata_and_short_lines(self):
         e=make(); md=metadata(e)
         self.assertTrue(md["youtube"]["title"].startswith("WoW Forever Hotfixes - December 18, 2026"))
