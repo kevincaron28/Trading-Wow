@@ -58,8 +58,24 @@ class TikTokInboxTests(unittest.TestCase):
             return 401, {}, b'{"error":{"code":"scope_not_authorized"}}'
         env = {**SECRETS, "GOLDCANDLE_PUBLISH": "live", "GOLDCANDLE_AUTOPUBLISH": "on", "GOLDCANDLE_TIKTOK_MODE": "inbox"}
         with mock.patch.dict(os.environ, env, clear=True):
-            with self.assertRaisesRegex(RuntimeError, "video.upload"):
-                publish.run(self.folder, platforms=("tiktok",), now=NOW, send=send)
+            r = publish.run(self.folder, platforms=("tiktok",), now=NOW, send=send)
+        self.assertIn("video.upload", r["failed"]["tiktok"]); self.assertEqual(r["posted"], {})
+
+    def test_tiktok_failure_still_posts_youtube(self):
+        episode(self.folder)
+        calls = []
+        def send(method, url, headers=None, body=None):
+            calls.append(url)
+            if "oauth2.googleapis.com" in url or "oauth/token" in url: return 200, {}, b'{"access_token":"a"}'
+            if "uploadType=resumable" in url: return 200, {"Location": "https://upload.example/yt"}, b""
+            if url == "https://upload.example/yt": return 200, {}, b'{"id":"VID1"}'
+            return 500, {}, b"{}"
+        env = {**SECRETS, "GOLDCANDLE_PUBLISH": "live", "GOLDCANDLE_AUTOPUBLISH": "on", "GOLDCANDLE_TIKTOK_MODE": "inbox"}
+        with mock.patch.dict(os.environ, env, clear=True):
+            r = publish.run(self.folder, now=NOW, send=send)
+        self.assertEqual(r["posted"]["youtube"], {"video_id": "VID1"})
+        self.assertIn("tiktok", r["failed"])
+        self.assertTrue((self.folder / "publish-result.json").exists())
 
 class PublishTests(unittest.TestCase):
     def setUp(self):
