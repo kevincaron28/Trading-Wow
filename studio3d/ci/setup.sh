@@ -2,8 +2,12 @@
 # Shared runner setup for the studio workflows: system packages, official free tools, MPFB.
 # Usage: bash studio3d/ci/setup.sh [--no-mpfb]   (exports BLENDER and RHUBARB to GITHUB_ENV)
 set -euo pipefail
-sudo apt-get -o DPkg::Lock::Timeout=600 update -qq
-sudo apt-get -o DPkg::Lock::Timeout=600 install -y -qq ffmpeg fonts-inter fonts-dejavu-core libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 >/dev/null
+PKGS="ffmpeg fonts-inter fonts-dejavu-core libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0"
+# Kevin's PC runner has these preinstalled: skip apt there; otherwise wait for the dpkg lock instead of failing.
+if dpkg -s $PKGS >/dev/null 2>&1; then echo "System packages already installed"; else
+  sudo apt-get -o DPkg::Lock::Timeout=600 update -qq
+  sudo apt-get -o DPkg::Lock::Timeout=600 install -y -qq $PKGS >/dev/null
+fi
 EXTRA=""; [[ "${1:-}" == "--no-mpfb" ]] && EXTRA="--render-only"
 python studio3d/ci/fetch_tools.py --dest "$TOOLS" $EXTRA > "$RUNNER_TEMP/fetch.log" 2>&1 || { tail -40 "$RUNNER_TEMP/fetch.log"; exit 1; }
 B=$(python -c "import json;print(json.load(open('$TOOLS/tools.json'))['blender'])")
