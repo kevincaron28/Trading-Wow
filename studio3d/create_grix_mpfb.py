@@ -19,7 +19,11 @@ for k in macro:
     if k.lower()=='muscle':macro[k]=.42
     if k.lower()=='weight':macro[k]=.58
 base=HumanService.create_human(scale=.1,macro_detail_dict=macro);base.name='Grix GoldCandle / adaptable face mesh'
-targets={'mouth-scale-horiz-incr':.90,'head-scale-vert-incr':.14,'l-eye-scale-incr':.95,'r-eye-scale-incr':.95,'l-ear-shape-pointed':1.,'r-ear-shape-pointed':1.,'l-ear-scale-incr':1.,'r-ear-scale-incr':1.,'l-ear-scale-vert-incr':.75,'r-ear-scale-vert-incr':.75,'head-scale-horiz-incr':.72,'nose-scale-depth-incr':.55,'nose-scale-vert-incr':.08,'chin-width-decr':.46,'chin-height-incr':.22,'forehead-scale-vert-incr':.26}
+targets={'mouth-scale-horiz-incr':.90,'head-scale-vert-incr':.14,'l-eye-scale-incr':.95,'r-eye-scale-incr':.95,'l-ear-shape-pointed':1.,'r-ear-shape-pointed':1.,'l-ear-scale-incr':1.,'r-ear-scale-incr':1.,'l-ear-scale-vert-incr':.75,'r-ear-scale-vert-incr':.75,'head-scale-horiz-incr':.72,'nose-scale-depth-incr':.55,'nose-scale-vert-incr':.08,'chin-width-decr':.46,'chin-height-incr':.22,'forehead-scale-vert-incr':.26,
+         # Goblin v7 (Claude, Dec 18; Kevin: still reads human and squarish): narrow pointed chin, wide cranium,
+         # hooked longer nose, heavy forward brow ridge. Missing names in an MPFB pack are skipped and logged.
+         'head-invertedtriangle':.70,'chin-prominent-incr':.45,'nose-hump-incr':.75,'nose-point-width-decr':.40,'eyebrows-trans-forward':.85,'eyebrows-angle-down':.45,'cheek-bones-incr':.35}
+targets['chin-width-decr']=1.0;targets['chin-height-incr']=.40;targets['nose-scale-vert-incr']=.30;targets['head-scale-horiz-incr']=.55
 used=[]
 for name,w in targets.items():
     path=TargetService.target_full_path(name)
@@ -30,7 +34,7 @@ print('Applied targets:',used,flush=True)
 # both before clothes/eyes/hair so MPFB fits and rigs them to the new head.
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 import grix_goblin
-grix_goblin.goblin_shape(base,ears=.77,nose=1.0)
+grix_goblin.goblin_shape(base,ears=1.2,nose=1.55)  # v7: bigger ears, longer hooked nose
 rig=grix_goblin.add_rig(HumanService,base)
 # The base material is our own, but the core mesh and morphs are CC0.
 m=bpy.data.materials.new('Grix olive green skin');m.use_nodes=True;bs=m.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=(.13,.31,.065,1);bs.inputs['Roughness'].default_value=.48;bs.inputs['Subsurface Weight'].default_value=.04
@@ -45,7 +49,7 @@ if not suit:raise RuntimeError('No formal suit; refuse to save or render a bare 
 print('suit:',suit,flush=True)
 HumanService.add_mhclo_asset(str(suit),base,asset_type='Clothes')
 # MPFB geometry assets vary by installed pack. Load explicitly only if available.
-for part,patterns in [('Eyes',['*high-poly*.mhclo','*low-poly*.mhclo','*eyes*.mhclo']),('Teeth',['*teeth*.mhclo']),('Eyebrows',['*eyebrow002*.mhclo','*eyebrow001*.mhclo']),('Hair',['*short01*.mhclo','*male_hair*.mhclo','*hair01*.mhclo'])]:
+for part,patterns in [('Eyes',['*high-poly*.mhclo','*low-poly*.mhclo','*eyes*.mhclo']),('Teeth',['*teeth*.mhclo']),]:  # v7: no human haircut or eyebrow cards; Grix is a bald goblin with a sculpted brow ridge
     found=None
     for pat in patterns:
         candidates=sorted(p for p in a.data.rglob(pat) if part.lower() in str(p.parent).lower())
