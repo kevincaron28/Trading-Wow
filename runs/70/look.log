@@ -1,0 +1,1092 @@
+[INFO ] services.locationservice ...............: Not adding link to MakeHuman user data, since neither explicit path nor auto-discovery is set in preferences.
+[INFO ] mpfb.init ..............................: Build info 20261010
+[INFO ] mpfb.init ..............................: Online access preference is not enabled. Not checking if MakeHuman is online.
+[INFO ] mpfb.init ..............................: MPFB initialization has finished.
+LOOK expression keys ['Grix_Happy', 'Grix_Shocked', 'Grix_Smug', 'Grix_Angry', 'Grix_Laughing']
+Blender 4.5.18 LTS (hash 4b433dc91dcc built 2026-12-15 01:32:49)
+Read blend: "/home/runner/work/Trading-Wow/studio-work/newsroom/grix-newsroom.blend"
+Fra:1 Mem:158.33M (Peak 158.33M) | Time:00:00.19 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:209.43M (Peak 209.43M) | Time:00:00.36 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:233.95M (Peak 233.95M) | Time:00:00.37 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:258.97M (Peak 258.97M) | Time:00:00.48 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:270.57M (Peak 272.83M) | Time:00:00.50 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.short04
+Fra:1 Mem:275.55M (Peak 275.55M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:275.55M (Peak 275.55M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Studio floor
+Fra:1 Mem:276.33M (Peak 276.33M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network wordmark
+Fra:1 Mem:276.37M (Peak 276.37M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Central wall
+Fra:1 Mem:278.73M (Peak 278.73M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Rear wall inset
+Fra:1 Mem:278.80M (Peak 278.80M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Market video wall
+Fra:1 Mem:279.64M (Peak 279.64M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Inlaid brass jamb
+Fra:1 Mem:279.77M (Peak 279.77M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network subtitle
+Fra:1 Mem:280.02M (Peak 280.02M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Placeholder label
+Fra:1 Mem:280.72M (Peak 280.72M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall practical
+Fra:1 Mem:281.17M (Peak 281.17M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Angled side wall
+Fra:1 Mem:281.20M (Peak 281.20M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip
+Fra:1 Mem:281.30M (Peak 281.30M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.001
+Fra:1 Mem:281.24M (Peak 281.30M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Display disclaimer
+Fra:1 Mem:281.24M (Peak 281.30M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.002
+Fra:1 Mem:281.39M (Peak 281.39M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.003
+Fra:1 Mem:281.45M (Peak 281.45M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour
+Fra:1 Mem:281.45M (Peak 281.45M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.001
+Fra:1 Mem:281.46M (Peak 281.46M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.002
+Fra:1 Mem:281.46M (Peak 281.46M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.003
+Fra:1 Mem:281.47M (Peak 281.47M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.004
+Fra:1 Mem:281.47M (Peak 281.47M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.005
+Fra:1 Mem:281.48M (Peak 281.48M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk logo
+Fra:1 Mem:281.84M (Peak 281.84M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Architectural brass edge
+Fra:1 Mem:281.92M (Peak 281.92M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk subtitle
+Fra:1 Mem:282.16M (Peak 282.16M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Inlaid brass jamb.001
+Fra:1 Mem:282.16M (Peak 282.16M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall practical.001
+Fra:1 Mem:282.28M (Peak 282.28M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Angled side wall.001
+Fra:1 Mem:282.26M (Peak 282.28M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.004
+Fra:1 Mem:282.31M (Peak 282.31M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.005
+Fra:1 Mem:282.32M (Peak 282.32M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.006
+Fra:1 Mem:282.36M (Peak 282.36M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.007
+Fra:1 Mem:282.38M (Peak 282.38M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Architectural brass edge.001
+Fra:1 Mem:282.41M (Peak 282.41M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Upper dark panel
+Fra:1 Mem:282.44M (Peak 282.44M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Upper display frame
+Fra:1 Mem:282.46M (Peak 282.46M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Header face inset
+Fra:1 Mem:282.48M (Peak 282.48M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold top trim
+Fra:1 Mem:282.51M (Peak 282.51M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Header underline
+Fra:1 Mem:282.53M (Peak 282.53M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network candle stem
+Fra:1 Mem:282.56M (Peak 282.56M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network candle wick
+Fra:1 Mem:282.59M (Peak 282.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network candle flame
+Fra:1 Mem:282.66M (Peak 282.66M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Facts panel
+Fra:1 Mem:282.70M (Peak 282.70M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Facts panel accent
+Fra:1 Mem:282.72M (Peak 282.72M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Secondary candle / stem
+Fra:1 Mem:282.75M (Peak 282.75M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Secondary candle / wick
+Fra:1 Mem:282.82M (Peak 282.82M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Secondary candle / warm metal
+Fra:1 Mem:282.90M (Peak 282.90M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait side channel
+Fra:1 Mem:282.94M (Peak 282.94M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait cyan practical
+Fra:1 Mem:282.96M (Peak 282.96M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait brass cap
+Fra:1 Mem:282.98M (Peak 282.98M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Lower wall wing
+Fra:1 Mem:283.01M (Peak 283.01M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wing brass strip
+Fra:1 Mem:283.03M (Peak 283.03M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait side channel.001
+Fra:1 Mem:283.05M (Peak 283.05M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait cyan practical.001
+Fra:1 Mem:283.09M (Peak 283.09M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait brass cap.001
+Fra:1 Mem:283.10M (Peak 283.10M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Lower wall wing.001
+Fra:1 Mem:283.13M (Peak 283.13M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wing brass strip.001
+Fra:1 Mem:283.14M (Peak 283.14M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk plinth
+Fra:1 Mem:283.17M (Peak 283.17M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk pedestal
+Fra:1 Mem:283.19M (Peak 283.19M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk facade
+Fra:1 Mem:283.19M (Peak 283.19M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk fascia inset
+Fra:1 Mem:283.24M (Peak 283.24M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk light
+Fra:1 Mem:283.24M (Peak 283.24M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk counter
+Fra:1 Mem:283.23M (Peak 283.24M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk counter trim
+Fra:1 Mem:283.23M (Peak 283.24M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk corner inlay
+Fra:1 Mem:283.28M (Peak 283.28M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk fascia light
+Fra:1 Mem:283.27M (Peak 283.28M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk corner inlay.001
+Fra:1 Mem:283.32M (Peak 283.32M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk fascia light.001
+Fra:1 Mem:283.32M (Peak 283.32M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Key
+Fra:1 Mem:283.35M (Peak 283.35M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Fill
+Fra:1 Mem:283.34M (Peak 283.35M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Rim
+Fra:1 Mem:283.34M (Peak 283.35M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Backdrop
+Fra:1 Mem:283.34M (Peak 283.35M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wash left
+Fra:1 Mem:283.34M (Peak 283.35M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wash right
+Fra:1 Mem:283.34M (Peak 283.35M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Low wall gradient
+Fra:1 Mem:283.34M (Peak 283.35M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin
+Fra:1 Mem:283.35M (Peak 283.35M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.001
+Fra:1 Mem:283.36M (Peak 283.36M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.003
+Fra:1 Mem:283.37M (Peak 283.37M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.004
+Fra:1 Mem:283.89M (Peak 283.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.005
+Fra:1 Mem:283.90M (Peak 283.90M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.006
+Fra:1 Mem:283.91M (Peak 283.91M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.007
+Fra:1 Mem:283.92M (Peak 283.92M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.008
+Fra:1 Mem:283.93M (Peak 283.93M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.009
+Fra:1 Mem:283.95M (Peak 283.95M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.010
+Fra:1 Mem:283.96M (Peak 283.96M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.011
+Fra:1 Mem:283.97M (Peak 283.97M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.012
+Fra:1 Mem:283.98M (Peak 283.98M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.013
+Fra:1 Mem:283.99M (Peak 283.99M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.014
+Fra:1 Mem:284.00M (Peak 284.00M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.015
+Fra:1 Mem:284.26M (Peak 284.26M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.016
+Fra:1 Mem:284.78M (Peak 284.78M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.017
+Fra:1 Mem:284.79M (Peak 284.79M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.018
+Fra:1 Mem:284.80M (Peak 284.80M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.019
+Fra:1 Mem:284.81M (Peak 284.81M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.020
+Fra:1 Mem:284.82M (Peak 284.82M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.021
+Fra:1 Mem:284.84M (Peak 284.84M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.022
+Fra:1 Mem:284.85M (Peak 284.85M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.023
+Fra:1 Mem:284.86M (Peak 284.86M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.024
+Fra:1 Mem:284.87M (Peak 284.87M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.025
+Fra:1 Mem:284.88M (Peak 284.88M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | GoldCandle candle
+Fra:1 Mem:284.89M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Candle flame
+Fra:1 Mem:284.42M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Candle glow
+Fra:1 Mem:284.42M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog
+Fra:1 Mem:284.43M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth
+Fra:1 Mem:284.43M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.001
+Fra:1 Mem:284.46M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.002
+Fra:1 Mem:284.47M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.003
+Fra:1 Mem:284.47M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.004
+Fra:1 Mem:284.47M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.005
+Fra:1 Mem:284.49M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.006
+Fra:1 Mem:284.48M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.007
+Fra:1 Mem:284.48M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.008
+Fra:1 Mem:284.48M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.009
+Fra:1 Mem:284.49M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.011
+Fra:1 Mem:284.50M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.012
+Fra:1 Mem:284.50M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.013
+Fra:1 Mem:284.50M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog hole
+Fra:1 Mem:284.50M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small
+Fra:1 Mem:284.51M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth
+Fra:1 Mem:284.52M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.001
+Fra:1 Mem:284.52M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.002
+Fra:1 Mem:284.52M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.003
+Fra:1 Mem:284.53M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.004
+Fra:1 Mem:284.53M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.005
+Fra:1 Mem:284.53M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.006
+Fra:1 Mem:284.53M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.007
+Fra:1 Mem:284.53M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.008
+Fra:1 Mem:284.53M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.009
+Fra:1 Mem:284.53M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small hole
+Fra:1 Mem:284.53M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog.001
+Fra:1 Mem:284.55M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.014
+Fra:1 Mem:284.56M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.015
+Fra:1 Mem:284.56M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.016
+Fra:1 Mem:284.56M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.017
+Fra:1 Mem:284.56M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.018
+Fra:1 Mem:284.56M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.019
+Fra:1 Mem:284.56M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.020
+Fra:1 Mem:284.56M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.021
+Fra:1 Mem:284.56M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.022
+Fra:1 Mem:284.56M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.023
+Fra:1 Mem:284.57M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.024
+Fra:1 Mem:284.57M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.025
+Fra:1 Mem:284.57M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.026
+Fra:1 Mem:284.57M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.027
+Fra:1 Mem:284.57M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog hole.001
+Fra:1 Mem:284.57M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small.001
+Fra:1 Mem:284.59M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.010
+Fra:1 Mem:284.59M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.011
+Fra:1 Mem:284.59M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.012
+Fra:1 Mem:284.59M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.013
+Fra:1 Mem:284.60M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.014
+Fra:1 Mem:284.60M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.015
+Fra:1 Mem:284.60M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.016
+Fra:1 Mem:284.60M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.017
+Fra:1 Mem:284.60M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.018
+Fra:1 Mem:284.60M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.019
+Fra:1 Mem:284.60M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small hole.001
+Fra:1 Mem:284.61M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Lantern
+Fra:1 Mem:284.61M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Lantern.001
+Fra:1 Mem:284.61M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix bushy brow l
+Fra:1 Mem:284.61M (Peak 284.89M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix bushy brow r
+Fra:1 Mem:290.45M (Peak 290.45M) | Time:00:00.56 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix gold glasses
+Fra:1 Mem:298.47M (Peak 298.47M) | Time:00:00.57 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:301.41M (Peak 301.41M) | Time:00:00.57 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:303.45M (Peak 303.45M) | Time:00:00.64 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:304.73M (Peak 304.73M) | Time:00:00.64 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:307.05M (Peak 307.05M) | Time:00:00.64 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:308.68M (Peak 308.68M) | Time:00:00.71 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:309.17M (Peak 309.17M) | Time:00:00.72 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:309.46M (Peak 309.46M) | Time:00:00.73 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:309.74M (Peak 309.74M) | Time:00:00.74 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:309.93M (Peak 309.93M) | Time:00:00.74 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:309.93M (Peak 309.93M) | Time:00:00.74 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Eye catchlight
+Fra:1 Mem:309.96M (Peak 309.96M) | Time:00:00.74 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Initializing
+Fra:1 Mem:189.70M (Peak 309.96M) | Time:00:00.76 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Images | Loading Suit-tie-Jacket-diff.png
+Fra:1 Mem:170.84M (Peak 309.96M) | Time:00:00.80 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:170.84M (Peak 309.96M) | Time:00:00.80 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:170.84M (Peak 309.96M) | Time:00:00.80 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:170.84M (Peak 309.96M) | Time:00:00.80 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Loading render kernels (may take a few minutes the first time)
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.80 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Procedurals
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.80 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.80 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.80 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.80 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.80 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.80 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.80 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Particle Systems | Copying Particles to device
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.80 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.80 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.80 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:194.33M (Peak 309.96M) | Time:00:00.81 | Mem:16.10M, Peak:16.10M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.81 | Mem:39.39M, Peak:39.39M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.81 | Mem:46.87M, Peak:46.87M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.83 | Mem:55.01M, Peak:62.49M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.83 | Mem:55.01M, Peak:62.49M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.91 | Mem:103.01M, Peak:126.27M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.91 | Mem:103.01M, Peak:126.27M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.92 | Mem:103.01M, Peak:126.27M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.92 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.92 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.92 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.92 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Images | Loading teeth.png
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.92 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Images | Loading Suit-tie-Jacket-bump.png
+Fra:1 Mem:257.87M (Peak 309.96M) | Time:00:00.92 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Images | Loading short04_diffuse.png
+Fra:1 Mem:273.87M (Peak 309.96M) | Time:00:00.99 | Mem:182.57M, Peak:182.57M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:273.87M (Peak 309.96M) | Time:00:00.99 | Mem:182.57M, Peak:182.57M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:273.87M (Peak 309.96M) | Time:00:00.99 | Mem:182.65M, Peak:182.65M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:273.87M (Peak 309.96M) | Time:00:00.99 | Mem:182.66M, Peak:182.66M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:01.04 | Mem:186.49M, Peak:186.49M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:01.04 | Mem:186.49M, Peak:186.49M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:01.04 | Mem:186.41M, Peak:186.49M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:01.04 | Mem:186.50M, Peak:186.50M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:01.04 | Mem:186.50M, Peak:186.50M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:277.72M (Peak 309.96M) | Time:00:01.04 | Mem:186.50M, Peak:186.50M | Scene, ViewLayer | Loading denoising kernels (may take a few minutes the first time)
+Fra:1 Mem:277.72M (Peak 309.96M) | Time:00:01.04 | Mem:186.50M, Peak:186.50M | Scene, ViewLayer | Sample 0/10
+Fra:1 Mem:298.90M (Peak 309.96M) | Time:00:02.06 | Remaining:00:09.22 | Mem:207.64M, Peak:207.64M | Scene, ViewLayer | Sample 1/10
+Fra:1 Mem:307.80M (Peak 321.15M) | Time:00:11.38 | Mem:207.64M, Peak:207.64M | Scene, ViewLayer | Sample 10/10
+Fra:1 Mem:307.80M (Peak 321.15M) | Time:00:11.38 | Mem:207.64M, Peak:207.64M | Scene, ViewLayer | Finished
+Saved: '/home/runner/work/Trading-Wow/studio-work/previews/look-front.png'
+Time: 00:11.45 (Saving: 00:00.07)
+
+LOOK still front
+Fra:1 Mem:160.69M (Peak 160.69M) | Time:00:00.17 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:211.79M (Peak 211.79M) | Time:00:00.34 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:248.06M (Peak 248.10M) | Time:00:00.35 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:259.32M (Peak 259.61M) | Time:00:00.46 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:270.93M (Peak 273.19M) | Time:00:00.48 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.short04
+Fra:1 Mem:275.90M (Peak 275.90M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:275.90M (Peak 275.90M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Central wall
+Fra:1 Mem:276.71M (Peak 276.71M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network wordmark
+Fra:1 Mem:276.87M (Peak 276.87M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Rear wall inset
+Fra:1 Mem:278.44M (Peak 278.44M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Market video wall
+Fra:1 Mem:279.15M (Peak 279.15M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Inlaid brass jamb
+Fra:1 Mem:279.19M (Peak 279.19M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall practical
+Fra:1 Mem:279.22M (Peak 279.22M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Angled side wall
+Fra:1 Mem:279.24M (Peak 279.24M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip
+Fra:1 Mem:279.27M (Peak 279.27M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.001
+Fra:1 Mem:279.29M (Peak 279.29M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.002
+Fra:1 Mem:280.20M (Peak 280.20M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.003
+Fra:1 Mem:280.16M (Peak 280.20M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network subtitle
+Fra:1 Mem:280.35M (Peak 280.35M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Architectural brass edge
+Fra:1 Mem:280.48M (Peak 280.48M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Inlaid brass jamb.001
+Fra:1 Mem:280.56M (Peak 280.56M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall practical.001
+Fra:1 Mem:280.59M (Peak 280.59M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Placeholder label
+Fra:1 Mem:280.91M (Peak 280.91M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Angled side wall.001
+Fra:1 Mem:281.02M (Peak 281.02M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.004
+Fra:1 Mem:281.72M (Peak 281.72M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.005
+Fra:1 Mem:281.78M (Peak 281.78M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.006
+Fra:1 Mem:281.81M (Peak 281.81M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.007
+Fra:1 Mem:281.81M (Peak 281.81M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Architectural brass edge.001
+Fra:1 Mem:282.06M (Peak 282.06M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Upper dark panel
+Fra:1 Mem:281.98M (Peak 282.06M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Display disclaimer
+Fra:1 Mem:281.93M (Peak 282.06M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Upper display frame
+Fra:1 Mem:282.06M (Peak 282.06M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour
+Fra:1 Mem:282.06M (Peak 282.06M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.001
+Fra:1 Mem:282.07M (Peak 282.07M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.002
+Fra:1 Mem:282.07M (Peak 282.07M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.003
+Fra:1 Mem:282.08M (Peak 282.08M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.004
+Fra:1 Mem:282.08M (Peak 282.08M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.005
+Fra:1 Mem:282.09M (Peak 282.09M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk logo
+Fra:1 Mem:282.45M (Peak 282.45M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Header face inset
+Fra:1 Mem:282.51M (Peak 282.51M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold top trim
+Fra:1 Mem:282.51M (Peak 282.51M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Header underline
+Fra:1 Mem:283.08M (Peak 283.08M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk subtitle
+Fra:1 Mem:283.15M (Peak 283.15M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network candle stem
+Fra:1 Mem:283.18M (Peak 283.18M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network candle wick
+Fra:1 Mem:283.40M (Peak 283.40M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network candle flame
+Fra:1 Mem:283.43M (Peak 283.43M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Facts panel
+Fra:1 Mem:283.42M (Peak 283.43M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Facts panel accent
+Fra:1 Mem:283.46M (Peak 283.46M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Secondary candle / stem
+Fra:1 Mem:283.49M (Peak 283.49M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Secondary candle / wick
+Fra:1 Mem:283.56M (Peak 283.56M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Secondary candle / warm metal
+Fra:1 Mem:283.61M (Peak 283.61M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait side channel
+Fra:1 Mem:283.61M (Peak 283.61M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait cyan practical
+Fra:1 Mem:283.91M (Peak 283.91M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait brass cap
+Fra:1 Mem:283.94M (Peak 283.94M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Lower wall wing
+Fra:1 Mem:284.46M (Peak 284.46M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wing brass strip
+Fra:1 Mem:284.50M (Peak 284.50M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait side channel.001
+Fra:1 Mem:284.51M (Peak 284.51M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait cyan practical.001
+Fra:1 Mem:284.55M (Peak 284.55M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait brass cap.001
+Fra:1 Mem:284.56M (Peak 284.56M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Lower wall wing.001
+Fra:1 Mem:284.60M (Peak 284.60M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wing brass strip.001
+Fra:1 Mem:284.61M (Peak 284.61M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk plinth
+Fra:1 Mem:284.65M (Peak 284.65M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk pedestal
+Fra:1 Mem:284.66M (Peak 284.66M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk facade
+Fra:1 Mem:284.70M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk fascia inset
+Fra:1 Mem:284.18M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk light
+Fra:1 Mem:284.28M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk counter
+Fra:1 Mem:284.32M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk counter trim
+Fra:1 Mem:284.35M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk corner inlay
+Fra:1 Mem:284.36M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk fascia light
+Fra:1 Mem:284.39M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk corner inlay.001
+Fra:1 Mem:284.39M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk fascia light.001
+Fra:1 Mem:284.42M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Key
+Fra:1 Mem:284.43M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Fill
+Fra:1 Mem:284.43M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Rim
+Fra:1 Mem:284.43M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Backdrop
+Fra:1 Mem:284.44M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wash left
+Fra:1 Mem:284.43M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wash right
+Fra:1 Mem:284.42M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Low wall gradient
+Fra:1 Mem:284.42M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.001
+Fra:1 Mem:284.45M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.002
+Fra:1 Mem:284.44M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.003
+Fra:1 Mem:284.44M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.004
+Fra:1 Mem:284.44M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.006
+Fra:1 Mem:284.45M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.007
+Fra:1 Mem:284.47M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.008
+Fra:1 Mem:284.47M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.010
+Fra:1 Mem:284.48M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.011
+Fra:1 Mem:284.48M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.013
+Fra:1 Mem:284.50M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.014
+Fra:1 Mem:284.50M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.015
+Fra:1 Mem:284.51M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.017
+Fra:1 Mem:284.53M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.018
+Fra:1 Mem:284.53M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.020
+Fra:1 Mem:284.54M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.021
+Fra:1 Mem:284.55M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.023
+Fra:1 Mem:284.56M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.024
+Fra:1 Mem:284.56M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | GoldCandle candle
+Fra:1 Mem:284.58M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Candle flame
+Fra:1 Mem:284.58M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Candle glow
+Fra:1 Mem:284.58M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog
+Fra:1 Mem:284.60M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth
+Fra:1 Mem:284.62M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.001
+Fra:1 Mem:284.63M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.003
+Fra:1 Mem:284.63M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.004
+Fra:1 Mem:284.63M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.005
+Fra:1 Mem:284.63M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.006
+Fra:1 Mem:284.63M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.008
+Fra:1 Mem:284.63M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.009
+Fra:1 Mem:284.63M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.010
+Fra:1 Mem:284.63M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.011
+Fra:1 Mem:284.63M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.012
+Fra:1 Mem:284.63M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.013
+Fra:1 Mem:284.64M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog hole
+Fra:1 Mem:284.64M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small
+Fra:1 Mem:284.65M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth
+Fra:1 Mem:284.65M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.001
+Fra:1 Mem:284.65M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.003
+Fra:1 Mem:284.65M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.004
+Fra:1 Mem:284.65M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.005
+Fra:1 Mem:284.65M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.007
+Fra:1 Mem:284.65M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.008
+Fra:1 Mem:284.65M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.009
+Fra:1 Mem:284.65M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small hole
+Fra:1 Mem:284.65M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog.001
+Fra:1 Mem:284.66M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.014
+Fra:1 Mem:284.67M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.015
+Fra:1 Mem:284.67M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.017
+Fra:1 Mem:284.67M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.018
+Fra:1 Mem:284.67M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.019
+Fra:1 Mem:284.67M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.020
+Fra:1 Mem:284.67M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.021
+Fra:1 Mem:284.67M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.022
+Fra:1 Mem:284.67M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.023
+Fra:1 Mem:284.67M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.024
+Fra:1 Mem:284.67M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.025
+Fra:1 Mem:284.67M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.026
+Fra:1 Mem:284.67M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.027
+Fra:1 Mem:284.67M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog hole.001
+Fra:1 Mem:284.67M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small.001
+Fra:1 Mem:284.68M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.010
+Fra:1 Mem:284.68M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.011
+Fra:1 Mem:284.69M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.012
+Fra:1 Mem:284.69M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.014
+Fra:1 Mem:284.69M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.015
+Fra:1 Mem:284.69M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.017
+Fra:1 Mem:284.69M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.018
+Fra:1 Mem:284.69M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.019
+Fra:1 Mem:284.69M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small hole.001
+Fra:1 Mem:284.69M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Lantern.001
+Fra:1 Mem:284.70M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix bushy brow l
+Fra:1 Mem:284.70M (Peak 284.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix bushy brow r
+Fra:1 Mem:290.45M (Peak 290.45M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix gold glasses
+Fra:1 Mem:299.17M (Peak 299.17M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:301.82M (Peak 302.78M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:303.45M (Peak 303.45M) | Time:00:00.62 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:304.73M (Peak 304.73M) | Time:00:00.62 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:307.05M (Peak 307.05M) | Time:00:00.62 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:308.68M (Peak 308.68M) | Time:00:00.69 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:309.17M (Peak 309.17M) | Time:00:00.70 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:309.46M (Peak 309.46M) | Time:00:00.71 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:309.74M (Peak 309.74M) | Time:00:00.72 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:309.93M (Peak 309.93M) | Time:00:00.73 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:309.93M (Peak 309.93M) | Time:00:00.73 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Eye catchlight
+Fra:1 Mem:309.96M (Peak 309.96M) | Time:00:00.73 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Initializing
+Fra:1 Mem:189.70M (Peak 309.96M) | Time:00:00.74 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Images | Loading Suit-tie-Jacket-diff.png
+Fra:1 Mem:170.84M (Peak 309.96M) | Time:00:00.77 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:170.84M (Peak 309.96M) | Time:00:00.77 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:170.84M (Peak 309.96M) | Time:00:00.77 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:170.84M (Peak 309.96M) | Time:00:00.77 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Loading render kernels (may take a few minutes the first time)
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.77 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Procedurals
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.77 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.77 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.77 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.77 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.77 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.77 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.77 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Particle Systems | Copying Particles to device
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.77 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.77 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.77 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:194.33M (Peak 309.96M) | Time:00:00.78 | Mem:16.10M, Peak:16.10M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.78 | Mem:39.39M, Peak:39.39M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.78 | Mem:46.87M, Peak:46.87M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.80 | Mem:55.01M, Peak:62.49M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.80 | Mem:55.01M, Peak:62.49M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.86 | Mem:103.01M, Peak:126.27M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.86 | Mem:103.01M, Peak:126.27M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.87 | Mem:103.01M, Peak:126.27M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.87 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.87 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.87 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.87 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Images | Loading short04_diffuse.png
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.87 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Images | Loading brown_eye.png
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.87 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Images | Loading teeth.png
+Fra:1 Mem:273.87M (Peak 309.96M) | Time:00:00.93 | Mem:182.57M, Peak:182.57M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:273.87M (Peak 309.96M) | Time:00:00.93 | Mem:182.57M, Peak:182.57M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:273.87M (Peak 309.96M) | Time:00:00.93 | Mem:182.65M, Peak:182.65M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:273.87M (Peak 309.96M) | Time:00:00.93 | Mem:182.66M, Peak:182.66M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:00.96 | Mem:186.49M, Peak:186.49M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:00.96 | Mem:186.49M, Peak:186.49M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:00.96 | Mem:186.41M, Peak:186.49M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:00.96 | Mem:186.50M, Peak:186.50M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:00.96 | Mem:186.50M, Peak:186.50M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:277.72M (Peak 309.96M) | Time:00:00.96 | Mem:186.50M, Peak:186.50M | Scene, ViewLayer | Loading denoising kernels (may take a few minutes the first time)
+Fra:1 Mem:277.72M (Peak 309.96M) | Time:00:00.96 | Mem:186.50M, Peak:186.50M | Scene, ViewLayer | Sample 0/10
+Fra:1 Mem:298.90M (Peak 309.96M) | Time:00:01.53 | Remaining:00:05.06 | Mem:207.64M, Peak:207.64M | Scene, ViewLayer | Sample 1/10
+Fra:1 Mem:307.80M (Peak 321.15M) | Time:00:07.62 | Mem:207.64M, Peak:207.64M | Scene, ViewLayer | Sample 10/10
+Fra:1 Mem:307.80M (Peak 321.15M) | Time:00:07.62 | Mem:207.64M, Peak:207.64M | Scene, ViewLayer | Finished
+Saved: '/home/runner/work/Trading-Wow/studio-work/previews/look-side.png'
+Time: 00:07.65 (Saving: 00:00.02)
+
+LOOK still side
+Fra:1 Mem:160.69M (Peak 160.69M) | Time:00:00.17 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:211.79M (Peak 211.79M) | Time:00:00.34 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:238.67M (Peak 238.67M) | Time:00:00.36 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:259.32M (Peak 259.32M) | Time:00:00.47 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:270.93M (Peak 273.19M) | Time:00:00.49 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.short04
+Fra:1 Mem:275.90M (Peak 275.90M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:275.91M (Peak 275.91M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Central wall
+Fra:1 Mem:276.76M (Peak 276.76M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network wordmark
+Fra:1 Mem:276.71M (Peak 276.76M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Rear wall inset
+Fra:1 Mem:277.03M (Peak 277.03M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Market video wall
+Fra:1 Mem:279.14M (Peak 279.14M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Inlaid brass jamb
+Fra:1 Mem:279.21M (Peak 279.21M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall practical
+Fra:1 Mem:279.22M (Peak 279.22M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Angled side wall
+Fra:1 Mem:279.99M (Peak 279.99M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip
+Fra:1 Mem:280.09M (Peak 280.09M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network subtitle
+Fra:1 Mem:280.29M (Peak 280.29M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.001
+Fra:1 Mem:280.32M (Peak 280.32M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.002
+Fra:1 Mem:280.50M (Peak 280.50M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Placeholder label
+Fra:1 Mem:280.81M (Peak 280.81M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.003
+Fra:1 Mem:280.92M (Peak 280.92M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Architectural brass edge
+Fra:1 Mem:281.67M (Peak 281.67M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Inlaid brass jamb.001
+Fra:1 Mem:281.71M (Peak 281.71M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall practical.001
+Fra:1 Mem:281.72M (Peak 281.72M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Angled side wall.001
+Fra:1 Mem:281.84M (Peak 281.84M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.004
+Fra:1 Mem:281.95M (Peak 281.95M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.005
+Fra:1 Mem:281.91M (Peak 281.95M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.006
+Fra:1 Mem:281.77M (Peak 281.95M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Display disclaimer
+Fra:1 Mem:281.97M (Peak 281.97M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour
+Fra:1 Mem:281.97M (Peak 281.97M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.001
+Fra:1 Mem:281.98M (Peak 281.98M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.002
+Fra:1 Mem:281.98M (Peak 281.98M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.003
+Fra:1 Mem:281.99M (Peak 281.99M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.004
+Fra:1 Mem:281.99M (Peak 281.99M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.005
+Fra:1 Mem:282.00M (Peak 282.00M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk logo
+Fra:1 Mem:282.31M (Peak 282.31M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.007
+Fra:1 Mem:282.36M (Peak 282.36M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Architectural brass edge.001
+Fra:1 Mem:282.39M (Peak 282.39M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Upper dark panel
+Fra:1 Mem:282.45M (Peak 282.45M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Upper display frame
+Fra:1 Mem:283.04M (Peak 283.04M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk subtitle
+Fra:1 Mem:283.06M (Peak 283.06M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Header face inset
+Fra:1 Mem:283.04M (Peak 283.06M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold top trim
+Fra:1 Mem:283.32M (Peak 283.32M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Header underline
+Fra:1 Mem:283.32M (Peak 283.32M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network candle stem
+Fra:1 Mem:283.35M (Peak 283.35M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network candle wick
+Fra:1 Mem:283.37M (Peak 283.37M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network candle flame
+Fra:1 Mem:283.47M (Peak 283.47M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Facts panel
+Fra:1 Mem:283.54M (Peak 283.54M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Facts panel accent
+Fra:1 Mem:283.52M (Peak 283.54M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Secondary candle / stem
+Fra:1 Mem:283.53M (Peak 283.54M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Secondary candle / wick
+Fra:1 Mem:283.81M (Peak 283.81M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Secondary candle / warm metal
+Fra:1 Mem:283.86M (Peak 283.86M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait side channel
+Fra:1 Mem:283.87M (Peak 283.87M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait cyan practical
+Fra:1 Mem:284.44M (Peak 284.44M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait brass cap
+Fra:1 Mem:284.43M (Peak 284.44M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Lower wall wing
+Fra:1 Mem:284.47M (Peak 284.47M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wing brass strip
+Fra:1 Mem:284.50M (Peak 284.50M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait side channel.001
+Fra:1 Mem:284.52M (Peak 284.52M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait cyan practical.001
+Fra:1 Mem:284.55M (Peak 284.55M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait brass cap.001
+Fra:1 Mem:284.57M (Peak 284.57M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Lower wall wing.001
+Fra:1 Mem:284.09M (Peak 284.57M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wing brass strip.001
+Fra:1 Mem:284.09M (Peak 284.57M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk plinth
+Fra:1 Mem:284.13M (Peak 284.57M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk pedestal
+Fra:1 Mem:284.17M (Peak 284.57M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk facade
+Fra:1 Mem:284.19M (Peak 284.57M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk fascia inset
+Fra:1 Mem:284.29M (Peak 284.57M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk light
+Fra:1 Mem:284.29M (Peak 284.57M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk counter
+Fra:1 Mem:284.28M (Peak 284.57M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk counter trim
+Fra:1 Mem:284.35M (Peak 284.57M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk corner inlay
+Fra:1 Mem:284.36M (Peak 284.57M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk fascia light
+Fra:1 Mem:284.35M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk corner inlay.001
+Fra:1 Mem:284.41M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk fascia light.001
+Fra:1 Mem:284.44M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Key
+Fra:1 Mem:284.42M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Fill
+Fra:1 Mem:284.44M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Rim
+Fra:1 Mem:284.42M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wash left
+Fra:1 Mem:284.42M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Low wall gradient
+Fra:1 Mem:284.42M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin
+Fra:1 Mem:284.42M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.001
+Fra:1 Mem:284.43M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.002
+Fra:1 Mem:284.43M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.003
+Fra:1 Mem:284.44M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.005
+Fra:1 Mem:284.44M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.006
+Fra:1 Mem:284.46M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.007
+Fra:1 Mem:284.46M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.009
+Fra:1 Mem:284.47M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.010
+Fra:1 Mem:284.48M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.011
+Fra:1 Mem:284.49M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.012
+Fra:1 Mem:284.49M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.014
+Fra:1 Mem:284.50M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.015
+Fra:1 Mem:284.51M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.016
+Fra:1 Mem:284.52M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.018
+Fra:1 Mem:284.53M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.019
+Fra:1 Mem:284.54M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.021
+Fra:1 Mem:284.54M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.022
+Fra:1 Mem:284.56M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.023
+Fra:1 Mem:284.56M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.024
+Fra:1 Mem:284.57M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | GoldCandle candle
+Fra:1 Mem:284.57M (Peak 284.57M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Candle flame
+Fra:1 Mem:284.58M (Peak 284.58M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Candle glow
+Fra:1 Mem:284.61M (Peak 284.61M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog
+Fra:1 Mem:284.61M (Peak 284.61M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth
+Fra:1 Mem:284.63M (Peak 284.63M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.001
+Fra:1 Mem:284.64M (Peak 284.64M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.002
+Fra:1 Mem:284.63M (Peak 284.64M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.003
+Fra:1 Mem:284.63M (Peak 284.64M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.005
+Fra:1 Mem:284.63M (Peak 284.64M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.006
+Fra:1 Mem:284.63M (Peak 284.64M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.008
+Fra:1 Mem:284.63M (Peak 284.64M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.009
+Fra:1 Mem:284.63M (Peak 284.64M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.010
+Fra:1 Mem:284.63M (Peak 284.64M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.011
+Fra:1 Mem:284.63M (Peak 284.64M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.012
+Fra:1 Mem:284.64M (Peak 284.64M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.013
+Fra:1 Mem:284.64M (Peak 284.64M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog hole
+Fra:1 Mem:284.64M (Peak 284.64M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth
+Fra:1 Mem:284.64M (Peak 284.64M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.001
+Fra:1 Mem:284.65M (Peak 284.65M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.002
+Fra:1 Mem:284.65M (Peak 284.65M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.003
+Fra:1 Mem:284.65M (Peak 284.65M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.005
+Fra:1 Mem:284.65M (Peak 284.65M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.006
+Fra:1 Mem:284.65M (Peak 284.65M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.008
+Fra:1 Mem:284.65M (Peak 284.65M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.009
+Fra:1 Mem:284.65M (Peak 284.65M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog.001
+Fra:1 Mem:284.66M (Peak 284.66M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.014
+Fra:1 Mem:284.67M (Peak 284.67M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.015
+Fra:1 Mem:284.67M (Peak 284.67M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.016
+Fra:1 Mem:284.67M (Peak 284.67M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.017
+Fra:1 Mem:284.67M (Peak 284.67M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.019
+Fra:1 Mem:284.67M (Peak 284.67M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.020
+Fra:1 Mem:284.67M (Peak 284.67M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.022
+Fra:1 Mem:284.67M (Peak 284.67M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.023
+Fra:1 Mem:284.67M (Peak 284.67M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.024
+Fra:1 Mem:284.67M (Peak 284.67M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.026
+Fra:1 Mem:284.67M (Peak 284.67M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.027
+Fra:1 Mem:284.67M (Peak 284.67M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small.001
+Fra:1 Mem:284.67M (Peak 284.67M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.010
+Fra:1 Mem:284.68M (Peak 284.68M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.011
+Fra:1 Mem:284.69M (Peak 284.69M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.012
+Fra:1 Mem:284.69M (Peak 284.69M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.013
+Fra:1 Mem:284.69M (Peak 284.69M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.015
+Fra:1 Mem:284.69M (Peak 284.69M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.016
+Fra:1 Mem:284.69M (Peak 284.69M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.018
+Fra:1 Mem:284.69M (Peak 284.69M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.019
+Fra:1 Mem:284.69M (Peak 284.69M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small hole.001
+Fra:1 Mem:284.70M (Peak 284.70M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Lantern
+Fra:1 Mem:284.70M (Peak 284.70M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Lantern.001
+Fra:1 Mem:284.70M (Peak 284.70M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix bushy brow r
+Fra:1 Mem:290.45M (Peak 290.45M) | Time:00:00.56 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix gold glasses
+Fra:1 Mem:297.44M (Peak 297.44M) | Time:00:00.56 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:301.41M (Peak 301.41M) | Time:00:00.57 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:303.45M (Peak 304.03M) | Time:00:00.62 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:304.73M (Peak 304.73M) | Time:00:00.63 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:307.05M (Peak 307.05M) | Time:00:00.63 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:308.68M (Peak 308.68M) | Time:00:00.68 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:309.17M (Peak 309.17M) | Time:00:00.70 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:309.46M (Peak 309.46M) | Time:00:00.71 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:309.74M (Peak 309.74M) | Time:00:00.72 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:309.93M (Peak 309.93M) | Time:00:00.72 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:309.93M (Peak 309.93M) | Time:00:00.72 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Eye catchlight
+Fra:1 Mem:309.96M (Peak 309.96M) | Time:00:00.72 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Initializing
+Fra:1 Mem:189.70M (Peak 309.96M) | Time:00:00.73 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Images | Loading Suit-tie-Jacket-diff.png
+Fra:1 Mem:170.84M (Peak 309.96M) | Time:00:00.77 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:170.84M (Peak 309.96M) | Time:00:00.77 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:170.84M (Peak 309.96M) | Time:00:00.77 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:170.84M (Peak 309.96M) | Time:00:00.77 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Loading render kernels (may take a few minutes the first time)
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.77 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Procedurals
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.77 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.77 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.77 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.77 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.77 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.77 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.77 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Particle Systems | Copying Particles to device
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.77 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.77 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.77 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:194.33M (Peak 309.96M) | Time:00:00.77 | Mem:16.10M, Peak:16.10M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.77 | Mem:39.39M, Peak:39.39M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.77 | Mem:46.87M, Peak:46.87M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.79 | Mem:55.01M, Peak:62.49M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.79 | Mem:55.01M, Peak:62.49M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.85 | Mem:103.01M, Peak:126.27M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.85 | Mem:103.01M, Peak:126.27M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.85 | Mem:103.01M, Peak:126.27M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.85 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.85 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.85 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.85 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Images | Loading short04_diffuse.png
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.85 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Images | Loading Suit-tie-Jacket-bump.png
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.85 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Images | Loading teeth.png
+Fra:1 Mem:273.87M (Peak 309.96M) | Time:00:00.92 | Mem:182.57M, Peak:182.57M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:273.87M (Peak 309.96M) | Time:00:00.92 | Mem:182.57M, Peak:182.57M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:273.87M (Peak 309.96M) | Time:00:00.92 | Mem:182.65M, Peak:182.65M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:273.87M (Peak 309.96M) | Time:00:00.92 | Mem:182.66M, Peak:182.66M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:00.95 | Mem:186.49M, Peak:186.49M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:00.95 | Mem:186.49M, Peak:186.49M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:00.95 | Mem:186.41M, Peak:186.49M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:00.95 | Mem:186.50M, Peak:186.50M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:00.95 | Mem:186.50M, Peak:186.50M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:277.72M (Peak 309.96M) | Time:00:00.95 | Mem:186.50M, Peak:186.50M | Scene, ViewLayer | Loading denoising kernels (may take a few minutes the first time)
+Fra:1 Mem:277.72M (Peak 309.96M) | Time:00:00.95 | Mem:186.50M, Peak:186.50M | Scene, ViewLayer | Sample 0/10
+Fra:1 Mem:298.90M (Peak 309.96M) | Time:00:01.91 | Remaining:00:08.64 | Mem:207.64M, Peak:207.64M | Scene, ViewLayer | Sample 1/10
+Fra:1 Mem:307.80M (Peak 321.15M) | Time:00:11.31 | Mem:207.64M, Peak:207.64M | Scene, ViewLayer | Sample 10/10
+Fra:1 Mem:307.80M (Peak 321.15M) | Time:00:11.31 | Mem:207.64M, Peak:207.64M | Scene, ViewLayer | Finished
+Saved: '/home/runner/work/Trading-Wow/studio-work/previews/look-three-quarter.png'
+Time: 00:11.34 (Saving: 00:00.02)
+
+LOOK still three-quarter
+Fra:1 Mem:160.69M (Peak 160.69M) | Time:00:00.17 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:211.79M (Peak 211.79M) | Time:00:00.34 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:250.43M (Peak 250.47M) | Time:00:00.35 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:259.32M (Peak 259.32M) | Time:00:00.47 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:270.93M (Peak 273.19M) | Time:00:00.49 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.short04
+Fra:1 Mem:275.90M (Peak 275.90M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:275.91M (Peak 275.91M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Central wall
+Fra:1 Mem:276.71M (Peak 276.71M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network wordmark
+Fra:1 Mem:276.92M (Peak 276.92M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Rear wall inset
+Fra:1 Mem:276.93M (Peak 276.93M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Market video wall
+Fra:1 Mem:279.19M (Peak 279.19M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Inlaid brass jamb
+Fra:1 Mem:279.19M (Peak 279.19M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall practical
+Fra:1 Mem:279.98M (Peak 279.98M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Angled side wall
+Fra:1 Mem:280.07M (Peak 280.07M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip
+Fra:1 Mem:280.07M (Peak 280.07M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.001
+Fra:1 Mem:280.45M (Peak 280.45M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.002
+Fra:1 Mem:280.50M (Peak 280.50M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.003
+Fra:1 Mem:280.50M (Peak 280.50M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Placeholder label
+Fra:1 Mem:280.52M (Peak 280.52M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Architectural brass edge
+Fra:1 Mem:281.60M (Peak 281.60M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Inlaid brass jamb.001
+Fra:1 Mem:281.69M (Peak 281.69M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall practical.001
+Fra:1 Mem:281.70M (Peak 281.70M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Angled side wall.001
+Fra:1 Mem:281.74M (Peak 281.74M) | Time:00:00.53 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.004
+Fra:1 Mem:281.85M (Peak 281.85M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.005
+Fra:1 Mem:281.85M (Peak 281.85M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.006
+Fra:1 Mem:281.78M (Peak 281.85M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Display disclaimer
+Fra:1 Mem:281.91M (Peak 281.91M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.007
+Fra:1 Mem:281.99M (Peak 281.99M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour
+Fra:1 Mem:281.99M (Peak 281.99M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.001
+Fra:1 Mem:282.00M (Peak 282.00M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.002
+Fra:1 Mem:282.00M (Peak 282.00M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.003
+Fra:1 Mem:282.01M (Peak 282.01M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.004
+Fra:1 Mem:282.02M (Peak 282.02M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.005
+Fra:1 Mem:282.02M (Peak 282.02M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk logo
+Fra:1 Mem:282.31M (Peak 282.31M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Architectural brass edge.001
+Fra:1 Mem:282.44M (Peak 282.44M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Upper dark panel
+Fra:1 Mem:282.46M (Peak 282.46M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Upper display frame
+Fra:1 Mem:283.02M (Peak 283.02M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk subtitle
+Fra:1 Mem:283.05M (Peak 283.05M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Header face inset
+Fra:1 Mem:283.20M (Peak 283.20M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold top trim
+Fra:1 Mem:283.28M (Peak 283.28M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Header underline
+Fra:1 Mem:283.34M (Peak 283.34M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network candle stem
+Fra:1 Mem:283.35M (Peak 283.35M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network candle wick
+Fra:1 Mem:283.64M (Peak 283.64M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network candle flame
+Fra:1 Mem:283.70M (Peak 283.70M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Facts panel
+Fra:1 Mem:284.26M (Peak 284.26M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Facts panel accent
+Fra:1 Mem:284.27M (Peak 284.27M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Secondary candle / stem
+Fra:1 Mem:284.30M (Peak 284.30M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Secondary candle / wick
+Fra:1 Mem:284.30M (Peak 284.30M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Secondary candle / warm metal
+Fra:1 Mem:284.37M (Peak 284.37M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait side channel
+Fra:1 Mem:284.40M (Peak 284.40M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait cyan practical
+Fra:1 Mem:283.92M (Peak 284.40M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait brass cap
+Fra:1 Mem:283.94M (Peak 284.40M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Lower wall wing
+Fra:1 Mem:283.98M (Peak 284.40M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wing brass strip
+Fra:1 Mem:283.99M (Peak 284.40M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait side channel.001
+Fra:1 Mem:283.99M (Peak 284.40M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait cyan practical.001
+Fra:1 Mem:284.04M (Peak 284.40M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait brass cap.001
+Fra:1 Mem:284.03M (Peak 284.40M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wing brass strip.001
+Fra:1 Mem:284.14M (Peak 284.40M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk plinth
+Fra:1 Mem:284.12M (Peak 284.40M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk pedestal
+Fra:1 Mem:284.17M (Peak 284.40M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk facade
+Fra:1 Mem:284.17M (Peak 284.40M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk fascia inset
+Fra:1 Mem:284.26M (Peak 284.40M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk light
+Fra:1 Mem:284.27M (Peak 284.40M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk counter
+Fra:1 Mem:284.33M (Peak 284.40M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk counter trim
+Fra:1 Mem:284.31M (Peak 284.40M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk corner inlay
+Fra:1 Mem:284.35M (Peak 284.40M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk fascia light
+Fra:1 Mem:284.35M (Peak 284.40M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk corner inlay.001
+Fra:1 Mem:284.40M (Peak 284.40M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk fascia light.001
+Fra:1 Mem:284.43M (Peak 284.43M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Key
+Fra:1 Mem:284.41M (Peak 284.43M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Fill
+Fra:1 Mem:284.42M (Peak 284.43M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Rim
+Fra:1 Mem:284.42M (Peak 284.43M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Backdrop
+Fra:1 Mem:284.42M (Peak 284.43M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wash left
+Fra:1 Mem:284.42M (Peak 284.43M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wash right
+Fra:1 Mem:284.42M (Peak 284.43M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Low wall gradient
+Fra:1 Mem:284.42M (Peak 284.43M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin
+Fra:1 Mem:284.43M (Peak 284.43M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.001
+Fra:1 Mem:284.43M (Peak 284.43M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.002
+Fra:1 Mem:284.44M (Peak 284.44M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.003
+Fra:1 Mem:284.44M (Peak 284.44M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.004
+Fra:1 Mem:284.45M (Peak 284.45M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.005
+Fra:1 Mem:284.46M (Peak 284.46M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.006
+Fra:1 Mem:284.46M (Peak 284.46M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.007
+Fra:1 Mem:284.47M (Peak 284.47M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.008
+Fra:1 Mem:284.47M (Peak 284.47M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.009
+Fra:1 Mem:284.48M (Peak 284.48M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.010
+Fra:1 Mem:284.48M (Peak 284.48M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.011
+Fra:1 Mem:284.49M (Peak 284.49M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.012
+Fra:1 Mem:284.49M (Peak 284.49M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.013
+Fra:1 Mem:284.51M (Peak 284.51M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.014
+Fra:1 Mem:284.51M (Peak 284.51M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.015
+Fra:1 Mem:284.52M (Peak 284.52M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.016
+Fra:1 Mem:284.52M (Peak 284.52M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.017
+Fra:1 Mem:284.53M (Peak 284.53M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.018
+Fra:1 Mem:284.53M (Peak 284.53M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.019
+Fra:1 Mem:284.54M (Peak 284.54M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.020
+Fra:1 Mem:284.54M (Peak 284.54M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.021
+Fra:1 Mem:284.57M (Peak 284.57M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.022
+Fra:1 Mem:284.57M (Peak 284.57M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.023
+Fra:1 Mem:284.59M (Peak 284.59M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.024
+Fra:1 Mem:284.58M (Peak 284.59M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.025
+Fra:1 Mem:284.57M (Peak 284.59M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | GoldCandle candle
+Fra:1 Mem:284.58M (Peak 284.59M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Candle glow
+Fra:1 Mem:284.58M (Peak 284.59M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog
+Fra:1 Mem:284.58M (Peak 284.59M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth
+Fra:1 Mem:284.59M (Peak 284.59M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.001
+Fra:1 Mem:284.59M (Peak 284.59M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.002
+Fra:1 Mem:284.59M (Peak 284.59M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.003
+Fra:1 Mem:284.59M (Peak 284.59M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.004
+Fra:1 Mem:284.59M (Peak 284.59M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.005
+Fra:1 Mem:284.59M (Peak 284.59M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.006
+Fra:1 Mem:284.61M (Peak 284.61M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.007
+Fra:1 Mem:284.63M (Peak 284.63M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.008
+Fra:1 Mem:284.64M (Peak 284.64M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.009
+Fra:1 Mem:284.63M (Peak 284.64M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.010
+Fra:1 Mem:284.63M (Peak 284.64M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.011
+Fra:1 Mem:284.63M (Peak 284.64M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.012
+Fra:1 Mem:284.64M (Peak 284.64M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.013
+Fra:1 Mem:284.64M (Peak 284.64M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog hole
+Fra:1 Mem:284.64M (Peak 284.64M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small
+Fra:1 Mem:284.65M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth
+Fra:1 Mem:284.65M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.001
+Fra:1 Mem:284.65M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.002
+Fra:1 Mem:284.65M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.003
+Fra:1 Mem:284.65M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.004
+Fra:1 Mem:284.65M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.005
+Fra:1 Mem:284.65M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.006
+Fra:1 Mem:284.65M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.007
+Fra:1 Mem:284.65M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.008
+Fra:1 Mem:284.65M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.009
+Fra:1 Mem:284.60M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small hole
+Fra:1 Mem:284.60M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog.001
+Fra:1 Mem:284.62M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.014
+Fra:1 Mem:284.62M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.015
+Fra:1 Mem:284.62M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.016
+Fra:1 Mem:284.62M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.017
+Fra:1 Mem:284.62M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.018
+Fra:1 Mem:284.62M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.019
+Fra:1 Mem:284.62M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.021
+Fra:1 Mem:284.62M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.022
+Fra:1 Mem:284.62M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.023
+Fra:1 Mem:284.62M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.024
+Fra:1 Mem:284.62M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.026
+Fra:1 Mem:284.62M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.027
+Fra:1 Mem:284.62M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small.001
+Fra:1 Mem:284.62M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.010
+Fra:1 Mem:284.63M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.011
+Fra:1 Mem:284.64M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.012
+Fra:1 Mem:284.64M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.013
+Fra:1 Mem:284.64M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.014
+Fra:1 Mem:284.64M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.015
+Fra:1 Mem:284.64M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.016
+Fra:1 Mem:284.64M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.018
+Fra:1 Mem:284.64M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.019
+Fra:1 Mem:284.64M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small hole.001
+Fra:1 Mem:284.64M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Lantern
+Fra:1 Mem:284.65M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Lantern.001
+Fra:1 Mem:284.65M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix bushy brow l
+Fra:1 Mem:284.65M (Peak 284.65M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix bushy brow r
+Fra:1 Mem:290.45M (Peak 290.45M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix gold glasses
+Fra:1 Mem:298.66M (Peak 298.66M) | Time:00:00.56 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:301.82M (Peak 302.44M) | Time:00:00.56 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:303.45M (Peak 303.45M) | Time:00:00.63 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:304.73M (Peak 304.73M) | Time:00:00.63 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:307.05M (Peak 307.05M) | Time:00:00.63 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:308.68M (Peak 308.68M) | Time:00:00.70 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:309.17M (Peak 309.17M) | Time:00:00.71 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:309.46M (Peak 309.46M) | Time:00:00.72 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:309.74M (Peak 309.74M) | Time:00:00.73 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:309.93M (Peak 309.93M) | Time:00:00.73 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:309.95M (Peak 309.95M) | Time:00:00.73 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Eye catchlight
+Fra:1 Mem:309.96M (Peak 309.96M) | Time:00:00.73 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Initializing
+Fra:1 Mem:189.70M (Peak 309.96M) | Time:00:00.75 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Images | Loading Suit-tie-Jacket-diff.png
+Fra:1 Mem:170.84M (Peak 309.96M) | Time:00:00.78 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:170.84M (Peak 309.96M) | Time:00:00.78 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:170.84M (Peak 309.96M) | Time:00:00.78 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:170.84M (Peak 309.96M) | Time:00:00.78 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Loading render kernels (may take a few minutes the first time)
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.78 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Procedurals
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.78 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.78 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.78 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.78 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.78 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.78 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.78 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Particle Systems | Copying Particles to device
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.78 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.78 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.78 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:194.33M (Peak 309.96M) | Time:00:00.78 | Mem:16.10M, Peak:16.10M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.79 | Mem:39.39M, Peak:39.39M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.79 | Mem:46.87M, Peak:46.87M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.80 | Mem:55.01M, Peak:62.49M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.80 | Mem:55.01M, Peak:62.49M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.86 | Mem:103.01M, Peak:126.27M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.86 | Mem:103.01M, Peak:126.27M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.87 | Mem:103.01M, Peak:126.27M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.87 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.87 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.87 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.87 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Images | Loading short04_diffuse.png
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.87 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Images | Loading teeth.png
+Fra:1 Mem:273.87M (Peak 309.96M) | Time:00:00.93 | Mem:182.57M, Peak:182.57M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:273.87M (Peak 309.96M) | Time:00:00.93 | Mem:182.57M, Peak:182.57M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:273.87M (Peak 309.96M) | Time:00:00.93 | Mem:182.65M, Peak:182.65M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:273.87M (Peak 309.96M) | Time:00:00.93 | Mem:182.66M, Peak:182.66M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:00.96 | Mem:186.49M, Peak:186.49M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:00.96 | Mem:186.49M, Peak:186.49M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:00.96 | Mem:186.41M, Peak:186.49M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:00.96 | Mem:186.50M, Peak:186.50M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:00.96 | Mem:186.50M, Peak:186.50M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:277.72M (Peak 309.96M) | Time:00:00.96 | Mem:186.50M, Peak:186.50M | Scene, ViewLayer | Loading denoising kernels (may take a few minutes the first time)
+Fra:1 Mem:277.72M (Peak 309.96M) | Time:00:00.96 | Mem:186.50M, Peak:186.50M | Scene, ViewLayer | Sample 0/10
+Fra:1 Mem:298.90M (Peak 309.96M) | Time:00:01.90 | Remaining:00:08.39 | Mem:207.64M, Peak:207.64M | Scene, ViewLayer | Sample 1/10
+Fra:1 Mem:307.80M (Peak 321.15M) | Time:00:11.28 | Mem:207.64M, Peak:207.64M | Scene, ViewLayer | Sample 10/10
+Fra:1 Mem:307.80M (Peak 321.15M) | Time:00:11.28 | Mem:207.64M, Peak:207.64M | Scene, ViewLayer | Finished
+Saved: '/home/runner/work/Trading-Wow/studio-work/previews/look-expr-happy.png'
+Time: 00:11.31 (Saving: 00:00.02)
+
+LOOK still expr-happy
+Fra:1 Mem:160.69M (Peak 160.69M) | Time:00:00.17 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:211.79M (Peak 211.79M) | Time:00:00.33 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:236.31M (Peak 236.31M) | Time:00:00.34 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:259.32M (Peak 259.32M) | Time:00:00.45 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:270.93M (Peak 273.19M) | Time:00:00.47 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.short04
+Fra:1 Mem:275.90M (Peak 275.90M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:275.90M (Peak 275.90M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Central wall
+Fra:1 Mem:276.71M (Peak 276.71M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Rear wall inset
+Fra:1 Mem:276.71M (Peak 276.71M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network wordmark
+Fra:1 Mem:276.95M (Peak 276.95M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Market video wall
+Fra:1 Mem:277.06M (Peak 277.06M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Inlaid brass jamb
+Fra:1 Mem:277.14M (Peak 277.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall practical
+Fra:1 Mem:278.72M (Peak 278.72M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Angled side wall
+Fra:1 Mem:279.24M (Peak 279.24M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip
+Fra:1 Mem:279.24M (Peak 279.24M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.001
+Fra:1 Mem:279.34M (Peak 279.34M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.002
+Fra:1 Mem:279.34M (Peak 279.34M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.003
+Fra:1 Mem:280.16M (Peak 280.16M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Architectural brass edge
+Fra:1 Mem:280.16M (Peak 280.16M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network subtitle
+Fra:1 Mem:280.38M (Peak 280.38M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Inlaid brass jamb.001
+Fra:1 Mem:280.46M (Peak 280.46M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall practical.001
+Fra:1 Mem:280.56M (Peak 280.56M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Angled side wall.001
+Fra:1 Mem:280.62M (Peak 280.62M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Placeholder label
+Fra:1 Mem:280.68M (Peak 280.68M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.004
+Fra:1 Mem:281.15M (Peak 281.15M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.005
+Fra:1 Mem:281.16M (Peak 281.16M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.006
+Fra:1 Mem:281.83M (Peak 281.83M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.007
+Fra:1 Mem:281.83M (Peak 281.83M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Architectural brass edge.001
+Fra:1 Mem:281.94M (Peak 281.94M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Upper dark panel
+Fra:1 Mem:281.94M (Peak 281.94M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Upper display frame
+Fra:1 Mem:282.01M (Peak 282.01M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Header face inset
+Fra:1 Mem:282.01M (Peak 282.01M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Display disclaimer
+Fra:1 Mem:282.16M (Peak 282.16M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold top trim
+Fra:1 Mem:282.22M (Peak 282.22M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Header underline
+Fra:1 Mem:282.10M (Peak 282.22M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network candle stem
+Fra:1 Mem:282.16M (Peak 282.22M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour
+Fra:1 Mem:282.18M (Peak 282.22M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.001
+Fra:1 Mem:282.16M (Peak 282.22M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.002
+Fra:1 Mem:282.16M (Peak 282.22M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.003
+Fra:1 Mem:282.17M (Peak 282.22M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.004
+Fra:1 Mem:282.18M (Peak 282.22M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.005
+Fra:1 Mem:282.18M (Peak 282.22M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk logo
+Fra:1 Mem:282.58M (Peak 282.58M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network candle wick
+Fra:1 Mem:282.62M (Peak 282.62M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk subtitle
+Fra:1 Mem:282.87M (Peak 282.87M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network candle flame
+Fra:1 Mem:282.91M (Peak 282.91M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Facts panel
+Fra:1 Mem:282.91M (Peak 282.91M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Facts panel accent
+Fra:1 Mem:283.03M (Peak 283.03M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Secondary candle / stem
+Fra:1 Mem:283.06M (Peak 283.06M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Secondary candle / wick
+Fra:1 Mem:283.06M (Peak 283.06M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Secondary candle / warm metal
+Fra:1 Mem:283.10M (Peak 283.10M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait side channel
+Fra:1 Mem:283.11M (Peak 283.11M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait cyan practical
+Fra:1 Mem:283.16M (Peak 283.16M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait brass cap
+Fra:1 Mem:283.18M (Peak 283.18M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Lower wall wing
+Fra:1 Mem:283.71M (Peak 283.71M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wing brass strip
+Fra:1 Mem:283.74M (Peak 283.74M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait side channel.001
+Fra:1 Mem:283.76M (Peak 283.76M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait cyan practical.001
+Fra:1 Mem:283.79M (Peak 283.79M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait brass cap.001
+Fra:1 Mem:283.81M (Peak 283.81M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Lower wall wing.001
+Fra:1 Mem:283.84M (Peak 283.84M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wing brass strip.001
+Fra:1 Mem:283.88M (Peak 283.88M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk plinth
+Fra:1 Mem:283.89M (Peak 283.89M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk pedestal
+Fra:1 Mem:283.89M (Peak 283.89M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk facade
+Fra:1 Mem:284.01M (Peak 284.01M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk fascia inset
+Fra:1 Mem:283.98M (Peak 284.01M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk light
+Fra:1 Mem:284.05M (Peak 284.05M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk counter
+Fra:1 Mem:284.03M (Peak 284.05M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk counter trim
+Fra:1 Mem:284.32M (Peak 284.32M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk corner inlay
+Fra:1 Mem:284.32M (Peak 284.32M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk fascia light
+Fra:1 Mem:284.89M (Peak 284.89M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk corner inlay.001
+Fra:1 Mem:284.87M (Peak 284.89M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk fascia light.001
+Fra:1 Mem:284.92M (Peak 284.92M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Key
+Fra:1 Mem:284.92M (Peak 284.92M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Fill
+Fra:1 Mem:284.92M (Peak 284.92M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Backdrop
+Fra:1 Mem:284.92M (Peak 284.92M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wash left
+Fra:1 Mem:284.92M (Peak 284.92M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wash right
+Fra:1 Mem:284.92M (Peak 284.92M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin
+Fra:1 Mem:284.93M (Peak 284.93M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.001
+Fra:1 Mem:284.93M (Peak 284.93M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.002
+Fra:1 Mem:284.94M (Peak 284.94M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.003
+Fra:1 Mem:284.94M (Peak 284.94M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.004
+Fra:1 Mem:284.95M (Peak 284.95M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.005
+Fra:1 Mem:284.95M (Peak 284.95M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.006
+Fra:1 Mem:284.96M (Peak 284.96M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.007
+Fra:1 Mem:284.96M (Peak 284.96M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.008
+Fra:1 Mem:284.98M (Peak 284.98M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.009
+Fra:1 Mem:284.98M (Peak 284.98M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.010
+Fra:1 Mem:284.99M (Peak 284.99M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.011
+Fra:1 Mem:284.99M (Peak 284.99M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.012
+Fra:1 Mem:285.00M (Peak 285.00M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.013
+Fra:1 Mem:285.00M (Peak 285.00M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.014
+Fra:1 Mem:285.01M (Peak 285.01M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.015
+Fra:1 Mem:285.02M (Peak 285.02M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.016
+Fra:1 Mem:285.02M (Peak 285.02M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.017
+Fra:1 Mem:285.03M (Peak 285.03M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.018
+Fra:1 Mem:285.03M (Peak 285.03M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.019
+Fra:1 Mem:285.04M (Peak 285.04M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.020
+Fra:1 Mem:285.04M (Peak 285.04M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.021
+Fra:1 Mem:285.06M (Peak 285.06M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.022
+Fra:1 Mem:285.06M (Peak 285.06M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.023
+Fra:1 Mem:285.07M (Peak 285.07M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.024
+Fra:1 Mem:285.07M (Peak 285.07M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.025
+Fra:1 Mem:285.08M (Peak 285.08M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | GoldCandle candle
+Fra:1 Mem:285.08M (Peak 285.08M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Candle flame
+Fra:1 Mem:285.09M (Peak 285.09M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Candle glow
+Fra:1 Mem:285.12M (Peak 285.12M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog
+Fra:1 Mem:285.14M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth
+Fra:1 Mem:284.63M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.001
+Fra:1 Mem:284.63M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.003
+Fra:1 Mem:284.63M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.004
+Fra:1 Mem:284.63M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.005
+Fra:1 Mem:284.63M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.006
+Fra:1 Mem:284.58M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.007
+Fra:1 Mem:284.58M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.009
+Fra:1 Mem:284.58M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.010
+Fra:1 Mem:284.58M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.011
+Fra:1 Mem:284.58M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.013
+Fra:1 Mem:284.59M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog hole
+Fra:1 Mem:284.59M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small
+Fra:1 Mem:284.59M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth
+Fra:1 Mem:284.60M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.001
+Fra:1 Mem:284.60M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.002
+Fra:1 Mem:284.60M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.003
+Fra:1 Mem:284.60M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.004
+Fra:1 Mem:284.60M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.005
+Fra:1 Mem:284.60M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.006
+Fra:1 Mem:284.60M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.007
+Fra:1 Mem:284.60M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.008
+Fra:1 Mem:284.60M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.009
+Fra:1 Mem:284.60M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small hole
+Fra:1 Mem:284.60M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog.001
+Fra:1 Mem:284.61M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.014
+Fra:1 Mem:284.62M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.015
+Fra:1 Mem:284.62M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.016
+Fra:1 Mem:284.62M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.018
+Fra:1 Mem:284.62M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.019
+Fra:1 Mem:284.62M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.021
+Fra:1 Mem:284.62M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.022
+Fra:1 Mem:284.62M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.023
+Fra:1 Mem:284.62M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.025
+Fra:1 Mem:284.62M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.026
+Fra:1 Mem:284.62M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.027
+Fra:1 Mem:284.62M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog hole.001
+Fra:1 Mem:284.62M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small.001
+Fra:1 Mem:284.64M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.010
+Fra:1 Mem:284.64M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.011
+Fra:1 Mem:284.64M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.012
+Fra:1 Mem:284.64M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.014
+Fra:1 Mem:284.64M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.015
+Fra:1 Mem:284.64M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.016
+Fra:1 Mem:284.64M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.017
+Fra:1 Mem:284.64M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.019
+Fra:1 Mem:284.64M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small hole.001
+Fra:1 Mem:284.65M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Lantern
+Fra:1 Mem:284.65M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Lantern.001
+Fra:1 Mem:284.65M (Peak 285.14M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix bushy brow r
+Fra:1 Mem:290.45M (Peak 290.45M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix gold glasses
+Fra:1 Mem:298.26M (Peak 298.26M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:301.82M (Peak 301.82M) | Time:00:00.54 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:303.45M (Peak 303.45M) | Time:00:00.62 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:304.73M (Peak 304.73M) | Time:00:00.62 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:307.05M (Peak 307.05M) | Time:00:00.62 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:308.68M (Peak 308.68M) | Time:00:00.68 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:309.17M (Peak 309.17M) | Time:00:00.70 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:309.46M (Peak 309.46M) | Time:00:00.71 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:309.74M (Peak 309.74M) | Time:00:00.72 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:309.93M (Peak 309.93M) | Time:00:00.72 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:309.93M (Peak 309.93M) | Time:00:00.72 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Eye catchlight
+Fra:1 Mem:309.96M (Peak 309.96M) | Time:00:00.72 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Initializing
+Fra:1 Mem:189.70M (Peak 309.96M) | Time:00:00.73 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Images | Loading Suit-tie-Jacket-diff.png
+Fra:1 Mem:170.84M (Peak 309.96M) | Time:00:00.76 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:170.84M (Peak 309.96M) | Time:00:00.76 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:170.84M (Peak 309.96M) | Time:00:00.76 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:170.84M (Peak 309.96M) | Time:00:00.76 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Loading render kernels (may take a few minutes the first time)
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.76 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Procedurals
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.76 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.76 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.76 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.76 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:170.96M (Peak 309.96M) | Time:00:00.76 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.76 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.76 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Particle Systems | Copying Particles to device
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.76 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.76 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:171.01M (Peak 309.96M) | Time:00:00.76 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:194.33M (Peak 309.96M) | Time:00:00.77 | Mem:16.10M, Peak:16.10M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.77 | Mem:39.39M, Peak:39.39M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.77 | Mem:46.87M, Peak:46.87M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.79 | Mem:55.01M, Peak:62.49M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.79 | Mem:55.01M, Peak:62.49M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.84 | Mem:103.01M, Peak:126.27M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:194.31M (Peak 309.96M) | Time:00:00.84 | Mem:103.01M, Peak:126.27M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.85 | Mem:103.01M, Peak:126.27M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.85 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.85 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.85 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.85 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Images | Loading short04_diffuse.png
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.85 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Images | Loading brown_eye.png
+Fra:1 Mem:221.87M (Peak 309.96M) | Time:00:00.85 | Mem:130.57M, Peak:130.57M | Scene, ViewLayer | Updating Images | Loading teeth.png
+Fra:1 Mem:273.87M (Peak 309.96M) | Time:00:00.91 | Mem:182.57M, Peak:182.57M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:273.87M (Peak 309.96M) | Time:00:00.91 | Mem:182.57M, Peak:182.57M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:273.87M (Peak 309.96M) | Time:00:00.91 | Mem:182.65M, Peak:182.65M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:273.87M (Peak 309.96M) | Time:00:00.91 | Mem:182.66M, Peak:182.66M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:00.94 | Mem:186.49M, Peak:186.49M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:00.94 | Mem:186.49M, Peak:186.49M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:00.94 | Mem:186.41M, Peak:186.49M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:00.94 | Mem:186.50M, Peak:186.50M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:277.71M (Peak 309.96M) | Time:00:00.94 | Mem:186.50M, Peak:186.50M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:277.72M (Peak 309.96M) | Time:00:00.94 | Mem:186.50M, Peak:186.50M | Scene, ViewLayer | Loading denoising kernels (may take a few minutes the first time)
+Fra:1 Mem:277.72M (Peak 309.96M) | Time:00:00.94 | Mem:186.50M, Peak:186.50M | Scene, ViewLayer | Sample 0/10
+Fra:1 Mem:298.90M (Peak 309.96M) | Time:00:01.87 | Remaining:00:08.37 | Mem:207.64M, Peak:207.64M | Scene, ViewLayer | Sample 1/10
+Fra:1 Mem:307.80M (Peak 321.15M) | Time:00:11.27 | Mem:207.64M, Peak:207.64M | Scene, ViewLayer | Sample 10/10
+Fra:1 Mem:307.80M (Peak 321.15M) | Time:00:11.27 | Mem:207.64M, Peak:207.64M | Scene, ViewLayer | Finished
+Saved: '/home/runner/work/Trading-Wow/studio-work/previews/look-expr-laughing.png'
+Time: 00:11.30 (Saving: 00:00.02)
+
+LOOK still expr-laughing
+
+Blender quit

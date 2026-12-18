@@ -1,0 +1,39 @@
+STATUS Installed "mpfb"
+Log config does not exist. Creating empty template.
+Will rewrite log config /home/runner/work/Trading-Wow/Trading-Wow/../studio-tools/blender-user/mpfb/config/log_levels.json
+[WARN ] services.locationservice ...............: User home directory does not exist /home/runner/work/Trading-Wow/Trading-Wow/../studio-tools/blender-user/extensions/.user/user_default/mpfb
+[INFO ] services.locationservice ...............: Not adding link to MakeHuman user data, since neither explicit path nor auto-discovery is set in preferences.
+[INFO ] services.locationservice ...............: Creating relevant directory: /home/runner/work/Trading-Wow/Trading-Wow/../studio-tools/blender-user/extensions/.user/user_default/mpfb
+[INFO ] services.locationservice ...............: Creating relevant directory: /home/runner/work/Trading-Wow/Trading-Wow/../studio-tools/blender-user/extensions/.user/user_default/mpfb/data
+[INFO ] services.locationservice ...............: Creating relevant directory: /home/runner/work/Trading-Wow/Trading-Wow/../studio-tools/blender-user/extensions/.user/user_default/mpfb/config
+[INFO ] services.locationservice ...............: Creating relevant directory: /home/runner/work/Trading-Wow/Trading-Wow/../studio-tools/blender-user/extensions/.user/user_default/mpfb/cache
+[INFO ] services.locationservice ...............: Creating relevant directory: /home/runner/work/Trading-Wow/Trading-Wow/../studio-tools/blender-user/extensions/.user/user_default/mpfb/logs
+[INFO ] mpfb.init ..............................: Build info 20261010
+[INFO ] mpfb.init ..............................: Online access preference is not enabled. Not checking if MakeHuman is online.
+[INFO ] mpfb.init ..............................: MPFB initialization has finished.
+Info: Preferences saved
+MPFB module bl_ext.user_default.mpfb
+MPFB user data /home/runner/work/Trading-Wow/Trading-Wow/../studio-tools/blender-user/extensions/.user/user_default/mpfb/data
+MPFB pack operators ['load_pack']
+pack makehuman_system_assets 517 entries
+pack visemes02 16 entries
+pack faceunits01 53 entries
+pack suits01 67 entries
+pack glasses01 63 entries
+pack eyebrows01 73 entries
+pack shoes01 164 entries
+data clothes 437
+data eyes 36
+data eyebrows 142
+data eyelashes 24
+data hair 61
+data teeth 36
+data targets 69
+data skins 91
+data rigs 0
+data faceunits 0
+data visemes 0
+Blender 4.5.18 LTS (hash 4b433dc91dcc built 2026-12-15 01:32:49)
+Writing userprefs: "/home/runner/work/Trading-Wow/Trading-Wow/../studio-tools/blender-user/config/userpref.blend" ok
+
+Blender quit
