@@ -2,7 +2,7 @@
 
 Free, no keys: the public JSON of Blizzard's US forums (Discourse). Blizzard's own blue tracker
 (groups/blizzard-tracker/posts.json) lists every staff post; we keep the WoW Forever ones (category or "Forever" in the
-topic title), then read that topic's staff posts in full.
+topic title), then read the newest topic's staff posts one by one (posts/<id>.json).
 - Only posts by Blizzard staff count (Discourse staff/moderator/admin flags, a Blizzard group or title, or a known
   community manager name). Player posts are never read out.
 - One news episode per UTC day (its key is the date), built from the staff posts made that UTC day so far.
@@ -21,7 +21,6 @@ BLUES = {"kaivax", "linxy", "aggrend", "randiri", "blizzard"}
 STAFF_TITLE = re.compile(r"blizzard|community manager|game designer|developer|producer", re.I)
 MARKET_WORDS = re.compile(r"auction|vendor|price|gold|drop|loot|recipe|craft|profession|consumable|potion|flask|elixir|herb|ore|"
                           r"cloth|leather|enchant|reagent|mount|pet|attune|raid|dungeon|reward|cost", re.I)
-MAX_TOPICS = 8
 
 def fetch(path, tries=3):
     for i in range(tries):
@@ -36,14 +35,12 @@ def fetch(path, tries=3):
             if i == tries - 1: raise
             time.sleep(2 ** i)
 
-def load_topic(tid: int, get=None):
-    """A topic with all its posts; None when the forum refuses it (deleted, private or busy), so one bad topic never
-    stops the others."""
-    get = get or fetch
-    for path in (f"t/{tid}.json?print=true", f"t/{tid}.json"):
-        try: return get(path)
-        except (OSError, ValueError) as e: print(f"forum topic {tid}: {path} refused ({e})")
-    return None
+def load_post(pid: int, get=None):
+    """One forum post (cooked HTML, author, staff flags); None when the forum refuses it, so one bad post never stops
+    the others."""
+    try: return (get or fetch)(f"posts/{pid}.json")
+    except (OSError, ValueError) as e:
+        print(f"forum post {pid} refused ({e})"); return None
 
 def when(s):
     try: return dt.datetime.fromisoformat(str(s).replace("Z", "+00:00")).astimezone(UTC)
@@ -61,20 +58,17 @@ def base_name(username) -> str:
     """Forum usernames carry a numeric suffix (Kaivax-1234567); the community manager list holds bare names."""
     return re.sub(r"-\d+$", "", str(username or "")).lower()
 
-def forever_topics(tracker: dict, start: dt.datetime, now: dt.datetime) -> list[int]:
-    """Topic ids of WoW Forever staff posts made since start, newest first (one entry per topic)."""
+def forever_posts(tracker: dict, start: dt.datetime, now: dt.datetime) -> list[dict]:
+    """Blue tracker rows for WoW Forever posted since start, newest first."""
     rows = []
     for p in tracker.get("posts", []) if isinstance(tracker, dict) else []:
-        if not isinstance(p, dict) or not isinstance(p.get("topic_id"), int): continue
+        if not isinstance(p, dict) or not isinstance(p.get("topic_id"), int) or not isinstance(p.get("id"), int): continue
         t = when(p.get("created_at") or "")
         if not t or not start <= t <= now: continue
         title = str(p.get("topic_title") or "")
         if p.get("category_id") not in FOREVER_CATEGORIES and not re.search(r"\bforever\b", title, re.I): continue
-        rows.append((t, p["topic_id"]))
-    out = []
-    for _, tid in sorted(rows, reverse=True):
-        if tid not in out: out.append(tid)
-    return out[:MAX_TOPICS]
+        rows.append(dict(p, _at=t))
+    return sorted(rows, key=lambda r: r["_at"], reverse=True)
 
 DATE_LINE = re.compile(r"^(january|february|march|april|may|june|july|august|september|october|november|december)\s+\d", re.I)
 
@@ -124,14 +118,6 @@ class _Lines(html.parser.HTMLParser):
 
 def lines(cooked: str):
     p = _Lines(); p.feed(cooked or ""); return p.items
-
-def staff_posts(topic: dict, start: dt.datetime, now: dt.datetime) -> list[dict]:
-    out = []
-    for p in (topic.get("post_stream") or {}).get("posts", []):
-        if not isinstance(p, dict) or not is_staff(p): continue
-        t = when(p.get("created_at") or "")
-        if t and start <= t <= now: out.append(dict(p, _at=t))
-    return out
 
 def label_for(title: str) -> str:
     if re.search(r"hotfix", title, re.I): return "HOTFIXES"
@@ -189,22 +175,26 @@ def pick_changes(posts: list[dict], names: dict, limit: int = 3):
     total = sum(len(lines(p.get("cooked", ""))) for p in posts)
     return out, total
 
-def news_episode(tracker: dict, topic_loader, catalog: dict, prices: dict, key: str, now: dt.datetime,
+def news_episode(tracker: dict, post_loader, catalog: dict, prices: dict, key: str, now: dt.datetime,
                  base_episode, gold, speech_gold):
     """The day's news episode, or None when Blizzard staff posted nothing in WoW: Forever this UTC day."""
     day = dt.date.fromisoformat(key)
     start = dt.datetime.combine(day, dt.time(0), UTC)
     if not start <= now < start + dt.timedelta(days=1, hours=6): return None
-    found = []
-    for tid in forever_topics(tracker, start, now):
-        topic = topic_loader(tid)
-        if not isinstance(topic, dict): continue
-        topic.setdefault("id", tid)
-        posts = staff_posts(topic, start, now)
-        if posts: found.append((max(p["_at"] for p in posts), topic, posts))
-    if not found: return None
-    found.sort(key=lambda r: r[0], reverse=True)
-    newest, topic, posts = found[0]
+    rows = forever_posts(tracker, start, now)
+    if not rows: return None
+    posts, topic = [], None
+    for tid in list(dict.fromkeys(r["topic_id"] for r in rows))[:4]:   # newest WoW Forever blue post first; next topic if unreadable
+        title = next(r.get("topic_title") or "" for r in rows if r["topic_id"] == tid)
+        for r in [r for r in rows if r["topic_id"] == tid][:5]:
+            p = post_loader(r["id"])
+            if not isinstance(p, dict) or not is_staff(p): continue
+            t = when(p.get("created_at") or "")
+            if t and start <= t <= now and p.get("topic_id", tid) == tid: posts.append(dict(p, _at=t))
+        if posts: topic = {"id": tid, "title": title}; break
+    if not posts: return None
+    posts.sort(key=lambda p: p["_at"])
+    newest = posts[-1]["_at"]
     title = re.sub(r"^(world of warcraft:?\s*|wow:?\s*)?forever\s*[:\-–]?\s*", "", str(topic.get("title") or ""), flags=re.I).strip() or "WoW Forever news"
     label = label_for(str(topic.get("title") or ""))
     names = {}

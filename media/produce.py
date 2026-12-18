@@ -215,7 +215,7 @@ def main():
         import news
         forum=lambda f:json.loads((args.fixtures/("forum-"+f.replace("/","_"))).read_text()) if args.fixtures else news.fetch(f)
         catalog=get("items.json")
-        ep=news.news_episode(forum(news.TRACKER),lambda tid:news.load_topic(tid,forum),catalog,get(f"latest/{HOUSE}.json").get("items",{}),key,now,base_episode,gold,speech_gold)
+        ep=news.news_episode(forum(news.TRACKER),lambda pid:news.load_post(pid,forum),catalog,get(f"latest/{HOUSE}.json").get("items",{}),key,now,base_episode,gold,speech_gold)
         return finish(ep,args)
     data=get(source); catalog=get("items.json")
     ep=alert_episode(data,catalog,key,now,lambda shard:get(f"h64/{HOUSE}/{shard}.json")) if args.kind=="alert" else recap_episode(data,catalog,args.kind,key,now,args.manual)
