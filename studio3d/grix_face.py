@@ -16,7 +16,7 @@ from mathutils import Quaternion, Vector
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import face_track as ft
 
-JAW_DEG = 15.0        # bone rotation at jaw = 1.0 (wide "aa")
+JAW_DEG = 17.0        # bone rotation at jaw = 1.0 (wide "aa")
 JAW_KEY_SHARE = 0.4   # jawOpen key at jaw = 1.0 when the bone carries the opening
 EYE_GAIN = 1.0
 
