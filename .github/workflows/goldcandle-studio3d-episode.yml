@@ -83,6 +83,9 @@ jobs:
               if day.weekday() in (1,4) and now.weekday()==day.weekday():add("raid",day.isoformat())
               add("alert",now.date().isoformat())
               add("news",now.date().isoformat())
+          # Breaking news first: matrix jobs start roughly in order, so an alert's render shards get runners
+          # before a daily or weekly planned in the same run.
+          rows.sort(key=lambda r: r["kind"]!="alert")
           keep=[]
           for r in rows:
               name=f"goldcandle-3d-{r['kind']}-{r['key']}"
@@ -334,8 +337,8 @@ jobs:
     #   manual: Kevin's one click. The job waits on the goldcandle-publish environment, whose required reviewer is Kevin;
     #           Approve uploads this run's exact video, Reject or no answer posts nothing.
     #   auto:   posts on its own as soon as the episode is rendered (Kevin's standing yes, Dec 18 2026). Breaking-news
-    #           alerts are left to the fast 2D engine (goldcandle-media.yml) unless GOLDCANDLE_SHOW is '3d-all';
-    #           GOLDCANDLE_SHOW='2d' hands every kind to the 2D engine.
+    #           alerts included: Grix hosts every kind so the channel reads as one broadcast (Kevin, Dec 18 2026).
+    #           GOLDCANDLE_SHOW='2d' hands every kind to the 2D engine (goldcandle-media.yml).
     # Privacy comes from GOLDCANDLE_YT_PRIVACY and GOLDCANDLE_TIKTOK_PRIVACY (default private / SELF_ONLY).
     needs: [plan, compose]
     if: (vars.GOLDCANDLE_PUBLISH == 'manual' || (vars.GOLDCANDLE_PUBLISH == 'auto' && vars.GOLDCANDLE_SHOW != '2d')) && (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && github.ref == 'refs/heads/main'
@@ -362,10 +365,7 @@ jobs:
       - uses: actions/checkout@v4
       - id: mine
         name: Is this episode posted here?
-        run: |
-          if [[ "$MODE" == auto && "$KIND" == alert && "$SHOW" != 3d-all ]]; then
-            echo "post=false" >> "$GITHUB_OUTPUT"; echo "Breaking news is posted by the fast 2D engine; nothing posted here." >> "$GITHUB_STEP_SUMMARY"
-          else echo "post=true" >> "$GITHUB_OUTPUT"; fi
+        run: echo "post=true" >> "$GITHUB_OUTPUT"
       - name: Require Kevin's approval of this run (manual mode; never posts if the environment has no reviewer)
         if: steps.mine.outputs.post == 'true' && env.MODE == 'manual'
         run: |
