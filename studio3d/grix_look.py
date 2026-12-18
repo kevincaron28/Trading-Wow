@@ -24,6 +24,14 @@ from mathutils import Vector
 from grix_goblin import mixed, _weights, _landmark, _coords, _ring, _gold_material, _glass_material, _principled, _tint_textures
 
 LOG = []
+# Look-dev variants (GRIX_VARIANT, set by the workflow's parallel matrix); "a" is the default production pick.
+import os
+VARIANTS = {
+    "a": dict(lens_cut=.82, coin_r=.020, coin_out=.016, brow_r=.0034, premade_brows=True),
+    "b": dict(lens_cut=.78, coin_r=.017, coin_out=.014, brow_r=.0030, premade_brows=False),
+    "c": dict(lens_cut=.86, coin_r=.023, coin_out=.020, brow_r=.0042, premade_brows=False),
+}
+V = VARIANTS.get(os.environ.get("GRIX_VARIANT", "a"), VARIANTS["a"])
 
 
 def log(*a):
@@ -382,8 +390,8 @@ def add_coin_earrings(hd, rig):
         rr = .0085 * u
         ring_c = Vector((lobe[0] + sx * .001 * u, lobe[1], lobe[2] - rr * .55))
         made.append(_ring(f"Grix coin earring ring {'L' if sx > 0 else 'R'}", mw @ ring_c, rr, .0018 * u, mw.to_3x3() @ Vector((sx, -.35, 0)), gold, rig))
-        R = .0300 * u  # v11b: big coins like ChatGPT's sheet
-        cc = ring_c + Vector((sx * .010 * u, -.004 * u, -(rr + R + .0008 * u)))
+        R = V["coin_r"] * u  # v11d: ChatGPT-sized coins beside the jaw
+        cc = ring_c + Vector((sx * V["coin_out"] * u, -.004 * u, -(rr + R * .85)))
         nrm = Vector((.30 * sx, -1, 0)).normalized()
         dv, df, a, b, n = _disc(cc, nrm, R, .0040 * u)
         parts = [(dv, df)]
@@ -645,9 +653,11 @@ def _cut_lenses(o, co):
     for side in (co[:, 0] > cx, co[:, 0] <= cx):
         sel = front & side
         if sel.sum() < 8: continue
-        pts = co[sel][:, [0, 2]]; ctr = (pts.min(0) + pts.max(0)) / 2
-        r = np.linalg.norm(co[:, [0, 2]] - ctr, axis=1); rmax = np.percentile(r[sel], 98)
-        inner |= sel & (r < .80 * rmax)
+        zs = co[sel][:, 2]; z0, z1 = zs.min(), zs.max(); R = (z1 - z0) / 2; zc = (z0 + z1) / 2
+        rimz = sel & ((co[:, 2] > z1 - .12 * R) | (co[:, 2] < z0 + .12 * R))
+        xc = float(np.median(co[rimz, 0])) if rimz.any() else float(co[sel, 0].mean())
+        r = np.hypot(co[:, 0] - xc, co[:, 2] - zc)
+        inner |= sel & (r < V["lens_cut"] * R)
     bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table()
     dead = [f for f in bm.faces if all(inner[v.index] for v in f.verts)]
     bmesh.ops.delete(bm, geom=dead, context="FACES"); bm.to_mesh(o.data); bm.free(); o.data.update()
@@ -687,9 +697,31 @@ def premade_glasses(hd, rig):
     return True
 
 
+def tube_brows(hd, rig):
+    """Thick black brows above the glasses, angled down toward the nose (ChatGPT's sly look), on the head bone."""
+    u = hd.unit; mw = hd.base.matrix_world; x, y, z = hd.p.T
+    m = bpy.data.materials.new("Grix bushy brows"); m.use_nodes = True; b = m.node_tree.nodes.get("Principled BSDF")
+    b.inputs["Base Color"].default_value = (.012, .009, .010, 1); b.inputs["Roughness"].default_value = .75
+    made = []
+    for side, e in hd.eyes.items():
+        ex, ey, ez = e; sx = 1 if ex >= 0 else -1; pts = []
+        for t in np.linspace(-1, 1, 9):
+            px = ex + sx * t * .019 * u; pz = ez + .024 * u + .004 * u * (1 - t * t) + .004 * u * t
+            near = hd.head & (np.hypot(x - px, z - pz) < .005 * u) & (y < ey + .010 * u)
+            py = (y[near].min() if near.any() else ey - .006 * u) - .7 * V["brow_r"] * u
+            pts.append((px, py, pz))
+        verts, faces = _tube(pts, V["brow_r"] * u, sides=10)
+        made.append(_skin_to(_new_object(f"Grix bushy brow {side}", [mw @ Vector(v) for v in verts], faces, [m]), rig))
+    log("tube brows", [o.name for o in made], "radius", V["brow_r"])
+    return bool(made)
+
+
 def premade_brows(hd, rig):
     obs = _premade("mindfront_eyebrows")
     if not obs: return False
+    if not V["premade_brows"]:
+        for o in obs: o.hide_render = True; o.hide_viewport = True
+        log("premade brows hidden for this variant"); return True
     for o in obs:
         for s in o.material_slots:
             m = s.material
@@ -731,9 +763,9 @@ def premade_shoes():
 def apply(base, rig):
     """Run after dress/anchor_pose/finish_wardrobe. Replaces gold_accessories (hoops and monocle)."""
     if rig is None: log("skipped: no rig"); return LOG
-    hd = Head(base)
+    hd = Head(base); log("variant", os.environ.get("GRIX_VARIANT", "a"), V)
     for step in (lambda: premade_hair(hd, rig) or add_hair(hd, rig),
-                 lambda: premade_brows(hd, rig) or add_brows(hd, rig),
+                 lambda: premade_brows(hd, rig) or add_brows(hd, rig), lambda: tube_brows(hd, rig),
                  lambda: premade_glasses(hd, rig) or add_glasses(hd, rig), premade_shoes,
                  lambda: add_coin_earrings(hd, rig), lambda: fix_teeth(hd), lambda: add_expressions(base),
                  lambda: suit_details(hd, rig), lambda: big_hands(rig)):

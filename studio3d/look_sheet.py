@@ -3,6 +3,7 @@ ChatGPT's character sheet (Kevin, Dec 18). Run on grix-newsroom.blend after news
   blender -b grix-newsroom.blend --python look_sheet.py -- --out DIR [--size 720] [--samples 20]
 Private R&D only: nothing here is published.
 """
+import os
 import bpy, argparse, sys, pathlib
 from mathutils import Vector
 p = argparse.ArgumentParser(); p.add_argument('--out', required=True, type=pathlib.Path)
@@ -27,6 +28,7 @@ rest = {k: kb[k].value for k in EXPR}
 shoot('front', (0, -2.3, 0.05), 70)
 shoot('side', (-2.3, 0, 0.05), 70)  # character's right profile
 shoot('three-quarter', (-1.5, -1.8, 0.10), 70)
+if os.environ.get('QUICK') == '1': EXPR = [k for k in EXPR if k in ('Grix_Happy', 'Grix_Laughing')]
 for k in EXPR:
     for j in EXPR: kb[j].value = 0.0
     kb[k].value = 1.0

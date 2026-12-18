@@ -6,19 +6,32 @@ on:
     branches: [studio3d-continue]
     paths: ['studio3d/**', '.github/workflows/goldcandle-studio3d.yml']
   workflow_dispatch:
+    inputs:
+      variants:
+        description: 'Look variants to build side by side, JSON list (grix_look.VARIANTS keys)'
+        default: '["a","b","c"]'
+      quick:
+        description: '1 = quick look sheet only (no newsroom stills), 0 = full'
+        default: '1'
 
 permissions:
   contents: write
 
 concurrency:
-  group: studio3d-${{ github.ref }}
+  group: studio3d-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
   studio:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(github.event.inputs.variants || '["a"]') }}
     env:
+      GRIX_VARIANT: ${{ matrix.variant }}
+      QUICK: ${{ github.event.inputs.quick || '0' }}
       TOOLS: ${{ github.workspace }}/../studio-tools
       WORK: ${{ github.workspace }}/../studio-work
       BLENDER_USER_RESOURCES: ${{ github.workspace }}/../studio-tools/blender-user
@@ -47,10 +60,11 @@ jobs:
         run: |
           set -e
           mkdir -p "$RUNNER_TEMP/prev" && cd "$RUNNER_TEMP/prev"
-          git init -q && git checkout -q -b studio3d-previews
+          BR=studio3d-previews; [ "$GRIX_VARIANT" = a ] || BR="studio3d-previews-$GRIX_VARIANT"
+          git init -q && git checkout -q -b "$BR"
           dest="runs/${GITHUB_RUN_NUMBER}"; mkdir -p "$dest"
           cp "$RUNNER_TEMP"/*.log "$dest"/ 2>/dev/null || true
           if [ -d "$WORK/previews" ]; then cp -r "$WORK/previews/." "$dest/"; fi
-          echo "${GITHUB_SHA}" > "$dest/commit.txt"
+          echo "${GITHUB_SHA} variant ${GRIX_VARIANT} quick ${QUICK}" > "$dest/commit.txt"
           git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "Studio previews run ${GITHUB_RUN_NUMBER}"
-          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" studio3d-previews
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" "$BR"
