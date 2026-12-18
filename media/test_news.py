@@ -57,5 +57,8 @@ class NewsTests(unittest.TestCase):
         self.assertIn(e["source"],md["youtube"]["description"])
         self.assertEqual(md["proposed_publish_at"][:16],"2026-12-18T17:00")
         long="<ul><li>"+" ".join(["word"]*80)+"</li></ul>"
-        self.assertLessEqual(len(news.spoken(news.lines(long)[0][1]).split()),24)
+        self.assertLessEqual(len(news.spoken(news.lines(long)[0][1]).split()),22)
+        self.assertEqual(news.spoken("Herbs now drop more. Another sentence here."),"Herbs now drop more.")
+        self.assertEqual(news.lines("<ul><li>Developers’ notes: we changed a lot of things today.</li></ul>")[0][1][:10],"Developers")
+        self.assertEqual(news.pick_changes([{"cooked":"<ul><li>Developers’ notes: Test Potion is now easier to get for everyone.</li></ul>"}],{"1":"Test Potion"})[0],[])
 if __name__=="__main__":unittest.main()

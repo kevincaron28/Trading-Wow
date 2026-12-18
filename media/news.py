@@ -136,9 +136,14 @@ def short(text: str, words: int) -> str:
     if len(w) > words: s += "…"
     return s
 
-def spoken(text: str, words: int = 24) -> str:
-    s = short(text, words).rstrip("…").rstrip(".") + "."
-    return s
+def spoken(text: str, words: int = 22) -> str:
+    """The first sentence of a change, cut at a comma when it runs past the word limit."""
+    first = re.split(r"(?<=[.!?])\s+", text.strip())[0]
+    w = first.split()
+    if len(w) > words:
+        cut = " ".join(w[:words])
+        first = cut[:cut.rfind(",")] if "," in cut[len(cut) // 2:] else cut
+    return first.rstrip(" ,;:(").rstrip(".") + "."
 
 def verb_tag(text: str) -> str:
     t = text.lower()
@@ -162,7 +167,8 @@ def pick_changes(posts: list[dict], names: dict, limit: int = 3):
     rows = []
     for p in posts:
         for i, (head, text) in enumerate(lines(p.get("cooked", ""))):
-            hit = item_in(text, names)
+            if re.match(r"developers?[’']? notes?", text, re.I): continue  # commentary, not a change
+            hit = item_in(spoken(text), names)
             score = (0 if hit else 1, 0 if MARKET_WORDS.search(text) else 1, i)
             rows.append((score, head, text, hit))
     rows.sort(key=lambda r: r[0])
@@ -215,7 +221,7 @@ def news_episode(tracker: dict, topic_loader, catalog: dict, prices: dict, key: 
             market = row[1] if isinstance(row, list) and len(row) > 1 and isinstance(row[1], (int, float)) and row[1] > 0 else None
             if market:
                 g = market / 10000
-                scene["metric"] = f"{g:,.0f}g" if g >= 10 else f"{g:.2f}g"
+                scene["metric"] = f"{g:,.0f}g" if g >= 10 else f"{g:.2f}g" if g >= 1 else f"{market / 100:.0f}s"
                 scene["note"] = f"{nm}: market price now on US PvP Horde"
                 scene["voice"] += f" {nm} trades near {speech_gold(market)} on the auction house right now."
         ep["scenes"].append(scene)
