@@ -88,7 +88,10 @@ if rig:
 # ---- body: breathing, sway and hand gestures timed to the script (grix_motion.py, motion + set session)
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import grix_motion
-gestures = grix_motion.animate(scene, rig, timeline, total, FPS, meta.get('seed', 7), bpy.data.materials.get('Coin gold'))
+try:
+    gestures = grix_motion.animate(scene, rig, timeline, total, FPS, meta.get('seed', 7), bpy.data.materials.get('Coin gold'))
+except Exception as e:  # never lose an episode over body motion
+    import traceback; traceback.print_exc(); print('MOTION skipped:', e, flush=True); gestures = []
 
 # ---- cameras on timeline markers
 cams = {o.name.split(' / ')[0]: o for o in scene.objects if o.type == 'CAMERA'}
