@@ -14,6 +14,9 @@ on:
         type: choice
         options: ['1080', '720']
         default: '1080'
+      seconds:
+        description: Render only the first N seconds as a quick sample (empty = the whole show)
+        type: string
   push:
     branches: [claude/goldcandle-live-show]
     paths: ['studio3d/show3d.py', 'studio3d/show_script.py', 'studio3d/show_cameras.py', 'studio3d/render_ranges.py', '.github/workflows/goldcandle-studio3d-show.yml']
@@ -31,7 +34,9 @@ env:
   WORK: /home/runner/studio-work
   BLENDER_USER_RESOURCES: ${{ github.workspace }}/../studio-tools/blender-user
   SIZE: ${{ inputs.size || '720' }}
-  PER_JOB: '80'   # frames per render job
+  # Push runs render a short sample (cold open, toss to Zip, breaking alert and its chart, back to Grix).
+  SAMPLE: ${{ github.event_name == 'push' && '19.5' || inputs.seconds }}
+  PER_JOB: ${{ (github.event_name == 'push' || inputs.seconds != '') && '30' || '80' }}   # frames per render job
 
 jobs:
   plan:
@@ -39,6 +44,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       anchors: ${{ steps.plan.outputs.anchors }}
+      all_anchors: ${{ steps.plan.outputs.all_anchors }}
       shards: ${{ steps.plan.outputs.shards }}
       key: ${{ steps.plan.outputs.key }}
     steps:
@@ -80,13 +86,19 @@ jobs:
           python - <<'PY'
           import json, math, os, pathlib
           w = pathlib.Path(os.environ["WORK"]) / "show"; per = int(os.environ["PER_JOB"])
-          anchors = json.loads((w / "timeline.json").read_text())["anchors"]
-          shards = []
-          for a in anchors:
-              n = len(json.loads((w / "anchors" / a / "ranges.json").read_text())); k = max(1, math.ceil(n / per))
-              shards += [{"anchor": a, "shard": i, "shards": k} for i in range(k)]
+          everyone = json.loads((w / "timeline.json").read_text())["anchors"]
+          sample = float(os.environ.get("SAMPLE") or 0)
+          anchors, shards = [], []
+          for a in everyone:
+              rf = w / "anchors" / a / "ranges.json"; idx = json.loads(rf.read_text())
+              if sample:  # quick sample: only the frames inside the first SAMPLE seconds (15 fps)
+                  idx = [i for i in idx if i < round(sample * 15) + 2]; rf.write_text(json.dumps(idx))
+              if not idx: continue
+              anchors.append(a); k = max(1, math.ceil(len(idx) / per))
+              shards += [{"anchor": a, "shard": i, "shards": k, "n": len(shards) + i} for i in range(k)]
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write("anchors=" + json.dumps(anchors) + "\n"); f.write("shards=" + json.dumps(shards) + "\n")
+              f.write("all_anchors=" + json.dumps(everyone) + "\n")
               f.write("key=" + os.environ["SHOW_KEY"] + "\n")
           print(len(shards), "render jobs for", anchors)
           PY
@@ -124,6 +136,7 @@ jobs:
       - name: ${{ matrix.anchor }} in the newsroom (own desk, own verified headline on the wall)
         run: |
           pip install -q Pillow numpy
+          mkdir -p "$WORK/logs"
           EP="$WORK/show/anchors/$A/desk-episode.json"
           if [ "$A" = grix ]; then
             GC_ANCHOR=grix bash studio3d/ci/build_newsroom.sh "$EP"
@@ -152,9 +165,36 @@ jobs:
           path: /home/runner/studio-work/out
           retention-days: 3
 
-  render:
+  where:
+    # Same rule as the episode workflow: Kevin's PC runner (label goldcandle-render, GTX 1060) takes the first
+    # GOLDCANDLE_PC_SHARDS render jobs (default 4) while its heartbeat is under 10 minutes old; the rest, and
+    # everything when the PC is off or GOLDCANDLE_PC_RENDER=off, stay on GitHub's runners.
     needs: [plan, prepare]
     runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      pc: ${{ steps.pick.outputs.pc }}
+      pc_jobs: ${{ steps.pick.outputs.pc_jobs }}
+    steps:
+      - id: pick
+        env:
+          BEAT: ${{ vars.GOLDCANDLE_PC_HEARTBEAT }}
+          SWITCH: ${{ vars.GOLDCANDLE_PC_RENDER }}
+          WANT: ${{ vars.GOLDCANDLE_PC_SHARDS }}
+        run: |
+          now=$(date +%s); pc=false; why="no heartbeat from the PC"
+          n=${WANT:-4}; [[ "$n" =~ ^[0-9]+$ ]] || n=4
+          if [[ "${GITHUB_REPOSITORY,,}" != kevincaron28/trading-wow ]]; then why="not Kevin's repository"
+          elif [[ "$SWITCH" == off ]]; then why="GOLDCANDLE_PC_RENDER is off"
+          elif [[ "$BEAT" =~ ^[0-9]+$ ]] && (( now - BEAT < 600 )); then pc=true; why="PC heartbeat $(( now - BEAT ))s ago"
+          elif [[ -n "$BEAT" ]]; then why="PC heartbeat is $(( (now - BEAT) / 60 )) min old"; fi
+          (( n == 0 )) && pc=false
+          echo "pc=$pc" >> "$GITHUB_OUTPUT"; echo "pc_jobs=$n" >> "$GITHUB_OUTPUT"
+          echo "Render on Kevin's PC: $pc ($why); PC jobs: $n" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  render:
+    needs: [plan, prepare, where]
+    runs-on: ${{ (needs.where.outputs.pc == 'true' && matrix.job.n < fromJSON(needs.where.outputs.pc_jobs)) && fromJSON('["self-hosted","linux","x64","goldcandle-render"]') || 'ubuntu-24.04' }}
     timeout-minutes: 180
     strategy:
       fail-fast: false
@@ -169,6 +209,8 @@ jobs:
         with:
           path: ${{ github.workspace }}/../studio-tools/dl
           key: studio-tools-blender-4.5.18-v1
+      - name: Empty the work folder (the PC runner keeps files between jobs)
+        run: rm -rf "$WORK"
       - run: bash studio3d/ci/setup.sh --no-mpfb
       - uses: actions/download-artifact@v4
         with:
@@ -222,10 +264,12 @@ jobs:
           done
       - name: Compose the show (cuts, boxes, charts, captions, ticker, -14 LUFS)
         run: |
-          python studio3d/show3d.py compose --plan "$WORK/show" --frames "$WORK/frames" --out "$WORK/pub/goldcandle-live-$KEY.mp4"
+          END=(); [ -n "$SAMPLE" ] && END=(--end "$SAMPLE")
+          python studio3d/show3d.py compose --plan "$WORK/show" --frames "$WORK/frames" --out "$WORK/pub/goldcandle-live-$KEY.mp4" "${END[@]}"
           ffprobe -v error -show_entries format=duration:stream=width,height,codec_name -of compact "$WORK/pub/goldcandle-live-$KEY.mp4"
           cp "$WORK/show/script.txt" "$WORK/show/timeline.json" "$WORK/pub/"
-          for t in 1 6 12 20 30 40 50 60; do ffmpeg -v error -y -ss "$t" -i "$WORK/pub/goldcandle-live-$KEY.mp4" -frames:v 1 -vf scale=540:-1 "$WORK/pub/still-$t.png" || true; done
+          TS="1 6 12 20 30 40 50 60"; [ -n "$SAMPLE" ] && TS="1 3 6 9 12 15 18"
+          for t in $TS; do ffmpeg -v error -y -ss "$t" -i "$WORK/pub/goldcandle-live-$KEY.mp4" -frames:v 1 -vf scale=540:-1 "$WORK/pub/still-$t.png" || true; done
           echo "Review artifact goldcandle-live-$KEY (not posted anywhere)." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
