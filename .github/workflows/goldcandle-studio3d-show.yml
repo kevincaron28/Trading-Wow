@@ -54,7 +54,9 @@ env:
   # Push runs render a short sample (cold open, toss to Zip, breaking alert and its chart, back to Grix).
   SAMPLE: ${{ github.event_name == 'push' && '19.5' || inputs.seconds }}
   LAYOUT: ${{ inputs.layout || 'newsroom' }}
-  PER_JOB: ${{ (github.event_name == 'push' || inputs.seconds != '') && '30' || '80' }}   # frames per render job
+  # Cycles samples per frame: quick samples look rough but come back fast; full shows keep full quality.
+  RSAMPLES: ${{ (github.event_name == 'push' || inputs.seconds != '') && '6' || '20' }}
+  PER_JOB: ${{ (github.event_name == 'push' || inputs.seconds != '') && '20' || '80' }}   # frames per render job
 
 jobs:
   plan:
@@ -318,7 +320,7 @@ jobs:
           path: /home/runner/studio-work/a
       - name: Render ${{ matrix.job.anchor }} slice ${{ matrix.job.shard }}
         run: |
-          "$BLENDER" -b "$WORK/a/performed.blend" --python studio3d/render_ranges.py -- --ranges "$WORK/a/ranges.json" --shard ${{ matrix.job.shard }} --shards ${{ matrix.job.shards }} --size "$SIZE" --out "$WORK/frames" 2>&1 | grep -E "RANGES|Error|rror" | tail -200
+          "$BLENDER" -b "$WORK/a/performed.blend" --python studio3d/render_ranges.py -- --ranges "$WORK/a/ranges.json" --shard ${{ matrix.job.shard }} --shards ${{ matrix.job.shards }} --size "$SIZE" --samples "$RSAMPLES" --out "$WORK/frames" 2>&1 | grep -E "RANGES|Error|rror" | tail -200
           ls "$WORK/frames" | wc -l
       - uses: actions/upload-artifact@v4
         with:
