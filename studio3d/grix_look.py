@@ -594,9 +594,26 @@ def _premade(*slugs):
     return [o for o in bpy.data.objects if o.type == "MESH" and any(sl in o.name.lower() for sl in slugs)]
 
 
+def premade_hair(hd, rig):
+    """MakeHuman CC0 system hair 'short02' (short, combed back), fitted by MPFB, recoloured Grix black."""
+    obs = _premade("short02")
+    if not obs: return False
+    for o in obs:
+        for s in o.material_slots:
+            m = s.material
+            if m is None or not m.use_nodes: continue
+            m = m.copy(); s.material = m; m["grix_hair"] = True; b = _principled(m)
+            if b is None: continue
+            for l in list(b.inputs["Base Color"].links): m.node_tree.links.remove(l)
+            b.inputs["Base Color"].default_value = (.012, .009, .012, 1); b.inputs["Roughness"].default_value = .38
+            if "Coat Weight" in b.inputs: b.inputs["Coat Weight"].default_value = .25  # a little pomade shine
+        log("premade hair", o.name)
+    return True
+
+
+
 def premade_glasses(hd, rig):
-    obs = _premade("round_glasses", "glasses")
-    obs = [o for o in obs if "grix" not in o.name.lower()]
+    obs = _premade("round_glasses")
     if not obs: return False
     for o in obs:
         for s in o.material_slots:
@@ -614,8 +631,7 @@ def premade_glasses(hd, rig):
 
 
 def premade_brows(hd, rig):
-    obs = _premade("eyebrow")
-    obs = [o for o in obs if "grix" not in o.name.lower()]
+    obs = _premade("mindfront_eyebrows")
     if not obs: return False
     for o in obs:
         for s in o.material_slots:
@@ -645,7 +661,7 @@ def apply(base, rig):
     """Run after dress/anchor_pose/finish_wardrobe. Replaces gold_accessories (hoops and monocle)."""
     if rig is None: log("skipped: no rig"); return LOG
     hd = Head(base)
-    for step in (lambda: add_hair(hd, rig),
+    for step in (lambda: premade_hair(hd, rig) or add_hair(hd, rig),
                  lambda: premade_brows(hd, rig) or add_brows(hd, rig),
                  lambda: premade_glasses(hd, rig) or add_glasses(hd, rig), premade_shoes,
                  lambda: add_coin_earrings(hd, rig), lambda: fix_teeth(hd), lambda: add_expressions(base),

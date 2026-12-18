@@ -409,7 +409,7 @@ def _pigment_face(obj):
     if ew is not None:
         # Ear folds are warmer than olive facial skin, tips remain green.
         shade=np.clip(ew/.38,0,1)*head
-        wash(.40*shade,(.30,.28,.04))
+        wash(.15*shade,(.30,.32,.04))  # v11: ear outer stays goblin green
         # v11: pink-orange inner ear (faces forward), green rim and back.
         me=obj.data
         vn=np.zeros_like(p); start=np.empty(len(me.polygons),np.int64); tot=np.empty(len(me.polygons),np.int64)
@@ -423,7 +423,7 @@ def _pigment_face(obj):
             sel=(ew>.04)&head&(np.sign(x)==sg)
             if sel.sum()<20: continue
             x0=np.percentile(ax[sel],25); x1=ax[sel].max(); t=np.clip((ax-x0)/max(x1-x0,1e-6),0,1)
-            inner+=sel*np.clip((-vn[:,1]-.15)/.35,0,1)*np.clip(t/.12,0,1)*np.clip((.92-t)/.15,0,1)
+            inner+=sel*np.clip((-vn[:,1]-.45)/.30,0,1)*np.clip((t-.18)/.15,0,1)*np.clip((.85-t)/.15,0,1)  # inner bowl only
         inner=np.clip(inner,0,1)*np.clip(ew/.15,0,1)
         wash(.85*inner,(.58,.17,.10)); strength[:]=np.maximum(strength,.85*inner)
     nw=_weights(obj,"nose-scale-depth-incr")

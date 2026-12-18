@@ -17,7 +17,7 @@ Everything here is free Blender functionality. Safe to call twice.
 import bpy
 
 NAME = "GC HD subdivision (render)"
-SKIP = ("eyebrow", "eyelash", "lash", "brow")
+SKIP = ("eyebrow", "eyelash", "lash", "brow", "short02", "round_glasses")  # v11: alpha-card hair and thin frames
 
 
 def grix_meshes():

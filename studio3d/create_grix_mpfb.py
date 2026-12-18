@@ -38,7 +38,7 @@ print('Applied targets:',used,flush=True)
 # both before clothes/eyes/hair so MPFB fits and rigs them to the new head.
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 import grix_goblin
-grix_goblin.goblin_shape(base,ears=1.75,nose=2.30)  # v11: ChatGPT sheet: huge broad ears, long droopy nose
+grix_goblin.goblin_shape(base,ears=1.75,nose=2.05)  # v11: ChatGPT sheet: huge broad ears, long droopy nose
 rig=grix_goblin.add_rig(HumanService,base)
 # The base material is our own, but the core mesh and morphs are CC0.
 m=bpy.data.materials.new('Grix olive green skin');m.use_nodes=True;bs=m.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=(.13,.31,.065,1);bs.inputs['Roughness'].default_value=.48;bs.inputs['Subsurface Weight'].default_value=.04
@@ -65,7 +65,7 @@ for part,patterns in [('Eyes',['*high-poly*.mhclo','*low-poly*.mhclo','*eyes*.mh
 # v11 (Dec 18): CC0 premade parts from the official MakeHuman packs (glasses01, eyebrows01, shoes01), fitted and
 # rigged by MPFB like the suit. grix_look.py recolours them (gold wire glasses, black brows, dark shoes) and only
 # builds its own glasses/brows if these are missing.
-for part,pat in [('Clothes','*toigo_round_glasses*.mhclo'),('Eyebrows','*mindfront_eyebrows_03*.mhclo'),('Clothes','*toigo_ankle_boots_male*.mhclo')]:
+for part,pat in [('Hair','*short02*.mhclo'),('Clothes','*toigo_round_glasses*.mhclo'),('Eyebrows','*mindfront_eyebrows_03*.mhclo'),('Clothes','*toigo_ankle_boots_male*.mhclo')]:
     found=find_one(pat)
     if not found: print('PREMADE missing',pat,flush=True); continue
     try: HumanService.add_mhclo_asset(str(found),base,asset_type=part); print('PREMADE loaded',found.name,flush=True)
