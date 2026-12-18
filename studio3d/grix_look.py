@@ -344,11 +344,11 @@ def _eye_depth(hd, e, r):
 # Glasses look-dev (Dec 18, Kevin: "the glasses seemed buggy"). Own procedural frames replace the CC0
 # toigo_round_glasses asset, whose human-sized frame was squashed onto the goblin face and read as thick
 # doubled washers. Variants g1/g2 are glasses-only previews on top of the production pick "a".
-GLASSES = dict(premade_glasses=False, glasses_r=.0135, glasses_wire=.00080, glasses_lens=False, glasses_clear=.0045)  # = g2, the pick
+GLASSES = dict(premade_glasses=False, glasses_r=.0150, glasses_wire=.00070, glasses_lens=False, glasses_clear=.0045)  # = g1, Kevin's pick (Dec 18)
 for _v in VARIANTS.values():
     for _k, _d in GLASSES.items(): _v.setdefault(_k, _d)
-VARIANTS.setdefault("g1", dict(VARIANTS["a"], glasses_r=.0150, glasses_wire=.00070))  # bigger, finer rims
-VARIANTS.setdefault("g2", dict(VARIANTS["a"]))                                            # smaller rims, like ChatGPT's sheet
+VARIANTS.setdefault("g1", dict(VARIANTS["a"]))                                            # bigger, finer rims (the default)
+VARIANTS.setdefault("g2", dict(VARIANTS["a"], glasses_r=.0135, glasses_wire=.00080))  # smaller rims, like ChatGPT's sheet
 V = VARIANTS.get(os.environ.get("GRIX_VARIANT", "a"), VARIANTS["a"])
 
 
