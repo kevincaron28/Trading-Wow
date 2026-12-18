@@ -61,8 +61,8 @@ def plan(workflow, now, event='schedule', **env):
     code = code.split('keep=[]')[0] + '\nwith open(e["GITHUB_OUTPUT"],"a") as f:f.write("matrix="+json.dumps(rows)+"\\n")\n' if 'keep=[]' in code else code
     with tempfile.TemporaryDirectory() as tmp:
         out = pathlib.Path(tmp) / 'out'; out.write_text('')
-        old = {k: os.environ.get(k) for k in ('EVENT', 'ACTION', 'HOUSE', 'EVENT_KIND', 'EVENT_KEY', 'INPUT_KIND', 'INPUT_KEY', 'GITHUB_OUTPUT')}
-        os.environ.update({'EVENT': event, 'ACTION': '', 'HOUSE': '', 'EVENT_KIND': '', 'EVENT_KEY': '', 'INPUT_KIND': '', 'INPUT_KEY': '', 'GITHUB_OUTPUT': str(out), **env})
+        old = {k: os.environ.get(k) for k in ('EVENT', 'ACTION', 'HOUSE', 'EVENT_KIND', 'EVENT_KEY', 'INPUT_KIND', 'INPUT_KEY', 'GITHUB_OUTPUT', 'SHOW')}
+        os.environ.update({'EVENT': event, 'ACTION': '', 'HOUSE': '', 'EVENT_KIND': '', 'EVENT_KEY': '', 'INPUT_KIND': '', 'INPUT_KEY': '', 'GITHUB_OUTPUT': str(out), 'SHOW': '3d', **env})
         cwd = os.getcwd(); os.chdir(tmp)  # no GOLDCANDLE_EPISODES_PAUSED here
         try: exec(compile(code, workflow, 'exec'), {'NOW': now})
         finally:
