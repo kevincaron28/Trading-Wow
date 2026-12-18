@@ -283,7 +283,7 @@ def apply(H, cams=None):
     pipes(copper, brass)
     desk_props(H, gold, brass, wood)
     market_board()
-    lglass = _mat("Lantern glass", (1.0, .7, .35), 0, .1, 6.0, (1.0, .62, .25))
+    lglass = _mat("Lantern glass", (1.0, .55, .2), 0, .1, 2.6, (1.0, .45, .12))
     hx, hy, hz = H
     # two lanterns just past his ear tips in the close-up (soft bokeh at f/2.2), two wider ones for the wide shot
     for (x, y, z, s) in ((-.62, hy + 1.7, hz + .5, .9), (.66, hy + 1.9, hz + .42, .9), (-2.4, hy + .4, hz + .9, 1.1),

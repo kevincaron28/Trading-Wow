@@ -162,7 +162,7 @@ def _library(H):
     spec = {}
     for s in H.shoulder:
         x = side_x(s)
-        spec[s] = dict(target=Vector((x * .66 * sw, mid.y - .36 * A, desk + .52 * (chinz - desk))),
+        spec[s] = dict(target=Vector((x * .46 * sw, mid.y - .40 * A, desk + .56 * (chinz - desk))),
                        pole=Vector((x, .3, -1)), along=Vector((x * .45, -1, .2)), normal=Vector((-x * .4, 0, 1)),
                        curl=(.12, .14, .18, .22), thumb=.05)
     lib["open"] = H.pose(spec)
