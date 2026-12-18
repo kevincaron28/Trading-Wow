@@ -1,0 +1,12 @@
+[INFO ] services.locationservice ...............: Not adding link to MakeHuman user data, since neither explicit path nor auto-discovery is set in preferences.
+[INFO ] mpfb.init ..............................: Build info 20261010
+[INFO ] mpfb.init ..............................: Online access preference is not enabled. Not checking if MakeHuman is online.
+[INFO ] mpfb.init ..............................: MPFB initialization has finished.
+FACE {"base": "Grix GoldCandle / adaptable face mesh", "rig": "Grix GoldCandle / adaptable face mesh.rig", "keys_missing": [], "jaw": "bone", "eyes": {"L": {"bone": "eye.L", "pitch": "X", "pitch_sign": 1, "yaw": "Z", "yaw_sign": 1}, "R": {"bone": "eye.R", "pitch": "X", "pitch_sign": 1, "yaw": "Z", "yaw_sign": 1}}, "jaw_bone": {"name": "jaw", "face_verts": 359, "teeth_verts": {"Grix GoldCandle / adaptable face mesh.teeth_base": 1884}, "axis": "X", "sign": 1, "tail_drop_per_10deg": 0.0411}, "used": ["viseme_RR", "eyeSquintRight", "viseme_E", "viseme_PP", "browDownRight", "eyeLookDownLeft", "mouthFrownRight", "viseme_O", "viseme_SS", "viseme_aa", "viseme_sil", "browDownLeft", "eyeBlinkRight", "mouthPressLeft", "viseme_nn", "cheekSquintLeft", "mouthPressRight", "eyeWideRight", "jawOpen", "eyeSquintLeft", "viseme_FF", "browOuterUpLeft", "viseme_CH", "eyeLookDownRight", "mouthSmileRight", "browOuterUpRight", "viseme_DD", "browInnerUp", "eyeWideLeft", "cheekSquintRight", "viseme_U", "eyeBlinkLeft", "viseme_I", "viseme_TH", "mouthSmileLeft", "mouthFrownLeft", "viseme_kk", "mouthStretchRight", "mouthStretchLeft", "bone:jaw", "bone:eye.L", "bone:eye.R"], "moods": ["excited", "concerned", "worried", "pleased", "warm"], "loudness": true, "frames": 817, "jaw_peak": 0.818, "blinks": 12}
+Info: Packed 11 file(s)
+Info: Saved as "performed.blend"
+PERFORM 179 cues, 817 frames, cameras [(0.0, 'CAM_01'), (1.0, 'CAM_02'), (7.95, 'CAM_02'), (12.3, 'CAM_02'), (19.23, 'CAM_02'), (23.98, 'CAM_03')] head uv (0.498, 0.627, 3.392)
+Blender 4.5.18 LTS (hash 4b433dc91dcc built 2026-12-15 01:32:49)
+Read blend: "/home/runner/studio-work/newsroom/grix-newsroom.blend"
+
+Blender quit

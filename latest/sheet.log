@@ -1,0 +1,1236 @@
+[INFO ] services.locationservice ...............: Not adding link to MakeHuman user data, since neither explicit path nor auto-discovery is set in preferences.
+[INFO ] mpfb.init ..............................: Build info 20261010
+[INFO ] mpfb.init ..............................: Online access preference is not enabled. Not checking if MakeHuman is online.
+[INFO ] mpfb.init ..............................: MPFB initialization has finished.
+FACELAB camera centre (-0.002, -0.036, 2.29) head bone 0.477 distance 2.591
+FACELAB calibration {"base": "Grix GoldCandle / adaptable face mesh", "rig": "Grix GoldCandle / adaptable face mesh.rig", "keys_missing": [], "jaw": "bone", "eyes": {"L": {"bone": "eye.L", "pitch": "X", "pitch_sign": 1, "yaw": "Z", "yaw_sign": 1}, "R": {"bone": "eye.R", "pitch": "X", "pitch_sign": 1, "yaw": "Z", "yaw_sign": 1}}, "jaw_bone": {"name": "jaw", "face_verts": 359, "teeth_verts": {"Grix GoldCandle / adaptable face mesh.teeth_base": 1884}, "axis": "X", "sign": 1, "tail_drop_per_10deg": 0.0411}}
+Blender 4.5.18 LTS (hash 4b433dc91dcc built 2026-12-15 01:32:49)
+Read blend: "/home/runner/studio-work/newsroom/grix-newsroom.blend"
+Fra:1 Mem:163.33M (Peak 163.33M) | Time:00:00.20 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:216.08M (Peak 216.08M) | Time:00:00.38 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:238.23M (Peak 238.23M) | Time:00:00.40 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:266.21M (Peak 266.21M) | Time:00:00.52 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:277.82M (Peak 280.08M) | Time:00:00.55 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.short04
+Fra:1 Mem:282.79M (Peak 282.79M) | Time:00:00.59 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:282.79M (Peak 282.79M) | Time:00:00.59 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Studio floor
+Fra:1 Mem:283.54M (Peak 283.54M) | Time:00:00.59 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Central wall
+Fra:1 Mem:283.59M (Peak 283.59M) | Time:00:00.59 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network wordmark
+Fra:1 Mem:283.59M (Peak 283.59M) | Time:00:00.59 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Rear wall inset
+Fra:1 Mem:283.64M (Peak 283.64M) | Time:00:00.59 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Market video wall
+Fra:1 Mem:286.04M (Peak 286.04M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Inlaid brass jamb
+Fra:1 Mem:286.03M (Peak 286.04M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall practical
+Fra:1 Mem:286.86M (Peak 286.86M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Angled side wall
+Fra:1 Mem:286.94M (Peak 286.94M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip
+Fra:1 Mem:287.17M (Peak 287.17M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.001
+Fra:1 Mem:287.15M (Peak 287.17M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network subtitle
+Fra:1 Mem:287.32M (Peak 287.32M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.002
+Fra:1 Mem:287.38M (Peak 287.38M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Market headline
+Fra:1 Mem:287.60M (Peak 287.60M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.003
+Fra:1 Mem:287.61M (Peak 287.61M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Architectural brass edge
+Fra:1 Mem:288.37M (Peak 288.37M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Market item
+Fra:1 Mem:288.80M (Peak 288.80M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Inlaid brass jamb.001
+Fra:1 Mem:288.96M (Peak 288.96M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall practical.001
+Fra:1 Mem:289.04M (Peak 289.04M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Angled side wall.001
+Fra:1 Mem:289.05M (Peak 289.05M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.004
+Fra:1 Mem:289.06M (Peak 289.06M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.005
+Fra:1 Mem:289.05M (Peak 289.06M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.006
+Fra:1 Mem:289.06M (Peak 289.06M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Vertical architectural strip.007
+Fra:1 Mem:289.23M (Peak 289.23M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Date and market
+Fra:1 Mem:290.17M (Peak 290.17M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Architectural brass edge.001
+Fra:1 Mem:290.20M (Peak 290.20M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Upper dark panel
+Fra:1 Mem:290.23M (Peak 290.23M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Upper display frame
+Fra:1 Mem:290.71M (Peak 290.71M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Header face inset
+Fra:1 Mem:290.74M (Peak 290.74M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold top trim
+Fra:1 Mem:290.78M (Peak 290.78M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Header underline
+Fra:1 Mem:290.76M (Peak 290.78M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network candle stem
+Fra:1 Mem:290.81M (Peak 290.81M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network candle wick
+Fra:1 Mem:290.80M (Peak 290.81M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Network candle flame
+Fra:1 Mem:291.17M (Peak 291.17M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Facts panel
+Fra:1 Mem:291.20M (Peak 291.20M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Facts panel accent
+Fra:1 Mem:291.87M (Peak 291.87M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Facts separator
+Fra:1 Mem:291.43M (Peak 291.87M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour
+Fra:1 Mem:291.43M (Peak 291.87M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.001
+Fra:1 Mem:291.44M (Peak 291.87M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.002
+Fra:1 Mem:291.44M (Peak 291.87M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.003
+Fra:1 Mem:291.45M (Peak 291.87M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.004
+Fra:1 Mem:291.45M (Peak 291.87M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Subtle relief / wall contour.005
+Fra:1 Mem:291.46M (Peak 291.87M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Secondary candle / stem
+Fra:1 Mem:291.46M (Peak 291.87M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Secondary candle / wick
+Fra:1 Mem:291.50M (Peak 291.87M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Secondary candle / warm metal
+Fra:1 Mem:291.60M (Peak 291.87M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait side channel
+Fra:1 Mem:291.59M (Peak 291.87M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait cyan practical
+Fra:1 Mem:291.65M (Peak 291.87M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait brass cap
+Fra:1 Mem:291.66M (Peak 291.87M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk logo
+Fra:1 Mem:291.75M (Peak 291.87M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Lower wall wing
+Fra:1 Mem:291.83M (Peak 291.87M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wing brass strip
+Fra:1 Mem:292.03M (Peak 292.03M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait side channel.001
+Fra:1 Mem:292.02M (Peak 292.03M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Portrait brass cap.001
+Fra:1 Mem:292.14M (Peak 292.14M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Lower wall wing.001
+Fra:1 Mem:292.14M (Peak 292.14M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wing brass strip.001
+Fra:1 Mem:292.19M (Peak 292.19M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk plinth
+Fra:1 Mem:292.20M (Peak 292.20M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk pedestal
+Fra:1 Mem:292.19M (Peak 292.20M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk facade
+Fra:1 Mem:292.23M (Peak 292.23M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk fascia inset
+Fra:1 Mem:292.32M (Peak 292.32M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk light
+Fra:1 Mem:292.34M (Peak 292.34M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk counter
+Fra:1 Mem:292.43M (Peak 292.43M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk counter trim
+Fra:1 Mem:292.39M (Peak 292.43M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk subtitle
+Fra:1 Mem:292.58M (Peak 292.58M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk corner inlay
+Fra:1 Mem:292.62M (Peak 292.62M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk fascia light
+Fra:1 Mem:292.66M (Peak 292.66M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk corner inlay.001
+Fra:1 Mem:292.67M (Peak 292.67M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Desk fascia light.001
+Fra:1 Mem:292.79M (Peak 292.79M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Key
+Fra:1 Mem:292.79M (Peak 292.79M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Fill
+Fra:1 Mem:292.79M (Peak 292.79M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Rim
+Fra:1 Mem:292.79M (Peak 292.79M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Backdrop
+Fra:1 Mem:292.79M (Peak 292.79M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wash left
+Fra:1 Mem:292.79M (Peak 292.79M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Wall wash right
+Fra:1 Mem:292.79M (Peak 292.79M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Low wall gradient
+Fra:1 Mem:292.79M (Peak 292.79M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin
+Fra:1 Mem:292.81M (Peak 292.81M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.001
+Fra:1 Mem:292.81M (Peak 292.81M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.002
+Fra:1 Mem:292.81M (Peak 292.81M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.003
+Fra:1 Mem:292.84M (Peak 292.84M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.004
+Fra:1 Mem:292.85M (Peak 292.85M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.005
+Fra:1 Mem:292.85M (Peak 292.85M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.006
+Fra:1 Mem:292.87M (Peak 292.87M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.007
+Fra:1 Mem:292.88M (Peak 292.88M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.008
+Fra:1 Mem:292.88M (Peak 292.88M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.009
+Fra:1 Mem:292.89M (Peak 292.89M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.010
+Fra:1 Mem:292.92M (Peak 292.92M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.011
+Fra:1 Mem:292.92M (Peak 292.92M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.012
+Fra:1 Mem:292.93M (Peak 292.93M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.013
+Fra:1 Mem:292.95M (Peak 292.95M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.014
+Fra:1 Mem:292.96M (Peak 292.96M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.015
+Fra:1 Mem:292.98M (Peak 292.98M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.016
+Fra:1 Mem:292.97M (Peak 292.98M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.017
+Fra:1 Mem:292.99M (Peak 292.99M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.018
+Fra:1 Mem:293.00M (Peak 293.00M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.019
+Fra:1 Mem:293.00M (Peak 293.00M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.020
+Fra:1 Mem:293.03M (Peak 293.03M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.021
+Fra:1 Mem:293.03M (Peak 293.03M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.023
+Fra:1 Mem:293.07M (Peak 293.07M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Gold coin.024
+Fra:1 Mem:293.07M (Peak 293.07M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | GoldCandle candle
+Fra:1 Mem:293.10M (Peak 293.10M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Candle flame
+Fra:1 Mem:293.10M (Peak 293.10M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog
+Fra:1 Mem:293.11M (Peak 293.11M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth
+Fra:1 Mem:293.17M (Peak 293.17M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.001
+Fra:1 Mem:293.18M (Peak 293.18M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.002
+Fra:1 Mem:293.18M (Peak 293.18M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.003
+Fra:1 Mem:293.18M (Peak 293.18M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.004
+Fra:1 Mem:293.18M (Peak 293.18M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.005
+Fra:1 Mem:293.18M (Peak 293.18M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.006
+Fra:1 Mem:293.18M (Peak 293.18M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.007
+Fra:1 Mem:293.19M (Peak 293.19M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.008
+Fra:1 Mem:293.19M (Peak 293.19M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.009
+Fra:1 Mem:293.20M (Peak 293.20M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.010
+Fra:1 Mem:293.20M (Peak 293.20M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.011
+Fra:1 Mem:293.20M (Peak 293.20M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.012
+Fra:1 Mem:293.21M (Peak 293.21M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog hole
+Fra:1 Mem:293.21M (Peak 293.21M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small
+Fra:1 Mem:293.22M (Peak 293.22M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth
+Fra:1 Mem:293.23M (Peak 293.23M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.001
+Fra:1 Mem:293.23M (Peak 293.23M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.002
+Fra:1 Mem:293.23M (Peak 293.23M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.003
+Fra:1 Mem:293.23M (Peak 293.23M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.004
+Fra:1 Mem:293.24M (Peak 293.24M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.005
+Fra:1 Mem:293.24M (Peak 293.24M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.006
+Fra:1 Mem:293.24M (Peak 293.24M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.007
+Fra:1 Mem:293.24M (Peak 293.24M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.008
+Fra:1 Mem:293.24M (Peak 293.24M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.009
+Fra:1 Mem:293.24M (Peak 293.24M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small hole
+Fra:1 Mem:293.25M (Peak 293.25M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog.001
+Fra:1 Mem:293.26M (Peak 293.26M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.014
+Fra:1 Mem:293.26M (Peak 293.26M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.015
+Fra:1 Mem:293.27M (Peak 293.27M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.016
+Fra:1 Mem:293.27M (Peak 293.27M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.017
+Fra:1 Mem:293.27M (Peak 293.27M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.018
+Fra:1 Mem:293.27M (Peak 293.27M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.019
+Fra:1 Mem:293.27M (Peak 293.27M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.020
+Fra:1 Mem:293.27M (Peak 293.27M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.021
+Fra:1 Mem:293.28M (Peak 293.28M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.022
+Fra:1 Mem:293.28M (Peak 293.28M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.023
+Fra:1 Mem:293.28M (Peak 293.28M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.024
+Fra:1 Mem:293.28M (Peak 293.28M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.025
+Fra:1 Mem:293.28M (Peak 293.28M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.026
+Fra:1 Mem:293.28M (Peak 293.28M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog tooth.027
+Fra:1 Mem:293.28M (Peak 293.28M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog hole.001
+Fra:1 Mem:293.29M (Peak 293.29M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small.001
+Fra:1 Mem:293.31M (Peak 293.31M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.010
+Fra:1 Mem:293.31M (Peak 293.31M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.011
+Fra:1 Mem:293.31M (Peak 293.31M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.012
+Fra:1 Mem:293.31M (Peak 293.31M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.013
+Fra:1 Mem:293.31M (Peak 293.31M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.014
+Fra:1 Mem:293.31M (Peak 293.31M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.015
+Fra:1 Mem:293.31M (Peak 293.31M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.016
+Fra:1 Mem:293.32M (Peak 293.32M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.017
+Fra:1 Mem:293.32M (Peak 293.32M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.018
+Fra:1 Mem:293.32M (Peak 293.32M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small tooth.019
+Fra:1 Mem:293.32M (Peak 293.32M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Brass cog small hole.001
+Fra:1 Mem:293.33M (Peak 293.33M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Lantern
+Fra:1 Mem:293.33M (Peak 293.33M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Lantern.001
+Fra:1 Mem:293.33M (Peak 293.33M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix bushy brow l
+Fra:1 Mem:293.35M (Peak 293.35M) | Time:00:00.60 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix bushy brow r
+Fra:1 Mem:299.16M (Peak 299.16M) | Time:00:00.62 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix gold glasses
+Fra:1 Mem:307.19M (Peak 307.19M) | Time:00:00.62 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:309.30M (Peak 309.30M) | Time:00:00.62 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:312.16M (Peak 312.75M) | Time:00:00.71 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:313.45M (Peak 313.45M) | Time:00:00.71 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:315.77M (Peak 315.77M) | Time:00:00.72 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:317.39M (Peak 317.39M) | Time:00:00.80 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:317.89M (Peak 317.89M) | Time:00:00.82 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:318.18M (Peak 318.18M) | Time:00:00.83 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:318.46M (Peak 318.46M) | Time:00:00.84 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:318.65M (Peak 318.65M) | Time:00:00.85 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:318.65M (Peak 318.65M) | Time:00:00.85 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Eye catchlight
+Fra:1 Mem:318.68M (Peak 318.68M) | Time:00:00.85 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Initializing
+Fra:1 Mem:318.67M (Peak 318.68M) | Time:00:00.85 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Images | Loading Suit-tie-Jacket-diff.png
+Fra:1 Mem:334.69M (Peak 350.68M) | Time:00:00.89 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:334.69M (Peak 350.68M) | Time:00:00.89 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:334.69M (Peak 350.68M) | Time:00:00.89 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:334.69M (Peak 350.68M) | Time:00:00.89 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Loading render kernels (may take a few minutes the first time)
+Fra:1 Mem:334.82M (Peak 350.68M) | Time:00:00.89 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Procedurals
+Fra:1 Mem:334.82M (Peak 350.68M) | Time:00:00.89 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:334.82M (Peak 350.68M) | Time:00:00.89 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:334.82M (Peak 350.68M) | Time:00:00.89 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:334.82M (Peak 350.68M) | Time:00:00.89 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:334.82M (Peak 350.68M) | Time:00:00.89 | Mem:16.05M, Peak:16.05M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:334.86M (Peak 350.68M) | Time:00:00.89 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:334.86M (Peak 350.68M) | Time:00:00.89 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Particle Systems | Copying Particles to device
+Fra:1 Mem:334.86M (Peak 350.68M) | Time:00:00.89 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:334.86M (Peak 350.68M) | Time:00:00.89 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:334.86M (Peak 350.68M) | Time:00:00.89 | Mem:16.09M, Peak:16.09M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:359.40M (Peak 359.40M) | Time:00:00.90 | Mem:16.10M, Peak:16.10M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:359.37M (Peak 359.40M) | Time:00:00.90 | Mem:40.61M, Peak:40.61M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:359.37M (Peak 359.40M) | Time:00:00.90 | Mem:48.09M, Peak:48.09M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:359.37M (Peak 359.40M) | Time:00:00.92 | Mem:56.23M, Peak:63.71M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:359.38M (Peak 359.40M) | Time:00:00.92 | Mem:56.23M, Peak:63.71M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:359.38M (Peak 359.40M) | Time:00:00.99 | Mem:106.23M, Peak:129.89M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:359.38M (Peak 359.40M) | Time:00:00.99 | Mem:106.23M, Peak:129.89M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:387.45M (Peak 387.45M) | Time:00:01.00 | Mem:106.23M, Peak:129.89M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:387.45M (Peak 387.45M) | Time:00:01.00 | Mem:134.30M, Peak:134.30M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:387.45M (Peak 387.45M) | Time:00:01.00 | Mem:134.30M, Peak:134.30M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:387.45M (Peak 387.45M) | Time:00:01.00 | Mem:134.30M, Peak:134.30M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:387.45M (Peak 387.45M) | Time:00:01.00 | Mem:134.30M, Peak:134.30M | Scene, ViewLayer | Updating Images | Loading short04_diffuse.png
+Fra:1 Mem:387.45M (Peak 387.45M) | Time:00:01.00 | Mem:134.30M, Peak:134.30M | Scene, ViewLayer | Updating Images | Loading brown_eye.png
+Fra:1 Mem:387.45M (Peak 387.45M) | Time:00:01.00 | Mem:134.30M, Peak:134.30M | Scene, ViewLayer | Updating Images | Loading Suit-tie-Jacket-bump.png
+Fra:1 Mem:439.45M (Peak 439.45M) | Time:00:01.07 | Mem:186.30M, Peak:186.30M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:439.45M (Peak 439.45M) | Time:00:01.07 | Mem:186.30M, Peak:186.30M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:439.45M (Peak 439.45M) | Time:00:01.07 | Mem:186.38M, Peak:186.38M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:439.45M (Peak 439.45M) | Time:00:01.07 | Mem:186.39M, Peak:186.39M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:445.20M (Peak 449.12M) | Time:00:01.12 | Mem:192.13M, Peak:192.13M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:445.20M (Peak 449.12M) | Time:00:01.12 | Mem:192.13M, Peak:192.13M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:445.20M (Peak 449.12M) | Time:00:01.12 | Mem:192.05M, Peak:192.13M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:445.20M (Peak 449.12M) | Time:00:01.12 | Mem:192.14M, Peak:192.14M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:445.20M (Peak 449.12M) | Time:00:01.12 | Mem:192.14M, Peak:192.14M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:445.21M (Peak 449.12M) | Time:00:01.12 | Mem:192.14M, Peak:192.14M | Scene, ViewLayer | Loading denoising kernels (may take a few minutes the first time)
+Fra:1 Mem:445.21M (Peak 449.12M) | Time:00:01.12 | Mem:192.14M, Peak:192.14M | Scene, ViewLayer | Sample 0/16
+Fra:1 Mem:458.04M (Peak 458.04M) | Time:00:01.80 | Remaining:00:10.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 1/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.72 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 16/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.72 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Finished
+Saved: '/home/runner/studio-work/ep/sheet/pose-00.png'
+Time: 00:12.79 (Saving: 00:00.07)
+
+FACELAB pose 0 rest
+Fra:1 Mem:449.15M (Peak 457.98M) | Time:00:00.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:458.04M (Peak 471.86M) | Time:00:00.18 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Initializing
+Fra:1 Mem:458.04M (Peak 471.86M) | Time:00:00.18 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:458.04M (Peak 471.86M) | Time:00:00.18 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:458.04M (Peak 471.86M) | Time:00:00.18 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:458.04M (Peak 471.86M) | Time:00:00.18 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:458.04M (Peak 471.86M) | Time:00:00.18 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:458.04M (Peak 471.86M) | Time:00:00.18 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:458.03M (Peak 471.86M) | Time:00:00.18 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:458.03M (Peak 471.86M) | Time:00:00.18 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:458.03M (Peak 471.86M) | Time:00:00.18 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:458.03M (Peak 471.86M) | Time:00:00.18 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:405.45M (Peak 471.86M) | Time:00:00.18 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:405.45M (Peak 471.86M) | Time:00:00.18 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:429.98M (Peak 471.86M) | Time:00:00.19 | Mem:102.36M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:429.96M (Peak 471.86M) | Time:00:00.19 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:429.96M (Peak 471.86M) | Time:00:00.19 | Mem:118.72M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:429.96M (Peak 471.86M) | Time:00:00.21 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:429.96M (Peak 471.86M) | Time:00:00.21 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:429.96M (Peak 471.86M) | Time:00:00.28 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:429.96M (Peak 471.86M) | Time:00:00.28 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:458.04M (Peak 471.86M) | Time:00:00.29 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:458.04M (Peak 471.86M) | Time:00:00.29 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:458.04M (Peak 471.86M) | Time:00:00.29 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:458.04M (Peak 471.86M) | Time:00:00.29 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:458.04M (Peak 471.86M) | Time:00:00.29 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:458.04M (Peak 471.86M) | Time:00:00.29 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 471.86M) | Time:00:00.29 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:452.29M (Peak 471.86M) | Time:00:00.29 | Mem:199.19M, Peak:204.93M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:458.04M (Peak 471.86M) | Time:00:00.35 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:458.04M (Peak 471.86M) | Time:00:00.35 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:458.04M (Peak 471.86M) | Time:00:00.35 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 471.86M) | Time:00:00.35 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:458.04M (Peak 471.86M) | Time:00:00.35 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:458.04M (Peak 471.86M) | Time:00:00.35 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 0/16
+Fra:1 Mem:458.04M (Peak 471.86M) | Time:00:01.04 | Remaining:00:10.35 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 1/16
+Fra:1 Mem:463.42M (Peak 471.86M) | Time:00:12.00 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 16/16
+Fra:1 Mem:463.42M (Peak 471.86M) | Time:00:12.00 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Finished
+Saved: '/home/runner/studio-work/ep/sheet/pose-01.png'
+Time: 00:12.02 (Saving: 00:00.01)
+
+FACELAB pose 1 legacy-aa (Dec 17 widest)
+Fra:1 Mem:367.76M (Peak 457.98M) | Time:00:00.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:420.47M (Peak 457.98M) | Time:00:00.16 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:443.21M (Peak 457.98M) | Time:00:00.17 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:443.29M (Peak 466.40M) | Time:00:00.20 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:436.68M (Peak 466.40M) | Time:00:00.21 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.short04
+Fra:1 Mem:438.17M (Peak 466.40M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:441.93M (Peak 466.40M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow l
+Fra:1 Mem:446.24M (Peak 466.40M) | Time:00:00.23 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold glasses
+Fra:1 Mem:454.31M (Peak 466.40M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:455.66M (Peak 466.40M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:453.59M (Peak 466.40M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:454.69M (Peak 466.40M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:456.28M (Peak 466.40M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:457.18M (Peak 466.40M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:457.50M (Peak 466.40M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:457.71M (Peak 466.40M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:457.92M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:458.03M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Initializing
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:458.03M (Peak 466.40M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:458.03M (Peak 466.40M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:458.03M (Peak 466.40M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:458.03M (Peak 466.40M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:405.45M (Peak 466.40M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:405.45M (Peak 466.40M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:429.98M (Peak 466.40M) | Time:00:00.26 | Mem:102.36M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:429.96M (Peak 466.40M) | Time:00:00.26 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:429.96M (Peak 466.40M) | Time:00:00.27 | Mem:118.72M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:429.96M (Peak 466.40M) | Time:00:00.29 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:429.96M (Peak 466.40M) | Time:00:00.29 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:429.96M (Peak 466.40M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:429.96M (Peak 466.40M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:452.29M (Peak 466.40M) | Time:00:00.36 | Mem:199.19M, Peak:204.93M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 0/16
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:01.10 | Remaining:00:10.31 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 1/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.00 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 16/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.00 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Finished
+Saved: '/home/runner/studio-work/ep/sheet/pose-02.png'
+Time: 00:12.02 (Saving: 00:00.02)
+
+FACELAB pose 2 A M B P
+Fra:1 Mem:367.76M (Peak 457.98M) | Time:00:00.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:420.47M (Peak 457.98M) | Time:00:00.15 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:440.63M (Peak 457.98M) | Time:00:00.16 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:443.29M (Peak 466.42M) | Time:00:00.20 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:437.57M (Peak 466.42M) | Time:00:00.20 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.short04
+Fra:1 Mem:438.17M (Peak 466.42M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:441.93M (Peak 466.42M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow l
+Fra:1 Mem:442.44M (Peak 466.42M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow r
+Fra:1 Mem:446.24M (Peak 466.42M) | Time:00:00.23 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold glasses
+Fra:1 Mem:455.15M (Peak 466.42M) | Time:00:00.23 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:456.48M (Peak 466.42M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:453.59M (Peak 466.42M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:454.68M (Peak 466.42M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:456.28M (Peak 466.42M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:457.18M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:457.50M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:457.71M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:457.92M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:458.03M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Initializing
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:458.03M (Peak 466.42M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:458.03M (Peak 466.42M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:458.03M (Peak 466.42M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:458.03M (Peak 466.42M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:405.45M (Peak 466.42M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:405.45M (Peak 466.42M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:429.98M (Peak 466.42M) | Time:00:00.26 | Mem:102.36M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:429.96M (Peak 466.42M) | Time:00:00.26 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:429.96M (Peak 466.42M) | Time:00:00.26 | Mem:118.72M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:429.96M (Peak 466.42M) | Time:00:00.28 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:429.96M (Peak 466.42M) | Time:00:00.28 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:429.96M (Peak 466.42M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:429.96M (Peak 466.42M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:452.29M (Peak 466.42M) | Time:00:00.36 | Mem:199.19M, Peak:204.93M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 0/16
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:01.11 | Remaining:00:10.38 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 1/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:11.99 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 16/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:11.99 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Finished
+Saved: '/home/runner/studio-work/ep/sheet/pose-03.png'
+Time: 00:12.01 (Saving: 00:00.01)
+
+FACELAB pose 3 B K S T
+Fra:1 Mem:367.76M (Peak 457.98M) | Time:00:00.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:420.47M (Peak 457.98M) | Time:00:00.15 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:440.27M (Peak 457.98M) | Time:00:00.16 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:429.00M (Peak 466.38M) | Time:00:00.20 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:436.68M (Peak 466.38M) | Time:00:00.21 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.short04
+Fra:1 Mem:438.17M (Peak 466.38M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:441.93M (Peak 466.38M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow l
+Fra:1 Mem:441.93M (Peak 466.38M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow r
+Fra:1 Mem:446.24M (Peak 466.38M) | Time:00:00.23 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold glasses
+Fra:1 Mem:455.15M (Peak 466.38M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:456.48M (Peak 466.38M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:453.58M (Peak 466.38M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:454.69M (Peak 466.38M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:456.28M (Peak 466.38M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:457.18M (Peak 466.38M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:457.50M (Peak 466.38M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:457.71M (Peak 466.38M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:457.92M (Peak 466.38M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:458.03M (Peak 466.38M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:458.04M (Peak 466.38M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Initializing
+Fra:1 Mem:458.04M (Peak 466.38M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:458.04M (Peak 466.38M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:458.04M (Peak 466.38M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:458.04M (Peak 466.38M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:458.04M (Peak 466.38M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:458.04M (Peak 466.38M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:458.03M (Peak 466.38M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:458.03M (Peak 466.38M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:458.03M (Peak 466.38M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:458.03M (Peak 466.38M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:405.45M (Peak 466.38M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:405.45M (Peak 466.38M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:429.98M (Peak 466.38M) | Time:00:00.27 | Mem:102.36M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:429.96M (Peak 466.38M) | Time:00:00.27 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:429.96M (Peak 466.38M) | Time:00:00.27 | Mem:118.72M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:429.96M (Peak 466.38M) | Time:00:00.29 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:429.96M (Peak 466.38M) | Time:00:00.29 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:429.96M (Peak 466.38M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:429.96M (Peak 466.38M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:458.04M (Peak 466.38M) | Time:00:00.37 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:458.04M (Peak 466.38M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:458.04M (Peak 466.38M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:458.04M (Peak 466.38M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:458.04M (Peak 466.38M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:458.04M (Peak 466.38M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.38M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:452.29M (Peak 466.38M) | Time:00:00.37 | Mem:199.19M, Peak:204.93M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:458.04M (Peak 466.38M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:458.04M (Peak 466.38M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:458.04M (Peak 466.38M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.38M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:458.04M (Peak 466.38M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:458.04M (Peak 466.38M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 0/16
+Fra:1 Mem:458.04M (Peak 466.38M) | Time:00:01.11 | Remaining:00:10.33 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 1/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 16/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Finished
+Saved: '/home/runner/studio-work/ep/sheet/pose-04.png'
+Time: 00:12.08 (Saving: 00:00.01)
+
+FACELAB pose 4 C EH
+Fra:1 Mem:367.76M (Peak 457.98M) | Time:00:00.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:420.47M (Peak 457.98M) | Time:00:00.15 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:440.64M (Peak 457.98M) | Time:00:00.16 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:429.02M (Peak 466.40M) | Time:00:00.20 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:437.57M (Peak 466.40M) | Time:00:00.21 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.short04
+Fra:1 Mem:438.17M (Peak 466.40M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:441.88M (Peak 466.40M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow l
+Fra:1 Mem:442.51M (Peak 466.40M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow r
+Fra:1 Mem:446.24M (Peak 466.40M) | Time:00:00.23 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold glasses
+Fra:1 Mem:454.27M (Peak 466.40M) | Time:00:00.23 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:456.48M (Peak 466.40M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:453.59M (Peak 466.40M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:454.68M (Peak 466.40M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:456.28M (Peak 466.40M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:457.18M (Peak 466.40M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:457.50M (Peak 466.40M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:457.71M (Peak 466.40M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:457.92M (Peak 466.40M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:458.03M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Initializing
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:458.03M (Peak 466.40M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:458.03M (Peak 466.40M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:458.03M (Peak 466.40M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:458.03M (Peak 466.40M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:405.45M (Peak 466.40M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:405.45M (Peak 466.40M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:429.98M (Peak 466.40M) | Time:00:00.26 | Mem:102.36M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:429.96M (Peak 466.40M) | Time:00:00.26 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:429.96M (Peak 466.40M) | Time:00:00.26 | Mem:118.72M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:429.96M (Peak 466.40M) | Time:00:00.28 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:429.96M (Peak 466.40M) | Time:00:00.28 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:429.96M (Peak 466.40M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:429.96M (Peak 466.40M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:452.29M (Peak 466.40M) | Time:00:00.36 | Mem:199.19M, Peak:204.93M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 0/16
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:01.11 | Remaining:00:10.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 1/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.13 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 16/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.13 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Finished
+Saved: '/home/runner/studio-work/ep/sheet/pose-05.png'
+Time: 00:12.15 (Saving: 00:00.01)
+
+FACELAB pose 5 D AA wide
+Fra:1 Mem:367.76M (Peak 457.98M) | Time:00:00.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:420.47M (Peak 457.98M) | Time:00:00.15 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:443.21M (Peak 457.98M) | Time:00:00.16 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:443.32M (Peak 466.35M) | Time:00:00.20 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:436.68M (Peak 466.35M) | Time:00:00.21 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.short04
+Fra:1 Mem:438.17M (Peak 466.35M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:441.88M (Peak 466.35M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow l
+Fra:1 Mem:441.88M (Peak 466.35M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow r
+Fra:1 Mem:446.24M (Peak 466.35M) | Time:00:00.23 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold glasses
+Fra:1 Mem:455.15M (Peak 466.35M) | Time:00:00.23 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:456.48M (Peak 466.35M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:453.58M (Peak 466.35M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:454.68M (Peak 466.35M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:456.28M (Peak 466.35M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:457.18M (Peak 466.35M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:457.50M (Peak 466.35M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:457.71M (Peak 466.35M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:457.92M (Peak 466.35M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:458.03M (Peak 466.35M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:458.04M (Peak 466.35M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Initializing
+Fra:1 Mem:458.04M (Peak 466.35M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:458.04M (Peak 466.35M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:458.04M (Peak 466.35M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:458.04M (Peak 466.35M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:458.04M (Peak 466.35M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:458.04M (Peak 466.35M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:458.03M (Peak 466.35M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:458.03M (Peak 466.35M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:458.03M (Peak 466.35M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:458.03M (Peak 466.35M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:405.45M (Peak 466.35M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:405.45M (Peak 466.35M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:429.98M (Peak 466.35M) | Time:00:00.26 | Mem:102.36M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:429.96M (Peak 466.35M) | Time:00:00.26 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:429.96M (Peak 466.35M) | Time:00:00.26 | Mem:118.72M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:429.96M (Peak 466.35M) | Time:00:00.28 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:429.96M (Peak 466.35M) | Time:00:00.28 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:429.96M (Peak 466.35M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:429.96M (Peak 466.35M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:458.04M (Peak 466.35M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:458.04M (Peak 466.35M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:458.04M (Peak 466.35M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:458.04M (Peak 466.35M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:458.04M (Peak 466.35M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:458.04M (Peak 466.35M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.35M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:452.29M (Peak 466.35M) | Time:00:00.36 | Mem:199.19M, Peak:204.93M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:458.04M (Peak 466.35M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:458.04M (Peak 466.35M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:458.04M (Peak 466.35M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.35M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:458.04M (Peak 466.35M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:458.04M (Peak 466.35M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 0/16
+Fra:1 Mem:458.04M (Peak 466.35M) | Time:00:01.11 | Remaining:00:10.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 1/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.12 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 16/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.12 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Finished
+Saved: '/home/runner/studio-work/ep/sheet/pose-06.png'
+Time: 00:12.14 (Saving: 00:00.02)
+
+FACELAB pose 6 E AO
+Fra:1 Mem:367.76M (Peak 457.98M) | Time:00:00.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:420.47M (Peak 457.98M) | Time:00:00.15 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:443.21M (Peak 457.98M) | Time:00:00.16 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:443.29M (Peak 466.43M) | Time:00:00.20 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:450.97M (Peak 466.43M) | Time:00:00.21 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.short04
+Fra:1 Mem:438.17M (Peak 466.43M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:441.88M (Peak 466.43M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow l
+Fra:1 Mem:441.95M (Peak 466.43M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow r
+Fra:1 Mem:446.25M (Peak 466.43M) | Time:00:00.23 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold glasses
+Fra:1 Mem:455.15M (Peak 466.43M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:455.66M (Peak 466.43M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:453.58M (Peak 466.43M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:454.68M (Peak 466.43M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:456.28M (Peak 466.43M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:457.18M (Peak 466.43M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:457.50M (Peak 466.43M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:457.71M (Peak 466.43M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:457.92M (Peak 466.43M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:458.03M (Peak 466.43M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:458.04M (Peak 466.43M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Initializing
+Fra:1 Mem:458.04M (Peak 466.43M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:458.04M (Peak 466.43M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:458.04M (Peak 466.43M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:458.04M (Peak 466.43M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:458.04M (Peak 466.43M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:458.04M (Peak 466.43M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:458.03M (Peak 466.43M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:458.03M (Peak 466.43M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:458.03M (Peak 466.43M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:458.03M (Peak 466.43M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:405.45M (Peak 466.43M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:405.45M (Peak 466.43M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:429.98M (Peak 466.43M) | Time:00:00.26 | Mem:102.36M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:429.96M (Peak 466.43M) | Time:00:00.27 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:429.96M (Peak 466.43M) | Time:00:00.27 | Mem:118.72M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:429.96M (Peak 466.43M) | Time:00:00.29 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:429.96M (Peak 466.43M) | Time:00:00.29 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:429.96M (Peak 466.43M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:429.96M (Peak 466.43M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:458.04M (Peak 466.43M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:458.04M (Peak 466.43M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:458.04M (Peak 466.43M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:458.04M (Peak 466.43M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:458.04M (Peak 466.43M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:458.04M (Peak 466.43M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.43M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:452.29M (Peak 466.43M) | Time:00:00.36 | Mem:199.19M, Peak:204.93M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:458.04M (Peak 466.43M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:458.04M (Peak 466.43M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:458.04M (Peak 466.43M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.43M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:458.04M (Peak 466.43M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:458.04M (Peak 466.43M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 0/16
+Fra:1 Mem:458.04M (Peak 466.43M) | Time:00:01.11 | Remaining:00:10.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 1/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 16/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Finished
+Saved: '/home/runner/studio-work/ep/sheet/pose-07.png'
+Time: 00:12.09 (Saving: 00:00.01)
+
+FACELAB pose 7 F OO
+Fra:1 Mem:367.76M (Peak 457.98M) | Time:00:00.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:420.47M (Peak 457.98M) | Time:00:00.15 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:443.21M (Peak 457.98M) | Time:00:00.16 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:443.29M (Peak 466.44M) | Time:00:00.20 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:451.00M (Peak 466.44M) | Time:00:00.20 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.short04
+Fra:1 Mem:438.17M (Peak 466.44M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:441.88M (Peak 466.44M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow l
+Fra:1 Mem:441.96M (Peak 466.44M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow r
+Fra:1 Mem:446.24M (Peak 466.44M) | Time:00:00.23 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold glasses
+Fra:1 Mem:455.15M (Peak 466.44M) | Time:00:00.23 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:456.48M (Peak 466.44M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:453.58M (Peak 466.44M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:454.68M (Peak 466.44M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:456.28M (Peak 466.44M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:457.18M (Peak 466.44M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:457.50M (Peak 466.44M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:457.71M (Peak 466.44M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:457.92M (Peak 466.44M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:458.03M (Peak 466.44M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:458.04M (Peak 466.44M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Initializing
+Fra:1 Mem:458.04M (Peak 466.44M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:458.04M (Peak 466.44M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:458.04M (Peak 466.44M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:458.04M (Peak 466.44M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:458.04M (Peak 466.44M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:458.04M (Peak 466.44M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:458.03M (Peak 466.44M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:458.03M (Peak 466.44M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:458.03M (Peak 466.44M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:458.03M (Peak 466.44M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:405.45M (Peak 466.44M) | Time:00:00.25 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:405.45M (Peak 466.44M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:429.98M (Peak 466.44M) | Time:00:00.26 | Mem:102.36M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:429.96M (Peak 466.44M) | Time:00:00.26 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:429.96M (Peak 466.44M) | Time:00:00.26 | Mem:118.72M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:429.96M (Peak 466.44M) | Time:00:00.28 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:429.96M (Peak 466.44M) | Time:00:00.28 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:429.96M (Peak 466.44M) | Time:00:00.35 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:429.96M (Peak 466.44M) | Time:00:00.35 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:458.04M (Peak 466.44M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:458.04M (Peak 466.44M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:458.04M (Peak 466.44M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:458.04M (Peak 466.44M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:458.04M (Peak 466.44M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:458.04M (Peak 466.44M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.44M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:452.29M (Peak 466.44M) | Time:00:00.36 | Mem:199.19M, Peak:204.93M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:458.04M (Peak 466.44M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:458.04M (Peak 466.44M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:458.04M (Peak 466.44M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.44M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:458.04M (Peak 466.44M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:458.04M (Peak 466.44M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 0/16
+Fra:1 Mem:458.04M (Peak 466.44M) | Time:00:01.09 | Remaining:00:10.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 1/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:11.96 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 16/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:11.96 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Finished
+Saved: '/home/runner/studio-work/ep/sheet/pose-08.png'
+Time: 00:11.98 (Saving: 00:00.01)
+
+FACELAB pose 8 G F V
+Fra:1 Mem:367.76M (Peak 457.98M) | Time:00:00.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:420.47M (Peak 457.98M) | Time:00:00.15 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:443.21M (Peak 457.98M) | Time:00:00.17 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:443.29M (Peak 466.41M) | Time:00:00.20 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:436.71M (Peak 466.41M) | Time:00:00.21 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.short04
+Fra:1 Mem:438.17M (Peak 466.41M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:441.88M (Peak 466.41M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow l
+Fra:1 Mem:442.51M (Peak 466.41M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow r
+Fra:1 Mem:446.24M (Peak 466.41M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold glasses
+Fra:1 Mem:454.66M (Peak 466.41M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:456.48M (Peak 466.41M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:453.58M (Peak 466.41M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:454.68M (Peak 466.41M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:456.28M (Peak 466.41M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:457.18M (Peak 466.41M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:457.50M (Peak 466.41M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:457.71M (Peak 466.41M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:457.92M (Peak 466.41M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:458.03M (Peak 466.41M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:458.04M (Peak 466.41M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Initializing
+Fra:1 Mem:458.04M (Peak 466.41M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:458.04M (Peak 466.41M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:458.04M (Peak 466.41M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:458.04M (Peak 466.41M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:458.04M (Peak 466.41M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:458.04M (Peak 466.41M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:458.03M (Peak 466.41M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:458.03M (Peak 466.41M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:458.03M (Peak 466.41M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:458.03M (Peak 466.41M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:405.45M (Peak 466.41M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:405.45M (Peak 466.41M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:429.98M (Peak 466.41M) | Time:00:00.27 | Mem:102.36M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:429.96M (Peak 466.41M) | Time:00:00.27 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:429.96M (Peak 466.41M) | Time:00:00.27 | Mem:118.72M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:429.96M (Peak 466.41M) | Time:00:00.29 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:429.96M (Peak 466.41M) | Time:00:00.29 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:429.96M (Peak 466.41M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:429.96M (Peak 466.41M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:458.04M (Peak 466.41M) | Time:00:00.37 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:458.04M (Peak 466.41M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:458.04M (Peak 466.41M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:458.04M (Peak 466.41M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:458.04M (Peak 466.41M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:458.04M (Peak 466.41M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.41M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:452.29M (Peak 466.41M) | Time:00:00.37 | Mem:199.19M, Peak:204.93M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:458.04M (Peak 466.41M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:458.04M (Peak 466.41M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:458.04M (Peak 466.41M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.41M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:458.04M (Peak 466.41M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:458.04M (Peak 466.41M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 0/16
+Fra:1 Mem:458.04M (Peak 466.41M) | Time:00:01.11 | Remaining:00:10.27 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 1/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 16/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Finished
+Saved: '/home/runner/studio-work/ep/sheet/pose-09.png'
+Time: 00:12.09 (Saving: 00:00.02)
+
+FACELAB pose 9 H L
+Fra:1 Mem:367.76M (Peak 457.98M) | Time:00:00.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:420.47M (Peak 457.98M) | Time:00:00.15 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:440.27M (Peak 457.98M) | Time:00:00.16 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:443.29M (Peak 466.47M) | Time:00:00.20 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:449.14M (Peak 466.47M) | Time:00:00.21 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.short04
+Fra:1 Mem:438.17M (Peak 466.47M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:441.93M (Peak 466.47M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow l
+Fra:1 Mem:441.91M (Peak 466.47M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow r
+Fra:1 Mem:446.24M (Peak 466.47M) | Time:00:00.23 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold glasses
+Fra:1 Mem:454.27M (Peak 466.47M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:455.66M (Peak 466.47M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:453.58M (Peak 466.47M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:454.69M (Peak 466.47M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:456.28M (Peak 466.47M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:457.18M (Peak 466.47M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:457.50M (Peak 466.47M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:457.71M (Peak 466.47M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:457.92M (Peak 466.47M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:458.03M (Peak 466.47M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:458.04M (Peak 466.47M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Initializing
+Fra:1 Mem:458.04M (Peak 466.47M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:458.04M (Peak 466.47M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:458.04M (Peak 466.47M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:458.04M (Peak 466.47M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:458.04M (Peak 466.47M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:458.04M (Peak 466.47M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:458.03M (Peak 466.47M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:458.03M (Peak 466.47M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:458.03M (Peak 466.47M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:458.03M (Peak 466.47M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:405.45M (Peak 466.47M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:405.45M (Peak 466.47M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:429.98M (Peak 466.47M) | Time:00:00.26 | Mem:102.36M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:429.96M (Peak 466.47M) | Time:00:00.27 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:429.96M (Peak 466.47M) | Time:00:00.27 | Mem:118.72M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:429.96M (Peak 466.47M) | Time:00:00.29 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:429.96M (Peak 466.47M) | Time:00:00.29 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:429.96M (Peak 466.47M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:429.96M (Peak 466.47M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:458.04M (Peak 466.47M) | Time:00:00.37 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:458.04M (Peak 466.47M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:458.04M (Peak 466.47M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:458.04M (Peak 466.47M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:458.04M (Peak 466.47M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:458.04M (Peak 466.47M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.47M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:452.29M (Peak 466.47M) | Time:00:00.37 | Mem:199.19M, Peak:204.93M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:458.04M (Peak 466.47M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:458.04M (Peak 466.47M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:458.04M (Peak 466.47M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.47M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:458.04M (Peak 466.47M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:458.04M (Peak 466.47M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 0/16
+Fra:1 Mem:458.04M (Peak 466.47M) | Time:00:01.11 | Remaining:00:10.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 1/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.01 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 16/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.01 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Finished
+Saved: '/home/runner/studio-work/ep/sheet/pose-10.png'
+Time: 00:12.03 (Saving: 00:00.01)
+
+FACELAB pose 10 mood excited
+Fra:1 Mem:367.76M (Peak 457.98M) | Time:00:00.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:420.47M (Peak 457.98M) | Time:00:00.15 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:440.27M (Peak 457.98M) | Time:00:00.16 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:443.29M (Peak 466.46M) | Time:00:00.20 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:449.16M (Peak 466.46M) | Time:00:00.20 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.short04
+Fra:1 Mem:438.17M (Peak 466.46M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:441.88M (Peak 466.46M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow l
+Fra:1 Mem:442.53M (Peak 466.46M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow r
+Fra:1 Mem:446.24M (Peak 466.46M) | Time:00:00.23 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold glasses
+Fra:1 Mem:454.13M (Peak 466.46M) | Time:00:00.23 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:455.66M (Peak 466.46M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:453.58M (Peak 466.46M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:454.68M (Peak 466.46M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:456.28M (Peak 466.46M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:457.18M (Peak 466.46M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:457.50M (Peak 466.46M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:457.71M (Peak 466.46M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:457.92M (Peak 466.46M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:458.03M (Peak 466.46M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:458.04M (Peak 466.46M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Initializing
+Fra:1 Mem:458.04M (Peak 466.46M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:458.04M (Peak 466.46M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:458.04M (Peak 466.46M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:458.04M (Peak 466.46M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:458.04M (Peak 466.46M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:458.04M (Peak 466.46M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:458.03M (Peak 466.46M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:458.03M (Peak 466.46M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:458.03M (Peak 466.46M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:458.03M (Peak 466.46M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:405.45M (Peak 466.46M) | Time:00:00.25 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:405.45M (Peak 466.46M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:429.98M (Peak 466.46M) | Time:00:00.26 | Mem:102.36M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:429.96M (Peak 466.46M) | Time:00:00.26 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:429.96M (Peak 466.46M) | Time:00:00.26 | Mem:118.72M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:429.96M (Peak 466.46M) | Time:00:00.28 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:429.96M (Peak 466.46M) | Time:00:00.28 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:429.96M (Peak 466.46M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:429.96M (Peak 466.46M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:458.04M (Peak 466.46M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:458.04M (Peak 466.46M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:458.04M (Peak 466.46M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:458.04M (Peak 466.46M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:458.04M (Peak 466.46M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:458.04M (Peak 466.46M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.46M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:452.29M (Peak 466.46M) | Time:00:00.36 | Mem:199.19M, Peak:204.93M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:458.04M (Peak 466.46M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:458.04M (Peak 466.46M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:458.04M (Peak 466.46M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.46M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:458.04M (Peak 466.46M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:458.04M (Peak 466.46M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 0/16
+Fra:1 Mem:458.04M (Peak 466.46M) | Time:00:01.11 | Remaining:00:10.29 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 1/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.03 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 16/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.03 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Finished
+Saved: '/home/runner/studio-work/ep/sheet/pose-11.png'
+Time: 00:12.05 (Saving: 00:00.01)
+
+FACELAB pose 11 mood pleased
+Fra:1 Mem:367.76M (Peak 457.98M) | Time:00:00.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:420.47M (Peak 457.98M) | Time:00:00.15 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:443.21M (Peak 457.98M) | Time:00:00.16 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:443.29M (Peak 466.45M) | Time:00:00.20 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:451.00M (Peak 466.45M) | Time:00:00.20 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.short04
+Fra:1 Mem:438.17M (Peak 466.45M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:441.88M (Peak 466.45M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow l
+Fra:1 Mem:442.53M (Peak 466.45M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow r
+Fra:1 Mem:446.24M (Peak 466.45M) | Time:00:00.23 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold glasses
+Fra:1 Mem:455.15M (Peak 466.45M) | Time:00:00.23 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:456.48M (Peak 466.45M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:453.58M (Peak 466.45M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:454.68M (Peak 466.45M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:456.28M (Peak 466.45M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:457.18M (Peak 466.45M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:457.50M (Peak 466.45M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:457.71M (Peak 466.45M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:457.92M (Peak 466.45M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:458.03M (Peak 466.45M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:458.04M (Peak 466.45M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Initializing
+Fra:1 Mem:458.04M (Peak 466.45M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:458.04M (Peak 466.45M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:458.04M (Peak 466.45M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:458.04M (Peak 466.45M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:458.04M (Peak 466.45M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:458.04M (Peak 466.45M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:458.03M (Peak 466.45M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:458.03M (Peak 466.45M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:458.03M (Peak 466.45M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:458.03M (Peak 466.45M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:405.45M (Peak 466.45M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:405.45M (Peak 466.45M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:429.98M (Peak 466.45M) | Time:00:00.26 | Mem:102.36M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:429.96M (Peak 466.45M) | Time:00:00.26 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:429.96M (Peak 466.45M) | Time:00:00.26 | Mem:118.72M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:429.96M (Peak 466.45M) | Time:00:00.28 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:429.96M (Peak 466.45M) | Time:00:00.28 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:429.96M (Peak 466.45M) | Time:00:00.35 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:429.96M (Peak 466.45M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:458.04M (Peak 466.45M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:458.04M (Peak 466.45M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:458.04M (Peak 466.45M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:458.04M (Peak 466.45M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:458.04M (Peak 466.45M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:458.04M (Peak 466.45M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.45M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:452.29M (Peak 466.45M) | Time:00:00.36 | Mem:199.19M, Peak:204.93M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:458.04M (Peak 466.45M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:458.04M (Peak 466.45M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:458.04M (Peak 466.45M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.45M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:458.04M (Peak 466.45M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:458.04M (Peak 466.45M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 0/16
+Fra:1 Mem:458.04M (Peak 466.45M) | Time:00:01.10 | Remaining:00:10.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 1/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.02 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 16/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.02 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Finished
+Saved: '/home/runner/studio-work/ep/sheet/pose-12.png'
+Time: 00:12.04 (Saving: 00:00.01)
+
+FACELAB pose 12 mood worried
+Fra:1 Mem:367.76M (Peak 457.98M) | Time:00:00.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:420.47M (Peak 457.98M) | Time:00:00.16 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:443.21M (Peak 457.98M) | Time:00:00.17 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:429.01M (Peak 466.40M) | Time:00:00.21 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:436.71M (Peak 466.40M) | Time:00:00.21 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.short04
+Fra:1 Mem:438.17M (Peak 466.40M) | Time:00:00.23 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:441.93M (Peak 466.40M) | Time:00:00.23 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow l
+Fra:1 Mem:446.24M (Peak 466.40M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold glasses
+Fra:1 Mem:455.15M (Peak 466.40M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:456.48M (Peak 466.40M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:453.59M (Peak 466.40M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:454.68M (Peak 466.40M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:456.28M (Peak 466.40M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:457.18M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:457.50M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:457.71M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:457.92M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:458.03M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Initializing
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:458.03M (Peak 466.40M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:458.03M (Peak 466.40M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:458.03M (Peak 466.40M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:458.03M (Peak 466.40M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:405.45M (Peak 466.40M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:405.45M (Peak 466.40M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:429.98M (Peak 466.40M) | Time:00:00.27 | Mem:102.36M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:429.96M (Peak 466.40M) | Time:00:00.27 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:429.96M (Peak 466.40M) | Time:00:00.27 | Mem:118.72M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:429.96M (Peak 466.40M) | Time:00:00.29 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:429.96M (Peak 466.40M) | Time:00:00.29 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:429.96M (Peak 466.40M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:429.96M (Peak 466.40M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.37 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:452.29M (Peak 466.40M) | Time:00:00.37 | Mem:199.19M, Peak:204.93M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 0/16
+Fra:1 Mem:458.04M (Peak 466.40M) | Time:00:01.11 | Remaining:00:10.29 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 1/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.03 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 16/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.03 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Finished
+Saved: '/home/runner/studio-work/ep/sheet/pose-13.png'
+Time: 00:12.05 (Saving: 00:00.02)
+
+FACELAB pose 13 mood concerned
+Fra:1 Mem:367.76M (Peak 457.98M) | Time:00:00.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:420.47M (Peak 457.98M) | Time:00:00.15 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:443.21M (Peak 457.98M) | Time:00:00.17 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:429.00M (Peak 466.36M) | Time:00:00.20 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:436.70M (Peak 466.36M) | Time:00:00.21 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.short04
+Fra:1 Mem:438.17M (Peak 466.36M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:441.88M (Peak 466.36M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow l
+Fra:1 Mem:442.39M (Peak 466.36M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow r
+Fra:1 Mem:446.24M (Peak 466.36M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold glasses
+Fra:1 Mem:455.15M (Peak 466.36M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:456.48M (Peak 466.36M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:453.58M (Peak 466.36M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:454.68M (Peak 466.36M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:456.28M (Peak 466.36M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:457.18M (Peak 466.36M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:457.50M (Peak 466.36M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:457.71M (Peak 466.36M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:457.92M (Peak 466.36M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:458.03M (Peak 466.36M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:458.04M (Peak 466.36M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Initializing
+Fra:1 Mem:458.04M (Peak 466.36M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:458.04M (Peak 466.36M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:458.04M (Peak 466.36M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:458.04M (Peak 466.36M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:458.04M (Peak 466.36M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:458.04M (Peak 466.36M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:458.03M (Peak 466.36M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:458.03M (Peak 466.36M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:458.03M (Peak 466.36M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:458.03M (Peak 466.36M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:405.45M (Peak 466.36M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:405.45M (Peak 466.36M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:429.98M (Peak 466.36M) | Time:00:00.27 | Mem:102.36M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:429.96M (Peak 466.36M) | Time:00:00.27 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:429.96M (Peak 466.36M) | Time:00:00.27 | Mem:118.72M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:429.96M (Peak 466.36M) | Time:00:00.29 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:429.96M (Peak 466.36M) | Time:00:00.29 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:429.96M (Peak 466.36M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:429.96M (Peak 466.36M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:458.04M (Peak 466.36M) | Time:00:00.37 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:458.04M (Peak 466.36M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:458.04M (Peak 466.36M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:458.04M (Peak 466.36M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:458.04M (Peak 466.36M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:458.04M (Peak 466.36M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.36M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:452.29M (Peak 466.36M) | Time:00:00.37 | Mem:199.19M, Peak:204.93M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:458.04M (Peak 466.36M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:458.04M (Peak 466.36M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:458.04M (Peak 466.36M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.36M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:458.04M (Peak 466.36M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:458.04M (Peak 466.36M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 0/16
+Fra:1 Mem:458.04M (Peak 466.36M) | Time:00:01.11 | Remaining:00:10.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 1/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.05 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 16/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.05 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Finished
+Saved: '/home/runner/studio-work/ep/sheet/pose-14.png'
+Time: 00:12.07 (Saving: 00:00.01)
+
+FACELAB pose 14 mood warm
+Fra:1 Mem:367.76M (Peak 457.98M) | Time:00:00.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:420.47M (Peak 457.98M) | Time:00:00.15 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:440.27M (Peak 457.98M) | Time:00:00.16 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:443.29M (Peak 466.49M) | Time:00:00.20 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:451.21M (Peak 466.49M) | Time:00:00.20 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.short04
+Fra:1 Mem:438.17M (Peak 466.49M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:441.93M (Peak 466.49M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow l
+Fra:1 Mem:441.95M (Peak 466.49M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow r
+Fra:1 Mem:446.24M (Peak 466.49M) | Time:00:00.23 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold glasses
+Fra:1 Mem:455.15M (Peak 466.49M) | Time:00:00.23 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:456.48M (Peak 466.49M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:453.58M (Peak 466.49M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:454.68M (Peak 466.49M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:456.28M (Peak 466.49M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:457.18M (Peak 466.49M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:457.50M (Peak 466.49M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:457.71M (Peak 466.49M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:457.92M (Peak 466.49M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:458.03M (Peak 466.49M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:458.04M (Peak 466.49M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Initializing
+Fra:1 Mem:458.04M (Peak 466.49M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:458.04M (Peak 466.49M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:458.04M (Peak 466.49M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:458.04M (Peak 466.49M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:458.04M (Peak 466.49M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:458.04M (Peak 466.49M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:458.03M (Peak 466.49M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:458.03M (Peak 466.49M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:458.03M (Peak 466.49M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:458.03M (Peak 466.49M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:405.45M (Peak 466.49M) | Time:00:00.25 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:405.45M (Peak 466.49M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:429.98M (Peak 466.49M) | Time:00:00.26 | Mem:102.36M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:429.96M (Peak 466.49M) | Time:00:00.26 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:429.96M (Peak 466.49M) | Time:00:00.26 | Mem:118.72M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:429.96M (Peak 466.49M) | Time:00:00.28 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:429.96M (Peak 466.49M) | Time:00:00.28 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:429.96M (Peak 466.49M) | Time:00:00.35 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:429.96M (Peak 466.49M) | Time:00:00.35 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:458.04M (Peak 466.49M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:458.04M (Peak 466.49M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:458.04M (Peak 466.49M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:458.04M (Peak 466.49M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:458.04M (Peak 466.49M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:458.04M (Peak 466.49M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.49M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:452.29M (Peak 466.49M) | Time:00:00.36 | Mem:199.19M, Peak:204.93M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:458.04M (Peak 466.49M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:458.04M (Peak 466.49M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:458.04M (Peak 466.49M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.49M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:458.04M (Peak 466.49M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:458.04M (Peak 466.49M) | Time:00:00.41 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 0/16
+Fra:1 Mem:458.04M (Peak 466.49M) | Time:00:01.11 | Remaining:00:10.39 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 1/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 16/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Finished
+Saved: '/home/runner/studio-work/ep/sheet/pose-15.png'
+Time: 00:12.09 (Saving: 00:00.02)
+
+FACELAB pose 15 excited + AA
+Fra:1 Mem:367.76M (Peak 457.98M) | Time:00:00.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:420.47M (Peak 457.98M) | Time:00:00.16 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:440.27M (Peak 457.98M) | Time:00:00.16 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:443.29M (Peak 466.39M) | Time:00:00.20 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:436.68M (Peak 466.39M) | Time:00:00.21 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.short04
+Fra:1 Mem:438.17M (Peak 466.39M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:441.88M (Peak 466.39M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow l
+Fra:1 Mem:441.88M (Peak 466.39M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow r
+Fra:1 Mem:446.24M (Peak 466.39M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold glasses
+Fra:1 Mem:453.25M (Peak 466.39M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:455.66M (Peak 466.39M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:453.58M (Peak 466.39M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:454.69M (Peak 466.39M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:456.28M (Peak 466.39M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:457.18M (Peak 466.39M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:457.50M (Peak 466.39M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:457.71M (Peak 466.39M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:457.92M (Peak 466.39M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:458.03M (Peak 466.39M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:458.04M (Peak 466.39M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Initializing
+Fra:1 Mem:458.04M (Peak 466.39M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:458.04M (Peak 466.39M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:458.04M (Peak 466.39M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:458.04M (Peak 466.39M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:458.04M (Peak 466.39M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:458.04M (Peak 466.39M) | Time:00:00.26 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:458.03M (Peak 466.39M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:458.03M (Peak 466.39M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:458.03M (Peak 466.39M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:458.03M (Peak 466.39M) | Time:00:00.26 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:405.45M (Peak 466.39M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:405.45M (Peak 466.39M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:429.98M (Peak 466.39M) | Time:00:00.27 | Mem:102.36M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:429.96M (Peak 466.39M) | Time:00:00.27 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:429.96M (Peak 466.39M) | Time:00:00.27 | Mem:118.72M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:429.96M (Peak 466.39M) | Time:00:00.29 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:429.96M (Peak 466.39M) | Time:00:00.29 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:429.96M (Peak 466.39M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:429.96M (Peak 466.39M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:458.04M (Peak 466.39M) | Time:00:00.37 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:458.04M (Peak 466.39M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:458.04M (Peak 466.39M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:458.04M (Peak 466.39M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:458.04M (Peak 466.39M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:458.04M (Peak 466.39M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.39M) | Time:00:00.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:452.29M (Peak 466.39M) | Time:00:00.37 | Mem:199.19M, Peak:204.93M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:458.04M (Peak 466.39M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:458.04M (Peak 466.39M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:458.04M (Peak 466.39M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.39M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:458.04M (Peak 466.39M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:458.04M (Peak 466.39M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 0/16
+Fra:1 Mem:458.04M (Peak 466.39M) | Time:00:01.11 | Remaining:00:10.34 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 1/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.08 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 16/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.08 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Finished
+Saved: '/home/runner/studio-work/ep/sheet/pose-16.png'
+Time: 00:12.10 (Saving: 00:00.01)
+
+FACELAB pose 16 worried + EH
+Fra:1 Mem:367.76M (Peak 457.98M) | Time:00:00.07 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh
+Fra:1 Mem:420.47M (Peak 457.98M) | Time:00:00.15 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:443.21M (Peak 457.98M) | Time:00:00.16 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:443.29M (Peak 466.42M) | Time:00:00.20 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:450.97M (Peak 466.42M) | Time:00:00.20 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.short04
+Fra:1 Mem:438.17M (Peak 466.42M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:441.93M (Peak 466.42M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow l
+Fra:1 Mem:441.91M (Peak 466.42M) | Time:00:00.22 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix bushy brow r
+Fra:1 Mem:446.24M (Peak 466.42M) | Time:00:00.23 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold glasses
+Fra:1 Mem:454.81M (Peak 466.42M) | Time:00:00.23 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:455.66M (Peak 466.42M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:453.58M (Peak 466.42M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:454.68M (Peak 466.42M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:456.28M (Peak 466.42M) | Time:00:00.24 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:457.18M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:457.50M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:457.71M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:457.92M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:458.03M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Initializing
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.25 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:458.03M (Peak 466.42M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:458.03M (Peak 466.42M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:458.03M (Peak 466.42M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:458.03M (Peak 466.42M) | Time:00:00.25 | Mem:154.93M, Peak:204.93M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:405.45M (Peak 466.42M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:405.45M (Peak 466.42M) | Time:00:00.26 | Mem:102.34M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:429.98M (Peak 466.42M) | Time:00:00.26 | Mem:102.36M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:429.96M (Peak 466.42M) | Time:00:00.26 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH
+Fra:1 Mem:429.96M (Peak 466.42M) | Time:00:00.26 | Mem:118.72M, Peak:204.93M | Scene, ViewLayer | Updating Geometry BVH Mesh 2/1 | Building BVH 0%
+Fra:1 Mem:429.96M (Peak 466.42M) | Time:00:00.28 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:429.96M (Peak 466.42M) | Time:00:00.28 | Mem:126.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:429.96M (Peak 466.42M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:429.96M (Peak 466.42M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.36 | Mem:176.86M, Peak:204.93M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.36 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:452.29M (Peak 466.42M) | Time:00:00.36 | Mem:199.19M, Peak:204.93M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:00.42 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 0/16
+Fra:1 Mem:458.04M (Peak 466.42M) | Time:00:01.11 | Remaining:00:10.37 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 1/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.08 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Sample 16/16
+Fra:1 Mem:463.42M (Peak 471.50M) | Time:00:12.08 | Mem:204.93M, Peak:204.93M | Scene, ViewLayer | Finished
+Saved: '/home/runner/studio-work/ep/sheet/pose-17.png'
+Time: 00:12.10 (Saving: 00:00.02)
+
+FACELAB pose 17 blink
+
+Blender quit

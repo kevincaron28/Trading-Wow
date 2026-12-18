@@ -1,0 +1,32 @@
+{
+  "base": "Grix GoldCandle / adaptable face mesh",
+  "rig": "Grix GoldCandle / adaptable face mesh.rig",
+  "keys_missing": [],
+  "jaw": "bone",
+  "eyes": {
+    "L": {
+      "bone": "eye.L",
+      "pitch": "X",
+      "pitch_sign": 1,
+      "yaw": "Z",
+      "yaw_sign": 1
+    },
+    "R": {
+      "bone": "eye.R",
+      "pitch": "X",
+      "pitch_sign": 1,
+      "yaw": "Z",
+      "yaw_sign": 1
+    }
+  },
+  "jaw_bone": {
+    "name": "jaw",
+    "face_verts": 359,
+    "teeth_verts": {
+      "Grix GoldCandle / adaptable face mesh.teeth_base": 1884
+    },
+    "axis": "X",
+    "sign": 1,
+    "tail_drop_per_10deg": 0.0411
+  }
+}

@@ -1,0 +1,32 @@
+[INFO ] services.locationservice ...............: Not adding link to MakeHuman user data, since neither explicit path nor auto-discovery is set in preferences.
+[INFO ] mpfb.init ..............................: Build info 20261010
+[INFO ] mpfb.init ..............................: Online access preference is not enabled. Not checking if MakeHuman is online.
+[INFO ] mpfb.init ..............................: MPFB initialization has finished.
+NEWSROOM desk contact pass 0: hands to top 1.225 (moved 0.052), body back 0.035
+NEWSROOM desk contact pass 1: hands to top 1.225 (moved -0.000), body back 0.000
+NEWSROOM desk contact hands lowest 1.228 over counter 689 pts, body clear of edge
+NEWSROOM host scale 2.00 location (0.0, 0.085, -1.001) head (-0.002, -0.035, 2.323) hands [(0.34, -0.54, 2.33), (-0.34, -0.54, 2.33)]
+MATERIALS [('skin', 'Grix olive green skin'), ('eyes', 'Grix GoldCandle / adaptable face mesh.high-poly'), ('suit', 'Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j'), ('brushed', 'Midnight navy'), ('brushed', 'Dark brushed panel'), ('brushed', 'Counter graphite'), ('brushed', 'Embossed satin navy'), ('brushed', 'Muted sapphire inlay'), ('metal', 'Brushed brass'), ('metal', 'Cog brass'), ('metal', 'Coin gold'), ('stone', 'Polished slate'), ('screen', 'Screen substrate'), ('wood', 'Desk counter')]
+HD Grix coin earring bail L: subdivision render 2 (576 faces)
+HD Grix coin earring bail R: subdivision render 2 (576 faces)
+HD Grix coin earring ring L: subdivision render 2 (576 faces)
+HD Grix coin earring ring R: subdivision render 2 (576 faces)
+HD Grix gold glasses: subdivision render 2 (3380 faces)
+HD Grix gold pocket square: subdivision render 2 (15 faces)
+HD Grix GoldCandle / adaptable face mesh: subdivision render 2 (18486 faces)
+HD Grix GoldCandle / adaptable face mesh.high-poly: kept 1 subdivision, render 2 (1020 faces)
+HD Grix GoldCandle / adaptable face mesh.teeth_base: kept 1 subdivision, render 2 (3560 faces)
+HD Grix GoldCandle / adaptable face mesh.toigo_ankle_boots_male: kept 1 subdivision, render 2 (2060 faces)
+HD Grix GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j: kept 1 subdivision, render 2 (9601 faces)
+HD Grix GoldCandle coin earring L: subdivision render 2 (168 faces)
+HD Grix GoldCandle coin earring R: subdivision render 2 (168 faces)
+HD Grix vest button 1: subdivision render 2 (72 faces)
+HD Grix vest button 2: subdivision render 2 (72 faces)
+HD Grix vest button 3: subdivision render 2 (72 faces)
+HD cycles: OIDN albedo+normal, accurate prefilter, adaptive sampling
+Info: Saved as "grix-newsroom.blend"
+NEWSROOM saved /home/runner/studio-work/newsroom/grix-newsroom.blend
+Blender 4.5.18 LTS (hash 4b433dc91dcc built 2026-12-15 01:32:49)
+Read blend: "/home/runner/studio-work/set/goldcandle-studio-alpha.blend"
+
+Blender quit

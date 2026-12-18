@@ -1,0 +1,11 @@
+[INFO ] services.locationservice ...............: Not adding link to MakeHuman user data, since neither explicit path nor auto-discovery is set in preferences.
+[INFO ] mpfb.init ..............................: Build info 20261010
+[INFO ] mpfb.init ..............................: Online access preference is not enabled. Not checking if MakeHuman is online.
+[INFO ] mpfb.init ..............................: MPFB initialization has finished.
+Info: Packed 11 file(s)
+Info: Saved as "performed.blend"
+PERFORM 179 cues, 817 frames, cameras [(0.0, 'CAM_01'), (1.0, 'CAM_02'), (7.95, 'CAM_02'), (12.3, 'CAM_02'), (19.23, 'CAM_02'), (23.98, 'CAM_03')] head uv (0.498, 0.627, 3.392)
+Blender 4.5.18 LTS (hash 4b433dc91dcc built 2026-12-15 01:32:49)
+Read blend: "/home/runner/studio-work/newsroom/grix-newsroom.blend"
+
+Blender quit

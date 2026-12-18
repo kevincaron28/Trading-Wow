@@ -1,0 +1,87 @@
+{
+  "base": "Grix GoldCandle / adaptable face mesh",
+  "rig": "Grix GoldCandle / adaptable face mesh.rig",
+  "keys_missing": [],
+  "jaw": "bone",
+  "eyes": {
+    "L": {
+      "bone": "eye.L",
+      "pitch": "X",
+      "pitch_sign": 1,
+      "yaw": "Z",
+      "yaw_sign": 1
+    },
+    "R": {
+      "bone": "eye.R",
+      "pitch": "X",
+      "pitch_sign": 1,
+      "yaw": "Z",
+      "yaw_sign": 1
+    }
+  },
+  "jaw_bone": {
+    "name": "jaw",
+    "face_verts": 359,
+    "teeth_verts": {
+      "Grix GoldCandle / adaptable face mesh.teeth_base": 1884
+    },
+    "axis": "X",
+    "sign": 1,
+    "tail_drop_per_10deg": 0.0411
+  },
+  "used": [
+    "viseme_RR",
+    "eyeSquintRight",
+    "viseme_E",
+    "viseme_PP",
+    "browDownRight",
+    "eyeLookDownLeft",
+    "mouthFrownRight",
+    "viseme_O",
+    "viseme_SS",
+    "viseme_aa",
+    "viseme_sil",
+    "browDownLeft",
+    "eyeBlinkRight",
+    "mouthPressLeft",
+    "viseme_nn",
+    "cheekSquintLeft",
+    "mouthPressRight",
+    "eyeWideRight",
+    "jawOpen",
+    "eyeSquintLeft",
+    "viseme_FF",
+    "browOuterUpLeft",
+    "viseme_CH",
+    "eyeLookDownRight",
+    "mouthSmileRight",
+    "browOuterUpRight",
+    "viseme_DD",
+    "browInnerUp",
+    "eyeWideLeft",
+    "cheekSquintRight",
+    "viseme_U",
+    "eyeBlinkLeft",
+    "viseme_I",
+    "viseme_TH",
+    "mouthSmileLeft",
+    "mouthFrownLeft",
+    "viseme_kk",
+    "mouthStretchRight",
+    "mouthStretchLeft",
+    "bone:jaw",
+    "bone:eye.L",
+    "bone:eye.R"
+  ],
+  "moods": [
+    "excited",
+    "concerned",
+    "worried",
+    "pleased",
+    "warm"
+  ],
+  "loudness": true,
+  "frames": 817,
+  "jaw_peak": 0.818,
+  "blinks": 12
+}

@@ -1,0 +1,28 @@
+{
+  "sheet": [
+    1680,
+    2100
+  ],
+  "clips": [
+    {
+      "window": {
+        "name": "w1-headline",
+        "start": 0.0,
+        "end": 6.0
+      },
+      "before_frames": 91,
+      "after_frames": 91,
+      "frames_png": "w1-headline-frames.png"
+    },
+    {
+      "window": {
+        "name": "w2-down",
+        "start": 8.15,
+        "end": 12.15
+      },
+      "before_frames": 61,
+      "after_frames": 61,
+      "frames_png": "w2-down-frames.png"
+    }
+  ]
+}
