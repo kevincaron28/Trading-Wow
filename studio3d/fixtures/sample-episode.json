@@ -1,0 +1,109 @@
+{
+  "type": "RAID MARKET",
+  "date": "DEC 17, 2026",
+  "period": "24H • ENDS 13:00 UTC",
+  "house": "US • PVP HORDE",
+  "filename": "goldcandle-113-raid-2026-12-17",
+  "kind": "raid",
+  "key": "2026-12-17",
+  "snapshot": 1797512400,
+  "source": "https://data.kcaron.top/recap/113/daily-2026-12-17.json",
+  "scenes": [
+    {
+      "label": "RAID CONSUMABLES",
+      "title": "Estimated sales",
+      "metric": "+1.8%",
+      "tone": "up",
+      "note": "Versus the previous daily period",
+      "voice": "Raid prep report: estimated raid consumable sales rose 1.8 percent versus the previous day.",
+      "before": 191715,
+      "after": 195163,
+      "before_label": "191,715/day",
+      "after_label": "195,163/day",
+      "before_key": "PREVIOUS PERIOD",
+      "after_key": "THIS PERIOD"
+    },
+    {
+      "label": "CONSUMABLE WATCH",
+      "title": "Flask of Natural Precision",
+      "metric": "41g 49s 53c",
+      "tone": "up",
+      "note": "+11% market price change",
+      "spark": [
+        375000,
+        375000,
+        374999,
+        374999,
+        374899,
+        374899,
+        374898,
+        372998,
+        366311,
+        364896,
+        364896,
+        364896,
+        448938,
+        448943,
+        467485,
+        467485,
+        467485,
+        467485,
+        414999,
+        414995,
+        414995,
+        414978,
+        414978,
+        414977
+      ],
+      "voice": "Flask of Natural Precision is 41 gold, 50 silver, 11 percent higher."
+    },
+    {
+      "label": "CONSUMABLE WATCH",
+      "title": "Major Mana Potion",
+      "metric": "1g 98s 9c",
+      "tone": "down",
+      "note": "−4.9% market price change",
+      "spark": [
+        20821,
+        20821,
+        20821,
+        20793,
+        20580,
+        20392,
+        20391,
+        20365,
+        20339,
+        20296,
+        20296,
+        20296,
+        20661,
+        21367,
+        21367,
+        21367,
+        21367,
+        20514,
+        20020,
+        20011,
+        20000,
+        20000,
+        19983,
+        19905
+      ],
+      "voice": "Major Mana Potion is 1 gold, 98 silver, 4.9 percent lower."
+    }
+  ],
+  "ticker": [
+    [
+      "WINTERFALL FIREWATER −4.3%",
+      "down"
+    ],
+    [
+      "FLASK OF THE TITANS +1.9%",
+      "up"
+    ],
+    [
+      "FLASK OF SUPREME POWER +1.1%",
+      "up"
+    ]
+  ]
+}

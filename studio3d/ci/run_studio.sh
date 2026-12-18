@@ -16,3 +16,6 @@ cp "$WORK/newsroom/"*.png "$WORK/previews/" || true
 # Stage 3 (v11, Dec 18): look sheet for matching ChatGPT's character sheet: front, side, 3/4, five expressions.
 "$BLENDER" -b "$WORK/newsroom/grix-newsroom.blend" --python "$S/look_sheet.py" -- --out "$WORK/previews" --size $( [ "${QUICK:-0}" = 1 ] && echo 540 || echo 720 ) --samples $( [ "${QUICK:-0}" = 1 ] && echo 10 || echo 20 ) > "$WORK/previews/look.log" 2>&1 || { tail -60 "$WORK/previews/look.log"; true; }
 grep -E "LOOK|Error" "$WORK/previews/look.log" || true
+# Stage 3 (motion + set session): hand gestures, breathing and sway at gesture peaks on a fixed test layout.
+"$BLENDER" -b "$WORK/newsroom/grix-newsroom.blend" --python "$S/motion_stills.py" -- --out "$WORK/previews/motion" --size 540 --samples 12 > "$WORK/previews/motion.log" 2>&1 || { tail -40 "$WORK/previews/motion.log"; echo "motion stills failed (look-dev continues)"; }
+grep -E "MOTION|Error" "$WORK/previews/motion.log" || true

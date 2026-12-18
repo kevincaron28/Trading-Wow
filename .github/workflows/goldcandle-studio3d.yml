@@ -60,11 +60,25 @@ jobs:
         run: |
           set -e
           mkdir -p "$RUNNER_TEMP/prev" && cd "$RUNNER_TEMP/prev"
-          BR=studio3d-previews; [ "$GRIX_VARIANT" = a ] || BR="studio3d-previews-$GRIX_VARIANT"
-          git init -q && git checkout -q -b "$BR"
+          pb=studio3d-previews; [ "$GRIX_VARIANT" = a ] || pb="studio3d-previews-$GRIX_VARIANT"
+          # Parallel sessions (Dec 18): runs on other branches publish to their own previews branch,
+          # so they never overwrite the studio3d-continue look-dev stills.
+          [[ "$GITHUB_REF_NAME" != studio3d-continue ]] && pb="studio3d-previews-$(echo "$GITHUB_REF_NAME" | tr '/' '-')"
+          git init -q && git checkout -q -b "$pb"
           dest="runs/${GITHUB_RUN_NUMBER}"; mkdir -p "$dest"
           cp "$RUNNER_TEMP"/*.log "$dest"/ 2>/dev/null || true
           if [ -d "$WORK/previews" ]; then cp -r "$WORK/previews/." "$dest/"; fi
           echo "${GITHUB_SHA} variant ${GRIX_VARIANT} quick ${QUICK}" > "$dest/commit.txt"
           git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "Studio previews run ${GITHUB_RUN_NUMBER}"
-          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" "$BR"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" "$pb"
+      - name: Copy the built newsroom .blend into the workspace
+        if: always()
+        run: cp ../studio-work/newsroom/grix-newsroom.blend studio3d-newsroom.blend || true
+      - name: Keep the built newsroom .blend for motion work (3 days, private)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio3d-newsroom-blend
+          path: studio3d-newsroom.blend
+          if-no-files-found: ignore
+          retention-days: 3
