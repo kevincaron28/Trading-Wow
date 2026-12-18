@@ -197,6 +197,10 @@ jobs:
         episode: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ubuntu-24.04
     environment: goldcandle-publish
+    permissions:
+      contents: read
+      actions: read
+      issues: write
     concurrency:
       group: publish-113-${{ matrix.episode.kind }}-${{ matrix.episode.key }}
       cancel-in-progress: false
@@ -232,6 +236,19 @@ jobs:
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
           PLATFORMS: ${{ vars.GOLDCANDLE_PLATFORMS || 'youtube tiktok' }}
+          # tap: YouTube waits for Kevin's tap on the ready-to-post issue (next step); TikTok still gets its inbox draft.
+          GOLDCANDLE_YT_MODE: ${{ vars.GOLDCANDLE_YT_MODE || 'direct' }}
         run: |
-          args=(); for p in $PLATFORMS; do args+=(--platform "$p"); done
+          args=(); for p in $PLATFORMS; do
+            [[ "$p" == youtube && "$GOLDCANDLE_YT_MODE" == tap ]] && continue
+            args+=(--platform "$p"); done
+          (( ${#args[@]} )) || { echo "Nothing to send now; YouTube waits for Kevin's tap."; exit 0; }
           python media/publish.py episode "${args[@]}"
+      - name: Tell Kevin it's ready (tap to post on YouTube)
+        if: always() && steps.mine.outputs.post == 'true' && steps.get.outcome == 'success' && vars.GOLDCANDLE_YT_MODE == 'tap'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: goldcandle-113-${{ matrix.episode.kind }}-${{ matrix.episode.key }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash media/open_ready_issue.sh episode

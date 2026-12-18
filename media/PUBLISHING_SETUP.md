@@ -138,3 +138,18 @@ needed). TikTok notifies the account owner, who adds the caption (printed in the
 picks who can see it and posts it. `direct` (the default) keeps the private direct post.
 The TikTok sign-in must include `video.upload`: run the connect helper again (it now asks for it).
 
+
+## Tap to post on YouTube (free)
+
+Set the repository variable `GOLDCANDLE_YT_MODE` to `tap`. Each rendered episode then:
+
+1. sends its TikTok inbox draft as before (TikTok's own notification, one tap to post);
+2. opens a GitHub issue titled "Ready to post: GoldCandle <kind> <date>", assigned to Kevin and mentioning him,
+   so GitHub notifies him (GitHub phone app, e-mail and the github.com dashboard). It holds the title, a link to
+   watch the video first and the TikTok caption to paste;
+3. waits. **Closing the issue is the tap**: `goldcandle-tap-to-post.yml` uploads that exact video (sha256 checked)
+   to YouTube as `GOLDCANDLE_YT_TAP_PRIVACY` (default `public`) and answers on the issue with the link.
+   "Close as not planned" posts nothing. Only the repository owner's close counts, and each notice posts once.
+
+The usual freshness limits still apply when the tap comes: daily and raid shows 36 hours, alerts 6 hours, weekly
+8 days. `direct` (the default) uploads to YouTube right away with `GOLDCANDLE_YT_PRIVACY`.
