@@ -85,6 +85,11 @@ if rig:
             dq = Euler((math.radians(pitch), math.radians(roll), math.radians(yaw)), 'XYZ').to_quaternion()
             pb.rotation_quaternion = q0 @ dq; pb.keyframe_insert('rotation_quaternion', frame=f)
 
+# ---- body: breathing, sway and hand gestures timed to the script (grix_motion.py, motion + set session)
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import grix_motion
+gestures = grix_motion.animate(scene, rig, timeline, total, FPS, meta.get('seed', 7), bpy.data.materials.get('Coin gold'))
+
 # ---- cameras on timeline markers
 cams = {o.name.split(' / ')[0]: o for o in scene.objects if o.type == 'CAMERA'}
 plan = [(0.0, 'CAM_01')] + [(min(1.0, timeline[0]['length'] * 0.3), 'CAM_02')]
@@ -99,7 +104,8 @@ scene.frame_start = 1; scene.frame_end = fr(total)
 scene.frame_set(fr(timeline[1]['start']) if len(timeline) > 1 else 1)
 hw = Vector(scene['head_world']) if 'head_world' in scene else Vector((0, 0, 2.3))
 uv = world_to_camera_view(scene, cams['CAM_02'], hw)
-shots = dict(fps=FPS, total=total, cameras=[dict(start=t0, camera=c) for t0, c in plan], pip_head_uv=[uv.x, uv.y])
+shots = dict(fps=FPS, total=total, cameras=[dict(start=t0, camera=c) for t0, c in plan], pip_head_uv=[uv.x, uv.y],
+             gestures=[dict(start=t0, gesture=g, hold=h) for t0, g, h in gestures])
 (a.out.parent / 'shots.json').write_text(json.dumps(shots, indent=2))
 scene['speech_cue_count'] = len(cues); scene['status'] = 'private R&D: performance from real speech, review required'
 bpy.ops.file.pack_all()
