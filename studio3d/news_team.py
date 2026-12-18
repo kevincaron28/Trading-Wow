@@ -18,6 +18,7 @@ DESK = {
     "weekly": "grix",
     "alert": "zip",
     "raid": "mags",
+    "news": "fenwick",      # Blizzard news episodes (hotfixes, patch notes, blue posts; media/news.py)
     "patch": "fenwick",
     "bluepost": "fenwick",
 }
@@ -112,6 +113,10 @@ if __name__ == "__main__":
     import json, sys
     if sys.argv[1:] == ["ids"]:
         print(json.dumps(built()))
+    elif sys.argv[1:2] == ["for"]:  # anchor id for an episode: news_team.py for <kind> | for <episode.json>
+        arg = sys.argv[2] if len(sys.argv) > 2 else ""
+        kind = json.load(open(arg)).get("kind", "") if arg.endswith(".json") else arg
+        print(anchor_for(kind))
     else:
         for k, v in ANCHORS.items():
             print(f"{v['name']:22} {v['role']}")
