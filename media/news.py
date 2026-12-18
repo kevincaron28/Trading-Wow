@@ -36,6 +36,15 @@ def fetch(path, tries=3):
             if i == tries - 1: raise
             time.sleep(2 ** i)
 
+def load_topic(tid: int, get=None):
+    """A topic with all its posts; None when the forum refuses it (deleted, private or busy), so one bad topic never
+    stops the others."""
+    get = get or fetch
+    for path in (f"t/{tid}.json?print=true", f"t/{tid}.json"):
+        try: return get(path)
+        except (OSError, ValueError) as e: print(f"forum topic {tid}: {path} refused ({e})")
+    return None
+
 def when(s):
     try: return dt.datetime.fromisoformat(str(s).replace("Z", "+00:00")).astimezone(UTC)
     except ValueError: return None

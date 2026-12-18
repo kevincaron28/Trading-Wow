@@ -51,6 +51,15 @@ class NewsTests(unittest.TestCase):
               topic_row(3,"Bug thread","2026-12-18T19:00:00Z"),topic_row(3,"Bug thread","2026-12-18T18:30:00Z"),topic_row(4,"Old","2026-12-17T10:00:00Z")]
         start=dt.datetime(2026,12,18,tzinfo=UTC)
         self.assertEqual(news.forever_topics(latest(rows),start,NOW),[3,2])
+    def test_refused_topic_is_skipped(self):
+        def get(path):
+            if "print" in path: raise OSError("HTTP Error 422")
+            return TOPIC
+        self.assertIs(news.load_topic(7,get),TOPIC)
+        self.assertIsNone(news.load_topic(7,lambda p:(_ for _ in ()).throw(OSError("no"))))
+        lat=latest([topic_row(9,"WoW Forever gone","2026-12-18T19:10:00Z"),topic_row(7,TOPIC["title"],"2026-12-18T19:00:00Z")])
+        e=news.news_episode(lat,lambda tid:TOPIC if tid==7 else None,CAT,PRICES,"2026-12-18",NOW,base_episode,gold,speech_gold)
+        self.assertEqual(e["post_ids"],[3])
     def test_metadata_and_short_lines(self):
         e=make(); md=metadata(e)
         self.assertTrue(md["youtube"]["title"].startswith("WoW Forever Hotfixes - December 18, 2026"))
