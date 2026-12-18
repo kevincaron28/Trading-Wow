@@ -151,10 +151,13 @@ def lantern(name, loc, brass, glass, scale=1.0, light=60):
     cyl(name + " cap", (x, y, z + .14 * s), .085 * s, .05 * s, brass, 24)
     cyl(name + " base", (x, y, z - .14 * s), .075 * s, .04 * s, brass, 24)
     cyl(name + " glass", (x, y, z), .065 * s, .24 * s, glass, 24)
+    # a small flame inside: the only hot spot, so AgX keeps the glass amber instead of burning it to white
+    flame = _mat("Lantern flame", (1.0, .42, .08), 0, .5, 7.0, (1.0, .38, .06))
+    sphere(name + " flame", (x, y, z - .02 * s), (.022 * s, .022 * s, .045 * s), flame, 12)
     for k in range(4):
         a = k * math.pi / 2 + math.pi / 4
         cyl(name + " bar", (x + .07 * s * math.cos(a), y + .07 * s * math.sin(a), z), .006 * s, .27 * s, brass, 8)
-    point_light(name + " light", (x, y, z), light, (1.0, .62, .28), .04 * s)
+    point_light(name + " light", (x, y, z), light, (1.0, .55, .22), .04 * s)
 
 
 def coin_pile(name, loc, gold, n=26, r=.12):
@@ -283,7 +286,7 @@ def apply(H, cams=None):
     pipes(copper, brass)
     desk_props(H, gold, brass, wood)
     market_board()
-    lglass = _mat("Lantern glass", (1.0, .55, .2), 0, .1, 2.6, (1.0, .45, .12))
+    lglass = _mat("Lantern glass", (.02, .01, .005), 0, .35, 2.0, (1.0, .42, .06))  # dark base: the lamp inside must not burn it white
     hx, hy, hz = H
     # two lanterns just past his ear tips in the close-up (soft bokeh at f/2.2), two wider ones for the wide shot
     for (x, y, z, s) in ((-.62, hy + 1.7, hz + .5, .9), (.66, hy + 1.9, hz + .42, .9), (-2.4, hy + .4, hz + .9, 1.1),
