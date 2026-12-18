@@ -1,0 +1,178 @@
+name: GoldCandle 3D face lab (R&D)
+# Private R&D for Grix's lip sync and expressions (studio3d/face_track.py, grix_face.py, face_lab.py).
+# Builds Grix in the newsroom from a real verified episode, renders a pose sheet and before/after
+# close-up clips (Dec 17 driver vs the new one) and pushes them to branch studio3d-face-previews.
+# Never publishes anything and never touches production or the studio3d-episodes branch.
+on:
+  push:
+    branches: ['claude/grix-face**']
+    paths: ['studio3d/face_track.py', 'studio3d/grix_face.py', 'studio3d/face_lab.py', 'studio3d/perform_grix.py',
+            'studio3d/test_face_track.py', '.github/workflows/goldcandle-studio3d-face.yml']
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: 'Episode kind (daily, weekly, raid, alert)'
+        default: 'daily'
+      key:
+        description: 'Episode key (YYYY-MM-DD); empty = yesterday (UTC)'
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: studio3d-face-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TOOLS: /home/runner/studio-tools
+  WORK: /home/runner/studio-work
+  BLENDER_USER_RESOURCES: /home/runner/studio-tools/blender-user
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Face curve unit tests
+        run: python -m unittest discover -s studio3d -p 'test_face*.py' -v
+      - uses: actions/cache@v4
+        with:
+          path: /home/runner/studio-tools/dl
+          key: studio-tools-blender-4.5.18-v1
+      - name: Free tools (Blender 4.5 LTS, MPFB, MakeHuman CC0 packs, Rhubarb)
+        run: bash studio3d/ci/setup.sh
+      - name: Verified episode from data.kcaron.top
+        run: |
+          pip install -q Pillow numpy
+          KIND="${{ github.event.inputs.kind || 'daily' }}"; KEY="${{ github.event.inputs.key }}"
+          [ -n "$KEY" ] || KEY=$(date -u -d yesterday +%F)
+          python media/produce.py --kind "$KIND" --key "$KEY" --plan-only --out media-plan --manual
+          test -f media-plan/episode.json
+      - name: Neural English voice (CC0 Piper joe, same guard as production)
+        run: |
+          if pip install -q 'piper-tts>=1.5,<2' huggingface_hub && python - <<'PYVOICE'
+          from huggingface_hub import HfApi, hf_hub_download
+          from pathlib import Path
+          repo="rhasspy/piper-voices"
+          revision=HfApi().model_info(repo).sha
+          prefix="en/en_US/joe/medium/"
+          card=Path(hf_hub_download(repo,prefix+"MODEL_CARD",revision=revision)).read_text()
+          if "rdh base model" not in card or "CC0" not in card or "lessac" in card.lower():
+              raise RuntimeError("Narrator license guard failed")
+          for f in ("en_US-joe-medium.onnx","en_US-joe-medium.onnx.json"):
+              hf_hub_download(repo,prefix+f,revision=revision,local_dir="voices")
+          PYVOICE
+          then
+            echo "PIPER_VOICE=$PWD/voices/en/en_US/joe/medium/en_US-joe-medium.onnx" >> "$GITHUB_ENV"
+          fi
+      - name: Grix in the newsroom
+        run: bash studio3d/ci/build_newsroom.sh "$PWD/media-plan/episode.json"
+      - name: Narration, timeline and Rhubarb lip sync
+        run: |
+          python studio3d/episode3d.py plan --episode media-plan/episode.json --out "$WORK/ep"
+          "$RHUBARB" -q -f json --dialogFile "$WORK/ep/dialog.txt" -o "$WORK/ep/cues.json" "$WORK/ep/voice16k.wav"
+          python - <<'PYWIN'
+          import json, os
+          w = os.environ["WORK"]; t = json.load(open(f"{w}/ep/timeline.json"))["timeline"]
+          a = t[0]; wins = [dict(name="w1-headline", start=a["vstart"], end=min(a["start"] + a["length"], a["vstart"] + 6.0))]
+          later = [s for s in t[1:] if s["tone"] == "down"] or [s for s in t[1:] if s["shot"] == "cta"] or t[1:]
+          if later:
+              s = later[0]; wins.append(dict(name="w2-" + ("down" if s["tone"] == "down" else s["shot"]), start=s["vstart"], end=min(s["start"] + s["length"], s["vstart"] + 4.0)))
+          json.dump(wins, open(f"{w}/ep/windows.json", "w"), indent=2); print("WINDOWS", wins)
+          PYWIN
+      - name: Pose sheet (every mouth shape and mood, plus the Dec 17 widest mouth)
+        run: |
+          mkdir -p "$WORK/ep/sheet"
+          "$BLENDER" -b "$WORK/newsroom/grix-newsroom.blend" --python studio3d/face_lab.py -- sheet --out "$WORK/ep/sheet" > "$WORK/logs/sheet.log" 2>&1 || { tail -60 "$WORK/logs/sheet.log"; exit 1; }
+          grep -E "FACELAB (camera|calibration)" "$WORK/logs/sheet.log" | cut -c1-1500
+      - name: Performances (Dec 17 driver and the new face driver)
+        run: |
+          for v in before after; do
+            mkdir -p "$WORK/ep/$v"
+            mode=v2; [ "$v" = before ] && mode=legacy
+            GRIX_FACE=$mode "$BLENDER" -b "$WORK/newsroom/grix-newsroom.blend" --python studio3d/perform_grix.py -- --cues "$WORK/ep/cues.json" --plan "$WORK/ep" --out "$WORK/ep/$v/performed.blend" > "$WORK/logs/perform-$v.log" 2>&1 || { tail -60 "$WORK/logs/perform-$v.log"; exit 1; }
+            grep -E "^(PERFORM|FACE)" "$WORK/logs/perform-$v.log" | cut -c1-1500
+          done
+          cp "$WORK/logs/"*.log "$WORK/ep/"; rm -f "$WORK/ep/"scene-*.wav "$WORK/ep/"*/performed.blend1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: face-prep
+          path: /home/runner/studio-work/ep
+          retention-days: 3
+
+  render:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [before, after]
+        window: [0, 1]
+        shard: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: /home/runner/studio-tools/dl
+          key: studio-tools-blender-4.5.18-v1
+      - run: bash studio3d/ci/setup.sh --no-mpfb
+      - uses: actions/download-artifact@v4
+        with:
+          name: face-prep
+          path: /home/runner/studio-work/ep
+      - name: Close-up frames
+        run: |
+          W=$(python -c "import json;w=json.load(open('$WORK/ep/windows.json'));i=${{ matrix.window }};print(' '.join(map(str,(w[i]['name'],w[i]['start'],w[i]['end']))) if i<len(w) else '')")
+          [ -n "$W" ] || { echo "no window ${{ matrix.window }}"; mkdir -p "$WORK/frames"; touch "$WORK/frames/.none"; exit 0; }
+          set -- $W
+          out="$WORK/frames/${{ matrix.variant }}/$1"; mkdir -p "$out"
+          "$BLENDER" -b "$WORK/ep/${{ matrix.variant }}/performed.blend" --python studio3d/face_lab.py -- clip --start "$2" --end "$3" --shard ${{ matrix.shard }} --shards 2 --out "$out" 2>&1 | grep -E "FACELAB|Error|rror" | tail -200
+      - uses: actions/upload-artifact@v4
+        with:
+          name: face-frames-${{ matrix.variant }}-${{ matrix.window }}-${{ matrix.shard }}
+          path: /home/runner/studio-work/frames
+          include-hidden-files: true
+          retention-days: 3
+
+  compose:
+    needs: [prepare, render]
+    if: always() && needs.prepare.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core >/dev/null && pip install -q Pillow numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: face-prep
+          path: /home/runner/studio-work/ep
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: face-frames-*
+          path: /home/runner/studio-work/frames
+          merge-multiple: true
+      - name: Clips, side-by-side and sheets
+        run: python studio3d/face_compose.py --ep "$WORK/ep" --frames "$WORK/frames" --out "$WORK/out"
+      - name: Publish to the studio3d-face-previews branch (private R&D, not social media)
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/prev" && cd "$RUNNER_TEMP/prev"
+          git init -q && git checkout -q -b studio3d-face-previews
+          mkdir -p latest && cp -r "$WORK/out/." latest/
+          cp "$WORK/ep/"*.log latest/ 2>/dev/null || true; cp "$WORK/ep/after/face-report.json" latest/face-report.json 2>/dev/null || true
+          cp "$WORK/ep/sheet/face-calibration.json" "$WORK/ep/timeline.json" "$WORK/ep/cues.json" latest/ 2>/dev/null || true
+          echo "${GITHUB_SHA} run ${GITHUB_RUN_NUMBER}" > latest/commit.txt
+          git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "Face lab run ${GITHUB_RUN_NUMBER}"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" studio3d-face-previews

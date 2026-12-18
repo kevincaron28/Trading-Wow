@@ -2,8 +2,8 @@ name: GoldCandle 3D broadcast episode (R&D)
 # Renders full 3D broadcasts with Grix from verified GoldCandle episodes, on the same schedule and story rules as
 # the production 2D show (goldcandle-media.yml): daily, Monday weekly, Tuesday/Friday raid prep, and an urgent alert
 # when a real price move qualifies. Each MP4 is kept as artifact goldcandle-3d-<kind>-<key> (30 days) and the latest
-# of each kind is copied to the studio3d-episodes branch for review. It never publishes anywhere and never touches
-# the production media workflow (broadcast-v2 stays the posted format until Kevin switches it).
+# of each kind is copied to the studio3d-episodes branch for review. The publish job (bottom) posts only when the
+# repository variable GOLDCANDLE_PUBLISH is manual or auto; it never touches the 2D media workflow.
 on:
   schedule:
     # Minute 17, after the hourly collector (:00) and before the 2D engine (:47).
@@ -279,12 +279,15 @@ jobs:
           exit 1
 
   publish:
-    # Kevin's one click: this job waits on the goldcandle-publish environment, whose required reviewer is Kevin.
-    # GitHub shows "Review deployments" on the run (and notifies him); Approve uploads this run's exact video,
-    # YouTube private and TikTok private (SELF_ONLY). Reject, or no answer, posts nothing. Only scheduled runs on
-    # main ask, and only when the repository variable GOLDCANDLE_PUBLISH is 'manual'.
+    # Posting, set by the repository variable GOLDCANDLE_PUBLISH. Only scheduled runs on main post.
+    #   manual: Kevin's one click. The job waits on the goldcandle-publish environment, whose required reviewer is Kevin;
+    #           Approve uploads this run's exact video, Reject or no answer posts nothing.
+    #   auto:   posts on its own as soon as the episode is rendered (Kevin's standing yes, Dec 18 2026). Breaking-news
+    #           alerts are left to the fast 2D engine (goldcandle-media.yml) unless GOLDCANDLE_SHOW is '3d-all';
+    #           GOLDCANDLE_SHOW='2d' hands every kind to the 2D engine.
+    # Privacy comes from GOLDCANDLE_YT_PRIVACY and GOLDCANDLE_TIKTOK_PRIVACY (default private / SELF_ONLY).
     needs: [plan, compose]
-    if: vars.GOLDCANDLE_PUBLISH == 'manual' && github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    if: (vars.GOLDCANDLE_PUBLISH == 'manual' || (vars.GOLDCANDLE_PUBLISH == 'auto' && vars.GOLDCANDLE_SHOW != '2d')) && github.event_name == 'schedule' && github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:
@@ -297,21 +300,34 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       ARTIFACT: goldcandle-3d-${{ matrix.episode.kind }}-${{ matrix.episode.key }}
+      MODE: ${{ vars.GOLDCANDLE_PUBLISH }}
+      SHOW: ${{ vars.GOLDCANDLE_SHOW || '3d' }}
+      KIND: ${{ matrix.episode.kind }}
     steps:
       - uses: actions/checkout@v4
-      - name: Require Kevin's approval of this run (never posts if the environment has no reviewer)
+      - id: mine
+        name: Is this episode posted here?
+        run: |
+          if [[ "$MODE" == auto && "$KIND" == alert && "$SHOW" != 3d-all ]]; then
+            echo "post=false" >> "$GITHUB_OUTPUT"; echo "Breaking news is posted by the fast 2D engine; nothing posted here." >> "$GITHUB_STEP_SUMMARY"
+          else echo "post=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Require Kevin's approval of this run (manual mode; never posts if the environment has no reviewer)
+        if: steps.mine.outputs.post == 'true' && env.MODE == 'manual'
         run: |
           set -euo pipefail
           ok=$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" --jq \
             "[.[] | select(.state==\"approved\" and .user.login==\"${{ github.repository_owner }}\") | .environments[].name] | index(\"goldcandle-publish\") != null")
           [[ "$ok" == true ]] || { echo "No approval by ${{ github.repository_owner }} on goldcandle-publish; nothing posted."; exit 1; }
       - uses: actions/download-artifact@v4
+        if: steps.mine.outputs.post == 'true'
         with:
           name: ${{ env.ARTIFACT }}
           path: episode
       - name: Upload (guards in media/publish.py; only platforms whose keys exist)
+        if: steps.mine.outputs.post == 'true'
         env:
           GOLDCANDLE_PUBLISH: live
+          GOLDCANDLE_AUTOPUBLISH: ${{ vars.GOLDCANDLE_PUBLISH == 'auto' && 'on' || '' }}
           GOLDCANDLE_YT_PRIVACY: ${{ vars.GOLDCANDLE_YT_PRIVACY || 'private' }}
           GOLDCANDLE_TIKTOK_PRIVACY: ${{ vars.GOLDCANDLE_TIKTOK_PRIVACY || 'SELF_ONLY' }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
@@ -322,7 +338,7 @@ jobs:
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
         run: |
           set -euo pipefail
-          export GOLDCANDLE_APPROVED_SHA=$(python -c "import json;print(json.load(open('episode/publication.json'))['sha256'])")
+          [[ "$MODE" == auto ]] || export GOLDCANDLE_APPROVED_SHA=$(python -c "import json;print(json.load(open('episode/publication.json'))['sha256'])")
           args=()
           [[ -n "$YOUTUBE_REFRESH_TOKEN" ]] && args+=(--platform youtube)
           [[ -n "$TIKTOK_REFRESH_TOKEN" ]] && args+=(--platform tiktok)
