@@ -27,7 +27,7 @@ LOG = []
 # Look-dev variants (GRIX_VARIANT, set by the workflow's parallel matrix); "a" is the default production pick.
 import os
 VARIANTS = {
-    "a": dict(lens_cut=.82, coin_r=.020, coin_out=.016, brow_r=.0034, premade_brows=True),
+    "a": dict(lens_cut=.86, coin_r=.020, coin_out=.016, brow_r=.0042, premade_brows=False),  # pick of run 40
     "b": dict(lens_cut=.78, coin_r=.017, coin_out=.014, brow_r=.0030, premade_brows=False),
     "c": dict(lens_cut=.86, coin_r=.023, coin_out=.020, brow_r=.0042, premade_brows=False),
 }
@@ -410,9 +410,9 @@ def add_coin_earrings(hd, rig):
         arrow_c = front + side * (.0005 * u) + up * (.0117 * u) + face_dir * (.0005 * u)
         diag = (side + up * .55).normalized(); perp = face_dir.cross(diag).normalized()
         parts.append(_box(arrow_c, diag, perp, face_dir, .0117 * u, .0012 * u, .0005 * u))
-        V, F = _merge(parts)
-        V = [mw @ v for v in V]
-        made.append(_skin_to(_new_object(f"Grix GoldCandle coin earring {'L' if sx > 0 else 'R'}", V, F, [coin]), rig))
+        CV, CF = _merge(parts)
+        CV = [mw @ v for v in CV]
+        made.append(_skin_to(_new_object(f"Grix GoldCandle coin earring {'L' if sx > 0 else 'R'}", CV, CF, [coin]), rig))
     log("coin earrings", [o.name for o in made])
     return made
 
