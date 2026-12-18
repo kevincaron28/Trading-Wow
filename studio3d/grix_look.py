@@ -27,10 +27,14 @@ LOG = []
 # Look-dev variants (GRIX_VARIANT, set by the workflow's parallel matrix); "a" is the default production pick.
 import os
 VARIANTS = {
-    "a": dict(lens_cut=.86, coin_r=.020, coin_out=.016, brow_r=.0042, premade_brows=False),  # pick of run 40
-    "b": dict(lens_cut=.78, coin_r=.017, coin_out=.014, brow_r=.0030, premade_brows=False),
-    "c": dict(lens_cut=.86, coin_r=.023, coin_out=.020, brow_r=.0042, premade_brows=False),
+    "a": dict(hair="short02"),  # pick of run 40 for glasses/brows/coins; hair variants below (Kevin: hair not nice yet)
+    "b": dict(hair="short04"),
+    "c": dict(hair="short03"),
+    "d": dict(hair="short01"),
 }
+for _v in VARIANTS.values():
+    for _k, _d in dict(lens_cut=.86, coin_r=.020, coin_out=.016, brow_r=.0042, premade_brows=False, hair_lift=.010).items():
+        _v.setdefault(_k, _d)
 V = VARIANTS.get(os.environ.get("GRIX_VARIANT", "a"), VARIANTS["a"])
 
 
@@ -384,7 +388,7 @@ def add_coin_earrings(hd, rig):
         root = sel.copy(); root[sel] = (ax - x0) / max(x1 - x0, 1e-6) < .30
         if root.sum() < 5: root = sel
         # v11c: hang from the ear's lower edge at mouth height (the lowest ear vertex sits behind the collar).
-        hi = root & (z > hd.ez - .070 * hd.unit)
+        hi = root & (z > hd.ez - .045 * hd.unit)
         if hi.sum() >= 3: root = hi
         lobe = hd.p[root][np.argmin(z[root])]
         rr = .0085 * u
@@ -623,8 +627,15 @@ def _premade(*slugs):
 
 def premade_hair(hd, rig):
     """MakeHuman CC0 system hair 'short02' (short, combed back), fitted by MPFB, recoloured Grix black."""
-    obs = _premade("short02")
+    obs = _premade(V["hair"]) or _premade("short0")
     if not obs: return False
+    # v11f: ChatGPT's Grix has a full swept-back top: lift and push back the upper half of the hair shell.
+    for o in obs:
+        co = np.empty(len(o.data.vertices) * 3); o.data.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+        z0, z1 = co[:, 2].min(), co[:, 2].max(); zm = z0 + .45 * (z1 - z0)
+        t = np.clip((co[:, 2] - zm) / max(z1 - zm, 1e-6), 0, 1) ** 1.5
+        co[:, 2] += t * V["hair_lift"] * hd.unit; co[:, 1] += t * .6 * V["hair_lift"] * hd.unit
+        o.data.vertices.foreach_set("co", co.ravel()); o.data.update()
     for o in obs:
         for s in o.material_slots:
             m = s.material
@@ -635,10 +646,11 @@ def premade_hair(hd, rig):
             if not _tint_textures(m, .5, .15, .18):
                 for l in list(b.inputs["Base Color"].links): m.node_tree.links.remove(l)
                 b.inputs["Base Color"].default_value = (.020, .015, .020, 1)
-            b.inputs["Roughness"].default_value = .55
+            b.inputs["Roughness"].default_value = .33  # v11f: glossy combed black like the reference
             _grey_sides(m, b)
-            if "Specular IOR Level" in b.inputs: b.inputs["Specular IOR Level"].default_value = .25
-            if "Coat Weight" in b.inputs: b.inputs["Coat Weight"].default_value = 0.0
+            if "Specular IOR Level" in b.inputs: b.inputs["Specular IOR Level"].default_value = .55
+            if "Coat Weight" in b.inputs: b.inputs["Coat Weight"].default_value = .20
+            if "Coat Roughness" in b.inputs: b.inputs["Coat Roughness"].default_value = .25
         log("premade hair", o.name)
     return True
 

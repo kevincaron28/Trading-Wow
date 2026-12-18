@@ -65,7 +65,11 @@ for part,patterns in [('Eyes',['*high-poly*.mhclo','*low-poly*.mhclo','*eyes*.mh
 # v11 (Dec 18): CC0 premade parts from the official MakeHuman packs (glasses01, eyebrows01, shoes01), fitted and
 # rigged by MPFB like the suit. grix_look.py recolours them (gold wire glasses, black brows, dark shoes) and only
 # builds its own glasses/brows if these are missing.
-for part,pat in [('Hair','*short02*.mhclo'),('Clothes','*toigo_round_glasses*.mhclo'),('Eyebrows','*mindfront_eyebrows_03*.mhclo'),('Clothes','*toigo_ankle_boots_male*.mhclo')]:
+import os as _os
+_HAIR={'a':'short02','b':'short04','c':'short03','d':'short01'}.get(_os.environ.get('GRIX_VARIANT','a'),'short02')
+print('PREMADE hair choices', sorted({p.name for p in a.data.rglob('*.mhclo') if 'hair' in str(p).lower()}), flush=True)
+if not find_one('*%s*.mhclo'%_HAIR): _HAIR='short02'
+for part,pat in [('Hair','*%s*.mhclo'%_HAIR),('Clothes','*toigo_round_glasses*.mhclo'),('Eyebrows','*mindfront_eyebrows_03*.mhclo'),('Clothes','*toigo_ankle_boots_male*.mhclo')]:
     found=find_one(pat)
     if not found: print('PREMADE missing',pat,flush=True); continue
     try: HumanService.add_mhclo_asset(str(found),base,asset_type=part); print('PREMADE loaded',found.name,flush=True)
