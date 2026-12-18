@@ -188,6 +188,16 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
 - 2026-12-17: first real-data broadcast-v2 samples rendered by workflow_dispatch (runs 50092342352 daily,
   50092371300 weekly, 50092376519 raid, 50092380620 alert); all produce jobs succeeded.
 
+- 2026-12-18 (Claude, branch `studio3d-continue`, Grix v11 polish): hooked chin (Kevin's pick), bigger gold glasses,
+  coin earrings, visible gold tooth, scowling angry face, white shirt V and clean tie edge, softer skin bump (no face
+  stripes), darker matte hair crown with dark scalp under card gaps (`grix_look._scalp_shadow`), a touch more olive skin.
+  Desk contact (Kevin: "hands hover over the desk"): `studio3d/newsroom_grix.py` `desk_contact()` drops the rig until
+  the lowest hand/forearm vertex (vertex groups lowerarm/wrist/hand/finger/thumb/metacarpal) touches the
+  'Desk counter' top (+3 mm), then steps the body back behind the counter edge so the jacket never sinks into the
+  desk. `grix_wardrobe.rest_hands` forearm aim z is -0.035 (was -0.07). Any character rigged like Grix (the news
+  team) gets the same placement by calling `desk_contact()`. Previews: quick dispatch (`inputs[quick]=1`) now
+  renders small newsroom stills too, on one runner; full HD only for final review.
+
 ## How to run and test
 ```
 pip install Pillow numpy          # plus ffmpeg (with Flite) and ffprobe
