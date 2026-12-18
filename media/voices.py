@@ -19,29 +19,32 @@ def anchor_for(kind): return DESK.get(kind, "grix")
 
 # Closing line, spoken after the last story. Short, in the anchor's own voice, always "Search GoldCandle".
 SIGN_OFF = {
-    "grix": "Grix out. Search GoldCandle, free on Google Play.",
+    "grix": "Heh. Grix out. Search GoldCandle, free on Google Play.",
     "zip": "Zip out! Want alerts like this? Search GoldCandle on Google Play.",
     "mags": "Good luck tonight, raiders. Search GoldCandle on Google Play.",
     "fenwick": "That's the fine print. Search GoldCandle on Google Play.",
 }
 
 def _st(semitones): return 2 ** (semitones / 12)
-# kokoro: base voice and speed (Kokoro voice ids, US 'am_' / British 'bm_' male voices).
+# Dec 18 v2 (Kevin: "love the voices, they just seem a bit radio or AI generated"): the character now comes mostly
+# from blending Kokoro voices (a natural voice, no filter artifacts), a near-natural speaking speed and only a small
+# pitch lift; the strong EQ, band limiting and saturation that made v1 sound like a radio are gone.
+# kokoro: (voice id, weight) pairs blended into one voice; speed: Kokoro speaking speed (1.0 = natural).
 # piper_scale: Piper length scale when Kokoro is not available (lower = faster).
-# pitch: rubberband pitch ratio with shifted formants (smaller, cartoon throat); fx: the anchor's tone.
+# pitch: rubberband pitch ratio with shifted formants (a slightly smaller throat); fx: a light touch of tone.
 PROFILES = {
-    # Grix GoldCandle: the sly merchant host. Raised, nasal, quick.
-    "grix": dict(kokoro="am_puck", speed=1.15, piper_scale=0.88, pitch=_st(3.0),
-                 fx="highpass=f=110,equalizer=f=1300:t=q:w=1.2:g=5,equalizer=f=3200:t=q:w=1.5:g=2,treble=g=2"),
-    # Zip GoldCandle: the young, wired alert runner. Highest and fastest, bright.
-    "zip": dict(kokoro="am_michael", speed=1.25, piper_scale=0.8, pitch=_st(5.0),
-                fx="highpass=f=170,equalizer=f=1800:t=q:w=1.4:g=4,treble=g=4"),
-    # Mags GoldCandle: the calm, stocky raid leader. Lowest goblin, warm chest and a little grit.
-    "mags": dict(kokoro="am_fenrir", speed=1.1, piper_scale=0.95, pitch=_st(1.5),
-                 fx="bass=g=4:f=140,equalizer=f=900:t=q:w=1.2:g=3,asoftclip=type=atan:param=1.3,volume=0.9"),
-    # Fenwick GoldCandle: the ancient patch-notes reader. Slower, thin, a slight tremble, old-radio tone.
-    "fenwick": dict(kokoro="bm_george", speed=1.0, piper_scale=1.05, pitch=_st(2.0),
-                    fx="highpass=f=190,lowpass=f=6000,equalizer=f=1500:t=q:w=1.0:g=4,vibrato=f=5.2:d=0.12"),
+    # Grix GoldCandle: the sly merchant host. Brighter blend, lifted a little, quick but relaxed.
+    "grix": dict(kokoro=(("am_puck", 0.7), ("af_bella", 0.3)), speed=1.06, piper_scale=0.9, pitch=_st(1.5),
+                 fx="equalizer=f=1250:t=q:w=1.0:g=2"),
+    # Zip GoldCandle: the young, wired alert runner. Lightest blend, highest and fastest.
+    "zip": dict(kokoro=(("am_michael", 0.5), ("am_puck", 0.2), ("af_sky", 0.3)), speed=1.14, piper_scale=0.82, pitch=_st(3.0),
+                fx="equalizer=f=2500:t=q:w=1.0:g=1.5"),
+    # Mags GoldCandle: the calm, stocky raid leader. Deepest blend, unhurried, a touch of chest warmth.
+    "mags": dict(kokoro=(("am_fenrir", 0.6), ("am_onyx", 0.4)), speed=1.0, piper_scale=0.97, pitch=_st(1.0),
+                 fx="bass=g=2:f=150"),
+    # Fenwick GoldCandle: the ancient patch-notes reader. Older British blend, slower, the faintest tremble.
+    "fenwick": dict(kokoro=(("bm_george", 0.6), ("bm_fable", 0.4)), speed=0.97, piper_scale=1.05, pitch=_st(1.5),
+                    fx="vibrato=f=5:d=0.05"),
 }
 
 def _ffmpeg(args):
@@ -102,7 +105,8 @@ def kokoro_say(text, wav, anchor):
     from kokoro_onnx import Kokoro
     if _kokoro is None: _kokoro = Kokoro(os.environ["KOKORO_MODEL"], os.environ["KOKORO_VOICES"])
     p = PROFILES[anchor]
-    samples, sr = _kokoro.create(text, voice=p["kokoro"], speed=p["speed"], lang="en-us")
+    style = sum(w * _kokoro.get_voice_style(v) for v, w in p["kokoro"])
+    samples, sr = _kokoro.create(text, voice=style, speed=p["speed"], lang="en-us")
     sf.write(str(wav), samples, sr)
 
 def piper_say(txt, wav, anchor):

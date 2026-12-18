@@ -85,7 +85,7 @@ def preview(plan, out):
         x, sr = read(stem.with_suffix(".wav")); d, _ = read(td / "dry.wav")
         text = " ".join(lines); seconds = len(x) / sr
         row = dict(file=stem.with_suffix(".mp3").name, kind=ep["kind"], anchor=anchor, engine=engine,
-                   base_voice=voices.PROFILES[anchor]["kokoro"] if engine.startswith("kokoro") else os.environ.get("PIPER_VOICE"),
+                   base_voice=" + ".join(f"{v} {w:.0%}" for v, w in voices.PROFILES[anchor]["kokoro"]) if engine.startswith("kokoro") else os.environ.get("PIPER_VOICE"),
                    seconds=round(seconds, 1), words=len(text.split()), words_per_second=round(len(text.split()) / seconds, 2),
                    pitch_hz=median_pitch(x, sr), plain_voice_pitch_hz=median_pitch(d, sr), script=lines)
         wet_cues, dry_cues = rhubarb_shapes(stem.with_suffix(".wav"), text), rhubarb_shapes(td / "dry.wav", text)

@@ -57,8 +57,11 @@ class ScriptPolish(unittest.TestCase):
         self.assertIn('with 50 listed now',e['scenes'][1]['voice'])
         self.assertEqual(e['anchor'],'zip')
     def test_each_desk_has_its_own_voice(self):
-        bases={p['kokoro'] for p in voices.PROFILES.values()};pitches={p['pitch'] for p in voices.PROFILES.values()}
-        self.assertEqual(len(bases),4);self.assertEqual(len(pitches),4)
+        bases={tuple(p['kokoro']) for p in voices.PROFILES.values()}
+        self.assertEqual(len(bases),4)
         for k in ('daily','weekly','alert','raid','news'):self.assertIn(voices.anchor_for(k),voices.SIGN_OFF)
         for line in voices.SIGN_OFF.values():self.assertIn('Search GoldCandle',line)
+        for p in voices.PROFILES.values():
+            self.assertAlmostEqual(sum(w for _,w in p['kokoro']),1.0)   # a blend, not a louder voice
+            self.assertLessEqual(p['pitch'],2**(3/12))                   # small lift only (v1 sounded processed)
 if __name__=='__main__':unittest.main()

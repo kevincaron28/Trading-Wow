@@ -200,8 +200,10 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   item, item price vs its 7-day average. Word budgets per kind (`WORD_BUDGET`): optional scenes are kept in
   priority order while they fit, so daily/raid/alert run ~30-35 s and weekly ~45 s. Desks: daily+weekly Grix,
   alerts Zip, raid prep Mags, Blizzard news Fenwick, each with its own sign-off line ending "Search GoldCandle".
-  Voices: Grix am_puck +3 st nasal, Zip am_michael +5 st fast and bright, Mags am_fenrir +1.5 st warm with grit,
-  Fenwick bm_george +2 st slower with a tremble. Each effect result is level-checked (a chain that goes silent or turns to noise is skipped; seen with vibrato straight after rubberband). Previews (made locally on Dec 18 to keep runners free; the workflow is manual only): `goldcandle-voice-preview.yml` narrates
+  Voices v2 (Kevin: v1 sounded "a bit radio or AI generated"): character now comes from blended Kokoro voices at
+  near-natural speed with a small pitch lift and almost no EQ: Grix am_puck 70% + af_bella 30%, +1.5 st; Zip
+  am_michael 50% + am_puck 20% + af_sky 30%, +3 st, fastest; Mags am_fenrir 60% + am_onyx 40%, +1 st, slow and deep;
+  Fenwick bm_george 60% + bm_fable 40%, +1.5 st, faint vibrato. Grix's sign-off opens with a "Heh." chuckle. Each effect result is level-checked (a chain that goes silent or turns to noise is skipped; seen with vibrato straight after rubberband). Previews (made locally on Dec 18 to keep runners free; the workflow is manual only): `goldcandle-voice-preview.yml` narrates
   `media/ci/voice-samples/*.json` (Dec 18 real-data plans; the news sample uses the unit-test hotfix text) and
   fails if a goblin voice is harder to recognise than the plain voice or its Rhubarb cues drift. Tests: 64.
 
