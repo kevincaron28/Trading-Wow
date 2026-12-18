@@ -375,12 +375,15 @@ def add_coin_earrings(hd, rig):
         ax = np.abs(x[sel]); x0 = np.percentile(ax, 25); x1 = ax.max()
         root = sel.copy(); root[sel] = (ax - x0) / max(x1 - x0, 1e-6) < .30
         if root.sum() < 5: root = sel
+        # v11c: hang from the ear's lower edge at mouth height (the lowest ear vertex sits behind the collar).
+        hi = root & (z > hd.ez - .070 * hd.unit)
+        if hi.sum() >= 3: root = hi
         lobe = hd.p[root][np.argmin(z[root])]
         rr = .0085 * u
         ring_c = Vector((lobe[0] + sx * .001 * u, lobe[1], lobe[2] - rr * .55))
         made.append(_ring(f"Grix coin earring ring {'L' if sx > 0 else 'R'}", mw @ ring_c, rr, .0018 * u, mw.to_3x3() @ Vector((sx, -.35, 0)), gold, rig))
         R = .0300 * u  # v11b: big coins like ChatGPT's sheet
-        cc = ring_c + Vector((0, 0, -(rr + R + .0008 * u)))
+        cc = ring_c + Vector((sx * .010 * u, -.004 * u, -(rr + R + .0008 * u)))
         nrm = Vector((.30 * sx, -1, 0)).normalized()
         dv, df, a, b, n = _disc(cc, nrm, R, .0040 * u)
         parts = [(dv, df)]
@@ -589,6 +592,22 @@ def big_hands(rig, scale=1.22):
 
 # ---------------------------------------------------------------- entry
 
+def _grey_sides(m, b):
+    """ChatGPT's Grix: swept-back black hair going grey low on the sides and back (undeformed coords, so it holds still)."""
+    nt = m.node_tree; sock = b.inputs["Base Color"]
+    tc = nt.nodes.new("ShaderNodeTexCoord"); sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    mr = nt.nodes.new("ShaderNodeMapRange"); mr.clamp = True
+    mr.inputs["From Min"].default_value = .28; mr.inputs["From Max"].default_value = .55
+    mr.inputs["To Min"].default_value = 1.0; mr.inputs["To Max"].default_value = 0.0
+    mix = nt.nodes.new("ShaderNodeMixRGB"); mix.blend_type = "MIX"
+    nt.links.new(tc.outputs["Generated"], sep.inputs[0]); nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
+    nt.links.new(mr.outputs["Result"], mix.inputs["Fac"])
+    if sock.links: nt.links.new(sock.links[0].from_socket, mix.inputs["Color1"])
+    else: mix.inputs["Color1"].default_value = sock.default_value
+    mix.inputs["Color2"].default_value = (.30, .30, .32, 1)
+    nt.links.new(mix.outputs["Color"], sock)
+
+
 def _premade(*slugs):
     """Objects MPFB loaded from the CC0 packs (named after their asset), e.g. toigo_round_glasses."""
     return [o for o in bpy.data.objects if o.type == "MESH" and any(sl in o.name.lower() for sl in slugs)]
@@ -609,11 +628,30 @@ def premade_hair(hd, rig):
                 for l in list(b.inputs["Base Color"].links): m.node_tree.links.remove(l)
                 b.inputs["Base Color"].default_value = (.020, .015, .020, 1)
             b.inputs["Roughness"].default_value = .55
+            _grey_sides(m, b)
             if "Specular IOR Level" in b.inputs: b.inputs["Specular IOR Level"].default_value = .25
             if "Coat Weight" in b.inputs: b.inputs["Coat Weight"].default_value = 0.0
         log("premade hair", o.name)
     return True
 
+
+
+def _cut_lenses(o, co):
+    """Delete the lens discs (faces well inside each round rim) so the eyes show; frames and arms stay."""
+    import bmesh
+    ymin, ymax = co[:, 1].min(), co[:, 1].max(); cx = (co[:, 0].min() + co[:, 0].max()) / 2
+    front = co[:, 1] < ymin + .25 * (ymax - ymin)
+    inner = np.zeros(len(co), bool)
+    for side in (co[:, 0] > cx, co[:, 0] <= cx):
+        sel = front & side
+        if sel.sum() < 8: continue
+        pts = co[sel][:, [0, 2]]; ctr = (pts.min(0) + pts.max(0)) / 2
+        r = np.linalg.norm(co[:, [0, 2]] - ctr, axis=1); rmax = np.percentile(r[sel], 98)
+        inner |= sel & (r < .80 * rmax)
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table()
+    dead = [f for f in bm.faces if all(inner[v.index] for v in f.verts)]
+    bmesh.ops.delete(bm, geom=dead, context="FACES"); bm.to_mesh(o.data); bm.free(); o.data.update()
+    return len(dead)
 
 
 def premade_glasses(hd, rig):
@@ -644,7 +682,8 @@ def premade_glasses(hd, rig):
         c = (co.min(0) + co.max(0)) / 2; front = co[:, 1] < c[1]
         co[:, 0] = c[0] + (co[:, 0] - c[0]) * .80; co[front, 2] = c[2] + (co[front, 2] - c[2]) * .82
         o.data.vertices.foreach_set("co", co.ravel()); o.data.update()
-        log("premade glasses", o.name, "slots", len(o.material_slots), "alpha remapped", bool(al))
+        cut = _cut_lenses(o, co)
+        log("premade glasses", o.name, "slots", len(o.material_slots), "alpha remapped", bool(al), "lens faces removed", cut)
     return True
 
 
@@ -660,7 +699,21 @@ def premade_brows(hd, rig):
             # Keep the asset's alpha (hair-card shape), make the colour Grix's bushy black.
             for l in list(b.inputs["Base Color"].links): m.node_tree.links.remove(l)
             b.inputs["Base Color"].default_value = (.010, .007, .010, 1); b.inputs["Roughness"].default_value = .45
-        log("premade brows", o.name)
+            al = list(b.inputs["Alpha"].links)
+            if al:  # bushy: fill in the thin hair-card strands
+                mr = m.node_tree.nodes.new("ShaderNodeMapRange"); mr.clamp = True
+                mr.inputs["From Min"].default_value = .05; mr.inputs["From Max"].default_value = .35
+                m.node_tree.links.new(al[0].from_socket, mr.inputs["Value"]); m.node_tree.links.new(mr.outputs["Result"], b.inputs["Alpha"])
+        # v11c: ChatGPT's Grix has thick black brows above the glasses: lift, thicken and bring them out of the skin.
+        co = np.empty(len(o.data.vertices) * 3); o.data.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+        u = hd.unit; cx = (co[:, 0].min() + co[:, 0].max()) / 2
+        for side in (co[:, 0] > cx, co[:, 0] <= cx):
+            if not side.any(): continue
+            c = (co[side].min(0) + co[side].max(0)) / 2
+            co[side] = c + (co[side] - c) * np.array([1.15, 1.0, 2.0])
+        co[:, 2] += .006 * u; co[:, 1] -= .003 * u
+        o.data.vertices.foreach_set("co", co.ravel()); o.data.update()
+        log("premade brows", o.name, "lifted and thickened")
     return True
 
 
