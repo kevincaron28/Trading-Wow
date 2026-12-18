@@ -61,7 +61,7 @@ env:
   RSAMPLES: '20'
   # samples and push runs use the fast preview look (render_quality.py, PR 166); posted shows stay final
   GOLDCANDLE_RENDER_QUALITY: ${{ (github.event_name == 'push' || inputs.seconds != '') && 'preview' || 'final' }}
-  PER_JOB: ${{ (github.event_name == 'push' || inputs.seconds != '') && '20' || '80' }}   # frames per render job
+  PER_JOB: ${{ (github.event_name == 'push' || inputs.seconds != '') && '20' || '30' }}   # frames per render job (30 keeps a full show under ~90 min on GitHub's CPUs, about 2.5 min a frame)
 
 jobs:
   plan:
@@ -289,7 +289,7 @@ jobs:
 
   where:
     # Same rule as the episode workflow: Kevin's PC runner (label goldcandle-render, GTX 1060) takes the first
-    # GOLDCANDLE_SHOW_PC_JOBS render jobs (default 1) while its heartbeat is under 10 minutes old; the rest, and
+    # GOLDCANDLE_SHOW_PC_JOBS render jobs (default 4: its GPU renders a frame in ~26 s, ~6x GitHub) while its heartbeat is under 10 minutes old; the rest, and
     # everything when the PC is off or GOLDCANDLE_PC_RENDER=off, stay on GitHub's runners.
     needs: [plan, prepare, stage]
     if: ${{ always() && needs.prepare.result == 'success' && needs.stage.result != 'failure' && needs.stage.result != 'cancelled' }}
@@ -306,8 +306,8 @@ jobs:
           WANT: ${{ vars.GOLDCANDLE_SHOW_PC_JOBS }}
         run: |
           now=$(date +%s); pc=false; why="no heartbeat from the PC"
-          # One job by default while the PC runner proves itself; GOLDCANDLE_SHOW_PC_JOBS changes the count (0 = none).
-          n=${WANT:-1}; [[ "$n" =~ ^[0-9]+$ ]] || n=4
+          # Four jobs by default (they run one after another on the PC); GOLDCANDLE_SHOW_PC_JOBS changes the count (0 = none).
+          n=${WANT:-4}; [[ "$n" =~ ^[0-9]+$ ]] || n=4
           if [[ "${GITHUB_REPOSITORY,,}" != kevincaron28/trading-wow ]]; then why="not Kevin's repository"
           elif [[ "$SWITCH" == off ]]; then why="GOLDCANDLE_PC_RENDER is off"
           elif [[ "$BEAT" =~ ^[0-9]+$ ]] && (( now - BEAT < 600 )); then pc=true; why="PC heartbeat $(( now - BEAT ))s ago"
@@ -376,10 +376,10 @@ jobs:
     needs: [plan, prepare, stage, where]
     if: ${{ always() && needs.where.result == 'success' }}
     runs-on: ${{ (needs.where.outputs.pc == 'true' && matrix.job.n < fromJSON(needs.where.outputs.pc_jobs)) && fromJSON('["self-hosted","linux","x64","goldcandle-render"]') || 'ubuntu-24.04' }}
-    timeout-minutes: 180
+    timeout-minutes: 330
     strategy:
       fail-fast: false
-      max-parallel: 7   # plus the stills job = 8; leave GitHub slots for the other GoldCandle renders (20 free slots in all)
+      max-parallel: 16  # 4 on Kevin's PC + 12 on GitHub; leaves GitHub slots for breaking alerts (20 free slots in all)
       matrix:
         job: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
