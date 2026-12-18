@@ -157,7 +157,7 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
     for name in ("l-eye-scale-incr", "r-eye-scale-incr"):
         if name in keys:
             k = keys[name]
-            delta += .90 * (_coords(obj.data, name) - _coords(obj.data, k.relative_key.name))  # v8: bigger, livelier eyes
+            delta += 1.40 * (_coords(obj.data, name) - _coords(obj.data, k.relative_key.name))  # v9: big, lively eyes
     for side in ("l", "r"):
         eye = _landmark(obj, side+"-eye-scale-incr", p, head)
         if eye is None: continue
@@ -195,8 +195,10 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
         # Do not alter animated relative mouth key coordinates.
         corner = np.exp(-((np.abs(x-mx)-.032*unit)/(.013*unit))**2-((z-mz)/(.016*unit))**2)
         corner *= head*np.clip((my+.018*unit-y)/(.028*unit),0,1)
-        delta[:, 2] += unit*.0050*corner
-        delta[:, 0] += unit*.005*corner*np.sign(x-mx)
+        # v9: a sly built-in grin, his left corner a touch higher (a trader's smirk).
+        smirk = 1.0 + .35*np.clip(np.sign(x-mx), 0, 1)
+        delta[:, 2] += unit*.0115*corner*smirk
+        delta[:, 0] += unit*.009*corner*np.sign(x-mx)
     delta = _smooth(obj.data, delta, 4)
     # Ensure this new art key is not a cause of a reduced gap between the
     # sampled lower nose and upper lip. If the lower nose does move down,
@@ -624,17 +626,17 @@ def gold_accessories(obj, rig):
                 band = np.abs(ax - xt) < .06 * (x1 - x0) + .002
                 if band.sum() < 3: continue
                 q = P[band]; low = q[np.argmin(q[:, 2])]
-                r = .0095 if k == 0 else .0075
-                c = Vector((low[0], low[1] + .002, low[2] - r * .78))
+                r = .0125 if k == 0 else .0095
+                c = Vector((low[0], low[1] + .002, low[2] - r * .70))
                 # Hoop faces the camera, tilted with the ear, so it reads clearly from the front.
                 nrm = Vector((0.35 * s, -1.0, 0.0))
-                made.append(_ring(f"Grix gold hoop {'L' if s > 0 else 'R'}{k+1}", mw @ c, r, .0013, (mw.to_3x3() @ nrm), gold, rig))
+                made.append(_ring(f"Grix gold hoop {'L' if s > 0 else 'R'}{k+1}", mw @ c, r, .0024, (mw.to_3x3() @ nrm), gold, rig))
     eye = _landmark(obj, "r-eye-scale-incr", p, head)
     if eye is not None:
         ex, ey, ez = eye; r = .0175
         near = head & (np.abs(x - ex) < r * 1.25) & (np.abs(z - ez) < r * 1.25)
         front = float(y[near].min()) if near.any() else ey - .012
         c = Vector((ex, front - .0045, ez + .001))
-        made.append(_ring("Grix gold monocle", mw @ c, r, .0016, mw.to_3x3() @ Vector((0, -1, 0)), gold, rig, lens=_glass_material()))
+        made.append(_ring("Grix gold monocle", mw @ c, r, .0026, mw.to_3x3() @ Vector((0, -1, 0)), gold, rig, lens=_glass_material()))
     print("ACCESSORIES", [o.name for o in made], flush=True)
     return made

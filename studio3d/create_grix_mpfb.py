@@ -26,6 +26,8 @@ targets={'mouth-scale-horiz-incr':.90,'head-scale-vert-incr':.14,'l-eye-scale-in
 targets['chin-width-decr']=1.0;targets['chin-height-incr']=.40;targets['nose-scale-vert-incr']=.30;targets['head-scale-horiz-incr']=.55
 # Goblin v8 (Claude, Dec 18; Kevin: best, most fun goblin that stands out): wider grin, bigger eyes, slimmer pointed nose tip.
 targets['mouth-scale-horiz-incr']=1.0;targets['l-eye-scale-incr']=1.0;targets['r-eye-scale-incr']=1.0;targets['nose-point-width-decr']=1.0;targets['nose-nostrils-width-decr']=.60;targets['nose-scale-horiz-decr']=.45
+# v9: shorter, cuter lower face (still pointed) so the eyes and grin carry the face.
+targets['chin-height-incr']=.12;targets['cheek-trans-up-incr']=.40;targets['cheek-volume-incr']=.45
 used=[]
 for name,w in targets.items():
     path=TargetService.target_full_path(name)

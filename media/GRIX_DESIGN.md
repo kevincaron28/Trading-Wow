@@ -38,3 +38,9 @@ Sources looked at: Blender Studio's Sprite Fright notes on stylized sculpting
 readability (https://80.lv/articles/character-design-shape-language-and-readability/), Wowhead's
 goblin model comparison (https://www.wowhead.com/news=294239/updated-goblin-models-in-patch-8-2-5-comparison-with-old-models)
 and public stylized goblin models on Sketchfab and CGTrader, used only as general reference.
+
+## v9 (second pass the same morning)
+After the v8 stills: the ears, monocle and hoops worked, but the mouth read flat and the eyes still small,
+and the long chin made the face look stern. v9 bakes a sly grin into the goblin shape (his left mouth corner
+a touch higher), enlarges the eyes further, shortens the chin and lifts the cheeks, and makes the gold
+hoops and monocle thicker so they read at phone size.
