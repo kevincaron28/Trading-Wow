@@ -147,6 +147,8 @@ jobs:
           then
             echo "PIPER_VOICE=$PWD/voices/en/en_US/joe/medium/en_US-joe-medium.onnx" >> "$GITHUB_ENV"
           fi
+          # One goblin voice per anchor (media/voices.py); falls back to the Piper voice above if it fails.
+          bash media/ci/install_anchor_voices.sh
       - name: Grix in the newsroom
         run: bash studio3d/ci/build_newsroom.sh "$PWD/media-plan/episode.json"
       - name: Narration, timeline and Rhubarb lip sync

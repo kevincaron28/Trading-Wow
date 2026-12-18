@@ -42,11 +42,11 @@ def plan(ep_path: pathlib.Path, out: pathlib.Path):
     ep = json.loads(ep_path.read_text()); check_episode(ep)
     out.mkdir(parents=True, exist_ok=True); (out / "episode.json").write_text(json.dumps(ep, indent=2, ensure_ascii=False))
     seed = int.from_bytes(ep.get("key", "0").encode()[-4:].rjust(4, b"0"), "big")
-    scenes = ep["scenes"] + [{"voice": CTA_TEXT, "cta": True}]
+    scenes = ep["scenes"] + [{"voice": ep.get("cta") or CTA_TEXT, "cta": True}]
     timeline, engines, at = [], set(), 0.0
     for i, s in enumerate(scenes):
         txt, wav = out / f"scene-{i}.txt", out / f"scene-{i}.wav"
-        txt.write_text(s["voice"]); engines.add(speak(txt, wav))
+        txt.write_text(s["voice"]); engines.add(speak(txt, wav, anchor=ep.get("anchor")))
         x = v2.read_wav(wav); a, b = v2.speech_span(x)
         lead_in = 0.0 if i == 0 else 0.2
         length = max(2.4 if not s.get("cta") else 2.6, lead_in + (b - a) + 0.45)
@@ -196,7 +196,7 @@ def compose(plan_dir: pathlib.Path, frames: pathlib.Path, out: pathlib.Path):
     timeline, total = meta["timeline"], meta["total"]
     for sc in timeline: sc["groups"] = v2.chunks(v2.display_words([tuple(w) for w in sc["words"]]))
     bg = v2.background(meta["seed"]); v2.header(bg, ep, True)
-    scenes = ep["scenes"] + [{"voice": CTA_TEXT, "cta": True}]
+    scenes = ep["scenes"] + [{"voice": ep.get("cta") or CTA_TEXT, "cta": True}]
     statics = [v2.card_static(ep, scenes[k]) if sc["shot"] == "chart" else None for k, sc in enumerate(timeline)]
     hdr = Image.new("RGBA", (W, 420), (0, 0, 0, 0)); v2.header(hdr, ep, True)
     args = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", f"{W}x{H}", "-framerate", str(FPS), "-i", "-",

@@ -29,7 +29,7 @@ def pct(x,signed=True):
     if not number(x): raise ValueError("nonfinite percent")
     n=f"{abs(x):.0f}" if abs(x)>=10 else f"{abs(x):.1f}"
     return ("+" if x>0 and signed else "−" if x<0 and signed else "")+n+"%"
-def speech_pct(x): return pct(x,False).replace("%"," percent")
+def speech_pct(x): return pct(x,False).replace(".0%","%").replace("%"," percent")
 def gold(copper):
     if not positive(copper): raise ValueError("invalid price")
     c=round(copper); g,r=divmod(c,10000);s,c=divmod(r,100)
@@ -103,14 +103,73 @@ def raid_bars(raid):
 def ticker_rows(rows,catalog,limit=6):
     """Extra verified movers for the on-screen market wire: (text, tone)."""
     return [(f"{name(catalog,x[0]).upper()} {pct(x[3])}",tone(x[3])) for x in rows[:limit]]
+
+# ---------------------------------------------------------------- script helpers (Dec 18 polish)
+# Sector indexes the recap publishes next to the GoldCandle 100, with the words the narration uses.
+SECTORS={"herbs":"Herbs","ores":"Ore","cloth":"Cloth","leather":"Leather","enchanting":"Enchanting mats",
+         "elemental":"Elemental mats","consumables":"Consumables","raidprep":"Raid prep"}
+# Spoken words per episode (the closing line not counted). Measured with the anchor voices (about 2.5 words a
+# second with prices read out, plus the scene pauses) this keeps daily, raid and alert near 30-35 s and the weekly
+# near 45 s (Shorts research in AI_HANDOFF.md). The lowest-priority scenes drop first when a day runs long.
+WORD_BUDGET={"daily":70,"weekly":92,"raid":70,"alert":45,"news":80}
+def words(text):return len(str(text).split())
+def speech_amount(g):
+    """A large gold amount, spoken: 'about 770 thousand', 'about 1.05 million'."""
+    if g>=1_000_000:return "about "+f"{g/1e6:.2f}".rstrip("0").rstrip(".")+" million"
+    if g>=10_000:return f"about {round(g/1000):,} thousand"
+    return f"about {round(g):,}"
+def short_amount(g):
+    """The same amount on screen: '770K', '1.05M'."""
+    if g>=1_000_000:return f"{g/1e6:.2f}".rstrip("0").rstrip(".")+"M"
+    if g>=10_000:return f"{round(g/1000):,}K"
+    return f"{round(g):,}"
+def short_gold(copper):
+    """Screen price without the clutter: 268g, 4g 57s, 66s."""
+    g=copper/10000
+    if g>=100:return f"{g:,.0f}g"
+    if g>=1:
+        silver=round(copper/100);return f"{silver//100}g {silver%100}s" if silver%100 else f"{silver//100}g"
+    return f"{max(1,round(copper/100))}s"
+def index_row(r,iid):
+    return next((x for x in r.get("indexes") or [] if isinstance(x,list) and len(x)>=4 and x[0]==iid and consistent(x[1],x[2],x[3])),None)
+def biggest_sector(r,exclude=()):
+    rows=[x for x in r.get("indexes") or [] if isinstance(x,list) and len(x)>=4 and x[0] in SECTORS and x[0] not in exclude and consistent(x[1],x[2],x[3])]
+    return max(rows,key=lambda x:abs(x[3]),default=None)
+def best_flip(flips,catalog):
+    """The flip GoldCandle's flip finder found with the biggest profit that reached its resale target, still pays at
+    today's market and sells at least 10 a day (the app's own rules, replayed by the collector)."""
+    rows=[x for x in (flips or {}).get("rows") or [] if isinstance(x,list) and len(x)>=8 and name(catalog,x[0]) and positive(x[2]) and
+          positive(x[3]) and x[3]>x[2] and positive(x[4]) and x[7]==1 and number(x[6]) and x[6]>0 and not (len(x)>8 and number(x[8]) and x[8]<10)]
+    return max(rows,key=lambda x:x[4],default=None)
+def best_craft(crafts,catalog):
+    """The craft with the biggest profit per craft at today's prices (after the auction house cut)."""
+    rows=[x for x in (crafts or {}).get("rows") or [] if isinstance(x,list) and len(x)>=6 and name(catalog,x[0]) and positive(x[4]) and number(x[5]) and x[5]>0]
+    return max(rows,key=lambda x:x[4],default=None)
+def trim(ep,kind,optional):
+    """Fit the narration to the episode's word budget: the core scenes stay, then the optional scenes are kept in
+    priority order (`optional` lists the lowest priority first) while they still fit."""
+    budget=WORD_BUDGET.get(kind,90)
+    used=sum(words(s["voice"]) for s in ep["scenes"] if not any(s is o for o in optional))
+    keep=[]
+    for sc in reversed(optional):
+        if used+words(sc["voice"])<=budget:keep.append(sc);used+=words(sc["voice"])
+    ep["scenes"]=[s for s in ep["scenes"] if not any(s is o for o in optional) or any(s is k for k in keep)]
+    return ep
+def sign_off(ep):
+    """Which anchor presents the episode and the closing line in their voice (media/voices.py)."""
+    import voices
+    ep["anchor"]=voices.anchor_for(ep["kind"]);ep["cta"]=voices.SIGN_OFF[ep["anchor"]]
+    return ep
+
 def recap_episode(r,catalog,kind,key,now,manual=False):
     check_recap(r,"weekly" if kind=="weekly" else "daily",key,now,manual)
     ep=base_episode(kind,key,r["end"])
-    win="the week" if kind=="weekly" else "the day"
-    window="this week" if kind=="weekly" else "in 24 hours"
-    market=next((x for x in r.get("indexes") or [] if len(x)>=4 and x[0]=="gl100" and consistent(x[1],x[2],x[3])),None)
+    weekly=kind=="weekly"
+    window="this week" if weekly else "in 24 hours"
+    before="last week" if weekly else "the day before"
+    market=index_row(r,"gl100")
     risers=valid_movers(r.get("risers"),catalog,1); fallers=valid_movers(r.get("fallers"),catalog,-1)
-    sparks=r.get("sparks") or {}
+    sparks=r.get("sparks") or {}; sales=r.get("salesKnown") is not False
     def mover(row,tag,lead=False):
         item,b,a,c,sold=row[:5]; title=name(catalog,item); spark=sparks.get(str(item))
         phrase=move_phrase(c); price=speech_gold(a)
@@ -122,33 +181,114 @@ def recap_episode(r,catalog,kind,key,now,manual=False):
         else:
             voice=f"{title} {phrase}, to {price}."
         ext=spark_extreme(spark,a)
-        if ext:voice+=f" That is its {'weekly' if kind=='weekly' else 'daily'} {ext}."
+        if ext:voice+=f" That is its {'weekly' if weekly else 'daily'} {ext}."
         return compare(tag,title,b,a,c,voice,price=True,spark=spark,note=f"Estimated sales/day: {sold:,.0f}")
-    if kind=="raid":
-        raid=r.get("raid") or {}; change=raid.get("change")
-        if r.get("salesKnown") is False or not number(change):return None
-        lead=["Raid night shopping check:","Raid prep report:","Before raid night,"][variant(key,3)]
-        ep["scenes"].append(dict(label="RAID CONSUMABLES",title="Estimated sales",metric=pct(change),tone=tone(change),note="Versus the previous daily period",voice=f"{lead} estimated raid consumable sales {direction(change)} {speech_pct(change)} versus the previous day.",**raid_bars(raid)))
-        rows=[x for x in raid.get("rows",[]) if len(x)>=4 and name(catalog,x[0]) and positive(x[2]) and number(x[3])]
-        rows=sorted(rows,key=lambda x:-abs(x[3]))
-        for item,sold,price,c in rows[:2]:
-            ep["scenes"].append(dict(label="CONSUMABLE WATCH",title=name(catalog,item),metric=gold(price),tone=tone(c),note=f"{pct(c)} market price change",spark=sparks.get(str(item)),voice=f"{name(catalog,item)} is {speech_gold(price)}, {speech_pct(c)} {'higher' if c>=0 else 'lower'}."))
-        ep["ticker"]=[(f"{name(catalog,x[0]).upper()} {pct(x[3])}",tone(x[3])) for x in rows[2:8]]
-    else:
-        if not market or not (risers or fallers):return None
-        index=compare("MARKET INDEX","GoldCandle 100",*market[1:4],f"The GoldCandle one hundred index {direction(market[3])} {speech_pct(market[3])} over {win}.",note="100 most-traded items")
-        top=[x for x in (risers[:1]+fallers[:1])]
-        top.sort(key=lambda x:-abs(x[3]))
-        # Payoff first: the single biggest verified move opens the episode, the index follows.
-        ep["scenes"].append(mover(top[0],"TOP GAINER" if top[0][3]>0 else "TOP FALLER",lead=True))
-        ep["scenes"].append(index)
-        if len(top)>1:ep["scenes"].append(mover(top[1],"TOP GAINER" if top[1][3]>0 else "TOP FALLER"))
-        raid=r.get("raid") or {}
-        if r.get("salesKnown") is not False and number(raid.get("change")):
-            c=raid["change"];ep["scenes"].append(dict(label="RAID MARKET",title="Estimated consumable sales",metric=pct(c),tone=tone(c),note="Versus the previous period",voice=f"Raid consumable sales {direction(c)} {speech_pct(c)} versus the previous period.",**raid_bars(raid)))
-        ep["ticker"]=ticker_rows(risers[1:],catalog,4)+ticker_rows(fallers[1:],catalog,4)
+    if kind=="raid":return raid_episode(r,catalog,key,ep,sparks)
+    if not market or not (risers or fallers):return None
+    # 1. Hook: the single biggest verified move, payoff first.
+    top=sorted(risers[:1]+fallers[:1],key=lambda x:-abs(x[3]))
+    ep["scenes"].append(mover(top[0],"TOP GAINER" if top[0][3]>0 else "TOP FALLER",lead=True))
+    # 2. The whole market: GoldCandle 100, plus the sector index that moved most.
+    voice=f"The GoldCandle one hundred index {direction(market[3])} {speech_pct(market[3])} {window}."
+    sector=biggest_sector(r,exclude=("raidprep",))
+    if sector and abs(sector[3])>=5 and abs(sector[3])>abs(market[3]):
+        voice+=f" {SECTORS[sector[0]]} moved most: {'up' if sector[3]>0 else 'down'} {speech_pct(sector[3])}."
+    index=compare("MARKET INDEX","GoldCandle 100",*market[1:4],voice,note="100 most-traded items"+(f" • {SECTORS[sector[0]]} {pct(sector[3])}" if sector else ""))
+    ep["scenes"].append(index)
+    optional=[]
+    # 3. The other side of the market.
+    if len(top)>1:
+        other=mover(top[1],"TOP GAINER" if top[1][3]>0 else "TOP FALLER");ep["scenes"].append(other);optional.append(other)
+    # 4. Flips: the weekly reports the flip finder's scorecard, the daily its best flip.
+    flips=r.get("flips") or {}; flip=best_flip(flips,catalog)
+    if weekly and positive(flips.get("found")) and number(flips.get("reached")) and flips["reached"]<=flips["found"]:
+        voice=f"GoldCandle flagged {flips['found']} flips this week, and {flips['reached']} hit their target."
+        if flip:voice+=f" Best: {name(catalog,flip[0])}, about {speech_gold(flip[4])} profit each."
+        sc=dict(label="FLIP SCORECARD",title="Flips that hit their target",metric=f"{flips['reached']}/{flips['found']}",tone="up",
+                note=f"Best: {name(catalog,flip[0])} +{short_gold(flip[4])} each" if flip else "GoldCandle flip finder, replayed on this week's prices",voice=voice)
+        ep["scenes"].append(sc);optional.append(sc)
+    elif flip:
+        item,_,buy,target,profit=flip[:5];title=name(catalog,item)
+        sc=dict(label="FLIP OF THE DAY",title=title,metric=f"+{short_gold(profit)}",tone="up",before=buy,after=target,
+                before_label=gold(buy),after_label=gold(target),before_key="SPOTTED AT",after_key="TARGET",
+                note="GoldCandle flip finder • reached its target",spark=sparks.get(str(item)),
+                voice=f"Flip of the day: {title}. Spotted at {speech_gold(buy)}, it hit its {speech_gold(target)} target.")
+        ep["scenes"].append(sc);optional.append(sc)
+    # 5. Crafting: the best margin at today's prices.
+    craft=best_craft(r.get("crafts"),catalog)
+    if craft:
+        title=name(catalog,craft[0])
+        sc=dict(label="TOP CRAFT",title=title,metric=f"+{short_gold(craft[4])}",tone="up",note=f"Profit per craft at today's prices, after the AH cut • {pct(craft[5],False)} margin",
+                voice=f"Best craft now: {title}, about {speech_gold(craft[4])} profit each.")
+        ep["scenes"].append(sc);optional.append(sc)
+    # 6. Gold traded across the market.
+    vol=r.get("volume") or {}
+    if sales and positive(vol.get("perDay")):
+        g=vol["perDay"]/10000;c=vol.get("change")
+        voice=f"Players traded {speech_amount(g)} gold a day{' this week' if weekly else ''}"
+        voice+=(f", {'up' if c>0 else 'down'} {speech_pct(c)} on {before}." if number(c) and abs(c)>=1 else f", about the same as {before}." if number(c) else ".")
+        sc=dict(label="GOLD TRADED",title="Across the auction house",metric=f"{short_amount(g)}g",tone=tone(c) if number(c) and abs(c)>=1 else "gold",
+                note=f"Gold traded per day{' • '+pct(c)+' vs '+before if number(c) else ''}",voice=voice)
+        if consistent(vol.get("prevPerDay"),vol["perDay"],c):
+            sc.update(before=vol["prevPerDay"],after=vol["perDay"],before_label=f"{short_amount(vol['prevPerDay']/10000)}g/day",
+                      after_label=f"{short_amount(g)}g/day",before_key="LAST WEEK" if weekly else "DAY BEFORE",after_key="THIS WEEK" if weekly else "LAST 24H")
+        ep["scenes"].append(sc);optional.append(sc)
+    # 7. Weekly only: a new record high on a busy market.
+    highs=[x for x in r.get("highs") or [] if isinstance(x,list) and len(x)>=6 and name(catalog,x[0]) and positive(x[1]) and positive(x[3]) and x[1]>x[3]]
+    if weekly and highs:
+        h=highs[0];title=name(catalog,h[0])
+        sc=dict(label="RECORD HIGH",title=title,metric=short_gold(h[1]),tone="up",before=h[3],after=h[1],before_label=gold(h[3]),after_label=gold(h[1]),
+                before_key="OLD RECORD",after_key="NEW RECORD",note=f"Highest daily close in {h[4]} days of data",spark=sparks.get(str(h[0])),
+                voice=f"{title} set a record high, closing at {speech_gold(h[1])}.")
+        ep["scenes"].append(sc);optional.append(sc)
+    # 8. Raid consumables (the raid prep episode covers them in depth on Tuesdays and Fridays).
+    raid=r.get("raid") or {}
+    if sales and number(raid.get("change")):
+        c=raid["change"]
+        sc=dict(label="RAID MARKET",title="Raid consumables sold",metric=pct(c),tone=tone(c),note=f"Flasks, elixirs and potions vs {before}",
+                voice=f"Raid consumable sales {direction(c)} {speech_pct(c)} from {before}.",**raid_bars(raid))
+        ep["scenes"].append(sc);optional.append(sc)
+    # Priority when the narration runs long (highest first): the daily favours today's flip and craft, the weekly
+    # the flip scorecard and the whole market's gold traded. The other side of the market always stays.
+    rank=["FLIP SCORECARD","GOLD TRADED","RECORD HIGH","TOP CRAFT","RAID MARKET"] if weekly else ["FLIP OF THE DAY","TOP CRAFT","GOLD TRADED","RAID MARKET"]
+    order=[s for label in reversed(rank) for s in optional if s["label"]==label]
+    trim(ep,kind,order)
+    ticker=ticker_rows(risers[1:],catalog,4)+ticker_rows(fallers[1:],catalog,4)
+    if not weekly and highs:ticker.insert(0,(f"RECORD HIGH {name(catalog,highs[0][0]).upper()} {gold(highs[0][1])}","up"))
+    ep["ticker"]=ticker[:8]
     if len(ep["scenes"])<2:return None
-    return ep
+    return sign_off(ep)
+def raid_episode(r,catalog,key,ep,sparks):
+    """Raid prep (Tue/Fri, from the daily recap): price of the raid basket, how much raiders bought, then the busiest
+    flasks, elixirs and potions with today's price, and the herb mats behind them."""
+    raid=r.get("raid") or {};change=raid.get("change")
+    if r.get("salesKnown") is False or not number(change) or not positive(raid.get("soldPerDay")):return None
+    lead=["Raid night shopping check.","Raid prep report.","Before raid night, here's your shopping list."][variant(key,3)]
+    idx=index_row(r,"raidprep")
+    if idx:
+        ep["scenes"].append(compare("RAID PREP INDEX","Flasks, elixirs and potions",*idx[1:4],
+            f"{lead} Raid consumable prices {direction(idx[3])} {speech_pct(idx[3])} in 24 hours.",note="GoldCandle raid prep index, 24 hours"))
+    units=raid["soldPerDay"]
+    ep["scenes"].append(dict(label="RAID CONSUMABLES",title="Sold in the last 24 hours",metric=f"{short_amount(units)}",tone=tone(change),
+        note=f"Flasks, elixirs and potions • {pct(change)} vs the day before",
+        voice=("" if idx else lead+" ")+f"Raiders bought {speech_amount(units)} flasks, elixirs and potions, {'up' if change>0 else 'down'} {speech_pct(change)} on the day before." if abs(change)>=1 else
+              ("" if idx else lead+" ")+f"Raiders bought {speech_amount(units)} flasks, elixirs and potions, about the same as the day before.",**raid_bars(raid)))
+    rows=[x for x in raid.get("rows",[]) if isinstance(x,list) and len(x)>=4 and name(catalog,x[0]) and positive(x[2])]
+    # Busiest first by gold spent (the collector's order): what raiders actually buy, with today's price.
+    for item,sold,price,c in rows[:3]:
+        nm=name(catalog,item)
+        move=f", {'up' if c>0 else 'down'} {speech_pct(c)}{'' if idx else ' in 24 hours'}" if number(c) and abs(c)>=1 else ""
+        ep["scenes"].append(dict(label="SHOPPING LIST",title=nm,metric=short_gold(price),tone=tone(c) if number(c) else "gold",
+            note=f"{sold:,.0f} sold/day"+(f" • {pct(c)} in 24h" if number(c) else ""),spark=sparks.get(str(item)),
+            voice=f"{nm}: {speech_gold(price)}{move}."))
+    herbs=index_row(r,"herbs")
+    if herbs and abs(herbs[3])>=3:
+        sc=compare("ALCHEMY MATS","Herb index",*herbs[1:4],f"Herbs, the mats behind them, {direction(herbs[3])} {speech_pct(herbs[3])}.",note="GoldCandle herb index, 24 hours")
+        ep["scenes"].append(sc)
+    trim(ep,"raid",[s for s in ep["scenes"] if s["label"]=="ALCHEMY MATS"]+[s for s in ep["scenes"][::-1] if s["label"]=="SHOPPING LIST"][:1])
+    ep["ticker"]=[(f"{name(catalog,x[0]).upper()} {gold(x[2])}",tone(x[3]) if number(x[3]) else "gold") for x in rows[3:9]]
+    if len(ep["scenes"])<2:return None
+    return sign_off(ep)
 def alert_episode(latest,catalog,key,now,history_loader=None):
     stamp=latest.get("t")
     if not number(stamp) or not 0<=now.timestamp()-stamp<=3*3600:return None
@@ -158,11 +298,11 @@ def alert_episode(latest,catalog,key,now,history_loader=None):
         _,market,listed,_,_,avg,sold=row[:7]
         if not all(number(x) for x in (market,listed,avg,sold)) or min(market,avg)<10000 or listed<10 or sold<10 or market*sold<5_000_000:continue
         c=(market/avg-1)*100
-        if abs(c)>=30:candidates.append((abs(c),item,market,avg,c,sold))
+        if abs(c)>=30:candidates.append((abs(c),item,market,avg,c,sold,listed))
     if not candidates:return None
     candidate=None
     for row in sorted(candidates,reverse=True)[:5]:
-        _,item,market,avg,c,sold=row
+        _,item,market,avg,c,sold,listed=row
         if history_loader:
             shard=history_loader(int(item)%64)
             hours=(shard.get("items",{}).get(str(item)) or {}).get("h",[])
@@ -170,13 +310,14 @@ def alert_episode(latest,catalog,key,now,history_loader=None):
             if not hours or hours[-1][0]!=int(stamp)//3600 or hours[-1][2]!=market:continue
         candidate=row;break
     if candidate is None:return None
-    _,item,market,avg,c,sold=candidate
+    _,item,market,avg,c,sold,listed=candidate
     title=name(catalog,item);ep=base_episode("alert",key,stamp)
     ep["scenes"]=[compare("PRICE WATCH",title,avg,market,c,f"Market alert. {title} is {speech_pct(c)} {'above' if c>0 else 'below'} its seven day average, at {speech_gold(market)}.",price=True,note="Current market vs 7-day average"),
-       dict(label="MARKET ACTIVITY",title=title,metric=f"{sold:,.0f}",tone="gold",note="Estimated sales in the last 24 hours",voice=f"Estimated sales over the last twenty four hours: {sold:,.0f}. Check the auction house before trading.")]
+       dict(label="MARKET ACTIVITY",title=title,metric=f"{sold:,.0f}",tone="gold",note=f"Estimated sales in the last 24 hours • {listed:,.0f} listed now",
+            voice=f"Its seven day average is {speech_gold(avg)}. About {sold:,.0f} sold in the last twenty four hours, with {listed:,.0f} listed now. Check the auction house before you trade.")]
     ep["scenes"][0]["before_key"]="7D AVERAGE";ep["scenes"][0]["after_key"]="MARKET NOW"
-    ep["ticker"]=[(f"7D AVG {gold(avg)}","gold"),(f"NOW {gold(market)}",tone(c)),(f"SOLD 24H {sold:,.0f}","gold")]
-    ep["item"]=item;return ep
+    ep["ticker"]=[(f"7D AVG {gold(avg)}","gold"),(f"NOW {gold(market)}",tone(c)),(f"SOLD 24H {sold:,.0f}","gold"),(f"LISTED {listed:,.0f}","gold")]
+    ep["item"]=item;return sign_off(ep)
 def screen_text(s):
     """Written copy shows figures the way the screen does: '44 percent' -> '44%', 'one hundred index' -> '100 index'."""
     s=re.sub(r"(\d[\d.,]*) percent",r"\1%",s)
@@ -216,6 +357,8 @@ def main():
         forum=lambda f:json.loads((args.fixtures/("forum-"+f.replace("/","_"))).read_text()) if args.fixtures else news.fetch(f)
         catalog=get("items.json")
         ep=news.news_episode(forum(news.TRACKER),lambda pid:news.load_post(pid,forum),catalog,get(f"latest/{HOUSE}.json").get("items",{}),key,now,base_episode,gold,speech_gold)
+        # Newest changes stay; later ones drop if the narration runs past the news budget.
+        if ep:trim(ep,"news",ep["scenes"][:0:-1]);sign_off(ep)
         return finish(ep,args)
     data=get(source); catalog=get("items.json")
     ep=alert_episode(data,catalog,key,now,lambda shard:get(f"h64/{HOUSE}/{shard}.json")) if args.kind=="alert" else recap_episode(data,catalog,args.kind,key,now,args.manual)

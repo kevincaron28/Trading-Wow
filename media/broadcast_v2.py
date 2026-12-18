@@ -368,7 +368,7 @@ def render_v2(ep, out, speak, presenter=False):
     """Render the whole episode in one pass. speak(text_path, wav_path) -> engine name."""
     out = pathlib.Path(out); out.parent.mkdir(parents=True, exist_ok=True)
     seed = int.from_bytes(ep.get("key", "0").encode()[-4:].rjust(4, b"0"), "big")
-    scenes = ep["scenes"] + [{"voice": "Free on Google Play. Search GoldCandle.", "cta": True}]
+    scenes = ep["scenes"] + [{"voice": ep.get("cta") or "Free on Google Play. Search GoldCandle.", "cta": True}]
     host = None
     if presenter:
         from broadcast import Presenter, audio_levels
