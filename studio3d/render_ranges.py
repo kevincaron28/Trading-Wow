@@ -19,6 +19,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 try:
     import grix_hd; grix_hd.cycles(s)
 except Exception as e: print('HD cycles settings skipped', e, flush=True)
+if a.samples <= 8:  # quick preview: lighter geometry and light paths, same look and framing
+    s.render.use_simplify = True; s.render.simplify_subdivision_render = 1; s.cycles.max_bounces = 4
 gpu = os.environ.get('GOLDCANDLE_CYCLES_DEVICE', '').upper()
 if gpu in ('CUDA', 'OPTIX'):
     try:

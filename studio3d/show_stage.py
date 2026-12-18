@@ -25,9 +25,10 @@ fr = lambda t: 1 + round(t * FPS)
 
 # Places, relative to where newsroom_grix.py seated each anchor (desk centre). x across the desk (4.12 m wide),
 # yaw in degrees (positive turns the anchor to their left). Zip stands at the video wall (y 2.72, 7.35 m wide).
+# Fenwick and Mags sit on Grix's left, so the right of the desk is open to Zip at the wall behind it.
 PLACES = {
-    'fenwick': dict(dx=-1.32, dy=0.04, yaw=-14),
-    'mags': dict(dx=1.42, dy=0.06, yaw=16),
+    'fenwick': dict(dx=-0.98, dy=0.03, yaw=-12),
+    'mags': dict(dx=-1.88, dy=0.08, yaw=-20),
     'zip': dict(dx=-2.45, dy=2.15, yaw=24, stand=True),
 }
 
@@ -83,6 +84,9 @@ for gdir in sorted(d for d in a.guests.iterdir() if (d / 'performed.blend').exis
         if o in keep: coll.objects.link(o)
         else: bpy.data.objects.remove(o, do_unlink=True)
     pl = PLACES.get(gid, dict(dx=2.0 * len(rigs), dy=0, yaw=0))
+    if (gdir / 'wall.json').exists():
+        # stand_wall.py already stood this anchor at the lead chart of the same trading-floor wall: keep that spot
+        pl = dict(dx=0, dy=0, yaw=0)
     pivot = rig.location.copy()
     rig.rotation_euler.z += math.radians(pl['yaw'])
     rig.location = pivot + Vector((pl['dx'], pl['dy'], 0))

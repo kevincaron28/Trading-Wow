@@ -178,6 +178,15 @@ jobs:
           git fetch -q --depth 1 origin "$GRIX_REF"
           git checkout FETCH_HEAD -- $(git ls-tree --name-only FETCH_HEAD studio3d/ | grep -E '^studio3d/(grix_[a-z_]+|newsroom_grix|create_grix_mpfb|cycles_gpu)\.py$')
           echo "Grix build: $GRIX_REF at $(git rev-parse --short FETCH_HEAD) ($(git log -1 --format=%s FETCH_HEAD | cut -c1-90))" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Zip's standing pose at the screen wall (news team's branch until it merges; Kevin's yes, Dec 18)
+        if: matrix.anchor == 'zip'
+        env:
+          WALL_REF: ${{ vars.GOLDCANDLE_ZIP_WALL_REF || 'claude/goldcandle-zip-wall' }}
+        run: |
+          if [ ! -f studio3d/stand_wall.py ]; then
+            git fetch -q --depth 1 origin "$WALL_REF" && git checkout FETCH_HEAD -- studio3d/stand_wall.py
+            echo "Zip at the wall: $WALL_REF at $(git rev-parse --short FETCH_HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Free tools (Blender 4.5 LTS, MPFB, MakeHuman CC0 packs, Rhubarb)
         run: bash studio3d/ci/setup.sh
       - uses: actions/download-artifact@v4
@@ -197,6 +206,11 @@ jobs:
             ls -la "$WORK/team/$A" "$WORK/$A/model" "$WORK/$A/set" "$WORK/$A/newsroom" 2>&1 | grep -v '^total' || true
             mkdir -p "$WORK/newsroom" && cp "$WORK/team/$A/$A-newsroom.blend" "$WORK/newsroom/grix-newsroom.blend"
           fi
+          if [ "$A" = zip ]; then
+            # off the desk, standing at the lead chart on the wall, desk hidden, cameras re-aimed (stand_wall.py place)
+            "$BLENDER" -b "$WORK/newsroom/grix-newsroom.blend" --python studio3d/stand_wall.py -- place --save "$WORK/newsroom/grix-newsroom.blend" > "$WORK/logs/wall.log" 2>&1 || { tail -60 "$WORK/logs/wall.log"; exit 1; }
+            grep -E "^WALL" "$WORK/logs/wall.log" | cut -c1-300 || true
+          fi
       - name: Lip sync, performance and camera cuts for the whole show
         run: |
           P="$WORK/show/anchors/$A"
@@ -205,9 +219,16 @@ jobs:
           "$RHUBARB" -q -f json --dialogFile "$P/dialog.txt" -o "$P/cues.json" "$P/voice16k.wav"
           "$BLENDER" -b "$WORK/newsroom/grix-newsroom.blend" --python studio3d/perform_grix.py -- --cues "$P/cues.json" --plan "$P" --out "$P/performed.blend" > "$WORK/logs/perform.log" 2>&1 || { tail -60 "$WORK/logs/perform.log"; exit 1; }
           grep PERFORM "$WORK/logs/perform.log"
+          if [ "$A" = zip ]; then
+            # standing gestures on the same timing (points at the chart on chart beats, presents on his own lines)
+            "$BLENDER" -b "$P/performed.blend" --python studio3d/stand_wall.py -- gestures --plan "$P" --save "$P/performed.blend" > "$WORK/logs/wall-gestures.log" 2>&1 || { tail -60 "$WORK/logs/wall-gestures.log"; exit 1; }
+            grep -E "^WALL" "$WORK/logs/wall-gestures.log" | cut -c1-300 || true
+            echo '{"stand_wall": true}' > "$WORK/wall.json"
+          fi
           "$BLENDER" -b "$P/performed.blend" --python studio3d/show_cameras.py -- --cams "$P/cams.json" --shots "$P/shots.json" --out "$P/performed.blend" > "$WORK/logs/cams.log" 2>&1 || { tail -40 "$WORK/logs/cams.log"; exit 1; }
           grep "SHOW CAMERAS" "$WORK/logs/cams.log"
           mkdir -p "$WORK/out" && cp "$P/performed.blend" "$P/shots.json" "$P/ranges.json" "$WORK/out/"
+          [ -f "$WORK/wall.json" ] && cp "$WORK/wall.json" "$WORK/out/" || true
       - name: Build logs when something failed
         if: failure()
         run: |
@@ -285,6 +306,52 @@ jobs:
           echo "pc=$pc" >> "$GITHUB_OUTPUT"; echo "pc_jobs=$n" >> "$GITHUB_OUTPUT"
           echo "Render on Kevin's PC: $pc ($why); PC jobs: $n" | tee -a "$GITHUB_STEP_SUMMARY"
 
+  stills:
+    # A first look within minutes: four frames of the shared newsroom at quick settings, copied to the
+    # studio3d-episodes branch (branches/<branch>/live-stills) while the full sample renders. Review runs only.
+    needs: [plan, stage]
+    if: ${{ always() && needs.stage.result == 'success' && needs.plan.outputs.kind == '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../studio-tools/dl
+          key: studio-tools-blender-4.5.18-v1
+      - name: Latest Grix look (Grix's own branch, not main)
+        env:
+          GRIX_REF: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
+        run: |
+          git fetch -q --depth 1 origin "$GRIX_REF"
+          git checkout FETCH_HEAD -- $(git ls-tree --name-only FETCH_HEAD studio3d/ | grep -E '^studio3d/(grix_[a-z_]+|newsroom_grix|create_grix_mpfb|cycles_gpu)\.py$')
+      - run: bash studio3d/ci/setup.sh --no-mpfb
+      - uses: actions/download-artifact@v4
+        with:
+          name: show-anchor-stage
+          path: /home/runner/studio-work/a
+      - name: Four quick stills (cold open, the toss, Zip at the wall, back to Grix)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -c "import json;print(json.dumps([15, 75, 150, 255]))" > "$WORK/a/stills.json"
+          "$BLENDER" -b "$WORK/a/performed.blend" --python studio3d/render_ranges.py -- --ranges "$WORK/a/stills.json" --shard 0 --shards 1 --size 720 --samples 6 --out "$WORK/stills" 2>&1 | grep -E "RANGES|rror" | tail -20
+          pip install -q Pillow
+          python - <<'PY'
+          import os, pathlib
+          from PIL import Image
+          d = pathlib.Path(os.environ["WORK"]) / "stills"
+          for f in d.glob("*.png"):
+              Image.open(f).convert("RGB").save(f.with_suffix(".jpg"), quality=85); f.unlink()
+          PY
+          bash studio3d/ci/push_review.sh "$WORK/stills" "branches/${GITHUB_REF_NAME//\//-}/live-stills" "Live show quick stills (run ${GITHUB_RUN_NUMBER})"
+
   render:
     needs: [plan, prepare, stage, where]
     if: ${{ always() && needs.where.result == 'success' }}
@@ -292,7 +359,7 @@ jobs:
     timeout-minutes: 180
     strategy:
       fail-fast: false
-      max-parallel: 8   # leave GitHub slots for the other GoldCandle renders (20 free slots in all)
+      max-parallel: 7   # plus the stills job = 8; leave GitHub slots for the other GoldCandle renders (20 free slots in all)
       matrix:
         job: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
@@ -392,6 +459,11 @@ jobs:
               f.write(f"### Live show: {os.environ['KIND']} {md['episode_id']}\n\nYouTube title: {md['youtube']['title']}\n\n"
                       f"sha256 `{md['sha256']}`. Scheduled runs on main post through the publish job below.\n")
           PY
+      - name: Review copy on the studio3d-episodes branch (branches/<branch>/live), review runs only
+        if: env.AUTO != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash studio3d/ci/push_review.sh "$WORK/pub" "branches/${GITHUB_REF_NAME//\//-}/live" "Live show review copy $KEY (run ${GITHUB_RUN_NUMBER})"
       - name: Copy it to the studio3d-episodes branch (folder live/<kind>, the "Watch first" link)
         if: env.AUTO == 'true' && github.ref == 'refs/heads/main'
         run: |
