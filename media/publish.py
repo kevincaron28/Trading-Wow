@@ -20,14 +20,18 @@ can only post SELF_ONLY), AI-generated label always on.
 Usage: python media/publish.py <episode dir> [--platform youtube] [--platform tiktok]
 """
 import argparse, datetime as dt, hashlib, json, os, pathlib, sys, urllib.error, urllib.parse, urllib.request
+from zoneinfo import ZoneInfo
 
 MODES = ("off", "dry-run", "live")
 PLATFORMS = ("youtube", "tiktok")
 # Oldest data each kind may carry when it goes out. A weekly's data ends at the US weekly reset (media/produce.py), so
 # it can go out until the next reset (10:00 Toronto time in winter, 11:00 in summer), when the next week's recap is due.
-MAX_AGE = {"alert": dt.timedelta(hours=6), "daily": dt.timedelta(hours=36),
+# A daily covers one day, so it may go out until the next daily's data (24 h). Raid prep is about tonight's raid, so it
+# may go out until midnight Toronto time on its raid day (deadline() below; the 36 h here is only a fallback).
+MAX_AGE = {"alert": dt.timedelta(hours=6), "daily": dt.timedelta(hours=24),
            "raid": dt.timedelta(hours=36), "weekly": dt.timedelta(days=7),
            "news": dt.timedelta(hours=24)}
+TORONTO = ZoneInfo("America/Toronto")
 YT_TOKEN = "https://oauth2.googleapis.com/token"
 YT_UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status"
 TT_TOKEN = "https://open.tiktokapis.com/v2/oauth/token/"
@@ -57,10 +61,18 @@ def check_file(md, video):
     if digest != md.get("sha256"): raise Refused("Video does not match the reviewed sha256")
     return digest
 
-def check_fresh(md, now):
+def deadline(md, kind=None):
+    """Last moment an episode may still go out (the "Post by" time on Kevin's ready-to-post notice)."""
+    kind = kind or kind_of(md)
     stamp = dt.datetime.fromisoformat(md["data_timestamp_utc"])
-    if now - stamp > MAX_AGE[kind_of(md)]:
-        raise Refused(f"Data from {stamp.isoformat()} is too old for a {kind_of(md)} episode")
+    if kind == "raid":
+        day = stamp.astimezone(TORONTO).date() + dt.timedelta(days=1)
+        return dt.datetime.combine(day, dt.time(0), TORONTO).astimezone(dt.timezone.utc)
+    return stamp + MAX_AGE[kind]
+
+def check_fresh(md, now):
+    if now > deadline(md):
+        raise Refused(f"Data from {md['data_timestamp_utc']} is too old for a {kind_of(md)} episode")
 
 def check_approval(digest):
     if os.environ.get("GOLDCANDLE_AUTOPUBLISH", "").lower() == "on": return "standing approval"

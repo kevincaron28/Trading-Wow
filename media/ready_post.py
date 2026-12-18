@@ -14,14 +14,13 @@ from zoneinfo import ZoneInfo
 ARTIFACT_RE = re.compile(r"^goldcandle-(113|3d|live)-(daily|weekly|raid|alert|news)-\d{4}-\d{2}-\d{2}$")
 MARKER_RE = re.compile(r"<!-- goldcandle-tap artifact=(goldcandle-(?:113|3d|live)-(?:daily|weekly|raid|alert|news)-\d{4}-\d{2}-\d{2}) "
                        r"sha256=([0-9a-f]{64}) -->")
-KIND_NAME = {"daily": "daily market update", "weekly": "weekly recap", "raid": "raid night show", "alert": "breaking news alert",
+KIND_NAME = {"daily": "daily market update", "weekly": "weekly recap", "raid": "raid prep show", "alert": "breaking news alert",
              "news": "Blizzard news update (patch notes, hotfixes, blue posts)"}
 
 def post_by(md, kind):
-    """Last moment a tap still posts: media/publish.py refuses data older than MAX_AGE for the kind."""
-    from publish import MAX_AGE
-    stamp = dt.datetime.fromisoformat(md["data_timestamp_utc"])
-    return (stamp + MAX_AGE[kind]).astimezone(ZoneInfo("America/Toronto"))
+    """Last moment a tap still posts: the same deadline media/publish.py enforces."""
+    from publish import deadline
+    return deadline(md, kind).astimezone(ZoneInfo("America/Toronto"))
 
 def notice(folder, artifact, owner, run_url="", watch_url=""):
     if not ARTIFACT_RE.match(artifact): raise ValueError("bad artifact name")
