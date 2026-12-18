@@ -163,7 +163,8 @@ jobs:
       - name: Performance (visemes, blinks, brows, head motion, camera cuts)
         run: |
           "$BLENDER" -b "$WORK/newsroom/grix-newsroom.blend" --python studio3d/perform_grix.py -- --cues "$WORK/ep/cues.json" --plan "$WORK/ep" --out "$WORK/ep/performed.blend" > "$WORK/logs/perform.log" 2>&1 || { tail -60 "$WORK/logs/perform.log"; exit 1; }
-          grep PERFORM "$WORK/logs/perform.log"
+          # Blender exits 0 when the script raises, so a missing PERFORM line means it failed: show why.
+          grep PERFORM "$WORK/logs/perform.log" || { tail -60 "$WORK/logs/perform.log"; exit 1; }
           cp "$WORK/logs/"*.log "$WORK/ep/" ; rm -f "$WORK/ep/"scene-*.wav "$WORK/ep/performed.blend1"
       - uses: actions/upload-artifact@v4
         with:
