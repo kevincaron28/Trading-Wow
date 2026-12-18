@@ -31,6 +31,9 @@ class ReadyPostTests(unittest.TestCase):
 
     def test_rejects_bad_names_and_markers(self):
         with self.assertRaises(ValueError): ready_post.notice(self.folder, "goldcandle-3d-daily-2026-12-18; rm", "k")
+        # the live show (Grix hosts, tosses to the desk) posts as goldcandle-live-<kind>-<day>
+        n = ready_post.notice(self.folder, "goldcandle-live-raid-2026-12-18", "k")
+        self.assertEqual(ready_post.parse(n["body"]), ("goldcandle-live-raid-2026-12-18", SHA))
         self.assertIsNone(ready_post.parse("<!-- goldcandle-tap artifact=evil sha256=" + SHA + " -->"))
         self.assertIsNone(ready_post.parse(None))
 

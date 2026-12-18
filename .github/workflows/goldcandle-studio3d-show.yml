@@ -1,9 +1,19 @@
 name: GoldCandle Live show (3D news team, R&D)
 # One feels-live show with the whole news team (studio3d/show3d.py): Grix hosts and hands off to Zip (alerts),
-# Fenwick (Blizzard news) and Mags (raid prep). Rendered and free. This workflow never posts anything: it runs only
-# when started by hand or by a push to the show's work branch, and keeps the MP4 as an artifact for review.
-# Each anchor is built in its own newsroom and renders only the frames where it is on screen.
+# Fenwick (Blizzard news) and Mags (raid prep). Rendered and free.
+# Hand-started and push runs make one review show with every desk and never post.
+# Posting format (Dec 18): when the repository variable GOLDCANDLE_FORMAT is 'live', the scheduled runs (and the
+# collector's end-of-run signal) make the daily, weekly, raid and news episodes as live shows instead of the solo 3D
+# episodes: Grix opens on the floor, tosses to the right desk, and signs off. One show per run, same calendar and the
+# same pause file as goldcandle-studio3d-episode.yml, kept as artifact goldcandle-live-<kind>-<key>. Posting then goes
+# through the same publish rules (GOLDCANDLE_PUBLISH, GOLDCANDLE_YT_MODE tap). Breaking alerts stay with the episode
+# workflow. Without GOLDCANDLE_FORMAT=live the scheduled runs do nothing.
 on:
+  schedule:
+    # Minute 29: after the collector (:00) and the 3D episode planner (:17).
+    - cron: '29 * * * *'
+  repository_dispatch:
+    types: [collector-check]
   workflow_dispatch:
     inputs:
       key:
@@ -24,21 +34,23 @@ on:
         default: 'newsroom'
   push:
     branches: [claude/goldcandle-live-show]
-    paths: ['studio3d/show3d.py', 'studio3d/show_script.py', 'studio3d/show_cameras.py', 'studio3d/render_ranges.py', 'studio3d/show_stage.py', '.github/workflows/goldcandle-studio3d-show.yml']
+    paths: ['studio3d/show3d.py', 'studio3d/show_script.py', 'studio3d/show_cameras.py', 'studio3d/render_ranges.py', 'studio3d/show_stage.py', 'studio3d/show_pick.py', '.github/workflows/goldcandle-studio3d-show.yml']
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: studio3d-show-${{ github.ref }}
-  cancel-in-progress: true
+  # Scheduled shows queue behind each other (one at a time); hand-started and push runs replace their older copy.
+  group: studio3d-show-${{ github.ref }}-${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 'auto' || 'review' }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' && github.event_name != 'repository_dispatch' }}
 
 env:
   TOOLS: ${{ github.workspace }}/../studio-tools
   WORK: /home/runner/studio-work
   BLENDER_USER_RESOURCES: ${{ github.workspace }}/../studio-tools/blender-user
-  SIZE: ${{ inputs.size || '720' }}
+  AUTO: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 'true' || '' }}
+  SIZE: ${{ inputs.size || ((github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && '1080' || '720') }}
   # Push runs render a short sample (cold open, toss to Zip, breaking alert and its chart, back to Grix).
   SAMPLE: ${{ github.event_name == 'push' && '19.5' || inputs.seconds }}
   LAYOUT: ${{ inputs.layout || 'newsroom' }}
@@ -46,9 +58,13 @@ env:
 
 jobs:
   plan:
+    # Scheduled runs only when Kevin switched the posting format to the live show.
+    if: ${{ (github.event_name != 'schedule' && github.event_name != 'repository_dispatch') || vars.GOLDCANDLE_FORMAT == 'live' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
+      go: ${{ steps.pick.outputs.go }}
+      kind: ${{ steps.pick.outputs.kind }}
       anchors: ${{ steps.plan.outputs.anchors }}
       all_anchors: ${{ steps.plan.outputs.all_anchors }}
       render_anchors: ${{ steps.plan.outputs.render_anchors }}
@@ -64,10 +80,14 @@ jobs:
           pip install -q Pillow numpy
       - name: Anchor voices (Kokoro-82M, free and offline)
         run: bash media/ci/install_anchor_voices.sh
-      - name: Verified episodes for each desk (data.kcaron.top and Blizzard's own posts)
+      - id: pick
+        name: Verified episodes for each desk (data.kcaron.top and Blizzard's own posts)
         env:
           INPUT_KEY: ${{ inputs.key }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          if [[ "$AUTO" == true ]]; then python studio3d/show_pick.py --out eps; exit 0; fi
+          echo "go=true" >> "$GITHUB_OUTPUT"
           python - <<'PY'
           import datetime as d, os, subprocess, pathlib
           now = d.datetime.now(d.timezone.utc)
@@ -84,10 +104,15 @@ jobs:
           PY
           test -f eps/daily/episode.json
       - id: plan
+        if: steps.pick.outputs.go == 'true'
         name: Script, voices, master mix and one plan per anchor
+        env:
+          KIND: ${{ steps.pick.outputs.kind }}
         run: |
           python studio3d/test_show_script.py
-          python studio3d/show3d.py plan --episodes eps --out "$WORK/show"
+          python studio3d/show3d.py plan --episodes eps --out "$WORK/show" ${KIND:+--kinds "$KIND"}
+          # the posting metadata (title, caption, data time) of the episode this show is
+          [[ -z "$KIND" ]] || cp "eps/$KIND/publication.json" "$WORK/show/publication.json"
           cat "$WORK/show/script.txt" | tee -a "$GITHUB_STEP_SUMMARY"
           rm -rf "$WORK/show/lines"
           python - <<'PY'
@@ -118,6 +143,7 @@ jobs:
           print(len(shards), "render jobs for", anchors)
           PY
       - uses: actions/upload-artifact@v4
+        if: steps.pick.outputs.go == 'true'
         with:
           name: show-plan
           path: /home/runner/studio-work/show
@@ -125,6 +151,7 @@ jobs:
 
   prepare:
     needs: plan
+    if: needs.plan.outputs.go == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -304,8 +331,12 @@ jobs:
     if: ${{ always() && needs.render.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    permissions:
+      contents: write
+      actions: read
     env:
       KEY: ${{ needs.plan.outputs.key }}
+      KIND: ${{ needs.plan.outputs.kind }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -345,8 +376,109 @@ jobs:
           TS="1 6 12 20 30 40 50 60"; [ -n "$SAMPLE" ] && TS="1 3 6 9 12 15 18"
           for t in $TS; do ffmpeg -v error -y -ss "$t" -i "$WORK/pub/goldcandle-live-$KEY.mp4" -frames:v 1 -vf scale=540:-1 "$WORK/pub/still-$t.png" || true; done
           echo "Review artifact goldcandle-live-$KEY (not posted anywhere)." >> "$GITHUB_STEP_SUMMARY"
+      - name: Package for posting (video + publication.json with its sha256), scheduled shows only
+        if: env.AUTO == 'true'
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, pathlib, shutil
+          w = pathlib.Path(os.environ["WORK"]); pub = w / "pub"
+          md = json.loads((w / "show" / "publication.json").read_text())
+          video = pub / (md["episode_id"] + ".mp4"); shutil.move(pub / f"goldcandle-live-{os.environ['KEY']}.mp4", video)
+          md["sha256"] = hashlib.sha256(video.read_bytes()).hexdigest(); md["format"] = "3d-live"
+          (pub / "publication.json").write_text(json.dumps(md, indent=2, ensure_ascii=False))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write(f"### Live show: {os.environ['KIND']} {md['episode_id']}\n\nYouTube title: {md['youtube']['title']}\n\n"
+                      f"sha256 `{md['sha256']}`. Scheduled runs on main post through the publish job below.\n")
+          PY
+      - name: Copy it to the studio3d-episodes branch (folder live/<kind>, the "Watch first" link)
+        if: env.AUTO == 'true' && github.ref == 'refs/heads/main'
+        run: |
+          set -e
+          url="https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git"
+          for attempt in 1 2 3 4 5; do
+            rm -rf "$RUNNER_TEMP/out" && mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
+            git init -q && git checkout -q -b studio3d-episodes
+            lease="studio3d-episodes:"
+            if git fetch -q --depth 1 "$url" studio3d-episodes 2>/dev/null; then
+              git read-tree FETCH_HEAD && git checkout-index -a -q; lease="studio3d-episodes:$(git rev-parse FETCH_HEAD)"
+            fi
+            d="live/${KIND}"; rm -rf "$d"; mkdir -p "$d"
+            cp "$WORK/pub/"*.mp4 "$d/goldcandle-live-$KIND.mp4"; cp "$WORK/pub/"*.png "$WORK/pub/script.txt" "$d/" 2>/dev/null || true
+            printf '%s\n%s\nrun %s (%s)\n' "${GITHUB_SHA}" "$KEY" "${GITHUB_RUN_NUMBER}" "${{ github.event_name }}" > "$d/commit.txt"
+            git add -A; tree=$(git write-tree)
+            c=$(git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit-tree "$tree" -m "Live show: latest $KIND $KEY (run ${GITHUB_RUN_NUMBER})")
+            if git push -q --force-with-lease="$lease" "$url" "$c:refs/heads/studio3d-episodes"; then exit 0; fi
+            sleep $((attempt*15))
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
-          name: goldcandle-live-${{ needs.plan.outputs.key }}
+          # review runs: goldcandle-live-<day>; scheduled shows: goldcandle-live-<kind>-<day> (what tap-to-post fetches)
+          name: goldcandle-live-${{ needs.plan.outputs.kind && format('{0}-', needs.plan.outputs.kind) || '' }}${{ needs.plan.outputs.key }}
           path: /home/runner/studio-work/pub
           retention-days: 30
+
+  publish:
+    # Same rules as the 3D episode workflow's publish job: GOLDCANDLE_PUBLISH manual (Kevin approves the run) or auto,
+    # GOLDCANDLE_YT_MODE tap (a Ready to post issue; closing it posts on YouTube). Only scheduled runs on main post.
+    needs: [plan, compose]
+    if: ${{ vars.GOLDCANDLE_FORMAT == 'live' && needs.plan.outputs.kind != '' && (vars.GOLDCANDLE_PUBLISH == 'manual' || (vars.GOLDCANDLE_PUBLISH == 'auto' && vars.GOLDCANDLE_SHOW != '2d')) && (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    environment: goldcandle-publish
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    concurrency:
+      group: publish-goldcandle-live-${{ needs.plan.outputs.kind }}-${{ needs.plan.outputs.key }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ARTIFACT: goldcandle-live-${{ needs.plan.outputs.kind }}-${{ needs.plan.outputs.key }}
+      MODE: ${{ vars.GOLDCANDLE_PUBLISH }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require Kevin's approval of this run (manual mode; never posts if the environment has no reviewer)
+        if: env.MODE == 'manual'
+        run: |
+          set -euo pipefail
+          ok=$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" --jq \
+            "[.[] | select(.state==\"approved\" and .user.login==\"${{ github.repository_owner }}\") | .environments[].name] | index(\"goldcandle-publish\") != null")
+          [[ "$ok" == true ]] || { echo "No approval by ${{ github.repository_owner }} on goldcandle-publish; nothing posted."; exit 1; }
+      - uses: actions/download-artifact@v4
+        id: get
+        with:
+          name: ${{ env.ARTIFACT }}
+          path: episode
+      - name: Upload (guards in media/publish.py; only platforms whose keys exist)
+        env:
+          GOLDCANDLE_YT_MODE: ${{ vars.GOLDCANDLE_YT_MODE || 'direct' }}
+          GOLDCANDLE_PUBLISH: live
+          GOLDCANDLE_AUTOPUBLISH: ${{ vars.GOLDCANDLE_PUBLISH == 'auto' && 'on' || '' }}
+          GOLDCANDLE_YT_PRIVACY: ${{ vars.GOLDCANDLE_YT_PRIVACY || 'private' }}
+          GOLDCANDLE_TIKTOK_PRIVACY: ${{ vars.GOLDCANDLE_TIKTOK_PRIVACY || 'SELF_ONLY' }}
+          GOLDCANDLE_TIKTOK_MODE: ${{ vars.GOLDCANDLE_TIKTOK_MODE || 'direct' }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$MODE" == auto ]] || export GOLDCANDLE_APPROVED_SHA=$(python -c "import json;print(json.load(open('episode/publication.json'))['sha256'])")
+          args=()
+          [[ -n "$YOUTUBE_REFRESH_TOKEN" && "$GOLDCANDLE_YT_MODE" != tap ]] && args+=(--platform youtube)
+          [[ -n "$TIKTOK_REFRESH_TOKEN" ]] && args+=(--platform tiktok)
+          if (( ${#args[@]} == 0 )); then
+            [[ "$GOLDCANDLE_YT_MODE" == tap ]] && { echo "Nothing to send now; YouTube waits for Kevin's tap."; exit 0; }
+            echo "No YouTube or TikTok keys in the goldcandle-publish environment yet; nothing posted."; exit 1
+          fi
+          python media/publish.py episode "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Tell Kevin it's ready (tap to post on YouTube)
+        if: always() && steps.get.outcome == 'success' && vars.GOLDCANDLE_YT_MODE == 'tap'
+        env:
+          OWNER: ${{ github.repository_owner }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          WATCH_URL: ${{ github.server_url }}/${{ github.repository }}/blob/studio3d-episodes/live/${{ needs.plan.outputs.kind }}/goldcandle-live-${{ needs.plan.outputs.kind }}.mp4
+        run: bash media/open_ready_issue.sh episode

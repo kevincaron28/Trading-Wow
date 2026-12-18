@@ -53,6 +53,8 @@ jobs:
       EVENT: ${{ github.event_name == 'repository_dispatch' && 'schedule' || github.event_name }}
       INPUT_KIND: ${{ inputs.kind }}
       INPUT_KEY: ${{ inputs.key }}
+      # 'live': daily, weekly, raid and news are made and posted by the live show (goldcandle-studio3d-show.yml)
+      FORMAT: ${{ vars.GOLDCANDLE_FORMAT }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -87,6 +89,8 @@ jobs:
               add("news",now.date().isoformat())
           keep=[]
           for r in rows:
+              if event=="schedule" and e.get("FORMAT")=="live" and r["kind"]!="alert":
+                  print("made by the live show:",r); continue
               name=f"goldcandle-3d-{r['kind']}-{r['key']}"
               if event=="schedule":
                   n=subprocess.run(["gh","api",f"/repos/{e['GITHUB_REPOSITORY']}/actions/artifacts?name={name}",
