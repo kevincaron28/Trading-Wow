@@ -868,7 +868,13 @@ def _hair_fit(hd, obs):
     # Previews 80-82: the ear morph weights spread over the whole side of the skull, so 'ear_w' alone
     # excluded the skull above and behind the ear (bare green) and faded the hair there. The ear itself is
     # the weighted part that stands out past the skull.
-    ear_geo = hd.head & (hd.ear_w > .05) & (np.abs(x) > hd.skull_x + .012 * u)
+    # Preview 84: one skull width (measured at the eyes) still called the wider cranium above the ear 'ear'.
+    # Measure the skull's width per 5 mm height band from unweighted verts; the ear is what sticks out past it.
+    ax = np.abs(x); zb = np.floor(z / .005).astype(int); band = {}
+    for zi, xi in zip(zb[hd.head & (hd.ear_w < .02)], ax[hd.head & (hd.ear_w < .02)]):
+        if xi > band.get(zi, 0.): band[zi] = xi
+    wide = np.array([max(band.get(k, 0.), band.get(k - 1, 0.), band.get(k + 1, 0.)) or hd.skull_x for k in zb])
+    ear_geo = hd.head & (hd.ear_w > .04) & (ax > wide + .006 * u)
     skull = np.nonzero(hd.head & ~ear_geo)[0]
     ear = np.nonzero(ear_geo)[0]
     span = max(hd.top - hd.ez, 1e-3)
