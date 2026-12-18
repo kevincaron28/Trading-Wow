@@ -115,15 +115,16 @@ def segment_scenes(kind, ep, keep, skip_lead=False):
 
 
 def build(episodes: dict, budget: float = BUDGET, max_extra: int = 3, timing=None):
-    """episodes: kind -> verified episode (produce.py --plan-only output). Needs "daily" or "weekly" for Grix.
+    """episodes: kind -> verified episode (produce.py --plan-only output). With "daily" or "weekly" Grix also
+    presents his own desk; without one (a raid or news episode on its own) he opens, tosses to that desk and closes.
     timing(beat) -> seconds, when the planner already knows a line's real spoken length (show3d.py); else words/WPS."""
     timing = timing or (lambda b: seconds(b["voice"]))
-    host_kind = "weekly" if "weekly" in episodes else "daily"
-    if host_kind not in episodes:
-        raise ValueError("a show needs Grix's daily or weekly episode")
-    host = episodes[host_kind]
-    pick = Picker(host.get("key", host.get("date", "")))
     guests = [k for k in ("alert", "news", "raid") if k in episodes and episodes[k].get("scenes")]
+    host_kind = "weekly" if "weekly" in episodes else "daily" if "daily" in episodes else None
+    if host_kind is None and not guests:
+        raise ValueError("a show needs Grix's daily or weekly episode, or a desk episode for him to toss to")
+    host = episodes[host_kind or guests[0]]
+    pick = Picker(host.get("key", host.get("date", "")))
     # Breaking alerts go first; the others follow by how much they matter today.
     def score(k):
         ep = episodes[k]
@@ -134,7 +135,7 @@ def build(episodes: dict, budget: float = BUDGET, max_extra: int = 3, timing=Non
 
     # How many scenes each desk keeps: start full, trim until the estimate fits. Reactions are what make it
     # feel like a team, so they outlast a desk's third story; a guest desk is dropped only as the last resort.
-    keep = {k: min(len(PRIORITY.get(k, episodes[k]["scenes"])), len(episodes[k]["scenes"]), 1 + max_extra) for k in [host_kind] + guests}
+    keep = {k: min(len(PRIORITY.get(k, episodes[k]["scenes"])), len(episodes[k]["scenes"]), 1 + max_extra) for k in [host_kind] * bool(host_kind) + guests}
     flags = dict(react=2, link=True, bridge=True)
     order_kinds = list(guests)
     show = None
@@ -160,14 +161,15 @@ def build(episodes: dict, budget: float = BUDGET, max_extra: int = 3, timing=Non
             flags["bridge"] = False; continue
         if flags["react"]:
             flags["react"] = 0; continue
-        if order_kinds:  # drop the least important guest desk (the breaking alert last)
+        if len(order_kinds) > (0 if host_kind else 1):  # drop the least important guest desk (the breaking alert last)
             drop = min(order_kinds, key=score); order_kinds.remove(drop); later = [k for k in later if k != drop]; continue
         return show
     return show
 
 
 def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
-    host = episodes[host_kind]
+    host = episodes[host_kind or guests[0]]
+    meta_kind = host_kind or guests[0]
     present = ["grix"] + [DESK[k] for k in (["alert"] if "alert" in guests else []) + later]
     beats = []
     def beat(speaker, voice, shot, role, kind=None, scene=None, partner=None, strap=None):
@@ -176,7 +178,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
 
     others = [p for p in present if p != "grix"]
     beat("grix", pick("open", COLD_OPEN).format(**{"with": (", with " + team_phrase(others)) if others else ""}),
-         "quad", "open", kind=host_kind, scene=host["scenes"][0])
+         "quad", "open", kind=meta_kind, scene=host["scenes"][0])
     chosen_items = {}; reacted = [0]
 
     def guest(kind):
@@ -203,7 +205,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         if kind == "news" and flags["link"]:
             said = " ".join(ep["scenes"][i]["voice"] for i in idx)
             for other in ("raid", "daily", "weekly"):
-                if other in episodes and (other in guests or other == host_kind):
+                if other in episodes and (other in guests or (host_kind and other == host_kind)):
                     names = items_named(episodes[other], segment_scenes(other, episodes[other], keep.get(other, 1)))
                     hit = next((n for n in names if n in said), None)
                     if hit:
@@ -218,7 +220,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
 
     if "alert" in guests:
         guest("alert")
-    idx = segment_scenes(host_kind, host, keep[host_kind])
+    idx = segment_scenes(host_kind, host, keep[host_kind]) if host_kind else []
     for j, i in enumerate(idx):
         s = host["scenes"][i]; v = s["voice"]
         if j == 0 and beats and flags["bridge"] and len(beats) > 1:
@@ -228,15 +230,15 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         if k in guests:
             guest(k)
     team = team_phrase(others) if others else ""
-    beat("grix", pick("sign", SIGN if others else SIGN_SOLO).format(team=team), "quad", "sign", kind=host_kind)
+    beat("grix", pick("sign", SIGN if others else SIGN_SOLO).format(team=team), "quad", "sign", kind=meta_kind)
 
     ticker = []
     for k in ["alert", host_kind] + later:
-        if k in episodes and (k == host_kind or k in guests):
+        if k and k in episodes and (k == host_kind or k in guests):
             ticker += [t for t in (episodes[k].get("ticker") or []) if t not in ticker]
     return dict(kind="show", key=host.get("key"), date=host.get("date"), period=host.get("period"), house=host.get("house"),
                 snapshot=host.get("snapshot"), source=host.get("source"), type="GOLDCANDLE LIVE",
-                desks=[k for k in ["alert", host_kind] + later if k == host_kind or k in guests],
+                desks=[k for k in ["alert", host_kind] + later if k and (k == host_kind or k in guests)],
                 anchors=present, ticker=ticker[:12], beats=beats,
                 sources={k: episodes[k].get("source") for k in episodes})
 

@@ -16,7 +16,7 @@ def load(kinds):
 def combos():
     for n in range(1, 5):
         for c in itertools.combinations(KINDS, n):
-            if ("daily" in c) == ("weekly" in c):  # one host episode per show
+            if "daily" in c and "weekly" in c:  # at most one host episode per show
                 continue
             yield list(c)
 
@@ -53,6 +53,16 @@ def test_host_opens_and_closes_and_guests_speak():
         if b["speaker"] != "grix" and b["speaker"] not in seen:
             assert prev["role"] == "toss" and prev["partner"] == b["speaker"], (prev, b)
             seen.add(b["speaker"])
+
+
+def test_one_desk_episode_is_still_hosted_by_grix():
+    # Kevin, Dec 18: Grix hosts everywhere. A raid or news episode on its own: Grix opens, tosses, closes.
+    for kind, who in (("raid", "mags"), ("news", "fenwick"), ("alert", "zip")):
+        beats = S.build(load([kind]))["beats"]
+        assert beats[0]["speaker"] == "grix" and beats[0]["role"] == "open", kind
+        assert beats[1]["role"] == "toss" and beats[1]["partner"] == who, (kind, beats[1])
+        assert beats[-1]["speaker"] == "grix" and beats[-1]["role"] == "sign", kind
+        assert any(b["speaker"] == who and b["role"] == "story" for b in beats), kind
 
 
 def test_breaking_alert_leads():

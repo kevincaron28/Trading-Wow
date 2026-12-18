@@ -119,10 +119,13 @@ def _anchor_shot(b, who):
     return "anchor"
 
 
-def plan(ep_dir: pathlib.Path, out: pathlib.Path):
+def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
+    """kinds: only these episodes (a posted episode is one kind's show: Grix opens and tosses to that desk)."""
     episodes = {}
     for f in sorted(ep_dir.glob("*/episode.json")):
-        ep = json.loads(f.read_text()); e3.check_episode(ep); episodes[ep.get("kind", f.parent.name)] = ep
+        ep = json.loads(f.read_text()); k = ep.get("kind", f.parent.name)
+        if kinds and k not in kinds: continue
+        e3.check_episode(ep); episodes[k] = ep
     out.mkdir(parents=True, exist_ok=True)
     budget, cache, engines = S.BUDGET, {}, set()
 
@@ -194,7 +197,8 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path):
                 frames.update(range(lo, hi))
         (d / "ranges.json").write_text(json.dumps(sorted(frames)))
         # the newsroom wall shows this anchor's own verified headline
-        kind = next(k for k, v in S.DESK.items() if v == a and k in episodes)
+        # Grix has no desk of his own when the show is one desk's episode: he shows that episode's headline
+        kind = next((k for k, v in S.DESK.items() if v == a and k in episodes), next(iter(episodes)))
         (d / "desk-episode.json").write_text(json.dumps(episodes[kind], indent=1, ensure_ascii=False))
         print(f"ANCHOR {a}: {sum(1 for b in beats if b['speaker'] == a)} lines, {len(frames)} frames on screen", flush=True)
 
@@ -515,9 +519,10 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); sub = p.add_subparsers(dest="cmd", required=True)
     a1 = sub.add_parser("plan"); a1.add_argument("--episodes", type=pathlib.Path, required=True); a1.add_argument("--out", type=pathlib.Path, required=True)
+    a1.add_argument("--kinds", nargs="*", help="only these episode kinds (default: every episode found)")
     a2 = sub.add_parser("compose"); a2.add_argument("--plan", type=pathlib.Path, required=True); a2.add_argument("--out", type=pathlib.Path, required=True)
     g = a2.add_mutually_exclusive_group(required=True); g.add_argument("--frames", type=pathlib.Path); g.add_argument("--stills", type=pathlib.Path)
     a2.add_argument("--start", type=float, default=0.0); a2.add_argument("--end", type=float)
     a = p.parse_args()
-    if a.cmd == "plan": plan(a.episodes, a.out)
+    if a.cmd == "plan": plan(a.episodes, a.out, a.kinds)
     else: compose(a.plan, a.out, a.frames, a.stills, a.start, a.end)
