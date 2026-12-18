@@ -141,6 +141,15 @@ scene.render.resolution_x = a.size; scene.render.resolution_y = round(a.size * 1
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import grix_materials
 grix_materials.apply(H, cams.get('CAM_02 / Presenter close'))
+# Render-time high definition (Claude, Dec 18): subdivision + smooth shading after the rig, cleaner denoise.
+if a.stills:  # 'before' close-up exactly as episodes rendered until now (720 px, 16 samples, no subdivision)
+    _size, _samples = scene.render.resolution_x, scene.cycles.samples
+    scene.camera = cams['CAM_02 / Presenter close']; scene.render.resolution_x = 720; scene.render.resolution_y = 1280; scene.cycles.samples = 16
+    scene.render.filepath = str(a.out / 'newsroom-presenter-close-before-hd.png'); scene.render.image_settings.file_format = 'PNG'
+    bpy.ops.render.render(write_still=True); print('NEWSROOM still before HD', flush=True)
+    scene.render.resolution_x = _size; scene.render.resolution_y = round(_size * 16 / 9); scene.cycles.samples = _samples
+import grix_hd
+grix_hd.apply(scene)
 scene['status'] = 'private R&D: MPFB Grix at the GoldCandle market desk; not broadcast-approved'
 bpy.ops.wm.save_as_mainfile(filepath=str(a.out / 'grix-newsroom.blend'))
 print('NEWSROOM saved', a.out / 'grix-newsroom.blend', flush=True)
