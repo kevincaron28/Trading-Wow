@@ -26,7 +26,8 @@ function WslInstalled { & wsl.exe --version *> $null; return ($LASTEXITCODE -eq 
 function DistroExists { if (-not (WslInstalled)) { return $false }; $l = (& wsl.exe -l -q 2>$null) -join "`n"; return ($l -split "`n" | ForEach-Object { $_.Trim() }) -contains $Distro }
 function InWsl([string]$user, [string[]]$cmd) { & wsl.exe -d $Distro -u $user -- @cmd; if ($LASTEXITCODE -ne 0) { throw "wsl ($user): $($cmd -join ' ') failed with $LASTEXITCODE" } }
 function WslPath([string]$p) { '/mnt/' + $p.Substring(0,1).ToLower() + ($p.Substring(2) -replace '\\','/') }
-function Gh { $g = Get-Command gh -ErrorAction SilentlyContinue; if ($g) { return $g.Source }; $d = 'C:\Program Files\GitHub CLI\gh.exe'; if (Test-Path $d) { return $d }; throw 'GitHub CLI (gh) not found' }
+# Named FindGhExe, not Gh: PowerShell names ignore case, so a function called Gh would find itself instead of gh.exe.
+function FindGhExe { $g = Get-Command gh.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1; if ($g) { return $g.Source }; $d = 'C:\Program Files\GitHub CLI\gh.exe'; if (Test-Path $d) { return $d }; throw 'GitHub CLI (gh) not found' }
 function Task([string]$name, [string]$vbs, $trigger) {
   $a = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument "`"$vbs`""
   $s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 2) -MultipleInstances IgnoreNew
@@ -74,6 +75,9 @@ switch ($Stage) {
     & dism.exe /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart | Out-Null
     Say "dism exit code $LASTEXITCODE (3010 means a restart is needed)"
   }
+  # WSL2 also needs the Windows hypervisor to start at boot; some PCs have it set to Off.
+  & bcdedit.exe /set hypervisorlaunchtype auto | Out-Null
+  Say "bcdedit hypervisorlaunchtype auto: exit code $LASTEXITCODE"
   if ($NoRestartPrompt) { Say 'admin: done; the PC needs one restart, then finish runs at the next sign-in.'; break }
   Write-Host ''
   Write-Host 'WSL is installed. Restart the PC to finish; after you sign in, the render runner sets itself up (no more clicks).'
@@ -94,7 +98,7 @@ switch ($Stage) {
   InWsl 'root' @('bash', "$s/in-wsl.sh")
   & wsl.exe --terminate $Distro | Out-Null; Start-Sleep 3
   Say 'Registering the GitHub runner (registration token goes straight from gh into config.sh, never printed)'
-  $gh = Gh
+  $gh = FindGhExe
   & $gh api -X POST "repos/$Repo/actions/runners/registration-token" --jq .token | & wsl.exe -d $Distro -u runner -- bash "$s/configure-runner.sh" $Repo $RunnerName
   if ($LASTEXITCODE -ne 0) { Say "finish: runner registration failed ($LASTEXITCODE)"; exit 1 }
   Hidden (Join-Path $Root 'heartbeat.vbs') "$Scripts\heartbeat.ps1" "-Distro $Distro -Repo $Repo -Gh `"`"$gh`"`""

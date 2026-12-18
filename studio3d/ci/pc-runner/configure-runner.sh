@@ -4,6 +4,8 @@
 set -euo pipefail
 REPO=$1; NAME=$2
 IFS= read -r TOKEN || true
+# Windows PowerShell can add a byte-order mark and CRLF to what it pipes: keep only the token's own characters.
+TOKEN=$(printf '%s' "$TOKEN" | LC_ALL=C tr -cd 'A-Za-z0-9_-')
 cd ~ && mkdir -p actions-runner && cd actions-runner
 if [[ ! -x ./config.sh ]]; then
   v=$(curl -fsSL https://api.github.com/repos/actions/runner/releases/latest | jq -r .tag_name); v=${v#v}
