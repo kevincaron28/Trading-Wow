@@ -409,6 +409,23 @@ def add_glasses(hd, rig):
         w = _weights(hd.base, k)
         if w is not None: nw = np.maximum(nw, w)
     nose = (nw > .08) & hd.head
+    # Debug profile (look-dev): front-most skin on the face midline and at the eye column, per height.
+    try:
+        dg = bpy.context.evaluated_depsgraph_get(); ev = hd.base.evaluated_get(dg); me = ev.to_mesh()
+        pe = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", pe); pe = pe.reshape(-1, 3); ev.to_mesh_clear()
+        if len(pe) != len(x): pe = None
+    except Exception as ex_:
+        pe = None; log("glasses debug: no evaluated mesh", repr(ex_))
+    ex0 = abs(float(np.mean([e[0] for e in hd.eyes.values()])))
+    for dz in (-.030, -.020, -.010, -.005, 0, .005, .010, .020, .030):
+        zz = ez + dz * u; row = []
+        for cxx in (0.0, ex0):
+            sel = hd.head & (np.abs(np.abs(x) - cxx) < .003 * u) & (np.abs(z - zz) < .0025 * u)
+            row.append("x%.3f y %.4f nose %d" % (cxx, float(y[sel].min()) if sel.any() else 9, int((sel & nose).sum())))
+            if pe is not None:
+                se = hd.head & (np.abs(np.abs(pe[:, 0]) - cxx) < .003 * u) & (np.abs(pe[:, 2] - zz) < .0025 * u)
+                row.append("evaluated y %.4f z~%.4f" % (float(pe[se, 1].min()) if se.any() else 9, zz))
+        log("glasses profile dz %+.3f: %s" % (dz, " | ".join(row)))
     parts = []; rims = {}
     for s, e in sorted(hd.eyes.items()):
         ex, ey, eze = e; sx = 1 if ex >= 0 else -1
