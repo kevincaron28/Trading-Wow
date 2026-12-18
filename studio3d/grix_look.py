@@ -385,7 +385,7 @@ def add_coin_earrings(hd, rig):
     x, y, z = hd.p.T; made = []
     RR, RT = .0058 * u, .0011 * u        # hoop radius, wire thickness
     BR, BT = .0019 * u, .0008 * u        # bail radius, wire thickness
-    R, TH = .0092 * u, .0022 * u         # coin radius, thickness
+    R, TH = .0105 * u, .0024 * u         # coin radius, thickness
     body = hd.head & (hd.ear_w < .02)
     for sx in (1, -1):
         ear = (hd.ear_w > .04) & hd.head & (np.sign(x) == sx)
@@ -397,7 +397,7 @@ def add_coin_earrings(hd, rig):
             band = ear & (frac > f0) & (frac < f0 + .12)
             if band.sum() < 3: continue
             lobe = hd.p[band][np.argmin(z[band])]
-            ring_c = Vector((lobe[0], lobe[1], lobe[2] - RR * .60))
+            ring_c = Vector((lobe[0], lobe[1], lobe[2] - RR * .35))
             bail_c = ring_c + Vector((0, 0, -RR))
             cc = bail_c + Vector((0, 0, -(BR * .7 + R)))
             # Clearance: nothing of the head/neck within the coin's reach (x span ~R) at its height.
