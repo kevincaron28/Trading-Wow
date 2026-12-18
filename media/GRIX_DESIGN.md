@@ -44,3 +44,7 @@ After the v8 stills: the ears, monocle and hoops worked, but the mouth read flat
 and the long chin made the face look stern. v9 bakes a sly grin into the goblin shape (his left mouth corner
 a touch higher), enlarges the eyes further, shortens the chin and lifts the cheeks, and makes the gold
 hoops and monocle thicker so they read at phone size.
+
+
+## v10 (Dec 18): proportions first
+Kevin said Grix still looked sloppy: a green mask on a human head and body. We checked free routes (CC0/CC-BY goblins on OpenGameArt and itch.io): all are low-poly game models without facial blendshapes, so adopting one would cost the lip sync. We kept the MPFB rig and its 52 ARKit + 15 viseme keys and changed proportions instead: a 1.48x head on a smaller, hunched body, eyes about a third bigger (lids included), a fuller hooked nose, parted lips, hoops through the ear rims and fleshier skin. Open items: visible teeth, finer skin detail, a goblin-cut suit.
