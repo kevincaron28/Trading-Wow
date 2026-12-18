@@ -1,4 +1,4 @@
-import json, pathlib, tempfile, unittest
+import datetime as dt, json, pathlib, tempfile, unittest
 import ready_post
 
 SHA = "a" * 64
@@ -27,7 +27,18 @@ class ReadyPostTests(unittest.TestCase):
         (self.folder / "publication.json").write_text(json.dumps(md))
         # Alerts may go out up to 6 h after the snapshot: midnight UTC is 7 PM Toronto, so 1 AM the next day.
         self.assertIn("**Post by:** Fri Dec 18, 1:00 AM Toronto time", ready_post.notice(self.folder, "goldcandle-3d-alert-2026-12-18", "k")["body"])
-        self.assertIn("**Post by:** Sat Dec 19, 7:00 AM Toronto time", ready_post.notice(self.folder, "goldcandle-3d-daily-2026-12-18", "k")["body"])
+        # A daily goes out until the next daily's data, 24 h later.
+        self.assertIn("**Post by:** Fri Dec 18, 7:00 PM Toronto time", ready_post.notice(self.folder, "goldcandle-3d-daily-2026-12-18", "k")["body"])
+
+    def test_raid_prep_posts_until_midnight_on_raid_day(self):
+        md = json.loads((self.folder / "publication.json").read_text())
+        md["data_timestamp_utc"] = "2026-12-18T13:00:00+00:00"  # Friday 8 AM Toronto, a raid day
+        (self.folder / "publication.json").write_text(json.dumps(md))
+        self.assertIn("**Post by:** Sat Dec 19, 12:00 AM Toronto time", ready_post.notice(self.folder, "goldcandle-live-raid-2026-12-18", "k")["body"])
+        import publish
+        publish.check_fresh(md | {"episode_id": "goldcandle-live-raid-2026-12-18"}, dt.datetime(2026, 12, 19, 4, 59, tzinfo=dt.timezone.utc))
+        with self.assertRaises(publish.Refused):
+            publish.check_fresh(md | {"episode_id": "goldcandle-live-raid-2026-12-18"}, dt.datetime(2026, 12, 19, 5, 1, tzinfo=dt.timezone.utc))
 
     def test_rejects_bad_names_and_markers(self):
         with self.assertRaises(ValueError): ready_post.notice(self.folder, "goldcandle-3d-daily-2026-12-18; rm", "k")
