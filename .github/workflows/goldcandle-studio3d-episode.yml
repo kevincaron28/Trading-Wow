@@ -23,9 +23,18 @@ on:
       key:
         description: Optional YYYY-MM-DD
         type: string
+      quality:
+        description: Render quality (auto = full quality for posted episodes, fast preview for everything else)
+        type: choice
+        options: [auto, preview, eevee, final]
+        default: auto
+      bench:
+        description: Only time a few frames at each quality (no full render, nothing posted)
+        type: boolean
+        default: false
   push:
     branches: [studio3d-continue]
-    paths: ['studio3d/episode3d.py', 'studio3d/perform_grix.py', 'studio3d/render_shard.py', 'studio3d/grix_hd.py', '.github/workflows/goldcandle-studio3d-episode.yml']
+    paths: ['studio3d/episode3d.py', 'studio3d/perform_grix.py', 'studio3d/render_shard.py', 'studio3d/render_quality.py', 'studio3d/grix_hd.py', '.github/workflows/goldcandle-studio3d-episode.yml']
 
 permissions:
   contents: write
@@ -206,8 +215,42 @@ jobs:
           echo "pc=$pc" >> "$GITHUB_OUTPUT"; echo "pc_shards=$n" >> "$GITHUB_OUTPUT"
           echo "Render on Kevin's PC: $pc ($why); PC shards: $n of $SHARDS" | tee -a "$GITHUB_STEP_SUMMARY"
 
+  bench:
+    # Times the same frames at final, preview and eevee quality on one GitHub runner (studio3d/render_bench.py).
+    needs: [plan, prepare]
+    if: inputs.bench == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        episode: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../studio-tools/dl
+          key: studio-tools-blender-4.5.18-v1
+      - run: bash studio3d/ci/setup.sh --no-mpfb
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio3d-ep-${{ matrix.episode.kind }}
+          path: /home/runner/studio-work/ep
+      - name: Time final, preview and eevee on the same frames
+        run: |
+          "$BLENDER" -b "$WORK/ep/performed.blend" --python studio3d/render_bench.py -- --out "$WORK/bench" 2>&1 | grep -E "BENCH|RENDER|Error|rror" | tee -a "$GITHUB_STEP_SUMMARY"
+          test -f "$WORK/bench/bench.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: goldcandle-3d-bench-${{ matrix.episode.kind }}-${{ matrix.episode.key }}
+          path: /home/runner/studio-work/bench
+          retention-days: 7
+
   render:
     needs: [plan, prepare, where]
+    if: inputs.bench != true
     # The PC takes the first pc_shards shards of each episode when it is on; the rest stay on GitHub.
     runs-on: ${{ (needs.where.outputs.pc == 'true' && matrix.shard < fromJSON(needs.where.outputs.pc_shards)) && fromJSON('["self-hosted","linux","x64","goldcandle-render"]') || 'ubuntu-24.04' }}
     timeout-minutes: 150
@@ -221,6 +264,9 @@ jobs:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     env:
       KIND: ${{ matrix.episode.kind }}
+      # Only the runs that can post (schedule or collector dispatch on main) render at full quality by default.
+      # Hand-started runs and every other branch get the fast preview (studio3d/render_quality.py) unless asked.
+      GOLDCANDLE_RENDER_QUALITY: ${{ (inputs.quality != '' && inputs.quality != 'auto') && inputs.quality || ((github.ref_name == 'main' && (github.event_name == 'schedule' || github.event_name == 'repository_dispatch')) && 'final' || 'preview') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -237,7 +283,7 @@ jobs:
         with:
           name: studio3d-ep-${{ matrix.episode.kind }}
           path: /home/runner/studio-work/ep
-      - name: Render shard ${{ matrix.shard }}
+      - name: Render shard ${{ matrix.shard }} (${{ env.GOLDCANDLE_RENDER_QUALITY }})
         run: |
           "$BLENDER" -b "$WORK/ep/performed.blend" --python studio3d/render_shard.py -- --shard ${{ matrix.shard }} --shards "$SHARDS" --out "$WORK/frames" 2>&1 | grep -E "SHARD|Error|rror" | tail -400
           ls "$WORK/frames" | wc -l
