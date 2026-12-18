@@ -185,8 +185,10 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   number). Layouts: quad box, two-shot split, single with strap, full-screen chart (each desk's lead story cuts from
   the anchor to its chart), ON AIR bug with the data time in ET (no fake running clock), BREAKING NEWS bar, gold
   wipes. Length: about 75 s, hard limit 90 s (Kevin asked why 3D cut off at 59 s; that was YouTube's old 60 s
-  Shorts cap, Shorts now take up to 3 minutes). Each anchor renders only the frames where it is on screen. The
-  workflow never posts; review artifact only.
+  Shorts cap, Shorts now take up to 3 minutes). Shared newsroom (`show_stage.py`): one room, Grix centre desk,
+  Fenwick beside him, Mags at the end, Zip standing at the screen wall. Posting format: `GOLDCANDLE_FORMAT=live`
+  makes the scheduled daily, weekly, raid and news episodes as one-desk live shows (Grix opens, tosses, signs off)
+  under the usual publish rules; breaking alerts stay with the 3D episode workflow. Unset, nothing posts from here.
 - 2026-12-17 (Claude, PR "GoldCandle broadcast v2"): new default `broadcast-v2` renderer; lead with the biggest
   verified move; factual hook phrases with per-episode variants; shorter spoken prices (exact on screen);
   "that is its daily high/low" only when the sparkline proves it; raid scenes get sold/day bars when the counts

@@ -184,4 +184,13 @@ the whole show and throws to Zip (alerts), Fenwick (Blizzard news) and Mags (rai
 * `show3d.py compose`: quad, two-shot, single with strap, full-screen chart, ON AIR bug, breaking bar, wipes.
   `--stills DIR` (one picture per anchor) makes a quick animatic without Blender.
 * Length: aims for about 75 s, refuses anything over 90 s.
-* Workflow: `goldcandle-studio3d-show.yml` (manual, or a push to `claude/goldcandle-live-show`). It never posts.
+* Shared newsroom (Kevin's yes, Dec 18): `show_stage.py` puts every anchor in Grix's room (Grix centre desk, Fenwick
+  beside him, Mags at the end, Zip standing at the screen wall) with one camera plan; every frame renders once.
+* Review runs: `goldcandle-studio3d-show.yml` by hand, or a push to `claude/goldcandle-live-show` (19.5 s sample).
+  They make one show with every desk and never post.
+* Posting format: with the repository variable `GOLDCANDLE_FORMAT=live`, the same workflow's scheduled runs make
+  the daily, weekly, raid and news episodes as one-desk live shows (`show_pick.py`: same calendar, the
+  `GOLDCANDLE_EPISODES_PAUSED` file, one show per run, artifact `goldcandle-live-<kind>-<key>`). Grix opens, tosses
+  to that desk and signs off; a daily show is Grix alone. Posting follows the usual `GOLDCANDLE_PUBLISH` and
+  `GOLDCANDLE_YT_MODE=tap` rules, and `goldcandle-studio3d-episode.yml` then makes only breaking alerts.
+  Without the variable nothing changes.
