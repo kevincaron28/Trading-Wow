@@ -175,16 +175,26 @@ def set_backdrop(img: Image.Image, idx, hdr, cache={}) -> Image.Image:
     cache["idx"], cache["im"] = idx, im
     return im.copy()
 
+TARGET_LUFS = -14.0
+
+def _lufs(wav, chain):
+    r = sp.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(wav), "-af", chain + ",ebur128", "-f", "null", "-"],
+               capture_output=True, text=True, check=True)
+    return float(re.findall(r"I:\s+(-?[0-9.]+) LUFS", r.stderr)[-1])
+
 def loud_filter(wav):
     """Measure the mix as it will be muxed (48 kHz stereo), raise it to -14 LUFS integrated and hold peaks under
-    about -1.5 dBFS with a limiter. The single dynamic loudnorm pass used before landed near -17 LUFS on 20-30 s clips."""
+    about -1.5 dBFS with a limiter. The limiter takes back up to about 1 LU on loud voices (episodes landed at
+    -14.8 to -14.9), so the chain is measured a second time after the limiter and the gap is added back."""
     pre = "aresample=48000,aformat=channel_layouts=stereo"
+    lim = "alimiter=limit=0.84:attack=3:release=60:level=false"
     try:
-        r = sp.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(wav), "-af", pre + ",ebur128", "-f", "null", "-"],
-                   capture_output=True, text=True, check=True)
-        i = float(re.findall(r"I:\s+(-?[0-9.]+) LUFS", r.stderr)[-1])
-        gain = max(-12.0, min(14.0, -14.0 - i))
-        return f"{pre},volume={gain:.2f}dB,alimiter=limit=0.84:attack=3:release=60:level=false"
+        gain = max(-12.0, min(14.0, TARGET_LUFS - _lufs(wav, pre)))
+        for _ in range(2):  # usually one correction is enough; stop once within 0.3 LU
+            got = _lufs(wav, f"{pre},volume={gain:.2f}dB,{lim}")
+            if abs(got - TARGET_LUFS) <= 0.3: break
+            gain = max(-12.0, min(16.0, gain + TARGET_LUFS - got))
+        return f"{pre},volume={gain:.2f}dB,{lim}"
     except Exception as e:  # never fail an episode over loudness; fall back to the single pass
         print("loudness measure failed, single pass:", e)
         return "aresample=48000,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000"

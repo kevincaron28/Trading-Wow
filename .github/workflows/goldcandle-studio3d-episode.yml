@@ -88,7 +88,7 @@ jobs:
               name=f"goldcandle-3d-{r['kind']}-{r['key']}"
               if event=="schedule":
                   n=subprocess.run(["gh","api",f"/repos/{e['GITHUB_REPOSITORY']}/actions/artifacts?name={name}",
-                      "--jq","[.artifacts[]|select(.expired==false)]|length"],capture_output=True,text=True).stdout.strip()
+                      "--jq","[.artifacts[]|select(.expired==false and .workflow_run.head_branch==\"main\")]|length"],capture_output=True,text=True).stdout.strip()
                   if n not in ("","0"): print("already rendered",name); continue
               out=pathlib.Path("plan-"+r["kind"])
               cmd=["python","media/produce.py","--kind",r["kind"],"--key",r["key"],"--out",str(out),"--plan-only"]
@@ -284,11 +284,12 @@ jobs:
           md["sha256"]=hashlib.sha256(video.read_bytes()).hexdigest(); md["format"]="3d-grix"
           (w/"pub"/"publication.json").write_text(json.dumps(md,indent=2,ensure_ascii=False))
           with open(os.environ["GITHUB_OUTPUT"],"a") as f: f.write(f"sha256={md['sha256']}\n")
+          folder="latest" if os.environ["GITHUB_REF"]=="refs/heads/main" else "branches/"+os.environ["GITHUB_REF_NAME"].replace("/","-")
           with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:
               f.write(f"### 3D {k} episode {md['episode_id']}\n\nYouTube title: {md['youtube']['title']}\n\n"
-                      f"sha256 `{md['sha256']}`\n\nWatch it on branch `studio3d-episodes`, folder `latest/{k}/`, "
-                      "or download the artifact below. Approving the waiting publish step uploads this exact file "
-                      "(YouTube private, TikTok private).\n")
+                      f"sha256 `{md['sha256']}`\n\nWatch it on branch `studio3d-episodes`, folder `{folder}/{k}/`, "
+                      "or download the artifact below. Scheduled runs on main post through the publish job below "
+                      "(with tap mode, Kevin's Ready to post issue); manual and branch runs never post.\n")
           PY
       - uses: actions/upload-artifact@v4
         with:
@@ -307,7 +308,11 @@ jobs:
               git read-tree FETCH_HEAD && git checkout-index -a -q; lease="studio3d-episodes:$(git rev-parse FETCH_HEAD)"
             fi
             git rm -r -q --cached --ignore-unmatch runs >/dev/null; rm -rf runs
-            d="latest/${KIND}"; rm -rf "$d"; mkdir -p "$d"
+            # Main's episodes go to latest/<kind> (the "Watch first" link on Kevin's ready-to-post notice); test renders
+            # from other branches go to branches/<branch>/<kind>, so they never replace the video Kevin is about to post.
+            d="latest/${KIND}"
+            [[ "$GITHUB_REF" == refs/heads/main ]] || d="branches/${GITHUB_REF_NAME//\//-}/${KIND}"
+            rm -rf "$d"; mkdir -p "$d"
             cp "$WORK/grix-3d-$KIND.mp4" "$WORK/ep/timeline.json" "$WORK/ep/episode.json" "$WORK/ep/shots.json" "$d/" 2>/dev/null || true
             cp "$WORK/ep/"*.log "$d/" 2>/dev/null || true
             for t in 0.5 2 8 $(python -c "import json;print(round(json.load(open('$WORK/ep/timeline.json'))['total']-1.5,1))"); do
@@ -407,4 +412,4 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           WATCH_URL: ${{ github.server_url }}/${{ github.repository }}/blob/studio3d-episodes/latest/${{ matrix.episode.kind }}/grix-3d-${{ matrix.episode.kind }}.mp4
-        run: bash media/open_ready_issue.sh episode"
+        run: bash media/open_ready_issue.sh episode
