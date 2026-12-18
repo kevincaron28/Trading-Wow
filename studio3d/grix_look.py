@@ -375,17 +375,6 @@ def _surface_front(hd, px, pz, rad, mask=None):
     return float(y[sel].min()) if sel.sum() >= 3 else None
 
 
-def _push_out_side(hd, pt, sx, clear, rad):
-    """Move a point outward (in x) so it clears the side of the head (skull, cheek and ear root)."""
-    x, y, z = hd.p.T
-    # skull, cheek and temple, not the big ear flap that fans out sideways
-    sel = hd.head & (np.sign(x) == sx) & (np.hypot(y - pt.y, z - pt.z) < rad) & ((hd.ear_w < .15) | (np.abs(x) < hd.skull_x + .012 * hd.unit))
-    if sel.sum() >= 3:
-        need = float(np.abs(x[sel]).max()) + clear
-        if abs(pt.x) < need: pt = Vector((sx * need, pt.y, pt.z))
-    return pt
-
-
 def add_glasses(hd, rig):
     """Round thin gold wire glasses, one rigid piece on the head bone (expressions and lip sync can't bend them).
 
@@ -504,13 +493,21 @@ def add_glasses(hd, rig):
             ey_root = hd.ey + .075 * u; ez_root = ez + .004 * u
         arm_z = min(p0.z + .001 * u, ez_root)
         hinge = Vector((p0.x + sx * .0025 * u, p0.y + .0045 * u, p0.z))
-        pts = [p0, hinge]
-        for t in map(float, np.linspace(.15, .85, 6)):
-            q = Vector((hinge.x, hinge.y + t * (ey_root - hinge.y), hinge.z + t * (arm_z - hinge.z)))
-            pts.append(_push_out_side(hd, q, sx, wire * 2.2, .004 * u))
-        over = _push_out_side(hd, Vector((0, ey_root, arm_z)), sx, wire * 1.5, .004 * u)
-        pts.append(over)
-        tip = Vector((over.x - sx * .0015 * u, ey_root + .010 * u, arm_z - .012 * u))   # earpiece, tucked behind the root
+
+        def width(yy, zz):
+            """Half-width of skull, temple and cheek at this depth/height (the sideways ear flap excluded)."""
+            sel = hd.head & (np.sign(x) == sx) & (np.abs(y - yy) < .006 * u) & (np.abs(z - zz) < .008 * u) \
+                & ((hd.ear_w < .15) | (np.abs(x) < hd.skull_x + .012 * u))
+            return float(np.abs(x[sel]).max()) if sel.any() else hd.skull_x
+
+        # Straight temple: it only ever widens going back (never dips into the head), clear of the skin,
+        # then a short earpiece bends down and tucks in behind where the ear meets the head.
+        pts = [p0, hinge]; wmax = abs(hinge.x)
+        for t in map(float, np.linspace(.12, 1.0, 9)):
+            yy = hinge.y + t * (ey_root - hinge.y); zz = hinge.z + t * (arm_z - hinge.z)
+            wmax = max(wmax, width(yy, zz) + wire * 2.5)
+            pts.append(Vector((sx * wmax, yy, zz)))
+        tip = Vector((sx * (min(wmax, width(ey_root, arm_z)) - .0020 * u), ey_root + .011 * u, arm_z - .011 * u))
         pts.append(tip)
         av, af = _tube(pts, wire * .95, 8); parts.append((av, af, 0))
         log("glasses arm path", " ".join("(%.3f %.3f %.3f)" % tuple(q) for q in pts))
