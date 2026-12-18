@@ -349,6 +349,14 @@ for _v in VARIANTS.values():
     for _k, _d in GLASSES.items(): _v.setdefault(_k, _d)
 VARIANTS.setdefault("g1", dict(VARIANTS["a"]))                                            # bigger, finer rims (the default)
 VARIANTS.setdefault("g2", dict(VARIANTS["a"], glasses_r=.0135, glasses_wire=.00080))  # smaller rims, like ChatGPT's sheet
+# Hair fit lines (side low/high, back low/high, in eye-to-crown spans; see _hair_fit). Kevin Dec 18 'grix hair clips':
+# h1 = undercut (cards end at the ear root, silver crop below); h2 = fuller sides (cards to the jaw line, only
+# the ears and collar cleared). Kevin Dec 18 2:11 PM picked the dark full sides (h3): "a" uses them.
+for _v in VARIANTS.values(): _v.setdefault("hair_lines", (-2., -1.9, -.56, -.46))
+VARIANTS.setdefault("h1", dict(VARIANTS["a"], hair_lines=(.08, .19, -.34, -.23)))
+VARIANTS.setdefault("h2", dict(VARIANTS["a"], hair_lines=(-.30, -.20, -.52, -.42)))
+# h3 = the run-78 hair Kevin saw (full sides), only cleared where it met the ears and the collar.
+VARIANTS.setdefault("h3", dict(VARIANTS["a"], hair_lines=(-2., -1.9, -.56, -.46)))
 V = VARIANTS.get(os.environ.get("GRIX_VARIANT", "a"), VARIANTS["a"])
 
 
@@ -698,8 +706,9 @@ def suit_details(hd, rig):
         collar = (co[shirt, 2].max() if shirt.any() else t_top) - .030 * u
         # Audit: white shirt shows in a V above the vest (was all purple up to the collar), like ChatGPT's sheet.
         vest[(tie & (co[:, 2] < tie_cut)) | (shirt & (co[:, 2] < tie_cut + .010 * u))] = 1.0
+        vest_cut = tie_cut + .004 * u
     else:
-        tie_cut = collar = None
+        tie_cut = collar = vest_cut = None
     # Gold trim: cloth vertices on (or one edge from) open garment edges.
     ed = np.empty(len(me.edges) * 2, np.int64); me.edges.foreach_get("vertices", ed); ed = ed.reshape(-1, 2)
     polys = _polys(me); cnt = {}
@@ -713,7 +722,10 @@ def suit_details(hd, rig):
     near[ed[edge_v[ed[:, 0]], 1]] = True; near[ed[edge_v[ed[:, 1]], 0]] = True
     near2 = near.copy(); near2[ed[near[ed[:, 0]], 1]] = True; near2[ed[near[ed[:, 1]], 0]] = True
     trim = (edge_v * 1.0 + (near & ~edge_v) * .85 + (near2 & ~near) * .50) * cloth  # audit: bolder piping
-    for name, vals in (("grix_vest", vest), ("grix_trim", trim)):
+    # Audit 2: the vest edge across the tie follows a straight height cut in the shader (rest z, interpolated
+    # linearly), not the per-vertex vest flag, which left a ragged, dripping edge on the tie.
+    zone = ((tie | shirt) * 1.0).astype(np.float32)
+    for name, vals in (("grix_vest", vest), ("grix_trim", trim), ("grix_vestzone", zone), ("grix_restz", co[:, 2].astype(np.float32))):
         at = me.attributes.get(name) or me.attributes.new(name, "FLOAT", "POINT")
         at.data.foreach_set("value", vals.astype(np.float32))
     log("suit vest verts %d, trim verts %d (open edges %d)" % (int((vest > 0).sum()), int((trim > 0).sum()), int(edge_v.sum())))
@@ -726,9 +738,18 @@ def suit_details(hd, rig):
         tr = nt.nodes.new("ShaderNodeMapRange"); tr.inputs["From Min"].default_value = .30; tr.inputs["From Max"].default_value = .55
         nt.links.new(ta.outputs["Fac"], tr.inputs["Value"])
         vm = nt.nodes.new("ShaderNodeMixRGB"); vm.name = vm.label = "Grix purple vest"
-        vc = nt.nodes.new("ShaderNodeMapRange"); vc.inputs["From Min"].default_value = .45; vc.inputs["From Max"].default_value = .55  # audit: crisp vest edge, no smudges on the tie
-        nt.links.new(va.outputs["Fac"], vc.inputs["Value"])
-        nt.links.new(vc.outputs["Result"], vm.inputs[0]); nt.links.new(src, vm.inputs[1]); vm.inputs[2].default_value = (.070, .010, .090, 1)
+        vc = nt.nodes.new("ShaderNodeMapRange"); vc.inputs["From Min"].default_value = .45; vc.inputs["From Max"].default_value = .55  # audit: crisp vest edge
+        if vest_cut is not None:
+            za = nt.nodes.new("ShaderNodeAttribute"); za.attribute_name = "grix_vestzone"
+            zr = nt.nodes.new("ShaderNodeAttribute"); zr.attribute_name = "grix_restz"
+            below = nt.nodes.new("ShaderNodeMath"); below.operation = "LESS_THAN"; below.inputs[1].default_value = float(vest_cut)
+            nt.links.new(zr.outputs["Fac"], below.inputs[0])
+            zm = nt.nodes.new("ShaderNodeMath"); zm.operation = "MULTIPLY"
+            nt.links.new(za.outputs["Fac"], vc.inputs["Value"]); nt.links.new(vc.outputs["Result"], zm.inputs[0]); nt.links.new(below.outputs[0], zm.inputs[1])
+            nt.links.new(zm.outputs[0], vm.inputs[0])
+        else:
+            nt.links.new(va.outputs["Fac"], vc.inputs["Value"]); nt.links.new(vc.outputs["Result"], vm.inputs[0])
+        nt.links.new(src, vm.inputs[1]); vm.inputs[2].default_value = (.070, .010, .090, 1)
         gm = nt.nodes.new("ShaderNodeMixRGB"); gm.name = gm.label = "Grix gold trim"
         nt.links.new(tr.outputs["Result"], gm.inputs[0]); nt.links.new(vm.outputs["Color"], gm.inputs[1]); gm.inputs[2].default_value = (.80, .52, .12, 1)
         nt.links.new(gm.outputs["Color"], b.inputs["Base Color"])
@@ -784,7 +805,7 @@ def _grey_sides(m, b):
     nt = m.node_tree; sock = b.inputs["Base Color"]
     tc = nt.nodes.new("ShaderNodeTexCoord"); sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     mr = nt.nodes.new("ShaderNodeMapRange"); mr.clamp = True
-    mr.inputs["From Min"].default_value = .20; mr.inputs["From Max"].default_value = .40  # audit: silver only low on the sides
+    mr.inputs["From Min"].default_value = .26; mr.inputs["From Max"].default_value = .44  # hair fit: the lowest cards silver into the crop
     mr.inputs["To Min"].default_value = 1.0; mr.inputs["To Max"].default_value = 0.0
     mix = nt.nodes.new("ShaderNodeMixRGB"); mix.blend_type = "MIX"
     nt.links.new(tc.outputs["Generated"], sep.inputs[0]); nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
@@ -793,6 +814,185 @@ def _grey_sides(m, b):
     else: mix.inputs["Color1"].default_value = sock.default_value
     mix.inputs["Color2"].default_value = (.56, .56, .60, 1)  # audit: clean silver temples like the sheet, not grey patches
     nt.links.new(mix.outputs["Color"], sock)
+
+
+def _tight_alpha(m, b):
+    """Audit: faint card fringes caught the key light as white specks on the crown. Sharpen the strand alpha."""
+    sock = b.inputs.get("Alpha")
+    if sock is None or not sock.links: return
+    nt = m.node_tree; src = sock.links[0].from_socket
+    mr = nt.nodes.new("ShaderNodeMapRange"); mr.clamp = True
+    mr.inputs["From Min"].default_value = .35; mr.inputs["From Max"].default_value = .65
+    nt.links.new(src, mr.inputs["Value"]); nt.links.new(mr.outputs["Result"], sock)
+
+
+def _scalp_shadow(hd, obs):
+    """Audit: skin showed through gaps between hair cards (a yellow-grey patch above the ear in 3/4).
+    Mark the skin that has hair right above it (along its normal) as 'grix_scalp'; the skin shader
+    paints it hair-dark, so gaps read as dense hair instead of scalp."""
+    from mathutils import kdtree
+    base = hd.base; inv = base.matrix_world.inverted()
+    pts = []
+    for o in obs:
+        M = inv @ o.matrix_world
+        pts += [M @ v.co for v in o.data.vertices]
+    if not pts: return
+    kd = kdtree.KDTree(len(pts))
+    for i, q in enumerate(pts): kd.insert(q, i)
+    kd.balance()
+    R = .045 * hd.unit; val = np.zeros(len(hd.p))
+    for i in np.nonzero(hd.head & (hd.ear_w < .05))[0]:
+        p = Vector(hd.p[i]); n = Vector(hd.n[i])
+        best = 0.
+        for q, _, d in kd.find_range(p, R):
+            if d < 1e-6: continue
+            c = (q - p).dot(n) / d
+            if c > .75: best = max(best, min(1., (R - d) / (.4 * R)) * min(1., (c - .75) / .15))
+        val[i] = best
+    me = base.data
+    at = me.attributes.get("grix_scalp") or me.attributes.new("grix_scalp", "FLOAT", "POINT")
+    at.data.foreach_set("value", val.astype(np.float32))
+    log("scalp shadow verts %d" % int((val > .5).sum()))
+
+
+def _hair_fit(hd, obs):
+    """Kevin Dec 18 'grix hair clips': the short04 shell hung like a helmet to the jaw, the big goblin ears
+    passed through it and it met the collar. Stylized game hair (WoW goblins, Blender Studio's stylized
+    workflow) keeps the volume on top and crops the sides: so
+      1. push every card out of the skull to a small clearance (no strands inside the head),
+      2. 'grix_hair_fade' fades the cards out below the ear tops on the sides, lower at the back, and
+         around the ears, so nothing crosses the ears or the collar,
+      3. 'grix_crop' on the skin marks where the cards faded; the skin shader paints it as a short
+         silver crop (ChatGPT's grey temples), so the sides read as an undercut, not bare scalp."""
+    from mathutils import kdtree
+    base = hd.base; inv = base.matrix_world.inverted(); u = hd.unit
+    x, y, z = hd.p.T
+    # Previews 80-82: the ear morph weights spread over the whole side of the skull, so 'ear_w' alone
+    # excluded the skull above and behind the ear (bare green) and faded the hair there. The ear itself is
+    # the weighted part that stands out past the skull.
+    # Preview 84: one skull width (measured at the eyes) still called the wider cranium above the ear 'ear'.
+    # Measure the skull's width per 5 mm height band from unweighted verts; the ear is what sticks out past it.
+    ax = np.abs(x); zb = np.floor(z / .005).astype(int); band = {}
+    for zi, xi in zip(zb[hd.head & (hd.ear_w < .02)], ax[hd.head & (hd.ear_w < .02)]):
+        if xi > band.get(zi, 0.): band[zi] = xi
+    wide = np.array([max(band.get(k, 0.), band.get(k - 1, 0.), band.get(k + 1, 0.)) or hd.skull_x for k in zb])
+    # Previews 89/90: the per-band width came only from unweighted verts, which at ear height are the front
+    # and back of the head, so it still called the wide cranium above the ear 'ear' (green patches there).
+    # The ear flap is what stands out past the widest skull (whichever measure is wider) by 1 cm.
+    ear_geo = hd.head & (hd.ear_w > .04) & (ax > np.maximum(wide, hd.skull_x) + .010 * u)
+    skull = np.nonzero(hd.head & ~ear_geo)[0]
+    ear = np.nonzero(ear_geo)[0]
+    span = max(hd.top - hd.ez, 1e-3)
+    ear_y = float(np.mean(y[ear])) if len(ear) else hd.ey + .17 * u
+    kd = kdtree.KDTree(len(skull))
+    for j, i in enumerate(skull): kd.insert(Vector(hd.p[i]), j)
+    kd.balance()
+    ke = None
+    if len(ear):
+        ke = kdtree.KDTree(len(ear))
+        for j, i in enumerate(ear): ke.insert(Vector(hd.p[i]), j)
+        ke.balance()
+
+    def keep(zz, yy):
+        """1 where hair (dark) stays, 0 where the side/back is cropped; side line above the ear root, back line lower."""
+        # Preview 80: a wide soft fade read as a grey ghost on the back and left the top a thin cap.
+        # Lines lowered to the ear root, transition kept narrow (~1 cm) so cards end cleanly over the painted crop.
+        tb = np.clip((yy - (ear_y + .020 * u)) / (.030 * u), 0, 1)
+        sl, sh, bl, bh = V["hair_lines"]
+        lo = hd.ez + span * ((1 - tb) * sl + tb * bl)
+        hi = hd.ez + span * ((1 - tb) * sh + tb * bh)
+        t = np.clip((zz - lo) / np.maximum(hi - lo, 1e-4), 0, 1)
+        return t * t * (3 - 2 * t)
+
+    # Footprint of the original hair on the skin: cast a ray out along each skull normal and see whether it
+    # meets the (unfaded) hair shell within 9 cm. Previews 80/81: a near-distance test missed the sides,
+    # because the short04 shell stood far off the goblin's skull there, so the sides rendered bare green.
+    from mathutils.bvhtree import BVHTree
+    vs, fs = [], []
+    for o in obs:
+        M = inv @ o.matrix_world; off = len(vs)
+        vs += [M @ v.co for v in o.data.vertices]
+        fs += [[off + k for k in pl.vertices] for pl in o.data.polygons]
+    bvh = BVHTree.FromPolygons(vs, fs)
+    foot = np.zeros(len(hd.p))
+    for i in skull:
+        pv = Vector(hd.p[i]); nv = Vector(hd.n[i])
+        if nv.length < .5: continue
+        hit = bvh.ray_cast(pv + nv * .001, nv, .09 * u)
+        if hit[0] is not None:
+            foot[i] = float(np.clip((.09 * u - hit[3]) / (.02 * u), 0, 1))
+    # Preview 83: the ray test still left the skull above and behind the ear bare. Add the barber's map of the
+    # cranium as well: everything behind the sideburn line, above the ear root on the sides and above the
+    # nape at the back (smooth ~1 cm edges). The face and neck stay skin.
+    def ss(v, a, b):
+        t = np.clip((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+    temple_y = hd.ey + .45 * (ear_y - hd.ey)
+    tb = ss(y, ear_y + .005 * u, ear_y + .035 * u)
+    floor_z = hd.ez + span * ((1 - tb) * -.10 + tb * -.48)
+    cran = ss(y, temple_y - .004 * u, temple_y + .008 * u) * ss(z, floor_z - .006 * u, floor_z + .006 * u)
+    # Preview 91: the skull just above and in front of the ear root still read as 'ear' and stayed green.
+    # Paint the crop over every head vert out to 2.2 cm past the skull, so the ear root is covered too;
+    # only the flap further out stays skin.
+    cran[~(hd.head & (ax < np.maximum(wide, hd.skull_x) + .022 * u))] = 0
+    # Previews 86/88: the ray footprint left dark blotches on the temples; keep only the smooth barber map.
+    foot = cran
+    me = base.data
+    sc = me.attributes.get("grix_scalp")
+    if sc is not None:
+        old = np.zeros(len(hd.p), np.float32); sc.data.foreach_get("value", old); foot = np.maximum(foot, old)
+    else:
+        sc = me.attributes.new("grix_scalp", "FLOAT", "POINT")
+    sc.data.foreach_set("value", foot.astype(np.float32))
+
+    clear = .0015 * u; pushed = 0; faded = 0
+    for o in obs:
+        M = inv @ o.matrix_world; Mi = M.inverted()
+        n = len(o.data.vertices)
+        co = np.empty(n * 3); o.data.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+        fade = np.ones(n)
+        for k in range(n):
+            q = M @ Vector(co[k])
+            hit = kd.find(q)
+            if hit[0] is not None:
+                i = skull[hit[1]]; nn = Vector(hd.n[i]); d = (q - hit[0]).dot(nn)
+                # Preview 86: pushing every card within 4.5 mm out puffed the hair into a beret. Only cards
+                # actually inside the skull move, just past its surface.
+                # Previews 86/88: a card near the ear root measured against a sideways normal got shoved up to
+                # 3 cm out (a beret). Only cards a few mm inside move, at most 6 mm.
+                if -.006 * u < d < 0 and hit[2] < .015 * u:
+                    q = q + nn * (clear - d); co[k] = Mi @ q; pushed += 1
+            f = float(keep(np.array([q.z]), np.array([q.y]))[0])
+            if ke is not None:
+                e = ke.find(q)
+                if e[0] is not None:
+                    f *= float(np.clip((e[2] - .010 * u) / (.014 * u), 0, 1))
+            fade[k] = f
+        o.data.vertices.foreach_set("co", co.ravel()); o.data.update()
+        at = o.data.attributes.get("grix_hair_fade") or o.data.attributes.new("grix_hair_fade", "FLOAT", "POINT")
+        at.data.foreach_set("value", fade.astype(np.float32)); faded += int((fade < .5).sum())
+    # Skin: cropped where the hair is gone (slightly lower than the card fade, so the two overlap into a fade cut).
+    crop = 1 - keep(z + .03 * span, y)
+    at = me.attributes.get("grix_crop") or me.attributes.new("grix_crop", "FLOAT", "POINT")
+    at.data.foreach_set("value", crop.astype(np.float32))
+    log("hair fit: skull %d ear %d verts, eye y %.3f temple y %.3f, cranium verts %d" % (len(skull), len(ear), hd.ey, temple_y, int((cran > .5).sum())))
+    log("hair fit: %d hair verts pushed out of the skull, %d faded (sides/back/ears), ear y %.3f, footprint verts %d, crop verts %d"
+        % (pushed, faded, ear_y, int((foot > .5).sum()), int(((foot > .5) & (crop > .5)).sum())))
+
+
+def _fade_alpha(m, b):
+    """Multiply the strand alpha by the per-vertex 'grix_hair_fade' (see _hair_fit)."""
+    sock = b.inputs.get("Alpha")
+    if sock is None: return
+    nt = m.node_tree
+    at = nt.nodes.new("ShaderNodeAttribute"); at.attribute_name = "grix_hair_fade"
+    if sock.links:
+        src = sock.links[0].from_socket
+        mul = nt.nodes.new("ShaderNodeMath"); mul.operation = "MULTIPLY"; mul.use_clamp = True
+        nt.links.new(src, mul.inputs[0]); nt.links.new(at.outputs["Fac"], mul.inputs[1]); nt.links.new(mul.outputs[0], sock)
+    else:
+        nt.links.new(at.outputs["Fac"], sock)
+    try: m.blend_method = "HASHED"
+    except Exception: pass
 
 
 def _premade(*slugs):
@@ -811,6 +1011,8 @@ def premade_hair(hd, rig):
         t = np.clip((co[:, 2] - zm) / max(z1 - zm, 1e-6), 0, 1) ** 1.5
         co[:, 2] += t * V["hair_lift"] * hd.unit; co[:, 1] += t * .6 * V["hair_lift"] * hd.unit
         o.data.vertices.foreach_set("co", co.ravel()); o.data.update()
+    _scalp_shadow(hd, obs)
+    _hair_fit(hd, obs)
     for o in obs:
         for s in o.material_slots:
             m = s.material
@@ -830,10 +1032,12 @@ def premade_hair(hd, rig):
             else:
                 for l in list(b.inputs["Base Color"].links): m.node_tree.links.remove(l)
                 b.inputs["Base Color"].default_value = (.030, .012, .040, 1)
-            b.inputs["Roughness"].default_value = .45  # v11: combed, soft sheen (was .33, read as grey plastic)
+            b.inputs["Roughness"].default_value = .62  # audit: top light washed the crown pale grey at .45
             _grey_sides(m, b)
-            if "Specular IOR Level" in b.inputs: b.inputs["Specular IOR Level"].default_value = .38
-            if "Coat Weight" in b.inputs: b.inputs["Coat Weight"].default_value = .05
+            _tight_alpha(m, b)
+            _fade_alpha(m, b)
+            if "Specular IOR Level" in b.inputs: b.inputs["Specular IOR Level"].default_value = .10  # audit: crown still read pale at .22
+            if "Coat Weight" in b.inputs: b.inputs["Coat Weight"].default_value = 0.
             if "Coat Roughness" in b.inputs: b.inputs["Coat Roughness"].default_value = .25
         log("premade hair", o.name)
     return True

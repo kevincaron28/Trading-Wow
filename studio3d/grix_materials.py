@@ -136,8 +136,8 @@ def skin(mat, has_pigment=True):
     # v11: ChatGPT's sheet: yellow-olive, not grass green.
     # v11 materials pass: chartreuse like ChatGPT's sheet, deeper olive in the shade tones.
     e[0].position, e[0].color = .36, (.085, .120, .010, 1)
-    e[1].position, e[1].color = .66, (.470, .500, .045, 1)
-    e.new(.51).color = (.260, .330, .025, 1)
+    e[1].position, e[1].color = .66, (.400, .470, .060, 1)  # audit: a touch more olive, less lime, like the sheet
+    e.new(.51).color = (.220, .300, .035, 1)
     col = ramp.outputs["Color"]
     if has_pigment:  # ChatGPT's face pigment (warm ears and nose, cheeks, brows, lips) stays on top
         vc = g.node("ShaderNodeVertexColor", layer_name="GC face pigment")
@@ -167,6 +167,17 @@ def skin(mat, has_pigment=True):
     # Painted top light: up-facing planes (brow, nose bridge, cheekbones) a touch lighter and warmer.
     nz = g.node("ShaderNodeSeparateXYZ"); g.link(g.node("ShaderNodeNewGeometry").outputs["Normal"], nz.inputs[0])
     col = g.mix(g.rng(nz.outputs["Z"], .15, .85, 0., .22), col, (.300, .320, .070, 1), "SCREEN")
+    # Audit: skin under the hair (scalp, see grix_look._scalp_shadow) goes hair-dark so card gaps don't show skin.
+    scalp = g.node("ShaderNodeAttribute", attribute_name="grix_scalp").outputs["Fac"]
+    # Hair fit (Kevin: 'grix hair clips'): where the cards fade out on the sides and back ('grix_crop',
+    # grix_look._hair_fit) the scalp is a short swept-back silver crop with fine strands, like ChatGPT's grey temples.
+    gen = g.node("ShaderNodeTexCoord").outputs["Generated"]
+    strands = g.rng(g.noise(g.mapping(gen, (900, 70, 900)), 1.0, 2.0, .6), .30, .72, .45, 1.15)
+    crop = g.node("ShaderNodeAttribute", attribute_name="grix_crop").outputs["Fac"]
+    silver = g.mix(1.0, (.36, .36, .40, 1), strands, "MULTIPLY")
+    dark = g.mix(1.0, (.030, .016, .036, 1), strands, "MULTIPLY")
+    edge = g.rng(g.math("ADD", scalp, g.math("MULTIPLY", g.math("SUBTRACT", g.noise(g.mapping(gen, (300, 300, 300)), 1.0, 3.0), .5), .25)), .30, .55)
+    col = g.mix(edge, col, g.mix(crop, dark, silver))
     # Creases: ambient occlusion and curvature darken folds (eye sockets, nostrils, ear bowls, mouth corners).
     ao = g.node("ShaderNodeAmbientOcclusion", only_local=True); ao.inputs["Distance"].default_value = .07
     occl = g.rng(ao.outputs["AO"], .35, 1., .10, 1.)
@@ -192,8 +203,8 @@ def skin(mat, has_pigment=True):
     fine_w.inputs["Distortion"].default_value = 6.0; fine_w.inputs["Detail"].default_value = 3.0
     leather = g.voronoi(v, 60, "DISTANCE_TO_EDGE")  # v11: leathery cells, like the reference's skin
     height = g.math("ADD", g.math("MULTIPLY", pores, .45), g.math("MULTIPLY", warts, 2.2))
-    height = g.math("ADD", height, g.math("MULTIPLY", wave.outputs["Fac"], .45))  # v11: deeper wrinkles
-    height = g.math("ADD", height, g.math("MULTIPLY", fine_w.outputs["Fac"], .18))
+    height = g.math("ADD", height, g.math("MULTIPLY", wave.outputs["Fac"], .15))  # audit: was .45, read as horizontal stripes across the face
+    height = g.math("ADD", height, g.math("MULTIPLY", fine_w.outputs["Fac"], .05))
     height = g.math("ADD", height, g.math("MULTIPLY", g.rng(leather, .0, .06, 0., 1.), .08))  # audit: softer, no scaly chin
     _put(g, b, "Normal", g.bump(height, M["bump"], .003))
     return True

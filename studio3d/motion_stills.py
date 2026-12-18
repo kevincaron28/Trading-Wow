@@ -31,6 +31,8 @@ for t0, g, hold in events:
     if g in ('open', 'shrug', 'flip'): shots.append((peak, g, 'CAM_01'))
 scene.render.resolution_x = a.size; scene.render.resolution_y = round(a.size * 16 / 9)
 scene.cycles.samples = a.samples; scene.render.image_settings.file_format = 'JPEG'; scene.render.image_settings.quality = 88
+import sys as _sys, os as _os; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+import cycles_gpu; cycles_gpu.use_gpu(scene, 'MOTION_STILLS')
 done = []
 for i, (t, g, cam) in enumerate(shots):
     if cam not in cams: continue

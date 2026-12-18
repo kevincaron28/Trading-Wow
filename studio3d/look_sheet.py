@@ -15,6 +15,8 @@ kb = base.data.shape_keys.key_blocks
 H = Vector(scene.get('head_world', (0, 0, 3.4)))
 face = H + Vector((0, -0.02, 0.02))
 scene.render.resolution_x = a.size; scene.render.resolution_y = a.size; scene.cycles.samples = a.samples
+import sys as _sys, os as _os; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+import cycles_gpu; cycles_gpu.use_gpu(scene, 'LOOK_SHEET')
 bpy.ops.object.camera_add(); cam = bpy.context.object; cam.name = 'LOOK camera'; scene.camera = cam
 cam.data.sensor_width = 36; cam.data.dof.use_dof = False
 def shoot(name, offset, lens, target=None):

@@ -31,7 +31,7 @@ targets['chin-height-incr']=.12;targets['nose-point-width-decr']=.25;targets['no
 # v11 (Kevin, Dec 18 9 AM: "the chin looks like a small point, not a chin"): drop the narrow chin and soften the
 # inverted-triangle head; a broad, round, prominent chin like ChatGPT's sheet. One try per look-dev variant.
 import os as _os2
-_CHIN={'a':dict(wide=0.,tri=.30,prom=1.0),'b':dict(wide=.70,tri=.10,prom=.70),'c':dict(wide=.60,tri=.10,prom=1.0)}.get(_os2.environ.get('GRIX_VARIANT','a'),None) or dict(wide=.55,tri=.30,prom=.60)
+_CHIN={'a':dict(wide=0.,tri=.30,prom=1.0),'b':dict(wide=.70,tri=.10,prom=.70),'c':dict(wide=.60,tri=.10,prom=1.0)}.get(_os2.environ.get('GRIX_VARIANT','a'),None) or dict(wide=0.,tri=.30,prom=1.0)  # other variants keep the 'a' chin
 targets.pop('chin-width-decr',None);targets['chin-width-incr']=_CHIN['wide'];targets['head-invertedtriangle']=_CHIN['tri'];targets['chin-prominent-incr']=_CHIN['prom']
 print('V11 chin targets',_CHIN,flush=True)
 used=[]
@@ -72,7 +72,7 @@ for part,patterns in [('Eyes',['*high-poly*.mhclo','*low-poly*.mhclo','*eyes*.mh
 # rigged by MPFB like the suit. grix_look.py recolours them (gold wire glasses, black brows, dark shoes) and only
 # builds its own glasses/brows if these are missing.
 import os as _os
-_HAIR={'a':'short04','b':'short04','c':'short04','d':'short04'}.get(_os.environ.get('GRIX_VARIANT','a'),'short02')
+_HAIR={'a':'short04','b':'short04','c':'short04','d':'short04'}.get(_os.environ.get('GRIX_VARIANT','a'),'short04')  # look-dev variants (g1, h1...) keep Kevin's pick
 print('PREMADE hair choices', sorted({p.name for p in a.data.rglob('*.mhclo') if 'hair' in str(p).lower()}), flush=True)
 if not find_one('*%s*.mhclo'%_HAIR): _HAIR='short02'
 for part,pat in [('Hair','*%s*.mhclo'%_HAIR),('Clothes','*toigo_round_glasses*.mhclo'),('Eyebrows','*mindfront_eyebrows_03*.mhclo'),('Clothes','*toigo_ankle_boots_male*.mhclo')]:

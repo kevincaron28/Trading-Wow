@@ -54,6 +54,61 @@ if hands:
     if fwd < COUNTER_BACK - 0.05: pass
     elif fwd > COUNTER_BACK - 0.1: root.location.y -= fwd - (COUNTER_BACK - 0.25)
 bpy.context.view_layer.update()
+
+# Desk contact (Kevin, Dec 18: "the hands hover over the desk"). The wrist-bone guess above leaves
+# the palms ~5 cm up, so finish the placement from the real skinned meshes: find the lowest point of
+# Grix (hands, fingers, sleeves) that sits over the counter and drop him until it touches the top.
+# Anything rigged to the same armature counts, so the news team built from this rig gets it too.
+ARM_GROUPS = ('lowerarm', 'wrist', 'hand', 'finger', 'thumb', 'metacarpal', 'palm')
+
+def _grix_points():
+    """World points of everything skinned to Grix's rig, split into arms/hands and the rest."""
+    import numpy as np
+    dg = bpy.context.evaluated_depsgraph_get(); arms, rest = [], []
+    for o in bpy.data.objects:
+        if o.type != 'MESH' or o.hide_render: continue
+        if not (o.parent == rig or any(m.type == 'ARMATURE' and m.object == rig for m in o.modifiers) or o == base): continue
+        ev = o.evaluated_get(dg); me = ev.to_mesh(); n = len(me.vertices)
+        if n:
+            co = np.empty(n * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+            M = np.array(ev.matrix_world); w = co @ M[:3, :3].T + M[:3, 3]
+            arm = np.zeros(n, bool)
+            gi = {g.index for g in o.vertex_groups if any(k in g.name.lower() for k in ARM_GROUPS)}
+            if gi and n == len(o.data.vertices):
+                for v in o.data.vertices:
+                    if sum(g.weight for g in v.groups if g.group in gi) > .5: arm[v.index] = True
+            arms.append(w[arm]); rest.append(w[~arm])
+        ev.to_mesh_clear()
+    return (np.concatenate(arms) if arms else np.zeros((0, 3))), (np.concatenate(rest) if rest else np.zeros((0, 3)))
+
+def desk_contact(gap=0.003):
+    """Hands and forearms rest on the counter top; the body stays behind the counter's back edge."""
+    desk = bpy.data.objects.get('Desk counter')
+    if desk is not None:
+        bb = [desk.matrix_world @ Vector(c) for c in desk.bound_box]
+        top = max(v.z for v in bb); bot = min(v.z for v in bb); x0, x1 = min(v.x for v in bb), max(v.x for v in bb)
+        y0, y1 = min(v.y for v in bb), max(v.y for v in bb)
+    else:
+        top, x0, x1, y0, y1 = COUNTER_TOP, -2.06, 2.06, COUNTER_FRONT, COUNTER_BACK; bot = top - .17
+    def over(w): return (w[:, 0] > x0) & (w[:, 0] < x1) & (w[:, 1] > y0) & (w[:, 1] < y1) & (w[:, 2] > bot)  # not the boots
+    for it in range(4):
+        arms, rest = _grix_points()
+        a = arms[over(arms)] if len(arms) else arms
+        if not len(a):
+            print('NEWSROOM desk contact: no hands over the counter, kept wrist placement', flush=True); return None
+        drop = top + gap - float(a[:, 2].min()); root.location.z += drop; bpy.context.view_layer.update()
+        # Body (jacket front, belly) must not sink into the counter: step Grix back behind its edge.
+        arms, rest = _grix_points()
+        r = rest[over(rest) & (rest[:, 2] < top + .01)] if len(rest) else rest
+        back = (y1 + .012 - float(r[:, 1].min())) if len(r) else 0.
+        print('NEWSROOM desk contact pass %d: hands to top %.3f (moved %.3f), body back %.3f' % (it, top, drop, back), flush=True)
+        if back <= .002 and abs(drop) < .002: break
+        if back > .002: root.location.y += back; bpy.context.view_layer.update()
+    a = arms[over(arms)]
+    print('NEWSROOM desk contact hands lowest %.3f over counter %d pts, body clear of edge' % (float(a[:, 2].min()) if len(a) else -1, len(a)), flush=True)
+    return True
+if rig is not None:
+    desk_contact()
 H = head_point()
 print('NEWSROOM host scale %.2f location %s head %s hands %s' % (scale, tuple(round(v, 3) for v in root.location), tuple(round(v, 3) for v in H), [tuple(round(v, 2) for v in h) for h in hands]), flush=True)
 
@@ -133,6 +188,8 @@ for o in bpy.data.objects:
         o.data.energy = {'Key': 520, 'Fill': 220, 'Rim': 700}[o.name]
 
 scene.render.engine = 'CYCLES'; scene.cycles.device = 'CPU'; scene.cycles.samples = a.samples; scene.cycles.use_denoising = True
+import sys as _sys, os as _os; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+import cycles_gpu; cycles_gpu.use_gpu(scene, 'NEWSROOM_GRIX')
 scene.view_settings.view_transform = 'AgX'
 try: scene.view_settings.look = 'AgX - Medium High Contrast'
 except Exception: pass
