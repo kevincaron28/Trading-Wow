@@ -55,11 +55,12 @@ ANCHORS = {
                   trim=(.80, .52, .12, 1), sheen=(.60, .80, 1.0, 1)),
         hair_color=(.70, .14, .010, 1), brow_color=(.30, .045, .008, 1), eye_color=(1.0, .86, .12, 1)),
 
+    # Kevin, Dec 18: Mags is male (he/him); male body to match the head.
     "mags": dict(
         name="Mags GoldCandle", role="Raid prep correspondent",
         personality="Calm raid-leader energy: a checklist of flasks, food and mats to buy before raid night, and what they cost today.",
-        look="Short, sturdy goblin matron, deep forest-green skin, wide square jaw and round cheeks, ears swept out and back, hooked nose, wide grin, amber eyes, dark braid, sits tall, crimson striped shirt.",
-        macro=dict(gender=.05, age=.55, muscle=.75, weight=.75, height=.20, proportions=.80),
+        look="Short, stocky goblin bruiser, he/him, deep forest-green skin, wide square jaw and round cheeks, ears swept out and back, hooked nose, wide grin, amber eyes, dark braid, sits tall, crimson suit with a gold tie.",
+        macro=dict(gender=1.0, age=.55, muscle=.90, weight=.70, height=.20, proportions=.80),
         targets={"nose-scale-vert-incr": .35, "nose-hump-incr": .70, "nose-scale-depth-incr": .75, "nose-point-up": 0.0,
                  "nose-scale-horiz-incr": .3, "chin-width-incr": .6, "head-invertedtriangle": 0.0,
                  "head-square": 1.0, "head-fat-incr": .7, "cheek-volume-incr": 1.0, "cheek-bones-incr": .2,
@@ -67,7 +68,7 @@ ANCHORS = {
                  "mouth-scale-horiz-incr": 1.0, "l-eye-scale-incr": .8, "r-eye-scale-incr": .8},
         shape=dict(head=(1.12, 1.02, .92), ear_angle=10, ear_length=1.15, ear_back=.45),
         pose=dict(spine02=-.02, spine01=-.04, neck=-.10, head_tilt=.06, head_scale=1.42, shoulders=1.0),
-        chin=dict(hook=.030, curl=.012, jowl=.012), ears=1.9, nose=1.7, hair="braid01", glasses=False, earrings=True, variant="a", suit_pattern="*female_elegantsuit01*.mhclo",
+        chin=dict(hook=.030, curl=.012, jowl=.012), ears=1.9, nose=1.7, hair="braid01", glasses=False, earrings=True, variant="a",
         skin=dict(hue=.60, sat=1.20, val=.55),
         suit=dict(wool=(.230, .010, .018, 1), shirt=(.82, .76, .64, 1), tie=(.62, .38, .05, 1),
                   embroidery=(.78, .52, .10, 1), signature=(.88, .62, .16, 1), vest=(.015, .010, .012, 1),

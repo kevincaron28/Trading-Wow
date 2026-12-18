@@ -41,6 +41,39 @@ def tint_base_color(m, hue, sat, val, label):
     return True
 
 
+# 0. Hands on the desk (Kevin, Dec 18: "the hands hover over the desk"). newsroom_grix.py rests the wrist
+# bones 5 cm above the counter, so the palms float. Lower the whole anchor until the lowest hand vertex
+# touches the counter top, and move the stored head point with it.
+COUNTER_TOP = 1.14 + 0.17 / 2
+
+
+def seat_hands():
+    rig = base.find_armature() or next((o for o in bpy.data.objects if o.type == 'ARMATURE'), None)
+    root = rig or base
+    bpy.context.view_layer.update()
+    wr = [rig.matrix_world @ rig.pose.bones[n].tail for n in ('wrist.L', 'wrist.R') if rig and n in rig.pose.bones]
+    if not wr: note('hands', 'no wrist bones'); return
+    dg = bpy.context.evaluated_depsgraph_get(); ev = base.evaluated_get(dg); me = ev.to_mesh()
+    mw = base.matrix_world; R = .16 * root.scale.z
+    low = None
+    for v in me.vertices:
+        w = mw @ v.co
+        if any((w - c).length < R and w.y <= c.y + .02 * root.scale.z for c in wr):
+            low = w.z if low is None else min(low, w.z)
+    ev.to_mesh_clear()
+    if low is None: note('hands', 'no hand vertices found'); return
+    drop = low - (COUNTER_TOP + .004)
+    root.location.z -= drop
+    if 'head_world' in scene:
+        hw = list(scene['head_world']); hw[2] -= drop; scene['head_world'] = hw
+    bpy.context.view_layer.update()
+    note('hands', 'lowest hand %.3f, counter %.3f, lowered %.3f m' % (low, COUNTER_TOP, drop))
+
+
+try: seat_hands()
+except Exception as e: note('hands', 'FAILED', repr(e))
+
+
 # 1. Skin: the base mesh's own materials (brow strands keep the hair shader).
 s = SPEC['skin']
 for slot in base.material_slots:
