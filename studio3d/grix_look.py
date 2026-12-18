@@ -797,7 +797,7 @@ def _grey_sides(m, b):
     nt = m.node_tree; sock = b.inputs["Base Color"]
     tc = nt.nodes.new("ShaderNodeTexCoord"); sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     mr = nt.nodes.new("ShaderNodeMapRange"); mr.clamp = True
-    mr.inputs["From Min"].default_value = .34; mr.inputs["From Max"].default_value = .54  # hair fit: the lowest cards silver into the crop
+    mr.inputs["From Min"].default_value = .26; mr.inputs["From Max"].default_value = .44  # hair fit: the lowest cards silver into the crop
     mr.inputs["To Min"].default_value = 1.0; mr.inputs["To Max"].default_value = 0.0
     mix = nt.nodes.new("ShaderNodeMixRGB"); mix.blend_type = "MIX"
     nt.links.new(tc.outputs["Generated"], sep.inputs[0]); nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
@@ -874,11 +874,39 @@ def _hair_fit(hd, obs):
 
     def keep(zz, yy):
         """1 where hair (dark) stays, 0 where the side/back is cropped; side line above the ear root, back line lower."""
-        tb = np.clip((yy - (ear_y + .020 * u)) / (.045 * u), 0, 1)
-        lo = hd.ez + span * ((1 - tb) * .24 + tb * -.22)
-        hi = hd.ez + span * ((1 - tb) * .46 + tb * .04)
+        # Preview 80: a wide soft fade read as a grey ghost on the back and left the top a thin cap.
+        # Lines lowered to the ear root, transition kept narrow (~1 cm) so cards end cleanly over the painted crop.
+        tb = np.clip((yy - (ear_y + .020 * u)) / (.030 * u), 0, 1)
+        lo = hd.ez + span * ((1 - tb) * .08 + tb * -.34)
+        hi = hd.ez + span * ((1 - tb) * .19 + tb * -.23)
         t = np.clip((zz - lo) / np.maximum(hi - lo, 1e-4), 0, 1)
         return t * t * (3 - 2 * t)
+
+    # Footprint of the original hair on the skin (looser than _scalp_shadow): skin with hair out along its
+    # normal within 3.5 cm. Preview 80 showed bare green sides where only the strict scalp mark existed.
+    pts = []
+    for o in obs:
+        M = inv @ o.matrix_world
+        pts += [M @ v.co for v in o.data.vertices]
+    kh = kdtree.KDTree(len(pts))
+    for i, q in enumerate(pts): kh.insert(q, i)
+    kh.balance()
+    R = .035 * u; foot = np.zeros(len(hd.p))
+    for i in np.nonzero(hd.head & (hd.ear_w < .05))[0]:
+        pv = Vector(hd.p[i]); nv = Vector(hd.n[i]); best = 0.
+        for q, _, d in kh.find_range(pv, R):
+            if d < 1e-6: continue
+            c = (q - pv).dot(nv) / d
+            if c > .35: best = max(best, min(1., (R - d) / (.35 * R)) * min(1., (c - .35) / .25))
+            if best >= 1.: break
+        foot[i] = best
+    me = base.data
+    sc = me.attributes.get("grix_scalp")
+    if sc is not None:
+        old = np.zeros(len(hd.p), np.float32); sc.data.foreach_get("value", old); foot = np.maximum(foot, old)
+    else:
+        sc = me.attributes.new("grix_scalp", "FLOAT", "POINT")
+    sc.data.foreach_set("value", foot.astype(np.float32))
 
     clear = .0045 * u; pushed = 0; faded = 0
     for o in obs:
@@ -904,10 +932,10 @@ def _hair_fit(hd, obs):
         at.data.foreach_set("value", fade.astype(np.float32)); faded += int((fade < .5).sum())
     # Skin: cropped where the hair is gone (slightly lower than the card fade, so the two overlap into a fade cut).
     crop = 1 - keep(z + .03 * span, y)
-    me = base.data
     at = me.attributes.get("grix_crop") or me.attributes.new("grix_crop", "FLOAT", "POINT")
     at.data.foreach_set("value", crop.astype(np.float32))
-    log("hair fit: %d hair verts pushed out of the skull, %d faded (sides/back/ears), ear y %.3f" % (pushed, faded, ear_y))
+    log("hair fit: %d hair verts pushed out of the skull, %d faded (sides/back/ears), ear y %.3f, footprint verts %d, crop verts %d"
+        % (pushed, faded, ear_y, int((foot > .5).sum()), int(((foot > .5) & (crop > .5)).sum())))
 
 
 def _fade_alpha(m, b):
