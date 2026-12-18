@@ -265,7 +265,8 @@ def fit_seat(gid, ph, frames):
             if aw.sum() >= 10:
                 zz = w[aw, 2]; cut = np.percentile(zz, 5); lo = aw & (w[:, 2] <= cut)
                 hr.append(float(np.median(r[lo]))); hz.append(float(zz.min()))
-            body = ~arm & near & (w[:, 2] < TOP + .02) & (w[:, 2] > BOT)
+            # belly and legs at desk height (between the counter's top and bottom): they must stay behind its back edge
+            body = ~arm & near & (w[:, 2] < TOP - .01) & (w[:, 2] > BOT)
             if body.any(): body_r.append(float(r[body].min()))
         if not hr:
             print('STAGE seat fit %s: no hands found near the desk' % gid, flush=True); break
