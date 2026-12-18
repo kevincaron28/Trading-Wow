@@ -16,6 +16,28 @@ How it works once the setup below is done:
 Without the setup nothing posts: the publish step only runs when the variable below is `manual`, and it refuses to
 upload unless the run shows Kevin's own approval.
 
+## 0. Create the dedicated GoldCandle accounts (Kevin, about 15 minutes)
+
+Kevin chose dedicated GoldCandle accounts on Dec 17 2026. Names, bios, handle ideas, the profile picture and the
+YouTube banner are in `media/channel-kit/` (see its README).
+
+**YouTube channel (a separate channel under your Google account, no new email needed):**
+1. On a computer, open https://www.youtube.com/account → **Add or manage your channel(s)** → **Create a channel**.
+2. Name: `GoldCandle Market News` → **Create**. (This is a Brand Account channel; you stay its owner.)
+3. Open YouTube Studio for the new channel (switch to it from your profile picture) → **Customization**:
+   - **Branding**: Picture = `profile-800.png`, Banner image = `youtube-banner.png`.
+   - **Basic info**: Handle (pick one from the kit), Description (copy from the kit), add a link to GoldCandle on Google Play.
+4. In parts B steps 3 and 6 below, sign in with the same Google account and, when Google asks which account or
+   channel, pick **GoldCandle Market News**, not your personal channel. The key then uploads to the new channel only.
+
+**TikTok account (TikTok needs its own new account):**
+1. In the TikTok app: **Profile → ≡ menu → Settings and privacy → Switch account → Add account → Sign up**. Use an email
+   or phone number that isn't already on another TikTok account.
+2. Username: pick one from the kit. **Edit profile**: photo = `profile-800.png`, Name `GoldCandle Market News`,
+   Bio from the kit.
+3. In part C, log in to developers.tiktok.com and authorize with **this new account**, so posts go there and not to
+   your personal TikTok.
+
 ## A. GitHub (about 3 minutes)
 
 Repository `kevincaron28/Trading-Wow` → **Settings**:
@@ -32,7 +54,7 @@ Repository `kevincaron28/Trading-Wow` → **Settings**:
 
 ## B. YouTube keys (about 10 minutes)
 
-Sign in with the Google account that owns the YouTube channel the videos should go to.
+Sign in with the Google account that owns the new **GoldCandle Market News** channel (part 0).
 
 1. https://console.cloud.google.com → project menu → **New project** → name `GoldCandle Publisher` → Create.
 2. **APIs & Services → Library** → search **YouTube Data API v3** → **Enable**.
@@ -58,7 +80,7 @@ answers).
 
 ## C. TikTok keys (needs TikTok's app review for anything beyond private)
 
-1. https://developers.tiktok.com → log in with the TikTok account the videos should go to → **Manage apps →
+1. https://developers.tiktok.com → log in with the new **GoldCandle** TikTok account from part 0 → **Manage apps →
    Connect an app** (name `GoldCandle Publisher`, category Entertainment).
 2. In the app: add products **Login Kit** and **Content Posting API**; in Content Posting API turn on **Direct Post**.
    Scopes: `user.info.basic`, `video.publish`.
