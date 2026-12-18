@@ -8,6 +8,10 @@ on:
   schedule:
     # Minute 17, after the hourly collector (:00) and before the 2D engine (:47).
     - cron: '17 * * * *'
+  # GitHub often skips the hourly cron, so the collector's own end-of-run signal (collector/notify-watchdog.ts) also
+  # starts this workflow; it is handled exactly like the schedule (same plan, same dedup, same publish rules).
+  repository_dispatch:
+    types: [collector-check]
   workflow_dispatch:
     inputs:
       kind:
@@ -27,7 +31,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: studio3d-episode-${{ github.ref }}-${{ github.event_name }}-${{ inputs.kind || 'auto' }}
+  group: studio3d-episode-${{ github.ref }}-${{ github.event_name == 'repository_dispatch' && 'schedule' || github.event_name }}-${{ inputs.kind || 'auto' }}
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
 env:
@@ -45,7 +49,7 @@ jobs:
       render: ${{ steps.select.outputs.render }}
     env:
       GH_TOKEN: ${{ github.token }}
-      EVENT: ${{ github.event_name }}
+      EVENT: ${{ github.event_name == 'repository_dispatch' && 'schedule' || github.event_name }}
       INPUT_KIND: ${{ inputs.kind }}
       INPUT_KEY: ${{ inputs.key }}
     steps:
@@ -118,7 +122,7 @@ jobs:
       - name: Verified episode from data.kcaron.top
         run: |
           pip install -q Pillow numpy
-          manual=(); [[ "${{ github.event_name }}" != schedule ]] && manual+=(--manual)
+          manual=(); [[ "${{ github.event_name }}" != schedule && "${{ github.event_name }}" != repository_dispatch ]] && manual+=(--manual)
           python media/produce.py --kind "$KIND" --key "$KEY" --plan-only --out media-plan "${manual[@]}"
           test -f media-plan/episode.json
       - name: Neural English voice (CC0 Piper joe, same guard as production)
@@ -279,7 +283,7 @@ jobs:
           exit 1
 
   publish:
-    # Posting, set by the repository variable GOLDCANDLE_PUBLISH. Only scheduled runs on main post.
+    # Posting, set by the repository variable GOLDCANDLE_PUBLISH. Only scheduled (or collector-started) runs on main post.
     #   manual: Kevin's one click. The job waits on the goldcandle-publish environment, whose required reviewer is Kevin;
     #           Approve uploads this run's exact video, Reject or no answer posts nothing.
     #   auto:   posts on its own as soon as the episode is rendered (Kevin's standing yes, Dec 18 2026). Breaking-news
@@ -287,7 +291,7 @@ jobs:
     #           GOLDCANDLE_SHOW='2d' hands every kind to the 2D engine.
     # Privacy comes from GOLDCANDLE_YT_PRIVACY and GOLDCANDLE_TIKTOK_PRIVACY (default private / SELF_ONLY).
     needs: [plan, compose]
-    if: (vars.GOLDCANDLE_PUBLISH == 'manual' || (vars.GOLDCANDLE_PUBLISH == 'auto' && vars.GOLDCANDLE_SHOW != '2d')) && github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    if: (vars.GOLDCANDLE_PUBLISH == 'manual' || (vars.GOLDCANDLE_PUBLISH == 'auto' && vars.GOLDCANDLE_SHOW != '2d')) && (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:

@@ -170,11 +170,18 @@ def run(folder, platforms=PLATFORMS, now=None, send=http):
     digest = check_file(md, video)
     check_fresh(md, now or dt.datetime.now(dt.timezone.utc))
     why = check_approval(digest)
-    data = video.read_bytes(); done = {}
+    data = video.read_bytes(); done = {}; failed = {}
+    # Each platform on its own: a TikTok problem never stops (or repeats) the YouTube post, and the other way round.
     for name, req in p["platforms"].items():
-        done[name] = (upload_youtube if name == "youtube" else upload_tiktok)(req, data, send)
+        try:
+            done[name] = (upload_youtube if name == "youtube" else upload_tiktok)(req, data, send)
+        except Refused:
+            raise
+        except Exception as e:
+            failed[name] = str(e)
     result = {"mode": "live", "approval": why, "episode_id": md["episode_id"], "sha256": digest, "posted": done,
               "posted_at_utc": dt.datetime.now(dt.timezone.utc).isoformat()}
+    if failed: result["failed"] = failed
     (folder / "publish-result.json").write_text(json.dumps(result, indent=2))
     return result
 
@@ -187,6 +194,8 @@ def main():
     except Refused as e:
         print(f"Not published: {e}"); sys.exit(2)
     print(r["message"] if "message" in r else f"Posted {r['episode_id']}: {json.dumps(r['posted'])}")
+    yt = r.get("posted", {}).get("youtube", {})
+    if yt.get("video_id"): print(f"YouTube: https://youtu.be/{yt['video_id']}")
     tt = r.get("posted", {}).get("tiktok", {})
     if tt.get("inbox"):
         note = ("### TikTok draft waiting in your TikTok inbox\nOpen TikTok, tap the notification, paste this caption and post:\n\n"
@@ -194,6 +203,10 @@ def main():
         print(note)
         if os.environ.get("GITHUB_STEP_SUMMARY"):
             with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh: fh.write(note)
+
+    if r.get("failed"):
+        for name, why in r["failed"].items(): print(f"{name} not posted: {why}")
+        sys.exit(1)
 
 if __name__ == "__main__":
     main()
