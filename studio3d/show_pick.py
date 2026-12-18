@@ -1,0 +1,65 @@
+"""Picks the one episode a scheduled live-show run makes (goldcandle-studio3d-show.yml, GOLDCANDLE_FORMAT=live).
+
+Same calendar and story rules as the 3D episode workflow: media/produce.py (without --manual) decides whether a
+daily, weekly, raid or news episode is due and has a verified story. The pause file GOLDCANDLE_EPISODES_PAUSED stops
+everything. An episode already made on main (artifact goldcandle-live-<kind>-<key>) is skipped, so each one is made
+once. Breaking alerts are not picked: they stay with the 3D episode workflow.
+
+Writes eps/<kind>/episode.json + publication.json, and to $GITHUB_OUTPUT go=true|false and kind=..., and
+SHOW_KEY=<key> to $GITHUB_ENV.
+Usage: python studio3d/show_pick.py --out eps
+"""
+import argparse, datetime as d, json, os, pathlib, subprocess, sys
+
+# Raid prep first (it is about tonight), then the weekly recap, the daily update and Blizzard news.
+ORDER = ("raid", "weekly", "daily", "news")
+
+
+def candidates(now):
+    day = now.date() if (now.hour, now.minute) >= (13, 30) else now.date() - d.timedelta(days=1)
+    # Weekly: the last US weekly reset (Tuesday 15:00 UTC) whose reset-to-reset recap is ready (from 15:30 UTC).
+    wday = now.date() if (now.hour, now.minute) >= (15, 30) else now.date() - d.timedelta(days=1)
+    wkey = (wday - d.timedelta(days=(wday.weekday() - 1) % 7)).isoformat()
+    keys = {"raid": day.isoformat(), "weekly": wkey, "daily": day.isoformat(), "news": now.date().isoformat()}
+    return [(k, keys[k]) for k in ORDER]
+
+
+def already_made(kind, key):
+    name = f"goldcandle-live-{kind}-{key}"
+    r = subprocess.run(["gh", "api", f"/repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts?name={name}", "--jq",
+                        '[.artifacts[]|select(.expired==false and .workflow_run.head_branch=="main")]|length'],
+                       capture_output=True, text=True)
+    n = r.stdout.strip()
+    if r.returncode != 0 or n == "":
+        # Can't tell: don't make a second copy of something that may already be waiting for Kevin's tap.
+        print("could not check", name, r.stderr[-300:]); return True
+    return n != "0"
+
+
+def main():
+    p = argparse.ArgumentParser(); p.add_argument("--out", type=pathlib.Path, required=True); a = p.parse_args()
+    out_file, env_file = os.environ.get("GITHUB_OUTPUT", "/dev/null"), os.environ.get("GITHUB_ENV", "/dev/null")
+    pick = None
+    if pathlib.Path("GOLDCANDLE_EPISODES_PAUSED").exists():
+        print("Automatic episodes are paused (GOLDCANDLE_EPISODES_PAUSED on main); nothing scheduled.")
+    else:
+        for kind, key in candidates(d.datetime.now(d.timezone.utc)):
+            if already_made(kind, key): print("already made", kind, key); continue
+            out = a.out / kind
+            r = subprocess.run([sys.executable, "media/produce.py", "--kind", kind, "--key", key, "--out", str(out), "--plan-only"],
+                               capture_output=True, text=True)
+            print(kind, key, r.stdout[-800:], r.stderr[-800:])
+            if (out / "episode.json").exists() and (out / "publication.json").exists():
+                pick = (kind, key); break
+            print("no verified story for", kind, key)
+    with open(out_file, "a") as f:
+        f.write(f"go={'true' if pick else 'false'}\n"); f.write(f"kind={pick[0] if pick else ''}\n")
+    if pick:
+        with open(env_file, "a") as f: f.write(f"SHOW_KEY={pick[1]}\n")
+        print("Live show to make:", pick)
+    else:
+        print("Nothing due for the live show this hour.")
+
+
+if __name__ == "__main__":
+    main()

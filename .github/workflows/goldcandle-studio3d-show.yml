@@ -1,0 +1,577 @@
+name: GoldCandle Live show (3D news team, R&D)
+# One feels-live show with the whole news team (studio3d/show3d.py): Grix hosts and hands off to Zip (alerts),
+# Fenwick (Blizzard news) and Mags (raid prep). Rendered and free.
+# Hand-started and push runs make one review show with every desk and never post.
+# Posting format (Dec 18): when the repository variable GOLDCANDLE_FORMAT is 'live', the scheduled runs (and the
+# collector's end-of-run signal) make the daily, weekly, raid and news episodes as live shows instead of the solo 3D
+# episodes: Grix opens on the floor, tosses to the right desk, and signs off. One show per run, same calendar and the
+# same pause file as goldcandle-studio3d-episode.yml, kept as artifact goldcandle-live-<kind>-<key>. Posting then goes
+# through the same publish rules (GOLDCANDLE_PUBLISH, GOLDCANDLE_YT_MODE tap). Breaking alerts stay with the episode
+# workflow. Without GOLDCANDLE_FORMAT=live the scheduled runs do nothing.
+on:
+  schedule:
+    # Minute 29: after the collector (:00) and the 3D episode planner (:17).
+    - cron: '29 * * * *'
+  repository_dispatch:
+    types: [collector-check]
+  workflow_dispatch:
+    inputs:
+      key:
+        description: Day of the show (YYYY-MM-DD, default today's data day)
+        type: string
+      size:
+        description: Render width (1080 full quality, 720 quick preview)
+        type: choice
+        options: ['1080', '720']
+        default: '1080'
+      seconds:
+        description: Render only the first N seconds as a quick sample (empty = the whole show)
+        type: string
+      reuse_run:
+        description: Quick look only - reuse the anchors from this earlier run id and render just the stills
+        type: string
+      layout:
+        description: One shared newsroom (Kevin's pick, Dec 18) or each anchor in a box
+        type: choice
+        options: ['newsroom', 'boxes']
+        default: 'newsroom'
+  push:
+    branches: [claude/goldcandle-live-show]
+    paths: ['studio3d/show3d.py', 'studio3d/show_script.py', 'studio3d/show_cameras.py', 'studio3d/render_ranges.py', 'studio3d/render_quality.py', 'studio3d/show_stage.py', 'studio3d/show_pick.py', '.github/workflows/goldcandle-studio3d-show.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  # Scheduled shows queue behind each other (one at a time); hand-started and push runs replace their older copy.
+  group: studio3d-show-${{ github.ref }}-${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 'auto' || (inputs.reuse_run && 'look' || 'review') }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' && github.event_name != 'repository_dispatch' }}
+
+env:
+  TOOLS: ${{ github.workspace }}/../studio-tools
+  WORK: /home/runner/studio-work
+  BLENDER_USER_RESOURCES: ${{ github.workspace }}/../studio-tools/blender-user
+  AUTO: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 'true' || '' }}
+  SIZE: ${{ inputs.size || ((github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && '1080' || '720') }}
+  # Push runs render a short sample (cold open, toss to Zip, breaking alert and its chart, back to Grix).
+  SAMPLE: ${{ github.event_name == 'push' && '19.5' || inputs.seconds }}
+  LAYOUT: ${{ inputs.layout || 'newsroom' }}
+  # Cycles samples per frame: quick samples look rough but come back fast; full shows keep full quality.
+  RSAMPLES: '20'
+  # samples and push runs use the fast preview look (render_quality.py, PR 166); posted shows stay final
+  GOLDCANDLE_RENDER_QUALITY: ${{ (github.event_name == 'push' || inputs.seconds != '') && 'preview' || 'final' }}
+  PER_JOB: ${{ (github.event_name == 'push' || inputs.seconds != '') && '20' || '80' }}   # frames per render job
+
+jobs:
+  plan:
+    # Scheduled runs only when Kevin switched the posting format to the live show.
+    if: ${{ (github.event_name != 'schedule' && github.event_name != 'repository_dispatch') || vars.GOLDCANDLE_FORMAT == 'live' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      go: ${{ steps.pick.outputs.go }}
+      kind: ${{ steps.pick.outputs.kind }}
+      anchors: ${{ steps.plan.outputs.anchors }}
+      all_anchors: ${{ steps.plan.outputs.all_anchors }}
+      render_anchors: ${{ steps.plan.outputs.render_anchors }}
+      shards: ${{ steps.plan.outputs.shards }}
+      key: ${{ steps.plan.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter fonts-dejavu-core >/dev/null
+          pip install -q Pillow numpy
+      - name: Anchor voices (Kokoro-82M, free and offline)
+        run: bash media/ci/install_anchor_voices.sh
+      - id: pick
+        name: Verified episodes for each desk (data.kcaron.top and Blizzard's own posts)
+        env:
+          INPUT_KEY: ${{ inputs.key }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$AUTO" == true ]]; then python studio3d/show_pick.py --out eps; exit 0; fi
+          echo "go=true" >> "$GITHUB_OUTPUT"
+          python - <<'PY'
+          import datetime as d, os, subprocess, pathlib
+          now = d.datetime.now(d.timezone.utc)
+          day = now.date() if (now.hour, now.minute) >= (13, 30) else now.date() - d.timedelta(days=1)
+          key = os.environ.get("INPUT_KEY") or day.isoformat()
+          for kind in ("daily", "alert", "raid", "news"):
+              k = key if kind != "alert" or os.environ.get("INPUT_KEY") else now.date().isoformat()
+              out = pathlib.Path("eps") / kind
+              r = subprocess.run(["python", "media/produce.py", "--kind", kind, "--key", k, "--out", str(out), "--plan-only", "--manual"],
+                                 capture_output=True, text=True)
+              print(kind, k, r.stdout[-800:], r.stderr[-800:])
+              if not (out / "episode.json").exists(): print("no verified story for", kind)
+          with open(os.environ["GITHUB_ENV"], "a") as f: f.write(f"SHOW_KEY={key}\n")
+          PY
+          test -f eps/daily/episode.json
+      - id: plan
+        if: steps.pick.outputs.go == 'true'
+        name: Script, voices, master mix and one plan per anchor
+        env:
+          KIND: ${{ steps.pick.outputs.kind }}
+        run: |
+          python studio3d/test_show_script.py
+          python studio3d/show3d.py plan --episodes eps --out "$WORK/show" ${KIND:+--kinds "$KIND"}
+          # the posting metadata (title, caption, data time) of the episode this show is
+          [[ -z "$KIND" ]] || cp "eps/$KIND/publication.json" "$WORK/show/publication.json"
+          cat "$WORK/show/script.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -rf "$WORK/show/lines"
+          python - <<'PY'
+          import json, math, os, pathlib
+          w = pathlib.Path(os.environ["WORK"]) / "show"; per = int(os.environ["PER_JOB"])
+          everyone = json.loads((w / "timeline.json").read_text())["anchors"]
+          sample = float(os.environ.get("SAMPLE") or 0)
+          anchors, shards = [], []
+          for a in everyone:
+              rf = w / "anchors" / a / "ranges.json"; idx = json.loads(rf.read_text())
+              if sample:  # quick sample: only the frames inside the first SAMPLE seconds (15 fps)
+                  idx = [i for i in idx if i < round(sample * 15) + 2]; rf.write_text(json.dumps(idx))
+              if not idx: continue
+              anchors.append(a); k = max(1, math.ceil(len(idx) / per))
+              shards += [{"anchor": a, "shard": i, "shards": k, "n": len(shards) + i} for i in range(k)]
+          render = anchors
+          if os.environ["LAYOUT"] == "newsroom":  # one shared room: every frame rendered once, from one file
+              total = json.loads((w / "timeline.json").read_text())["total"]
+              n = math.ceil((sample or total) * 15) + 1
+              (w / "stage-ranges.json").write_text(json.dumps(list(range(n))))
+              k = max(1, math.ceil(n / per)); render = ["stage"]
+              shards = [{"anchor": "stage", "shard": i, "shards": k, "n": i} for i in range(k)]
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("anchors=" + json.dumps(anchors) + "\n"); f.write("shards=" + json.dumps(shards) + "\n")
+              f.write("render_anchors=" + json.dumps(render) + "\n")
+              f.write("all_anchors=" + json.dumps(everyone) + "\n")
+              f.write("key=" + os.environ["SHOW_KEY"] + "\n")
+          print(len(shards), "render jobs for", anchors)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: steps.pick.outputs.go == 'true'
+        with:
+          name: show-plan
+          path: /home/runner/studio-work/show
+          retention-days: 3
+
+  prepare:
+    needs: plan
+    if: ${{ needs.plan.outputs.go == 'true' && !inputs.reuse_run }}
+    strategy:
+      fail-fast: false
+      matrix:
+        anchor: ${{ fromJSON(needs.plan.outputs.anchors) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      A: ${{ matrix.anchor }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../studio-tools/dl
+          key: studio-tools-blender-4.5.18-v1
+      - name: Latest Grix look (Grix's own branch, not main)
+        env:
+          GRIX_REF: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
+        run: |
+          git fetch -q --depth 1 origin "$GRIX_REF"
+          git checkout FETCH_HEAD -- $(git ls-tree --name-only FETCH_HEAD studio3d/ | grep -E '^studio3d/(grix_[a-z_]+|newsroom_grix|create_grix_mpfb|cycles_gpu)\.py$')
+          echo "Grix build: $GRIX_REF at $(git rev-parse --short FETCH_HEAD) ($(git log -1 --format=%s FETCH_HEAD | cut -c1-90))" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Zip's standing pose at the screen wall (news team's branch until it merges; Kevin's yes, Dec 18)
+        if: matrix.anchor == 'zip'
+        env:
+          WALL_REF: ${{ vars.GOLDCANDLE_ZIP_WALL_REF || 'claude/goldcandle-zip-wall' }}
+        run: |
+          if [ ! -f studio3d/stand_wall.py ]; then
+            git fetch -q --depth 1 origin "$WALL_REF" && git checkout FETCH_HEAD -- studio3d/stand_wall.py
+            echo "Zip at the wall: $WALL_REF at $(git rev-parse --short FETCH_HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Free tools (Blender 4.5 LTS, MPFB, MakeHuman CC0 packs, Rhubarb)
+        run: bash studio3d/ci/setup.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: show-plan
+          path: /home/runner/studio-work/show
+      - name: ${{ matrix.anchor }} in the newsroom (own desk, own verified headline on the wall)
+        run: |
+          pip install -q Pillow numpy
+          mkdir -p "$WORK/logs"
+          EP="$WORK/show/anchors/$A/desk-episode.json"
+          if [ "$A" = grix ]; then
+            GC_ANCHOR=grix bash studio3d/ci/build_newsroom.sh "$EP"
+          else
+            # The news team's own proven build (run_team.sh), with small preview stills to save time.
+            GC_ANCHOR="$A" SIZE=320 SAMPLES=4 bash studio3d/ci/run_team.sh "$EP"
+            ls -la "$WORK/team/$A" "$WORK/$A/model" "$WORK/$A/set" "$WORK/$A/newsroom" 2>&1 | grep -v '^total' || true
+            mkdir -p "$WORK/newsroom" && cp "$WORK/team/$A/$A-newsroom.blend" "$WORK/newsroom/grix-newsroom.blend"
+          fi
+          if [ "$A" = zip ]; then
+            # off the desk, standing at the lead chart on the wall, desk hidden, cameras re-aimed (stand_wall.py place)
+            "$BLENDER" -b "$WORK/newsroom/grix-newsroom.blend" --python studio3d/stand_wall.py -- place --save "$WORK/newsroom/grix-newsroom.blend" > "$WORK/logs/wall.log" 2>&1 || { tail -60 "$WORK/logs/wall.log"; exit 1; }
+            grep -E "^WALL" "$WORK/logs/wall.log" | cut -c1-300 || true
+          fi
+      - name: Lip sync, performance and camera cuts for the whole show
+        run: |
+          P="$WORK/show/anchors/$A"
+          "$BLENDER" -b "$WORK/newsroom/grix-newsroom.blend" --python studio3d/fix_paths.py -- --search "$BLENDER_USER_RESOURCES" > "$WORK/logs/paths.log" 2>&1 || { tail -40 "$WORK/logs/paths.log"; exit 1; }
+          grep "FIX PATHS" "$WORK/logs/paths.log"
+          "$RHUBARB" -q -f json --dialogFile "$P/dialog.txt" -o "$P/cues.json" "$P/voice16k.wav"
+          "$BLENDER" -b "$WORK/newsroom/grix-newsroom.blend" --python studio3d/perform_grix.py -- --cues "$P/cues.json" --plan "$P" --out "$P/performed.blend" > "$WORK/logs/perform.log" 2>&1 || { tail -60 "$WORK/logs/perform.log"; exit 1; }
+          grep PERFORM "$WORK/logs/perform.log"
+          if [ "$A" = zip ]; then
+            # standing gestures on the same timing (points at the chart on chart beats, presents on his own lines)
+            "$BLENDER" -b "$P/performed.blend" --python studio3d/stand_wall.py -- gestures --plan "$P" --save "$P/performed.blend" > "$WORK/logs/wall-gestures.log" 2>&1 || { tail -60 "$WORK/logs/wall-gestures.log"; exit 1; }
+            grep -E "^WALL" "$WORK/logs/wall-gestures.log" | cut -c1-300 || true
+            echo '{"stand_wall": true}' > "$WORK/wall.json"
+          fi
+          "$BLENDER" -b "$P/performed.blend" --python studio3d/show_cameras.py -- --cams "$P/cams.json" --shots "$P/shots.json" --out "$P/performed.blend" > "$WORK/logs/cams.log" 2>&1 || { tail -40 "$WORK/logs/cams.log"; exit 1; }
+          grep "SHOW CAMERAS" "$WORK/logs/cams.log"
+          mkdir -p "$WORK/out" && cp "$P/performed.blend" "$P/shots.json" "$P/ranges.json" "$WORK/out/"
+          [ -f "$WORK/wall.json" ] && cp "$WORK/wall.json" "$WORK/out/" || true
+      - name: Build logs when something failed
+        if: failure()
+        run: |
+          for f in "$WORK"/logs/*.log "$WORK"/team/*/*.log; do [ -f "$f" ] && { echo "== $f"; grep -nE "rror|Traceback|SystemExit|ANCHOR|SAVED|STYLE|NEWSROOM" "$f" | cut -c1-300 | tail -40; }; done; true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: show-anchor-${{ matrix.anchor }}
+          path: /home/runner/studio-work/out
+          retention-days: 3
+
+  stage:
+    # Shared newsroom (Kevin, Dec 18): Grix centre desk, Fenwick beside him, Mags at the end, Zip at the screen wall.
+    if: ${{ always() && needs.plan.result == 'success' && (needs.prepare.result == 'success' || inputs.reuse_run) && (inputs.layout || 'newsroom') == 'newsroom' }}
+    needs: [plan, prepare]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../studio-tools/dl
+          key: studio-tools-blender-4.5.18-v1
+      - run: bash studio3d/ci/setup.sh --no-mpfb
+      - uses: actions/download-artifact@v4
+        with:
+          name: show-plan
+          path: /home/runner/studio-work/show
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: show-anchor-*
+          path: /home/runner/studio-work/meta
+          run-id: ${{ inputs.reuse_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Everyone in one newsroom, with the show's camera cuts
+        run: |
+          mkdir -p "$WORK/guests" "$WORK/out" "$WORK/logs"
+          for d in "$WORK"/meta/show-anchor-*; do a=${d##*show-anchor-}; [ "$a" = grix ] || [ "$a" = stage ] || mv "$d" "$WORK/guests/$a"; done
+          "$BLENDER" -b "$WORK/meta/show-anchor-grix/performed.blend" --python studio3d/show_stage.py -- --guests "$WORK/guests" --plan "$WORK/show" --out "$WORK/out/performed.blend" --shots "$WORK/out/shots.json" > "$WORK/logs/stage.log" 2>&1 || { tail -60 "$WORK/logs/stage.log"; exit 1; }
+          grep -E "STAGE|rror" "$WORK/logs/stage.log" | cut -c1-300
+          test -f "$WORK/out/performed.blend"
+          grep "STAGE" "$WORK/logs/stage.log" > "$WORK/out/stage-log.txt" || true
+          cp "$WORK/show/stage-ranges.json" "$WORK/out/ranges.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: show-anchor-stage
+          path: /home/runner/studio-work/out
+          retention-days: 3
+
+  where:
+    # Same rule as the episode workflow: Kevin's PC runner (label goldcandle-render, GTX 1060) takes the first
+    # GOLDCANDLE_SHOW_PC_JOBS render jobs (default 1) while its heartbeat is under 10 minutes old; the rest, and
+    # everything when the PC is off or GOLDCANDLE_PC_RENDER=off, stay on GitHub's runners.
+    needs: [plan, prepare, stage]
+    if: ${{ always() && needs.prepare.result == 'success' && needs.stage.result != 'failure' && needs.stage.result != 'cancelled' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      pc: ${{ steps.pick.outputs.pc }}
+      pc_jobs: ${{ steps.pick.outputs.pc_jobs }}
+    steps:
+      - id: pick
+        env:
+          BEAT: ${{ vars.GOLDCANDLE_PC_HEARTBEAT }}
+          SWITCH: ${{ vars.GOLDCANDLE_PC_RENDER }}
+          WANT: ${{ vars.GOLDCANDLE_SHOW_PC_JOBS }}
+        run: |
+          now=$(date +%s); pc=false; why="no heartbeat from the PC"
+          # One job by default while the PC runner proves itself; GOLDCANDLE_SHOW_PC_JOBS changes the count (0 = none).
+          n=${WANT:-1}; [[ "$n" =~ ^[0-9]+$ ]] || n=4
+          if [[ "${GITHUB_REPOSITORY,,}" != kevincaron28/trading-wow ]]; then why="not Kevin's repository"
+          elif [[ "$SWITCH" == off ]]; then why="GOLDCANDLE_PC_RENDER is off"
+          elif [[ "$BEAT" =~ ^[0-9]+$ ]] && (( now - BEAT < 600 )); then pc=true; why="PC heartbeat $(( now - BEAT ))s ago"
+          elif [[ -n "$BEAT" ]]; then why="PC heartbeat is $(( (now - BEAT) / 60 )) min old"; fi
+          (( n == 0 )) && pc=false
+          echo "pc=$pc" >> "$GITHUB_OUTPUT"; echo "pc_jobs=$n" >> "$GITHUB_OUTPUT"
+          echo "Render on Kevin's PC: $pc ($why); PC jobs: $n" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  stills:
+    # A first look within minutes: four frames of the shared newsroom at quick settings, copied to the
+    # studio3d-episodes branch (branches/<branch>/live-stills) while the full sample renders. Review runs only.
+    needs: [plan, stage]
+    if: ${{ always() && needs.stage.result == 'success' && needs.plan.outputs.kind == '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../studio-tools/dl
+          key: studio-tools-blender-4.5.18-v1
+      - name: Latest Grix look (Grix's own branch, not main)
+        env:
+          GRIX_REF: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
+        run: |
+          git fetch -q --depth 1 origin "$GRIX_REF"
+          git checkout FETCH_HEAD -- $(git ls-tree --name-only FETCH_HEAD studio3d/ | grep -E '^studio3d/(grix_[a-z_]+|newsroom_grix|create_grix_mpfb|cycles_gpu)\.py$')
+      - run: bash studio3d/ci/setup.sh --no-mpfb
+      - uses: actions/download-artifact@v4
+        with:
+          name: show-anchor-stage
+          path: /home/runner/studio-work/a
+      - name: One still per camera (the wide shot first, sent on its own), with the newsroom checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import json, os, pathlib
+          w = pathlib.Path(os.environ["WORK"]) / "a"
+          cams = json.loads((w / "shots.json").read_text())["cameras"]
+          first = {}
+          for c in cams: first.setdefault(c["camera"], round(15 * c["start"]) + 6)
+          wide = [first.pop("STAGE_WIDE")] if "STAGE_WIDE" in first else []
+          (w / "still-wide.json").write_text(json.dumps(wide))
+          (w / "still-rest.json").write_text(json.dumps(sorted(first.values())))
+          print("wide", wide, "rest", first)
+          PY
+          pip install -q Pillow
+          shot() {
+            "$BLENDER" -b "$WORK/a/performed.blend" --python studio3d/render_ranges.py -- --ranges "$WORK/a/$1" --shard 0 --shards 1 --size 720 --quality preview --out "$WORK/stills" 2>&1 | grep -E "RANGES|rror" | tail -20
+            python -c "import pathlib,os;from PIL import Image;d=pathlib.Path(os.environ['WORK'])/'stills';[(Image.open(f).convert('RGB').save(f.with_suffix('.jpg'),quality=85),f.unlink()) for f in d.glob('*.png')]"
+            cp "$WORK/a/stage-checks.json" "$WORK/a/stage-log.txt" "$WORK/stills/" 2>/dev/null || true
+            bash studio3d/ci/push_review.sh "$WORK/stills" "branches/${GITHUB_REF_NAME//\//-}/live-stills" "Live show stills $1 (run ${GITHUB_RUN_NUMBER})"
+          }
+          mkdir -p "$WORK/stills"
+          shot still-wide.json
+          shot still-rest.json
+
+  render:
+    needs: [plan, prepare, stage, where]
+    if: ${{ always() && needs.where.result == 'success' }}
+    runs-on: ${{ (needs.where.outputs.pc == 'true' && matrix.job.n < fromJSON(needs.where.outputs.pc_jobs)) && fromJSON('["self-hosted","linux","x64","goldcandle-render"]') || 'ubuntu-24.04' }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 7   # plus the stills job = 8; leave GitHub slots for the other GoldCandle renders (20 free slots in all)
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../studio-tools/dl
+          key: studio-tools-blender-4.5.18-v1
+      - name: Latest Grix look (Grix's own branch, not main)
+        env:
+          GRIX_REF: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
+        run: |
+          git fetch -q --depth 1 origin "$GRIX_REF"
+          git checkout FETCH_HEAD -- $(git ls-tree --name-only FETCH_HEAD studio3d/ | grep -E '^studio3d/(grix_[a-z_]+|newsroom_grix|create_grix_mpfb|cycles_gpu)\.py$')
+          echo "Grix build: $GRIX_REF at $(git rev-parse --short FETCH_HEAD) ($(git log -1 --format=%s FETCH_HEAD | cut -c1-90))" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Empty the work folder (the PC runner keeps files between jobs)
+        run: rm -rf "$WORK"
+      - run: bash studio3d/ci/setup.sh --no-mpfb
+      - uses: actions/download-artifact@v4
+        with:
+          name: show-anchor-${{ matrix.job.anchor }}
+          path: /home/runner/studio-work/a
+      - name: Render ${{ matrix.job.anchor }} slice ${{ matrix.job.shard }}
+        run: |
+          "$BLENDER" -b "$WORK/a/performed.blend" --python studio3d/render_ranges.py -- --ranges "$WORK/a/ranges.json" --shard ${{ matrix.job.shard }} --shards ${{ matrix.job.shards }} --size "$SIZE" --samples "$RSAMPLES" --out "$WORK/frames" 2>&1 | grep -E "RANGES|Error|rror" | tail -200
+          ls "$WORK/frames" | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: show-frames-${{ matrix.job.anchor }}-${{ matrix.job.shard }}
+          path: /home/runner/studio-work/frames
+          retention-days: 3
+
+  compose:
+    needs: [plan, render]
+    if: ${{ always() && needs.render.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+      actions: read
+    env:
+      KEY: ${{ needs.plan.outputs.key }}
+      KIND: ${{ needs.plan.outputs.kind }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter fonts-dejavu-core >/dev/null
+          pip install -q Pillow numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: show-plan
+          path: /home/runner/studio-work/show
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: show-frames-*
+          path: /home/runner/studio-work/dl
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: show-anchor-*
+          path: /home/runner/studio-work/meta
+      - name: Frames per anchor
+        env:
+          ANCHORS: ${{ needs.plan.outputs.render_anchors }}
+        run: |
+          for a in $(python -c "import json,os;print(' '.join(json.loads(os.environ['ANCHORS'])))"); do
+            mkdir -p "$WORK/frames/$a"
+            find "$WORK/dl" -path "*/show-frames-$a-*/frame-*.png" -exec mv -t "$WORK/frames/$a" {} +
+            cp "$WORK/meta/show-anchor-$a/shots.json" "$WORK/frames/$a/"
+            echo "$a: $(ls "$WORK/frames/$a" | grep -c png) frames"
+          done
+      - name: Compose the show (cuts, boxes, charts, captions, ticker, -14 LUFS)
+        run: |
+          END=(); [ -n "$SAMPLE" ] && END=(--end "$SAMPLE")
+          mkdir -p "$WORK/pub"
+          python studio3d/show3d.py compose --plan "$WORK/show" --frames "$WORK/frames" --out "$WORK/pub/goldcandle-live-$KEY.mp4" "${END[@]}"
+          ffprobe -v error -show_entries format=duration:stream=width,height,codec_name -of compact "$WORK/pub/goldcandle-live-$KEY.mp4"
+          cp "$WORK/show/script.txt" "$WORK/show/timeline.json" "$WORK/pub/"
+          TS="1 6 12 20 30 40 50 60"; [ -n "$SAMPLE" ] && TS="1 3 6 9 12 15 18"
+          for t in $TS; do ffmpeg -v error -y -ss "$t" -i "$WORK/pub/goldcandle-live-$KEY.mp4" -frames:v 1 -vf scale=540:-1 "$WORK/pub/still-$t.png" || true; done
+          echo "Review artifact goldcandle-live-$KEY (not posted anywhere)." >> "$GITHUB_STEP_SUMMARY"
+      - name: Package for posting (video + publication.json with its sha256), scheduled shows only
+        if: env.AUTO == 'true'
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, pathlib, shutil
+          w = pathlib.Path(os.environ["WORK"]); pub = w / "pub"
+          md = json.loads((w / "show" / "publication.json").read_text())
+          video = pub / (md["episode_id"] + ".mp4"); shutil.move(pub / f"goldcandle-live-{os.environ['KEY']}.mp4", video)
+          md["sha256"] = hashlib.sha256(video.read_bytes()).hexdigest(); md["format"] = "3d-live"
+          (pub / "publication.json").write_text(json.dumps(md, indent=2, ensure_ascii=False))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write(f"### Live show: {os.environ['KIND']} {md['episode_id']}\n\nYouTube title: {md['youtube']['title']}\n\n"
+                      f"sha256 `{md['sha256']}`. Scheduled runs on main post through the publish job below.\n")
+          PY
+      - name: Review copy on the studio3d-episodes branch (branches/<branch>/live), review runs only
+        if: env.AUTO != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash studio3d/ci/push_review.sh "$WORK/pub" "branches/${GITHUB_REF_NAME//\//-}/live" "Live show review copy $KEY (run ${GITHUB_RUN_NUMBER})"
+      - name: Copy it to the studio3d-episodes branch (folder live/<kind>, the "Watch first" link)
+        if: env.AUTO == 'true' && github.ref == 'refs/heads/main'
+        run: |
+          set -e
+          url="https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git"
+          for attempt in 1 2 3 4 5; do
+            rm -rf "$RUNNER_TEMP/out" && mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
+            git init -q && git checkout -q -b studio3d-episodes
+            lease="studio3d-episodes:"
+            if git fetch -q --depth 1 "$url" studio3d-episodes 2>/dev/null; then
+              git read-tree FETCH_HEAD && git checkout-index -a -q; lease="studio3d-episodes:$(git rev-parse FETCH_HEAD)"
+            fi
+            d="live/${KIND}"; rm -rf "$d"; mkdir -p "$d"
+            cp "$WORK/pub/"*.mp4 "$d/goldcandle-live-$KIND.mp4"; cp "$WORK/pub/"*.png "$WORK/pub/script.txt" "$d/" 2>/dev/null || true
+            printf '%s\n%s\nrun %s (%s)\n' "${GITHUB_SHA}" "$KEY" "${GITHUB_RUN_NUMBER}" "${{ github.event_name }}" > "$d/commit.txt"
+            git add -A; tree=$(git write-tree)
+            c=$(git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit-tree "$tree" -m "Live show: latest $KIND $KEY (run ${GITHUB_RUN_NUMBER})")
+            if git push -q --force-with-lease="$lease" "$url" "$c:refs/heads/studio3d-episodes"; then exit 0; fi
+            sleep $((attempt*15))
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          # review runs: goldcandle-live-<day>; scheduled shows: goldcandle-live-<kind>-<day> (what tap-to-post fetches)
+          name: goldcandle-live-${{ needs.plan.outputs.kind && format('{0}-', needs.plan.outputs.kind) || '' }}${{ needs.plan.outputs.key }}
+          path: /home/runner/studio-work/pub
+          retention-days: 30
+
+  publish:
+    # Same rules as the 3D episode workflow's publish job: GOLDCANDLE_PUBLISH manual (Kevin approves the run) or auto,
+    # GOLDCANDLE_YT_MODE tap (a Ready to post issue; closing it posts on YouTube). Only scheduled runs on main post.
+    needs: [plan, compose]
+    if: ${{ vars.GOLDCANDLE_FORMAT == 'live' && needs.plan.outputs.kind != '' && (vars.GOLDCANDLE_PUBLISH == 'manual' || (vars.GOLDCANDLE_PUBLISH == 'auto' && vars.GOLDCANDLE_SHOW != '2d')) && (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    environment: goldcandle-publish
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    concurrency:
+      group: publish-goldcandle-live-${{ needs.plan.outputs.kind }}-${{ needs.plan.outputs.key }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ARTIFACT: goldcandle-live-${{ needs.plan.outputs.kind }}-${{ needs.plan.outputs.key }}
+      MODE: ${{ vars.GOLDCANDLE_PUBLISH }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require Kevin's approval of this run (manual mode; never posts if the environment has no reviewer)
+        if: env.MODE == 'manual'
+        run: |
+          set -euo pipefail
+          ok=$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" --jq \
+            "[.[] | select(.state==\"approved\" and .user.login==\"${{ github.repository_owner }}\") | .environments[].name] | index(\"goldcandle-publish\") != null")
+          [[ "$ok" == true ]] || { echo "No approval by ${{ github.repository_owner }} on goldcandle-publish; nothing posted."; exit 1; }
+      - uses: actions/download-artifact@v4
+        id: get
+        with:
+          name: ${{ env.ARTIFACT }}
+          path: episode
+      - name: Upload (guards in media/publish.py; only platforms whose keys exist)
+        env:
+          GOLDCANDLE_YT_MODE: ${{ vars.GOLDCANDLE_YT_MODE || 'direct' }}
+          GOLDCANDLE_PUBLISH: live
+          GOLDCANDLE_AUTOPUBLISH: ${{ vars.GOLDCANDLE_PUBLISH == 'auto' && 'on' || '' }}
+          GOLDCANDLE_YT_PRIVACY: ${{ vars.GOLDCANDLE_YT_PRIVACY || 'private' }}
+          GOLDCANDLE_TIKTOK_PRIVACY: ${{ vars.GOLDCANDLE_TIKTOK_PRIVACY || 'SELF_ONLY' }}
+          GOLDCANDLE_TIKTOK_MODE: ${{ vars.GOLDCANDLE_TIKTOK_MODE || 'direct' }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$MODE" == auto ]] || export GOLDCANDLE_APPROVED_SHA=$(python -c "import json;print(json.load(open('episode/publication.json'))['sha256'])")
+          args=()
+          [[ -n "$YOUTUBE_REFRESH_TOKEN" && "$GOLDCANDLE_YT_MODE" != tap ]] && args+=(--platform youtube)
+          [[ -n "$TIKTOK_REFRESH_TOKEN" ]] && args+=(--platform tiktok)
+          if (( ${#args[@]} == 0 )); then
+            [[ "$GOLDCANDLE_YT_MODE" == tap ]] && { echo "Nothing to send now; YouTube waits for Kevin's tap."; exit 0; }
+            echo "No YouTube or TikTok keys in the goldcandle-publish environment yet; nothing posted."; exit 1
+          fi
+          python media/publish.py episode "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Tell Kevin it's ready (tap to post on YouTube)
+        if: always() && steps.get.outcome == 'success' && vars.GOLDCANDLE_YT_MODE == 'tap'
+        env:
+          OWNER: ${{ github.repository_owner }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          WATCH_URL: ${{ github.server_url }}/${{ github.repository }}/blob/studio3d-episodes/live/${{ needs.plan.outputs.kind }}/goldcandle-live-${{ needs.plan.outputs.kind }}.mp4
+        run: bash media/open_ready_issue.sh episode
