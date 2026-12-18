@@ -351,9 +351,9 @@ VARIANTS.setdefault("g1", dict(VARIANTS["a"]))                                  
 VARIANTS.setdefault("g2", dict(VARIANTS["a"], glasses_r=.0135, glasses_wire=.00080))  # smaller rims, like ChatGPT's sheet
 # Hair fit lines (side low/high, back low/high, in eye-to-crown spans; see _hair_fit). Kevin Dec 18 'grix hair clips':
 # h1 = undercut (cards end at the ear root, silver crop below); h2 = fuller sides (cards to the jaw line, only
-# the ears and collar cleared). "a" follows h1 until Kevin picks.
-for _v in VARIANTS.values(): _v.setdefault("hair_lines", (.08, .19, -.34, -.23))
-VARIANTS.setdefault("h1", dict(VARIANTS["a"]))
+# the ears and collar cleared). Kevin Dec 18 2:11 PM picked the dark full sides (h3): "a" uses them.
+for _v in VARIANTS.values(): _v.setdefault("hair_lines", (-2., -1.9, -.56, -.46))
+VARIANTS.setdefault("h1", dict(VARIANTS["a"], hair_lines=(.08, .19, -.34, -.23)))
 VARIANTS.setdefault("h2", dict(VARIANTS["a"], hair_lines=(-.30, -.20, -.52, -.42)))
 # h3 = the run-78 hair Kevin saw (full sides), only cleared where it met the ears and the collar.
 VARIANTS.setdefault("h3", dict(VARIANTS["a"], hair_lines=(-2., -1.9, -.56, -.46)))
