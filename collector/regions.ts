@@ -53,6 +53,36 @@ export const REGION_SINCE: Readonly<Record<Region, number>> = {
   tw: Date.UTC(2026, 11, 7, 13) / 1000,
 };
 
+/**
+ * Each region's weekly reset, in UTC (`day`: 0 Sunday … 6 Saturday): the weekly recaps run from one reset to the next
+ * (collector/recaps.ts). Source: Blizzard, "World of Warcraft: Forever Raids Go Live December 9" (3 Dec 2026,
+ * news.blizzard.com/en-us/article/24320506), "Raid Reset Timing": North America/LatAm Tuesdays 7:00 am PST, Europe
+ * Wednesdays 5:00 am CET, Korea Thursdays 8:00 am KST, Taiwan Thursdays 7:00 am CST (UTC+8). Korea and Taiwan have no
+ * daylight saving time. Blizzard gives standard time only and says nothing of daylight saving: the resets are kept
+ * fixed in UTC (the US one is the Tuesday 15:00 UTC the indexes and weekly candles already use). Check again before the
+ * clocks change (US 14 Mar, Europe 28 Mar 2027): if Blizzard keeps the local hour, the US reset becomes 14:00 UTC and
+ * the European one 03:00 UTC, so change the hours here.
+ */
+export const WEEKLY_RESET: Readonly<Record<Region, { day: number; hour: number }>> = {
+  us: { day: 2, hour: 15 },
+  eu: { day: 3, hour: 4 },
+  kr: { day: 3, hour: 23 },
+  tw: { day: 3, hour: 23 },
+};
+
+/** The latest weekly reset of the region at or before t (unix seconds). */
+export function lastWeeklyReset(t: number, region: Region = "us"): number {
+  const { day, hour } = WEEKLY_RESET[region];
+  const d = new Date(t * 1000);
+  let at = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), hour) / 1000;
+  if (at > t) at -= 86_400;
+  while (new Date(at * 1000).getUTCDay() !== day) at -= 86_400;
+  return at;
+}
+
+/** Whether t is exactly one of the region's weekly resets. */
+export const isWeeklyReset = (t: number, region: Region = "us"): boolean => lastWeeklyReset(t, region) === t;
+
 /** Where a region's files live on R2: the US at the root, the others in their own folder. */
 export const regionPrefix = (region: Region): string => (region === "us" ? "" : `${region}/`);
 

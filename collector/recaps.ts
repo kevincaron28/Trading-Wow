@@ -3,13 +3,19 @@
  *
  *   node collector/recaps.ts <dataDir>        writes weekly/<house>.json and recap/<house>/ (after collector/indexes.ts)
  *
- * Fixed periods, all ending at 13:00 UTC (the time they are posted to Discord, collector/discord-recap.ts):
+ * Fixed periods (posted to Discord as soon as they are written, collector/discord-recap.ts):
  * - daily: the 24 hours up to 13:00 UTC;
- * - weekly: the 7 days up to Monday 13:00 UTC;
+ * - weekly: from one weekly reset of the region to the next (collector/regions.ts WEEKLY_RESET; the US: Tuesday
+ *   15:00 UTC). Until December 2026 the weeks ran to Monday 13:00 UTC; those recaps stay as they were (keyed by their
+ *   Monday), and the first reset-to-reset week is the first one that starts after the last of them (legacyWeeklyEnd);
  * - monthly: from the 1st of the month 13:00 UTC to the 1st of the next month 13:00 UTC.
- * A period is written once, by the first run whose latest snapshot reaches its end (about 13:30 UTC), and never
- * rewritten. A missing period is backfilled when the history still covers it, at most one per kind and house a run
- * (newest first), so a first run does not hold up the hourly collection. Every number comes from buildRecap
+ * A period is written once, by the first run whose latest snapshot reaches its end, and never rewritten: about
+ * 13:30 UTC for the daily, and for the weekly the run after the first snapshot taken after the reset (the US: about
+ * 15:30 UTC, later when Blizzard's next refresh is late). Hour h counts the snapshot taken between h:00 and h:59, as
+ * everywhere in the collector, so a period (start, end] opens and closes on the median of the 7 hourly prices up to
+ * its start and end hours, the same rule as the daily's 13:00 UTC. A missing period is backfilled when the history
+ * still covers it, at most one per kind and house a run (newest first), so a first run does not hold up the hourly
+ * collection. Every number comes from buildRecap
  * (collector/weekly.ts): stored prices only, nothing guessed.
  *
  * recap/<house>/list.json: { v: 1, daily: [key, start, end][], weekly: [...], monthly: [...] }, newest first.
@@ -20,12 +26,12 @@ import { join } from "node:path";
 import { buildRecap, buildWeekly, loadContext, loadHouse, readJson, weeklyLog, type WeeklyFile } from "./weekly.ts";
 import { houseArg, lastRebalance, nextRebalance } from "./indexes.ts";
 import { REBUILD_RECAPS_PATH, dequeue, queued } from "./queue.ts";
-import { REGION_SINCE, parseRegion } from "./regions.ts";
+import { REGION_SINCE, isWeeklyReset, lastWeeklyReset, parseRegion, type Region } from "./regions.ts";
 
 const HOUR = 3_600;
 export type RecapKind = "daily" | "weekly" | "monthly";
 export const KINDS: readonly RecapKind[] = ["daily", "weekly", "monthly"];
-/** Every period ends at this UTC hour. */
+/** The daily and monthly periods end at this UTC hour (the weekly ones at the region's weekly reset). */
 export const POST_HOUR_UTC = 13;
 export const KEEP: Record<RecapKind, number> = { daily: 60, weekly: 52, monthly: 36 };
 /** How many past periods a run may look back for a missing one (hourly rows are kept 14 days). */
@@ -40,14 +46,33 @@ const FIRST_END = Date.UTC(2026, 10, 12) / 1000;
  */
 export const recapCovered = (startH: number, endH: number, since = 0): boolean => endH * HOUR > FIRST_END && startH * HOUR >= since;
 
-/** The data directory's region start (meta.json `region`; the US, or a meta.json without it: 0). */
-export function regionSince(dataDir: string): number {
+/** The data directory's region (meta.json `region`; a meta.json without it, or none: the US). */
+export function regionOf(dataDir: string): Region {
   try {
-    return REGION_SINCE[parseRegion(readJson<{ region?: string }>(join(dataDir, "meta.json")).region)];
+    return parseRegion(readJson<{ region?: string }>(join(dataDir, "meta.json")).region);
   } catch {
-    return 0;
+    return "us";
   }
 }
+
+/** The data directory's region start (meta.json `region`; the US, or a meta.json without it: 0). */
+export function regionSince(dataDir: string): number {
+  return REGION_SINCE[regionOf(dataDir)];
+}
+
+/**
+ * The end (unix seconds) of the newest weekly recap in the list that does not end at a weekly reset of the region: a
+ * week to Monday 13:00 UTC, from before the weeks ran reset to reset. A reset-to-reset week is built only when it starts
+ * at or after it, so the two kinds of weeks never overlap (the hours between them are in no weekly recap). 0: none.
+ */
+export function legacyWeeklyEnd(list: Pick<RecapList, "weekly"> | null | undefined, region: Region = "us"): number {
+  let out = 0;
+  for (const [, , end] of list?.weekly ?? []) if (!isWeeklyReset(end, region)) out = Math.max(out, end);
+  return out;
+}
+
+/** The earliest start (unix seconds) a period of this kind may have: `since` (the region's start), and for a week legacyWeeklyEnd. */
+export const sinceFor = (kind: RecapKind, since: number, legacyEnd: number): number => (kind === "weekly" ? Math.max(since, legacyEnd) : since);
 
 /** Hours between rolling weekly rebuilds: ROLLING_EVERY_HOURS, or RECAPS_ROLLING_EVERY_H (the other regions use 12, collector/publish-region.sh). */
 export function rollingEveryHours(env: NodeJS.ProcessEnv = process.env): number {
@@ -91,9 +116,10 @@ const isoDay = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
 
 /**
  * The `count` latest periods of a kind that end at or before `untilH` (hour index), newest first:
- * [start hour, end hour, key].
+ * [start hour, end hour, key]. A week runs from one weekly reset of the region to the next and is keyed by the day of
+ * the reset that ends it (UTC): the US 2026-12-22 is 15 Dec 15:00 UTC to 22 Dec 15:00 UTC.
  */
-export function periods(kind: RecapKind, untilH: number, count: number): [number, number, string][] {
+export function periods(kind: RecapKind, untilH: number, count: number, region: Region = "us"): [number, number, string][] {
   const out: [number, number, string][] = [];
   const t = untilH * HOUR;
   const d = new Date(t * 1000);
@@ -110,7 +136,7 @@ export function periods(kind: RecapKind, untilH: number, count: number): [number
   }
   let end = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), POST_HOUR_UTC) / 1000;
   if (end > t) end -= 86_400;
-  if (kind === "weekly") while (new Date(end * 1000).getUTCDay() !== 1) end -= 86_400;
+  if (kind === "weekly") end = lastWeeklyReset(t, region);
   const len = kind === "daily" ? 86_400 : 7 * 86_400;
   for (let i = 0; i < count; i++, end -= len) out.push([(end - len) / HOUR, end / HOUR, isoDay(end)]);
   return out;
@@ -140,9 +166,9 @@ export const ROLLING_EVERY_HOURS = 6;
 /**
  * Since when a house's recaps are due (unix seconds), or null when nothing is: a fixed period (daily, weekly, monthly)
  * that ended without a recap is due since its end, the rolling weekly since it fell ROLLING_EVERY_HOURS behind the
- * latest snapshot. Cheap: reads two small files, no history.
+ * latest snapshot. Cheap: reads three small files (meta.json, weekly/<house>.json, list.json), no history.
  */
-export function recapsDueSince(dataDir: string, house: number, snapshotH: number, since = 0, rollingH = rollingEveryHours()): number | null {
+export function recapsDueSince(dataDir: string, house: number, snapshotH: number, since = 0, rollingH = rollingEveryHours(), region: Region = regionOf(dataDir)): number | null {
   const due: number[] = [];
   const weeklyPath = join(dataDir, "weekly", `${house}.json`);
   if (!existsSync(weeklyPath)) due.push(snapshotH * HOUR);
@@ -151,15 +177,18 @@ export function recapsDueSince(dataDir: string, house: number, snapshotH: number
     if (snapshotH * HOUR - end >= rollingH * HOUR) due.push(end + rollingH * HOUR);
   }
   const dir = join(dataDir, "recap", String(house));
+  const listPath = join(dir, "list.json");
+  const legacyEnd = existsSync(listPath) ? legacyWeeklyEnd(readJson<RecapList>(listPath), region) : 0;
   for (const kind of KINDS) {
-    for (const [startH, endH, key] of periods(kind, snapshotH, LOOKBACK[kind])) if (recapCovered(startH, endH, since) && !existsSync(join(dir, `${kind}-${key}.json`))) due.push(endH * HOUR);
+    const from = sinceFor(kind, since, legacyEnd);
+    for (const [startH, endH, key] of periods(kind, snapshotH, LOOKBACK[kind], region)) if (recapCovered(startH, endH, from) && !existsSync(join(dir, `${kind}-${key}.json`))) due.push(endH * HOUR);
   }
   return due.length ? Math.min(...due) : null;
 }
 
 /** Whether a house needs its recaps now (recapsDueSince). */
-export function recapsDue(dataDir: string, house: number, snapshotH: number, since = 0): boolean {
-  return recapsDueSince(dataDir, house, snapshotH, since) != null;
+export function recapsDue(dataDir: string, house: number, snapshotH: number, since = 0, region: Region = regionOf(dataDir)): boolean {
+  return recapsDueSince(dataDir, house, snapshotH, since, rollingEveryHours(), region) != null;
 }
 
 /**
@@ -171,9 +200,10 @@ export function recapsBacklog(dataDir: string): { pending: number; oldestDue: nu
   const rebuild = queued(dataDir, REBUILD_RECAPS_PATH);
   let pending = 0;
   let oldestDue: number | null = null;
-  const start = regionSince(dataDir);
+  const region = regionOf(dataDir);
+  const start = REGION_SINCE[region];
   for (const { id, snapshot } of houses) {
-    let since = recapsDueSince(dataDir, id, Math.floor(snapshot / HOUR), start);
+    let since = recapsDueSince(dataDir, id, Math.floor(snapshot / HOUR), start, rollingEveryHours(), region);
     if (since == null && rebuild.has(id)) since = snapshot;
     if (since == null) continue;
     pending++;
@@ -195,7 +225,8 @@ function main(): void {
   const snapshots = new Map(readJson<{ houses: { id: number; snapshot: number }[] }>(join(dataDir, "meta.json")).houses.map((h) => [h.id, h.snapshot]));
   mkdirSync(join(dataDir, "weekly"), { recursive: true });
   const only = houseArg(process.argv);
-  const since = regionSince(dataDir);
+  const region = regionOf(dataDir);
+  const since = REGION_SINCE[region];
   // --max-new N (collector/publish.sh: 1): at most N missing periods built per house a run, newest daily first, so a
   // catch-up spreads over several runs on the slow collector VM instead of outgrowing the run's time.
   const maxArg = process.argv.indexOf("--max-new");
@@ -207,7 +238,7 @@ function main(): void {
   for (const { id: house, faction } of ctx.houses) {
     if (only != null && house !== only) continue;
     const all = rebuild.has(house);
-    if (ifDue && !all && !recapsDue(dataDir, house, Math.floor((snapshots.get(house) ?? 0) / HOUR), since)) {
+    if (ifDue && !all && !recapsDue(dataDir, house, Math.floor((snapshots.get(house) ?? 0) / HOUR), since, region)) {
       console.log(`recaps ${house}: nothing due`);
       continue;
     }
@@ -218,8 +249,9 @@ function main(): void {
     const list: RecapList = existsSync(listPath) ? readJson<RecapList>(listPath) : { v: 1, daily: [], weekly: [], monthly: [] };
     // The latest snapshot of the house (meta.json), as buildWeekly's end: the hour the periods are counted to.
     const snapshotH = Math.floor((snapshots.get(house) ?? 0) / HOUR);
+    const legacyEnd = legacyWeeklyEnd(list, region);
     const missing = KINDS.flatMap((kind) => {
-      const p = periods(kind, snapshotH, LOOKBACK[kind]).find(([startH, endH, key]) => recapCovered(startH, endH, since) && !existsSync(join(dir, `${kind}-${key}.json`)));
+      const p = periods(kind, snapshotH, LOOKBACK[kind], region).find(([startH, endH, key]) => recapCovered(startH, endH, sinceFor(kind, since, legacyEnd)) && !existsSync(join(dir, `${kind}-${key}.json`)));
       return p ? [{ kind, p }] : [];
     });
     // With --max-new (the VM), a run builds at most that many missing periods and nothing else: the rolling weekly
@@ -237,7 +269,7 @@ function main(): void {
     // A house queued by collector/rescale-filled.ts also rebuilds the other recaps it deleted, past --max-new, while
     // REBUILD_SECONDS last (collector/publish.sh gives 0 when the run is short of time); the rest waits for the next run
     // (the house stays queued), so the run's time limit never kills a rebuild halfway.
-    const extra = all ? KINDS.flatMap((kind) => periods(kind, snapshotH, LOOKBACK[kind]).filter(([startH, endH, key]) => recapCovered(startH, endH, since) && !existsSync(join(dir, `${kind}-${key}.json`))).map((p) => ({ kind, p }))).filter((m) => !todo.some((t) => t.kind === m.kind && t.p[2] === m.p[2])) : [];
+    const extra = all ? KINDS.flatMap((kind) => periods(kind, snapshotH, LOOKBACK[kind], region).filter(([startH, endH, key]) => recapCovered(startH, endH, sinceFor(kind, since, legacyEnd)) && !existsSync(join(dir, `${kind}-${key}.json`))).map((p) => ({ kind, p }))).filter((m) => !todo.some((t) => t.kind === m.kind && t.p[2] === m.p[2])) : [];
     let left = 0;
     for (const [i, { kind, p }] of [...todo, ...extra].entries()) {
       if (i >= todo.length && Date.now() - started > REBUILD_SECONDS * 1000) {
