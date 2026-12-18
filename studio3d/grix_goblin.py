@@ -140,9 +140,13 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
             strength = f*np.sqrt(w[sel])
             delta[sel, 1] -= unit * nose * strength * (.026 + .010*nz)
             delta[sel, 2] += unit * nose * strength * (.007 + .010*low)
+            # v10: a proper hooked goblin nose: the forward-most third droops at the tip.
+            tipw = np.clip((f-.55)/.45, 0, 1)**1.5
+            delta[sel, 2] -= unit * nose * tipw * .0105
+            delta[sel, 1] -= unit * nose * tipw * .0060
             # Broader alae and a narrower raised bridge create a distinctive
             # nose without moving the central upper-lip target.
-            delta[sel, 0] += unit * nose * np.sign(x[sel]) * np.sqrt(w[sel]) * (-.0035*low - .0045*nz)  # v8: slim, pointed
+            delta[sel, 0] += unit * nose * np.sign(x[sel]) * np.sqrt(w[sel]) * (-.0010*low - .0020*nz)  # v10.1: fuller, less pinched (v8 was too thin)
     # Derive orbital and lip anchors from real local morph supports rather
     # than hardcoding the PC mesh's absolute coordinates.
     mouth = _landmark(obj, "mouth-scale-horiz-incr", p, head, .17)
@@ -181,6 +185,17 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
             mx,my,mz=mouth
             jaw = np.exp(-((x-(mx+sx*.047*unit))/(.031*unit))**2-((z-(mz-.027*unit))/(.023*unit))**2)*front*protection
             delta[:, 0] -= unit*sx*.015*jaw
+        # v10 (Kevin: still sloppy, eyes too small/human): scale the whole orbit (lids + socket) out from
+        # the eye centre BEFORE the eyeball proxy is fitted, so MPFB refits a bigger eyeball into a bigger,
+        # rounder lid opening. Mouth and nose are protected; strength fades to zero by ~3 cm.
+        de = np.sqrt((x-ex)**2 + ((z-ez)*1.05)**2)
+        R0, R1 = .011*unit, .031*unit
+        tt = np.clip((de-R0)/(R1-R0), 0, 1); fall = (1 - tt*tt*(3-2*tt))
+        fall *= head*np.clip((ey+.022*unit-y)/(.020*unit), 0, 1)*protection
+        grow = .34
+        delta[:, 0] += (x-ex)*grow*fall
+        delta[:, 2] += (z-ez)*grow*fall*1.08
+        delta[:, 1] -= unit*.0025*fall  # a touch of bulge so the eyes catch light
         print(f"ART V6 {side} eye landmark {eye.tolist()}", flush=True)
     if mouth is not None:
         mx,my,mz=mouth
@@ -199,6 +214,22 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
         smirk = 1.0 + .35*np.clip(np.sign(x-mx), 0, 1)
         delta[:, 2] += unit*.0115*corner*smirk
         delta[:, 0] += unit*.009*corner*np.sign(x-mx)
+        # v10: a toothy grin. Find the lip seam (largest vertical gap in the central lip column) and part
+        # the lips a few mm, upper lip up, lower lip down, so the teeth show at rest. The base mesh's lips
+        # are not edge-connected across the seam, so the topology smoothing below keeps them apart.
+        lw = _weights(obj, "mouth-scale-horiz-incr")
+        if lw is not None:
+            col = head & (lw > .08) & (np.abs(x-mx) < .010*unit) & (y < my + .010*unit)
+            zz = np.sort(z[col])
+            zz = zz[np.abs(zz-mz) < .020*unit]
+            print(f"ART V10 lip column: {int(col.sum())} vertices, {len(zz)} near the mouth", flush=True)
+            if len(zz) > 4:
+                gaps = np.diff(zz); k = int(np.argmax(gaps)); seam = .5*(zz[k]+zz[k+1])
+                lips = np.exp(-((x-mx)/(.024*unit))**2) * np.exp(-((z-seam)/(.010*unit))**2)
+                lips *= head*np.clip((my+.012*unit-y)/(.016*unit), 0, 1)
+                up = (z > seam).astype(float)
+                delta[:, 2] += unit*lips*(.0026*up - .0034*(1-up))
+                print(f"ART V10 lip seam z {seam:.4f} (gap {gaps[k]*1000:.2f} mm), parted", flush=True)
     delta = _smooth(obj.data, delta, 4)
     # Ensure this new art key is not a cause of a reduced gap between the
     # sampled lower nose and upper lip. If the lower nose does move down,
@@ -287,26 +318,32 @@ def _aim(rig, bone, direction):
     bpy.context.view_layer.update()
     return True
 
+HEAD_SCALE = 1.48  # v10 (was 1.14): goblins are big-headed with small bodies
+
 def anchor_pose(rig):
     """Seated news-anchor pose: arms down along the body, forearms forward onto the desk."""
     if rig is None: return []
     names = [b.name for b in rig.pose.bones]
     print("BONES", names[:80], flush=True)
     done = []
+    # v10: round the upper back before the arms are placed (arms are aimed in armature space after).
+    for bone, d in (("spine02", (0, -0.10, 1.0)), ("spine01", (0, -0.24, 1.0))):
+        if _aim(rig, bone, d): done.append(bone)
     for side, s in (("L", 1), ("R", -1)):
         # MakeHuman default rig: +x is the character's left in Blender after MPFB import.
         for bone, d in ((f"upperarm01.{side}", (0.18 * s, -0.10, -1.0)),
                         (f"lowerarm01.{side}", (0.10 * s, -1.0, -0.12)),
                         (f"wrist.{side}", (-0.20 * s, -1.0, -0.05))):
             if _aim(rig, bone, d): done.append(bone)
-    for bone, d in (("neck01", (0, -0.12, 1.0)), ("head", (0, -0.06, 1.0))):
+    # v10: hunched goblin: neck juts forward, head tilts back up to look at camera.
+    for bone, d in (("neck01", (0, -0.34, 1.0)), ("head", (0, 0.04, 1.0))):
         if _aim(rig, bone, d): done.append(bone)
-    # Goblin proportions: a bigger head on narrower shoulders.
+    # Goblin proportions (v10, Kevin: still sloppy): a much bigger head on narrow, small shoulders.
     hb = rig.pose.bones.get("head")
-    if hb: hb.scale = (1.14, 1.14, 1.14); done.append("head-scale")
+    if hb: hb.scale = (HEAD_SCALE,) * 3; done.append(f"head-scale {HEAD_SCALE}")
     for side in ("L", "R"):
         cb = rig.pose.bones.get(f"clavicle.{side}")
-        if cb: cb.scale = (0.9, 0.9, 0.9); done.append(cb.name)
+        if cb: cb.scale = (0.84, 0.84, 0.84); done.append(cb.name)
     print("POSED", done, flush=True)
     return done
 
@@ -627,9 +664,10 @@ def gold_accessories(obj, rig):
                 if band.sum() < 3: continue
                 q = P[band]; low = q[np.argmin(q[:, 2])]
                 r = .0125 if k == 0 else .0095
-                c = Vector((low[0], low[1] + .002, low[2] - r * .70))
-                # Hoop faces the camera, tilted with the ear, so it reads clearly from the front.
-                nrm = Vector((0.35 * s, -1.0, 0.0))
+                # v10: thread the hoop THROUGH the rim (top of the ring well inside the ear edge), and hang it
+                # across the ear plane like a pierced hoop, angled so it still reads as a ring from the front.
+                c = Vector((low[0], low[1], low[2] - r * .45))
+                nrm = Vector((0.85 * s, -0.75, 0.0))
                 made.append(_ring(f"Grix gold hoop {'L' if s > 0 else 'R'}{k+1}", mw @ c, r, .0024, (mw.to_3x3() @ nrm), gold, rig))
     eye = _landmark(obj, "r-eye-scale-incr", p, head)
     if eye is not None:

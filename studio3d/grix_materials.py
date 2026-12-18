@@ -135,7 +135,7 @@ def skin(mat, has_pigment=True):
     sparse = g.rng(g.noise(v, 4.0, 2), .45, .58)
     col = g.mix(g.math("MULTIPLY", g.math("MULTIPLY", spots, sparse), .75), col, (.016, .040, .008, 1))
     # Broad darker olive patches, like painted shadow tones.
-    patch = g.rng(g.noise(v, 3.0, 3, .5, .6), .48, .62, 0., .55)
+    patch = g.rng(g.noise(v, 3.0, 3, .5, .6), .44, .64, 0., .70)  # v10: stronger mottling
     col = g.mix(patch, col, (.028, .070, .014, 1))
     # Small warts: smooth cells give a raised bump and a slightly yellower top.
     wart_cells = g.voronoi(v, 7, rand=.9)
@@ -156,9 +156,9 @@ def skin(mat, has_pigment=True):
     # Oily, broken-up highlights rather than plastic.
     _put(g, b, "Roughness", g.rng(g.noise(v, 9, 3), .3, .7, .38, .62))
     _put(g, b, "Specular IOR Level", .42); _put(g, b, "Metallic", 0.)
-    _put(g, b, "Coat Weight", .10); _put(g, b, "Coat Roughness", .32)
-    _put(g, b, "Subsurface Weight", .22); _put(g, b, "Subsurface Radius", (.55, 1.0, .30))
-    _put(g, b, "Subsurface Scale", .012)
+    _put(g, b, "Coat Weight", .04); _put(g, b, "Coat Roughness", .45)  # v10: less plastic sheen
+    _put(g, b, "Subsurface Weight", .38); _put(g, b, "Subsurface Radius", (.70, 1.0, .35))
+    _put(g, b, "Subsurface Scale", .025)  # v10: softer, fleshier light through ears and nose
     # Bump: pores, warts and fine horizontal forehead wrinkles.
     pores = g.noise(v, 140, 2, .5)
     wave = g.node("ShaderNodeTexWave", wave_type="BANDS", bands_direction="Z")
