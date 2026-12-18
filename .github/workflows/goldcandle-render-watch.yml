@@ -1,0 +1,38 @@
+name: GoldCandle render watch
+# Every 15 minutes (and after each collector run, since GitHub's schedule can lag by hours): checks the scheduled live
+# show and 3D episode renders on main (studio3d/render_watch.py). A part that is behind pace or stuck opens an alert
+# issue for Kevin at once; a failed run is re-run once and Kevin is told; a failed retry is reported too. Nothing here
+# posts anything. Added after the Dec 18 raid prep, whose render parts ran past GitHub's job limit unnoticed.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  repository_dispatch:
+    types: [collector-check]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write   # re-run failed render jobs
+  issues: write    # alert issues for Kevin
+
+concurrency:
+  group: goldcandle-render-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            studio3d/render_watch.py
+            studio3d/render_budget.py
+            media/publish.py
+          sparse-checkout-cone-mode: false
+      - name: Check running and failed episode renders
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+        run: python studio3d/render_watch.py scan | tee -a "$GITHUB_STEP_SUMMARY"

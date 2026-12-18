@@ -1,0 +1,176 @@
+"""Watches GoldCandle's scheduled episode renders so a slow or broken render can't quietly miss its slot (Dec 18).
+
+Every 15 minutes (.github/workflows/goldcandle-render-watch.yml) it looks at the scheduled and collector-started runs
+of the live show and the 3D episode workflow on main:
+  - a render part running longer than PART_LIMIT_MIN, or any job waiting for a runner longer than QUEUE_LIMIT_MIN:
+    behind pace or stuck -> alert issue for Kevin;
+  - a run that failed (not cancelled) on its first attempt: re-run its failed jobs once, and tell Kevin;
+  - a run whose retry failed too: alert issue (nothing posts).
+Alert issues carry the label goldcandle-alert and are assigned to the repository owner, so GitHub notifies him at once.
+One issue per run; later problems on the same run are added as comments, each problem once.
+
+It also answers, before a show renders, whether there is time for one retry before the episode's Post by time
+(deadline subcommand, used by the show's plan job).
+
+Usage:  python studio3d/render_watch.py scan [--dry]    (env GH_TOKEN, GITHUB_REPOSITORY, OWNER)
+        python studio3d/render_watch.py deadline --publication show/publication.json --kind raid --est-minutes 95
+"""
+import argparse, datetime as dt, json, os, pathlib, subprocess, sys
+
+WATCHED = ("goldcandle-studio3d-show.yml", "goldcandle-studio3d-episode.yml")
+NAMES = {"goldcandle-studio3d-show.yml": "live show", "goldcandle-studio3d-episode.yml": "3D episode"}
+PART_LIMIT_MIN = 120      # matches render_budget.PART_LIMIT_MIN: no planned part should run this long
+STEP_LIMIT_MIN = 60       # any other job (plan, prepare, stage, compose, publish)
+QUEUE_LIMIT_MIN = 45      # waiting for a runner
+LOOKBACK_H = 2            # finished runs this recent are checked for failures (the watch runs every 15 min)
+MARK = "goldcandle-render-alert"
+
+
+def ts(s):
+    return dt.datetime.fromisoformat(s.replace("Z", "+00:00")) if s else None
+
+
+def mins(a, b):
+    return (b - a).total_seconds() / 60.0
+
+
+def problems(run, jobs, now):
+    """What is wrong with one run, as (code, sentence) pairs. Pure: no network."""
+    out = []
+    if run["status"] != "completed":
+        for j in jobs:
+            name = j["name"]
+            if j["status"] == "in_progress" and j.get("started_at"):
+                limit = PART_LIMIT_MIN if name.startswith("render") else STEP_LIMIT_MIN
+                m = mins(ts(j["started_at"]), now)
+                if m > limit:
+                    out.append((f"slow:{name}", f"{name} has been running {m:.0f} min (limit {limit} min), so it is behind pace."))
+            elif j["status"] in ("queued", "waiting", "pending") and j.get("created_at"):
+                m = mins(ts(j["created_at"]), now)
+                if m > QUEUE_LIMIT_MIN:
+                    where = "Kevin's PC" if "goldcandle-render" in (j.get("labels") or []) else "a runner"
+                    out.append((f"stuck:{name}", f"{name} has waited {m:.0f} min for {where}."))
+    elif run.get("conclusion") == "failure":
+        failed = [j["name"] for j in jobs if j.get("conclusion") == "failure"]
+        if failed:
+            out.append((f"failed:{run.get('run_attempt', 1)}", "Failed: " + ", ".join(failed[:6]) + ("" if len(failed) <= 6 else f" and {len(failed) - 6} more") + "."))
+    return out
+
+
+def decide(run, jobs, now):
+    """{'problems': [...], 'rerun': bool} for one run."""
+    p = problems(run, jobs, now)
+    rerun = run["status"] == "completed" and run.get("conclusion") == "failure" and int(run.get("run_attempt", 1)) == 1 and bool(p)
+    return {"problems": p, "rerun": rerun}
+
+
+def watched(run, now):
+    """Only Kevin's real episodes: scheduled or collector-started runs on main, recent enough to matter."""
+    if run.get("head_branch") != "main" or run.get("event") not in ("schedule", "repository_dispatch"):
+        return False
+    if run["status"] != "completed":
+        return True
+    return run.get("conclusion") == "failure" and mins(ts(run["updated_at"]), now) < LOOKBACK_H * 60
+
+
+def time_for_retry(deadline, now, est_minutes, margin_min=30):
+    """True when the render, one full retry and a margin all fit before the Post by time."""
+    return now + dt.timedelta(minutes=2 * est_minutes + margin_min) <= deadline
+
+
+def issue_text(run, wf, decision, owner):
+    name = NAMES.get(wf, wf)
+    lines = [f"@{owner} the GoldCandle {name} render needs attention: {run['html_url']}", ""]
+    lines += [f"- {s}" for _, s in decision["problems"]]
+    if decision["rerun"]:
+        lines += ["", "I re-ran the failed jobs once. If the retry fails too, this issue gets another note."]
+    elif any(c.startswith("failed:") for c, _ in decision["problems"]):
+        lines += ["", "The retry failed too, so nothing from this run will post. The next scheduled run tries again."]
+    else:
+        lines += ["", "Nothing has failed yet. If a part goes past its job limit, it fails and is retried once."]
+    return "\n".join(lines)
+
+
+# ---- network (gh api) ----
+
+def gh(*args, body=None):
+    r = subprocess.run(["gh", "api", *args], input=body, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(f"gh api {' '.join(args)}: {r.stderr.strip()[:300]}")
+    return json.loads(r.stdout) if r.stdout.strip() else None
+
+
+def alert(repo, owner, run, wf, decision):
+    marker = f"<!-- {MARK} run={run['id']} -->"
+    issues = gh(f"repos/{repo}/issues?labels={MARK}&state=all&per_page=50") or []
+    mine = [i for i in issues if marker in (i.get("body") or "")]
+    codes = [c for c, _ in decision["problems"]]
+    if not mine:
+        try:
+            gh(f"repos/{repo}/labels", "-f", f"name={MARK}", "-f", "color=d73a4a", "-f", "description=A GoldCandle render is slow, stuck or failed")
+        except RuntimeError:
+            pass  # label exists
+        body = issue_text(run, wf, decision, owner) + f"\n\n{marker}\n" + "".join(f"<!-- code={c} -->" for c in codes)
+        payload = json.dumps({"title": f"GoldCandle render needs attention: {NAMES.get(wf, wf)} run {run['run_number']}",
+                              "body": body, "labels": [MARK], "assignees": [owner]})
+        gh(f"repos/{repo}/issues", "--input", "-", body=payload)
+        return "opened"
+    issue = mine[0]
+    seen = (issue.get("body") or "") + "".join(c["body"] for c in (gh(f"repos/{repo}/issues/{issue['number']}/comments?per_page=100") or []))
+    new = [(c, s) for c, s in decision["problems"] if f"<!-- code={c} -->" not in seen]
+    if not new:
+        return "already told"
+    text = "\n".join(f"- {s}" for _, s in new) + ("\n\nI re-ran the failed jobs once." if decision["rerun"] else "")
+    gh(f"repos/{repo}/issues/{issue['number']}/comments", "-f", "body=" + text + "\n" + "".join(f"<!-- code={c} -->" for c, _ in new))
+    if issue["state"] == "closed":
+        gh("-X", "PATCH", f"repos/{repo}/issues/{issue['number']}", "-f", "state=open")
+    return "commented"
+
+
+def scan(repo, owner, now=None, dry=False):
+    now = now or dt.datetime.now(dt.timezone.utc)
+    report = []
+    for wf in WATCHED:
+        runs = (gh(f"repos/{repo}/actions/workflows/{wf}/runs?branch=main&per_page=30") or {}).get("workflow_runs", [])
+        for run in runs:
+            if not watched(run, now):
+                continue
+            jobs = (gh(f"repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100") or {}).get("jobs", [])
+            d = decide(run, jobs, now)
+            if not d["problems"]:
+                continue
+            if dry:
+                report.append((wf, run["id"], [c for c, _ in d["problems"]], "dry run: would " + ("re-run and " if d["rerun"] else "") + "alert"))
+                continue
+            if d["rerun"]:
+                gh("-X", "POST", f"repos/{repo}/actions/runs/{run['id']}/rerun-failed-jobs")
+            report.append((wf, run["id"], [c for c, _ in d["problems"]], alert(repo, owner, run, wf, d)))
+    for r in report:
+        print("problem:", *r)
+    if not report:
+        print("All GoldCandle renders on pace.")
+    return report
+
+
+def main():
+    p = argparse.ArgumentParser(); sub = p.add_subparsers(dest="cmd", required=True)
+    sc = sub.add_parser("scan"); sc.add_argument("--dry", action="store_true", help="only print what it would do")
+    d = sub.add_parser("deadline"); d.add_argument("--publication", required=True); d.add_argument("--kind", required=True)
+    d.add_argument("--est-minutes", type=float, required=True)
+    a = p.parse_args()
+    if a.cmd == "scan":
+        scan(os.environ["GITHUB_REPOSITORY"], os.environ.get("OWNER", "kevincaron28"), dry=a.dry)
+        return
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "media"))
+    import publish
+    md = json.loads(pathlib.Path(a.publication).read_text())
+    deadline = publish.deadline(md, a.kind)
+    now = dt.datetime.now(dt.timezone.utc)
+    ok = time_for_retry(deadline, now, a.est_minutes)
+    left = mins(now, deadline)
+    print(json.dumps({"ok": ok, "minutes_left": round(left), "needed": round(2 * a.est_minutes + 30),
+                      "post_by": deadline.isoformat()}))
+
+
+if __name__ == "__main__":
+    main()
