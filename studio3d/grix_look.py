@@ -33,7 +33,7 @@ VARIANTS = {
     "d": dict(hair="short04"),
 }
 for _v in VARIANTS.values():
-    for _k, _d in dict(lens_cut=.86, coin_r=.020, coin_out=.016, brow_r=.0042, premade_brows=False, hair_lift=.010).items():
+    for _k, _d in dict(lens_cut=.86, coin_r=.020, coin_out=.016, brow_r=.0042, premade_brows=False, hair_lift=.005).items():
         _v.setdefault(_k, _d)
 V = VARIANTS.get(os.environ.get("GRIX_VARIANT", "a"), VARIANTS["a"])
 
@@ -613,11 +613,11 @@ def fix_teeth(hd):
     if gold.name not in [m.name for m in me.materials if m]: me.materials.append(gold)
     gi = [i for i, m in enumerate(me.materials) if m and m.name == gold.name][0]
     xs, ys, zs = co.T
-    xr = np.ptp(xs) / 2; zmid = np.median(zs); yfront = np.percentile(ys, 35)
+    xr = np.ptp(xs) / 2; zmid = np.median(zs); yfront = np.percentile(ys, 50)  # audit: wider, so the gold tooth shows
     count = 0
     for f in me.polygons:
         fc = co[list(f.vertices)].mean(0)
-        if (fc[0] - c[0]) > .18 * xr and (fc[0] - c[0]) < .38 * xr and fc[2] > zmid and fc[1] < yfront:
+        if (fc[0] - c[0]) > .10 * xr and (fc[0] - c[0]) < .36 * xr and fc[2] > zmid - .04 * np.ptp(zs) and fc[1] < yfront:
             f.material_index = gi; count += 1
     log("teeth moved forward %.4f, scaled; gold tooth faces %d" % (.0042 * u, count))
     return teeth
@@ -625,15 +625,16 @@ def fix_teeth(hd):
 
 EXPRESSIONS = {
     "Grix_Happy": {"mouthSmileLeft": .9, "mouthSmileRight": .9, "cheekSquintLeft": .45, "cheekSquintRight": .45,
-                   "mouthUpperUpLeft": .70, "mouthUpperUpRight": .70, "mouthLowerDownLeft": .55, "mouthLowerDownRight": .55, "jawOpen": .08,
+                   "mouthUpperUpLeft": .85, "mouthUpperUpRight": .85, "mouthLowerDownLeft": .55, "mouthLowerDownRight": .55, "jawOpen": .08,
                    "eyeSquintLeft": .25, "eyeSquintRight": .25, "browOuterUpLeft": .2, "browOuterUpRight": .2, "mouthStretchLeft": .2, "mouthStretchRight": .2},
     "Grix_Shocked": {"jawOpen": .80, "eyeWideLeft": 1., "eyeWideRight": 1., "browInnerUp": 1., "browOuterUpLeft": .85, "browOuterUpRight": .85,
                      "mouthFunnel": .25, "mouthUpperUpLeft": .35, "mouthUpperUpRight": .35, "mouthLowerDownLeft": .4, "mouthLowerDownRight": .4},
     "Grix_Smug": {"mouthSmileLeft": .85, "mouthSmileRight": .20, "cheekSquintLeft": .5, "browDownRight": .55, "browOuterUpLeft": .65,
                   "eyeSquintLeft": .45, "eyeSquintRight": .35, "eyeBlinkLeft": .15, "eyeBlinkRight": .15, "mouthUpperUpLeft": .35, "mouthPressLeft": .2},
-    "Grix_Angry": {"browDownLeft": 1., "browDownRight": 1., "noseSneerLeft": .75, "noseSneerRight": .75, "mouthFrownLeft": .45, "mouthFrownRight": .45,
-                   "mouthUpperUpLeft": .55, "mouthUpperUpRight": .55, "mouthLowerDownLeft": .35, "mouthLowerDownRight": .35,
-                   "mouthStretchLeft": .45, "mouthStretchRight": .45, "eyeSquintLeft": .35, "eyeSquintRight": .35, "jawOpen": .10},
+    # Audit (Dec 18): the old mix (upper lip up + stretch) read as a grin. A scowl: brows hard down, frown, pressed lips.
+    "Grix_Angry": {"browDownLeft": 1., "browDownRight": 1., "noseSneerLeft": .9, "noseSneerRight": .9, "mouthFrownLeft": 1., "mouthFrownRight": 1.,
+                   "mouthPressLeft": .6, "mouthPressRight": .6, "mouthRollLower": .3, "mouthShrugUpper": .4, "mouthUpperUpLeft": .15, "mouthUpperUpRight": .15,
+                   "eyeSquintLeft": .55, "eyeSquintRight": .55, "cheekSquintLeft": .3, "cheekSquintRight": .3, "jawOpen": .03},
     "Grix_Laughing": {"jawOpen": .55, "mouthSmileLeft": 1., "mouthSmileRight": 1., "cheekSquintLeft": .85, "cheekSquintRight": .85,
                       "eyeSquintLeft": .85, "eyeSquintRight": .85, "eyeBlinkLeft": .35, "eyeBlinkRight": .35, "mouthUpperUpLeft": .5,
                       "mouthUpperUpRight": .5, "mouthLowerDownLeft": .45, "mouthLowerDownRight": .45, "browInnerUp": .35},
@@ -695,7 +696,8 @@ def suit_details(hd, rig):
         tz = co[tie, 2]; t_top, t_bot = tz.max(), tz.min()
         tie_cut = t_top - .42 * (t_top - t_bot)
         collar = (co[shirt, 2].max() if shirt.any() else t_top) - .030 * u
-        vest[(tie & (co[:, 2] < tie_cut)) | (shirt & (co[:, 2] < collar))] = 1.0
+        # Audit: white shirt shows in a V above the vest (was all purple up to the collar), like ChatGPT's sheet.
+        vest[(tie & (co[:, 2] < tie_cut)) | (shirt & (co[:, 2] < tie_cut + .010 * u))] = 1.0
     else:
         tie_cut = collar = None
     # Gold trim: cloth vertices on (or one edge from) open garment edges.
@@ -709,7 +711,8 @@ def suit_details(hd, rig):
         if c == 1: edge_v[a] = edge_v[b] = True
     near = edge_v.copy()
     near[ed[edge_v[ed[:, 0]], 1]] = True; near[ed[edge_v[ed[:, 1]], 0]] = True
-    trim = (edge_v * 1.0 + (near & ~edge_v) * .55) * cloth
+    near2 = near.copy(); near2[ed[near[ed[:, 0]], 1]] = True; near2[ed[near[ed[:, 1]], 0]] = True
+    trim = (edge_v * 1.0 + (near & ~edge_v) * .85 + (near2 & ~near) * .50) * cloth  # audit: bolder piping
     for name, vals in (("grix_vest", vest), ("grix_trim", trim)):
         at = me.attributes.get(name) or me.attributes.new(name, "FLOAT", "POINT")
         at.data.foreach_set("value", vals.astype(np.float32))
@@ -720,10 +723,12 @@ def suit_details(hd, rig):
     if src is not None:
         va = nt.nodes.new("ShaderNodeAttribute"); va.attribute_name = "grix_vest"
         ta = nt.nodes.new("ShaderNodeAttribute"); ta.attribute_name = "grix_trim"
-        tr = nt.nodes.new("ShaderNodeMapRange"); tr.inputs["From Min"].default_value = .45; tr.inputs["From Max"].default_value = .75
+        tr = nt.nodes.new("ShaderNodeMapRange"); tr.inputs["From Min"].default_value = .30; tr.inputs["From Max"].default_value = .55
         nt.links.new(ta.outputs["Fac"], tr.inputs["Value"])
         vm = nt.nodes.new("ShaderNodeMixRGB"); vm.name = vm.label = "Grix purple vest"
-        nt.links.new(va.outputs["Fac"], vm.inputs[0]); nt.links.new(src, vm.inputs[1]); vm.inputs[2].default_value = (.070, .010, .090, 1)
+        vc = nt.nodes.new("ShaderNodeMapRange"); vc.inputs["From Min"].default_value = .45; vc.inputs["From Max"].default_value = .55  # audit: crisp vest edge, no smudges on the tie
+        nt.links.new(va.outputs["Fac"], vc.inputs["Value"])
+        nt.links.new(vc.outputs["Result"], vm.inputs[0]); nt.links.new(src, vm.inputs[1]); vm.inputs[2].default_value = (.070, .010, .090, 1)
         gm = nt.nodes.new("ShaderNodeMixRGB"); gm.name = gm.label = "Grix gold trim"
         nt.links.new(tr.outputs["Result"], gm.inputs[0]); nt.links.new(vm.outputs["Color"], gm.inputs[1]); gm.inputs[2].default_value = (.80, .52, .12, 1)
         nt.links.new(gm.outputs["Color"], b.inputs["Base Color"])
@@ -752,6 +757,7 @@ def suit_details(hd, rig):
             i = int(np.nonzero(band)[0][np.argmin(co[band, 1])])
             yb = co[i, 1] - .0015 * u
             peaks = [(-.016, .0), (-.009, .016), (-.002, .006), (.004, .019), (.010, .007), (.016, .0)]
+            peaks = [(dx * 1.6, dz * 1.6) for dx, dz in peaks]  # audit: bigger, readable pocket square
             V = [(xc + dx * u, yb, zc + dz * u) for dx, dz in peaks] + [(xc + dx * u, yb + .0018 * u, zc + dz * u) for dx, dz in peaks]
             V += [(xc, yb, zc - .002 * u), (xc, yb + .0018 * u, zc - .002 * u)]
             c0, c1 = 12, 13; F = []
@@ -778,14 +784,14 @@ def _grey_sides(m, b):
     nt = m.node_tree; sock = b.inputs["Base Color"]
     tc = nt.nodes.new("ShaderNodeTexCoord"); sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     mr = nt.nodes.new("ShaderNodeMapRange"); mr.clamp = True
-    mr.inputs["From Min"].default_value = .28; mr.inputs["From Max"].default_value = .55
+    mr.inputs["From Min"].default_value = .20; mr.inputs["From Max"].default_value = .40  # audit: silver only low on the sides
     mr.inputs["To Min"].default_value = 1.0; mr.inputs["To Max"].default_value = 0.0
     mix = nt.nodes.new("ShaderNodeMixRGB"); mix.blend_type = "MIX"
     nt.links.new(tc.outputs["Generated"], sep.inputs[0]); nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
     nt.links.new(mr.outputs["Result"], mix.inputs["Fac"])
     if sock.links: nt.links.new(sock.links[0].from_socket, mix.inputs["Color1"])
     else: mix.inputs["Color1"].default_value = sock.default_value
-    mix.inputs["Color2"].default_value = (.30, .30, .32, 1)
+    mix.inputs["Color2"].default_value = (.56, .56, .60, 1)  # audit: clean silver temples like the sheet, not grey patches
     nt.links.new(mix.outputs["Color"], sock)
 
 

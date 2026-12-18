@@ -100,9 +100,12 @@ import os as _os
 # v11 (Kevin, Dec 18 9 AM: "the chin looks like a small point, not a chin"): a broad, round goblin chin
 # and fuller jowls like ChatGPT's sheet. One try per look-dev variant; "a" is the default build.
 CHIN = {
-    "a": dict(wide=.012, fwd=.010, down=.002, jaw=.006, u=.45, blunt=.005),
-    "b": dict(wide=.018, fwd=.012, down=.002, jaw=.012, u=.75, blunt=.007),
-    "c": dict(wide=.012, fwd=.016, down=.000, jaw=.008, u=.60, blunt=.009),
+    # Round 2 (Kevin 9:28 AM: "all three chins are shit, make it more goblin"). Goblin jaws read from three
+    # things: a chin that juts FORWARD (WoW goblins: long hooked chin curling up), heavy jowls that widen the
+    # lower face (ChatGPT's sheet), or a pushed-out lower jaw (underbite). One per variant.
+    "a": dict(wide=0, fwd=0, down=0, jaw=0, u=0, blunt=0, hook=.055, curl=.020, jowl=0, under=0),   # WoW-style hooked chin (Kevin picked, Dec 18 10:04 AM; pushed further)
+    "b": dict(wide=0, fwd=0, down=0, jaw=0, u=0, blunt=0, hook=.016, curl=.003, jowl=.020, under=0),  # ChatGPT jowls
+    "c": dict(wide=0, fwd=0, down=0, jaw=0, u=0, blunt=0, hook=.012, curl=.004, jowl=.008, under=.016), # underbite jaw
 }
 CH = CHIN.get(_os.environ.get("GRIX_VARIANT", "a"), CHIN["a"])
 
@@ -149,11 +152,11 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
             q = z[sel]; nz = np.clip((q - np.percentile(q, 10))/max(np.percentile(q,90)-np.percentile(q,10),1e-6),0,1)
             low = 1-nz
             strength = f*np.sqrt(w[sel])
-            delta[sel, 1] -= unit * nose * strength * (.026 + .010*nz)
+            delta[sel, 1] -= unit * nose * strength * (.022 + .008*nz)  # audit: a little shorter, so the droop reads
             delta[sel, 2] += unit * nose * strength * (.007 + .010*low)
             # v10: a proper hooked goblin nose: the forward-most third droops at the tip.
             tipw = np.clip((f-.55)/.45, 0, 1)**1.5
-            delta[sel, 2] -= unit * nose * tipw * .0190  # v11: long droopy tip (ChatGPT sheet)
+            delta[sel, 2] -= unit * nose * tipw * .0320  # audit: tip droops down like ChatGPT's sheet (was a straight beak)
             delta[sel, 1] -= unit * nose * tipw * .0050
             delta[sel, 0] += unit * nose * np.sign(x[sel]) * tipw * .0030  # v11: rounder, bulbous tip
             # Broader alae and a narrower raised bridge create a distinctive
@@ -226,6 +229,23 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
         delta[:, 0] += (x-mx)*CH["u"]*spread
         tip = np.exp(-((x-mx)/(.022*unit))**2)*below**2*head*np.clip((my+.030*unit-y)/(.045*unit),0,1)*protection
         delta[:, 2] += unit*CH["blunt"]*tip
+        # Round 2 masks: own lip guard (the lips stay where the visemes expect them), front surface only.
+        gx = (x-mx)/unit; gz = (mz-z)/unit
+        lipguard = 1-np.exp(-(gz/.013)**2)*np.exp(-(gx/.040)**2)
+        fm = head*np.clip((my+.050*unit-y)/(.035*unit),0,1)
+        def sstep(a, b, t): t = np.clip((t-a)/(b-a), 0, 1); return t*t*(3-2*t)
+        # Hooked chin: the front of the chin pushes forward, most at its lower tip, and the tip curls up.
+        hook = np.exp(-(gx/.034)**2)*sstep(.015, .070, gz)*np.exp(-((gz-.075)/.045)**2)*fm*lipguard
+        delta[:, 1] -= unit*CH.get("hook", 0)*hook
+        delta[:, 2] += unit*CH.get("curl", 0)*hook*sstep(.05, .10, gz)
+        # Jowls: the lower cheeks bulge out sideways and a little forward, beside and below the mouth corners.
+        for sgn in (1, -1):
+            jw = np.exp(-((gx-sgn*.050)/.028)**2-((gz-.030)/.030)**2)*fm*lipguard
+            delta[:, 0] += unit*sgn*CH.get("jowl", 0)*jw
+            delta[:, 1] -= unit*.35*CH.get("jowl", 0)*jw
+        # Underbite: the whole lower jaw below the lower lip pushes forward as one block.
+        ub = np.exp(-(gx/.060)**2)*sstep(.012, .035, gz)*fm*np.clip(1-(gz-.10)/.04, 0, 1)
+        delta[:, 1] -= unit*CH.get("under", 0)*ub
         print(f"ART V11 chin {CH}", flush=True)
         # Subtle upward corner bias produces an engaged resting expression,
         # not a baked open mouth: both lips move together in this region.

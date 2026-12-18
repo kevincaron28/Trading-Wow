@@ -194,7 +194,7 @@ def skin(mat, has_pigment=True):
     height = g.math("ADD", g.math("MULTIPLY", pores, .45), g.math("MULTIPLY", warts, 2.2))
     height = g.math("ADD", height, g.math("MULTIPLY", wave.outputs["Fac"], .45))  # v11: deeper wrinkles
     height = g.math("ADD", height, g.math("MULTIPLY", fine_w.outputs["Fac"], .18))
-    height = g.math("ADD", height, g.math("MULTIPLY", g.rng(leather, .0, .06, 0., 1.), .30))
+    height = g.math("ADD", height, g.math("MULTIPLY", g.rng(leather, .0, .06, 0., 1.), .08))  # audit: softer, no scaly chin
     _put(g, b, "Normal", g.bump(height, M["bump"], .003))
     return True
 
