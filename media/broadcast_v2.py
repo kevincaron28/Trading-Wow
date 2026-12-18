@@ -27,7 +27,7 @@ SAFE_L, SAFE_R = 64, 880
 CARD = (64, 428, 880, 1128)
 CAPTION_Y = 1150
 TICKER = (0, 1334, W, 1390)
-KIND_TAG = {"daily": "DAILY MARKET", "weekly": "WEEKLY MARKET", "alert": "MARKET ALERT", "raid": "RAID PREP"}
+KIND_TAG = {"daily": "DAILY MARKET", "weekly": "WEEKLY MARKET", "alert": "MARKET ALERT", "raid": "RAID PREP", "news": "BLIZZARD NEWS"}
 
 _fonts: dict = {}
 def font(size: int, weight: str = "Bold") -> ImageFont.FreeTypeFont:

@@ -27,7 +27,9 @@ CTA_TEXT = "Free on Google Play. Search GoldCandle."
 
 def check_episode(ep):
     # Same guard as ChatGPT's pilot.py: only verified GoldCandle recaps for the US PvP Horde house.
-    assert ep["source"].startswith("https://data.kcaron.top/"), "unverified source"
+    # News episodes read Blizzard's own WoW Forever forum posts (media/news.py); everything else is GoldCandle data.
+    ok = ("https://data.kcaron.top/", "https://us.forums.blizzard.com/en/wow/t/") if ep.get("kind") == "news" else ("https://data.kcaron.top/",)
+    assert ep["source"].startswith(ok), "unverified source"
     assert ep["house"] == "US • PVP HORDE" and ep["scenes"] and all(s.get("voice") for s in ep["scenes"])
 
 def write_wav(path, x, sr=SR):
@@ -87,7 +89,7 @@ def lower_third(ep, sc, t) -> Image.Image:
     """Breaking-news style strap: kind tag, headline metric, story title. Slides in over 0.35 s, holds, then
     folds into a slim one-line bar just above the ticker so the chest and hands are clear for gestures."""
     s = ep["scenes"][0]
-    tag = "BREAKING" if ep.get("kind") == "alert" else "TOP STORY"
+    tag = "BREAKING" if ep.get("kind") == "alert" else "BLIZZARD NEWS" if ep.get("kind") == "news" else "TOP STORY"
     im = Image.new("RGBA", (W, 330), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     e = v2.ease(min(1, t / 0.35)); x0 = int(-W * (1 - e)) + v2.SAFE_L
     tone = v2.TONE.get(s.get("tone"), v2.GOLD)

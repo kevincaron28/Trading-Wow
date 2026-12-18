@@ -10,10 +10,11 @@ Prints JSON {"title": ..., "body": ...}.
 """
 import json, os, pathlib, re, sys
 
-ARTIFACT_RE = re.compile(r"^goldcandle-(113|3d)-(daily|weekly|raid|alert)-\d{4}-\d{2}-\d{2}$")
-MARKER_RE = re.compile(r"<!-- goldcandle-tap artifact=(goldcandle-(?:113|3d)-(?:daily|weekly|raid|alert)-\d{4}-\d{2}-\d{2}) "
+ARTIFACT_RE = re.compile(r"^goldcandle-(113|3d)-(daily|weekly|raid|alert|news)-\d{4}-\d{2}-\d{2}$")
+MARKER_RE = re.compile(r"<!-- goldcandle-tap artifact=(goldcandle-(?:113|3d)-(?:daily|weekly|raid|alert|news)-\d{4}-\d{2}-\d{2}) "
                        r"sha256=([0-9a-f]{64}) -->")
-KIND_NAME = {"daily": "daily market update", "weekly": "weekly recap", "raid": "raid night show", "alert": "breaking news alert"}
+KIND_NAME = {"daily": "daily market update", "weekly": "weekly recap", "raid": "raid night show", "alert": "breaking news alert",
+             "news": "Blizzard news update (patch notes, hotfixes, blue posts)"}
 
 def notice(folder, artifact, owner, run_url="", watch_url=""):
     if not ARTIFACT_RE.match(artifact): raise ValueError("bad artifact name")

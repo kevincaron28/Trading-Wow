@@ -64,7 +64,7 @@ def name(catalog,item):
     return row[0].strip() if isinstance(row,list) and row and isinstance(row[0],str) and row[0].strip() else None
 def key_for(kind, now):
     day=now.date()
-    if kind=="alert": return day.isoformat()
+    if kind in ("alert","news"): return day.isoformat()
     if now.hour<13 or (now.hour==13 and now.minute<30): day-=dt.timedelta(days=1)
     if kind=="weekly": day-=dt.timedelta(days=day.weekday())
     return day.isoformat()
@@ -90,8 +90,8 @@ def valid_movers(rows,catalog,sign):
 def format_date(ts):return dt.datetime.fromtimestamp(ts,UTC).strftime("%b %d, %Y").upper()
 def base_episode(kind,key,end):
     when=format_date(end)
-    return {"type":{"daily":"DAILY MARKET","weekly":"WEEKLY MARKET","alert":"PRICE WATCH","raid":"RAID MARKET"}[kind],
-      "date":when,"period":("7D • ENDS 13:00 UTC" if kind=="weekly" else "24H • ENDS 13:00 UTC") if kind!="alert" else dt.datetime.fromtimestamp(end,UTC).strftime("SNAPSHOT %H:%M UTC"),
+    return {"type":{"daily":"DAILY MARKET","weekly":"WEEKLY MARKET","alert":"PRICE WATCH","raid":"RAID MARKET","news":"BLIZZARD NEWS"}[kind],
+      "date":when,"period":("7D • ENDS 13:00 UTC" if kind=="weekly" else "24H • ENDS 13:00 UTC") if kind not in ("alert","news") else dt.datetime.fromtimestamp(end,UTC).strftime(("POSTED %H:%M UTC" if kind=="news" else "SNAPSHOT %H:%M UTC")),
       "house":"US • PVP HORDE","filename":f"goldcandle-113-{kind}-{key}","kind":kind,"key":key,"snapshot":end,
       "source":BASE+(f"latest/{HOUSE}.json" if kind=="alert" else f"recap/{HOUSE}/{'daily' if kind=='raid' else kind}-{key}.json"),
       "scenes":[]}
@@ -187,27 +187,40 @@ def metadata(ep):
     disclosure = "AI-generated cartoon presenter and synthetic narration." if experimental else "Synthetic narration (AI voice)."
     story=ep["scenes"][0];kind=ep["kind"]
     title=f"WoW Forever: {story['title']} {story['metric']} | GoldCandle {kind.title()} {ep['key']}"
+    if kind=="news":
+        head=story['title'] if story['label'].split()[0].lower() in story['title'].lower() else f"{story['label'].title()}: {story['title']}"
+        title=f"WoW Forever {head} | GoldCandle News {ep['key']}"
     if len(title)>100:
         suffix=f" | GoldCandle {kind.title()} {ep['key']}"
         title=f"WoW Forever: {story['title']} {story['metric']}"[:100-len(suffix)].rstrip()+suffix
     first=f"{ep['type'].title()} • US PvP Horde • {ep['date']} ({ep['period']})."
     detail=screen_text(" ".join(s["voice"] for s in ep["scenes"]))
+    if kind=="news":detail+=f"\nFull official post from Blizzard: {ep['source']}"
     desc=f"{first}\n{detail}\nMarket values and sales estimates; prices vary by auction house.\n\nTrack prices, charts and alerts with GoldCandle on Android: {PLAY}\nRecaps: {RECAP}\n{disclosure} Independent fan project.\n#WoWForever #AuctionHouse #GoldCandle #WoWGold"
     tiktok=f"{first} {story['title']}: {story['metric']}. Track your auction house — search GoldCandle on Google Play. {disclosure} #WoWForever #AuctionHouse #GoldCandle"
-    day=dt.date.fromisoformat(ep["key"]);local=dt.datetime.combine(day,dt.time(12 if kind=="weekly" else 17 if kind in ("alert","raid") else 19),ET)
+    day=dt.date.fromisoformat(ep["key"]);local=dt.datetime.combine(day,dt.time(12 if kind=="weekly" else 17 if kind in ("alert","raid","news") else 19),ET)
     return {"episode_id":ep["filename"],"source":ep["source"],"data_timestamp_utc":dt.datetime.fromtimestamp(ep["snapshot"],UTC).isoformat(),"proposed_publish_at":local.isoformat(),"youtube":{"title":title,"description":desc,"language":"en","made_for_kids":False},"tiktok":{"caption":tiktok,"language":"en","own_brand":True,"synthetic_narration":True,"ai_generated_content_label":True},"alert_item":ep.get("item"),"approval_required":True,"publication_status":"awaiting_review","play_store":PLAY}
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--kind",choices=["daily","weekly","alert","raid"],required=True);p.add_argument("--key");p.add_argument("--manual",action="store_true");p.add_argument("--out",type=pathlib.Path,default=pathlib.Path("media-output"));p.add_argument("--fixtures",type=pathlib.Path);p.add_argument("--now");p.add_argument("--capture",type=pathlib.Path);p.add_argument("--plan-only",action="store_true");args=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--kind",choices=["daily","weekly","alert","raid","news"],required=True);p.add_argument("--key");p.add_argument("--manual",action="store_true");p.add_argument("--out",type=pathlib.Path,default=pathlib.Path("media-output"));p.add_argument("--fixtures",type=pathlib.Path);p.add_argument("--now");p.add_argument("--capture",type=pathlib.Path);p.add_argument("--plan-only",action="store_true");args=p.parse_args()
     now=dt.datetime.fromisoformat(args.now).astimezone(UTC) if args.now else dt.datetime.now(UTC);key=args.key or key_for(args.kind,now)
     # Valid ISO date only; prevents path traversal from dispatch inputs.
     if dt.date.fromisoformat(key).isoformat()!=key:raise ValueError("invalid key")
     if not args.manual and args.kind in ("weekly","raid") and (now.date().weekday() not in ((0,) if args.kind=="weekly" else (1,4))):print("No episode scheduled today");return
     if args.kind=="alert" and key!=key_for("alert",now):raise ValueError("historical price watches require a historical snapshot")
-    if not args.manual and args.kind!="alert" and key!=key_for(args.kind,now):print("Event outside current period; skipped");return
+    if not args.manual and args.kind not in ("alert","news") and key!=key_for(args.kind,now):print("Event outside current period; skipped");return
+    if args.kind=="news" and key!=key_for("news",now):raise ValueError("news episodes are made the same UTC day")
     source=f"latest/{HOUSE}.json" if args.kind=="alert" else f"recap/{HOUSE}/{'daily' if args.kind=='raid' else args.kind}-{key}.json"
     get=lambda f:json.loads((args.fixtures/f).read_text()) if args.fixtures else fetch(f)
+    if args.kind=="news":
+        import news
+        forum=lambda f:json.loads((args.fixtures/("forum-"+f.replace("/","_"))).read_text()) if args.fixtures else news.fetch(f)
+        catalog=get("items.json")
+        ep=news.news_episode(forum(news.TRACKER),lambda pid:news.load_post(pid,forum),catalog,get(f"latest/{HOUSE}.json").get("items",{}),key,now,base_episode,gold,speech_gold)
+        return finish(ep,args)
     data=get(source); catalog=get("items.json")
     ep=alert_episode(data,catalog,key,now,lambda shard:get(f"h64/{HOUSE}/{shard}.json")) if args.kind=="alert" else recap_episode(data,catalog,args.kind,key,now,args.manual)
+    return finish(ep,args)
+def finish(ep,args):
     if ep is None: print("No verified qualifying story");return
     args.out.mkdir(parents=True,exist_ok=True);md=metadata(ep)
     if args.capture and args.capture.is_file():ep["capture"]=str(args.capture.resolve())
