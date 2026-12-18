@@ -213,14 +213,18 @@ def _strands(ob, group, count, length, normal, align, mat_name, children=8, clum
     st.type = "HAIR"; st.count = count; st.hair_length = length; st.use_advanced_hair = True
     st.emit_from = "FACE"; st.use_emit_random = True
     st.normal_factor = normal; st.object_align_factor = align
-    st.child_type = "INTERPOLATED"; st.child_nbr = 2; st.rendered_child_count = children
+    st.child_type = "INTERPOLATED"; st.rendered_child_count = children  # keep low: default 100 made renders 30x slower
+    for prop in ("child_percent", "child_nbr", "child_display_percent"):  # renamed across Blender versions
+        if hasattr(st, prop):
+            try: setattr(st, prop, 2); break
+            except Exception: pass
     st.clump_factor = clump; st.clump_shape = .2
     st.roughness_1 = rough; st.roughness_endpoint = rough * 2; st.roughness_end_shape = 1.0
     if kink:
         st.kink = "WAVE"; st.kink_amplitude = kink; st.kink_frequency = 2.0
     st.root_radius = 1.0; st.tip_radius = 0.0; st.radius_scale = radius
     st.material_slot = mat_name
-    st.display_step = 3; st.render_step = 4
+    st.display_step = 3; st.render_step = 3
     ob.show_instancer_for_render = True; ob.show_instancer_for_viewport = True
     log("strands", group, "count", count, "len %.4f" % length)
     return ps
@@ -292,7 +296,7 @@ def add_hair(hd, rig):
     # Strands on the outer surface, combed back and up.
     fz = hair.vertex_groups.new(name="grix_hair_strands")
     fz.add(list(range(nv)), 1.0, "REPLACE")
-    _strands(hair, "grix_hair_strands", 2600, u * .022, .35, (0, u * .030, u * .010), "Grix hair", children=10, clump=.55, rough=u * .0012, radius=u * .00045, kink=u * .0012)
+    _strands(hair, "grix_hair_strands", 2600, u * .022, .35, (0, u * .030, u * .010), "Grix hair", children=6, clump=.55, rough=u * .0012, radius=u * .00045, kink=u * .0012)
     hair["grix_accessory"] = True
     log("hair shell", nv, "verts", len(sel_f), "faces", border, "rim edges; max thickness %.4f" % float(t.max()))
     return hair
