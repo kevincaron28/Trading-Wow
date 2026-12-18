@@ -170,14 +170,16 @@ def _library(H):
         x = side_x(s); spec[s] = dict(spec[s], target=spec[s]["target"] + Vector((x * .2 * sw, .06 * A, .1 * (chinz - desk))),
                                       along=Vector((x * .75, -1, .15)))
     lib["shrug"] = H.pose(spec)
-    # rub: hands meet under the chin, palms facing each other
-    zr = desk + .58 * (chinz - desk); yr = mid.y - .42 * A
+    # rub: hands meet in front of the chest, below the chin, palms facing each other. Dec 18 live-show close-ups had
+    # the fingertips inside his chin (wrists at .58 of the way up, fingers pointing up), so the wrists sit lower and
+    # further out and the fingers lean forward more than up.
+    zr = desk + .44 * (chinz - desk); yr = mid.y - .50 * A
     for k, sh in (("rubA", .045), ("rubB", -.045)):
         spec = {}
         for s in H.shoulder:
             x = side_x(s); o = sh * A * (1 if s == "L" else -1)
             spec[s] = dict(target=Vector((x * .055 * sw, yr + o, zr + .3 * o)), pole=Vector((x, .4, -1)),
-                           along=Vector((-x * .35, -.55, .85)), normal=Vector((-x, 0, 0)), curl=(.28, .32, .36, .4), thumb=.15)
+                           along=Vector((-x * .35, -.8, .5)), normal=Vector((-x, 0, 0)), curl=(.28, .32, .36, .4), thumb=.15)
         lib[k] = H.pose(spec)
     # point: his left hand (screen right) up beside his head, index finger up and out at the chart card
     if "L" in H.shoulder:

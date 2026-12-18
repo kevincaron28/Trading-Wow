@@ -198,6 +198,114 @@ for gdir in sorted(d for d in a.guests.iterdir() if (d / 'performed.blend').exis
     print('STAGE guest', gid, 'objects', len(keep), 'head', tuple(round(v, 2) for v in heads[gid]), flush=True)
 bpy.ops.outliner.orphans_purge(do_recursive=True)
 
+ARM_GROUPS = ('lowerarm', 'wrist', 'hand', 'finger', 'thumb', 'metacarpal', 'palm')
+_pts_cache = {}
+
+
+def anchor_points(gid, frame):
+    """World points of one anchor at a frame (every 3rd vertex), and which of them are forearms and hands."""
+    key = (gid, frame)
+    if key in _pts_cache: return _pts_cache[key]
+    if scene.frame_current != frame: scene.frame_set(frame)
+    dg = bpy.context.evaluated_depsgraph_get(); P, A = [], []
+    for o in keeps[gid]:
+        if o.type != 'MESH' or o.hide_render: continue
+        ev = o.evaluated_get(dg); me = ev.to_mesh(); n = len(me.vertices)
+        if n:
+            co = np.empty(n * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+            M = np.array(ev.matrix_world); w = co @ M[:3, :3].T + M[:3, 3]
+            arm = np.zeros(n, bool)
+            gi = {g.index for g in o.vertex_groups if any(k in g.name.lower() for k in ARM_GROUPS)}
+            if gi and n == len(o.data.vertices):
+                for v in o.data.vertices:
+                    if sum(g.weight for g in v.groups if g.group in gi) > .5: arm[v.index] = True
+            P.append(w[::3]); A.append(arm[::3])
+        ev.to_mesh_clear()
+    out = (np.concatenate(P), np.concatenate(A)) if P else (np.zeros((0, 3)), np.zeros(0, bool))
+    _pts_cache[key] = out
+    return out
+
+
+def on_counter(w):
+    dx, dy = w[:, 0] - C.x, w[:, 1] - C.y
+    r = np.hypot(dx, dy); u = np.arctan2(dx, dy) * RB
+    return (r > RF) & (r < RB) & (np.abs(u) < UMAX) & (w[:, 2] > BOT)
+
+
+# ---- Seats that fit (Kevin, Dec 18: "the animations clip through"). Each guest was seated on its own copy of the
+# desk, then turned onto the arc; the Dec 18 sample still had Mags's hands 3-4 cm inside the counter top on every
+# checked frame and Fenwick's hands never over it at all. Measured over the whole performance (up to 40 frames spread over the show):
+#   1. hands that never reach the counter: slide the anchor in toward the desk until the body meets the back edge;
+#   2. resting hands: lift or lower the whole anchor so the lowest quarter of its per-frame resting hand heights sits
+#      on the top (gestures above the desk are left alone).
+GAP = 0.004
+
+
+def sample_frames(step=30, cap=40):
+    fs = list(range(1, scene.frame_end + 1, step))
+    return fs[::max(1, len(fs) // cap)][:cap]
+
+
+def polar(w):
+    dx, dy = w[:, 0] - C.x, w[:, 1] - C.y
+    return np.hypot(dx, dy), np.arctan2(dx, dy) * RB
+
+
+def fit_seat(gid, ph, frames):
+    """Per frame, the anchor's lowest hand points (lowest 5 percent of forearm and hand points along the desk): where
+    they sit across the desk (distance r from the arc's centre) and how high. Hands are then brought over the counter
+    (front edge RF to back edge RB) and their usual resting height onto its top."""
+    rig = rigs[gid][0]; radial = Vector((math.sin(ph), math.cos(ph), 0)); moved = Vector()
+    for rnd in range(4):
+        hr, hz, body_r = [], [], []
+        for f_ in frames:
+            w, arm = anchor_points(gid, f_)
+            if not len(w): continue
+            r, u = polar(w); near = np.abs(u) < UMAX; aw = arm & near
+            if aw.sum() >= 10:
+                zz = w[aw, 2]; cut = np.percentile(zz, 5); lo = aw & (w[:, 2] <= cut)
+                hr.append(float(np.median(r[lo]))); hz.append(float(zz.min()))
+            # belly and legs at desk height (between the counter's top and bottom): they must stay behind its back edge
+            body = ~arm & near & (w[:, 2] < TOP - .01) & (w[:, 2] > BOT)
+            if body.any(): body_r.append(float(r[body].min()))
+        if not hr:
+            print('STAGE seat fit %s: no hands found near the desk' % gid, flush=True); break
+        mr = float(np.median(hr)); over = [z for r_, z in zip(hr, hz) if RF < r_ < RB]
+        print('STAGE seat fit %s round %d: hands at r %.3f (front %.3f, back %.3f), lowest %.3f above the top in a quarter '
+              'of frames, body from r %s, %d of %d frames over the counter' % (
+                  gid, rnd, mr, RF, RB, float(np.percentile(hz, 25)) - TOP,
+                  '%.3f' % min(body_r) if body_r else '-', len(over), len(hr)), flush=True)
+        step = Vector()
+        if mr > RB - .08:     # hands behind the back edge: come forward, never with the body into the desk
+            room = (min(body_r) - (RB + .012)) if body_r else .3
+            if room > .005: step -= radial * min(room, mr - (RB - .15))
+            else:
+                # Already against the back edge and the arms are too short to reach over (Fenwick, Dec 18: hands
+                # 8 cm behind the edge and 6 cm below the top, so the fingers vanished into the desk). Sit him higher
+                # so the hands rest on the back lip instead of inside it.
+                dz = TOP + GAP - float(np.percentile(hz, 25))
+                if dz > .004: step.z = min(.15, dz)
+        elif mr < RF + .08:   # hands past the front edge: sit back
+            step += radial * (RF + .18 - mr)
+        elif len(over) >= max(2, len(hr) // 5):
+            dz = TOP + GAP - float(np.percentile(over, 25))
+            if abs(dz) > .004: step.z = max(-.25, min(.25, dz))
+        if step.length < .004: break
+        rig.matrix_basis = Matrix.Translation(step) @ rig.matrix_basis; moved += step
+        _pts_cache.clear(); bpy.context.view_layer.update()
+    print('STAGE seat fit %s: moved %s (in %.3f m, up %.3f m)' % (
+        gid, tuple(round(v, 3) for v in moved), -moved.dot(radial), moved.z), flush=True)
+    return moved
+
+
+fit_frames = sample_frames()
+seat_moves = {}
+for gid, ph in list(seated.items()):
+    if gid == 'grix': continue          # Grix sat on this very counter in his own newsroom (desk_contact)
+    seat_moves[gid] = [round(v, 3) for v in fit_seat(gid, ph, fit_frames)]
+    heads[gid] = head(*rigs[gid])
+scene.frame_set(1); _pts_cache.clear()
+
 # Each guest at the desk gets Grix's desk lights, turned with them, so nobody sits in a dark patch.
 for gid, ph in seated.items():
     if gid == 'grix': continue
@@ -295,40 +403,6 @@ for t, c, s in merged:
 scene.camera = bpy.data.objects[merged[0][1]]
 
 # ---- Checks before anyone sees a frame (Kevin, Dec 18: "make sure news room is perfect and no elements seem off").
-ARM_GROUPS = ('lowerarm', 'wrist', 'hand', 'finger', 'thumb', 'metacarpal', 'palm')
-_pts_cache = {}
-
-
-def anchor_points(gid, frame):
-    """World points of one anchor at a frame (every 3rd vertex), and which of them are forearms and hands."""
-    key = (gid, frame)
-    if key in _pts_cache: return _pts_cache[key]
-    if scene.frame_current != frame: scene.frame_set(frame)
-    dg = bpy.context.evaluated_depsgraph_get(); P, A = [], []
-    for o in keeps[gid]:
-        if o.type != 'MESH' or o.hide_render: continue
-        ev = o.evaluated_get(dg); me = ev.to_mesh(); n = len(me.vertices)
-        if n:
-            co = np.empty(n * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
-            M = np.array(ev.matrix_world); w = co @ M[:3, :3].T + M[:3, 3]
-            arm = np.zeros(n, bool)
-            gi = {g.index for g in o.vertex_groups if any(k in g.name.lower() for k in ARM_GROUPS)}
-            if gi and n == len(o.data.vertices):
-                for v in o.data.vertices:
-                    if sum(g.weight for g in v.groups if g.group in gi) > .5: arm[v.index] = True
-            P.append(w[::3]); A.append(arm[::3])
-        ev.to_mesh_clear()
-    out = (np.concatenate(P), np.concatenate(A)) if P else (np.zeros((0, 3)), np.zeros(0, bool))
-    _pts_cache[key] = out
-    return out
-
-
-def on_counter(w):
-    dx, dy = w[:, 0] - C.x, w[:, 1] - C.y
-    r = np.hypot(dx, dy); u = np.arctan2(dx, dy) * RB
-    return (r > RF) & (r < RB) & (np.abs(u) < UMAX) & (w[:, 2] > BOT)
-
-
 def in_frame(P, T, lens, pts):
     f = (Vector(T) - Vector(P)).normalized(); rt = f.cross(Vector((0, 0, 1))).normalized(); up = rt.cross(f)
     d = pts - np.array(P); z = d @ np.array(f); zz = np.maximum(z, 1e-6)
@@ -426,6 +500,29 @@ for gid in heads:
                          hands_through=int((a_on[:, 2] < TOP - .01).sum()), body_in_desk=int((b_on[:, 2] < TOP - .01).sum())))
     checks['anchors'][gid] = rows
     print('STAGE check anchor %s: %s' % (gid, json.dumps(rows)), flush=True)
+# The whole show, not only the cut frames: hands through the top for every seated anchor, and anyone passing
+# through anyone else (points of two anchors sharing a 2.5 cm cell).
+checks['seat_moves'] = seat_moves
+checks['whole_show'] = {}
+for gid in heads:
+    if gid in standing: continue
+    bad = []
+    for f_ in fit_frames:
+        w, arm = anchor_points(gid, f_); on = on_counter(w) & arm
+        n = int((w[on][:, 2] < TOP - .01).sum())
+        if n: bad.append([f_, n, round(float(w[on][:, 2].min()) - TOP, 3)])
+    checks['whole_show'][gid] = dict(frames_checked=len(fit_frames), hands_through=bad)
+    print('STAGE check whole show %s: hands through the top on %d of %d frames %s' % (gid, len(bad), len(fit_frames), bad[:6]), flush=True)
+cell = .025; touching = []
+ids = sorted(heads)
+for f_ in fit_frames[::2]:
+    cells = {g: {tuple(c) for c in np.floor(anchor_points(g, f_)[0] / cell).astype(int).tolist()} for g in ids}
+    for i, g1 in enumerate(ids):
+        for g2 in ids[i + 1:]:
+            n = len(cells[g1] & cells[g2])
+            if n: touching.append([f_, g1, g2, n])
+checks['anchors_touching'] = touching
+print('STAGE check anchors passing through each other: %s' % (touching[:10] or 'none'), flush=True)
 (a.shots.parent / 'stage-checks.json').write_text(json.dumps(checks, indent=2))
 scene.frame_set(1)
 

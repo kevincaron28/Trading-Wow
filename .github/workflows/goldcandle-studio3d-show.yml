@@ -182,6 +182,8 @@ jobs:
         run: |
           git fetch -q --depth 1 origin "$GRIX_REF"
           git checkout FETCH_HEAD -- $(git ls-tree --name-only FETCH_HEAD studio3d/ | grep -E '^studio3d/(grix_[a-z_]+|newsroom_grix|create_grix_mpfb|cycles_gpu)\.py$')
+          # Gestures are shared by the whole team, not part of Grix's look: keep this branch's motion (clipping fixes).
+          git checkout "$GITHUB_SHA" -- studio3d/grix_motion.py
           echo "Grix build: $GRIX_REF at $(git rev-parse --short FETCH_HEAD) ($(git log -1 --format=%s FETCH_HEAD | cut -c1-90))" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Zip's standing pose at the screen wall (news team's branch until it merges; Kevin's yes, Dec 18)
         if: matrix.anchor == 'zip'
