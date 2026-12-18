@@ -136,8 +136,8 @@ def skin(mat, has_pigment=True):
     # v11: ChatGPT's sheet: yellow-olive, not grass green.
     # v11 materials pass: chartreuse like ChatGPT's sheet, deeper olive in the shade tones.
     e[0].position, e[0].color = .36, (.085, .120, .010, 1)
-    e[1].position, e[1].color = .66, (.470, .500, .045, 1)
-    e.new(.51).color = (.260, .330, .025, 1)
+    e[1].position, e[1].color = .66, (.400, .470, .060, 1)  # audit: a touch more olive, less lime, like the sheet
+    e.new(.51).color = (.220, .300, .035, 1)
     col = ramp.outputs["Color"]
     if has_pigment:  # ChatGPT's face pigment (warm ears and nose, cheeks, brows, lips) stays on top
         vc = g.node("ShaderNodeVertexColor", layer_name="GC face pigment")
@@ -167,6 +167,9 @@ def skin(mat, has_pigment=True):
     # Painted top light: up-facing planes (brow, nose bridge, cheekbones) a touch lighter and warmer.
     nz = g.node("ShaderNodeSeparateXYZ"); g.link(g.node("ShaderNodeNewGeometry").outputs["Normal"], nz.inputs[0])
     col = g.mix(g.rng(nz.outputs["Z"], .15, .85, 0., .22), col, (.300, .320, .070, 1), "SCREEN")
+    # Audit: skin under the hair (scalp, see grix_look._scalp_shadow) goes hair-dark so card gaps don't show skin.
+    scalp = g.node("ShaderNodeAttribute", attribute_name="grix_scalp").outputs["Fac"]
+    col = g.mix(scalp, col, (.020, .010, .024, 1))
     # Creases: ambient occlusion and curvature darken folds (eye sockets, nostrils, ear bowls, mouth corners).
     ao = g.node("ShaderNodeAmbientOcclusion", only_local=True); ao.inputs["Distance"].default_value = .07
     occl = g.rng(ao.outputs["AO"], .35, 1., .10, 1.)

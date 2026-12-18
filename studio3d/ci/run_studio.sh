@@ -10,7 +10,7 @@ grep -E "LOOK|GOBLIN|RIG|BONES|POSED|DRESS|SUIT ATLAS|suit:|VIS:|SAVED|Error|err
 grep -E "PREVIEW|Error" "$WORK/previews/preview.log" || true
 # Stage 2: ChatGPT's newsroom set (build_studio.py) around the MPFB Grix, plus newsroom_grix.py.
 "$BLENDER" -b "$WORK/grix/grix-mpfb-face-base.blend" --python "$S/build_studio.py" -- --out "$WORK/set" --keep-host --no-render --cpu > "$WORK/previews/set.log" 2>&1 || { tail -60 "$WORK/previews/set.log"; exit 1; }
-"$BLENDER" -b "$WORK/set/goldcandle-studio-alpha.blend" --python "$S/newsroom_grix.py" -- --out "$WORK/newsroom" $( [ "${QUICK:-0}" = 1 ] || echo --stills ) --size 1080 --samples 20 > "$WORK/previews/newsroom.log" 2>&1 || { tail -60 "$WORK/previews/newsroom.log"; exit 1; }
+"$BLENDER" -b "$WORK/set/goldcandle-studio-alpha.blend" --python "$S/newsroom_grix.py" -- --out "$WORK/newsroom" --stills $( [ "${QUICK:-0}" = 1 ] && echo "--size 540 --samples 8" || echo "--size 1080 --samples 20" ) > "$WORK/previews/newsroom.log" 2>&1 || { tail -60 "$WORK/previews/newsroom.log"; exit 1; }
 grep -E "NEWSROOM|Error" "$WORK/previews/newsroom.log" || true
 cp "$WORK/newsroom/"*.png "$WORK/previews/" || true
 # Stage 3 (v11, Dec 18): look sheet for matching ChatGPT's character sheet: front, side, 3/4, five expressions.

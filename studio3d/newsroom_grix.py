@@ -64,10 +64,10 @@ def desk_contact(gap=0.003):
     desk = bpy.data.objects.get('Desk counter')
     if desk is not None:
         bb = [desk.matrix_world @ Vector(c) for c in desk.bound_box]
-        top = max(v.z for v in bb); x0, x1 = min(v.x for v in bb), max(v.x for v in bb)
+        top = max(v.z for v in bb); bot = min(v.z for v in bb); x0, x1 = min(v.x for v in bb), max(v.x for v in bb)
         y0, y1 = min(v.y for v in bb), max(v.y for v in bb)
     else:
-        top, x0, x1, y0, y1 = COUNTER_TOP, -2.06, 2.06, COUNTER_FRONT, COUNTER_BACK
+        top, x0, x1, y0, y1 = COUNTER_TOP, -2.06, 2.06, COUNTER_FRONT, COUNTER_BACK; bot = top - .17
     dg = bpy.context.evaluated_depsgraph_get(); low = None; who = None
     for o in bpy.data.objects:
         if o.type != 'MESH' or o.hide_render: continue
@@ -77,7 +77,7 @@ def desk_contact(gap=0.003):
         if n:
             co = np.empty(n * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
             M = np.array(ev.matrix_world); w = co @ M[:3, :3].T + M[:3, 3]
-            over = (w[:, 0] > x0) & (w[:, 0] < x1) & (w[:, 1] > y0) & (w[:, 1] < y1)
+            over = (w[:, 0] > x0) & (w[:, 0] < x1) & (w[:, 1] > y0) & (w[:, 1] < y1) & (w[:, 2] > bot)  # not the boots under the desk
             if over.any():
                 z = float(w[over, 2].min())
                 if low is None or z < low: low, who = z, o.name

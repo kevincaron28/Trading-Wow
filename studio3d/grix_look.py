@@ -808,6 +808,45 @@ def _grey_sides(m, b):
     nt.links.new(mix.outputs["Color"], sock)
 
 
+def _tight_alpha(m, b):
+    """Audit: faint card fringes caught the key light as white specks on the crown. Sharpen the strand alpha."""
+    sock = b.inputs.get("Alpha")
+    if sock is None or not sock.links: return
+    nt = m.node_tree; src = sock.links[0].from_socket
+    mr = nt.nodes.new("ShaderNodeMapRange"); mr.clamp = True
+    mr.inputs["From Min"].default_value = .35; mr.inputs["From Max"].default_value = .65
+    nt.links.new(src, mr.inputs["Value"]); nt.links.new(mr.outputs["Result"], sock)
+
+
+def _scalp_shadow(hd, obs):
+    """Audit: skin showed through gaps between hair cards (a yellow-grey patch above the ear in 3/4).
+    Mark the skin that has hair right above it (along its normal) as 'grix_scalp'; the skin shader
+    paints it hair-dark, so gaps read as dense hair instead of scalp."""
+    from mathutils import kdtree
+    base = hd.base; inv = base.matrix_world.inverted()
+    pts = []
+    for o in obs:
+        M = inv @ o.matrix_world
+        pts += [M @ v.co for v in o.data.vertices]
+    if not pts: return
+    kd = kdtree.KDTree(len(pts))
+    for i, q in enumerate(pts): kd.insert(q, i)
+    kd.balance()
+    R = .045 * hd.unit; val = np.zeros(len(hd.p))
+    for i in np.nonzero(hd.head & (hd.ear_w < .05))[0]:
+        p = Vector(hd.p[i]); n = Vector(hd.n[i])
+        best = 0.
+        for q, _, d in kd.find_range(p, R):
+            if d < 1e-6: continue
+            c = (q - p).dot(n) / d
+            if c > .75: best = max(best, min(1., (R - d) / (.4 * R)) * min(1., (c - .75) / .15))
+        val[i] = best
+    me = base.data
+    at = me.attributes.get("grix_scalp") or me.attributes.new("grix_scalp", "FLOAT", "POINT")
+    at.data.foreach_set("value", val.astype(np.float32))
+    log("scalp shadow verts %d" % int((val > .5).sum()))
+
+
 def _premade(*slugs):
     """Objects MPFB loaded from the CC0 packs (named after their asset), e.g. toigo_round_glasses."""
     return [o for o in bpy.data.objects if o.type == "MESH" and any(sl in o.name.lower() for sl in slugs)]
@@ -824,6 +863,7 @@ def premade_hair(hd, rig):
         t = np.clip((co[:, 2] - zm) / max(z1 - zm, 1e-6), 0, 1) ** 1.5
         co[:, 2] += t * V["hair_lift"] * hd.unit; co[:, 1] += t * .6 * V["hair_lift"] * hd.unit
         o.data.vertices.foreach_set("co", co.ravel()); o.data.update()
+    _scalp_shadow(hd, obs)
     for o in obs:
         for s in o.material_slots:
             m = s.material
@@ -843,10 +883,11 @@ def premade_hair(hd, rig):
             else:
                 for l in list(b.inputs["Base Color"].links): m.node_tree.links.remove(l)
                 b.inputs["Base Color"].default_value = (.030, .012, .040, 1)
-            b.inputs["Roughness"].default_value = .45  # v11: combed, soft sheen (was .33, read as grey plastic)
+            b.inputs["Roughness"].default_value = .55  # audit: top light washed the crown pale grey at .45
             _grey_sides(m, b)
-            if "Specular IOR Level" in b.inputs: b.inputs["Specular IOR Level"].default_value = .38
-            if "Coat Weight" in b.inputs: b.inputs["Coat Weight"].default_value = .05
+            _tight_alpha(m, b)
+            if "Specular IOR Level" in b.inputs: b.inputs["Specular IOR Level"].default_value = .22
+            if "Coat Weight" in b.inputs: b.inputs["Coat Weight"].default_value = 0.
             if "Coat Roughness" in b.inputs: b.inputs["Coat Roughness"].default_value = .25
         log("premade hair", o.name)
     return True
