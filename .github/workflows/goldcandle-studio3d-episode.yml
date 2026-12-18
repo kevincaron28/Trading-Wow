@@ -62,8 +62,8 @@ jobs:
       EVENT: ${{ github.event_name == 'repository_dispatch' && 'schedule' || github.event_name }}
       INPUT_KIND: ${{ inputs.kind }}
       INPUT_KEY: ${{ inputs.key }}
-      # 'live': daily, weekly, raid and news are made and posted by the live show (goldcandle-studio3d-show.yml)
-      FORMAT: ${{ vars.GOLDCANDLE_FORMAT }}
+      # 'live' (default): daily, weekly, raid and news are made and posted by the live show (goldcandle-studio3d-show.yml); 'solo' brings back solo 3D episodes
+      FORMAT: ${{ vars.GOLDCANDLE_FORMAT || 'live' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
