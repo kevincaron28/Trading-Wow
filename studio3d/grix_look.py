@@ -876,7 +876,10 @@ def _hair_fit(hd, obs):
     for zi, xi in zip(zb[hd.head & (hd.ear_w < .02)], ax[hd.head & (hd.ear_w < .02)]):
         if xi > band.get(zi, 0.): band[zi] = xi
     wide = np.array([max(band.get(k, 0.), band.get(k - 1, 0.), band.get(k + 1, 0.)) or hd.skull_x for k in zb])
-    ear_geo = hd.head & (hd.ear_w > .04) & (ax > wide + .006 * u)
+    # Previews 89/90: the per-band width came only from unweighted verts, which at ear height are the front
+    # and back of the head, so it still called the wide cranium above the ear 'ear' (green patches there).
+    # The ear flap is what stands out past the widest skull (whichever measure is wider) by 1 cm.
+    ear_geo = hd.head & (hd.ear_w > .04) & (ax > np.maximum(wide, hd.skull_x) + .010 * u)
     skull = np.nonzero(hd.head & ~ear_geo)[0]
     ear = np.nonzero(ear_geo)[0]
     span = max(hd.top - hd.ez, 1e-3)

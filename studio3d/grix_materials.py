@@ -176,7 +176,7 @@ def skin(mat, has_pigment=True):
     crop = g.node("ShaderNodeAttribute", attribute_name="grix_crop").outputs["Fac"]
     silver = g.mix(1.0, (.36, .36, .40, 1), strands, "MULTIPLY")
     dark = g.mix(1.0, (.030, .016, .036, 1), strands, "MULTIPLY")
-    edge = g.rng(g.math("ADD", scalp, g.math("SUBTRACT", g.noise(g.mapping(gen, (300, 300, 300)), 1.0, 3.0), .5)), .25, .60)
+    edge = g.rng(g.math("ADD", scalp, g.math("MULTIPLY", g.math("SUBTRACT", g.noise(g.mapping(gen, (300, 300, 300)), 1.0, 3.0), .5), .25)), .30, .55)
     col = g.mix(edge, col, g.mix(crop, dark, silver))
     # Creases: ambient occlusion and curvature darken folds (eye sockets, nostrils, ear bowls, mouth corners).
     ao = g.node("ShaderNodeAmbientOcclusion", only_local=True); ao.inputs["Distance"].default_value = .07
