@@ -1,0 +1,46 @@
+{
+ "events": [
+  [
+   1.15,
+   "open",
+   1.1
+  ],
+  [
+   4.800000000000001,
+   "rub",
+   1.6
+  ],
+  [
+   8.35,
+   "point",
+   2.4
+  ],
+  [
+   13.35,
+   "point",
+   2.4
+  ],
+  [
+   18.25,
+   "flip",
+   1.25
+  ],
+  [
+   20.45,
+   "open",
+   1.0
+  ]
+ ],
+ "stills": [
+  "motion-00-idle-cam02-00.60s.jpg",
+  "motion-01-open-cam02-01.92s.jpg",
+  "motion-02-open-cam01-01.92s.jpg",
+  "motion-03-rub-cam02-05.57s.jpg",
+  "motion-04-point-cam02-09.12s.jpg",
+  "motion-05-point-cam02-14.12s.jpg",
+  "motion-06-flip-cam02-19.02s.jpg",
+  "motion-07-flip-cam01-19.02s.jpg",
+  "motion-08-open-cam02-21.22s.jpg",
+  "motion-09-open-cam01-21.22s.jpg"
+ ]
+}
