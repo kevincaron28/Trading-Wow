@@ -138,7 +138,9 @@ def spoken(text: str, words: int = 22) -> str:
     if len(w) > words:
         cut = " ".join(w[:words])
         first = cut[:cut.rfind(",")] if "," in cut[len(cut) // 2:] else cut
-    return first.rstrip(" ,;:(").rstrip(".") + "."
+    first = first.rstrip(" ,;:(").rstrip(".")
+    if first.count("(") > first.count(")"): first += ")"   # a list cut short inside brackets still closes them
+    return first + "."
 
 def verb_tag(text: str) -> str:
     t = text.lower()
