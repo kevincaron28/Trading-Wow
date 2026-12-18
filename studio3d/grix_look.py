@@ -348,7 +348,7 @@ GLASSES = dict(premade_glasses=False, glasses_r=.0150, glasses_wire=.00070, glas
 for _v in VARIANTS.values():
     for _k, _d in GLASSES.items(): _v.setdefault(_k, _d)
 VARIANTS.setdefault("g1", dict(VARIANTS["a"]))
-VARIANTS.setdefault("g2", dict(VARIANTS["a"], glasses_r=.0160, glasses_wire=.00085, glasses_lens=True))
+VARIANTS.setdefault("g2", dict(VARIANTS["a"], glasses_r=.0135, glasses_wire=.00080))
 V = VARIANTS.get(os.environ.get("GRIX_VARIANT", "a"), VARIANTS["a"])
 
 
@@ -402,6 +402,13 @@ def add_glasses(hd, rig):
     nose_y = float(np.percentile(y[ridge], 2)) if ridge.sum() >= 3 else hd.ey - .015 * u
     band = hd.head & (np.abs(z - ez) < .004 * u) & (y < nose_y + .007 * u)
     nose_hw = float(np.percentile(np.abs(x[band]), 95)) if band.sum() >= 3 else .008 * u
+    # The goblin nose (scaled 2.3x) flares forward below the eyes: find it from its own target weights so the
+    # lens plane fits the brow/eye/cheek skin and the bridge alone rests on the nose.
+    nw = np.zeros(len(x))
+    for k in ("nose-scale-depth-incr", "nose-scale-horiz-incr", "nose-scale-vert-incr"):
+        w = _weights(hd.base, k)
+        if w is not None: nw = np.maximum(nw, w)
+    nose = (nw > .08) & hd.head
     parts = []; rims = {}
     for s, e in sorted(hd.eyes.items()):
         ex, ey, eze = e; sx = 1 if ex >= 0 else -1
@@ -414,9 +421,10 @@ def add_glasses(hd, rig):
         # Plane depth from the brow, eye and cheek skin under the rim (not the big nose, which the bridge
         # rests on): that skin stays `clear` behind the lens plane.
         for it in range(10):
-            foot = hd.head & (np.hypot(x - cx, z - cz) < r * 1.12) & (sx * x > nose_hw)
+            foot = hd.head & (np.hypot(x - cx, z - cz) < r * 1.12) & (sx * x > nose_hw) & ~nose
             if foot.sum() >= 8:
-                top = float(np.max(hd.p[foot] @ np.array(n)))
+                dots = hd.p[foot] @ np.array(n); top = float(np.max(dots))
+                if it == 0: log("glasses %s plane set by skin at (%.4f %.4f %.4f)" % ((s,) + tuple(hd.p[foot][int(np.argmax(dots))])))
             else:
                 top = float(np.array(n) @ np.array((cx, ey - .004 * u, cz)))
             cy = (top + clear + wire - cx * n.x) / n.y
@@ -428,7 +436,10 @@ def add_glasses(hd, rig):
                 f = _surface_front(hd, q.x, q.z, .0025 * u)
                 if f is not None and q.y + wire > f - .0008 * u: bad += 1
             if not bad: break
-            r *= .95; cz += .0008 * u
+            # first slide the rim outward off the nose flank, then lift it, then make it smaller
+            if it < 4: cx += sx * .0010 * u
+            elif it < 7: cz += .0010 * u
+            else: r *= .95
         log("glasses rim %s fit after %d steps, rim points in skin %d" % (s, it, bad))
         c = Vector((cx, cy, cz))
         rims[sx] = (c, r, n, up, side)
