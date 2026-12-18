@@ -1,0 +1,21 @@
+fetched https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz 377791068 bytes 1109ac2261edee8d1074283ddefc6f150a7590e1d6c73ac00144ce64cc81ffad
+BLENDER 4.5.18 /home/runner/work/Trading-Wow/Trading-Wow/../studio-tools/blender/blender
+fetched https://github.com/DanielSWolf/rhubarb-lip-sync/releases/download/v1.13.0/Rhubarb-Lip-Sync-1.13.0-Linux.zip 87324470 bytes bd260905e88d0bdadbd4d7b452cae3b78a880fe27d10d51586772f84aac69f71
+RHUBARB Rhubarb Lip Sync version 1.13.0
+MPFB 2.0.18 https://extensions.blender.org/download/sha256:c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad/add-on-mpfb-v2.0.18.zip
+fetched https://extensions.blender.org/download/sha256:c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad/add-on-mpfb-v2.0.18.zip 45956992 bytes c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad
+fetched https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip 280737770 bytes b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107
+fetched https://files.makehumancommunity.org/functional/visemes02.zip 130733 bytes a69ab6fb95ddd5f56f70acc7e859f5f9c6ae613c527d577ea1571eff2183d29e
+fetched https://files.makehumancommunity.org/functional/faceunits01.zip 257821 bytes d113107bd7eb59f3af4df6fc0ec29bfcc593f496d0b336aec14f086a80ce7146
+fetched https://files.makehumancommunity.org/asset_packs/suits01/suits01_cc0.zip 42624017 bytes 2b1d8676f3863b188e9eea98c1d8f234543d54c440e791d92b819f8ee1861f19
+{
+  "blender": "/home/runner/work/Trading-Wow/Trading-Wow/../studio-tools/blender/blender",
+  "rhubarb": "/home/runner/work/Trading-Wow/Trading-Wow/../studio-tools/rhubarb/rhubarb",
+  "mpfb": "/home/runner/work/Trading-Wow/Trading-Wow/../studio-tools/dl/mpfb-2.0.18.zip",
+  "packs": {
+    "makehuman_system_assets": "/home/runner/work/Trading-Wow/Trading-Wow/../studio-tools/packs/makehuman_system_assets_cc0.zip",
+    "visemes02": "/home/runner/work/Trading-Wow/Trading-Wow/../studio-tools/packs/visemes02.zip",
+    "faceunits01": "/home/runner/work/Trading-Wow/Trading-Wow/../studio-tools/packs/faceunits01.zip",
+    "suits01": "/home/runner/work/Trading-Wow/Trading-Wow/../studio-tools/packs/suits01_cc0.zip"
+  }
+}
