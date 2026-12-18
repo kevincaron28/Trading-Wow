@@ -930,7 +930,10 @@ def _hair_fit(hd, obs):
     tb = ss(y, ear_y + .005 * u, ear_y + .035 * u)
     floor_z = hd.ez + span * ((1 - tb) * -.10 + tb * -.48)
     cran = ss(y, temple_y - .004 * u, temple_y + .008 * u) * ss(z, floor_z - .006 * u, floor_z + .006 * u)
-    cran[~np.isin(np.arange(len(hd.p)), skull)] = 0
+    # Preview 91: the skull just above and in front of the ear root still read as 'ear' and stayed green.
+    # Paint the crop over every head vert out to 2.2 cm past the skull, so the ear root is covered too;
+    # only the flap further out stays skin.
+    cran[~(hd.head & (ax < np.maximum(wide, hd.skull_x) + .022 * u))] = 0
     # Previews 86/88: the ray footprint left dark blotches on the temples; keep only the smooth barber map.
     foot = cran
     me = base.data
