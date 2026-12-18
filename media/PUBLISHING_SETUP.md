@@ -118,10 +118,11 @@ On Dec 18 Kevin asked for episodes to go out on their own, with no approval step
 
 - **Switch:** repository variable `GOLDCANDLE_PUBLISH=auto` (`manual` brings back the one-click approval; also add
   kevincaron28 back as required reviewer on the `goldcandle-publish` environment, which auto mode runs without).
-- **Who posts what:** the fast 2D engine (`goldcandle-media.yml`) posts breaking-news alerts; it now checks every 15
-  minutes, 7 minutes after each collector run, so an alert goes out within about 20 minutes of the move. The 3D show
-  (`goldcandle-studio3d-episode.yml`) posts daily, weekly and raid episodes about an hour after their data, once
-  rendered. `GOLDCANDLE_SHOW=2d` makes the 2D engine post every kind; `3d-all` makes the 3D show post alerts too.
+- **Who posts what:** since Dec 18 (Kevin: Grix as the host everywhere, one coherent broadcast) the 3D show
+  (`goldcandle-studio3d-episode.yml`) posts every kind, breaking-news alerts included, once rendered. Alerts are planned
+  first and their frames are spread evenly over the render shards, so an alert is ready roughly 45 to 70 minutes after
+  the collector run that found it (the 2D engine took about 20). `GOLDCANDLE_SHOW=2d` hands every kind back to the
+  fast 2D engine (`goldcandle-media.yml`), which otherwise posts nothing and no longer renders alerts.
 - **Privacy:** `GOLDCANDLE_YT_PRIVACY` (`public` for open posting; YouTube stopped locking unverified API projects to
   private on Nov 2 2026) and `GOLDCANDLE_TIKTOK_PRIVACY`, which must stay `SELF_ONLY` until TikTok audits the app:
   TikTok keeps every post from an unaudited app visible only to the account owner.
