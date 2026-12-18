@@ -31,11 +31,11 @@ describe("recaps due (the collector VM rebuilds a house only then)", () => {
 describe("recap periods", () => {
   const now = Date.UTC(2026, 10, 26, 14) / 1000 / H; // Thursday 26 Nov 2026, 14:00 UTC
 
-  it("ends every period at 13:00 UTC: the day, the week to Monday, the month to the 1st", () => {
+  it("ends the day and the month at 13:00 UTC, the week at the weekly reset (US: Tuesday 15:00 UTC)", () => {
     const [d] = periods("daily", now, 1);
     expect([iso(d![0]), iso(d![1]), d![2]]).toEqual(["2026-11-25T13:00:00.000Z", "2026-11-26T13:00:00.000Z", "2026-11-26"]);
     const [w] = periods("weekly", now, 1);
-    expect([iso(w![0]), iso(w![1]), w![2]]).toEqual(["2026-11-16T13:00:00.000Z", "2026-11-23T13:00:00.000Z", "2026-11-23"]);
+    expect([iso(w![0]), iso(w![1]), w![2]]).toEqual(["2026-11-17T15:00:00.000Z", "2026-11-24T15:00:00.000Z", "2026-11-24"]);
     const [m] = periods("monthly", now, 1);
     expect([iso(m![0]), iso(m![1]), m![2]]).toEqual(["2026-10-01T13:00:00.000Z", "2026-11-01T13:00:00.000Z", "2026-10"]);
   });

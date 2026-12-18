@@ -50,7 +50,7 @@ important broadcasts when market events happen. Vertical 1080x1920 for YouTube S
 | `assets/` | Original goblin portrait + speaking pose + mouth rig. The rig names him "Grix Goldwick"; the README says "Grix GoldCandle". Kevin to pick one name. |
 | Draft PR #128 + branch `studio3d-continue` | ChatGPT's 3D studio R&D (Blender/MPFB), continued by Claude on Dec 17 (see "3D studio" below). Not approved, not merged, not used by production. |
 
-Episodes: `daily` (after the 13:00 UTC recap), `weekly` (Mondays), `raid` (Tue/Fri, from the daily recap's
+Episodes: `daily` (after the 13:00 UTC recap), `weekly` (Tuesdays after the 15:00 UTC US weekly reset, the week from reset to reset), `raid` (Tue/Fri, from the daily recap's
 raid consumables), `alert` (price watch: an item at least ±30% off its 7-day average with liquidity checks).
 Triggers: `repository_dispatch recap-published` from the collector; an hourly cron at minute 47 that checks the
 price watch every hour and, every third hour (UTC hour % 3 == 2), also runs the daily/weekly/raid safety net; manual
@@ -134,7 +134,7 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
 - `.github/workflows/goldcandle-studio3d.yml`: look-dev. Builds the MPFB Grix + newsroom on a free runner and pushes
   stills to branch `studio3d-previews` (`git fetch origin +studio3d-previews:refs/remotes/origin/studio3d-previews`).
 - `.github/workflows/goldcandle-studio3d-episode.yml`: whole 3D episodes from real data. Since Dec 17 it runs on
-  the 2D engine's calendar (cron :17 hourly, on main): daily every third hour (dedup), weekly on Mondays, raid prep
+  the 2D engine's calendar (cron :17 hourly, on main): daily every third hour (dedup), weekly on Tuesdays after the reset, raid prep
   Tue/Fri, alert when `produce.py` finds a qualifying move (one per day). Also manual (`kind`, `key`) and on pushes to
   `studio3d-continue` (daily). Jobs: plan (same story rules as production, skips kinds already rendered) ->
   prepare per kind (Piper, newsroom, Rhubarb, performance) -> 6 render shards per kind -> compose. Output: artifact

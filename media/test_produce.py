@@ -49,10 +49,16 @@ class PipelineTests(unittest.TestCase):
         data={'t':NOW.timestamp(),'items':{'1':[10,40000,50,4,35000,20000,200]}}
         self.assertIsNone(alert_episode(data,CAT,KEY,NOW,lambda _: {'items':{'1':{'h':[[1,1,40000]]}}}))
         self.assertIsNotNone(alert_episode(data,CAT,KEY,NOW,lambda _: {'items':{'1':{'h':[[int(NOW.timestamp())//3600,1,40000]]}}}))
-    def test_weekly_monday(self):
-        monday=dt.datetime(2026,12,21,14,tzinfo=UTC)
-        self.assertEqual(key_for('weekly',monday),'2026-12-21')
-        self.assertEqual(key_for('weekly',monday.replace(hour=12)),'2026-12-14')
+    def test_weekly_reset_day(self):
+        # The weekly runs reset to reset (US: Tuesday 15:00 UTC) and is ready from 15:30 UTC on the reset day.
+        tuesday=dt.datetime(2026,12,22,15,30,tzinfo=UTC)
+        self.assertEqual(key_for('weekly',tuesday),'2026-12-22')
+        self.assertEqual(key_for('weekly',tuesday.replace(hour=15,minute=29)),'2026-12-15')
+        self.assertEqual(key_for('weekly',tuesday.replace(hour=13)),'2026-12-15')
+        self.assertEqual(key_for('weekly',dt.datetime(2026,12,21,14,tzinfo=UTC)),'2026-12-15')  # Monday
+        self.assertEqual(key_for('weekly',dt.datetime(2026,12,28,23,tzinfo=UTC)),'2026-12-22')
+        # The daily of the reset day keeps its 13:30 UTC cutoff.
+        self.assertEqual(key_for('daily',tuesday.replace(hour=13,minute=30)),'2026-12-22')
     def test_biggest_move_leads(self):
         r=recap();r['risers']=[[1,20000,24000,20,500]];r['fallers']=[[2,40000,10000,-75,600]]
         e=recap_episode(r,CAT,'daily',KEY,NOW)
