@@ -1,0 +1,100 @@
+name: GoldCandle 3D news team (R&D)
+# Private R&D: builds the anchors beside Grix (studio3d/news_team.py) with Grix's own free pipeline and
+# pushes preview stills to branch studio3d-team-previews. Never publishes, never touches production,
+# the studio3d-episodes branch or Grix's files.
+on:
+  push:
+    branches: ['claude/goldcandle-news-team**']
+    paths: ['studio3d/news_team.py', 'studio3d/create_anchor_mpfb.py', 'studio3d/anchor_style.py',
+            'studio3d/ci/run_team.sh', 'studio3d/team_sheet.py', '.github/workflows/goldcandle-studio3d-team.yml']
+  workflow_dispatch:
+    inputs:
+      anchors:
+        description: 'Anchors to build, JSON list of news_team.py ids'
+        default: '["zip","mags","fenwick"]'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: studio3d-team-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TOOLS: /home/runner/studio-tools
+  WORK: /home/runner/studio-work
+  BLENDER_USER_RESOURCES: /home/runner/studio-tools/blender-user
+
+jobs:
+  anchor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        anchor: ${{ fromJSON(github.event.inputs.anchors || '["zip","mags","fenwick"]') }}
+    env:
+      GC_ANCHOR: ${{ matrix.anchor }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: /home/runner/studio-tools/dl
+          key: studio-tools-blender-4.5.18-v1
+      - name: Free tools (Blender 4.5 LTS, MPFB, MakeHuman CC0 packs)
+        run: bash studio3d/ci/setup.sh
+      - name: Verified episode for the video wall (optional)
+        continue-on-error: true
+        run: |
+          pip install -q Pillow numpy
+          python media/produce.py --kind daily --key "$(date -u -d yesterday +%F)" --plan-only --out media-plan --manual
+      - name: Build, style and render the anchor
+        run: bash studio3d/ci/run_team.sh "$PWD/media-plan/episode.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: team-${{ matrix.anchor }}
+          path: /home/runner/studio-work/team
+          retention-days: 7
+
+  sheet:
+    needs: anchor
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-dejavu-core >/dev/null && pip install -q Pillow
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: team-*
+          path: /home/runner/studio-work/team
+          merge-multiple: true
+      - name: Grix's latest look sheet, for the lineup
+        continue-on-error: true
+        run: |
+          git fetch -q --depth 1 origin studio3d-previews
+          last=$(git ls-tree --name-only origin/studio3d-previews runs/ | sort -t/ -k2 -n | tail -1)
+          mkdir -p "$WORK/team/grix"
+          git show "origin/studio3d-previews:$last/look-front.png" > "$WORK/team/grix/grix-front.png"
+          git show "origin/studio3d-previews:$last/look-three-quarter.png" > "$WORK/team/grix/grix-three-quarter.png"
+          echo "Grix from $last"
+      - name: Lineup sheet
+        run: python studio3d/team_sheet.py --team "$WORK/team" --out "$WORK/team/lineup.png"
+      - name: Publish to the studio3d-team-previews branch (private R&D, not social media)
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/prev" && cd "$RUNNER_TEMP/prev"
+          git init -q && git checkout -q -b studio3d-team-previews
+          dest="runs/${GITHUB_RUN_NUMBER}"; mkdir -p "$dest" latest
+          cp -r "$WORK/team/." "$dest/"; cp -r "$WORK/team/." latest/
+          find . -name '*.blend' -delete
+          echo "${GITHUB_SHA} run ${GITHUB_RUN_NUMBER}" > "$dest/commit.txt"; cp "$dest/commit.txt" latest/
+          git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "News team previews run ${GITHUB_RUN_NUMBER}"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" studio3d-team-previews
