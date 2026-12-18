@@ -72,6 +72,8 @@ jobs:
               k=e.get("INPUT_KIND") or "daily"
               fallback=now.date() if k in ("alert","news") else day-d.timedelta(days=day.weekday()) if k=="weekly" else day
               add(k,e.get("INPUT_KEY") or fallback.isoformat())
+          elif pathlib.Path("GOLDCANDLE_EPISODES_PAUSED").exists():
+              print("Automatic episodes are paused (GOLDCANDLE_EPISODES_PAUSED on main); nothing scheduled.")
           elif now.hour%3!=2:
               add("alert",now.date().isoformat())
               add("news",now.date().isoformat())
