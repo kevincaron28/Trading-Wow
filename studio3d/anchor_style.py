@@ -125,7 +125,9 @@ if SPEC.get('eye_color'):
             if n.type in ('MIX_RGB', 'MIX'):
                 for i in (2, 7):
                     if i < len(n.inputs) and hasattr(n.inputs[i], 'default_value'):
-                        v = tuple(n.inputs[i].default_value)
+                        # On the newer Mix node input 2 is the float A socket, so skip anything that isn't a colour.
+                        try: v = tuple(n.inputs[i].default_value)
+                        except TypeError: continue
                         if len(v) == 4 and abs(v[0] - 1.0) < 1e-3 and abs(v[1] - .78) < 1e-3 and abs(v[2] - .30) < 1e-3:
                             n.inputs[i].default_value = SPEC['eye_color']; note('eyes', m.name, SPEC['eye_color'])
 
