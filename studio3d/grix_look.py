@@ -882,24 +882,23 @@ def _hair_fit(hd, obs):
         t = np.clip((zz - lo) / np.maximum(hi - lo, 1e-4), 0, 1)
         return t * t * (3 - 2 * t)
 
-    # Footprint of the original hair on the skin (looser than _scalp_shadow): skin with hair out along its
-    # normal within 3.5 cm. Preview 80 showed bare green sides where only the strict scalp mark existed.
-    pts = []
+    # Footprint of the original hair on the skin: cast a ray out along each skull normal and see whether it
+    # meets the (unfaded) hair shell within 9 cm. Previews 80/81: a near-distance test missed the sides,
+    # because the short04 shell stood far off the goblin's skull there, so the sides rendered bare green.
+    from mathutils.bvhtree import BVHTree
+    vs, fs = [], []
     for o in obs:
-        M = inv @ o.matrix_world
-        pts += [M @ v.co for v in o.data.vertices]
-    kh = kdtree.KDTree(len(pts))
-    for i, q in enumerate(pts): kh.insert(q, i)
-    kh.balance()
-    R = .035 * u; foot = np.zeros(len(hd.p))
+        M = inv @ o.matrix_world; off = len(vs)
+        vs += [M @ v.co for v in o.data.vertices]
+        fs += [[off + k for k in pl.vertices] for pl in o.data.polygons]
+    bvh = BVHTree.FromPolygons(vs, fs)
+    foot = np.zeros(len(hd.p))
     for i in np.nonzero(hd.head & (hd.ear_w < .05))[0]:
-        pv = Vector(hd.p[i]); nv = Vector(hd.n[i]); best = 0.
-        for q, _, d in kh.find_range(pv, R):
-            if d < 1e-6: continue
-            c = (q - pv).dot(nv) / d
-            if c > .35: best = max(best, min(1., (R - d) / (.35 * R)) * min(1., (c - .35) / .25))
-            if best >= 1.: break
-        foot[i] = best
+        pv = Vector(hd.p[i]); nv = Vector(hd.n[i])
+        if nv.length < .5: continue
+        hit = bvh.ray_cast(pv + nv * .001, nv, .09 * u)
+        if hit[0] is not None:
+            foot[i] = float(np.clip((.09 * u - hit[3]) / (.02 * u), 0, 1))
     me = base.data
     sc = me.attributes.get("grix_scalp")
     if sc is not None:
