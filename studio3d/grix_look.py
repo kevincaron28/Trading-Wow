@@ -409,17 +409,28 @@ def add_glasses(hd, rig):
         r = float(np.clip(min(r, abs(ex) - nose_hw * .55), .011 * u, r))
         cx = ex + sx * .0015 * u; cz = eze + .0010 * u
         n = Vector((.12 * sx, -1.0, 0.0)).normalized()   # faces the viewer, wrapped a little with the face
-        # Plane depth: every face vertex under the rim (and a margin) stays `clear` behind the lens plane.
-        foot = hd.head & (np.hypot(x - cx, z - cz) < r * 1.12)
-        if foot.sum() >= 8:
-            top = float(np.max(hd.p[foot] @ np.array(n)))
-        else:
-            top = float(np.array(n) @ np.array((cx, ey - .004 * u, cz)))
-        target = top + clear + wire
-        cy = (target - cx * n.x) / n.y
-        c = Vector((cx, cy, cz))
         up = (Vector((0, 0, 1)) - n * n.z).normalized(); side = up.cross(n).normalized()
         if side.x * sx < 0: side = -side                 # side points outward (away from the nose)
+        # Plane depth from the brow, eye and cheek skin under the rim (not the big nose, which the bridge
+        # rests on): that skin stays `clear` behind the lens plane.
+        for it in range(10):
+            foot = hd.head & (np.hypot(x - cx, z - cz) < r * 1.12) & (sx * x > nose_hw)
+            if foot.sum() >= 8:
+                top = float(np.max(hd.p[foot] @ np.array(n)))
+            else:
+                top = float(np.array(n) @ np.array((cx, ey - .004 * u, cz)))
+            cy = (top + clear + wire - cx * n.x) / n.y
+            c = Vector((cx, cy, cz))
+            # The goblin nose bulges forward under the inner rim: shrink/lift the rim until no rim point is inside it.
+            bad = 0
+            for i in range(32):
+                t = 2 * math.pi * i / 32; q = c + (side * math.cos(t) + up * math.sin(t)) * r
+                f = _surface_front(hd, q.x, q.z, .0025 * u)
+                if f is not None and q.y + wire > f - .0008 * u: bad += 1
+            if not bad: break
+            r *= .95; cz += .0008 * u
+        log("glasses rim %s fit after %d steps, rim points in skin %d" % (s, it, bad))
+        c = Vector((cx, cy, cz))
         rims[sx] = (c, r, n, up, side)
         # Torus rim.
         nU, nV = 64, 10; V0 = []; F0 = []
@@ -450,7 +461,7 @@ def add_glasses(hd, rig):
     by = (rest if rest is not None else nose_y) - wire * 1.05
     mid = Vector((0, by, bz))
     bridge = []
-    for t in np.linspace(0, 1, 9):
+    for t in map(float, np.linspace(0, 1, 9)):
         # quadratic arch L -> mid -> R, then keep it on or just in front of the skin
         q = (1 - t) ** 2 * pR + 2 * (1 - t) * t * (mid * 2 - (pL + pR) / 2) + t ** 2 * pL
         f = _surface_front(hd, q.x, q.z, .0025 * u)
@@ -473,7 +484,7 @@ def add_glasses(hd, rig):
         arm_z = min(p0.z + .001 * u, ez_root)
         hinge = Vector((p0.x + sx * .0025 * u, p0.y + .0045 * u, p0.z))
         pts = [p0, hinge]
-        for t in np.linspace(.15, .85, 6):
+        for t in map(float, np.linspace(.15, .85, 6)):
             q = Vector((hinge.x, hinge.y + t * (ey_root - hinge.y), hinge.z + t * (arm_z - hinge.z)))
             pts.append(_push_out_side(hd, q, sx, wire * 2.2, .004 * u))
         over = _push_out_side(hd, Vector((0, ey_root, arm_z)), sx, wire * 1.5, .004 * u)
