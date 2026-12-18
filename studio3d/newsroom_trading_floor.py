@@ -620,6 +620,16 @@ def goblin_tech(zc, H, X, mats):
 def desk(ep, items, mats):
     """ChatGPT's counter keeps its footprint; it gets a black lacquer top, a gold edge, an amber light line
     and two small trading monitors outside the anchor's arms."""
+    # The fascia inset was a glossy screen surface that mirrored the desk lettering as a grey double;
+    # a satin black keeps the panel dark without the ghost.
+    inset = bpy.data.objects.get("Desk fascia inset")
+    if inset is not None and inset.type == "MESH":
+        m = bpy.data.materials.get("Desk fascia satin") or bpy.data.materials.new("Desk fascia satin")
+        m.use_nodes = True
+        b = m.node_tree.nodes.get("Principled BSDF")
+        b.inputs["Base Color"].default_value = (.004, .005, .009, 1)
+        b.inputs["Roughness"].default_value = .62
+        inset.data.materials.clear(); inset.data.materials.append(m)
     top = bpy.data.objects.get("Desk counter")
     if top is not None and top.type == "MESH":
         top.data.materials.clear(); top.data.materials.append(_lacquer())
