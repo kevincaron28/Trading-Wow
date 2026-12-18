@@ -56,6 +56,8 @@ print('Applied targets:', used, flush=True)
 
 import grix_goblin
 grix_goblin.goblin_shape(base, ears=SPEC['ears'], nose=SPEC['nose'])
+import anchor_shape
+anchor_shape.apply(base, SPEC)  # v2 (Kevin: too alike): own skull and ear silhouette
 rig = grix_goblin.add_rig(HumanService, base)
 m = bpy.data.materials.new(f"{SPEC['name']} skin"); m.use_nodes = True; bs = m.node_tree.nodes.get('Principled BSDF')
 bs.inputs['Base Color'].default_value = (.13, .31, .065, 1); bs.inputs['Roughness'].default_value = .48; bs.inputs['Subsurface Weight'].default_value = .04
@@ -71,9 +73,9 @@ print('ANCHOR suit choices', [s.name for s in suits], flush=True)
 female = SPEC['macro'].get('gender', 1) < .5
 pref = ['*female_suit*.mhclo'] if female else []
 suit = None
-for pat in pref + ['*male_suit_tie_and_jacket*.mhclo', '*suit_tie_and_jacket*.mhclo', '*male_suit_3*.mhclo']:
+for pat in ([SPEC['suit_pattern']] if SPEC.get('suit_pattern') else []) + pref + ['*male_suit_tie_and_jacket*.mhclo', '*suit_tie_and_jacket*.mhclo', '*male_suit_3*.mhclo']:
     suit = find_one(pat)
-    if suit and (female or 'female' not in suit.name.lower()): break
+    if suit and (female or 'female' not in suit.name.lower() or pat == SPEC.get('suit_pattern')): break
     suit = None
 if not suit:
     suit = next((s for s in suits if 'female' not in s.name.lower()), None)
@@ -108,7 +110,7 @@ if len(vis) != 15 or len(face) != 52 or not {'eyeBlinkLeft', 'eyeBlinkRight', 'j
     raise RuntimeError('Missing full facial targets')
 (a.out / 'anchor-face-art-check.json').write_text(json.dumps(grix_goblin.face_clearance_report(base), indent=2), encoding='utf-8')
 grix_goblin.dress([o for o in bpy.data.objects])
-grix_goblin.anchor_pose(rig)
+anchor_shape.pose(rig, SPEC)  # v2: per-anchor posture
 import grix_wardrobe
 grix_wardrobe.finish_wardrobe(base, rig)
 for o in bpy.data.objects:
@@ -124,6 +126,7 @@ steps = [("brows", lambda: L.premade_brows(hd, rig) or L.add_brows(hd, rig)), ("
          ("suit details", lambda: L.suit_details(hd, rig)), ("hands", lambda: L.big_hands(rig))]
 if SPEC.get('glasses'): steps.insert(2, ("glasses", lambda: L.add_glasses(hd, rig)))
 if SPEC.get('earrings'): steps.insert(3, ("earrings", lambda: L.add_coin_earrings(hd, rig)))
+if SPEC.get('monocle'): steps.insert(3, ("monocle and hoops", lambda: grix_goblin.gold_accessories(base, rig)))
 for label, step in steps:
     try: step(); print('ANCHOR look step', label, 'ok', flush=True)
     except Exception as e:
