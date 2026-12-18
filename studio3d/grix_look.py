@@ -27,8 +27,8 @@ LOG = []
 # Look-dev variants (GRIX_VARIANT, set by the workflow's parallel matrix); "a" is the default production pick.
 import os
 VARIANTS = {
-    "a": dict(hair="short02"),  # pick of run 40 for glasses/brows/coins; hair variants below (Kevin: hair not nice yet)
-    "b": dict(hair="short04"),
+    "a": dict(hair="short04"),  # Kevin picked slicked back (short04), Dec 18 8:33 AM
+    "b": dict(hair="short02"),
     "c": dict(hair="short03"),
     "d": dict(hair="short01"),
 }
@@ -643,9 +643,18 @@ def premade_hair(hd, rig):
             m = m.copy(); s.material = m; m["grix_hair"] = True; b = _principled(m)
             if b is None: continue
             # Keep the strand texture and its alpha; push it to near-black with a soft sheen (not plastic).
-            if not _tint_textures(m, .5, .15, .18):
+            if _tint_textures(m, .5, .15, .20):
+                # v11 materials pass: aubergine black like ChatGPT's sheet, not neutral grey-black.
+                nt = m.node_tree
+                for hs in [x for x in nt.nodes if x.type == "HUE_SAT"]:
+                    for lk in list(hs.outputs["Color"].links):
+                        mx = nt.nodes.new("ShaderNodeMixRGB"); mx.blend_type = "MULTIPLY"; mx.inputs[0].default_value = 1.
+                        mx.inputs[2].default_value = (.70, .40, .95, 1)
+                        to = lk.to_socket; nt.links.remove(lk)
+                        nt.links.new(hs.outputs["Color"], mx.inputs[1]); nt.links.new(mx.outputs[0], to)
+            else:
                 for l in list(b.inputs["Base Color"].links): m.node_tree.links.remove(l)
-                b.inputs["Base Color"].default_value = (.020, .015, .020, 1)
+                b.inputs["Base Color"].default_value = (.030, .012, .040, 1)
             b.inputs["Roughness"].default_value = .33  # v11f: glossy combed black like the reference
             _grey_sides(m, b)
             if "Specular IOR Level" in b.inputs: b.inputs["Specular IOR Level"].default_value = .55

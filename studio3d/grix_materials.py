@@ -124,18 +124,22 @@ def skin(mat, has_pigment=True):
     e = ramp.color_ramp.elements
     # v8: brighter, warmer yellow-green (classic goblin) so Grix pops against the navy set.
     # v11: ChatGPT's sheet: yellow-olive, not grass green.
-    e[0].position, e[0].color = .40, (.110, .150, .014, 1)
-    e[1].position, e[1].color = .62, (.420, .460, .060, 1)
-    e.new(.51).color = (.240, .300, .030, 1)
+    # v11 materials pass: chartreuse like ChatGPT's sheet, deeper olive in the shade tones.
+    e[0].position, e[0].color = .36, (.085, .120, .010, 1)
+    e[1].position, e[1].color = .66, (.470, .500, .045, 1)
+    e.new(.51).color = (.260, .330, .025, 1)
     col = ramp.outputs["Color"]
     if has_pigment:  # ChatGPT's face pigment (warm ears and nose, cheeks, brows, lips) stays on top
         vc = g.node("ShaderNodeVertexColor", layer_name="GC face pigment")
         pig = vc.outputs["Color"]
         col = g.mix(.50, col, pig)
         col = g.mix(vc.outputs["Alpha"], col, pig)  # v11: peach nose and pink inner ears stay strong
+    # v11: ochre warmth in broad patches (ChatGPT's cheeks and jowls go yellow-orange).
+    warm = g.rng(g.noise(v, 1.6, 2, .5, .4), .50, .68, 0., .45)
+    col = g.mix(warm, col, (.520, .330, .030, 1))
     # Freckles and liver spots, sparse.
-    spots = g.rng(g.voronoi(v, 14, rand=1.0), .0, .24, 1., 0.)
-    sparse = g.rng(g.noise(v, 4.0, 2), .45, .58)
+    spots = g.rng(g.voronoi(v, 18, rand=1.0), .0, .26, 1., 0.)
+    sparse = g.rng(g.noise(v, 4.0, 2), .40, .56)
     col = g.mix(g.math("MULTIPLY", g.math("MULTIPLY", spots, sparse), .85), col, (.200, .090, .016, 1))  # v11: brown freckles
     fine = g.rng(g.voronoi(v, 38, rand=1.0), .0, .16, 1., 0.)
     col = g.mix(g.math("MULTIPLY", g.math("MULTIPLY", fine, g.rng(g.noise(v, 6.0, 2), .40, .62)), .55), col, (.230, .120, .020, 1))
@@ -159,9 +163,9 @@ def skin(mat, has_pigment=True):
     col = g.mix(1., col, sh.outputs[0], "MULTIPLY")
     g.link(col, b.inputs["Base Color"])
     # Oily, broken-up highlights rather than plastic.
-    _put(g, b, "Roughness", g.rng(g.noise(v, 9, 3), .3, .7, .38, .62))
-    _put(g, b, "Specular IOR Level", .42); _put(g, b, "Metallic", 0.)
-    _put(g, b, "Coat Weight", .04); _put(g, b, "Coat Roughness", .45)  # v10: less plastic sheen
+    _put(g, b, "Roughness", g.rng(g.noise(v, 9, 3), .3, .7, .46, .72))  # v11: matte, painted skin
+    _put(g, b, "Specular IOR Level", .34); _put(g, b, "Metallic", 0.)
+    _put(g, b, "Coat Weight", 0.); _put(g, b, "Coat Roughness", .5)  # v11: no plastic coat
     _put(g, b, "Subsurface Weight", .38); _put(g, b, "Subsurface Radius", (.70, 1.0, .35))
     _put(g, b, "Subsurface Scale", .025)  # v10: softer, fleshier light through ears and nose
     # Bump: pores, warts and fine horizontal forehead wrinkles.
@@ -169,9 +173,15 @@ def skin(mat, has_pigment=True):
     wave = g.node("ShaderNodeTexWave", wave_type="BANDS", bands_direction="Z")
     g.link(v, wave.inputs["Vector"]); wave.inputs["Scale"].default_value = 9.0
     wave.inputs["Distortion"].default_value = 3.0; wave.inputs["Detail"].default_value = 2.0
-    height = g.math("ADD", g.math("MULTIPLY", pores, .35), g.math("MULTIPLY", warts, 2.2))
+    fine_w = g.node("ShaderNodeTexWave", wave_type="BANDS", bands_direction="Z")
+    g.link(v, fine_w.inputs["Vector"]); fine_w.inputs["Scale"].default_value = 34.0
+    fine_w.inputs["Distortion"].default_value = 6.0; fine_w.inputs["Detail"].default_value = 3.0
+    leather = g.voronoi(v, 60, "DISTANCE_TO_EDGE")  # v11: leathery cells, like the reference's skin
+    height = g.math("ADD", g.math("MULTIPLY", pores, .45), g.math("MULTIPLY", warts, 2.2))
     height = g.math("ADD", height, g.math("MULTIPLY", wave.outputs["Fac"], .45))  # v11: deeper wrinkles
-    _put(g, b, "Normal", g.bump(height, .55, .003))
+    height = g.math("ADD", height, g.math("MULTIPLY", fine_w.outputs["Fac"], .18))
+    height = g.math("ADD", height, g.math("MULTIPLY", g.rng(leather, .0, .06, 0., 1.), .30))
+    _put(g, b, "Normal", g.bump(height, .70, .003))
     return True
 
 
@@ -201,7 +211,17 @@ def suit(mat):
     height = g.math("ADD", g.math("MULTIPLY", tw.outputs["Fac"], .5), g.math("MULTIPLY", fuzz, .5))
     old = b.inputs["Normal"].links[0].from_socket if b.inputs["Normal"].is_linked else None
     _put(g, b, "Normal", g.bump(height, .18, .0015, old))
-    _put(g, b, "Sheen Weight", .45); _put(g, b, "Sheen Roughness", .45); _put(g, b, "Sheen Tint", (.80, .55, .90, 1))  # v11: purple velvet
+    _put(g, b, "Sheen Weight", .55); _put(g, b, "Sheen Roughness", .40); _put(g, b, "Sheen Tint", (.85, .55, 1.0, 1))  # v11: purple velvet
+    # v11 materials pass: crushed-velvet mottling and a touch more saturation on the cloth colour.
+    bc = b.inputs["Base Color"]
+    if bc.is_linked:
+        src = bc.links[0].from_socket
+        hs = g.node("ShaderNodeHueSaturation"); g.link(src, hs.inputs["Color"])
+        hs.inputs["Saturation"].default_value = 1.25; hs.inputs["Value"].default_value = 1.0
+        mott = g.rng(g.noise(v, 22, 4, .6), .35, .65, .78, 1.12)
+        mv = g.node("ShaderNodeCombineXYZ")
+        for i in range(3): g.link(mott, mv.inputs[i])
+        g.link(g.mix(1., hs.outputs["Color"], mv.outputs[0], "MULTIPLY"), bc)
     tie = next((x for x in g.n if x.label == "Grix atlas tie mask" or x.name == "Grix atlas tie mask"), None)
     if tie is not None:  # gold-thread satin on the tie only
         m = tie.outputs[0]
