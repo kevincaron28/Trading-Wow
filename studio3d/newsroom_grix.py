@@ -188,6 +188,8 @@ for o in bpy.data.objects:
         o.data.energy = {'Key': 520, 'Fill': 220, 'Rim': 700}[o.name]
 
 scene.render.engine = 'CYCLES'; scene.cycles.device = 'CPU'; scene.cycles.samples = a.samples; scene.cycles.use_denoising = True
+import sys as _sys, os as _os; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+import cycles_gpu; cycles_gpu.use_gpu(scene, 'NEWSROOM_GRIX')
 scene.view_settings.view_transform = 'AgX'
 try: scene.view_settings.look = 'AgX - Medium High Contrast'
 except Exception: pass

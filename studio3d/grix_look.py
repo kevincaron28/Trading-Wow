@@ -349,6 +349,12 @@ for _v in VARIANTS.values():
     for _k, _d in GLASSES.items(): _v.setdefault(_k, _d)
 VARIANTS.setdefault("g1", dict(VARIANTS["a"]))                                            # bigger, finer rims (the default)
 VARIANTS.setdefault("g2", dict(VARIANTS["a"], glasses_r=.0135, glasses_wire=.00080))  # smaller rims, like ChatGPT's sheet
+# Hair fit lines (side low/high, back low/high, in eye-to-crown spans; see _hair_fit). Kevin Dec 18 'grix hair clips':
+# h1 = undercut (cards end at the ear root, silver crop below); h2 = fuller sides (cards to the jaw line, only
+# the ears and collar cleared). "a" follows h1 until Kevin picks.
+for _v in VARIANTS.values(): _v.setdefault("hair_lines", (.08, .19, -.34, -.23))
+VARIANTS.setdefault("h1", dict(VARIANTS["a"]))
+VARIANTS.setdefault("h2", dict(VARIANTS["a"], hair_lines=(-.30, -.20, -.52, -.42)))
 V = VARIANTS.get(os.environ.get("GRIX_VARIANT", "a"), VARIANTS["a"])
 
 
@@ -881,8 +887,9 @@ def _hair_fit(hd, obs):
         # Preview 80: a wide soft fade read as a grey ghost on the back and left the top a thin cap.
         # Lines lowered to the ear root, transition kept narrow (~1 cm) so cards end cleanly over the painted crop.
         tb = np.clip((yy - (ear_y + .020 * u)) / (.030 * u), 0, 1)
-        lo = hd.ez + span * ((1 - tb) * .08 + tb * -.34)
-        hi = hd.ez + span * ((1 - tb) * .19 + tb * -.23)
+        sl, sh, bl, bh = V["hair_lines"]
+        lo = hd.ez + span * ((1 - tb) * sl + tb * bl)
+        hi = hd.ez + span * ((1 - tb) * sh + tb * bh)
         t = np.clip((zz - lo) / np.maximum(hi - lo, 1e-4), 0, 1)
         return t * t * (3 - 2 * t)
 
