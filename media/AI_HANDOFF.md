@@ -58,7 +58,7 @@ heads before every write. Never rewrite or force-push the other agent's branch.
 
 | Area | Owner | Where |
 |---|---|---|
-| Grix's look: face sculpt (goblin proportions, brow, mouth, teeth), ears, nose, skin, eyes, hair, outfit, resting expressions | **ChatGPT** | `studio3d/create_grix_mpfb.py`, `studio3d/grix_goblin.py` (shape + `dress`), `studio3d/stylize_grix.py` |
+| Grix's look: face sculpt (goblin proportions, brow, mouth, teeth), ears, nose, skin, eyes, hair, outfit, resting expressions | **Claude** (was ChatGPT until Dec 17 ~8:15 PM) | `studio3d/create_grix_mpfb.py`, `studio3d/grix_goblin.py` (shape + `dress`), `studio3d/stylize_grix.py` |
 | Newsroom set design: wall, desk, props, lettering, lighting look | **Claude** (was ChatGPT until Dec 17 ~8:15 PM) | `studio3d/build_studio.py` |
 | **Materials and textures (since Dec 17 ~5:30 PM, Kevin: the model looked too basic, no textures):** Grix's skin shading, eyes, suit fabric/tie finish, coins, and all newsroom surfaces (wood, metal, stone, fabric, screens) | **Claude** | `studio3d/grix_materials.py`, applied at the end of `newsroom_grix.py`. ChatGPT keeps the mesh, sculpt, wardrobe cut, pigment field and set layout; please don't edit materials in `dress()`/`build_studio.py` without coordinating here, since `grix_materials.py` rebuilds them after your scripts run |
 
