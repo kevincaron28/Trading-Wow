@@ -156,6 +156,8 @@ jobs:
       - name: Lip sync, performance and camera cuts for the whole show
         run: |
           P="$WORK/show/anchors/$A"
+          "$BLENDER" -b "$WORK/newsroom/grix-newsroom.blend" --python studio3d/fix_paths.py -- --search "$BLENDER_USER_RESOURCES" > "$WORK/logs/paths.log" 2>&1 || { tail -40 "$WORK/logs/paths.log"; exit 1; }
+          grep "FIX PATHS" "$WORK/logs/paths.log"
           "$RHUBARB" -q -f json --dialogFile "$P/dialog.txt" -o "$P/cues.json" "$P/voice16k.wav"
           "$BLENDER" -b "$WORK/newsroom/grix-newsroom.blend" --python studio3d/perform_grix.py -- --cues "$P/cues.json" --plan "$P" --out "$P/performed.blend" > "$WORK/logs/perform.log" 2>&1 || { tail -60 "$WORK/logs/perform.log"; exit 1; }
           grep PERFORM "$WORK/logs/perform.log"
