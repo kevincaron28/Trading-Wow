@@ -859,8 +859,12 @@ def _hair_fit(hd, obs):
     from mathutils import kdtree
     base = hd.base; inv = base.matrix_world.inverted(); u = hd.unit
     x, y, z = hd.p.T
-    skull = np.nonzero(hd.head & (hd.ear_w < .05))[0]
-    ear = np.nonzero(hd.head & (hd.ear_w > .20))[0]
+    # Previews 80-82: the ear morph weights spread over the whole side of the skull, so 'ear_w' alone
+    # excluded the skull above and behind the ear (bare green) and faded the hair there. The ear itself is
+    # the weighted part that stands out past the skull.
+    ear_geo = hd.head & (hd.ear_w > .05) & (np.abs(x) > hd.skull_x + .012 * u)
+    skull = np.nonzero(hd.head & ~ear_geo)[0]
+    ear = np.nonzero(ear_geo)[0]
     kd = kdtree.KDTree(len(skull))
     for j, i in enumerate(skull): kd.insert(Vector(hd.p[i]), j)
     kd.balance()
@@ -893,7 +897,7 @@ def _hair_fit(hd, obs):
         fs += [[off + k for k in pl.vertices] for pl in o.data.polygons]
     bvh = BVHTree.FromPolygons(vs, fs)
     foot = np.zeros(len(hd.p))
-    for i in np.nonzero(hd.head & (hd.ear_w < .05))[0]:
+    for i in skull:
         pv = Vector(hd.p[i]); nv = Vector(hd.n[i])
         if nv.length < .5: continue
         hit = bvh.ray_cast(pv + nv * .001, nv, .09 * u)
@@ -933,6 +937,7 @@ def _hair_fit(hd, obs):
     crop = 1 - keep(z + .03 * span, y)
     at = me.attributes.get("grix_crop") or me.attributes.new("grix_crop", "FLOAT", "POINT")
     at.data.foreach_set("value", crop.astype(np.float32))
+    log("hair fit: skull %d ear %d verts" % (len(skull), len(ear)))
     log("hair fit: %d hair verts pushed out of the skull, %d faded (sides/back/ears), ear y %.3f, footprint verts %d, crop verts %d"
         % (pushed, faded, ear_y, int((foot > .5).sum()), int(((foot > .5) & (crop > .5)).sum())))
 
