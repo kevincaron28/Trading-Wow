@@ -152,11 +152,11 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
             q = z[sel]; nz = np.clip((q - np.percentile(q, 10))/max(np.percentile(q,90)-np.percentile(q,10),1e-6),0,1)
             low = 1-nz
             strength = f*np.sqrt(w[sel])
-            delta[sel, 1] -= unit * nose * strength * (.026 + .010*nz)
+            delta[sel, 1] -= unit * nose * strength * (.022 + .008*nz)  # audit: a little shorter, so the droop reads
             delta[sel, 2] += unit * nose * strength * (.007 + .010*low)
             # v10: a proper hooked goblin nose: the forward-most third droops at the tip.
             tipw = np.clip((f-.55)/.45, 0, 1)**1.5
-            delta[sel, 2] -= unit * nose * tipw * .0190  # v11: long droopy tip (ChatGPT sheet)
+            delta[sel, 2] -= unit * nose * tipw * .0320  # audit: tip droops down like ChatGPT's sheet (was a straight beak)
             delta[sel, 1] -= unit * nose * tipw * .0050
             delta[sel, 0] += unit * nose * np.sign(x[sel]) * tipw * .0030  # v11: rounder, bulbous tip
             # Broader alae and a narrower raised bridge create a distinctive
