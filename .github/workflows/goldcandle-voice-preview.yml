@@ -1,11 +1,9 @@
 name: GoldCandle anchor voice previews
 # Narrates sample episode plans with each anchor's goblin voice (no video) and checks clarity and lip sync:
-# speech recognition word errors (goblin voice vs plain voice) and Rhubarb mouth cues. Light: about 10 minutes of CPU.
+# speech recognition word errors (goblin voice vs plain voice) and Rhubarb mouth cues. About 10 minutes of CPU.
+# Manual only (Dec 18, Kevin: keep GitHub runners free for the Grix renders); previews are usually made locally.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/goldcandle-voices]
-    paths: [media/voices.py, media/voice_preview.py, media/ci/install_anchor_voices.sh, media/ci/voice-samples/**, .github/workflows/goldcandle-voice-preview.yml]
 permissions:
   contents: read
 concurrency:

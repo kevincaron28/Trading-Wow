@@ -41,7 +41,7 @@ PROFILES = {
                  fx="bass=g=4:f=140,equalizer=f=900:t=q:w=1.2:g=3,asoftclip=type=atan:param=1.3,volume=0.9"),
     # Fenwick GoldCandle: the ancient patch-notes reader. Slower, thin, a slight tremble, old-radio tone.
     "fenwick": dict(kokoro="bm_george", speed=1.0, piper_scale=1.05, pitch=_st(2.0),
-                    fx="vibrato=f=5.2:d=0.12,highpass=f=190,lowpass=f=6000,equalizer=f=1500:t=q:w=1.0:g=4"),
+                    fx="highpass=f=190,lowpass=f=6000,equalizer=f=1500:t=q:w=1.0:g=4,vibrato=f=5.2:d=0.12"),
 }
 
 def _ffmpeg(args):
@@ -53,18 +53,33 @@ def effect_chain(anchor, rate):
     shift = f"rubberband=pitch={p['pitch']:.4f}:formant=shifted:pitchq=quality"
     # Fallback for an ffmpeg without librubberband: resample (shifts pitch and formants) then restore the length.
     fallback = f"asetrate={rate}*{p['pitch']:.4f},aresample={rate},atempo={1 / p['pitch']:.4f}"
-    tail = f"{p['fx']},alimiter=limit=0.89:level=disabled"
+    # The short fade-in removes the filters' start-up click; the limiter keeps peaks under full scale.
+    tail = f"{p['fx']},alimiter=limit=0.89:level=disabled,afade=t=in:st=0:d=0.05"
     return [f"{shift},{tail}", f"{fallback},{tail}"]
 
+def _level(wav):
+    """RMS level of a clip, or None if it can't be read (no numpy, no ffmpeg)."""
+    try:
+        import numpy as np
+        x = np.frombuffer(sp.check_output(["ffmpeg", "-v", "error", "-i", str(wav), "-f", "f32le", "-ac", "1", "-"]), np.float32)
+        return float(np.sqrt(np.mean(np.nan_to_num(x) ** 2))) if len(x) else 0.0
+    except (OSError, sp.SubprocessError, ImportError):
+        return None
+
 def apply_effects(dry, wav, anchor, rate=None):
-    """Write `wav` = `dry` with the anchor's effects. Returns True, or False after copying the dry voice."""
+    """Write `wav` = `dry` with the anchor's effects. Returns True, or False after copying the dry voice.
+    Every result is checked: a filter chain that goes silent or blows up into noise is never used.
+    (Seen in ffmpeg 7: vibrato straight after rubberband feeding biquad filters can turn the clip into noise.)"""
     rate = rate or _rate(dry)
+    base = _level(dry)
     for chain in effect_chain(anchor, rate):
         try:
             _ffmpeg(["-i", str(dry), "-af", chain, "-ar", "48000", "-ac", "2", str(wav)])
-            return True
         except (OSError, sp.SubprocessError):
             continue
+        level = _level(wav)
+        if base is None or level is None or 0.25 * base < level < 3 * base: return True
+        print(f"Voice effect for {anchor} sounded wrong (level {level:.3f} vs {base:.3f}); trying the next one", flush=True)
     print(f"Voice effects unavailable for {anchor}; using the dry voice", flush=True)
     _ffmpeg(["-i", str(dry), "-ar", "48000", "-ac", "2", str(wav)])
     return False
