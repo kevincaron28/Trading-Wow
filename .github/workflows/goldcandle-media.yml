@@ -2,7 +2,9 @@ name: GoldCandle Media Engine
 run-name: GoldCandle media • ${{ github.event_name }} • ${{ github.event.client_payload.key || inputs.key || 'current' }}
 on:
   repository_dispatch:
-    types: [recap-published]
+    # recap-published: a new daily/weekly recap. collector-check: sent by the collector VM at the end of every run
+    # (collector/notify-watchdog.ts); handled like the schedule below, because GitHub runs the cron only when it can.
+    types: [recap-published, collector-check]
   schedule:
     # Breaking-news price watch every 15 minutes, 7 minutes after each collector run (:05, :20, :35, :50), so an alert
     # goes out within about 20 minutes of the move. Daily/weekly/raid safety net in every third hour (2,5,8,...,23 UTC);
@@ -37,6 +39,7 @@ jobs:
       - id: select
         env:
           EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
           HOUSE: ${{ github.event.client_payload.house }}
           EVENT_KIND: ${{ github.event.client_payload.kind }}
           EVENT_KEY: ${{ github.event.client_payload.key }}
@@ -56,7 +59,7 @@ jobs:
           elif event=="workflow_dispatch":
               k=e["INPUT_KIND"]; fallback=now.date() if k=="alert" else day-d.timedelta(days=day.weekday()) if k=="weekly" else day
               add(k,e["INPUT_KEY"] or fallback.isoformat())
-          elif event=="repository_dispatch":
+          elif event=="repository_dispatch" and e["ACTION"]!="collector-check":
               if e["HOUSE"]=="113" and e["EVENT_KIND"] in ("daily","weekly"):
                   add(e["EVENT_KIND"],e["EVENT_KEY"])
                   if e["EVENT_KIND"]=="daily" and day.weekday() in (1,4):add("raid",e["EVENT_KEY"])
@@ -194,6 +197,10 @@ jobs:
         episode: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ubuntu-24.04
     environment: goldcandle-publish
+    permissions:
+      contents: read
+      actions: read
+      issues: write
     concurrency:
       group: publish-113-${{ matrix.episode.kind }}-${{ matrix.episode.key }}
       cancel-in-progress: false
@@ -221,6 +228,7 @@ jobs:
           GOLDCANDLE_AUTOPUBLISH: 'on'
           GOLDCANDLE_YT_PRIVACY: ${{ vars.GOLDCANDLE_YT_PRIVACY || 'private' }}
           GOLDCANDLE_TIKTOK_PRIVACY: ${{ vars.GOLDCANDLE_TIKTOK_PRIVACY || 'SELF_ONLY' }}
+          GOLDCANDLE_TIKTOK_MODE: ${{ vars.GOLDCANDLE_TIKTOK_MODE || 'direct' }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
@@ -228,6 +236,19 @@ jobs:
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
           PLATFORMS: ${{ vars.GOLDCANDLE_PLATFORMS || 'youtube tiktok' }}
+          # tap: YouTube waits for Kevin's tap on the ready-to-post issue (next step); TikTok still gets its inbox draft.
+          GOLDCANDLE_YT_MODE: ${{ vars.GOLDCANDLE_YT_MODE || 'direct' }}
         run: |
-          args=(); for p in $PLATFORMS; do args+=(--platform "$p"); done
+          args=(); for p in $PLATFORMS; do
+            [[ "$p" == youtube && "$GOLDCANDLE_YT_MODE" == tap ]] && continue
+            args+=(--platform "$p"); done
+          (( ${#args[@]} )) || { echo "Nothing to send now; YouTube waits for Kevin's tap."; exit 0; }
           python media/publish.py episode "${args[@]}"
+      - name: Tell Kevin it's ready (tap to post on YouTube)
+        if: always() && steps.mine.outputs.post == 'true' && steps.get.outcome == 'success' && vars.GOLDCANDLE_YT_MODE == 'tap'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: goldcandle-113-${{ matrix.episode.kind }}-${{ matrix.episode.key }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash media/open_ready_issue.sh episode

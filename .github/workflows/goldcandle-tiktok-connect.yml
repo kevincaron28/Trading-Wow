@@ -1,0 +1,88 @@
+name: GoldCandle TikTok connect
+run-name: GoldCandle TikTok connect • ${{ inputs.step }} • ${{ inputs.nonce }}
+# Used only by media/tools/goldcandle-tiktok-reconnect.ps1 on Kevin's PC, so TikTok can be reconnected with
+# one paste and one Authorize click: the client key and secret already sit in the goldcandle-publish
+# environment, so nobody copies them again.
+#   start:  hands the helper the client key, encrypted to the helper's one-time public key (artifact, 1 day).
+#   finish: swaps the one-time sign-in code (secret TIKTOK_AUTH_CODE, set by the helper) for a refresh token and
+#           hands it back the same way; the helper saves it as TIKTOK_REFRESH_TOKEN and deletes the code.
+# Nothing secret is printed; only the helper's private key, on Kevin's PC, can open the artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        type: choice
+        options: [start, finish]
+        required: true
+      nonce:
+        description: Random id the helper uses to find this run
+        type: string
+        required: true
+      key_modulus:
+        description: The helper's one-time RSA public key (modulus, base64)
+        type: string
+        required: true
+      key_exponent:
+        description: The helper's one-time RSA public key (exponent, base64)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  connect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: goldcandle-publish
+    steps:
+      - name: Prepare the encrypted answer
+        env:
+          STEP: ${{ inputs.step }}
+          KEY_N: ${{ inputs.key_modulus }}
+          KEY_E: ${{ inputs.key_exponent }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_AUTH_CODE: ${{ secrets.TIKTOK_AUTH_CODE }}
+        run: |
+          set -euo pipefail
+          pip install -q cryptography
+          mkdir -p out
+          python3 - <<'PY'
+          import base64, json, os, pathlib, urllib.parse, urllib.request
+          from cryptography.hazmat.primitives import hashes
+          from cryptography.hazmat.primitives.asymmetric import padding, rsa
+          e = os.environ
+          n = int.from_bytes(base64.b64decode(e["KEY_N"]), "big")
+          x = int.from_bytes(base64.b64decode(e["KEY_E"]), "big")
+          if n.bit_length() < 2048: raise SystemExit("Helper key too short")
+          pub = rsa.RSAPublicNumbers(x, n).public_key()
+          def seal(text):
+              data = pub.encrypt(text.encode(), padding.OAEP(mgf=padding.MGF1(hashes.SHA1()), algorithm=hashes.SHA1(), label=None))
+              pathlib.Path("out/answer.txt").write_text(base64.b64encode(data).decode())
+          if not e.get("TIKTOK_CLIENT_KEY") or not e.get("TIKTOK_CLIENT_SECRET"):
+              raise SystemExit("TikTok client key or secret missing from goldcandle-publish")
+          if e["STEP"] == "start":
+              seal(e["TIKTOK_CLIENT_KEY"]); print("Client key sealed for the helper.")
+          else:
+              code = e.get("TIKTOK_AUTH_CODE", "")
+              if not code: raise SystemExit("No sign-in code yet (TIKTOK_AUTH_CODE is empty)")
+              body = urllib.parse.urlencode({"client_key": e["TIKTOK_CLIENT_KEY"], "client_secret": e["TIKTOK_CLIENT_SECRET"],
+                  "code": code, "grant_type": "authorization_code", "redirect_uri": "https://kcaron.top/goldcandle/"}).encode()
+              req = urllib.request.Request("https://open.tiktokapis.com/v2/oauth/token/", body,
+                  {"Content-Type": "application/x-www-form-urlencoded"})
+              try:
+                  res = json.loads(urllib.request.urlopen(req, timeout=30).read())
+              except urllib.error.HTTPError as err:
+                  res = json.loads(err.read() or b"{}")
+              token = res.get("refresh_token") or (res.get("data") or {}).get("refresh_token")
+              if not token:
+                  raise SystemExit(f"TikTok gave no token: {res.get('error')} {res.get('error_description')}")
+              print("TikTok scopes granted:", res.get("scope"))
+              seal(token); print("Refresh token sealed for the helper.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tiktok-connect-${{ inputs.nonce }}
+          path: out/answer.txt
+          retention-days: 1
