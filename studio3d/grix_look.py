@@ -21,7 +21,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
-from grix_goblin import mixed, _weights, _landmark, _coords, _ring, _gold_material, _glass_material, _principled
+from grix_goblin import mixed, _weights, _landmark, _coords, _ring, _gold_material, _glass_material, _principled, _tint_textures
 
 LOG = []
 
@@ -441,7 +441,7 @@ def fix_teeth(hd):
 
 EXPRESSIONS = {
     "Grix_Happy": {"mouthSmileLeft": .9, "mouthSmileRight": .9, "cheekSquintLeft": .45, "cheekSquintRight": .45,
-                   "mouthUpperUpLeft": .40, "mouthUpperUpRight": .40, "mouthLowerDownLeft": .30, "mouthLowerDownRight": .30,
+                   "mouthUpperUpLeft": .70, "mouthUpperUpRight": .70, "mouthLowerDownLeft": .55, "mouthLowerDownRight": .55, "jawOpen": .08,
                    "eyeSquintLeft": .25, "eyeSquintRight": .25, "browOuterUpLeft": .2, "browOuterUpRight": .2, "mouthStretchLeft": .2, "mouthStretchRight": .2},
     "Grix_Shocked": {"jawOpen": .80, "eyeWideLeft": 1., "eyeWideRight": 1., "browInnerUp": 1., "browOuterUpLeft": .85, "browOuterUpRight": .85,
                      "mouthFunnel": .25, "mouthUpperUpLeft": .35, "mouthUpperUpRight": .35, "mouthLowerDownLeft": .4, "mouthLowerDownRight": .4},
@@ -454,7 +454,7 @@ EXPRESSIONS = {
                       "eyeSquintLeft": .85, "eyeSquintRight": .85, "eyeBlinkLeft": .35, "eyeBlinkRight": .35, "mouthUpperUpLeft": .5,
                       "mouthUpperUpRight": .5, "mouthLowerDownLeft": .45, "mouthLowerDownRight": .45, "browInnerUp": .35},
 }
-REST_EXPRESSION = ("Grix_Happy", .70)  # v11b: wide toothy grin at rest, like the sheet
+REST_EXPRESSION = ("Grix_Happy", .85)  # v11b: wide toothy grin at rest, like the sheet
 
 
 def add_expressions(base):
@@ -604,9 +604,13 @@ def premade_hair(hd, rig):
             if m is None or not m.use_nodes: continue
             m = m.copy(); s.material = m; m["grix_hair"] = True; b = _principled(m)
             if b is None: continue
-            for l in list(b.inputs["Base Color"].links): m.node_tree.links.remove(l)
-            b.inputs["Base Color"].default_value = (.012, .009, .012, 1); b.inputs["Roughness"].default_value = .38
-            if "Coat Weight" in b.inputs: b.inputs["Coat Weight"].default_value = .25  # a little pomade shine
+            # Keep the strand texture and its alpha; push it to near-black with a soft sheen (not plastic).
+            if not _tint_textures(m, .5, .15, .18):
+                for l in list(b.inputs["Base Color"].links): m.node_tree.links.remove(l)
+                b.inputs["Base Color"].default_value = (.020, .015, .020, 1)
+            b.inputs["Roughness"].default_value = .55
+            if "Specular IOR Level" in b.inputs: b.inputs["Specular IOR Level"].default_value = .25
+            if "Coat Weight" in b.inputs: b.inputs["Coat Weight"].default_value = 0.0
         log("premade hair", o.name)
     return True
 
@@ -616,6 +620,7 @@ def premade_glasses(hd, rig):
     obs = _premade("round_glasses")
     if not obs: return False
     for o in obs:
+        al = []
         for s in o.material_slots:
             m = s.material
             if m is None or not m.use_nodes: s.material = _gold_material(); continue
@@ -626,7 +631,20 @@ def premade_glasses(hd, rig):
                 for l in list(b.inputs[name].links): m.node_tree.links.remove(l)
             b.inputs["Base Color"].default_value = (1.0, .70, .24, 1)
             b.inputs["Metallic"].default_value = 1.0; b.inputs["Roughness"].default_value = .22
-        log("premade glasses", o.name, "slots", len(o.material_slots))
+            # Clear lenses: the texture's lens alpha is partial, the frame's is full; push lenses to ~0.
+            al = list(b.inputs["Alpha"].links)
+            if al:
+                src = al[0].from_socket; mr = m.node_tree.nodes.new("ShaderNodeMapRange"); mr.clamp = True
+                mr.inputs["From Min"].default_value = .55; mr.inputs["From Max"].default_value = .95
+                m.node_tree.links.new(src, mr.inputs["Value"]); m.node_tree.links.new(mr.outputs["Result"], b.inputs["Alpha"])
+            try: m.blend_method = "HASHED"
+            except Exception: pass
+        # Grix's eyes sit closer than a human's: shrink the frames around their own centre (arms keep their length).
+        co = np.empty(len(o.data.vertices) * 3); o.data.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+        c = (co.min(0) + co.max(0)) / 2; front = co[:, 1] < c[1]
+        co[:, 0] = c[0] + (co[:, 0] - c[0]) * .80; co[front, 2] = c[2] + (co[front, 2] - c[2]) * .82
+        o.data.vertices.foreach_set("co", co.ravel()); o.data.update()
+        log("premade glasses", o.name, "slots", len(o.material_slots), "alpha remapped", bool(al))
     return True
 
 
