@@ -11,7 +11,7 @@ Usage: python studio3d/show_pick.py --out eps
 """
 import argparse, datetime as d, json, os, pathlib, subprocess, sys
 
-# Raid prep first (it is about tonight), then the weekly recap, the daily update and Blizzard news.
+# Tie-break order when two episodes have the same Post by time (the soonest Post by renders first).
 ORDER = ("raid", "weekly", "daily", "news")
 
 
@@ -36,6 +36,12 @@ def already_made(kind, key):
     return n != "0"
 
 
+def post_by(publication, kind):
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "media"))
+    import publish
+    return publish.deadline(json.loads(pathlib.Path(publication).read_text()), kind)
+
+
 def main():
     p = argparse.ArgumentParser(); p.add_argument("--out", type=pathlib.Path, required=True); a = p.parse_args()
     out_file, env_file = os.environ.get("GITHUB_OUTPUT", "/dev/null"), os.environ.get("GITHUB_ENV", "/dev/null")
@@ -43,6 +49,7 @@ def main():
     if pathlib.Path("GOLDCANDLE_EPISODES_PAUSED").exists():
         print("Automatic episodes are paused (GOLDCANDLE_EPISODES_PAUSED on main); nothing scheduled.")
     else:
+        due = []
         for kind, key in candidates(d.datetime.now(d.timezone.utc)):
             if already_made(kind, key): print("already made", kind, key); continue
             out = a.out / kind
@@ -50,8 +57,14 @@ def main():
                                capture_output=True, text=True)
             print(kind, key, r.stdout[-800:], r.stderr[-800:])
             if (out / "episode.json").exists() and (out / "publication.json").exists():
-                pick = (kind, key); break
-            print("no verified story for", kind, key)
+                due.append((post_by(out / "publication.json", kind), ORDER.index(kind), kind, key))
+            else:
+                print("no verified story for", kind, key)
+        if due:
+            # The one whose Post by time comes first renders first (shows render one at a time), so every episode
+            # starts with the most room for a retry; ties keep ORDER.
+            due.sort(); pick = (due[0][2], due[0][3])
+            print("due, soonest Post by first:", [(k, y, t.isoformat()) for t, _, k, y in due])
     with open(out_file, "a") as f:
         f.write(f"go={'true' if pick else 'false'}\n"); f.write(f"kind={pick[0] if pick else ''}\n")
     if pick:

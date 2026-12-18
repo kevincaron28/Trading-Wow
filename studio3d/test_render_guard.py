@@ -1,0 +1,113 @@
+"""Tests for the render safeguards added after the Dec 18 raid prep missed its slot (render_budget.py, render_watch.py,
+show_pick.py's soonest-Post-by order). Run: python -m unittest discover -s studio3d -p 'test_render_guard.py' -v"""
+import datetime as dt, json, pathlib, sys, tempfile, unittest
+from unittest import mock
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parent / "media"))
+import render_budget as rb, render_watch as rw
+
+UTC = dt.timezone.utc
+NOW = dt.datetime(2026, 12, 18, 23, 0, tzinfo=UTC)
+
+
+def iso(t): return t.isoformat().replace("+00:00", "Z")
+
+
+class BudgetTests(unittest.TestCase):
+    def test_dec18_split_would_have_been_cut_down(self):
+        # 8 parts of 77 frames: each GitHub part needed over 3 hours. The budget never allows that.
+        self.assertGreater(rb.part_minutes(77, "github"), 180)
+        per = rb.frames_per_job(80)
+        self.assertLessEqual(rb.part_minutes(per, "github"), rb.PART_TARGET_MIN)
+        self.assertEqual(per, 32)
+
+    def test_wanted_is_kept_when_it_already_fits(self):
+        self.assertEqual(rb.frames_per_job(30), 30)
+        self.assertEqual(rb.frames_per_job(20, size=720, quality="preview"), 20)
+
+    def test_plan_for_a_full_show(self):
+        p = rb.plan(616, 30, pc_jobs=4, slots=24)
+        self.assertEqual((p["jobs"], p["per_job"], p["pc_jobs"]), (21, 30, 4))
+        self.assertLessEqual(p["part_minutes"], rb.PART_LIMIT_MIN)
+        self.assertLess(p["minutes"], 100)   # one GitHub wave of 17 parts plus the PC's four in a row
+
+    def test_slots_held_by_pc_parts_slow_the_whole_render(self):
+        # the Dec 18 restart: max-parallel 16 with 4 PC parts left 12 GitHub lanes for 17 parts -> two waves
+        self.assertGreater(rb.plan(616, 30, pc_jobs=4, slots=16)["minutes"], rb.plan(616, 30, pc_jobs=4, slots=24)["minutes"])
+
+
+def job(name, status, conclusion=None, started=None, created=None, labels=None):
+    return {"name": name, "status": status, "conclusion": conclusion, "labels": labels or ["ubuntu-24.04"],
+            "started_at": iso(started) if started else None, "created_at": iso(created or started or NOW)}
+
+
+def run(status="in_progress", conclusion=None, attempt=1, updated=NOW, branch="main", event="repository_dispatch"):
+    return {"id": 1, "run_number": 7, "status": status, "conclusion": conclusion, "run_attempt": attempt,
+            "head_branch": branch, "event": event, "updated_at": iso(updated), "html_url": "https://github.com/x/y/actions/runs/1"}
+
+
+class WatchTests(unittest.TestCase):
+    def test_on_pace_run_has_no_problems(self):
+        jobs = [job("render (stage, 1, 21, 1)", "in_progress", started=NOW - dt.timedelta(minutes=50))]
+        self.assertEqual(rw.decide(run(), jobs, NOW), {"problems": [], "rerun": False})
+
+    def test_slow_part_is_flagged(self):
+        jobs = [job("render (stage, 1, 8, 1)", "in_progress", started=NOW - dt.timedelta(minutes=135))]
+        codes = [c for c, _ in rw.problems(run(), jobs, NOW)]
+        self.assertEqual(codes, ["slow:render (stage, 1, 8, 1)"])
+
+    def test_part_waiting_for_the_pc_is_flagged_as_stuck(self):
+        jobs = [job("render (stage, 0, 21, 0)", "queued", created=NOW - dt.timedelta(minutes=50),
+                    labels=["self-hosted", "linux", "x64", "goldcandle-render"])]
+        (code, text), = rw.problems(run(), jobs, NOW)
+        self.assertTrue(code.startswith("stuck:")); self.assertIn("Kevin's PC", text)
+
+    def test_first_failure_is_retried_once(self):
+        jobs = [job("render (stage, 3, 8, 3)", "completed", "failure", started=NOW), job("compose", "completed", "skipped")]
+        d = rw.decide(run("completed", "failure", attempt=1), jobs, NOW)
+        self.assertTrue(d["rerun"]); self.assertEqual(d["problems"][0][0], "failed:1")
+        d2 = rw.decide(run("completed", "failure", attempt=2), jobs, NOW)
+        self.assertFalse(d2["rerun"]); self.assertEqual(d2["problems"][0][0], "failed:2")
+        self.assertIn("retry failed too", rw.issue_text(run("completed", "failure", 2), "goldcandle-studio3d-show.yml", d2, "kevincaron28"))
+
+    def test_cancelled_and_review_runs_are_left_alone(self):
+        self.assertEqual(rw.problems(run("completed", "cancelled"), [job("render", "completed", "cancelled")], NOW), [])
+        self.assertFalse(rw.watched(run(branch="claude/goldcandle-no-clipping"), NOW))
+        self.assertFalse(rw.watched(run(event="workflow_dispatch"), NOW))
+        self.assertFalse(rw.watched(run("completed", "failure", updated=NOW - dt.timedelta(hours=3)), NOW))
+        self.assertTrue(rw.watched(run("completed", "failure", updated=NOW - dt.timedelta(hours=1)), NOW))
+
+    def test_time_for_one_retry(self):
+        deadline = dt.datetime(2026, 12, 19, 5, 0, tzinfo=UTC)   # raid prep: midnight Toronto
+        self.assertTrue(rw.time_for_retry(deadline, dt.datetime(2026, 12, 18, 21, 0, tzinfo=UTC), 95))
+        self.assertFalse(rw.time_for_retry(deadline, dt.datetime(2026, 12, 19, 2, 0, tzinfo=UTC), 95))  # 3 h left, needs 3 h 40
+
+
+class PickOrderTests(unittest.TestCase):
+    def test_soonest_post_by_renders_first(self):
+        import show_pick
+        made = {"raid": "2026-12-18T13:00:00+00:00", "daily": "2026-12-18T13:00:00+00:00", "news": "2026-12-18T12:00:00+00:00"}
+
+        def fake_run(cmd, **kw):
+            kind, out = cmd[cmd.index("--kind") + 1], pathlib.Path(cmd[cmd.index("--out") + 1])
+            if kind in made:
+                out.mkdir(parents=True, exist_ok=True)
+                (out / "episode.json").write_text("{}")
+                (out / "publication.json").write_text(json.dumps({"episode_id": f"goldcandle-113-{kind}-2026-12-18", "data_timestamp_utc": made[kind]}))
+            return mock.Mock(stdout="", stderr="", returncode=0)
+
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(show_pick, "already_made", return_value=False), \
+                mock.patch.object(show_pick.subprocess, "run", side_effect=fake_run), \
+                mock.patch.object(show_pick.d, "datetime", wraps=dt.datetime) as fake_dt, \
+                mock.patch.dict("os.environ", {"GITHUB_OUTPUT": f"{t}/out", "GITHUB_ENV": f"{t}/env"}), \
+                mock.patch.object(sys, "argv", ["show_pick.py", "--out", f"{t}/eps"]):
+            fake_dt.now.return_value = dt.datetime(2026, 12, 18, 14, 0, tzinfo=UTC)
+            show_pick.main()
+            out = pathlib.Path(f"{t}/out").read_text()
+        # raid prep's Post by is midnight Toronto tonight (05:00 UTC); news is 12:00 UTC tomorrow; daily 13:00 UTC
+        self.assertIn("kind=raid", out)
+
+
+if __name__ == "__main__":
+    unittest.main()
