@@ -59,6 +59,11 @@ try {
     Ok 'GitHub is ready'
 
     # --- YouTube -----------------------------------------------------------------------------------
+    # Skip YouTube when an earlier run already saved its keys (names only are listed, never values).
+    $saved = Run-Native { gh secret list --env $EnvName --repo $Repo 2>$null }
+    $youtubeDone = ($saved | Out-String) -match 'YOUTUBE_REFRESH_TOKEN'
+    if ($youtubeDone) { Ok 'YouTube was already connected, skipping it' }
+    if (-not $youtubeDone) {
     $downloads = $null
     try { $downloads = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path } catch { }
     if (-not $downloads) { $downloads = Join-Path $env:USERPROFILE 'Downloads' }
@@ -109,14 +114,18 @@ try {
     Save-Secret 'YOUTUBE_CLIENT_SECRET' $gsecret
     Save-Secret 'YOUTUBE_REFRESH_TOKEN' $tok.refresh_token
     $gsecret = $null; $tok = $null
+    }
 
     # --- TikTok ------------------------------------------------------------------------------------
-    Say 'TikTok: in Chrome, go to the TikTok for Developers tab. Under Credentials, click the copy button next to Client key.'
-    $tkey = Wait-Clipboard { param($v) $v -notmatch '\s' -and $v.Length -ge 8 -and $v.Length -le 64 }
-    Ok 'Got the Client key'
-    Say 'Now click the copy button next to Client secret.'
-    $tsecret = Wait-Clipboard { param($v) $v -notmatch '\s' -and $v.Length -ge 16 -and $v -ne $tkey }
-    Ok 'Got the Client secret'
+    Say 'TikTok: in Chrome, go to the TikTok for Developers tab. Under Credentials, click the copy button next to Client key (either one first is fine).'
+    $first = Wait-Clipboard { param($v) $v -notmatch '\s' -and $v.Length -ge 8 -and $v.Length -le 64 }
+    Ok 'Got the first one'
+    Say 'Now click the copy button next to the other one (Client secret).'
+    $second = Wait-Clipboard { param($v) $v -notmatch '\s' -and $v.Length -ge 8 -and $v.Length -le 64 -and $v -ne $first }
+    Ok 'Got the second one'
+    # The Client key is the shorter of the two, so the order they were copied in does not matter.
+    if ($first.Length -le $second.Length) { $tkey = $first; $tsecret = $second } else { $tkey = $second; $tsecret = $first }
+    $first = $null; $second = $null
 
     Say 'Your browser opens TikTok now. Make sure you are signed in as the GoldCandle account (grix.goldcandle) and click Authorize. When the kcaron.top page opens, click its address bar and press Ctrl+C.'
     $ttUrl = 'https://www.tiktok.com/v2/auth/authorize/' +
