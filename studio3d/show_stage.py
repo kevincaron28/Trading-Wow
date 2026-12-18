@@ -252,33 +252,42 @@ def polar(w):
 
 
 def fit_seat(gid, ph, frames):
+    """Per frame, the anchor's lowest hand points (lowest 5 percent of forearm and hand points along the desk): where
+    they sit across the desk (distance r from the arc's centre) and how high. Hands are then brought over the counter
+    (front edge RF to back edge RB) and their usual resting height onto its top."""
     rig = rigs[gid][0]; radial = Vector((math.sin(ph), math.cos(ph), 0)); moved = Vector()
-    for rnd in range(3):
-        rest_z, hand_r, body_r = [], [], []
+    for rnd in range(4):
+        hr, hz, body_r = [], [], []
         for f_ in frames:
             w, arm = anchor_points(gid, f_)
             if not len(w): continue
-            r, u = polar(w); near = np.abs(u) < UMAX
-            low = arm & near & (w[:, 2] < TOP + .25)
-            if low.any(): hand_r.append(float(np.median(r[low])))
-            on = low & (r > RF) & (r < RB) & (w[:, 2] > BOT)
-            if on.any(): rest_z.append(float(w[on, 2].min()))
+            r, u = polar(w); near = np.abs(u) < UMAX; aw = arm & near
+            if aw.sum() >= 10:
+                zz = w[aw, 2]; cut = np.percentile(zz, 5); lo = aw & (w[:, 2] <= cut)
+                hr.append(float(np.median(r[lo]))); hz.append(float(zz.min()))
             body = ~arm & near & (w[:, 2] < TOP + .02) & (w[:, 2] > BOT)
             if body.any(): body_r.append(float(r[body].min()))
+        if not hr:
+            print('STAGE seat fit %s: no hands found near the desk' % gid, flush=True); break
+        mr = float(np.median(hr)); over = [z for r_, z in zip(hr, hz) if RF < r_ < RB]
+        print('STAGE seat fit %s round %d: hands at r %.3f (front %.3f, back %.3f), lowest %.3f above the top in a quarter '
+              'of frames, body from r %s, %d of %d frames over the counter' % (
+                  gid, rnd, mr, RF, RB, float(np.percentile(hz, 25)) - TOP,
+                  '%.3f' % min(body_r) if body_r else '-', len(over), len(hr)), flush=True)
         step = Vector()
-        # 1. hands behind the back edge most of the time: come forward, but never with the body into the desk
-        if hand_r and np.median(hand_r) > RB - .06 and body_r:
-            room = min(body_r) - (RB + .012)
-            if room > .005: step -= radial * min(room, float(np.median(hand_r)) - (RB - .12))
-        # 2. resting hands onto the top
-        if len(rest_z) >= max(2, len(frames) // 5):
-            dz = TOP + GAP - float(np.percentile(rest_z, 25))
-            if abs(dz) > .004: step.z = max(-.15, min(.15, dz))
+        if mr > RB - .08:     # hands behind the back edge: come forward, never with the body into the desk
+            room = (min(body_r) - (RB + .012)) if body_r else .3
+            if room > .005: step -= radial * min(room, mr - (RB - .15))
+        elif mr < RF + .08:   # hands past the front edge: sit back
+            step += radial * (RF + .18 - mr)
+        elif len(over) >= max(2, len(hr) // 5):
+            dz = TOP + GAP - float(np.percentile(over, 25))
+            if abs(dz) > .004: step.z = max(-.25, min(.25, dz))
         if step.length < .004: break
         rig.matrix_basis = Matrix.Translation(step) @ rig.matrix_basis; moved += step
         _pts_cache.clear(); bpy.context.view_layer.update()
-    print('STAGE seat fit %s: moved %s (in %.3f m, up %.3f m), resting hand frames %d of %d' % (
-        gid, tuple(round(v, 3) for v in moved), -moved.dot(radial), moved.z, len(rest_z), len(frames)), flush=True)
+    print('STAGE seat fit %s: moved %s (in %.3f m, up %.3f m)' % (
+        gid, tuple(round(v, 3) for v in moved), -moved.dot(radial), moved.z), flush=True)
     return moved
 
 
