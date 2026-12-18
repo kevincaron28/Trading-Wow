@@ -118,9 +118,15 @@ def caption(im,voice):
     d.rounded_rectangle((68,1388,914,1556),radius=16,fill='#101721',outline='#34465C',width=2)
     for i,l in enumerate(lines[:4]):label(d,88,1404+i*35,l,size,WHITE,maxw=800)
 
-def speak(txt,wav, fallback='slt'):
+def speak(txt,wav, fallback='slt', anchor=None):
+    """Narrate one scene. With an anchor, that anchor's goblin voice (media/voices.py: Kokoro, else Piper, plus
+    pitch and tone effects that keep the timing); without one, the original Piper voice; flite as the last resort."""
+    if anchor or os.environ.get("KOKORO_MODEL"):
+        import voices
+        engine=voices.say(txt,wav,anchor or "grix")
+        if engine:return engine
     voice=os.environ.get("PIPER_VOICE")
-    if voice:
+    if voice and not anchor:
         try:
             # piper_tts is the current package; older installations use piper.
             import importlib.util
@@ -132,6 +138,9 @@ def speak(txt,wav, fallback='slt'):
             print("Neural voice unavailable; using offline fallback",flush=True)
     run(['-f','lavfi','-i',f'flite=textfile={txt}:voice={fallback}','-ar','48000','-ac','2',str(wav)])
     return "flite"
+def closing_line(ep):
+    """The anchor's sign-off (produce.py sets ep['cta']); older episode files keep the original line."""
+    return ep.get("cta") or "Free on Google Play. Search GoldCandle."
 
 def validate_video(out):
     raw=json.loads(sp.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(out)]))
@@ -143,14 +152,14 @@ def validate_video(out):
 
 def render_classic(ep,out):
     out=pathlib.Path(out);out.parent.mkdir(parents=True,exist_ok=True)
-    scenes=ep['scenes']+[{'voice':'Track your auction house with GoldCandle, free on Google Play.'}]
+    scenes=ep['scenes']+[{'voice':closing_line(ep)}]
     subs=[];elapsed=0
     with tempfile.TemporaryDirectory() as td:
         td=pathlib.Path(td);clips=[]
         for i,s in enumerate(scenes):
             pic=td/f'{i}.png'; wav=td/f'{i}.wav'; clip=td/f'{i}.mp4'; txt=td/f'{i}.txt'
             txt.write_text(s['voice'])
-            engine=speak(txt,wav)
+            engine=speak(txt,wav,anchor=ep.get('anchor'))
             seconds=max(4,math.ceil((duration(wav)+.65)*30)/30)
             # Reveal source charts over the first 0.5 seconds; no synthetic price movement.
             for f in range(15):
@@ -180,7 +189,7 @@ def render(ep,out):
     if t.startswith("broadcast-v2"):
         from broadcast_v2 import render_v2
         out=pathlib.Path(out)
-        info=render_v2(ep,out,lambda txt,wav:speak(txt,wav,fallback='slt'),presenter=t=="broadcast-v2-anchor")
+        info=render_v2(ep,out,lambda txt,wav:speak(txt,wav,fallback='slt',anchor=ep.get('anchor')),presenter=t=="broadcast-v2-anchor")
         subs=info.pop("subtitles")
         out.with_suffix('.srt').write_text('\n'.join(f"{i}\n{stamp(a)} --> {stamp(b)}\n{line}\n" for i,(a,b,line) in enumerate(subs,1)),encoding="utf-8")
         validate_video(out)
@@ -189,14 +198,14 @@ def render(ep,out):
     from broadcast import Presenter, render_clip, TEMPLATE
     out=pathlib.Path(out);out.parent.mkdir(parents=True,exist_ok=True)
     host=Presenter()
-    scenes=ep['scenes']+[{'voice':'Track your auction house with GoldCandle, free on Google Play.'}]
+    scenes=ep['scenes']+[{'voice':closing_line(ep)}]
     elapsed=0.;subentries=[];engines=set()
     with tempfile.TemporaryDirectory() as td:
         td=pathlib.Path(td);clips=[]
         for i,s in enumerate(scenes):
             wav=td/f'{i}.wav';clip=td/f'{i}.mp4';txt=td/f'{i}.txt'
             txt.write_text(s['voice'])
-            engines.add(speak(txt,wav,fallback='rms'))
+            engines.add(speak(txt,wav,fallback='rms',anchor=ep.get('anchor')))
             seconds=max(4,math.ceil((duration(wav)+.65)*30)/30)
             groups=render_clip(ep,s,i,len(scenes),wav,clip,seconds,host,cta=i==len(scenes)-1)
             actual=duration(clip)

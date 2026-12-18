@@ -1,0 +1,42 @@
+{
+  "type": "BLIZZARD NEWS",
+  "date": "DEC 18, 2026",
+  "period": "POSTED 19:00 UTC",
+  "house": "US • PVP HORDE",
+  "filename": "goldcandle-113-news-2026-12-18",
+  "kind": "news",
+  "key": "2026-12-18",
+  "snapshot": 1797620400.0,
+  "source": "https://us.forums.blizzard.com/en/wow/t/7/6",
+  "scenes": [
+    {
+      "label": "HOTFIXES",
+      "title": "Hotfixes - December 18, 2026",
+      "metric": "3",
+      "tone": "gold",
+      "note": "Official Blizzard forum post • 19:00 UTC",
+      "voice": "Blizzard just posted new hotfixes for WoW Forever. Hotfixes - December 18, 2026. 3 changes are listed. Here is what matters for your gold."
+    },
+    {
+      "label": "ITEMS",
+      "title": "Major Mana Potion now has a 2 minute cooldown, up from…",
+      "metric": "1.15g",
+      "tone": "gold",
+      "note": "Major Mana Potion: market price now on US PvP Horde • −43% vs 7-day average",
+      "voice": "Major Mana Potion now has a 2 minute cooldown, up from 1 minute. Major Mana Potion trades near 1 gold, 15 silver, 43 percent below its seven day average."
+    },
+    {
+      "label": "ITEMS",
+      "title": "Black Lotus drop rate increased in Burning Steppes.",
+      "metric": "8.57g",
+      "tone": "gold",
+      "note": "Black Lotus: market price now on US PvP Horde • −40% vs 7-day average",
+      "voice": "Black Lotus drop rate increased in Burning Steppes. Black Lotus trades near 8 gold, 57 silver, 40 percent below its seven day average."
+    }
+  ],
+  "post_ids": [
+    3
+  ],
+  "anchor": "fenwick",
+  "cta": "That's the fine print. Search GoldCandle on Google Play."
+}

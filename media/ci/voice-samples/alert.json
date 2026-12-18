@@ -1,0 +1,57 @@
+{
+  "type": "PRICE WATCH",
+  "date": "DEC 18, 2026",
+  "period": "SNAPSHOT 14:00 UTC",
+  "house": "US • PVP HORDE",
+  "filename": "goldcandle-113-alert-2026-12-18",
+  "kind": "alert",
+  "key": "2026-12-18",
+  "snapshot": 1797602400,
+  "source": "https://data.kcaron.top/latest/113.json",
+  "scenes": [
+    {
+      "label": "PRICE WATCH",
+      "title": "Five of Portals",
+      "metric": "+379%",
+      "tone": "up",
+      "before": 52220,
+      "after": 249999,
+      "before_label": "5g 22s 20c",
+      "after_label": "24g 99s 99c",
+      "voice": "Market alert. Five of Portals is 379 percent above its seven day average, at 25 gold.",
+      "note": "Current market vs 7-day average",
+      "spark": null,
+      "before_key": "7D AVERAGE",
+      "after_key": "MARKET NOW"
+    },
+    {
+      "label": "MARKET ACTIVITY",
+      "title": "Five of Portals",
+      "metric": "30",
+      "tone": "gold",
+      "note": "Estimated sales in the last 24 hours • 23 listed now",
+      "voice": "Its seven day average is 5 gold, 22 silver. About 30 sold in the last twenty four hours, with 23 listed now. Check the auction house before you trade."
+    }
+  ],
+  "ticker": [
+    [
+      "7D AVG 5g 22s 20c",
+      "gold"
+    ],
+    [
+      "NOW 24g 99s 99c",
+      "up"
+    ],
+    [
+      "SOLD 24H 30",
+      "gold"
+    ],
+    [
+      "LISTED 23",
+      "gold"
+    ]
+  ],
+  "item": "19281",
+  "anchor": "zip",
+  "cta": "Zip out! Want alerts like this? Search GoldCandle on Google Play."
+}
