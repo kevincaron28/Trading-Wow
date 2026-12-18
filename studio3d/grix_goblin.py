@@ -96,6 +96,17 @@ def _facial_masks(obj, p):
     return low_nose, upper_lip
 
 
+import os as _os
+# v11 (Kevin, Dec 18 9 AM: "the chin looks like a small point, not a chin"): a broad, round goblin chin
+# and fuller jowls like ChatGPT's sheet. One try per look-dev variant; "a" is the default build.
+CHIN = {
+    "a": dict(wide=.012, fwd=.010, down=.002, jaw=.006),
+    "b": dict(wide=.018, fwd=.012, down=.002, jaw=.012),
+    "c": dict(wide=.009, fwd=.015, down=.005, jaw=.003),
+}
+CH = CHIN.get(_os.environ.get("GRIX_VARIANT", "a"), CHIN["a"])
+
+
 def goblin_shape(obj, ears=1.0, nose=1.0):
     """Create an original angular goblin shape without modifying expression keys."""
     p = mixed(obj); delta = np.zeros_like(p)
@@ -185,7 +196,7 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
         if mouth is not None:
             mx,my,mz=mouth
             jaw = np.exp(-((x-(mx+sx*.047*unit))/(.031*unit))**2-((z-(mz-.027*unit))/(.023*unit))**2)*front*protection
-            delta[:, 0] -= unit*sx*.015*jaw
+            delta[:, 0] += unit*sx*CH["jaw"]*jaw  # v11: fuller jowls (was tapered in, which made a point)
         # v10 (Kevin: still sloppy, eyes too small/human): scale the whole orbit (lids + socket) out from
         # the eye centre BEFORE the eyeball proxy is fitted, so MPFB refits a bigger eyeball into a bigger,
         # rounder lid opening. Mouth and nose are protected; strength fades to zero by ~3 cm.
@@ -202,10 +213,13 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
         mx,my,mz=mouth
         # A smaller, slightly projected chin lends a goblin silhouette;
         # the center of the mouth and its animated rim remain untouched.
-        chin = np.exp(-((x-mx)/(.031*unit))**2-((z-(mz-.044*unit))/(.020*unit))**2)
+        # v11: broad and round, not pinched: widen in proportion to the distance from the centre line.
+        chin = np.exp(-((x-mx)/(.042*unit))**2-((z-(mz-.050*unit))/(.026*unit))**2)
         chin *= head*np.clip((my+.025*unit-y)/(.035*unit),0,1)*protection
-        delta[:, 1] -= unit*.014*chin
-        delta[:, 0] -= unit*.008*np.sign(x-mx)*chin
+        delta[:, 1] -= unit*CH["fwd"]*chin
+        delta[:, 0] += unit*CH["wide"]*np.clip((x-mx)/(.030*unit), -1.5, 1.5)*chin
+        delta[:, 2] -= unit*CH["down"]*chin
+        print(f"ART V11 chin {CH}", flush=True)
         # Subtle upward corner bias produces an engaged resting expression,
         # not a baked open mouth: both lips move together in this region.
         # Do not alter animated relative mouth key coordinates.
