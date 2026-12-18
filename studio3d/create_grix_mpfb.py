@@ -27,7 +27,7 @@ targets['chin-width-decr']=1.0;targets['chin-height-incr']=.40;targets['nose-sca
 # Goblin v8 (Claude, Dec 18; Kevin: best, most fun goblin that stands out): wider grin, bigger eyes, slimmer pointed nose tip.
 targets['mouth-scale-horiz-incr']=1.0;targets['l-eye-scale-incr']=1.0;targets['r-eye-scale-incr']=1.0;targets['nose-point-width-decr']=1.0;targets['nose-nostrils-width-decr']=.60;targets['nose-scale-horiz-decr']=.45
 # v9: shorter, cuter lower face (still pointed) so the eyes and grin carry the face.
-targets['chin-height-incr']=.12;targets['cheek-trans-up-incr']=.40;targets['cheek-volume-incr']=.45
+targets['chin-height-incr']=.12;targets['nose-point-width-decr']=.25;targets['nose-nostrils-width-decr']=0.;targets['nose-scale-horiz-decr']=0.;targets['nose-flaring-incr']=.5;targets['cheek-trans-up-incr']=.40;targets['cheek-volume-incr']=.45
 used=[]
 for name,w in targets.items():
     path=TargetService.target_full_path(name)
@@ -38,7 +38,7 @@ print('Applied targets:',used,flush=True)
 # both before clothes/eyes/hair so MPFB fits and rigs them to the new head.
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 import grix_goblin
-grix_goblin.goblin_shape(base,ears=1.40,nose=2.10)  # v10: chunkier ears, bigger hooked nose
+grix_goblin.goblin_shape(base,ears=1.40,nose=1.95)  # v10: chunkier ears, bigger hooked nose
 rig=grix_goblin.add_rig(HumanService,base)
 # The base material is our own, but the core mesh and morphs are CC0.
 m=bpy.data.materials.new('Grix olive green skin');m.use_nodes=True;bs=m.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=(.13,.31,.065,1);bs.inputs['Roughness'].default_value=.48;bs.inputs['Subsurface Weight'].default_value=.04

@@ -146,7 +146,7 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
             delta[sel, 1] -= unit * nose * tipw * .0060
             # Broader alae and a narrower raised bridge create a distinctive
             # nose without moving the central upper-lip target.
-            delta[sel, 0] += unit * nose * np.sign(x[sel]) * np.sqrt(w[sel]) * (-.0035*low - .0045*nz)  # v8: slim, pointed
+            delta[sel, 0] += unit * nose * np.sign(x[sel]) * np.sqrt(w[sel]) * (-.0010*low - .0020*nz)  # v10.1: fuller, less pinched (v8 was too thin)
     # Derive orbital and lip anchors from real local morph supports rather
     # than hardcoding the PC mesh's absolute coordinates.
     mouth = _landmark(obj, "mouth-scale-horiz-incr", p, head, .17)
@@ -219,10 +219,11 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
         # are not edge-connected across the seam, so the topology smoothing below keeps them apart.
         lw = _weights(obj, "mouth-scale-horiz-incr")
         if lw is not None:
-            col = head & (lw > .25) & (np.abs(x-mx) < .006*unit) & (y < my + .004*unit)
+            col = head & (lw > .08) & (np.abs(x-mx) < .010*unit) & (y < my + .010*unit)
             zz = np.sort(z[col])
-            zz = zz[np.abs(zz-mz) < .012*unit]
-            if len(zz) > 6:
+            zz = zz[np.abs(zz-mz) < .020*unit]
+            print(f"ART V10 lip column: {int(col.sum())} vertices, {len(zz)} near the mouth", flush=True)
+            if len(zz) > 4:
                 gaps = np.diff(zz); k = int(np.argmax(gaps)); seam = .5*(zz[k]+zz[k+1])
                 lips = np.exp(-((x-mx)/(.024*unit))**2) * np.exp(-((z-seam)/(.010*unit))**2)
                 lips *= head*np.clip((my+.012*unit-y)/(.016*unit), 0, 1)
