@@ -13,3 +13,6 @@ grep -E "PREVIEW|Error" "$WORK/previews/preview.log" || true
 "$BLENDER" -b "$WORK/set/goldcandle-studio-alpha.blend" --python "$S/newsroom_grix.py" -- --out "$WORK/newsroom" --stills --size 1080 --samples 20 > "$WORK/previews/newsroom.log" 2>&1 || { tail -60 "$WORK/previews/newsroom.log"; exit 1; }
 grep -E "NEWSROOM|Error" "$WORK/previews/newsroom.log" || true
 cp "$WORK/newsroom/"*.png "$WORK/previews/" || true
+# Stage 3 (motion + set session): hand gestures, breathing and sway at gesture peaks on a fixed test layout.
+"$BLENDER" -b "$WORK/newsroom/grix-newsroom.blend" --python "$S/motion_stills.py" -- --out "$WORK/previews/motion" --size 540 --samples 12 > "$WORK/previews/motion.log" 2>&1 || { tail -40 "$WORK/previews/motion.log"; echo "motion stills failed (look-dev continues)"; }
+grep -E "MOTION|Error" "$WORK/previews/motion.log" || true

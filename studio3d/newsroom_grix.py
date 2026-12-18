@@ -148,6 +148,11 @@ if a.stills:  # 'before' close-up exactly as episodes rendered until now (720 px
     scene.render.filepath = str(a.out / 'newsroom-presenter-close-before-hd.png'); scene.render.image_settings.file_format = 'PNG'
     bpy.ops.render.render(write_still=True); print('NEWSROOM still before HD', flush=True)
     scene.render.resolution_x = _size; scene.render.resolution_y = round(_size * 16 / 9); scene.cycles.samples = _samples
+# Warm goblin market newsroom: amber practicals, shelves, lanterns, desk props (motion + set session, Dec 18).
+try:
+    import newsroom_dressing; newsroom_dressing.apply(H, cams)
+except Exception as e:  # never lose an episode over set dressing
+    import traceback; traceback.print_exc(); print('DRESSING skipped:', e, flush=True)
 import grix_hd
 grix_hd.apply(scene)
 scene['status'] = 'private R&D: MPFB Grix at the GoldCandle market desk; not broadcast-approved'
