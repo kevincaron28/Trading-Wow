@@ -605,8 +605,8 @@ def dress(objects):
 def _gold_material():
     m = bpy.data.materials.get("Grix gold jewellery") or bpy.data.materials.new("Grix gold jewellery")
     m.use_nodes = True; b = _principled(m)
-    b.inputs["Base Color"].default_value = (1.0, .66, .20, 1)  # v11: warmer, richer gold (ChatGPT's sheet)
-    b.inputs["Metallic"].default_value = 1.0; b.inputs["Roughness"].default_value = .18
+    b.inputs["Base Color"].default_value = (.92, .54, .11, 1)  # v11: warmer, richer gold (ChatGPT's sheet)
+    b.inputs["Metallic"].default_value = 1.0; b.inputs["Roughness"].default_value = .22
     if "Anisotropic" in b.inputs: b.inputs["Anisotropic"].default_value = .25
     return m
 

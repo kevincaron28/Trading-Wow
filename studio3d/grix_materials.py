@@ -135,16 +135,16 @@ def skin(mat, has_pigment=True):
         col = g.mix(.50, col, pig)
         col = g.mix(vc.outputs["Alpha"], col, pig)  # v11: peach nose and pink inner ears stay strong
     # v11: ochre warmth in broad patches (ChatGPT's cheeks and jowls go yellow-orange).
-    warm = g.rng(g.noise(v, 1.6, 2, .5, .4), .50, .68, 0., .45)
+    warm = g.rng(g.noise(v, 1.6, 2, .5, .4), .46, .66, 0., .60)
     col = g.mix(warm, col, (.520, .330, .030, 1))
     # Freckles and liver spots, sparse.
     spots = g.rng(g.voronoi(v, 18, rand=1.0), .0, .26, 1., 0.)
     sparse = g.rng(g.noise(v, 4.0, 2), .40, .56)
-    col = g.mix(g.math("MULTIPLY", g.math("MULTIPLY", spots, sparse), .85), col, (.200, .090, .016, 1))  # v11: brown freckles
+    col = g.mix(g.math("MULTIPLY", g.math("MULTIPLY", spots, sparse), .95), col, (.120, .050, .008, 1))  # v11: brown freckles
     fine = g.rng(g.voronoi(v, 38, rand=1.0), .0, .16, 1., 0.)
     col = g.mix(g.math("MULTIPLY", g.math("MULTIPLY", fine, g.rng(g.noise(v, 6.0, 2), .40, .62)), .55), col, (.230, .120, .020, 1))
     # Broad darker olive patches, like painted shadow tones.
-    patch = g.rng(g.noise(v, 3.0, 3, .5, .6), .44, .64, 0., .70)  # v10: stronger mottling
+    patch = g.rng(g.noise(v, 3.0, 3, .5, .6), .42, .64, 0., .80)  # v10: stronger mottling
     col = g.mix(patch, col, (.090, .120, .014, 1))
     # Small warts: smooth cells give a raised bump and a slightly yellower top.
     wart_cells = g.voronoi(v, 7, rand=.9)
@@ -155,7 +155,7 @@ def skin(mat, has_pigment=True):
     col = g.mix(g.rng(nz.outputs["Z"], .15, .85, 0., .22), col, (.300, .320, .070, 1), "SCREEN")
     # Creases: ambient occlusion and curvature darken folds (eye sockets, nostrils, ear bowls, mouth corners).
     ao = g.node("ShaderNodeAmbientOcclusion", only_local=True); ao.inputs["Distance"].default_value = .07
-    occl = g.rng(ao.outputs["AO"], .35, 1., .18, 1.)
+    occl = g.rng(ao.outputs["AO"], .35, 1., .10, 1.)
     point = g.rng(g.node("ShaderNodeNewGeometry").outputs["Pointiness"], .45, .55, .45, 1.18)
     shade = g.math("MULTIPLY", occl, point)
     sh = g.node("ShaderNodeCombineXYZ")
@@ -217,7 +217,7 @@ def suit(mat):
     if bc.is_linked:
         src = bc.links[0].from_socket
         hs = g.node("ShaderNodeHueSaturation"); g.link(src, hs.inputs["Color"])
-        hs.inputs["Saturation"].default_value = 1.25; hs.inputs["Value"].default_value = 1.0
+        hs.inputs["Saturation"].default_value = 1.45; hs.inputs["Value"].default_value = .85
         mott = g.rng(g.noise(v, 22, 4, .6), .35, .65, .78, 1.12)
         mv = g.node("ShaderNodeCombineXYZ")
         for i in range(3): g.link(mott, mv.inputs[i])
