@@ -698,8 +698,9 @@ def suit_details(hd, rig):
         collar = (co[shirt, 2].max() if shirt.any() else t_top) - .030 * u
         # Audit: white shirt shows in a V above the vest (was all purple up to the collar), like ChatGPT's sheet.
         vest[(tie & (co[:, 2] < tie_cut)) | (shirt & (co[:, 2] < tie_cut + .010 * u))] = 1.0
+        vest_cut = tie_cut + .004 * u
     else:
-        tie_cut = collar = None
+        tie_cut = collar = vest_cut = None
     # Gold trim: cloth vertices on (or one edge from) open garment edges.
     ed = np.empty(len(me.edges) * 2, np.int64); me.edges.foreach_get("vertices", ed); ed = ed.reshape(-1, 2)
     polys = _polys(me); cnt = {}
@@ -713,7 +714,10 @@ def suit_details(hd, rig):
     near[ed[edge_v[ed[:, 0]], 1]] = True; near[ed[edge_v[ed[:, 1]], 0]] = True
     near2 = near.copy(); near2[ed[near[ed[:, 0]], 1]] = True; near2[ed[near[ed[:, 1]], 0]] = True
     trim = (edge_v * 1.0 + (near & ~edge_v) * .85 + (near2 & ~near) * .50) * cloth  # audit: bolder piping
-    for name, vals in (("grix_vest", vest), ("grix_trim", trim)):
+    # Audit 2: the vest edge across the tie follows a straight height cut in the shader (rest z, interpolated
+    # linearly), not the per-vertex vest flag, which left a ragged, dripping edge on the tie.
+    zone = ((tie | shirt) * 1.0).astype(np.float32)
+    for name, vals in (("grix_vest", vest), ("grix_trim", trim), ("grix_vestzone", zone), ("grix_restz", co[:, 2].astype(np.float32))):
         at = me.attributes.get(name) or me.attributes.new(name, "FLOAT", "POINT")
         at.data.foreach_set("value", vals.astype(np.float32))
     log("suit vest verts %d, trim verts %d (open edges %d)" % (int((vest > 0).sum()), int((trim > 0).sum()), int(edge_v.sum())))
@@ -726,9 +730,18 @@ def suit_details(hd, rig):
         tr = nt.nodes.new("ShaderNodeMapRange"); tr.inputs["From Min"].default_value = .30; tr.inputs["From Max"].default_value = .55
         nt.links.new(ta.outputs["Fac"], tr.inputs["Value"])
         vm = nt.nodes.new("ShaderNodeMixRGB"); vm.name = vm.label = "Grix purple vest"
-        vc = nt.nodes.new("ShaderNodeMapRange"); vc.inputs["From Min"].default_value = .45; vc.inputs["From Max"].default_value = .55  # audit: crisp vest edge, no smudges on the tie
-        nt.links.new(va.outputs["Fac"], vc.inputs["Value"])
-        nt.links.new(vc.outputs["Result"], vm.inputs[0]); nt.links.new(src, vm.inputs[1]); vm.inputs[2].default_value = (.070, .010, .090, 1)
+        vc = nt.nodes.new("ShaderNodeMapRange"); vc.inputs["From Min"].default_value = .45; vc.inputs["From Max"].default_value = .55  # audit: crisp vest edge
+        if vest_cut is not None:
+            za = nt.nodes.new("ShaderNodeAttribute"); za.attribute_name = "grix_vestzone"
+            zr = nt.nodes.new("ShaderNodeAttribute"); zr.attribute_name = "grix_restz"
+            below = nt.nodes.new("ShaderNodeMath"); below.operation = "LESS_THAN"; below.inputs[1].default_value = float(vest_cut)
+            nt.links.new(zr.outputs["Fac"], below.inputs[0])
+            zm = nt.nodes.new("ShaderNodeMath"); zm.operation = "MULTIPLY"
+            nt.links.new(za.outputs["Fac"], vc.inputs["Value"]); nt.links.new(vc.outputs["Result"], zm.inputs[0]); nt.links.new(below.outputs[0], zm.inputs[1])
+            nt.links.new(zm.outputs[0], vm.inputs[0])
+        else:
+            nt.links.new(va.outputs["Fac"], vc.inputs["Value"]); nt.links.new(vc.outputs["Result"], vm.inputs[0])
+        nt.links.new(src, vm.inputs[1]); vm.inputs[2].default_value = (.070, .010, .090, 1)
         gm = nt.nodes.new("ShaderNodeMixRGB"); gm.name = gm.label = "Grix gold trim"
         nt.links.new(tr.outputs["Result"], gm.inputs[0]); nt.links.new(vm.outputs["Color"], gm.inputs[1]); gm.inputs[2].default_value = (.80, .52, .12, 1)
         nt.links.new(gm.outputs["Color"], b.inputs["Base Color"])

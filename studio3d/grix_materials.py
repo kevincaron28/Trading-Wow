@@ -192,8 +192,8 @@ def skin(mat, has_pigment=True):
     fine_w.inputs["Distortion"].default_value = 6.0; fine_w.inputs["Detail"].default_value = 3.0
     leather = g.voronoi(v, 60, "DISTANCE_TO_EDGE")  # v11: leathery cells, like the reference's skin
     height = g.math("ADD", g.math("MULTIPLY", pores, .45), g.math("MULTIPLY", warts, 2.2))
-    height = g.math("ADD", height, g.math("MULTIPLY", wave.outputs["Fac"], .45))  # v11: deeper wrinkles
-    height = g.math("ADD", height, g.math("MULTIPLY", fine_w.outputs["Fac"], .18))
+    height = g.math("ADD", height, g.math("MULTIPLY", wave.outputs["Fac"], .15))  # audit: was .45, read as horizontal stripes across the face
+    height = g.math("ADD", height, g.math("MULTIPLY", fine_w.outputs["Fac"], .05))
     height = g.math("ADD", height, g.math("MULTIPLY", g.rng(leather, .0, .06, 0., 1.), .08))  # audit: softer, no scaly chin
     _put(g, b, "Normal", g.bump(height, M["bump"], .003))
     return True
