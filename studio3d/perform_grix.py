@@ -13,7 +13,7 @@ Run in the newsroom file made by newsroom_grix.py:
   picture-in-picture, three-quarter angle for the Google Play sign-off (timeline markers).
 Writes shots.json (which camera when, where the head sits in the close-up frame for the bubble).
 """
-import bpy, json, math, argparse, sys, pathlib, random
+import bpy, json, math, argparse, sys, pathlib, random, os
 from mathutils import Vector, Euler
 from bpy_extras.object_utils import world_to_camera_view
 
@@ -29,42 +29,51 @@ keys = base.data.shape_keys.key_blocks
 rnd = random.Random(meta.get('seed', 7))
 fr = lambda t: 1 + round(t * FPS)
 
-# ---- mouth (ChatGPT's mapping)
-mapping = {'X': 'sil', 'A': 'PP', 'B': 'DD', 'C': 'E', 'D': 'aa', 'E': 'O', 'F': 'U', 'G': 'FF', 'H': 'TH'}
-jaw = {'D': .52, 'E': .32, 'C': .2, 'F': .14, 'H': .1, 'B': .06}  # Dec 17: wider than ChatGPT's first pass, reads at phone size
-vis = [keys['viseme_' + v] for v in set(mapping.values())]
 cues = json.loads(a.cues.read_text())['mouthCues']; assert cues
-def mouth(frame, label, w=1.0):
-    for k in vis:
-        k.value = w if (k.name == 'viseme_' + mapping[label] and label != 'X') else 0.0; k.keyframe_insert('value', frame=frame)
-    if 'jawOpen' in keys:
-        keys['jawOpen'].value = jaw.get(label, 0.0) * w; keys['jawOpen'].keyframe_insert('value', frame=frame)
-prev = 'X'; last = 0.0
-for c in cues:
-    t, e, lab = float(c['start']), float(c['end']), c['value']
-    if t < last - 1e-3 or e <= t or lab not in mapping: raise ValueError('invalid Rhubarb cue %r' % c)
-    f = fr(t); end = max(f, fr(e) - 1)
-    mouth(max(1, f - 1), prev); mouth(f, lab); mouth(end, lab); prev, last = lab, e
-mouth(fr(total), 'X')
+# ---- face: lip sync, jaw, blinks, brows, eyes and mood (grix_face.py; Dec 18). GRIX_FACE=legacy = Dec 17 driver.
+if os.environ.get('GRIX_FACE', 'v2') == 'legacy':
+    # ---- mouth (ChatGPT's mapping)
+    mapping = {'X': 'sil', 'A': 'PP', 'B': 'DD', 'C': 'E', 'D': 'aa', 'E': 'O', 'F': 'U', 'G': 'FF', 'H': 'TH'}
+    jaw = {'D': .52, 'E': .32, 'C': .2, 'F': .14, 'H': .1, 'B': .06}  # Dec 17: wider than ChatGPT's first pass, reads at phone size
+    vis = [keys['viseme_' + v] for v in set(mapping.values())]
+    cues = json.loads(a.cues.read_text())['mouthCues']; assert cues
+    def mouth(frame, label, w=1.0):
+        for k in vis:
+            k.value = w if (k.name == 'viseme_' + mapping[label] and label != 'X') else 0.0; k.keyframe_insert('value', frame=frame)
+        if 'jawOpen' in keys:
+            keys['jawOpen'].value = jaw.get(label, 0.0) * w; keys['jawOpen'].keyframe_insert('value', frame=frame)
+    prev = 'X'; last = 0.0
+    for c in cues:
+        t, e, lab = float(c['start']), float(c['end']), c['value']
+        if t < last - 1e-3 or e <= t or lab not in mapping: raise ValueError('invalid Rhubarb cue %r' % c)
+        f = fr(t); end = max(f, fr(e) - 1)
+        mouth(max(1, f - 1), prev); mouth(f, lab); mouth(end, lab); prev, last = lab, e
+    mouth(fr(total), 'X')
 
-# ---- eyes, brows, smile
-def pulse(name, t0, up, hold, down, value):
-    if name not in keys: return
-    k = keys[name]
-    for t, v in ((t0, 0), (t0 + up, value), (t0 + up + hold, value), (t0 + up + hold + down, 0)):
-        k.value = v; k.keyframe_insert('value', frame=fr(max(0, min(total, t))))
-t = 1.2
-while t < total - 0.3:
-    for side in ('eyeBlinkLeft', 'eyeBlinkRight'): pulse(side, t, 0.06, 0.03, 0.1, 0.95)
-    t += rnd.uniform(2.5, 5.0)
-for sc in timeline:
-    if sc['shot'] != 'cta':
-        for b in ('browInnerUp', 'browOuterUpLeft', 'browOuterUpRight'): pulse(b, sc['vstart'] - 0.05, 0.18, 0.5, 0.35, 0.45)
-    if sc['tone'] == 'down' and sc['shot'] == 'chart':
-        for b in ('browDownLeft', 'browDownRight'): pulse(b, sc['vstart'] + 0.9, 0.3, 0.8, 0.4, 0.25)
-cta = timeline[-1]
-for s in ('mouthSmileLeft', 'mouthSmileRight'): pulse(s, cta['start'], 0.4, cta['length'] - 0.6, 0.2, 0.35)
-pulse('mouthSmileLeft', 0.05, 0.3, 0.6, 0.4, 0.2); pulse('mouthSmileRight', 0.05, 0.3, 0.6, 0.4, 0.2)
+    # ---- eyes, brows, smile
+    def pulse(name, t0, up, hold, down, value):
+        if name not in keys: return
+        k = keys[name]
+        for t, v in ((t0, 0), (t0 + up, value), (t0 + up + hold, value), (t0 + up + hold + down, 0)):
+            k.value = v; k.keyframe_insert('value', frame=fr(max(0, min(total, t))))
+    t = 1.2
+    while t < total - 0.3:
+        for side in ('eyeBlinkLeft', 'eyeBlinkRight'): pulse(side, t, 0.06, 0.03, 0.1, 0.95)
+        t += rnd.uniform(2.5, 5.0)
+    for sc in timeline:
+        if sc['shot'] != 'cta':
+            for b in ('browInnerUp', 'browOuterUpLeft', 'browOuterUpRight'): pulse(b, sc['vstart'] - 0.05, 0.18, 0.5, 0.35, 0.45)
+        if sc['tone'] == 'down' and sc['shot'] == 'chart':
+            for b in ('browDownLeft', 'browDownRight'): pulse(b, sc['vstart'] + 0.9, 0.3, 0.8, 0.4, 0.25)
+    cta = timeline[-1]
+    for s in ('mouthSmileLeft', 'mouthSmileRight'): pulse(s, cta['start'], 0.4, cta['length'] - 0.6, 0.2, 0.35)
+    pulse('mouthSmileLeft', 0.05, 0.3, 0.6, 0.4, 0.2); pulse('mouthSmileRight', 0.05, 0.3, 0.6, 0.4, 0.2)
+else:
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    import grix_face
+    face = grix_face.perform(cues, timeline, total, plan_dir=a.plan, seed=meta.get('seed', 7),
+                             render_step=max(1, round(FPS / meta.get('anchor_fps', FPS))))
+    (a.out.parent / 'face-report.json').write_text(json.dumps(face, indent=2))
 
 # ---- head and neck motion on top of the anchor pose
 if rig:
