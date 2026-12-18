@@ -211,6 +211,9 @@ jobs:
     timeout-minutes: 150
     strategy:
       fail-fast: false
+      # Test renders from other branches use at most 8 of the account's 20 GitHub runners, so they never hold up
+      # real episodes or other work.
+      max-parallel: ${{ github.ref_name == 'main' && 256 || 8 }}
       matrix:
         episode: ${{ fromJSON(needs.plan.outputs.matrix) }}
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
