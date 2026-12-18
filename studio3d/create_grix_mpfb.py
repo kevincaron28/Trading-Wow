@@ -31,7 +31,7 @@ targets['chin-height-incr']=.12;targets['nose-point-width-decr']=.25;targets['no
 # v11 (Kevin, Dec 18 9 AM: "the chin looks like a small point, not a chin"): drop the narrow chin and soften the
 # inverted-triangle head; a broad, round, prominent chin like ChatGPT's sheet. One try per look-dev variant.
 import os as _os2
-_CHIN={'a':dict(wide=.55,tri=.30,prom=.60),'b':dict(wide=1.0,tri=.10,prom=.65),'c':dict(wide=.30,tri=.45,prom=.85)}.get(_os2.environ.get('GRIX_VARIANT','a'),None) or dict(wide=.55,tri=.30,prom=.60)
+_CHIN={'a':dict(wide=0.,tri=.30,prom=1.0),'b':dict(wide=.70,tri=.10,prom=.70),'c':dict(wide=.60,tri=.10,prom=1.0)}.get(_os2.environ.get('GRIX_VARIANT','a'),None) or dict(wide=.55,tri=.30,prom=.60)
 targets.pop('chin-width-decr',None);targets['chin-width-incr']=_CHIN['wide'];targets['head-invertedtriangle']=_CHIN['tri'];targets['chin-prominent-incr']=_CHIN['prom']
 print('V11 chin targets',_CHIN,flush=True)
 used=[]
