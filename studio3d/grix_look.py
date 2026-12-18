@@ -376,13 +376,13 @@ def add_coin_earrings(hd, rig):
         root = sel.copy(); root[sel] = (ax - x0) / max(x1 - x0, 1e-6) < .30
         if root.sum() < 5: root = sel
         lobe = hd.p[root][np.argmin(z[root])]
-        rr = .0060 * u
+        rr = .0085 * u
         ring_c = Vector((lobe[0] + sx * .001 * u, lobe[1], lobe[2] - rr * .55))
-        made.append(_ring(f"Grix coin earring ring {'L' if sx > 0 else 'R'}", mw @ ring_c, rr, .0013 * u, mw.to_3x3() @ Vector((sx, -.35, 0)), gold, rig))
-        R = .0175 * u
+        made.append(_ring(f"Grix coin earring ring {'L' if sx > 0 else 'R'}", mw @ ring_c, rr, .0018 * u, mw.to_3x3() @ Vector((sx, -.35, 0)), gold, rig))
+        R = .0300 * u  # v11b: big coins like ChatGPT's sheet
         cc = ring_c + Vector((0, 0, -(rr + R + .0008 * u)))
         nrm = Vector((.30 * sx, -1, 0)).normalized()
-        dv, df, a, b, n = _disc(cc, nrm, R, .0026 * u)
+        dv, df, a, b, n = _disc(cc, nrm, R, .0040 * u)
         parts = [(dv, df)]
         # Raised rim ring on the front face.
         front = cc - n * (.0013 * u)
@@ -392,13 +392,13 @@ def add_coin_earrings(hd, rig):
         up = Vector((0, 0, 1)); side = face_dir.cross(up).normalized(); up = side.cross(face_dir).normalized() * -1
         if up.z < 0: up = -up
         for k, h in enumerate((.35, .55, .80)):
-            bx = (k - 1) * .0052 * u
-            bc = front + side * bx + up * (-.0055 * u + h * .0060 * u) + face_dir * (.0005 * u)
-            parts.append(_box(bc, side, up, face_dir, .0017 * u, h * .0060 * u, .0006 * u))
+            bx = (k - 1) * .0090 * u
+            bc = front + side * bx + up * (-.0094 * u + h * .0103 * u) + face_dir * (.0005 * u)
+            parts.append(_box(bc, side, up, face_dir, .0030 * u, h * .0103 * u, .0006 * u))
         # Arrow: a slanted bar above the chart.
-        arrow_c = front + side * (.0005 * u) + up * (.0068 * u) + face_dir * (.0005 * u)
+        arrow_c = front + side * (.0005 * u) + up * (.0117 * u) + face_dir * (.0005 * u)
         diag = (side + up * .55).normalized(); perp = face_dir.cross(diag).normalized()
-        parts.append(_box(arrow_c, diag, perp, face_dir, .0068 * u, .0007 * u, .0005 * u))
+        parts.append(_box(arrow_c, diag, perp, face_dir, .0117 * u, .0012 * u, .0005 * u))
         V, F = _merge(parts)
         V = [mw @ v for v in V]
         made.append(_skin_to(_new_object(f"Grix GoldCandle coin earring {'L' if sx > 0 else 'R'}", V, F, [coin]), rig))
@@ -454,7 +454,7 @@ EXPRESSIONS = {
                       "eyeSquintLeft": .85, "eyeSquintRight": .85, "eyeBlinkLeft": .35, "eyeBlinkRight": .35, "mouthUpperUpLeft": .5,
                       "mouthUpperUpRight": .5, "mouthLowerDownLeft": .45, "mouthLowerDownRight": .45, "browInnerUp": .35},
 }
-REST_EXPRESSION = ("Grix_Happy", .45)
+REST_EXPRESSION = ("Grix_Happy", .70)  # v11b: wide toothy grin at rest, like the sheet
 
 
 def add_expressions(base):
