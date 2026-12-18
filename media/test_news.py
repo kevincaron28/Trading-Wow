@@ -63,6 +63,6 @@ class NewsTests(unittest.TestCase):
         long="<ul><li>"+" ".join(["word"]*80)+"</li></ul>"
         self.assertLessEqual(len(news.spoken(news.lines(long)[0][1]).split()),22)
         self.assertEqual(news.spoken("Herbs now drop more. Another sentence here."),"Herbs now drop more.")
-        self.assertTrue(news.spoken("Herbs ("+", ".join(["Icecap"]*30)+") drop more.").endswith("Icecap).")
+        self.assertTrue(news.spoken("Herbs ("+", ".join(["Icecap"]*30)+") drop more.").endswith("Icecap)."))
         self.assertEqual(news.pick_changes([{"cooked":"<ul><li>Developers’ notes: Test Potion is now easier to get for everyone.</li></ul>"}],{"1":"Test Potion"})[0],[])
 if __name__=="__main__":unittest.main()
