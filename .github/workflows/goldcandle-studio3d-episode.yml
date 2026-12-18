@@ -1,7 +1,8 @@
 name: GoldCandle 3D broadcast episode (R&D)
 # Renders full 3D broadcasts with Grix from verified GoldCandle episodes, on the same schedule and story rules as
 # the production 2D show (goldcandle-media.yml): daily, Monday weekly, Tuesday/Friday raid prep, and an urgent alert
-# when a real price move qualifies. Each MP4 is kept as artifact goldcandle-3d-<kind>-<key> (30 days) and the latest
+# when a real price move qualifies, and a news episode the UTC day Blizzard staff post WoW Forever hotfixes, patch notes
+# or other blue posts (media/news.py, checked every hour). Each MP4 is kept as artifact goldcandle-3d-<kind>-<key> (30 days) and the latest
 # of each kind is copied to the studio3d-episodes branch for review. The publish job (bottom) posts only when the
 # repository variable GOLDCANDLE_PUBLISH is manual or auto; it never touches the 2D media workflow.
 on:
@@ -17,7 +18,7 @@ on:
       kind:
         description: Episode type
         type: choice
-        options: [daily, weekly, raid, alert]
+        options: [daily, weekly, raid, alert, news]
         default: daily
       key:
         description: Optional YYYY-MM-DD
@@ -69,15 +70,17 @@ jobs:
           def add(kind,key): rows.append({"kind":kind,"key":key})
           if event in ("workflow_dispatch","push"):
               k=e.get("INPUT_KIND") or "daily"
-              fallback=now.date() if k=="alert" else day-d.timedelta(days=day.weekday()) if k=="weekly" else day
+              fallback=now.date() if k in ("alert","news") else day-d.timedelta(days=day.weekday()) if k=="weekly" else day
               add(k,e.get("INPUT_KEY") or fallback.isoformat())
           elif now.hour%3!=2:
               add("alert",now.date().isoformat())
+              add("news",now.date().isoformat())
           else:
               add("daily",day.isoformat())
               if day.weekday()==0 and now.weekday()==0:add("weekly",(day-d.timedelta(days=day.weekday())).isoformat())
               if day.weekday() in (1,4) and now.weekday()==day.weekday():add("raid",day.isoformat())
               add("alert",now.date().isoformat())
+              add("news",now.date().isoformat())
           keep=[]
           for r in rows:
               name=f"goldcandle-3d-{r['kind']}-{r['key']}"

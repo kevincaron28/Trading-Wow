@@ -25,7 +25,8 @@ MODES = ("off", "dry-run", "live")
 PLATFORMS = ("youtube", "tiktok")
 # Oldest data each kind may carry when it goes out.
 MAX_AGE = {"alert": dt.timedelta(hours=6), "daily": dt.timedelta(hours=36),
-           "raid": dt.timedelta(hours=36), "weekly": dt.timedelta(days=8)}
+           "raid": dt.timedelta(hours=36), "weekly": dt.timedelta(days=8),
+           "news": dt.timedelta(hours=24)}
 YT_TOKEN = "https://oauth2.googleapis.com/token"
 YT_UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status"
 TT_TOKEN = "https://open.tiktokapis.com/v2/oauth/token/"

@@ -1,0 +1,44 @@
+name: tmp news probe (delete before merge)
+on:
+  push:
+    branches: [claude/goldcandle-news-episodes]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Read Blizzard's WoW Forever forum and show what a news episode would use
+        working-directory: media
+        run: |
+          python - <<'PY'
+          import json, news, datetime as dt
+          lat = news.fetch(news.CATEGORY)
+          print("users sample:", json.dumps(lat.get("users", [])[:3])[:1500])
+          staff = [u for u in lat.get("users", []) if news.is_staff(u)]
+          print("staff users:", [(u.get("username"), {k: u.get(k) for k in ("moderator","admin","primary_group_name","flair_name","title")}) for u in staff])
+          tops = lat.get("topic_list", {}).get("topics", [])
+          print("topics:", len(tops))
+          for t in tops[:12]: print(t.get("id"), t.get("last_posted_at"), t.get("last_poster_username"), t.get("title"))
+          start = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=5)
+          c = news.candidates(lat, start)
+          print("candidates (5 days):", [(t["id"], t["title"]) for t in c])
+          if c:
+              tp = news.fetch(f"t/{c[0]['id']}.json?print=true")
+              ps = tp.get("post_stream", {}).get("posts", [])
+              print("first post keys:", sorted(ps[0].keys()) if ps else None)
+              sp = news.staff_posts(tp, start, dt.datetime.now(dt.timezone.utc))
+              print("staff posts:", [(p.get("username"), p.get("created_at"), p.get("post_number")) for p in sp][:10])
+              if sp: print("lines:", news.lines(sp[-1].get("cooked", ""))[:6])
+          PY
+      - name: Full plan-only news episode for a recent day
+        working-directory: media
+        run: |
+          pip install -q Pillow numpy
+          python produce.py --kind news --plan-only --out /tmp/n || true
+          cat /tmp/n/episode.json 2>/dev/null | head -60 || echo "no news episode today"
