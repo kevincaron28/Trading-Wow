@@ -140,3 +140,13 @@ are the steps from the "Next:" line, done on GitHub's free Linux runners so the 
   TikTok private. Setup: `media/PUBLISHING_SETUP.md`.
 - Known gaps for later polish: the mouth opens modestly (mostly a speaking smile), the face still reads partly
   human, hands rest without gestures.
+
+## Trading floor set (Dec 18, Kevin: "Bloomberg or stock trading news room inside WoW")
+`newsroom_trading_floor.py` replaces the warm market dressing by default (`GOLDCANDLE_SET=market` brings it back).
+Blue-black LED monitor wall behind the anchor (lead chart, side tiles, movers board, brand tile), two amber
+scrolling tickers, riveted brass frame, copper pipes with gauges, brass cogs, goblin pendant lamps, black
+lacquer desk top with gold edge and amber light line, two desk monitors outside the anchor's arms.
+ChatGPT's counter footprint and height are unchanged, so Grix's hands rest where they always did.
+Data rule kept: every chart, price and ticker line comes from the episode JSON (`build_studio.py` stores it in
+`scene['goldcandle_episode']`); look-dev runs without an episode use `fixtures/sample-episode.json`, the real
+Dec 17 raid episode from data.kcaron.top, so even previews show real numbers with their own date.
