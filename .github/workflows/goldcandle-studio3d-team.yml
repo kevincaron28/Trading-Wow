@@ -6,7 +6,7 @@ on:
   push:
     branches: ['claude/goldcandle-news-team**']
     paths: ['studio3d/news_team.py', 'studio3d/create_anchor_mpfb.py', 'studio3d/anchor_style.py',
-            'studio3d/ci/run_team.sh', 'studio3d/team_sheet.py', '.github/workflows/goldcandle-studio3d-team.yml']
+            'studio3d/ci/run_team.sh', 'studio3d/team_sheet.py', 'studio3d/anchor_shape.py', '.github/workflows/goldcandle-studio3d-team.yml']
   workflow_dispatch:
     inputs:
       anchors:
