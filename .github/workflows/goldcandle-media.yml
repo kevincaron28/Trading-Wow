@@ -36,6 +36,10 @@ jobs:
     outputs:
       matrix: ${{ steps.select.outputs.matrix }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: GOLDCANDLE_EPISODES_PAUSED
+          sparse-checkout-cone-mode: false
       - id: select
         env:
           EVENT: ${{ github.event_name }}
@@ -47,7 +51,7 @@ jobs:
           INPUT_KEY: ${{ inputs.key }}
         run: |
           python - <<'PY'
-          import datetime as d, json, os
+          import datetime as d, json, os, pathlib
           now=d.datetime.now(d.timezone.utc)
           day=now.date() if (now.hour,now.minute)>=(13,30) else now.date()-d.timedelta(days=1)
           e=os.environ; event=e["EVENT"]; rows=[]
@@ -56,6 +60,8 @@ jobs:
               rows.append({"kind":kind,"key":key})
           if event=="pull_request":
               pass
+          elif event!="workflow_dispatch" and pathlib.Path("GOLDCANDLE_EPISODES_PAUSED").exists():
+              print("Automatic episodes are paused (GOLDCANDLE_EPISODES_PAUSED on main); nothing scheduled.")
           elif event=="workflow_dispatch":
               k=e["INPUT_KIND"]; fallback=now.date() if k=="alert" else day-d.timedelta(days=day.weekday()) if k=="weekly" else day
               add(k,e["INPUT_KEY"] or fallback.isoformat())

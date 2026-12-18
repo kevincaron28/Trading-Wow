@@ -1,0 +1,4 @@
+Automatic GoldCandle episodes are paused while Grix and the news team are finished (Kevin, Dec 18).
+While this file is on main, the scheduled and collector-triggered runs of goldcandle-media.yml and
+goldcandle-studio3d-episode.yml plan no episodes. Manual runs and Grix/news team test renders still work.
+Delete this file to turn automatic episodes back on.
