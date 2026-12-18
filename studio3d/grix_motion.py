@@ -158,20 +158,20 @@ def _library(H):
     chinz = H.chin.z; mid = H.chest
     lib = {"rest": H.rest}
     def side_x(s): return 1 if s == "L" else -1
-    # open palms: hands lift a little, move out, palms up and slightly in
+    # open palms: hands come up in front of the chest, a little apart, palms up and slightly in
     spec = {}
     for s in H.shoulder:
-        x = side_x(s); w = H.rest_wrist[s]
-        spec[s] = dict(target=Vector((w.x + x * .16 * sw, w.y + .05 * A, desk + .30 * (chinz - desk))),
-                       pole=Vector((x, .3, -1)), along=Vector((x * .45, -1, .25)), normal=Vector((-x * .35, 0, 1)),
+        x = side_x(s)
+        spec[s] = dict(target=Vector((x * .66 * sw, mid.y - .36 * A, desk + .52 * (chinz - desk))),
+                       pole=Vector((x, .3, -1)), along=Vector((x * .45, -1, .2)), normal=Vector((-x * .4, 0, 1)),
                        curl=(.12, .14, .18, .22), thumb=.05)
     lib["open"] = H.pose(spec)
     for s in spec:
-        x = side_x(s); spec[s] = dict(spec[s], target=spec[s]["target"] + Vector((x * .14 * sw, .04 * A, .08 * (chinz - desk))),
+        x = side_x(s); spec[s] = dict(spec[s], target=spec[s]["target"] + Vector((x * .2 * sw, .06 * A, .1 * (chinz - desk))),
                                       along=Vector((x * .75, -1, .15)))
     lib["shrug"] = H.pose(spec)
     # rub: hands meet under the chin, palms facing each other
-    zr = desk + .62 * (chinz - desk); yr = mid.y - .42 * A
+    zr = desk + .58 * (chinz - desk); yr = mid.y - .42 * A
     for k, sh in (("rubA", .045), ("rubB", -.045)):
         spec = {}
         for s in H.shoulder:
@@ -182,7 +182,7 @@ def _library(H):
     # point: his left hand (screen right) up beside his head, index finger up and out at the chart card
     if "L" in H.shoulder:
         sL = H.shoulder["L"]
-        lib["point"] = H.pose({"L": dict(target=Vector((sL.x + .22 * sw, sL.y - .30 * A, chinz + .02 * A)), pole=Vector((1, .2, -1)),
+        lib["point"] = H.pose({"L": dict(target=Vector((sL.x + .08 * sw, sL.y - .30 * A, chinz + .07 * A)), pole=Vector((1, .2, -1)),
                                          along=Vector((.55, -.35, .9)), normal=Vector((-.3, -1, .1)),
                                          curl=(0, .95, 1.05, 1.1), thumb=.55)})
     # flip: right hand forward at chest height, palm up, cupped (the coin sits in it)

@@ -81,22 +81,38 @@ def plan(ep_path: pathlib.Path, out: pathlib.Path):
     return meta
 
 # ---------------------------------------------------------------- compose
+STRAP_FULL = 4.2  # seconds the full strap stays up before it slims down above the ticker
+
 def lower_third(ep, sc, t) -> Image.Image:
-    """Breaking-news style strap: kind tag, headline metric, story title. Slides in over 0.35 s."""
+    """Breaking-news style strap: kind tag, headline metric, story title. Slides in over 0.35 s, holds, then
+    folds into a slim one-line bar just above the ticker so the chest and hands are clear for gestures."""
     s = ep["scenes"][0]
-    tag = v2.KIND_TAG.get(ep.get("kind", "daily"), "MARKET NEWS")
     tag = "BREAKING" if ep.get("kind") == "alert" else "TOP STORY"
     im = Image.new("RGBA", (W, 330), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     e = v2.ease(min(1, t / 0.35)); x0 = int(-W * (1 - e)) + v2.SAFE_L
     tone = v2.TONE.get(s.get("tone"), v2.GOLD)
-    f_tag = v2.font(34); tw = d.textlength(tag, font=f_tag)
-    d.rounded_rectangle((x0, 0, x0 + tw + 44, 58), 10, fill=v2.RED if ep.get("kind") == "alert" else v2.GOLD)
-    d.text((x0 + 22, 9), tag, font=f_tag, fill=v2.INK)
-    d.rounded_rectangle((x0, 68, v2.SAFE_R + x0 - v2.SAFE_L, 252), 18, fill=(*v2.INK, 236), outline=tone, width=4)
-    f_m = v2.fit(d, s["metric"], 80, v2.SAFE_R - x0 - 60)
-    d.text((x0 + 28, 80), s["metric"], font=f_m, fill=tone)
-    f_t = v2.fit(d, s["title"], 42, v2.SAFE_R - x0 - 60, minsize=26)
-    d.text((x0 + 28, 186), s["title"], font=f_t, fill=v2.WHITE)
+    pill = v2.RED if ep.get("kind") == "alert" else v2.GOLD
+    fold = max(0.0, min(1.0, (t - STRAP_FULL) / 0.5))  # first half: full strap out, second half: slim bar in
+    right = v2.SAFE_R + x0 - v2.SAFE_L
+    if fold < .5:  # full strap (fades and drops as it folds)
+        a = 1 - v2.ease(fold * 2); dy = int(60 * (1 - a))
+        f_tag = v2.font(34); tw = d.textlength(tag, font=f_tag)
+        d.rounded_rectangle((x0, dy, x0 + tw + 44, 58 + dy), 10, fill=(*pill, int(255 * a)))
+        d.text((x0 + 22, 9 + dy), tag, font=f_tag, fill=(*v2.INK, int(255 * a)))
+        d.rounded_rectangle((x0, 68 + dy, right, 252), 18, fill=(*v2.INK, int(236 * a)), outline=(*tone, int(255 * a)), width=4)
+        f_m = v2.fit(d, s["metric"], 80, v2.SAFE_R - x0 - 60)
+        d.text((x0 + 28, 80 + dy), s["metric"], font=f_m, fill=(*tone, int(255 * a)))
+        f_t = v2.fit(d, s["title"], 42, v2.SAFE_R - x0 - 60, minsize=26)
+        d.text((x0 + 28, 186 + dy), s["title"], font=f_t, fill=(*v2.WHITE, int(255 * a)))
+    if fold > .5:  # slim bar: tag pill + metric on one line, sitting on the ticker
+        a = v2.ease(fold * 2 - 1); y0 = 186
+        d.rounded_rectangle((x0, y0, right, 252), 12, fill=(*v2.INK, int(232 * a)), outline=(*tone, int(255 * a)), width=3)
+        f_tag = v2.font(26); tw = d.textlength(tag, font=f_tag)
+        d.rounded_rectangle((x0 + 10, y0 + 10, x0 + tw + 38, 242), 8, fill=(*pill, int(255 * a)))
+        d.text((x0 + 24, y0 + 15), tag, font=f_tag, fill=(*v2.INK, int(255 * a)))
+        mx = x0 + tw + 56
+        f_m = v2.fit(d, s["metric"], 40, right - mx - 20, minsize=24)
+        d.text((mx, y0 + 11), s["metric"], font=f_m, fill=(*tone, int(255 * a)))
     return im
 
 STING = 1.0  # seconds: opening ident over the wide shot
@@ -141,8 +157,21 @@ def pip(img: Image.Image, head_uv) -> Image.Image:
     d.ellipse((0, 0, side + 13, side + 13), fill=v2.GOLD); out.paste(face, (7, 7), mask)
     return out
 
-_g = Image.new("L", (1, H)); _g.putdata([int(235 * min(1, (640 - y) / 260)) if y < 640 else int(200 * min(1, (y - 1000) / 450)) if y > 1000 else 0 for y in range(H)])
+_g = Image.new("L", (1, H)); _g.putdata([int(235 * min(1, (640 - y) / 260)) if y < 640 else int(215 * min(1, (y - 1200) / 300)) if y > 1200 else 0 for y in range(H)])
 SHADE = _g.resize((W, H))
+
+def set_backdrop(img: Image.Image, idx, hdr, cache={}) -> Image.Image:
+    """Chart scenes sit on the live newsroom shot, softened and dimmed, instead of a flat panel: the set, its warm
+    light and Grix's motion stay on screen behind the card. Cached per rendered anchor frame."""
+    if cache.get("idx") == idx: return cache["im"].copy()
+    small = img.resize((W // 6, H // 6), Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(5))
+    im = small.resize((W, H), Image.Resampling.BICUBIC)
+    im = Image.blend(im, Image.new("RGB", (W, H), (10, 12, 18)), 0.58)
+    im.paste((8, 12, 20), (0, 0, W, H), SHADE)
+    ImageDraw.Draw(im).rectangle((0, 0, W, 10), fill=v2.GOLD)
+    im.paste(hdr, (0, 0), hdr)
+    cache["idx"], cache["im"] = idx, im
+    return im.copy()
 
 def loud_filter(wav):
     """Measure the mix as it will be muxed (48 kHz stereo), raise it to -14 LUFS integrated and hold peaks under
@@ -180,7 +209,7 @@ def compose(plan_dir: pathlib.Path, frames: pathlib.Path, out: pathlib.Path):
             sc = timeline[k]; t = now - sc["start"]
             a3d = anchor_frame(frames, int(now * meta["anchor_fps"]))
             if sc["shot"] == "chart":
-                im = bg.copy()
+                im = set_backdrop(a3d, int(now * meta["anchor_fps"]), hdr)
                 card = v2.draw_card_dynamic(statics[k][0], statics[k][1], scenes[k], t, False)
                 e = v2.ease(t / 0.32); slide = int(90 * (1 - e))
                 if e < 1: card.putalpha(card.getchannel("A").point(lambda q: int(q * e)))

@@ -108,6 +108,27 @@ def warm_palette():
         if bg: bg.inputs["Color"].default_value = (.035, .022, .014, 1); bg.inputs["Strength"].default_value = .6
 
 
+def _tint(m, rgb, fac=1.0):
+    """Recolour a material's base colour to a warm tone, through a multiply node when a texture feeds it."""
+    if m is None or not m.use_nodes: return
+    nt = m.node_tree; b = nt.nodes.get("Principled BSDF")
+    if b is None: return
+    inp = b.inputs["Base Color"]
+    if not inp.is_linked:
+        c = inp.default_value; inp.default_value = (*(c[i] * (1 - fac) + rgb[i] * fac for i in range(3)), 1); return
+    src = inp.links[0].from_socket
+    mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"; mix.blend_type = "MULTIPLY"; mix.inputs[0].default_value = fac
+    nt.links.new(src, mix.inputs[6]); mix.inputs[7].default_value = (*rgb, 1); nt.links.new(mix.outputs[2], inp)
+
+
+def warm_panels():
+    """Navy walls become dark lacquered mahogany and oxblood; the video wall glass turns smoky amber-black."""
+    for name, rgb in (("Midnight navy", (.075, .03, .018)), ("Embossed satin navy", (.12, .035, .025)),
+                      ("Dark brushed panel", (.06, .035, .022)), ("Dark blue fabric", (.16, .05, .03)),
+                      ("Studio acoustic panel", (.12, .06, .035)), ("Screen substrate", (.018, .015, .013))):
+        _tint(bpy.data.materials.get(name), rgb, 1.0 if name != "Dark brushed panel" else .85)
+
+
 def relight(H):
     hx, hy, hz = H
     for o in bpy.data.objects:
@@ -121,7 +142,6 @@ def relight(H):
             o.data.color = (1.0, .64, .30)
     # A warm kicker from low on the counter (desk-lamp bounce) and a golden halo on the wall behind him.
     area_light("Desk bounce", (hx, hy - 1.15, hz - .95), (hx, hy, hz - .15), 70, 1.6, (1.0, .70, .40))
-    area_light("Wall halo", (hx, hy + 1.35, hz + .15), (hx, 2.72, hz - .15), 220, 1.2, (1.0, .62, .25))
 
 
 # ------------------------------------------------------------------ props
@@ -215,30 +235,40 @@ def desk_props(H, gold, brass, wood):
     cyl("Quill", (-.86, -.66, top + .05), .004, .3, _mat("Quill", (.9, .85, .75), 0, .5), 6, (0, math.radians(80), .9))
 
 
-def wall_glow(H):
-    """A soft gold glow painted on the video wall behind Grix's head: warmth and separation, no data."""
-    hx, hy, hz = H
-    m = bpy.data.materials.new("Wall gold halo"); m.use_nodes = True; nt = m.node_tree; n, l = nt.nodes, nt.links
+def market_board():
+    """The video wall becomes an old exchange board: rows of warm lit slots, no figures. Out of focus behind Grix
+    it reads as soft amber bokeh; in the wide it reads as a trading-floor board."""
+    wall = bpy.data.objects.get("Market video wall")
+    if wall is None: return
+    loc = wall.matrix_world.translation; dims = wall.dimensions; sx, sz = dims.x * .97, dims.z * .92
+    m = bpy.data.materials.new("Exchange board slots"); m.use_nodes = True; nt = m.node_tree; n, l = nt.nodes, nt.links
     for x in list(n): n.remove(x)
-    out = n.new("ShaderNodeOutputMaterial"); em = n.new("ShaderNodeEmission"); tr = n.new("ShaderNodeBsdfTransparent")
-    mix = n.new("ShaderNodeMixShader"); tc = n.new("ShaderNodeTexCoord"); grad = n.new("ShaderNodeTexGradient"); grad.gradient_type = "SPHERICAL"
-    mp = n.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1.0, 1.25, 1.0)
-    ramp = n.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.0; ramp.color_ramp.elements[0].color = (0, 0, 0, 1)
-    ramp.color_ramp.elements[1].position = 1.0; ramp.color_ramp.elements[1].color = (1, 1, 1, 1)
-    em.inputs["Color"].default_value = (1.0, .55, .18, 1); em.inputs["Strength"].default_value = 1.4
+    out = n.new("ShaderNodeOutputMaterial"); em = n.new("ShaderNodeEmission"); tc = n.new("ShaderNodeTexCoord")
+    metres = n.new("ShaderNodeMapping"); metres.inputs["Scale"].default_value = (sx, sz, 1.0)
+    br = n.new("ShaderNodeTexBrick"); br.offset = .5; br.offset_frequency = 2; br.squash = 1.0
+    br.inputs["Scale"].default_value = 1.0; br.inputs["Mortar Size"].default_value = .05; br.inputs["Brick Width"].default_value = .36
+    br.inputs["Row Height"].default_value = .13; br.inputs["Bias"].default_value = .35
+    br.inputs["Color1"].default_value = (1.0, .58, .18, 1); br.inputs["Color2"].default_value = (.07, .035, .015, 1)
+    br.inputs["Mortar"].default_value = (.004, .003, .002, 1)
+    noise = n.new("ShaderNodeTexNoise"); noise.inputs["Scale"].default_value = 2.5
+    mix = n.new("ShaderNodeMix"); mix.data_type = "RGBA"; mix.blend_type = "MULTIPLY"; mix.inputs[0].default_value = .45
+    grad = n.new("ShaderNodeTexGradient"); grad.gradient_type = "SPHERICAL"; mp = n.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (1.3, 2.2, 1.0)
+    mul = n.new("ShaderNodeMath"); mul.operation = "MULTIPLY_ADD"; mul.inputs[1].default_value = .9; mul.inputs[2].default_value = .15
+    l.new(tc.outputs["Object"], metres.inputs["Vector"]); l.new(metres.outputs["Vector"], br.inputs["Vector"])
+    l.new(metres.outputs["Vector"], noise.inputs["Vector"])
+    l.new(br.outputs["Color"], mix.inputs[6]); l.new(noise.outputs["Color"], mix.inputs[7])
     l.new(tc.outputs["Object"], mp.inputs["Vector"]); l.new(mp.outputs["Vector"], grad.inputs["Vector"])
-    l.new(grad.outputs["Fac"], ramp.inputs["Fac"]); l.new(ramp.outputs["Color"], mix.inputs["Fac"])
-    l.new(tr.outputs[0], mix.inputs[1]); l.new(em.outputs[0], mix.inputs[2]); l.new(mix.outputs[0], out.inputs["Surface"])
-    if hasattr(m, "blend_method"): m.blend_method = "BLEND"
-    bpy.ops.mesh.primitive_plane_add(size=1, location=(hx, 2.60, hz - .2), rotation=(math.pi / 2, 0, 0))
-    o = bpy.context.object; o.scale = (3.4, 2.6, 1); _new(o, "Wall gold halo", m)
+    l.new(grad.outputs["Fac"], mul.inputs[0]); l.new(mul.outputs[0], em.inputs["Strength"])
+    l.new(mix.outputs[2], em.inputs["Color"]); l.new(em.outputs[0], out.inputs["Surface"])
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(loc.x, loc.y - dims.y / 2 - .006, loc.z), rotation=(math.pi / 2, 0, 0))
+    o = bpy.context.object; o.scale = (sx, sz, 1); _new(o, "Exchange board", m)
     o.visible_shadow = False
 
 
 def apply(H, cams=None):
     H = Vector(H)
-    warm_palette(); relight(H)
+    warm_palette(); warm_panels(); relight(H)
     wood = _wood(); brass = bpy.data.materials.get("Cog brass") or _mat("Dressing brass", (.62, .38, .1), .9, .35)
     gold = bpy.data.materials.get("Coin gold") or _mat("Dressing gold", (.95, .62, .16), 1.0, .28)
     copper = _mat("Aged copper", (.55, .22, .10), .9, .38)
@@ -252,12 +282,13 @@ def apply(H, cams=None):
         shelf_unit(side, side * 2.15, 2.30, 1.25, 0.0, mats)
     pipes(copper, brass)
     desk_props(H, gold, brass, wood)
+    market_board()
     lglass = _mat("Lantern glass", (1.0, .7, .35), 0, .1, 6.0, (1.0, .62, .25))
     hx, hy, hz = H
-    for (x, y, z, s) in ((-1.05, hy + 1.2, hz + .55, 1.0), (1.15, hy + 1.45, hz + .7, 1.0), (-2.4, hy + .4, hz + .9, 1.1),
+    # two lanterns just past his ear tips in the close-up (soft bokeh at f/2.2), two wider ones for the wide shot
+    for (x, y, z, s) in ((-.62, hy + 1.7, hz + .5, .9), (.66, hy + 1.9, hz + .42, .9), (-2.4, hy + .4, hz + .9, 1.1),
                          (2.55, hy + .2, hz + .8, 1.1)):
         lantern("Hanging lantern", (x, y, z), brass, lglass, s, 45)
-    wall_glow(H)
     n = sum(1 for o in bpy.data.objects if o.get("goldcandle_dressing"))
     print("DRESSING warm goblin market newsroom:", n, "objects", flush=True)
     return n
