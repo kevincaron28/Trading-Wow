@@ -100,9 +100,9 @@ import os as _os
 # v11 (Kevin, Dec 18 9 AM: "the chin looks like a small point, not a chin"): a broad, round goblin chin
 # and fuller jowls like ChatGPT's sheet. One try per look-dev variant; "a" is the default build.
 CHIN = {
-    "a": dict(wide=.012, fwd=.010, down=.002, jaw=.006),
-    "b": dict(wide=.018, fwd=.012, down=.002, jaw=.012),
-    "c": dict(wide=.009, fwd=.015, down=.005, jaw=.003),
+    "a": dict(wide=.012, fwd=.010, down=.002, jaw=.006, u=.45, blunt=.005),
+    "b": dict(wide=.018, fwd=.012, down=.002, jaw=.012, u=.75, blunt=.007),
+    "c": dict(wide=.012, fwd=.016, down=.000, jaw=.008, u=.60, blunt=.009),
 }
 CH = CHIN.get(_os.environ.get("GRIX_VARIANT", "a"), CHIN["a"])
 
@@ -219,6 +219,13 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
         delta[:, 1] -= unit*CH["fwd"]*chin
         delta[:, 0] += unit*CH["wide"]*np.clip((x-mx)/(.030*unit), -1.5, 1.5)*chin
         delta[:, 2] -= unit*CH["down"]*chin
+        # v11b: turn the lower face's V into a U: below the mouth, spread vertices away from the centre
+        # line, more the lower they sit, and lift the very tip so it reads as a blunt chin, not a point.
+        below = np.clip(((mz-.022*unit)-z)/(.060*unit), 0, 1)
+        spread = below*np.exp(-((x-mx)/(.075*unit))**2)*head*np.clip((my+.030*unit-y)/(.045*unit),0,1)*protection
+        delta[:, 0] += (x-mx)*CH["u"]*spread
+        tip = np.exp(-((x-mx)/(.022*unit))**2)*below**2*head*np.clip((my+.030*unit-y)/(.045*unit),0,1)*protection
+        delta[:, 2] += unit*CH["blunt"]*tip
         print(f"ART V11 chin {CH}", flush=True)
         # Subtle upward corner bias produces an engaged resting expression,
         # not a baked open mouth: both lips move together in this region.
