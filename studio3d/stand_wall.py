@@ -49,6 +49,7 @@ TURN = math.radians(-24)         # body turned toward the chart (screen left)
 CHART_POINT = Vector((0.30, WALL_Y, 2.50))       # where the latest candles are drawn
 TRACE_UP = Vector((0.70, WALL_Y, 2.78))
 TRACE_DOWN = Vector((0.70, WALL_Y, 2.08))
+LEGS_IN = 4.5                    # degrees each thigh swings in from MPFB's A-pose
 WALL_GAP = 0.07                  # nearest any part of him may come to the wall
 LIB_KEY = 'gc_wall_library'
 
@@ -155,6 +156,12 @@ def place():
     s0 = rig.scale.x
     rig.scale = (s0 * k,) * 3
     rig.rotation_euler.z += TURN
+    # MPFB's rest legs are an A-pose: bring the feet in under the hips (a presenter's stance), then ground him
+    for side, sgn in (('L', 1), ('R', -1)):
+        pb = rig.pose.bones.get(f'upperleg01.{side}')
+        if pb is None: continue
+        if pb.rotation_mode != 'QUATERNION': pb.rotation_mode = 'QUATERNION'
+        GM._rotate_about(pb, pb.head.copy(), Matrix.Rotation(sgn * math.radians(LEGS_IN), 3, 'Y'))
     upd()
     lo, hi = bbox(anchor_meshes())
     rig.location += Vector((STAND_X - (lo.x + hi.x) / 2, 0, -lo.z + .004))
@@ -313,10 +320,14 @@ def place():
     feet_c = Vector(((zlo.x + zhi.x) / 2, (zlo.y + zhi.y) / 2, 0))
     c1 = frame(cam('CAM_01 / Anchor wide'), feet_c + Vector((-1.55, -4.9, 1.55)), zip_pts + chart, 1.06, fstop=5.6)
     waist = rig.matrix_world @ rig.pose.bones['spine03'].head if rig.pose.bones.get('spine03') else Vector((feet_c.x, feet_c.y, .5 * Hw.z))
-    up_pts = [v for v in zip_pts if v.z >= waist.z] + [Vector((v.x, v.y, waist.z)) for v in zip_pts[:4]] + [CHART_POINT + Vector((-.15, 0, 0))]
-    c2 = frame(cam('CAM_02 / Presenter close'), Hw + Vector((-1.25, -3.3, .05)), up_pts, 1.08, fstop=2.8)
+    # chest up: head, shoulders and chest of the resting pose (a pointing arm may leave the frame, the wide shot holds it)
+    H.apply(lib['rest']); rl, rh = bbox(anchor_meshes())
+    chest_z = Hw.z - .95 * (rh.z - Hw.z + .35)
+    up_pts = [Vector((x, y, z)) for x in (rl.x, rh.x) for y in (rl.y, rh.y) for z in (chest_z, rh.z)]
+    c2 = frame(cam('CAM_02 / Presenter close'), Hw + Vector((-1.25, -3.3, .05)), up_pts, 1.12, fstop=2.8)
     c3 = frame(cam('CAM_03 / Three-quarter'), Hw + Vector((2.1, -3.2, .15)), zip_pts + chart[:2], 1.08, fstop=3.2)
     c4 = frame(cam('CAM_04 / Wall side check'), Vector((feet_c.x + 3.8, (feet_c.y + WALL_Y) / 2 - .4, 1.5)), zip_pts + [Vector((zhi.x, WALL_Y, 0)), Vector((zhi.x, WALL_Y, zhi.z))], 1.10, fstop=11)
+    c4.data.clip_start = max(.05, (c4.location - Vector((feet_c.x, feet_c.y, 1.0))).length - 1.7)  # see past the side tower
     log('cameras', {c.name: (tuple(round(v, 2) for v in c.location), round(c.data.lens, 1)) for c in (c1, c2, c3, c4)})
     scene.camera = c1
 
