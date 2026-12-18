@@ -45,6 +45,8 @@ targets = {'mouth-scale-horiz-incr': 1.0, 'head-scale-vert-incr': .14, 'l-eye-sc
            'head-invertedtriangle': .70, 'chin-prominent-incr': .45, 'nose-hump-incr': .75, 'nose-point-width-decr': .25,
            'eyebrows-trans-forward': .85, 'eyebrows-angle-down': .45, 'cheek-bones-incr': .35, 'nose-nostrils-width-decr': 0.,
            'nose-scale-horiz-decr': 0., 'nose-flaring-incr': .5, 'cheek-trans-up-incr': .40, 'cheek-volume-incr': .45}
+# v11 chin base (as create_grix_mpfb.py): broad prominent chin instead of the narrow point.
+targets.pop('chin-width-decr', None); targets['head-invertedtriangle'] = .30; targets['chin-prominent-incr'] = 1.0
 targets.update(SPEC.get('targets', {}))
 used = []
 for name, w in targets.items():
@@ -55,6 +57,9 @@ for name, w in targets.items():
 print('Applied targets:', used, flush=True)
 
 import grix_goblin
+# v3 (Kevin: "dont forget the hooked chin"): Grix's WoW-style hooked chin, sized per anchor.
+if SPEC.get('chin'):
+    grix_goblin.CH = dict(grix_goblin.CHIN['a'], **SPEC['chin']); print('ANCHOR chin', grix_goblin.CH, flush=True)
 grix_goblin.goblin_shape(base, ears=SPEC['ears'], nose=SPEC['nose'])
 import anchor_shape
 anchor_shape.apply(base, SPEC)  # v2 (Kevin: too alike): own skull and ear silhouette
