@@ -379,7 +379,7 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
-      max-parallel: 16  # 4 on Kevin's PC + 12 on GitHub; leaves GitHub slots for breaking alerts (20 free slots in all)
+      max-parallel: 24  # every part at once: parts waiting for Kevin's PC count against this, so a lower cap left GitHub parts idle (Dec 18)
       matrix:
         job: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
