@@ -1,0 +1,60 @@
+{
+  "anchor": "zip",
+  "scale": 1.664,
+  "head_world": [
+    1.263,
+    1.642,
+    2.483
+  ],
+  "checks": {
+    "rest": {
+      "pose": "rest",
+      "floor_z": 0.004,
+      "wall_gap": 0.693,
+      "hand_inside": 0,
+      "hand_nearest": 0.011,
+      "ok": true
+    },
+    "point": {
+      "pose": "point",
+      "floor_z": 0.004,
+      "wall_gap": 0.182,
+      "hand_inside": 0,
+      "hand_nearest": 0.002,
+      "ok": true
+    },
+    "trace_up": {
+      "pose": "trace_up",
+      "floor_z": 0.004,
+      "wall_gap": 0.108,
+      "hand_inside": 0,
+      "hand_nearest": 0.002,
+      "ok": true
+    },
+    "trace_down": {
+      "pose": "trace_down",
+      "floor_z": 0.004,
+      "wall_gap": 0.073,
+      "hand_inside": 0,
+      "hand_nearest": 0.002,
+      "ok": true
+    },
+    "present": {
+      "pose": "present",
+      "floor_z": 0.004,
+      "wall_gap": 0.278,
+      "hand_inside": 0,
+      "hand_nearest": 0.002,
+      "ok": true
+    },
+    "both": {
+      "pose": "both",
+      "floor_z": 0.004,
+      "wall_gap": 0.329,
+      "hand_inside": 0,
+      "hand_nearest": 0.254,
+      "ok": true
+    }
+  },
+  "all_ok": true
+}
