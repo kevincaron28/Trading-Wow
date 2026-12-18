@@ -124,7 +124,15 @@ jobs:
       - name: ${{ matrix.anchor }} in the newsroom (own desk, own verified headline on the wall)
         run: |
           pip install -q Pillow numpy
-          GC_ANCHOR="$A" bash studio3d/ci/build_newsroom.sh "$WORK/show/anchors/$A/desk-episode.json"
+          EP="$WORK/show/anchors/$A/desk-episode.json"
+          if [ "$A" = grix ]; then
+            GC_ANCHOR=grix bash studio3d/ci/build_newsroom.sh "$EP"
+          else
+            # The news team's own proven build (run_team.sh), with small preview stills to save time.
+            GC_ANCHOR="$A" SIZE=320 SAMPLES=4 bash studio3d/ci/run_team.sh "$EP"
+            ls -la "$WORK/team/$A" "$WORK/$A/model" "$WORK/$A/set" "$WORK/$A/newsroom" 2>&1 | grep -v '^total' || true
+            mkdir -p "$WORK/newsroom" && cp "$WORK/team/$A/$A-newsroom.blend" "$WORK/newsroom/grix-newsroom.blend"
+          fi
       - name: Lip sync, performance and camera cuts for the whole show
         run: |
           P="$WORK/show/anchors/$A"
@@ -134,6 +142,10 @@ jobs:
           "$BLENDER" -b "$P/performed.blend" --python studio3d/show_cameras.py -- --cams "$P/cams.json" --shots "$P/shots.json" --out "$P/performed.blend" > "$WORK/logs/cams.log" 2>&1 || { tail -40 "$WORK/logs/cams.log"; exit 1; }
           grep "SHOW CAMERAS" "$WORK/logs/cams.log"
           mkdir -p "$WORK/out" && cp "$P/performed.blend" "$P/shots.json" "$P/ranges.json" "$WORK/out/"
+      - name: Build logs when something failed
+        if: failure()
+        run: |
+          for f in "$WORK"/logs/*.log "$WORK"/team/*/*.log; do [ -f "$f" ] && { echo "== $f"; grep -nE "rror|Traceback|SystemExit|ANCHOR|SAVED|STYLE|NEWSROOM" "$f" | cut -c1-300 | tail -40; }; done; true
       - uses: actions/upload-artifact@v4
         with:
           name: show-anchor-${{ matrix.anchor }}
