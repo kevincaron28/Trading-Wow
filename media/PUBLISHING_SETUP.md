@@ -111,3 +111,10 @@ answers).
 - Manual re-publish of any artifact (2D `goldcandle-113-*` or 3D `goldcandle-3d-*`): workflow
   `goldcandle-publish.yml` with the artifact name and its sha256.
 - Never set `GOLDCANDLE_AUTOPUBLISH` or make uploads public without Kevin's own message saying so.
+
+## Shortcut: one helper saves all six secrets (Dec 18 2026)
+
+`media/tools/goldcandle-connect.bat` (with `goldcandle-connect.ps1` beside it) does parts B steps 5-7, C and the
+secrets in A for you on your PC: it reads the Google key file you downloaded (Download JSON), runs the YouTube and
+TikTok sign-ins in your browser, and saves the six secrets to the `goldcandle-publish` environment with the GitHub
+CLI. It never prints the values. The Google OAuth client needs `http://localhost:8765/` as an authorized redirect URI.
