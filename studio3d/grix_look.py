@@ -341,32 +341,158 @@ def _eye_depth(hd, e, r):
     return float(np.percentile(y[near], 6)) if near.sum() > 8 else ey - .012
 
 
-def add_glasses(hd, rig):
-    if len(hd.eyes) < 2: log("glasses skipped"); return []
-    u = hd.unit; gold = _gold_material(); glass = _glass_material(); mw = hd.base.matrix_world
-    r = .0155 * u; made = []; rims = {}
+# Glasses look-dev (Dec 18, Kevin: "the glasses seemed buggy"). Own procedural frames replace the CC0
+# toigo_round_glasses asset, whose human-sized frame was squashed onto the goblin face and read as thick
+# doubled washers. Variants g1/g2 are glasses-only previews on top of the production pick "a".
+GLASSES = dict(premade_glasses=False, glasses_r=.0150, glasses_wire=.00070, glasses_lens=False, glasses_clear=.0045)
+for _v in VARIANTS.values():
+    for _k, _d in GLASSES.items(): _v.setdefault(_k, _d)
+VARIANTS.setdefault("g1", dict(VARIANTS["a"]))
+VARIANTS.setdefault("g2", dict(VARIANTS["a"], glasses_r=.0160, glasses_wire=.00085, glasses_lens=True))
+V = VARIANTS.get(os.environ.get("GRIX_VARIANT", "a"), VARIANTS["a"])
+
+
+def _clear_lens_material():
+    """A barely-there lens: a faint gloss for the 'there is glass here' read, no refraction, eyes fully visible."""
+    m = bpy.data.materials.get("Grix glasses lens") or bpy.data.materials.new("Grix glasses lens")
+    m.use_nodes = True; b = _principled(m)
+    b.inputs["Base Color"].default_value = (1, 1, 1, 1); b.inputs["Metallic"].default_value = 0.0
+    b.inputs["Roughness"].default_value = .04
+    if "Transmission Weight" in b.inputs: b.inputs["Transmission Weight"].default_value = 0.0
+    b.inputs["Alpha"].default_value = .07
+    try: m.blend_method = "BLEND"; m.show_transparent_back = False
+    except Exception: pass
+    try: m.surface_render_method = "BLENDED"
+    except Exception: pass
+    return m
+
+
+def _surface_front(hd, px, pz, rad, mask=None):
+    """Front-most face depth (smallest y) near an (x, z) spot, or None."""
     x, y, z = hd.p.T
-    for s, e in hd.eyes.items():
-        ex, ey, ez = e; sx = 1 if ex >= 0 else -1
-        c = Vector((ex + sx * .002 * u, _eye_depth(hd, e, r) - .0045 * u, ez - .0075 * u))
-        nrm = Vector((.10 * sx, -1, 0))
-        made.append(_ring(f"Grix gold glasses rim {s.upper()}", mw @ c, r, .0011 * u, mw.to_3x3() @ nrm, gold, rig, lens=glass))
-        rims[sx] = c
-    # Bridge: an arch over the nose between the inner rims.
-    L, R = rims[1], rims[-1]
-    bridge_y = float(np.percentile(y[hd.head & (np.abs(x) < .006 * u) & (np.abs(z - (L.z + .004 * u)) < .006 * u)], 5)) - .002 * u if hd.head.any() else L.y
-    pts = [Vector((R.x + r * .97, R.y, R.z + .002 * u)), Vector((0, min(bridge_y, R.y), R.z + .0055 * u)), Vector((L.x - r * .97, L.y, L.z + .002 * u))]
-    v, f = _tube([mw @ q for q in pts], .0010 * u, 8)
-    made.append(_skin_to(_new_object("Grix gold glasses bridge", v, f, [gold]), rig))
-    # Temple arms back to the ears.
-    for sx, c in rims.items():
-        start = Vector((c.x + sx * r * .97, c.y, c.z + .002 * u))
-        hinge = Vector((sx * (hd.skull_x + .004 * u), c.y + .012 * u, c.z + .004 * u))
-        end = Vector((sx * (hd.skull_x + .002 * u), hd.ey + .085 * u, hd.ez + .002 * u))
-        v, f = _tube([mw @ q for q in (start, hinge, end)], .0009 * u, 8)
-        made.append(_skin_to(_new_object(f"Grix gold glasses arm {'L' if sx > 0 else 'R'}", v, f, [gold]), rig))
-    log("glasses", [o.name for o in made])
-    return made
+    sel = hd.head & (np.hypot(x - px, z - pz) < rad)
+    if mask is not None: sel &= mask
+    return float(y[sel].min()) if sel.sum() >= 3 else None
+
+
+def _push_out_side(hd, pt, sx, clear, rad):
+    """Move a point outward (in x) so it clears the side of the head (skull, cheek and ear root)."""
+    x, y, z = hd.p.T
+    sel = hd.head & (np.sign(x) == sx) & (np.hypot(y - pt.y, z - pt.z) < rad) & (hd.ear_w < .15)  # skull, not the ear flap
+    if sel.sum() >= 3:
+        need = float(np.abs(x[sel]).max()) + clear
+        if abs(pt.x) < need: pt = Vector((sx * need, pt.y, pt.z))
+    return pt
+
+
+def add_glasses(hd, rig):
+    """Round thin gold wire glasses, one rigid piece on the head bone (expressions and lip sync can't bend them).
+
+    Fitted to Grix's own face: each rim is centred on the eye in a plane just in front of the brow, cheek
+    and nose skin under it; the bridge arches over the nose and rests on it; the temple arms run along the
+    side of the head to where the ear meets it and tuck down behind the ear root.
+    """
+    if len(hd.eyes) < 2: log("glasses skipped"); return []
+    u = hd.unit; gold = _gold_material(); mw = hd.base.matrix_world
+    x, y, z = hd.p.T
+    wire = V["glasses_wire"] * u; clear = V["glasses_clear"] * u
+    ez = hd.ez
+    # Nose ridge between the eyes, and its half-width at eye height.
+    ridge = hd.head & (np.abs(x) < .004 * u) & (np.abs(z - ez) < .010 * u)
+    nose_y = float(np.percentile(y[ridge], 2)) if ridge.sum() >= 3 else hd.ey - .015 * u
+    band = hd.head & (np.abs(z - ez) < .004 * u) & (y < nose_y + .007 * u)
+    nose_hw = float(np.percentile(np.abs(x[band]), 95)) if band.sum() >= 3 else .008 * u
+    parts = []; rims = {}
+    for s, e in sorted(hd.eyes.items()):
+        ex, ey, eze = e; sx = 1 if ex >= 0 else -1
+        r = V["glasses_r"] * u
+        r = float(np.clip(min(r, abs(ex) - nose_hw * .55), .011 * u, r))
+        cx = ex + sx * .0015 * u; cz = eze + .0010 * u
+        n = Vector((.12 * sx, -1.0, 0.0)).normalized()   # faces the viewer, wrapped a little with the face
+        # Plane depth: every face vertex under the rim (and a margin) stays `clear` behind the lens plane.
+        foot = hd.head & (np.hypot(x - cx, z - cz) < r * 1.12)
+        if foot.sum() >= 8:
+            top = float(np.max(hd.p[foot] @ np.array(n)))
+        else:
+            top = float(np.array(n) @ np.array((cx, ey - .004 * u, cz)))
+        target = top + clear + wire
+        cy = (target - cx * n.x) / n.y
+        c = Vector((cx, cy, cz))
+        up = (Vector((0, 0, 1)) - n * n.z).normalized(); side = up.cross(n).normalized()
+        if side.x * sx < 0: side = -side                 # side points outward (away from the nose)
+        rims[sx] = (c, r, n, up, side)
+        # Torus rim.
+        nU, nV = 64, 10; V0 = []; F0 = []
+        for i in range(nU):
+            t = 2 * math.pi * i / nU; d = side * math.cos(t) + up * math.sin(t)
+            for j in range(nV):
+                w = 2 * math.pi * j / nV
+                V0.append(c + d * (r + wire * math.cos(w)) + n * (wire * math.sin(w)))
+        for i in range(nU):
+            for j in range(nV):
+                i2 = (i + 1) % nU; j2 = (j + 1) % nV
+                F0.append((i * nV + j, i2 * nV + j, i2 * nV + j2, i * nV + j2))
+        parts.append((V0, F0, 0))
+        if V["glasses_lens"]:
+            L0 = [c + n * (wire * .2)] + [c + n * (wire * .2) + (side * math.cos(2 * math.pi * i / nU) + up * math.sin(2 * math.pi * i / nU)) * r for i in range(nU)]
+            parts.append((L0, [(0, 1 + i, 1 + (i + 1) % nU) for i in range(nU)], 1))
+        log("glasses rim %s centre (%.4f %.4f %.4f) r %.4f eye (%.4f %.4f %.4f) depth ahead of eye %.4f" % (s, cx, cy, cz, r, ex, ey, eze, ey - cy))
+
+    def rp(sx, ang):
+        c, r, n, up, side = rims[sx]
+        return c + (side * math.cos(ang) + up * math.sin(ang)) * r
+
+    # Bridge: from each inner rim (a bit above centre) up and back over the nose ridge, resting on it.
+    a_in = math.radians(180 - 28)
+    pL, pR = rp(1, a_in), rp(-1, a_in)
+    bz = (pL.z + pR.z) / 2 + .0035 * u
+    rest = _surface_front(hd, 0.0, bz, .003 * u)
+    by = (rest if rest is not None else nose_y) - wire * 1.05
+    mid = Vector((0, by, bz))
+    bridge = []
+    for t in np.linspace(0, 1, 9):
+        # quadratic arch L -> mid -> R, then keep it on or just in front of the skin
+        q = (1 - t) ** 2 * pR + 2 * (1 - t) * t * (mid * 2 - (pL + pR) / 2) + t ** 2 * pL
+        f = _surface_front(hd, q.x, q.z, .0025 * u)
+        if f is not None and q.y > f - wire: q = Vector((q.x, f - wire, q.z))
+        bridge.append(q)
+    bv, bf = _tube(bridge, wire, 10); parts.append((bv, bf, 0))
+    log("glasses bridge rests at y %.4f z %.4f (nose ridge y %.4f, nose half-width %.4f)" % (by, bz, nose_y, nose_hw))
+
+    # Temple arms: outer rim -> hinge -> along the head side -> over the ear root -> down behind it.
+    for sx in (1, -1):
+        c, r, n, up, side = rims[sx]
+        p0 = rp(sx, math.radians(12))
+        ear = (hd.ear_w > .25) & hd.head & (np.sign(x) == sx) & (np.abs(z - ez) < .035 * u)
+        if ear.sum() >= 5:
+            ax = np.abs(x[ear]); root = ear.copy(); root[ear] = ax <= np.percentile(ax, 12)
+            rpnt = hd.p[root].mean(0)
+            ey_root = float(rpnt[1]); ez_root = float(hd.p[root][:, 2].max())
+        else:
+            ey_root = hd.ey + .075 * u; ez_root = ez + .004 * u
+        arm_z = min(p0.z + .001 * u, ez_root)
+        hinge = Vector((p0.x + sx * .0025 * u, p0.y + .0045 * u, p0.z))
+        pts = [p0, hinge]
+        for t in np.linspace(.15, .85, 6):
+            q = Vector((hinge.x, hinge.y + t * (ey_root - hinge.y), hinge.z + t * (arm_z - hinge.z)))
+            pts.append(_push_out_side(hd, q, sx, wire * 2.2, .004 * u))
+        over = _push_out_side(hd, Vector((0, ey_root, arm_z)), sx, wire * 1.5, .004 * u)
+        pts.append(over)
+        tip = Vector((over.x - sx * .0015 * u, ey_root + .010 * u, arm_z - .012 * u))   # earpiece, tucked behind the root
+        pts.append(tip)
+        av, af = _tube(pts, wire * .95, 8); parts.append((av, af, 0))
+        log("glasses arm %s to ear root y %.4f z %.4f (arm z %.4f)" % ("L" if sx > 0 else "R", ey_root, ez_root, arm_z))
+
+    # One object, two materials (gold wire, optional lens), 100% on the head bone.
+    VV, FF, MI = [], [], []
+    for pv, pf, mi in parts:
+        o = len(VV); VV += [mw @ Vector(v) for v in pv]; FF += [tuple(i + o for i in f) for f in pf]; MI += [mi] * len(pf)
+    mats = [gold] + ([_clear_lens_material()] if V["glasses_lens"] else [])
+    ob = _new_object("Grix gold glasses", VV, FF, mats)
+    for f, mi in zip(ob.data.polygons, MI): f.material_index = mi
+    _skin_to(ob, rig, bone="head")
+    log("glasses", ob.name, "verts", len(VV), "wire %.5f lens %s" % (wire, V["glasses_lens"]))
+    return [ob]
 
 
 def _coin_material():
@@ -679,6 +805,10 @@ def _cut_lenses(o, co):
 def premade_glasses(hd, rig):
     obs = _premade("round_glasses")
     if not obs: return False
+    if not V["premade_glasses"]:
+        # Dec 18: the CC0 asset looked buggy on Grix (thick doubled rims, deformed by face weights); use add_glasses.
+        for o in obs: bpy.data.objects.remove(o, do_unlink=True)
+        log("premade glasses removed; building Grix's own frames"); return False
     for o in obs:
         al = []
         for s in o.material_slots:
