@@ -45,7 +45,10 @@ switch ($Stage) {
   if (-not (Test-Path $tar)) {
     Say "Downloading Ubuntu 24.04 for WSL (official Canonical image)"
     Invoke-WebRequest -UseBasicParsing "$UbuntuDir/$UbuntuFile" -OutFile "$tar.part"
-    $want = ((Invoke-WebRequest -UseBasicParsing "$UbuntuDir/SHA256SUMS").Content -split "`n" | Where-Object { $_ -match [regex]::Escape($UbuntuFile) + '$' }) -replace '\s.*$',''
+    # Canonical serves SHA256SUMS without a Content-Type, so Windows PowerShell 5.1 returns the body as bytes: decode it.
+    $sums = (Invoke-WebRequest -UseBasicParsing "$UbuntuDir/SHA256SUMS").Content
+    if ($sums -is [byte[]]) { $sums = [Text.Encoding]::ASCII.GetString($sums) }
+    $want = (($sums -split "`n" | ForEach-Object { $_.TrimEnd("`r") } | Where-Object { $_ -match [regex]::Escape($UbuntuFile) + '$' }) | Select-Object -First 1) -replace '\s.*$',''
     $got = (Get-FileHash "$tar.part" -Algorithm SHA256).Hash.ToLower()
     if (-not $want -or $want.Trim().ToLower() -ne $got) { Remove-Item "$tar.part"; throw "Ubuntu image checksum mismatch ($got)" }
     Move-Item "$tar.part" $tar; Say "Ubuntu image verified ($got)"
