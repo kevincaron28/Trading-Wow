@@ -883,10 +883,10 @@ def premade_hair(hd, rig):
             else:
                 for l in list(b.inputs["Base Color"].links): m.node_tree.links.remove(l)
                 b.inputs["Base Color"].default_value = (.030, .012, .040, 1)
-            b.inputs["Roughness"].default_value = .55  # audit: top light washed the crown pale grey at .45
+            b.inputs["Roughness"].default_value = .62  # audit: top light washed the crown pale grey at .45
             _grey_sides(m, b)
             _tight_alpha(m, b)
-            if "Specular IOR Level" in b.inputs: b.inputs["Specular IOR Level"].default_value = .22
+            if "Specular IOR Level" in b.inputs: b.inputs["Specular IOR Level"].default_value = .10  # audit: crown still read pale at .22
             if "Coat Weight" in b.inputs: b.inputs["Coat Weight"].default_value = 0.
             if "Coat Roughness" in b.inputs: b.inputs["Coat Roughness"].default_value = .25
         log("premade hair", o.name)
