@@ -14,7 +14,8 @@ Guards for live (all required):
 
 YouTube: Data API v3 resumable upload (videos.insert, snippet+status), privacy from
 GOLDCANDLE_YT_PRIVACY (default "private"). TikTok: Content Posting API direct post with
-FILE_UPLOAD, privacy from GOLDCANDLE_TIKTOK_PRIVACY (default "SELF_ONLY"; unaudited TikTok apps
+FILE_UPLOAD, or with GOLDCANDLE_TIKTOK_MODE=inbox an upload to the creator's TikTok inbox (they post it
+with one tap, caption in publish-result.json and the job summary), privacy from GOLDCANDLE_TIKTOK_PRIVACY (default "SELF_ONLY"; unaudited TikTok apps
 can only post SELF_ONLY), AI-generated label always on.
 Usage: python media/publish.py <episode dir> [--platform youtube] [--platform tiktok]
 """
@@ -29,6 +30,7 @@ YT_TOKEN = "https://oauth2.googleapis.com/token"
 YT_UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status"
 TT_TOKEN = "https://open.tiktokapis.com/v2/oauth/token/"
 TT_INIT = "https://open.tiktokapis.com/v2/post/publish/video/init/"
+TT_INBOX = "https://open.tiktokapis.com/v2/post/publish/inbox/video/init/"
 
 class Refused(Exception):
     """A guard stopped the upload. Nothing was sent."""
@@ -76,8 +78,18 @@ def youtube_request(md):
                        "embeddable": True}}
     return {"url": YT_UPLOAD, "body": body}
 
+def tiktok_mode():
+    m = os.environ.get("GOLDCANDLE_TIKTOK_MODE", "direct")
+    if m not in ("direct", "inbox"): raise Refused(f"Bad GOLDCANDLE_TIKTOK_MODE={m!r}")
+    return m
+
 def tiktok_request(md, size):
     t = md["tiktok"]
+    source = {"source": "FILE_UPLOAD", "video_size": size, "chunk_size": size, "total_chunk_count": 1}
+    if tiktok_mode() == "inbox":
+        # Upload to the creator's TikTok inbox (scope video.upload). TikTok notifies the account owner,
+        # who adds the caption, picks who can see it and posts it with one tap. No app audit needed.
+        return {"url": TT_INBOX, "body": {"source_info": source}, "caption": t["caption"][:2200]}
     privacy = os.environ.get("GOLDCANDLE_TIKTOK_PRIVACY", "SELF_ONLY")
     if privacy not in ("SELF_ONLY", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR", "PUBLIC_TO_EVERYONE"):
         raise Refused(f"Bad GOLDCANDLE_TIKTOK_PRIVACY={privacy!r}")
@@ -85,7 +97,7 @@ def tiktok_request(md, size):
                           "disable_comment": False, "disable_duet": False, "disable_stitch": False,
                           "video_cover_timestamp_ms": 500, "is_aigc": True,
                           "brand_content_toggle": False, "brand_organic_toggle": bool(t.get("own_brand", True))},
-            "source_info": {"source": "FILE_UPLOAD", "video_size": size, "chunk_size": size, "total_chunk_count": 1}}
+            "source_info": source}
     return {"url": TT_INIT, "body": body}
 
 def plan(md, video, platforms):
@@ -135,12 +147,16 @@ def upload_tiktok(req, data, send):
     auth = {"Authorization": "Bearer " + json.loads(b)["access_token"]}
     s, _, b = send("POST", req["url"], {**auth, "Content-Type": "application/json; charset=UTF-8"}, json.dumps(req["body"]).encode())
     d = json.loads(b) if b else {}
+    if s == 401 or d.get("error", {}).get("code") == "scope_not_authorized":
+        raise RuntimeError("TikTok refused: the saved TikTok sign-in lacks this permission (reconnect TikTok with video.upload)")
     if s != 200 or d.get("error", {}).get("code", "ok") != "ok": raise RuntimeError(f"TikTok init failed ({s})")
     n = len(data)
     s, _, _ = send("PUT", d["data"]["upload_url"], {"Content-Type": "video/mp4", "Content-Length": str(n),
                    "Content-Range": f"bytes 0-{n-1}/{n}"}, data)
     if s not in (200, 201): raise RuntimeError(f"TikTok upload failed ({s})")
-    return {"publish_id": d["data"]["publish_id"]}
+    out = {"publish_id": d["data"]["publish_id"]}
+    if req["url"] == TT_INBOX: out.update({"inbox": True, "caption": req.get("caption", "")})
+    return out
 
 def run(folder, platforms=PLATFORMS, now=None, send=http):
     """Returns a result dict; writes publish-plan.json (dry-run, live) and publish-result.json (live)."""
@@ -171,6 +187,13 @@ def main():
     except Refused as e:
         print(f"Not published: {e}"); sys.exit(2)
     print(r["message"] if "message" in r else f"Posted {r['episode_id']}: {json.dumps(r['posted'])}")
+    tt = r.get("posted", {}).get("tiktok", {})
+    if tt.get("inbox"):
+        note = ("### TikTok draft waiting in your TikTok inbox\nOpen TikTok, tap the notification, paste this caption and post:\n\n"
+                + tt.get("caption", "") + "\n")
+        print(note)
+        if os.environ.get("GITHUB_STEP_SUMMARY"):
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh: fh.write(note)
 
 if __name__ == "__main__":
     main()

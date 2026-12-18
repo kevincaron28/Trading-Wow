@@ -129,3 +129,12 @@ On Dec 18 Kevin asked for episodes to go out on their own, with no approval step
   than 6 hours and daily or raid data older than 36 hours are never posted, and each episode posts once.
 - **Legal pages** for the TikTok and Google listings: https://kcaron.top/goldcandle/news/terms/ and
   https://kcaron.top/goldcandle/news/privacy/ (repo kevincaron28/kcaron, `site/news-legal.mjs`).
+
+## TikTok inbox drafts (free, one tap to post publicly)
+TikTok only lets an unaudited app post privately (SELF_ONLY), and its rules say an app that only posts to
+your own accounts won't pass the audit. Until then, set the repository variable `GOLDCANDLE_TIKTOK_MODE`
+to `inbox`: each episode is uploaded to the GoldCandle TikTok inbox (scope `video.upload`, no audit
+needed). TikTok notifies the account owner, who adds the caption (printed in the run's job summary),
+picks who can see it and posts it. `direct` (the default) keeps the private direct post.
+The TikTok sign-in must include `video.upload`: run the connect helper again (it now asks for it).
+

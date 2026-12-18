@@ -21,9 +21,45 @@ class FakeHttp:
         if "oauth2.googleapis.com" in url or "oauth/token" in url: return 200, {}, b'{"access_token":"SECRET-ACCESS-XYZ"}'
         if "upload/youtube" in url: return 200, {"Location": "https://upload.example/session"}, b""
         if url == "https://upload.example/session": return 200, {}, b'{"id":"yt123"}'
-        if "publish/video/init" in url: return 200, {}, json.dumps({"data": {"publish_id": "p1", "upload_url": "https://tt.example/up"}, "error": {"code": "ok"}}).encode()
+        if "publish/video/init" in url or "publish/inbox/video/init" in url: return 200, {}, json.dumps({"data": {"publish_id": "p1", "upload_url": "https://tt.example/up"}, "error": {"code": "ok"}}).encode()
         if url == "https://tt.example/up": return 201, {}, b""
         raise AssertionError(url)
+
+class TikTokInboxTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory(); self.addCleanup(self.dir.cleanup); self.folder = pathlib.Path(self.dir.name)
+
+    def test_inbox_mode_uploads_draft_without_post_info(self):
+        episode(self.folder); fake = FakeHttp()
+        env = {**SECRETS, "GOLDCANDLE_PUBLISH": "live", "GOLDCANDLE_AUTOPUBLISH": "on", "GOLDCANDLE_TIKTOK_MODE": "inbox"}
+        with mock.patch.dict(os.environ, env, clear=True):
+            r = publish.run(self.folder, platforms=("tiktok",), now=NOW, send=fake)
+        self.assertIn(("POST", publish.TT_INBOX), fake.calls)
+        self.assertNotIn(("POST", publish.TT_INIT), fake.calls)
+        plan = json.loads((self.folder / "publish-plan.json").read_text())["platforms"]["tiktok"]
+        self.assertNotIn("post_info", plan["body"]); self.assertEqual(plan["caption"], "C")
+        self.assertEqual(r["posted"]["tiktok"], {"publish_id": "p1", "inbox": True, "caption": "C"})
+
+    def test_direct_is_default(self):
+        episode(self.folder)
+        with mock.patch.dict(os.environ, {"GOLDCANDLE_PUBLISH": "dry-run"}, clear=True):
+            r = publish.run(self.folder, platforms=("tiktok",), now=NOW)
+        self.assertEqual(r["plan"]["platforms"]["tiktok"]["url"], publish.TT_INIT)
+
+    def test_bad_mode_refused(self):
+        episode(self.folder)
+        with mock.patch.dict(os.environ, {"GOLDCANDLE_PUBLISH": "dry-run", "GOLDCANDLE_TIKTOK_MODE": "auto"}, clear=True):
+            with self.assertRaises(publish.Refused): publish.run(self.folder, platforms=("tiktok",), now=NOW)
+
+    def test_missing_scope_has_clear_error(self):
+        episode(self.folder)
+        def send(method, url, headers=None, body=None):
+            if "oauth/token" in url: return 200, {}, b'{"access_token":"a"}'
+            return 401, {}, b'{"error":{"code":"scope_not_authorized"}}'
+        env = {**SECRETS, "GOLDCANDLE_PUBLISH": "live", "GOLDCANDLE_AUTOPUBLISH": "on", "GOLDCANDLE_TIKTOK_MODE": "inbox"}
+        with mock.patch.dict(os.environ, env, clear=True):
+            with self.assertRaisesRegex(RuntimeError, "video.upload"):
+                publish.run(self.folder, platforms=("tiktok",), now=NOW, send=send)
 
 class PublishTests(unittest.TestCase):
     def setUp(self):
