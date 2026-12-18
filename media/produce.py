@@ -10,6 +10,12 @@ RECAP = "https://kcaron.top/goldcandle/recaps/"
 HOUSE = 113
 UTC = dt.timezone.utc
 ET = ZoneInfo("America/Toronto")
+# The weekly recap runs from one US weekly reset to the next (collector/regions.ts WEEKLY_RESET: Tuesday 15:00 UTC;
+# house 113 is a US house) and is keyed by the reset day. It is ready about half an hour after the reset, once the
+# collector has the first snapshot after it (collector/recaps.ts). Older weekly recaps (until December 2026) ran to
+# Monday 13:00 UTC and are keyed by that Monday; they still validate (weekly_end).
+RESET_WEEKDAY, RESET_HOUR = 1, 15
+WEEKLY_READY = (RESET_HOUR, 30)
 
 def fetch(path):
     for i in range(3):
@@ -65,11 +71,18 @@ def name(catalog,item):
 def key_for(kind, now):
     day=now.date()
     if kind in ("alert","news"): return day.isoformat()
+    if kind=="weekly":
+        # The latest US weekly reset whose recap is ready: the reset day from 15:30 UTC, else the reset before.
+        if (now.hour,now.minute)<WEEKLY_READY: day-=dt.timedelta(days=1)
+        return (day-dt.timedelta(days=(day.weekday()-RESET_WEEKDAY)%7)).isoformat()
     if now.hour<13 or (now.hour==13 and now.minute<30): day-=dt.timedelta(days=1)
-    if kind=="weekly": day-=dt.timedelta(days=day.weekday())
     return day.isoformat()
+def weekly_end(key):
+    """End of the weekly recap keyed `key`: the reset (Tuesday 15:00 UTC), or 13:00 UTC for an older Monday week."""
+    day=dt.date.fromisoformat(key)
+    return dt.datetime.combine(day,dt.time(RESET_HOUR if day.weekday()==RESET_WEEKDAY else 13),UTC).timestamp()
 def check_recap(r,kind,key,now,manual=False):
-    end=dt.datetime.fromisoformat(key).replace(hour=13,tzinfo=UTC).timestamp()
+    end=weekly_end(key) if kind=="weekly" else dt.datetime.fromisoformat(key).replace(hour=13,tzinfo=UTC).timestamp()
     if (r.get("v"),r.get("house"),r.get("kind"),r.get("key"))!=(1,HOUSE,kind,key):
         raise ValueError("recap identity mismatch")
     if r.get("end")!=end or r.get("start")!=end-(7 if kind=="weekly" else 1)*86400:
@@ -88,10 +101,14 @@ def valid_movers(rows,catalog,sign):
     return sorted([x for x in rows or [] if isinstance(x,list) and len(x)>=5 and name(catalog,x[0]) and
                    consistent(x[1],x[2],x[3]) and x[3]*sign>0 and positive(x[4]) and x[4]>=10 and min(x[1:3])>=10000 and x[4]*x[2]>=5_000_000],key=lambda x:-abs(x[3]))
 def format_date(ts):return dt.datetime.fromtimestamp(ts,UTC).strftime("%b %d, %Y").upper()
+def weekly_period(end):
+    """On-screen period of a weekly: reset to reset ("7D • RESET TO RESET 15:00 UTC"), or an older Monday week's."""
+    t=dt.datetime.fromtimestamp(end,UTC)
+    return f"7D • RESET TO RESET {t:%H:%M} UTC" if t.weekday()==RESET_WEEKDAY and t.hour==RESET_HOUR else f"7D • ENDS {t:%H:%M} UTC"
 def base_episode(kind,key,end):
     when=format_date(end)
     return {"type":{"daily":"DAILY MARKET","weekly":"WEEKLY MARKET","alert":"PRICE WATCH","raid":"RAID MARKET","news":"BLIZZARD NEWS"}[kind],
-      "date":when,"period":("7D • ENDS 13:00 UTC" if kind=="weekly" else "24H • ENDS 13:00 UTC") if kind not in ("alert","news") else dt.datetime.fromtimestamp(end,UTC).strftime(("POSTED %H:%M UTC" if kind=="news" else "SNAPSHOT %H:%M UTC")),
+      "date":when,"period":(weekly_period(end) if kind=="weekly" else "24H • ENDS 13:00 UTC") if kind not in ("alert","news") else dt.datetime.fromtimestamp(end,UTC).strftime(("POSTED %H:%M UTC" if kind=="news" else "SNAPSHOT %H:%M UTC")),
       "house":"US • PVP HORDE","filename":f"goldcandle-113-{kind}-{key}","kind":kind,"key":key,"snapshot":end,
       "source":BASE+(f"latest/{HOUSE}.json" if kind=="alert" else f"recap/{HOUSE}/{'daily' if kind=='raid' else kind}-{key}.json"),
       "scenes":[]}
@@ -346,7 +363,7 @@ def main():
     now=dt.datetime.fromisoformat(args.now).astimezone(UTC) if args.now else dt.datetime.now(UTC);key=args.key or key_for(args.kind,now)
     # Valid ISO date only; prevents path traversal from dispatch inputs.
     if dt.date.fromisoformat(key).isoformat()!=key:raise ValueError("invalid key")
-    if not args.manual and args.kind in ("weekly","raid") and (now.date().weekday() not in ((0,) if args.kind=="weekly" else (1,4))):print("No episode scheduled today");return
+    if not args.manual and args.kind in ("weekly","raid") and (now.date().weekday() not in ((RESET_WEEKDAY,) if args.kind=="weekly" else (1,4))):print("No episode scheduled today");return
     if args.kind=="alert" and key!=key_for("alert",now):raise ValueError("historical price watches require a historical snapshot")
     if not args.manual and args.kind not in ("alert","news") and key!=key_for(args.kind,now):print("Event outside current period; skipped");return
     if args.kind=="news" and key!=key_for("news",now):raise ValueError("news episodes are made the same UTC day")

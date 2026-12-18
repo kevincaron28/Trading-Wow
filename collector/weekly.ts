@@ -127,7 +127,8 @@ export interface WeeklyInput {
 /**
  * The item's quote as the app would have seen it at hour `h`: its latest own row at most `maxAge` hours before (null when
  * none). Since late November 2026 Blizzard refreshes every few hours and sometimes not overnight, so a recap's end
- * (13:00 UTC) can be many hours after the last snapshot: the recap reads the latest prices up to QUOTE_MAX_AGE before.
+ * (13:00 UTC, or a weekly reset) can be many hours after the last snapshot: the recap reads the latest prices up to
+ * QUOTE_MAX_AGE before.
  */
 export function quoteAt(id: number, history: ItemHistory, h: number, maxAge: number = 3, filled?: ReadonlySet<number>): Quote | null {
   if (history instanceof PackedHistory) {
