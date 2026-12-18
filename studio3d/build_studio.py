@@ -14,6 +14,7 @@ args.add_argument('--keep-host',action='store_true',help='Build the set around t
 a=args.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 out=Path(a.out).resolve();out.mkdir(parents=True,exist_ok=True)
 episode=json.loads(a.episode.read_text()) if a.episode else None
+if episode:bpy.context.scene['goldcandle_episode']=json.dumps(episode)  # the trading floor's screens and tickers read it
 if not a.keep_host:bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 else:
     for o in [o for o in bpy.data.objects if o.type in ('CAMERA','LIGHT') or o.get('goldcandle_set_asset') or o.name.startswith(('Studio wall','Gold vertical trim','Anchor desk','Desk gold edge'))]:bpy.data.objects.remove(o,do_unlink=True)
