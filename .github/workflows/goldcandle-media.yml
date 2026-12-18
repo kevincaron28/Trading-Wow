@@ -4,9 +4,10 @@ on:
   repository_dispatch:
     types: [recap-published]
   schedule:
-    # Hourly urgent price watch; daily/weekly/raid safety net every third hour (2,5,8,...,23 UTC).
-    # Minute 47 avoids collisions with the hourly collector.
-    - cron: '47 * * * *'
+    # Breaking-news price watch every 15 minutes, 7 minutes after each collector run (:05, :20, :35, :50), so an alert
+    # goes out within about 20 minutes of the move. Daily/weekly/raid safety net in every third hour (2,5,8,...,23 UTC);
+    # the artifact check below keeps each episode to one render.
+    - cron: '12,27,42,57 * * * *'
   workflow_dispatch:
     inputs:
       kind:
@@ -180,8 +181,10 @@ jobs:
           retention-days: 14
           overwrite: true
           if-no-files-found: error
-  # Unattended posting. Skipped unless Kevin sets the repository variable GOLDCANDLE_PUBLISH to 'auto'
-  # and adds the platform secrets. Never runs on pull requests or forced re-renders.
+  # Unattended posting. Skipped unless the repository variable GOLDCANDLE_PUBLISH is 'auto'. Never runs on pull
+  # requests or forced re-renders. While the posted show is the 3D one (GOLDCANDLE_SHOW unset or '3d'), this fast 2D
+  # engine posts only breaking-news alerts, and goldcandle-studio3d-episode.yml posts daily, weekly and raid episodes.
+  # GOLDCANDLE_SHOW='2d' makes this engine post every kind.
   publish:
     needs: [plan, produce]
     if: vars.GOLDCANDLE_PUBLISH == 'auto' && github.event_name != 'pull_request' && inputs.force != true && needs.plan.outputs.matrix != '[]'
@@ -196,14 +199,23 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
+      - id: mine
+        name: Is this episode posted by the 2D engine?
+        env:
+          SHOW: ${{ vars.GOLDCANDLE_SHOW || '3d' }}
+          KIND: ${{ matrix.episode.kind }}
+        run: |
+          if [[ "$SHOW" == 2d || "$KIND" == alert ]]; then echo "post=true" >> "$GITHUB_OUTPUT"
+          else echo "post=false" >> "$GITHUB_OUTPUT"; echo "The 3D show posts $KIND episodes; nothing posted here." >> "$GITHUB_STEP_SUMMARY"; fi
       - id: get
+        if: steps.mine.outputs.post == 'true'
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           name: goldcandle-113-${{ matrix.episode.kind }}-${{ matrix.episode.key }}
           path: episode
       - name: Post (guards in media/publish.py)
-        if: steps.get.outcome == 'success'
+        if: steps.mine.outputs.post == 'true' && steps.get.outcome == 'success'
         env:
           GOLDCANDLE_PUBLISH: live
           GOLDCANDLE_AUTOPUBLISH: 'on'
