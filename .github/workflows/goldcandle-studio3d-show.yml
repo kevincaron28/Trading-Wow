@@ -27,6 +27,9 @@ on:
       seconds:
         description: Render only the first N seconds as a quick sample (empty = the whole show)
         type: string
+      reuse_run:
+        description: Quick look only - reuse the anchors from this earlier run id and render just the stills
+        type: string
       layout:
         description: One shared newsroom (Kevin's pick, Dec 18) or each anchor in a box
         type: choice
@@ -42,7 +45,7 @@ permissions:
 
 concurrency:
   # Scheduled shows queue behind each other (one at a time); hand-started and push runs replace their older copy.
-  group: studio3d-show-${{ github.ref }}-${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 'auto' || 'review' }}
+  group: studio3d-show-${{ github.ref }}-${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 'auto' || (inputs.reuse_run && 'look' || 'review') }}
   cancel-in-progress: ${{ github.event_name != 'schedule' && github.event_name != 'repository_dispatch' }}
 
 env:
@@ -155,7 +158,7 @@ jobs:
 
   prepare:
     needs: plan
-    if: needs.plan.outputs.go == 'true'
+    if: ${{ needs.plan.outputs.go == 'true' && !inputs.reuse_run }}
     strategy:
       fail-fast: false
       matrix:
@@ -243,7 +246,7 @@ jobs:
 
   stage:
     # Shared newsroom (Kevin, Dec 18): Grix centre desk, Fenwick beside him, Mags at the end, Zip at the screen wall.
-    if: ${{ (inputs.layout || 'newsroom') == 'newsroom' }}
+    if: ${{ always() && needs.plan.result == 'success' && (needs.prepare.result == 'success' || inputs.reuse_run) && (inputs.layout || 'newsroom') == 'newsroom' }}
     needs: [plan, prepare]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -265,6 +268,8 @@ jobs:
         with:
           pattern: show-anchor-*
           path: /home/runner/studio-work/meta
+          run-id: ${{ inputs.reuse_run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Everyone in one newsroom, with the show's camera cuts
         run: |
           mkdir -p "$WORK/guests" "$WORK/out" "$WORK/logs"
@@ -272,6 +277,7 @@ jobs:
           "$BLENDER" -b "$WORK/meta/show-anchor-grix/performed.blend" --python studio3d/show_stage.py -- --guests "$WORK/guests" --plan "$WORK/show" --out "$WORK/out/performed.blend" --shots "$WORK/out/shots.json" > "$WORK/logs/stage.log" 2>&1 || { tail -60 "$WORK/logs/stage.log"; exit 1; }
           grep -E "STAGE|rror" "$WORK/logs/stage.log" | cut -c1-300
           test -f "$WORK/out/performed.blend"
+          grep "STAGE" "$WORK/logs/stage.log" > "$WORK/out/stage-log.txt" || true
           cp "$WORK/show/stage-ranges.json" "$WORK/out/ranges.json"
       - uses: actions/upload-artifact@v4
         with:
@@ -338,21 +344,31 @@ jobs:
         with:
           name: show-anchor-stage
           path: /home/runner/studio-work/a
-      - name: Four quick stills (cold open, the toss, Zip at the wall, back to Grix)
+      - name: One still per camera (the wide shot first, sent on its own), with the newsroom checks
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python -c "import json;print(json.dumps([15, 75, 150, 255]))" > "$WORK/a/stills.json"
-          "$BLENDER" -b "$WORK/a/performed.blend" --python studio3d/render_ranges.py -- --ranges "$WORK/a/stills.json" --shard 0 --shards 1 --size 720 --quality preview --out "$WORK/stills" 2>&1 | grep -E "RANGES|rror" | tail -20
-          pip install -q Pillow
           python - <<'PY'
-          import os, pathlib
-          from PIL import Image
-          d = pathlib.Path(os.environ["WORK"]) / "stills"
-          for f in d.glob("*.png"):
-              Image.open(f).convert("RGB").save(f.with_suffix(".jpg"), quality=85); f.unlink()
+          import json, os, pathlib
+          w = pathlib.Path(os.environ["WORK"]) / "a"
+          cams = json.loads((w / "shots.json").read_text())["cameras"]
+          first = {}
+          for c in cams: first.setdefault(c["camera"], round(15 * c["start"]) + 6)
+          wide = [first.pop("STAGE_WIDE")] if "STAGE_WIDE" in first else []
+          (w / "still-wide.json").write_text(json.dumps(wide))
+          (w / "still-rest.json").write_text(json.dumps(sorted(first.values())))
+          print("wide", wide, "rest", first)
           PY
-          bash studio3d/ci/push_review.sh "$WORK/stills" "branches/${GITHUB_REF_NAME//\//-}/live-stills" "Live show quick stills (run ${GITHUB_RUN_NUMBER})"
+          pip install -q Pillow
+          shot() {
+            "$BLENDER" -b "$WORK/a/performed.blend" --python studio3d/render_ranges.py -- --ranges "$WORK/a/$1" --shard 0 --shards 1 --size 720 --quality preview --out "$WORK/stills" 2>&1 | grep -E "RANGES|rror" | tail -20
+            python -c "import pathlib,os;from PIL import Image;d=pathlib.Path(os.environ['WORK'])/'stills';[(Image.open(f).convert('RGB').save(f.with_suffix('.jpg'),quality=85),f.unlink()) for f in d.glob('*.png')]"
+            cp "$WORK/a/stage-checks.json" "$WORK/a/stage-log.txt" "$WORK/stills/" 2>/dev/null || true
+            bash studio3d/ci/push_review.sh "$WORK/stills" "branches/${GITHUB_REF_NAME//\//-}/live-stills" "Live show stills $1 (run ${GITHUB_RUN_NUMBER})"
+          }
+          mkdir -p "$WORK/stills"
+          shot still-wide.json
+          shot still-rest.json
 
   render:
     needs: [plan, prepare, stage, where]
@@ -441,6 +457,7 @@ jobs:
       - name: Compose the show (cuts, boxes, charts, captions, ticker, -14 LUFS)
         run: |
           END=(); [ -n "$SAMPLE" ] && END=(--end "$SAMPLE")
+          mkdir -p "$WORK/pub"
           python studio3d/show3d.py compose --plan "$WORK/show" --frames "$WORK/frames" --out "$WORK/pub/goldcandle-live-$KEY.mp4" "${END[@]}"
           ffprobe -v error -show_entries format=duration:stream=width,height,codec_name -of compact "$WORK/pub/goldcandle-live-$KEY.mp4"
           cp "$WORK/show/script.txt" "$WORK/show/timeline.json" "$WORK/pub/"
