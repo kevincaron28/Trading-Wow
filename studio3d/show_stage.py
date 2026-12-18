@@ -279,6 +279,12 @@ def fit_seat(gid, ph, frames):
         if mr > RB - .08:     # hands behind the back edge: come forward, never with the body into the desk
             room = (min(body_r) - (RB + .012)) if body_r else .3
             if room > .005: step -= radial * min(room, mr - (RB - .15))
+            else:
+                # Already against the back edge and the arms are too short to reach over (Fenwick, Dec 18: hands
+                # 8 cm behind the edge and 6 cm below the top, so the fingers vanished into the desk). Sit him higher
+                # so the hands rest on the back lip instead of inside it.
+                dz = TOP + GAP - float(np.percentile(hz, 25))
+                if dz > .004: step.z = min(.15, dz)
         elif mr < RF + .08:   # hands past the front edge: sit back
             step += radial * (RF + .18 - mr)
         elif len(over) >= max(2, len(hr) // 5):
