@@ -634,9 +634,13 @@ def gold_accessories(obj, rig):
     eye = _landmark(obj, "r-eye-scale-incr", p, head)
     if eye is not None:
         ex, ey, ez = eye; r = .0175
-        near = head & (np.abs(x - ex) < r * 1.25) & (np.abs(z - ez) < r * 1.25)
-        front = float(y[near].min()) if near.any() else ey - .012
-        c = Vector((ex, front - .0045, ez + .001))
-        made.append(_ring("Grix gold monocle", mw @ c, r, .0026, mw.to_3x3() @ Vector((0, -1, 0)), gold, rig, lens=_glass_material()))
+        # Depth from the brow/cheek around the eye only (outer side, tight window), never the nose,
+        # so the monocle sits on the face instead of floating at nose-tip depth in side views.
+        sx = np.sign(ex) if ex != 0 else 1.0
+        near = head & (np.abs(x - ex) < r * .9) & (sx * (x - ex) > -r * .35) & (np.abs(z - ez) < r * .9)
+        front = float(np.percentile(y[near], 8)) if near.sum() > 8 else ey - .012
+        c = Vector((ex, front - .0030, ez + .001))
+        nrm = Vector((0.18 * sx, -1.0, 0.0))
+        made.append(_ring("Grix gold monocle", mw @ c, r, .0026, mw.to_3x3() @ nrm, gold, rig, lens=_glass_material()))
     print("ACCESSORIES", [o.name for o in made], flush=True)
     return made
