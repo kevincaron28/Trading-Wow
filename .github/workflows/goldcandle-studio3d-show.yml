@@ -17,9 +17,14 @@ on:
       seconds:
         description: Render only the first N seconds as a quick sample (empty = the whole show)
         type: string
+      layout:
+        description: One shared newsroom (Kevin's pick, Dec 18) or each anchor in a box
+        type: choice
+        options: ['newsroom', 'boxes']
+        default: 'newsroom'
   push:
     branches: [claude/goldcandle-live-show]
-    paths: ['studio3d/show3d.py', 'studio3d/show_script.py', 'studio3d/show_cameras.py', 'studio3d/render_ranges.py', '.github/workflows/goldcandle-studio3d-show.yml']
+    paths: ['studio3d/show3d.py', 'studio3d/show_script.py', 'studio3d/show_cameras.py', 'studio3d/render_ranges.py', 'studio3d/show_stage.py', '.github/workflows/goldcandle-studio3d-show.yml']
 
 permissions:
   contents: read
@@ -36,6 +41,7 @@ env:
   SIZE: ${{ inputs.size || '720' }}
   # Push runs render a short sample (cold open, toss to Zip, breaking alert and its chart, back to Grix).
   SAMPLE: ${{ github.event_name == 'push' && '19.5' || inputs.seconds }}
+  LAYOUT: ${{ inputs.layout || 'newsroom' }}
   PER_JOB: ${{ (github.event_name == 'push' || inputs.seconds != '') && '30' || '80' }}   # frames per render job
 
 jobs:
@@ -45,6 +51,7 @@ jobs:
     outputs:
       anchors: ${{ steps.plan.outputs.anchors }}
       all_anchors: ${{ steps.plan.outputs.all_anchors }}
+      render_anchors: ${{ steps.plan.outputs.render_anchors }}
       shards: ${{ steps.plan.outputs.shards }}
       key: ${{ steps.plan.outputs.key }}
     steps:
@@ -96,8 +103,16 @@ jobs:
               if not idx: continue
               anchors.append(a); k = max(1, math.ceil(len(idx) / per))
               shards += [{"anchor": a, "shard": i, "shards": k, "n": len(shards) + i} for i in range(k)]
+          render = anchors
+          if os.environ["LAYOUT"] == "newsroom":  # one shared room: every frame rendered once, from one file
+              total = json.loads((w / "timeline.json").read_text())["total"]
+              n = math.ceil((sample or total) * 15) + 1
+              (w / "stage-ranges.json").write_text(json.dumps(list(range(n))))
+              k = max(1, math.ceil(n / per)); render = ["stage"]
+              shards = [{"anchor": "stage", "shard": i, "shards": k, "n": i} for i in range(k)]
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write("anchors=" + json.dumps(anchors) + "\n"); f.write("shards=" + json.dumps(shards) + "\n")
+              f.write("render_anchors=" + json.dumps(render) + "\n")
               f.write("all_anchors=" + json.dumps(everyone) + "\n")
               f.write("key=" + os.environ["SHOW_KEY"] + "\n")
           print(len(shards), "render jobs for", anchors)
@@ -174,11 +189,50 @@ jobs:
           path: /home/runner/studio-work/out
           retention-days: 3
 
+  stage:
+    # Shared newsroom (Kevin, Dec 18): Grix centre desk, Fenwick beside him, Mags at the end, Zip at the screen wall.
+    if: ${{ (inputs.layout || 'newsroom') == 'newsroom' }}
+    needs: [plan, prepare]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../studio-tools/dl
+          key: studio-tools-blender-4.5.18-v1
+      - run: bash studio3d/ci/setup.sh --no-mpfb
+      - uses: actions/download-artifact@v4
+        with:
+          name: show-plan
+          path: /home/runner/studio-work/show
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: show-anchor-*
+          path: /home/runner/studio-work/meta
+      - name: Everyone in one newsroom, with the show's camera cuts
+        run: |
+          mkdir -p "$WORK/guests" "$WORK/out" "$WORK/logs"
+          for d in "$WORK"/meta/show-anchor-*; do a=${d##*show-anchor-}; [ "$a" = grix ] || mv "$d" "$WORK/guests/$a"; done
+          "$BLENDER" -b "$WORK/meta/show-anchor-grix/performed.blend" --python studio3d/show_stage.py -- --guests "$WORK/guests" --plan "$WORK/show" --out "$WORK/out/performed.blend" --shots "$WORK/out/shots.json" > "$WORK/logs/stage.log" 2>&1 || { tail -60 "$WORK/logs/stage.log"; exit 1; }
+          grep -E "STAGE|rror" "$WORK/logs/stage.log" | cut -c1-300
+          test -f "$WORK/out/performed.blend"
+          cp "$WORK/show/stage-ranges.json" "$WORK/out/ranges.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: show-anchor-stage
+          path: /home/runner/studio-work/out
+          retention-days: 3
+
   where:
     # Same rule as the episode workflow: Kevin's PC runner (label goldcandle-render, GTX 1060) takes the first
     # GOLDCANDLE_SHOW_PC_JOBS render jobs (default 0, all on GitHub) while its heartbeat is under 10 minutes old; the rest, and
     # everything when the PC is off or GOLDCANDLE_PC_RENDER=off, stay on GitHub's runners.
-    needs: [plan, prepare]
+    needs: [plan, prepare, stage]
+    if: ${{ always() && needs.prepare.result == 'success' && needs.stage.result != 'failure' && needs.stage.result != 'cancelled' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     outputs:
@@ -203,7 +257,8 @@ jobs:
           echo "Render on Kevin's PC: $pc ($why); PC jobs: $n" | tee -a "$GITHUB_STEP_SUMMARY"
 
   render:
-    needs: [plan, prepare, where]
+    needs: [plan, prepare, stage, where]
+    if: ${{ always() && needs.where.result == 'success' }}
     runs-on: ${{ (needs.where.outputs.pc == 'true' && matrix.job.n < fromJSON(needs.where.outputs.pc_jobs)) && fromJSON('["self-hosted","linux","x64","goldcandle-render"]') || 'ubuntu-24.04' }}
     timeout-minutes: 180
     strategy:
@@ -245,6 +300,7 @@ jobs:
 
   compose:
     needs: [plan, render]
+    if: ${{ always() && needs.render.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -271,7 +327,7 @@ jobs:
           path: /home/runner/studio-work/meta
       - name: Frames per anchor
         env:
-          ANCHORS: ${{ needs.plan.outputs.anchors }}
+          ANCHORS: ${{ needs.plan.outputs.render_anchors }}
         run: |
           for a in $(python -c "import json,os;print(' '.join(json.loads(os.environ['ANCHORS'])))"); do
             mkdir -p "$WORK/frames/$a"

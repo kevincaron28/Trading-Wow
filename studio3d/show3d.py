@@ -324,6 +324,7 @@ class Frames:
     """Rendered frames of each anchor at 15 fps (only the frames where they are on screen), or one still each."""
     def __init__(self, frames=None, stills=None):
         self.files, self.idx, self.uv, self.cache = {}, {}, {}, {}
+        self.stage = None   # shared newsroom (show_stage.py): one camera-cut picture for everyone
         if stills:
             for p in pathlib.Path(stills).glob("*.png"):
                 self.files[p.stem] = [p]; self.idx[p.stem] = [0]
@@ -337,6 +338,7 @@ class Frames:
                 self.idx[d.name] = [int(f.stem.split("-")[1]) - 1 for f in fl]
                 sh = json.loads((d / "shots.json").read_text()) if (d / "shots.json").exists() else {}
                 self.uv[d.name] = sh.get("head_uv") or {c: sh.get("pip_head_uv", [0.5, 0.58]) for c in ("CAM_01", "CAM_02", "CAM_03")}
+                if sh.get("stage"): self.stage = sh
             self.cams = {}
 
     def set_cams(self, plan_dir):
@@ -350,7 +352,18 @@ class Frames:
             if t0 <= now + 1e-6: c = name
         return c
 
+    def stage_cam(self, now):
+        c = self.stage["cameras"][0]["camera"]
+        for x in self.stage["cameras"]:
+            if x["start"] <= now + 1e-6: c = x["camera"]
+        return c
+
+    def pip_uv(self, a, now):
+        if self.stage: return self.stage["head_uv"].get(self.stage_cam(now), {}).get(a, [0.5, 0.42])
+        return self.uv[a]["CAM_02"]
+
     def get(self, a, now):
+        if self.stage: a = "stage"
         idx = self.idx.get(a)
         if not idx: return None
         i = int(now * ANCHOR_FPS); k = bisect.bisect_right(idx, i) - 1
@@ -453,7 +466,11 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
             ls = lead_split(b, first_story.get((b["kind"], spk)) == k)
             if ls is not None and t >= ls: shot = "chart"
             if b["role"] == "sign" and t >= sign_split(b): shot = "single"
-            if shot == "single" and main is not None:
+            if fr.stage and shot in ("quad", "two") and main is not None:
+                # Shared newsroom: the room and two-shots are real camera shots, no boxes.
+                im = e3.full_anchor(main)
+                im.paste((8, 12, 20), (0, 0, W, H), e3.SHADE); im.paste(hdr, (0, 0), hdr)
+            elif shot == "single" and main is not None:
                 im = e3.full_anchor(main)
                 im.paste((8, 12, 20), (0, 0, W, H), e3.SHADE); im.paste(hdr, (0, 0), hdr)
                 if b["role"] == "story":
@@ -469,7 +486,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                 e = v2.ease(tc / 0.32); slide = int(90 * (1 - e))
                 if e < 1: card.putalpha(card.getchannel("A").point(lambda q: int(q * e)))
                 im.paste(card, (v2.CARD[0] + slide, v2.CARD[1]), card)
-                p = e3.pip(main, fr.uv[spk]["CAM_02"]); im.paste(p, (v2.SAFE_L - 6, v2.CAPTION_Y - 40), p)
+                p = e3.pip(main, fr.pip_uv(spk, now)); im.paste(p, (v2.SAFE_L - 6, v2.CAPTION_Y - 40), p)
             else:
                 im = backdrop(main if main is not None else Image.new("RGB", (W, H), v2.INK), meta["seed"])
                 im.paste((8, 12, 20), (0, 0, W, H), e3.SHADE); im.paste(hdr, (0, 0), hdr)
