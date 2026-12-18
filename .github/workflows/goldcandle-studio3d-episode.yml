@@ -166,9 +166,42 @@ jobs:
           path: /home/runner/studio-work/ep
           retention-days: 3
 
-  render:
+  where:
+    # Picks where the heavy render shards run, just before they start. Kevin's PC is a self-hosted runner (label
+    # goldcandle-render, inside WSL2 Ubuntu, see studio3d/ci/pc-runner/README.md). While it is on and its runner service
+    # is up, it sets the repository variable GOLDCANDLE_PC_HEARTBEAT to the current Unix time every 5 minutes.
+    # A heartbeat newer than 10 minutes sends the first GOLDCANDLE_PC_SHARDS shards (default 4) of each episode to the
+    # PC; everything else, and every shard when the PC is off, runs on GitHub's ubuntu runners as before.
+    # GOLDCANDLE_PC_RENDER=off turns the PC off for renders without touching the PC. Pull requests never reach the PC.
     needs: [plan, prepare]
     runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      pc: ${{ steps.pick.outputs.pc }}
+      pc_shards: ${{ steps.pick.outputs.pc_shards }}
+    steps:
+      - id: pick
+        env:
+          BEAT: ${{ vars.GOLDCANDLE_PC_HEARTBEAT }}
+          SWITCH: ${{ vars.GOLDCANDLE_PC_RENDER }}
+          WANT: ${{ vars.GOLDCANDLE_PC_SHARDS }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          now=$(date +%s); pc=false; why="no heartbeat from the PC"
+          n=${WANT:-4}; [[ "$n" =~ ^[0-9]+$ ]] || n=4; (( n > SHARDS )) && n=$SHARDS
+          if [[ "$GITHUB_REPOSITORY" != kevincaron28/trading-wow ]]; then why="not Kevin's repository"
+          elif [[ "$SWITCH" == off ]]; then why="GOLDCANDLE_PC_RENDER is off"
+          elif [[ "$EVENT" == pull_request* ]]; then why="pull requests never run on the PC"
+          elif [[ "$BEAT" =~ ^[0-9]+$ ]] && (( now - BEAT < 600 )); then pc=true; why="PC heartbeat $(( now - BEAT ))s ago"
+          elif [[ -n "$BEAT" ]]; then why="PC heartbeat is $(( (now - BEAT) / 60 )) min old"; fi
+          (( n == 0 )) && pc=false
+          echo "pc=$pc" >> "$GITHUB_OUTPUT"; echo "pc_shards=$n" >> "$GITHUB_OUTPUT"
+          echo "Render on Kevin's PC: $pc ($why); PC shards: $n of $SHARDS" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  render:
+    needs: [plan, prepare, where]
+    # The PC takes the first pc_shards shards of each episode when it is on; the rest stay on GitHub.
+    runs-on: ${{ (needs.where.outputs.pc == 'true' && matrix.shard < fromJSON(needs.where.outputs.pc_shards)) && fromJSON('["self-hosted","linux","x64","goldcandle-render"]') || 'ubuntu-24.04' }}
     timeout-minutes: 150
     strategy:
       fail-fast: false
@@ -186,6 +219,8 @@ jobs:
         with:
           path: ${{ github.workspace }}/../studio-tools/dl
           key: studio-tools-blender-4.5.18-v1
+      - name: Empty the work folder (the PC runner keeps files between jobs)
+        run: rm -rf "$WORK"
       - run: bash studio3d/ci/setup.sh --no-mpfb
       - uses: actions/download-artifact@v4
         with:
