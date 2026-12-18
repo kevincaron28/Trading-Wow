@@ -6,9 +6,11 @@ lighter setting and only the episodes that get posted keep the full look.
   final    Cycles, the size and samples the caller asks for (1080 wide, 20 samples), Grix's HD denoise settings.
            Exactly what episodes used before this module.
   preview  Cycles at 720 wide, 8 samples, fewer light bounces and one level of Grix's HD subdivision. Same lights,
-           materials and cameras, so it looks like the final, a little softer.
-  eevee    Blender's real-time engine at 720 wide. Fastest where it runs, but skin and hair shade differently from
-           Cycles; if Eevee can't start on the machine it falls back to preview.
+           materials and cameras, so it looks like the final, a little softer. About 6 times faster: 18.6 s a frame
+           against 112 s for final on a GitHub runner (Dec 18 bench, three close-ups of the Dec 18 alert).
+  eevee    Blender's real-time engine at 720 wide. Only worth it on a machine with a working GPU: GitHub's runners
+           have none, so Eevee runs in software there and took 289 s a frame against preview's 19 s (Dec 18 bench).
+           Skin and hair also shade differently from Cycles. If Eevee can't start it falls back to preview.
 
 Pick with --quality or GOLDCANDLE_RENDER_QUALITY. Anything unknown or unset means final, so a missing setting
 can never lower the quality of a posted episode. plan() is pure Python for the tests; apply() needs bpy.
