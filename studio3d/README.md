@@ -150,3 +150,13 @@ ChatGPT's counter footprint and height are unchanged, so Grix's hands rest where
 Data rule kept: every chart, price and ticker line comes from the episode JSON (`build_studio.py` stores it in
 `scene['goldcandle_episode']`); look-dev runs without an episode use `fixtures/sample-episode.json`, the real
 Dec 17 raid episode from data.kcaron.top, so even previews show real numbers with their own date.
+
+### Painted, in-game look (Dec 18 rework)
+Kevin's feedback on the first trading floor: too CG, side monitors at odd angles, no textures. Now:
+- `painted_textures.py` draws hand-painted style textures in Blender's own Python with fixed seeds (wood planks,
+  riveted iron plates, worn brass, flagstones, CRT screen glass). They are original, free, need no download and
+  are packed into the .blend.
+- The set's walls are painted dark wood, the desk front is riveted iron, the desk top is painted wood, trims and
+  cogs are painted brass, the floor is flagstones, and monitors sit in chunky iron housings with brass bolts.
+  Materials are mostly matte, like WoW, and are swapped per set object so nothing Grix shares changes.
+- Desk monitors and side towers now face the camera square.

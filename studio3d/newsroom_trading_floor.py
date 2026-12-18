@@ -23,6 +23,7 @@ one (look-dev previews), the bundled fixture studio3d/fixtures/sample-episode.js
 Dec 17 raid episode from data.kcaron.top, so the screens still show real data, with its own date.
 """
 import bpy, math, json, pathlib
+import painted_textures as PT
 from mathutils import Vector
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -106,17 +107,19 @@ def _emit(name, c, strength, clip=None):
 _EMIT = {}
 
 
-def _screen_glow(name="Monitor panel glow"):
-    """Dark navy LED panel with a faint vertical gradient, so screens read as lit glass, not black holes."""
+def _screen_glow(name="Monitor panel glass"):
+    """Dark blue CRT-style glass: faint scanlines and a soft vignette, so panels read as goblin monitors."""
     m = bpy.data.materials.get(name)
     if m: return m
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; n, l = nt.nodes, nt.links
     for x in list(n): n.remove(x)
     out = n.new("ShaderNodeOutputMaterial"); em = n.new("ShaderNodeEmission")
-    tc = n.new("ShaderNodeTexCoord"); sep = n.new("ShaderNodeSeparateXYZ"); ramp = n.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (.004, .010, .022, 1); ramp.color_ramp.elements[1].color = (.012, .032, .068, 1)
-    l.new(tc.outputs["Generated"], sep.inputs[0]); l.new(sep.outputs[1], ramp.inputs[0])
-    l.new(ramp.outputs[0], em.inputs["Color"]); em.inputs["Strength"].default_value = 1.0
+    tc = n.new("ShaderNodeTexCoord"); it = n.new("ShaderNodeTexImage")
+    it.image = PT.image("GC screen glass", PT.screen_glass()); it.extension = "EXTEND"
+    sp = n.new("ShaderNodeSeparateXYZ"); cb = n.new("ShaderNodeCombineXYZ")  # the panel is flat in x/z
+    l.new(tc.outputs["Generated"], sp.inputs[0]); l.new(sp.outputs[0], cb.inputs[0]); l.new(sp.outputs[2], cb.inputs[1])
+    l.new(cb.outputs[0], it.inputs["Vector"]); l.new(it.outputs["Color"], em.inputs["Color"])
+    em.inputs["Strength"].default_value = 1.0
     l.new(em.outputs[0], out.inputs["Surface"])
     return m
 
@@ -285,26 +288,16 @@ def palette():
     recolor("Embossed satin navy", (.008, .016, .03))
     recolor("Dark brushed panel", (.010, .016, .026))
     recolor("Studio acoustic panel", (.012, .020, .034))
-    recolor("Dark blue fabric", (.01, .02, .04))
     recolor("Panel shadow recess", (.002, .003, .006))
     recolor("Screen substrate", (.003, .006, .012))
-    for n in ("Brushed brass", "Cog brass"):
-        recolor(n, (.78, .48, .14), metal=1.0)
     for n, s in (("Gold light strip", 3.2), ("Backlit cyan", 1.6)):
         m = bpy.data.materials.get(n)
         if m and m.use_nodes and m.node_tree.nodes.get("Principled BSDF"):
             b = m.node_tree.nodes["Principled BSDF"]; c = AMBER if n == "Gold light strip" else CYAN
             b.inputs["Emission Color"].default_value = (*c, 1); b.inputs["Emission Strength"].default_value = s
     floor = bpy.data.objects.get("Studio floor")
-    if floor is not None:
-        fm = _bsdf("Polished black floor", (.006, .009, .015), 0, .16, coat=.6)
-        nt = fm.node_tree; b = nt.nodes["Principled BSDF"]
-        # big soft tiles: a faint seam grid in roughness, so reflections break up like a real studio floor
-        tc = nt.nodes.new("ShaderNodeTexCoord"); br = nt.nodes.new("ShaderNodeTexBrick")
-        br.inputs["Scale"].default_value = .9; br.inputs["Mortar Size"].default_value = .006
-        br.inputs["Color1"].default_value = (.14, .14, .14, 1); br.inputs["Color2"].default_value = (.20, .20, .20, 1)
-        br.inputs["Mortar"].default_value = (.6, .6, .6, 1); br.offset = 0.0
-        nt.links.new(tc.outputs["Object"], br.inputs["Vector"]); nt.links.new(br.outputs["Color"], b.inputs["Roughness"])
+    if floor is not None:  # big painted flagstones, matte, like an Undermine street
+        fm = PT.material("GC flagstone floor", "GC painted flagstones", .34, .88, 0, .35)
         floor.data.materials.clear(); floor.data.materials.append(fm)
     w = bpy.context.scene.world
     if w:
@@ -319,7 +312,13 @@ class Screen:
     def __init__(self, name, loc, w, h, rot_z=0.0, bezel=.035, frame=None, mats=None):
         self.w, self.h = w, h
         self.root = empty(name, loc, (0, 0, rot_z))
-        cube(name + " bezel", (0, .03, 0), (w + 2 * bezel, .05, h + 2 * bezel), mats["bezel"], bev=.012, parent=self.root)
+        W, H = w + 2 * bezel, h + 2 * bezel
+        cube(name + " bezel", (0, .05, 0), (W, .09, H), mats["bezel"], bev=min(.025, bezel * .6), parent=self.root)
+        r = max(.009, bezel * .28)  # chunky goblin bolts in the corners
+        for su in (-1, 1):
+            for sv in (-1, 1):
+                sphere(name + " bolt", (su * (W / 2 - bezel / 2), -.004, sv * (H / 2 - bezel / 2)), r, mats["brass"], 10,
+                       parent=self.root)
         if frame:  # thin brass edge around the bezel
             t = .012; W, H = w + 2 * bezel, h + 2 * bezel
             quads(name + " brass edge", [(-W / 2 - t, H / 2, W / 2 + t, H / 2 + t), (-W / 2 - t, -H / 2 - t, W / 2 + t, -H / 2),
@@ -555,8 +554,8 @@ def video_wall(ep, items, mats):
     scenes = ep.get("scenes", [])
     lead = next((i for i, s in enumerate(scenes) if s.get("spark")), 0)
     order = [i for i in range(len(scenes)) if i != lead] or [lead]
-    zc = 2.42; W, H = 1.80, 1.0125; tw, th = .90, .50; gap = .03
-    sc = Screen("Wall lead", (0, WALL_Y, zc), W, H, 0, .02, None, mats); fill(sc, "chart", ep, items, mats, lead, big=True)
+    zc = 2.42; W, H = 1.80, 1.0125; tw, th = .86, .47; gap = .085
+    sc = Screen("Wall lead", (0, WALL_Y, zc), W, H, 0, .045, None, mats); fill(sc, "chart", ep, items, mats, lead, big=True)
     layout = [  # (x, z, kind, scene)
         (-(W / 2 + gap + tw / 2), zc + th / 2 + gap / 2, "chart", order[0]),
         (-(W / 2 + gap + tw / 2), zc - th / 2 - gap / 2, "movers", 0),
@@ -568,7 +567,7 @@ def video_wall(ep, items, mats):
         ((W / 2 + 2 * gap + 1.5 * tw), zc - th / 2 - gap / 2, "chart", lead),
     ]
     for i, (x, z, kind, si) in enumerate(layout):
-        fill(Screen(f"Wall tile {i}", (x, WALL_Y, z), tw, th, 0, .02, None, mats), kind, ep, items, mats, si)
+        fill(Screen(f"Wall tile {i}", (x, WALL_Y, z), tw, th, 0, .035, None, mats), kind, ep, items, mats, si)
     # riveted brass frame around the whole wall
     X = W / 2 + 2 * gap + 2 * tw + .06; Z0, Z1 = zc - H / 2 - .07, zc + H / 2 + .07
     for (x0, z0, x1, z1) in ((-X - .05, Z1, X + .05, Z1 + .07), (-X - .05, Z0 - .07, X + .05, Z0), (-X - .07, Z0 - .07, -X, Z1 + .07),
@@ -585,7 +584,7 @@ def side_towers(ep, items, mats):
     scenes = ep.get("scenes", [])
     for side in (-1, 1):
         x, y, z = side * 3.05, 2.05, 2.55
-        rz = -side * .33
+        rz = 0.0  # square to the cameras (Kevin: angled side monitors looked wrong)
         sc = Screen("Tower screen", (x, y, z), .78, 1.30, rz, .03, mats["brass"], mats)
         if side < 0: movers_tile(sc, ep, items, mats, "AH WATCHLIST")
         elif scenes: chart_tile(sc, next((s for s in scenes if s.get("spark")), scenes[0]), ep, mats)
@@ -621,32 +620,27 @@ def desk(ep, items, mats):
     """ChatGPT's counter keeps its footprint; it gets a black lacquer top, a gold edge, an amber light line
     and two small trading monitors outside the anchor's arms."""
     # The fascia inset was a glossy screen surface that mirrored the desk lettering as a grey double;
-    # a satin black keeps the panel dark without the ghost.
+    # matte painted iron keeps the lettering clean.
     inset = bpy.data.objects.get("Desk fascia inset")
     if inset is not None and inset.type == "MESH":
-        m = bpy.data.materials.get("Desk fascia satin") or bpy.data.materials.new("Desk fascia satin")
-        m.use_nodes = True
-        b = m.node_tree.nodes.get("Principled BSDF")
-        b.inputs["Base Color"].default_value = (.004, .005, .009, 1)
-        b.inputs["Roughness"].default_value = .62
-        inset.data.materials.clear(); inset.data.materials.append(m)
+        inset.data.materials.clear(); inset.data.materials.append(mats["plate"])
     top = bpy.data.objects.get("Desk counter")
     if top is not None and top.type == "MESH":
-        top.data.materials.clear(); top.data.materials.append(_lacquer())
+        top.data.materials.clear(); top.data.materials.append(PT.material("GC desk top wood", "GC painted wood", .8, .62, 0, .35, (.62, .50, .44)))
     trim = bpy.data.objects.get("Desk counter trim")
     if trim is not None and trim.type == "MESH":
-        trim.data.materials.clear(); trim.data.materials.append(mats["gold"])
+        trim.data.materials.clear(); trim.data.materials.append(mats["brass"])
     # amber LED line under the gold edge and gold pinstripes on the facade
     cube("Desk amber line", (0, -1.775, 1.035), (4.0, .02, .018), _emit("Desk amber", AMBER, 4.0), bev=0)
     for x in (-1.2, -.4, .4, 1.2):
-        cube("Desk pinstripe", (x, -1.615, .30), (.014, .02, .22), mats["gold"], bev=0)
+        cube("Desk pinstripe", (x, -1.615, .30), (.03, .03, .22), mats["brass"], bev=.006)
     rivets("Desk rivet", [(x, -1.61, .135) for x in [(-1.9 + k * .19) for k in range(21)]], .012, mats["brass"])
     # two desk monitors, facing the camera and turned a little inward
     scenes = ep.get("scenes", []); sparks = [s for s in scenes if s.get("spark")] or scenes
     for side in (-1, 1):
         x, y = side * .98, -.42; w, h = .44, .26
         z = COUNTER_TOP + .11 + h / 2
-        sc = Screen("Desk monitor", (x, y, z), w, h, side * .32, .018, mats["gold"], mats)
+        sc = Screen("Desk monitor", (x, y, z), w, h, 0.0, .035, None, mats)  # square to the camera
         if sparks: chart_tile(sc, sparks[(0 if side < 0 else 1) % len(sparks)], ep, mats)
         cyl("Desk monitor neck", (0, .04, -h / 2 - .06), .012, .12, mats["iron"], 12, parent=sc.root)
         cyl("Desk monitor foot", (0, .02, -h / 2 - .115), .07, .012, mats["iron"], 24, parent=sc.root)
@@ -673,17 +667,38 @@ def lights(H, zc):
     o.rotation_euler = (Vector((hx, hy - 1.0, COUNTER_TOP)) - o.location).to_track_quat("-Z", "Y").to_euler()
 
 
+def paint_set(mats):
+    """Swap ChatGPT's smooth set surfaces for the painted ones, per object, so no material Grix shares changes."""
+    keep = ("Facts", "Header", "Network", "Desk logo", "Desk subtitle", "Studio floor", "Desk counter")
+    done = 0
+    for o in bpy.data.objects:
+        if o.type != "MESH" or not o.get("goldcandle_set_asset") or o.name.startswith(keep): continue
+        names = {s.material.name.split(".")[0] for s in o.material_slots if s.material}
+        new = None
+        if names & {"Brushed brass", "Cog brass"}: new = mats["brass"]
+        elif names & {"Midnight navy", "Dark brushed panel", "Studio acoustic panel", "Embossed satin navy",
+                      "Panel shadow recess", "Screen substrate"}:
+            new = mats["plate"] if o.name.startswith("Desk") else mats["wood"]
+        if new is not None:
+            o.data.materials.clear(); o.data.materials.append(new); done += 1
+    return done
+
+
 def apply(H, cams=None):
     H = Vector(H)
     ep, fixture = episode_data(); items = ticker_items(ep)
     removed = clean_up(); palette()
+    # Hand-painted, mostly matte materials (WoW look): light lives in the texture, not in CG reflections.
     mats = dict(
-        bezel=_bsdf("Monitor bezel", (.012, .014, .018), .6, .32),
-        iron=_bsdf("Goblin iron", (.03, .032, .036), .85, .42),
-        brass=bpy.data.materials.get("Brushed brass") or _bsdf("Trim brass", (.78, .48, .14), 1.0, .3),
+        bezel=PT.material("GC monitor iron", "GC painted iron", 2.2, .62, .35, .3, (.55, .58, .66)),
+        iron=PT.material("GC goblin iron", "GC painted iron", 1.4, .6, .4, .3),
+        brass=PT.material("GC painted brass", "GC painted brass", 1.5, .42, .6, .15),
         gold=bpy.data.materials.get("Coin gold") or _bsdf("Trim gold", (.95, .62, .16), 1.0, .22),
-        copper=_bsdf("Polished copper", (.62, .26, .11), 1.0, .3),
+        copper=PT.material("GC painted copper", "GC painted brass", 1.5, .45, .55, .15, (.78, .42, .30)),
+        wood=PT.material("GC wall wood", "GC painted dark wood", .55, .78, 0, .3),
+        plate=PT.material("GC desk iron", "GC painted iron", 1.1, .62, .3, .3, (1.0, 1.0, 1.08)),
     )
+    paint_set(mats)
     zc, Hh, X = video_wall(ep, items, mats)
     side_towers(ep, items, mats)
     goblin_tech(zc, Hh, X, mats)
