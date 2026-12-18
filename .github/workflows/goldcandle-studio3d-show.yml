@@ -176,7 +176,7 @@ jobs:
 
   where:
     # Same rule as the episode workflow: Kevin's PC runner (label goldcandle-render, GTX 1060) takes the first
-    # GOLDCANDLE_PC_SHARDS render jobs (default 4) while its heartbeat is under 10 minutes old; the rest, and
+    # GOLDCANDLE_SHOW_PC_JOBS render jobs (default 0, all on GitHub) while its heartbeat is under 10 minutes old; the rest, and
     # everything when the PC is off or GOLDCANDLE_PC_RENDER=off, stay on GitHub's runners.
     needs: [plan, prepare]
     runs-on: ubuntu-24.04
@@ -189,10 +189,11 @@ jobs:
         env:
           BEAT: ${{ vars.GOLDCANDLE_PC_HEARTBEAT }}
           SWITCH: ${{ vars.GOLDCANDLE_PC_RENDER }}
-          WANT: ${{ vars.GOLDCANDLE_PC_SHARDS }}
+          WANT: ${{ vars.GOLDCANDLE_SHOW_PC_JOBS }}
         run: |
           now=$(date +%s); pc=false; why="no heartbeat from the PC"
-          n=${WANT:-4}; [[ "$n" =~ ^[0-9]+$ ]] || n=4
+          # Off until the PC runner has shown it picks jobs up: set GOLDCANDLE_SHOW_PC_JOBS to send that many to it.
+          n=${WANT:-0}; [[ "$n" =~ ^[0-9]+$ ]] || n=4
           if [[ "${GITHUB_REPOSITORY,,}" != kevincaron28/trading-wow ]]; then why="not Kevin's repository"
           elif [[ "$SWITCH" == off ]]; then why="GOLDCANDLE_PC_RENDER is off"
           elif [[ "$BEAT" =~ ^[0-9]+$ ]] && (( now - BEAT < 600 )); then pc=true; why="PC heartbeat $(( now - BEAT ))s ago"
