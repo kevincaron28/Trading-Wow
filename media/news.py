@@ -43,7 +43,11 @@ def is_staff(u: dict) -> bool:
     for k in ("primary_group_name", "flair_name", "flair_group_name"):
         if re.search(r"blizz", str(u.get(k) or ""), re.I): return True
     if STAFF_TITLE.search(str(u.get("user_title") or u.get("title") or "")): return True
-    return str(u.get("username") or "").lower() in BLUES
+    return base_name(u.get("username")) in BLUES
+
+def base_name(username) -> str:
+    """Forum usernames carry a numeric suffix (Kaivax-1234567); the community manager list holds bare names."""
+    return re.sub(r"-\d+$", "", str(username or "")).lower()
 
 def candidates(latest: dict, start: dt.datetime) -> list[dict]:
     """Topics in WoW: Forever bumped since start with a staff member among their posters."""
@@ -54,7 +58,7 @@ def candidates(latest: dict, start: dt.datetime) -> list[dict]:
         last = when(t.get("last_posted_at") or t.get("bumped_at") or "")
         if not last or last < start: continue
         staff = any(is_staff(users.get(p.get("user_id"))) for p in t.get("posters", []) if isinstance(p, dict))
-        staff = staff or str(t.get("last_poster_username") or "").lower() in BLUES
+        staff = staff or base_name(t.get("last_poster_username")) in BLUES
         if staff: out.append(t)
     out.sort(key=lambda t: t.get("last_posted_at") or "", reverse=True)
     return out[:MAX_TOPICS]

@@ -41,6 +41,7 @@ class NewsTests(unittest.TestCase):
         self.assertTrue(news.is_staff({"username":"x","primary_group_name":"Blizzard_Tracker"}))
         self.assertTrue(news.is_staff({"username":"x","user_title":"Community Manager"}))
         self.assertTrue(news.is_staff({"username":"Linxy"}))
+        self.assertTrue(news.is_staff({"username":"Kaivax-1234567"}))
         self.assertFalse(news.is_staff({"username":"Grix","user_title":"Goblin"}))
     def test_metadata_and_short_lines(self):
         e=make(); md=metadata(e)
