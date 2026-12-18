@@ -62,6 +62,16 @@ for part,patterns in [('Eyes',['*high-poly*.mhclo','*low-poly*.mhclo','*eyes*.mh
         try:HumanService.add_mhclo_asset(str(found),base,asset_type=part);print(part,found.name)
         except Exception as e:print('Optional asset failed',part,str(e))
     else:print('Optional asset missing',part)
+# v11 (Dec 18): CC0 premade parts from the official MakeHuman packs (glasses01, eyebrows01, shoes01), fitted and
+# rigged by MPFB like the suit. grix_look.py recolours them (gold wire glasses, black brows, dark shoes) and only
+# builds its own glasses/brows if these are missing.
+for part,pat in [('Clothes','*toigo_round_glasses*.mhclo'),('Eyebrows','*mindfront_eyebrows_03*.mhclo'),('Clothes','*toigo_ankle_boots_male*.mhclo')]:
+    found=find_one(pat)
+    if not found: print('PREMADE missing',pat,flush=True); continue
+    try: HumanService.add_mhclo_asset(str(found),base,asset_type=part); print('PREMADE loaded',found.name,flush=True)
+    except Exception as e:
+        try: HumanService.add_mhclo_asset(str(found),base,asset_type='Clothes'); print('PREMADE loaded as clothes',found.name,flush=True)
+        except Exception as e2: print('PREMADE failed',found.name,repr(e),repr(e2),flush=True)
 FaceService.load_targets(base,load_microsoft_visemes=False,load_meta_visemes=True,load_arkit_faceunits=True)
 names=[k.name for k in base.data.shape_keys.key_blocks];vis=[n for n in names if n.startswith('viseme_')];face=[n for n in names if n.startswith(('brow','cheek','eye','jaw','mouth','noseSneer','tongue')) and n not in used]
 print('ALL SHAPE KEYS:',names,flush=True)

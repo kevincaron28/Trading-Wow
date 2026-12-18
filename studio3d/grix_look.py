@@ -585,11 +585,66 @@ def big_hands(rig, scale=1.22):
 
 
 # ---------------------------------------------------------------- entry
+
+def _premade(*slugs):
+    """Objects MPFB loaded from the CC0 packs (named after their asset), e.g. toigo_round_glasses."""
+    return [o for o in bpy.data.objects if o.type == "MESH" and any(sl in o.name.lower() for sl in slugs)]
+
+
+def premade_glasses(hd, rig):
+    obs = _premade("round_glasses", "glasses")
+    obs = [o for o in obs if "grix" not in o.name.lower()]
+    if not obs: return False
+    for o in obs:
+        for s in o.material_slots:
+            m = s.material
+            if m is None or not m.use_nodes: s.material = _gold_material(); continue
+            m = m.copy(); s.material = m; b = _principled(m)
+            if b is None: continue
+            # Keep the asset's alpha (open lenses), turn the frame into polished gold wire.
+            for name in ("Base Color", "Metallic", "Roughness"):
+                for l in list(b.inputs[name].links): m.node_tree.links.remove(l)
+            b.inputs["Base Color"].default_value = (1.0, .70, .24, 1)
+            b.inputs["Metallic"].default_value = 1.0; b.inputs["Roughness"].default_value = .22
+        log("premade glasses", o.name, "slots", len(o.material_slots))
+    return True
+
+
+def premade_brows(hd, rig):
+    obs = _premade("eyebrow")
+    obs = [o for o in obs if "grix" not in o.name.lower()]
+    if not obs: return False
+    for o in obs:
+        for s in o.material_slots:
+            m = s.material
+            if m is None or not m.use_nodes: continue
+            m = m.copy(); s.material = m; m["grix_hair"] = True; b = _principled(m)
+            if b is None: continue
+            # Keep the asset's alpha (hair-card shape), make the colour Grix's bushy black.
+            for l in list(b.inputs["Base Color"].links): m.node_tree.links.remove(l)
+            b.inputs["Base Color"].default_value = (.010, .007, .010, 1); b.inputs["Roughness"].default_value = .45
+        log("premade brows", o.name)
+    return True
+
+
+def premade_shoes():
+    obs = _premade("boots", "shoe")
+    if not obs: return False
+    m = bpy.data.materials.new("Grix dark leather shoes"); m.use_nodes = True
+    b = m.node_tree.nodes.get("Principled BSDF")
+    b.inputs["Base Color"].default_value = (.018, .012, .010, 1); b.inputs["Roughness"].default_value = .28
+    for o in obs:
+        o.data.materials.clear(); o.data.materials.append(m); log("premade shoes", o.name)
+    return True
+
+
 def apply(base, rig):
     """Run after dress/anchor_pose/finish_wardrobe. Replaces gold_accessories (hoops and monocle)."""
     if rig is None: log("skipped: no rig"); return LOG
     hd = Head(base)
-    for step in (lambda: add_hair(hd, rig), lambda: add_brows(hd, rig), lambda: add_glasses(hd, rig),
+    for step in (lambda: add_hair(hd, rig),
+                 lambda: premade_brows(hd, rig) or add_brows(hd, rig),
+                 lambda: premade_glasses(hd, rig) or add_glasses(hd, rig), premade_shoes,
                  lambda: add_coin_earrings(hd, rig), lambda: fix_teeth(hd), lambda: add_expressions(base),
                  lambda: suit_details(hd, rig), lambda: big_hands(rig)):
         try: step()

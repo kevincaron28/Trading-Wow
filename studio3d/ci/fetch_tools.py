@@ -11,7 +11,9 @@ BLENDER_DIR = "https://download.blender.org/release/Blender4.5/"
 EXT_API = "https://extensions.blender.org/api/v1/extensions/"
 PACKS_PAGE = "https://static.makehumancommunity.org/assets/assetpacks.html"
 # The packs ChatGPT installed on the PC (studio3d/README.md): system assets, visemes, face units, suits.
-PACKS = ("makehuman_system_assets", "visemes02", "faceunits01", "suits01")
+PACKS = ("makehuman_system_assets", "visemes02", "faceunits01", "suits01",
+         # v11 (Dec 18): CC0 premade parts to match ChatGPT's Grix sheet faster: round glasses, bushy brows, male shoes.
+         "glasses01", "eyebrows01", "shoes01")
 RHUBARB = "https://github.com/DanielSWolf/rhubarb-lip-sync/releases/download/v1.13.0/Rhubarb-Lip-Sync-1.13.0-Linux.zip"
 
 def get(url, tries=6):
