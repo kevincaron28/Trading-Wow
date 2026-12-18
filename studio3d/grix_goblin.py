@@ -103,7 +103,7 @@ CHIN = {
     # Round 2 (Kevin 9:28 AM: "all three chins are shit, make it more goblin"). Goblin jaws read from three
     # things: a chin that juts FORWARD (WoW goblins: long hooked chin curling up), heavy jowls that widen the
     # lower face (ChatGPT's sheet), or a pushed-out lower jaw (underbite). One per variant.
-    "a": dict(wide=0, fwd=0, down=0, jaw=0, u=0, blunt=0, hook=.030, curl=.012, jowl=0, under=0),   # WoW-style hooked chin
+    "a": dict(wide=0, fwd=0, down=0, jaw=0, u=0, blunt=0, hook=.055, curl=.020, jowl=0, under=0),   # WoW-style hooked chin (Kevin picked, Dec 18 10:04 AM; pushed further)
     "b": dict(wide=0, fwd=0, down=0, jaw=0, u=0, blunt=0, hook=.016, curl=.003, jowl=.020, under=0),  # ChatGPT jowls
     "c": dict(wide=0, fwd=0, down=0, jaw=0, u=0, blunt=0, hook=.012, curl=.004, jowl=.008, under=.016), # underbite jaw
 }
@@ -235,7 +235,7 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
         fm = head*np.clip((my+.050*unit-y)/(.035*unit),0,1)
         def sstep(a, b, t): t = np.clip((t-a)/(b-a), 0, 1); return t*t*(3-2*t)
         # Hooked chin: the front of the chin pushes forward, most at its lower tip, and the tip curls up.
-        hook = np.exp(-(gx/.030)**2)*sstep(.015, .070, gz)*np.exp(-((gz-.075)/.045)**2)*fm*lipguard
+        hook = np.exp(-(gx/.034)**2)*sstep(.015, .070, gz)*np.exp(-((gz-.075)/.045)**2)*fm*lipguard
         delta[:, 1] -= unit*CH.get("hook", 0)*hook
         delta[:, 2] += unit*CH.get("curl", 0)*hook*sstep(.05, .10, gz)
         # Jowls: the lower cheeks bulge out sideways and a little forward, beside and below the mouth corners.
