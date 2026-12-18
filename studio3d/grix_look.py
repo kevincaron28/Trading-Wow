@@ -355,6 +355,8 @@ VARIANTS.setdefault("g2", dict(VARIANTS["a"], glasses_r=.0135, glasses_wire=.000
 for _v in VARIANTS.values(): _v.setdefault("hair_lines", (.08, .19, -.34, -.23))
 VARIANTS.setdefault("h1", dict(VARIANTS["a"]))
 VARIANTS.setdefault("h2", dict(VARIANTS["a"], hair_lines=(-.30, -.20, -.52, -.42)))
+# h3 = the run-78 hair Kevin saw (full sides), only cleared where it met the ears and the collar.
+VARIANTS.setdefault("h3", dict(VARIANTS["a"], hair_lines=(-2., -1.9, -.56, -.46)))
 V = VARIANTS.get(os.environ.get("GRIX_VARIANT", "a"), VARIANTS["a"])
 
 
@@ -935,7 +937,7 @@ def _hair_fit(hd, obs):
         sc = me.attributes.new("grix_scalp", "FLOAT", "POINT")
     sc.data.foreach_set("value", foot.astype(np.float32))
 
-    clear = .0045 * u; pushed = 0; faded = 0
+    clear = .0015 * u; pushed = 0; faded = 0
     for o in obs:
         M = inv @ o.matrix_world; Mi = M.inverted()
         n = len(o.data.vertices)
@@ -946,7 +948,9 @@ def _hair_fit(hd, obs):
             hit = kd.find(q)
             if hit[0] is not None:
                 i = skull[hit[1]]; nn = Vector(hd.n[i]); d = (q - hit[0]).dot(nn)
-                if d < clear and hit[2] < .03 * u:
+                # Preview 86: pushing every card within 4.5 mm out puffed the hair into a beret. Only cards
+                # actually inside the skull move, just past its surface.
+                if d < 0 and hit[2] < .03 * u:
                     q = q + nn * (clear - d); co[k] = Mi @ q; pushed += 1
             f = float(keep(np.array([q.z]), np.array([q.y]))[0])
             if ke is not None:
