@@ -15,3 +15,12 @@ EPARG=(); [ -n "$EP" ] && [ -f "$EP" ] && EPARG=(--episode "$EP")
 "$BLENDER" -b "$WORK/team/$ID/$ID-newsroom.blend" --python "$S/stand_wall.py" -- place --save "$OUT/$ID-wall.blend" --stills "$OUT" --size "${SIZE:-540}" --samples "${SAMPLES:-16}" > "$OUT/wall.log" 2>&1 || { tail -80 "$OUT/wall.log"; exit 1; }
 grep -E "^WALL" "$OUT/wall.log" | cut -c1-600
 rm -f "$OUT"/*.blend1
+# Smoke test of the gestures step the show runs after perform_grix.py: a seated-style arm key is replaced by the
+# standing gestures on a small two-beat plan.
+mkdir -p "$OUT/plan-test"
+cat > "$OUT/plan-test/timeline.json" <<'J'
+{"total": 9.0, "timeline": [{"shot": "anchor", "start": 0.0, "length": 4.5, "vstart": 0.3}, {"shot": "chart", "start": 4.5, "length": 4.5, "tone": "up"}]}
+J
+"$BLENDER" -b "$OUT/$ID-wall.blend" --python-expr "import bpy;r=[o for o in bpy.data.objects if o.type=='ARMATURE'][0];pb=r.pose.bones['wrist.L'];pb.rotation_mode='QUATERNION';pb.keyframe_insert('rotation_quaternion',frame=1);bpy.ops.wm.save_as_mainfile(filepath='$OUT/gtest.blend')" > "$OUT/gtest.log" 2>&1
+"$BLENDER" -b "$OUT/gtest.blend" --python "$S/stand_wall.py" -- gestures --plan "$OUT/plan-test" --save "$OUT/gtest.blend" >> "$OUT/gtest.log" 2>&1 || { tail -40 "$OUT/gtest.log"; exit 1; }
+grep -E "^WALL" "$OUT/gtest.log"; rm -f "$OUT"/gtest.blend*
