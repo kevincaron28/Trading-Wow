@@ -1,0 +1,598 @@
+"""Grix v11 (Claude, Dec 18): match ChatGPT's Grix character sheet on our 3D MPFB model.
+
+Kevin (Dec 18): "dont change the vidison or project just adapt ours with to look more like the
+pictures". The references are ChatGPT's character sheet and five expression portraits
+(media/grix-concept/ in the handoff notes; project copies in chatgpt-2026-12-18/). This module adds,
+all as original procedural geometry skinned to the existing MPFB rig (lip sync keeps working):
+
+* hair: a swept-back black pompadour with grey sides (sculpted shell + fine strands) and bushy
+  black brows (strands), instead of the bald head;
+* round gold wire glasses (two rims, bridge, temple arms) instead of the monocle;
+* coin earrings: a gold ring through each lobe with a hanging GoldCandle chart coin;
+* teeth moved forward so the grin shows them, one gold tooth;
+* five expression shape keys from the ARKit face units: Grix_Happy, Grix_Shocked, Grix_Smug,
+  Grix_Angry, Grix_Laughing (Grix_Happy rests at 0.45, his default grin);
+* purple three-piece suit details: gold trim on the jacket edges, a purple vest under the tie with
+  gold buttons, a gold pocket square; bigger hands.
+Nothing here uses game assets. Private R&D; nothing is published.
+"""
+import math
+import bpy
+import numpy as np
+from mathutils import Vector
+
+from grix_goblin import mixed, _weights, _landmark, _coords, _ring, _gold_material, _glass_material, _principled
+
+LOG = []
+
+
+def log(*a):
+    s = " ".join(str(x) for x in a)
+    LOG.append(s)
+    print("LOOK V11", s, flush=True)
+
+
+# ---------------------------------------------------------------- helpers
+def _polys(me):
+    n = len(me.polygons)
+    start = np.empty(n, np.int64); total = np.empty(n, np.int64)
+    me.polygons.foreach_get("loop_start", start); me.polygons.foreach_get("loop_total", total)
+    lv = np.empty(len(me.loops), np.int64); me.loops.foreach_get("vertex_index", lv)
+    return [lv[s:s + t] for s, t in zip(start, total)]
+
+
+def _normals(p, polys):
+    vn = np.zeros_like(p)
+    for f in polys:
+        q = p[f]
+        n = np.cross(q[1] - q[0], q[2] - q[0])
+        if len(f) == 4: n = n + np.cross(q[2] - q[0], q[3] - q[0])
+        vn[f] += n
+    return vn / np.maximum(np.linalg.norm(vn, axis=1), 1e-12)[:, None]
+
+
+def _skin_to(ob, rig, src=None, src_index=None, bone="head"):
+    """Parent to the rig and skin either 100% to one bone or with a copy of a source vertex's weights."""
+    ob.parent = rig; ob.matrix_parent_inverse = rig.matrix_world.inverted()
+    idx = list(range(len(ob.data.vertices)))
+    if src is not None and src_index is not None:
+        names = {g.index: g.name for g in src.vertex_groups}
+        for g in src.data.vertices[src_index].groups:
+            if g.weight > 1e-4 and names[g.group] in rig.data.bones:
+                vg = ob.vertex_groups.get(names[g.group]) or ob.vertex_groups.new(name=names[g.group])
+                vg.add(idx, g.weight, "REPLACE")
+    if not ob.vertex_groups:
+        ob.vertex_groups.new(name=bone).add(idx, 1.0, "REPLACE")
+    m = ob.modifiers.new("Armature", "ARMATURE"); m.object = rig
+    ob["grix_accessory"] = True
+    return ob
+
+
+def _new_object(name, verts, faces, mats):
+    me = bpy.data.meshes.new(name); me.from_pydata([tuple(map(float, v)) for v in verts], [], faces); me.update()
+    for m in mats: me.materials.append(m)
+    for f in me.polygons: f.use_smooth = True
+    ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def _tube(points, radius, sides=10):
+    """A smooth tube along a polyline (Catmull-Rom resampled). Returns verts, faces."""
+    P = [Vector(p) for p in points]
+    if len(P) > 2:
+        pts = []
+        ext = [P[0] + (P[0] - P[1])] + P + [P[-1] + (P[-1] - P[-2])]
+        for i in range(1, len(ext) - 2):
+            p0, p1, p2, p3 = ext[i - 1], ext[i], ext[i + 1], ext[i + 2]
+            for k in range(8):
+                t = k / 8
+                pts.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
+        pts.append(P[-1]); P = pts
+    verts, faces = [], []
+    for i, c in enumerate(P):
+        d = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized()
+        a = d.orthogonal().normalized(); b = d.cross(a).normalized()
+        for j in range(sides):
+            u = 2 * math.pi * j / sides
+            verts.append(c + (a * math.cos(u) + b * math.sin(u)) * radius)
+    for i in range(len(P) - 1):
+        for j in range(sides):
+            j2 = (j + 1) % sides
+            faces.append((i * sides + j, i * sides + j2, (i + 1) * sides + j2, (i + 1) * sides + j))
+    # caps
+    for end, rng in ((0, range(sides - 1, -1, -1)), (len(P) - 1, range(sides))):
+        verts.append(P[end]); c = len(verts) - 1
+        idx = [end * sides + j for j in rng]
+        for j in range(sides):
+            faces.append((c, idx[j], idx[(j + 1) % sides]))
+    return verts, faces
+
+
+def _disc(centre, normal, radius, thick, segs=48):
+    """A closed coin: front face, back face, rim. Returns verts, faces, front-normal vector."""
+    n = Vector(normal).normalized(); a = n.orthogonal().normalized(); b = n.cross(a).normalized()
+    c = Vector(centre); verts = [c - n * thick / 2, c + n * thick / 2]
+    for side in (-1, 1):
+        for i in range(segs):
+            u = 2 * math.pi * i / segs
+            verts.append(c + n * side * thick / 2 + (a * math.cos(u) + b * math.sin(u)) * radius)
+    faces = []
+    for i in range(segs):
+        i2 = (i + 1) % segs
+        faces.append((1, 2 + segs + i2, 2 + segs + i))      # front (-n side is index 0..; +n side is ring 2)
+        faces.append((0, 2 + i, 2 + i2))
+        faces.append((2 + i, 2 + segs + i, 2 + segs + i2, 2 + i2))
+    return verts, faces, a, b, n
+
+
+def _box(centre, ax, ay, az, sx, sy, sz):
+    c = Vector(centre); verts = []
+    for dx in (-1, 1):
+        for dy in (-1, 1):
+            for dz in (-1, 1):
+                verts.append(c + ax * dx * sx + ay * dy * sy + az * dz * sz)
+    faces = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    return verts, faces
+
+
+def _merge(parts):
+    V, F = [], []
+    for v, f in parts:
+        o = len(V); V += list(v); F += [tuple(i + o for i in face) for face in f]
+    return V, F
+
+
+# ---------------------------------------------------------------- landmarks
+class Head:
+    def __init__(self, base):
+        self.base = base
+        self.p = p = mixed(base)
+        x, y, z = p.T
+        self.top = float(z.max()); H = max(float(np.ptp(z)), 1e-6)
+        self.head = z > self.top - .15 * H
+        self.unit = float(np.clip(H / 1.75, .8, 1.2))
+        self.eyes = {}
+        for s in ("l", "r"):
+            e = _landmark(base, s + "-eye-scale-incr", p, self.head)
+            if e is not None: self.eyes[s] = np.array(e)
+        ew = None
+        for k in ("l-ear-shape-pointed", "r-ear-shape-pointed", "l-ear-scale-incr", "r-ear-scale-incr"):
+            w = _weights(base, k)
+            if w is not None: ew = w if ew is None else np.maximum(ew, w)
+        self.ear_w = ew if ew is not None else np.zeros(len(p))
+        self.ez = float(np.mean([e[2] for e in self.eyes.values()])) if self.eyes else self.top - .16
+        self.ey = float(np.mean([e[1] for e in self.eyes.values()])) if self.eyes else float(np.percentile(y[self.head], 5))
+        hz = self.head & (np.abs(z - self.ez) < .03)
+        self.front = float(y[self.head].min()); self.back = float(y[self.head].max())
+        self.skull_x = float(np.percentile(np.abs(x[hz & (self.ear_w < .02)]), 97)) if hz.any() else .075
+        self.polys = _polys(base.data)
+        self.n = _normals(p, self.polys)
+        log("head top %.3f eye z %.3f front %.3f back %.3f skull x %.3f unit %.2f" % (self.top, self.ez, self.front, self.back, self.skull_x, self.unit))
+
+
+# ---------------------------------------------------------------- hair
+def _hair_material():
+    m = bpy.data.materials.get("Grix hair") or bpy.data.materials.new("Grix hair")
+    m.use_nodes = True; nt = m.node_tree
+    for nd in list(nt.nodes):
+        if nd.type not in ("BSDF_PRINCIPLED", "OUTPUT_MATERIAL"): nt.nodes.remove(nd)
+    b = _principled(m)
+    grey = nt.nodes.new("ShaderNodeAttribute"); grey.attribute_name = "grix_hair_grey"
+    rest = nt.nodes.new("ShaderNodeAttribute"); rest.attribute_name = "grix_hair_rest"
+    # Strands run front-to-back: stripes vary across x and wobble with y.
+    wave = nt.nodes.new("ShaderNodeTexWave"); wave.wave_type = "BANDS"; wave.bands_direction = "X"
+    wave.inputs["Scale"].default_value = 160.0; wave.inputs["Distortion"].default_value = 6.0; wave.inputs["Detail"].default_value = 3.0
+    nt.links.new(rest.outputs["Vector"], wave.inputs["Vector"])
+    black = nt.nodes.new("ShaderNodeValToRGB")
+    black.color_ramp.elements[0].color = (.006, .004, .008, 1); black.color_ramp.elements[1].color = (.055, .030, .060, 1)
+    nt.links.new(wave.outputs["Fac"], black.inputs["Fac"])
+    silver = nt.nodes.new("ShaderNodeValToRGB")
+    silver.color_ramp.elements[0].color = (.20, .20, .21, 1); silver.color_ramp.elements[1].color = (.55, .55, .56, 1)
+    nt.links.new(wave.outputs["Fac"], silver.inputs["Fac"])
+    gr = nt.nodes.new("ShaderNodeMapRange"); gr.inputs["From Min"].default_value = .25; gr.inputs["From Max"].default_value = .75
+    nt.links.new(grey.outputs["Fac"], gr.inputs["Value"])
+    mix = nt.nodes.new("ShaderNodeMixRGB")
+    nt.links.new(gr.outputs["Result"], mix.inputs[0]); nt.links.new(black.outputs["Color"], mix.inputs[1]); nt.links.new(silver.outputs["Color"], mix.inputs[2])
+    nt.links.new(mix.outputs["Color"], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = .38
+    for k, v in (("Anisotropic", .75), ("Specular IOR Level", .45), ("Coat Weight", .15), ("Coat Roughness", .3), ("Metallic", 0.)):
+        if k in b.inputs: b.inputs[k].default_value = v
+    bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = .6; bump.inputs["Distance"].default_value = .002
+    nt.links.new(wave.outputs["Fac"], bump.inputs["Height"]); nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+    m["grix_hair"] = True
+    return m
+
+
+def _strands(ob, group, count, length, normal, align, mat_name, children=8, clump=.35, rough=.0008, radius=.00035, kink=0.0):
+    """Fine render-only strands on top of a surface (legacy particle hair, Cycles curves)."""
+    if mat_name not in [s.material.name for s in ob.material_slots if s.material]:
+        ob.data.materials.append(bpy.data.materials[mat_name])
+    mod = ob.modifiers.new(f"Grix {group}", "PARTICLE_SYSTEM")
+    ps = mod.particle_system; ps.vertex_group_density = group
+    st = ps.settings; st.name = f"Grix {group}"
+    st.type = "HAIR"; st.count = count; st.hair_length = length; st.use_advanced_hair = True
+    st.emit_from = "FACE"; st.use_emit_random = True
+    st.normal_factor = normal; st.object_align_factor = align
+    st.child_type = "INTERPOLATED"; st.child_nbr = 2; st.rendered_child_count = children
+    st.clump_factor = clump; st.clump_shape = .2
+    st.roughness_1 = rough; st.roughness_endpoint = rough * 2; st.roughness_end_shape = 1.0
+    if kink:
+        st.kink = "WAVE"; st.kink_amplitude = kink; st.kink_frequency = 2.0
+    st.root_radius = 1.0; st.tip_radius = 0.0; st.radius_scale = radius
+    st.material_slot = mat_name
+    st.display_step = 3; st.render_step = 4
+    ob.show_instancer_for_render = True; ob.show_instancer_for_viewport = True
+    log("strands", group, "count", count, "len %.4f" % length)
+    return ps
+
+
+def add_hair(hd, rig):
+    """Swept-back black pompadour with grey sides: a sculpted shell skinned like the scalp, plus strands."""
+    base = hd.base; p = hd.p; x, y, z = p.T; u = hd.unit
+    Ht = hd.top - hd.ez
+    s = np.clip((y - hd.front) / max(hd.back - hd.front, 1e-6), 0, 1)        # 0 face .. 1 back of head
+    ss = np.clip((s - .12) / .45, 0, 1); ss = ss * ss * (3 - 2 * ss)
+    thr = hd.ez + Ht * (.50 - .95 * ss)                                          # high hairline in front, low at the nape
+    side = np.abs(x) > hd.skull_x * .62
+    temple_cut = side & (s < .42) & (z < hd.ez + Ht * .52)                     # keep the temples/face clear
+    mask = hd.head & (z > thr) & (hd.ear_w < .015) & ~temple_cut & (z > hd.ez - Ht * .55)
+    sel_f = [f for f in hd.polys if mask[f].all()]
+    if len(sel_f) < 30:
+        log("hair skipped: only", len(sel_f), "scalp faces"); return None
+    verts = sorted(set(int(i) for f in sel_f for i in f)); index = {v: k for k, v in enumerate(verts)}
+    P = p[verts]; N = hd.n[verts]
+    X, Y, Z = P.T; S = s[verts]
+    # Thickness: a tall quiff over the forehead, full crown, slimmer grey sides, thin at the nape.
+    up = np.clip((Z - (hd.ez + Ht * .35)) / (Ht * .65), 0, 1)
+    quiff = np.exp(-((S - .18) / .20) ** 2) * up * np.exp(-(X / (hd.skull_x * .75)) ** 2)
+    crown = np.exp(-((S - .55) / .30) ** 2) * up
+    sideness = np.clip((np.abs(X) - hd.skull_x * .45) / (hd.skull_x * .4), 0, 1)
+    t = u * (.0045 + .026 * quiff + .010 * crown - .0015 * sideness)
+    t = np.maximum(t, u * .0030)
+    outer = P + N * t[:, None]
+    outer[:, 2] += u * .010 * quiff                      # lift the quiff
+    outer[:, 1] += u * (.012 * crown + .006 * quiff) * up  # sweep the mass back
+    inner = P - N * (u * .0012)
+    nv = len(verts)
+    faces = [tuple(index[int(i)] for i in f) for f in sel_f]
+    faces += [tuple(nv + index[int(i)] for i in reversed(f)) for f in sel_f]
+    # Rim: boundary edges of the selected patch.
+    count = {}
+    for f in sel_f:
+        for a, b in zip(f, np.roll(f, -1)):
+            k = (min(a, b), max(a, b)); count[k] = count.get(k, 0) + 1
+    border = 0
+    for f in sel_f:
+        for a, b in zip(f, np.roll(f, -1)):
+            if count[(min(a, b), max(a, b))] == 1:
+                ia, ib = index[int(a)], index[int(b)]
+                faces.append((ib, ia, nv + ia, nv + ib)); border += 1
+    V = np.vstack((outer, inner))
+    hair = _new_object("Grix pompadour hair", V, faces, [_hair_material()])
+    me = hair.data
+    # Rest coordinates for the strand texture, and the grey-sides mask.
+    rest = me.attributes.new("grix_hair_rest", "FLOAT_VECTOR", "POINT")
+    rest.data.foreach_set("vector", ((V - np.array([0, hd.front, hd.ez])) / u).astype(np.float32).ravel())
+    grey = np.clip((np.abs(V[:, 0]) - hd.skull_x * .55) / (hd.skull_x * .25), 0, 1) * np.clip((hd.ez + Ht * .62 - V[:, 2]) / (Ht * .20), 0, 1)
+    ga = me.attributes.new("grix_hair_grey", "FLOAT", "POINT"); ga.data.foreach_set("value", grey.astype(np.float32))
+    # Skin the shell exactly like the scalp vertices underneath.
+    names = {g.index: g.name for g in base.vertex_groups}
+    groups = {}
+    for k, vi in enumerate(verts):
+        for g in base.data.vertices[vi].groups:
+            nm = names[g.group]
+            if nm in rig.data.bones and g.weight > 1e-4:
+                groups.setdefault(nm, []).append((k, g.weight))
+    for nm, lst in groups.items():
+        vg = hair.vertex_groups.new(name=nm)
+        for k, w in lst:
+            vg.add([k, nv + k], w, "REPLACE")
+    hair.parent = rig; hair.matrix_parent_inverse = rig.matrix_world.inverted()
+    am = hair.modifiers.new("Armature", "ARMATURE"); am.object = rig; am.use_deform_preserve_volume = True
+    # Strands on the outer surface, combed back and up.
+    fz = hair.vertex_groups.new(name="grix_hair_strands")
+    fz.add(list(range(nv)), 1.0, "REPLACE")
+    _strands(hair, "grix_hair_strands", 2600, u * .022, .35, (0, u * .030, u * .010), "Grix hair", children=10, clump=.55, rough=u * .0012, radius=u * .00045, kink=u * .0012)
+    hair["grix_accessory"] = True
+    log("hair shell", nv, "verts", len(sel_f), "faces", border, "rim edges; max thickness %.4f" % float(t.max()))
+    return hair
+
+
+def add_brows(hd, rig):
+    """Bushy black brows: strands on the brow band of the face mesh (they ride the brow shape keys)."""
+    base = hd.base; p = hd.p; x, y, z = p.T; u = hd.unit
+    w = np.zeros(len(p))
+    for e in hd.eyes.values():
+        ex, ey, ez = e; sx = 1 if ex >= 0 else -1
+        front = np.clip((ey + .012 * u - y) / (.023 * u), 0, 1) * hd.head
+        uu = (x - ex) / (.036 * u)
+        arch = ez + .028 * u + .005 * u * (1 - uu * uu) + .10 * sx * (x - ex)
+        band = np.exp(-((z - arch) / (.0060 * u)) ** 2 - np.abs(uu) ** 4) * front
+        w = np.maximum(w, band)
+    w = np.where(w > .12, w, 0.)
+    vg = base.vertex_groups.get("grix_brows") or base.vertex_groups.new(name="grix_brows")
+    idx = np.nonzero(w)[0]
+    for i in idx: vg.add([int(i)], float(w[i]), "REPLACE")
+    if len(idx) < 10: log("brows skipped"); return None
+    ps = _strands(base, "grix_brows", 1400, u * .011, .45, (0, 0, u * .009), "Grix hair", children=9, clump=.35, rough=u * .0018, radius=u * .00055)
+    log("brows on", len(idx), "vertices")
+    return ps
+
+
+# ---------------------------------------------------------------- glasses and coin earrings
+def _eye_depth(hd, e, r):
+    x, y, z = hd.p.T; ex, ey, ez = e; sx = 1 if ex >= 0 else -1
+    near = hd.head & (np.abs(x - ex) < r * 1.1) & (np.abs(z - (ez - .004 * hd.unit)) < r * 1.0) & (sx * (x - ex) > -r * .5)
+    return float(np.percentile(y[near], 6)) if near.sum() > 8 else ey - .012
+
+
+def add_glasses(hd, rig):
+    if len(hd.eyes) < 2: log("glasses skipped"); return []
+    u = hd.unit; gold = _gold_material(); glass = _glass_material(); mw = hd.base.matrix_world
+    r = .0155 * u; made = []; rims = {}
+    x, y, z = hd.p.T
+    for s, e in hd.eyes.items():
+        ex, ey, ez = e; sx = 1 if ex >= 0 else -1
+        c = Vector((ex + sx * .002 * u, _eye_depth(hd, e, r) - .0045 * u, ez - .0075 * u))
+        nrm = Vector((.10 * sx, -1, 0))
+        made.append(_ring(f"Grix gold glasses rim {s.upper()}", mw @ c, r, .0011 * u, mw.to_3x3() @ nrm, gold, rig, lens=glass))
+        rims[sx] = c
+    # Bridge: an arch over the nose between the inner rims.
+    L, R = rims[1], rims[-1]
+    bridge_y = float(np.percentile(y[hd.head & (np.abs(x) < .006 * u) & (np.abs(z - (L.z + .004 * u)) < .006 * u)], 5)) - .002 * u if hd.head.any() else L.y
+    pts = [Vector((R.x + r * .97, R.y, R.z + .002 * u)), Vector((0, min(bridge_y, R.y), R.z + .0055 * u)), Vector((L.x - r * .97, L.y, L.z + .002 * u))]
+    v, f = _tube([mw @ q for q in pts], .0010 * u, 8)
+    made.append(_skin_to(_new_object("Grix gold glasses bridge", v, f, [gold]), rig))
+    # Temple arms back to the ears.
+    for sx, c in rims.items():
+        start = Vector((c.x + sx * r * .97, c.y, c.z + .002 * u))
+        hinge = Vector((sx * (hd.skull_x + .004 * u), c.y + .012 * u, c.z + .004 * u))
+        end = Vector((sx * (hd.skull_x + .002 * u), hd.ey + .085 * u, hd.ez + .002 * u))
+        v, f = _tube([mw @ q for q in (start, hinge, end)], .0009 * u, 8)
+        made.append(_skin_to(_new_object(f"Grix gold glasses arm {'L' if sx > 0 else 'R'}", v, f, [gold]), rig))
+    log("glasses", [o.name for o in made])
+    return made
+
+
+def _coin_material():
+    m = bpy.data.materials.get("Grix gold coin") or bpy.data.materials.new("Grix gold coin")
+    m.use_nodes = True; b = _principled(m)
+    b.inputs["Base Color"].default_value = (1.0, .66, .18, 1); b.inputs["Metallic"].default_value = 1.0
+    b.inputs["Roughness"].default_value = .28
+    return m
+
+
+def add_coin_earrings(hd, rig):
+    """A gold ring through each lobe with a GoldCandle chart coin (three rising bars and an arrow)."""
+    u = hd.unit; gold = _gold_material(); coin = _coin_material(); mw = hd.base.matrix_world
+    x, y, z = hd.p.T; made = []
+    for sx in (1, -1):
+        sel = (hd.ear_w > .04) & hd.head & (np.sign(x) == sx)
+        if sel.sum() < 20: continue
+        ax = np.abs(x[sel]); x0 = np.percentile(ax, 25); x1 = ax.max()
+        root = sel.copy(); root[sel] = (ax - x0) / max(x1 - x0, 1e-6) < .30
+        if root.sum() < 5: root = sel
+        lobe = hd.p[root][np.argmin(z[root])]
+        rr = .0060 * u
+        ring_c = Vector((lobe[0] + sx * .001 * u, lobe[1], lobe[2] - rr * .55))
+        made.append(_ring(f"Grix coin earring ring {'L' if sx > 0 else 'R'}", mw @ ring_c, rr, .0013 * u, mw.to_3x3() @ Vector((sx, -.35, 0)), gold, rig))
+        R = .0175 * u
+        cc = ring_c + Vector((0, 0, -(rr + R + .0008 * u)))
+        nrm = Vector((.30 * sx, -1, 0)).normalized()
+        dv, df, a, b, n = _disc(cc, nrm, R, .0026 * u)
+        parts = [(dv, df)]
+        # Raised rim ring on the front face.
+        front = cc - n * (.0013 * u)
+        # (front face is toward -n? the disc normal points away from the viewer side; emboss on the -y side)
+        face_dir = n if n.y < 0 else -n
+        front = cc + face_dir * (.0013 * u)
+        up = Vector((0, 0, 1)); side = face_dir.cross(up).normalized(); up = side.cross(face_dir).normalized() * -1
+        if up.z < 0: up = -up
+        for k, h in enumerate((.35, .55, .80)):
+            bx = (k - 1) * .0052 * u
+            bc = front + side * bx + up * (-.0055 * u + h * .0060 * u) + face_dir * (.0005 * u)
+            parts.append(_box(bc, side, up, face_dir, .0017 * u, h * .0060 * u, .0006 * u))
+        # Arrow: a slanted bar above the chart.
+        arrow_c = front + side * (.0005 * u) + up * (.0068 * u) + face_dir * (.0005 * u)
+        diag = (side + up * .55).normalized(); perp = face_dir.cross(diag).normalized()
+        parts.append(_box(arrow_c, diag, perp, face_dir, .0068 * u, .0007 * u, .0005 * u))
+        V, F = _merge(parts)
+        V = [mw @ v for v in V]
+        made.append(_skin_to(_new_object(f"Grix GoldCandle coin earring {'L' if sx > 0 else 'R'}", V, F, [coin]), rig))
+    log("coin earrings", [o.name for o in made])
+    return made
+
+
+# ---------------------------------------------------------------- teeth and expressions
+def fix_teeth(hd):
+    """Bring the teeth forward to the parted lips and gild one upper tooth (his left)."""
+    teeth = next((o for o in bpy.data.objects if o.type == "MESH" and any(s.material and "teeth" in s.material.name.lower() for s in o.material_slots)), None)
+    if teeth is None: log("teeth: none found"); return None
+    me = teeth.data; n = len(me.vertices)
+    co = np.empty(n * 3); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+    c = co.mean(0); u = hd.unit
+    co = c + (co - c) * np.array([1.12, 1.0, 1.10])
+    co[:, 1] -= .0042 * u
+    if me.shape_keys:
+        for kb in me.shape_keys.key_blocks:
+            k = np.empty(n * 3); kb.data.foreach_get("co", k); k = k.reshape(-1, 3)
+            k = c + (k - c) * np.array([1.12, 1.0, 1.10]); k[:, 1] -= .0042 * u
+            kb.data.foreach_set("co", k.ravel())
+    else:
+        me.vertices.foreach_set("co", co.ravel())
+    me.update()
+    # Gold tooth: an upper, front, slightly-left tooth.
+    gold = _gold_material()
+    if gold.name not in [m.name for m in me.materials if m]: me.materials.append(gold)
+    gi = [i for i, m in enumerate(me.materials) if m and m.name == gold.name][0]
+    xs, ys, zs = co.T
+    xr = np.ptp(xs) / 2; zmid = np.median(zs); yfront = np.percentile(ys, 35)
+    count = 0
+    for f in me.polygons:
+        fc = co[list(f.vertices)].mean(0)
+        if (fc[0] - c[0]) > .18 * xr and (fc[0] - c[0]) < .38 * xr and fc[2] > zmid and fc[1] < yfront:
+            f.material_index = gi; count += 1
+    log("teeth moved forward %.4f, scaled; gold tooth faces %d" % (.0042 * u, count))
+    return teeth
+
+
+EXPRESSIONS = {
+    "Grix_Happy": {"mouthSmileLeft": .9, "mouthSmileRight": .9, "cheekSquintLeft": .45, "cheekSquintRight": .45,
+                   "mouthUpperUpLeft": .40, "mouthUpperUpRight": .40, "mouthLowerDownLeft": .30, "mouthLowerDownRight": .30,
+                   "eyeSquintLeft": .25, "eyeSquintRight": .25, "browOuterUpLeft": .2, "browOuterUpRight": .2, "mouthStretchLeft": .2, "mouthStretchRight": .2},
+    "Grix_Shocked": {"jawOpen": .80, "eyeWideLeft": 1., "eyeWideRight": 1., "browInnerUp": 1., "browOuterUpLeft": .85, "browOuterUpRight": .85,
+                     "mouthFunnel": .25, "mouthUpperUpLeft": .35, "mouthUpperUpRight": .35, "mouthLowerDownLeft": .4, "mouthLowerDownRight": .4},
+    "Grix_Smug": {"mouthSmileLeft": .85, "mouthSmileRight": .20, "cheekSquintLeft": .5, "browDownRight": .55, "browOuterUpLeft": .65,
+                  "eyeSquintLeft": .45, "eyeSquintRight": .35, "eyeBlinkLeft": .15, "eyeBlinkRight": .15, "mouthUpperUpLeft": .35, "mouthPressLeft": .2},
+    "Grix_Angry": {"browDownLeft": 1., "browDownRight": 1., "noseSneerLeft": .75, "noseSneerRight": .75, "mouthFrownLeft": .45, "mouthFrownRight": .45,
+                   "mouthUpperUpLeft": .55, "mouthUpperUpRight": .55, "mouthLowerDownLeft": .35, "mouthLowerDownRight": .35,
+                   "mouthStretchLeft": .45, "mouthStretchRight": .45, "eyeSquintLeft": .35, "eyeSquintRight": .35, "jawOpen": .10},
+    "Grix_Laughing": {"jawOpen": .55, "mouthSmileLeft": 1., "mouthSmileRight": 1., "cheekSquintLeft": .85, "cheekSquintRight": .85,
+                      "eyeSquintLeft": .85, "eyeSquintRight": .85, "eyeBlinkLeft": .35, "eyeBlinkRight": .35, "mouthUpperUpLeft": .5,
+                      "mouthUpperUpRight": .5, "mouthLowerDownLeft": .45, "mouthLowerDownRight": .45, "browInnerUp": .35},
+}
+REST_EXPRESSION = ("Grix_Happy", .45)
+
+
+def add_expressions(base):
+    me = base.data; keys = me.shape_keys.key_blocks
+    basis = _coords(me, keys[0].name); made = []
+    for name, mix in EXPRESSIONS.items():
+        delta = np.zeros_like(basis); missing = []
+        for k, w in mix.items():
+            if k not in keys: missing.append(k); continue
+            delta += w * (_coords(me, k) - _coords(me, keys[k].relative_key.name))
+        if name in keys: base.shape_key_remove(keys[name])
+        kb = base.shape_key_add(name=name, from_mix=False)
+        kb.data.foreach_set("co", (basis + delta).ravel()); kb.value = 0.0; kb.slider_max = 1.0
+        made.append(name)
+        log("expression", name, "keys", len(mix) - len(missing), "missing", missing)
+    keys[REST_EXPRESSION[0]].value = REST_EXPRESSION[1]
+    base["grix_rest_expression"] = "%s=%.2f" % REST_EXPRESSION
+    return made
+
+
+# ---------------------------------------------------------------- suit details
+def _suit_object():
+    return next((o for o in bpy.data.objects if o.type == "MESH" and any(s.material and ("suit" in s.material.name.lower() or "jacket" in s.material.name.lower()) for s in o.material_slots)), None)
+
+
+def _atlas(mat):
+    for nd in mat.node_tree.nodes if mat and mat.use_nodes else []:
+        if nd.type == "TEX_IMAGE" and nd.image and not any(k in nd.image.name.lower() for k in ("normal", "bump", "_nm", "rough", "spec", "disp")):
+            return nd.image
+    return None
+
+
+def suit_details(hd, rig):
+    """Gold trim on the jacket edges, a purple vest (lower shirt and tie), gold buttons, a gold pocket square."""
+    ob = _suit_object()
+    if ob is None: log("suit details skipped: no suit"); return None
+    me = ob.data; n = len(me.vertices); u = hd.unit
+    co = np.empty(n * 3); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+    mat = ob.material_slots[0].material; img = _atlas(mat)
+    cls = np.zeros(n, np.int8)  # 0 cloth, 1 shirt, 2 tie
+    if img is not None and me.uv_layers.active is not None:
+        w, h = img.size; px = np.empty(w * h * 4, np.float32); img.pixels.foreach_get(px); px = px.reshape(h, w, 4)
+        uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers.active.data.foreach_get("uv", uv); uv = uv.reshape(-1, 2)
+        lv = np.empty(len(me.loops), np.int64); me.loops.foreach_get("vertex_index", lv)
+        ix = np.clip((uv[:, 0] % 1.0) * (w - 1), 0, w - 1).astype(int); iy = np.clip((uv[:, 1] % 1.0) * (h - 1), 0, h - 1).astype(int)
+        rgb = px[iy, ix, :3]; lum = rgb @ np.array([.2126, .7152, .0722], np.float32)
+        lc = np.where(lum > .55, 1, np.where(rgb[:, 0] - rgb[:, 2] > .08, 2, 0))
+        votes = np.zeros((n, 3)); np.add.at(votes, (lv, lc), 1); cls = votes.argmax(1).astype(np.int8)
+    shirt = cls == 1; tie = cls == 2; cloth = cls == 0
+    log("suit classes cloth %d shirt %d tie %d" % (cloth.sum(), shirt.sum(), tie.sum()))
+    # Vest: shirt below the collar, and the lower part of the tie, become purple waistcoat cloth.
+    vest = np.zeros(n)
+    if tie.any():
+        tz = co[tie, 2]; t_top, t_bot = tz.max(), tz.min()
+        tie_cut = t_top - .42 * (t_top - t_bot)
+        collar = (co[shirt, 2].max() if shirt.any() else t_top) - .030 * u
+        vest[(tie & (co[:, 2] < tie_cut)) | (shirt & (co[:, 2] < collar))] = 1.0
+    else:
+        tie_cut = collar = None
+    # Gold trim: cloth vertices on (or one edge from) open garment edges.
+    ed = np.empty(len(me.edges) * 2, np.int64); me.edges.foreach_get("vertices", ed); ed = ed.reshape(-1, 2)
+    polys = _polys(me); cnt = {}
+    for f in polys:
+        for a, b in zip(f, np.roll(f, -1)):
+            k = (min(a, b), max(a, b)); cnt[k] = cnt.get(k, 0) + 1
+    edge_v = np.zeros(n, bool)
+    for (a, b), c in cnt.items():
+        if c == 1: edge_v[a] = edge_v[b] = True
+    near = edge_v.copy()
+    near[ed[edge_v[ed[:, 0]], 1]] = True; near[ed[edge_v[ed[:, 1]], 0]] = True
+    trim = (edge_v * 1.0 + (near & ~edge_v) * .55) * cloth
+    for name, vals in (("grix_vest", vest), ("grix_trim", trim)):
+        at = me.attributes.get(name) or me.attributes.new(name, "FLOAT", "POINT")
+        at.data.foreach_set("value", vals.astype(np.float32))
+    log("suit vest verts %d, trim verts %d (open edges %d)" % (int((vest > 0).sum()), int((trim > 0).sum()), int(edge_v.sum())))
+    # Shader: insert after the wardrobe palette node (purple, gold, cream are set there).
+    nt = mat.node_tree; b = _principled(mat)
+    src = b.inputs["Base Color"].links[0].from_socket if b.inputs["Base Color"].is_linked else None
+    if src is not None:
+        va = nt.nodes.new("ShaderNodeAttribute"); va.attribute_name = "grix_vest"
+        ta = nt.nodes.new("ShaderNodeAttribute"); ta.attribute_name = "grix_trim"
+        tr = nt.nodes.new("ShaderNodeMapRange"); tr.inputs["From Min"].default_value = .45; tr.inputs["From Max"].default_value = .75
+        nt.links.new(ta.outputs["Fac"], tr.inputs["Value"])
+        vm = nt.nodes.new("ShaderNodeMixRGB"); vm.name = vm.label = "Grix purple vest"
+        nt.links.new(va.outputs["Fac"], vm.inputs[0]); nt.links.new(src, vm.inputs[1]); vm.inputs[2].default_value = (.070, .010, .090, 1)
+        gm = nt.nodes.new("ShaderNodeMixRGB"); gm.name = gm.label = "Grix gold trim"
+        nt.links.new(tr.outputs["Result"], gm.inputs[0]); nt.links.new(vm.outputs["Color"], gm.inputs[1]); gm.inputs[2].default_value = (.80, .52, .12, 1)
+        nt.links.new(gm.outputs["Color"], b.inputs["Base Color"])
+        for k in ("Metallic",):
+            for l in list(b.inputs[k].links): nt.links.remove(l)
+            mm = nt.nodes.new("ShaderNodeMath"); mm.operation = "MULTIPLY"; mm.inputs[1].default_value = .85
+            nt.links.new(tr.outputs["Result"], mm.inputs[0]); nt.links.new(mm.outputs[0], b.inputs[k])
+    made = []
+    gold = _gold_material(); coin = _coin_material()
+    # Buttons down the vest centre, below the tie.
+    if tie_cut is not None:
+        centre = np.abs(co[:, 0]) < .010 * u
+        for k in range(3):
+            zb = tie_cut - (.022 + .030 * k) * u
+            band = centre & (np.abs(co[:, 2] - zb) < .008 * u)
+            if band.sum() < 2: continue
+            i = int(np.nonzero(band)[0][np.argmin(co[band, 1])])
+            c = Vector((0, co[i, 1] - .0022 * u, zb))
+            v, f, *_ = _disc(c, (0, -1, 0), .0042 * u, .0022 * u, 24)
+            made.append(_skin_to(_new_object(f"Grix vest button {k+1}", [ob.matrix_world @ q for q in map(Vector, v)], f, [coin]), rig, ob, i))
+    # Gold pocket square on his left chest (+x).
+    if collar is not None:
+        zc = collar - .085 * u; xc = .072 * u
+        band = (np.abs(co[:, 0] - xc) < .012 * u) & (np.abs(co[:, 2] - zc) < .012 * u) & cloth
+        if band.sum() >= 2:
+            i = int(np.nonzero(band)[0][np.argmin(co[band, 1])])
+            yb = co[i, 1] - .0015 * u
+            peaks = [(-.016, .0), (-.009, .016), (-.002, .006), (.004, .019), (.010, .007), (.016, .0)]
+            V = [(xc + dx * u, yb, zc + dz * u) for dx, dz in peaks] + [(xc + dx * u, yb + .0018 * u, zc + dz * u) for dx, dz in peaks]
+            V += [(xc, yb, zc - .002 * u), (xc, yb + .0018 * u, zc - .002 * u)]
+            c0, c1 = 12, 13; F = []
+            for j in range(5):
+                F.append((c0, j, j + 1)); F.append((c1, 6 + j + 1, 6 + j)); F.append((j, 6 + j, 6 + j + 1, j + 1))
+            made.append(_skin_to(_new_object("Grix gold pocket square", [ob.matrix_world @ Vector(q) for q in V], F, [gold]), rig, ob, i))
+    log("suit extras", [o.name for o in made])
+    return made
+
+
+def big_hands(rig, scale=1.22):
+    done = []
+    for side in ("L", "R"):
+        pb = rig.pose.bones.get(f"wrist.{side}")
+        if pb: pb.scale = (scale,) * 3; done.append(pb.name)
+    log("hands scaled", scale, done)
+    return done
+
+
+# ---------------------------------------------------------------- entry
+def apply(base, rig):
+    """Run after dress/anchor_pose/finish_wardrobe. Replaces gold_accessories (hoops and monocle)."""
+    if rig is None: log("skipped: no rig"); return LOG
+    hd = Head(base)
+    for step in (lambda: add_hair(hd, rig), lambda: add_brows(hd, rig), lambda: add_glasses(hd, rig),
+                 lambda: add_coin_earrings(hd, rig), lambda: fix_teeth(hd), lambda: add_expressions(base),
+                 lambda: suit_details(hd, rig), lambda: big_hands(rig)):
+        try: step()
+        except Exception as e:
+            import traceback; traceback.print_exc(); log("STEP FAILED", repr(e))
+    return LOG

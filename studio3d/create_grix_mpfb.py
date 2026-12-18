@@ -38,7 +38,7 @@ print('Applied targets:',used,flush=True)
 # both before clothes/eyes/hair so MPFB fits and rigs them to the new head.
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 import grix_goblin
-grix_goblin.goblin_shape(base,ears=1.40,nose=1.95)  # v10: chunkier ears, bigger hooked nose
+grix_goblin.goblin_shape(base,ears=1.75,nose=2.30)  # v11: ChatGPT sheet: huge broad ears, long droopy nose
 rig=grix_goblin.add_rig(HumanService,base)
 # The base material is our own, but the core mesh and morphs are CC0.
 m=bpy.data.materials.new('Grix olive green skin');m.use_nodes=True;bs=m.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=(.13,.31,.065,1);bs.inputs['Roughness'].default_value=.48;bs.inputs['Subsurface Weight'].default_value=.04
@@ -79,7 +79,10 @@ for o in bpy.data.objects:
     if o.type == "MESH":
         for mod in o.modifiers:
             if mod.type == "ARMATURE" and mod.object == rig: mod.use_deform_preserve_volume=True
-grix_goblin.gold_accessories(base, rig)  # v8: gold hoops and monocle, skinned to the head bone
+# v11 (Kevin, Dec 18: match ChatGPT's pictures): hair, brows, round gold glasses, coin earrings, gold tooth,
+# five expression keys, purple vest/trim/buttons/pocket square, bigger hands. Replaces v8 hoops and monocle.
+import grix_look
+grix_look.apply(base, rig)
 # Do not render or publish bare/missing clothing; private model only.
 scene=bpy.context.scene;scene['status']='private R&D: original MPFB facial base not broadcast-approved';scene['host']='Grix GoldCandle';scene['source']='MPFB CC0 core assets and formal suit packs'
 bpy.ops.wm.save_as_mainfile(filepath=str(a.out/'grix-mpfb-face-base.blend'))

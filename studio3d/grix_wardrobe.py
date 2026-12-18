@@ -380,12 +380,12 @@ def _palette_finish(mat, bsdf, patterned=True):
     white = ramp(lum, .35, .80, 0., 1., "Grix bright collar mask")
     # Keep the atlas's highlights and lapel shading in a much richer navy.
     shade = ramp(lum, .0, .22, .60, 1.36, "Grix preserve navy shade")
-    navy = mix(1., (.010,.026,.057,1), shade, "Grix midnight wool", "MULTIPLY")
-    collar = mix(white, navy, (.69,.66,.55,1), "Grix champagne shirt")
+    navy = mix(1., (.095,.014,.125,1), shade, "Grix midnight wool", "MULTIPLY")  # v11: ChatGPT purple suit
+    collar = mix(white, navy, (.80,.74,.62,1), "Grix champagne shirt")
     # Re-map the bright gold atlas into warm bronze silk. Its tonal variation
     # stays visible without a yellow/orange neon tie.
     silkshade = ramp(lum, .045, .5, .68, 1.29, "Grix retain silk detail")
-    silk = mix(1., (.24,.105,.027,1), silkshade, "Grix antiqued silk", "MULTIPLY")
+    silk = mix(1., (.62,.38,.050,1), silkshade, "Grix antiqued silk", "MULTIPLY")  # v11: gold tie
     if patterned:
         attr = node("ShaderNodeAttribute", "Grix sewn pattern coordinates")
         attr.attribute_name = _TAILOR_ATTR
@@ -398,14 +398,14 @@ def _palette_finish(mat, bsdf, patterned=True):
         period = binary("MULTIPLY", diag, 2*math.pi*38., "Grix woven stripe spacing")
         waves = unary("SINE", period, "Grix silk stripe waves")
         stripe = ramp(waves, .75, .98, 0., .42, "Grix fine silk braid")
-        silk = mix(stripe, silk, (.34,.188,.061,1), "Grix muted bronze embroidery")
+        silk = mix(stripe, silk, (.78,.52,.10,1), "Grix muted bronze embroidery")
         # A restrained horizontal gold thread accent reads as a tie-bar at
         # the news desk, but is genuinely a flat textile detail, not a floating
         # prop. The atlas tie mask clips it to the silk boundaries.
         offset = binary("ADD", axes.outputs[2], .13, "Grix tie accent height")
         dist = unary("ABSOLUTE", offset, "Grix tie accent distance")
         band = ramp(dist, .0015, .0035, .72, 0., "Grix narrow brass ribbon")
-        silk = mix(band, silk, (.46,.275,.082,1), "Grix woven gold signature")
+        silk = mix(band, silk, (.88,.62,.16,1), "Grix woven gold signature")
     palette = mix(tie, collar, silk, _PALETTE_NODE)
     nt.links.new(palette, base)
     # Shading remains matte over cloth; silk has a slightly tighter highlight.

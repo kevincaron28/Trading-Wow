@@ -124,8 +124,8 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
             d[:, 0] = s * 0.112 * ears * t * (0.33 + 0.67 * tip)
             d[:, 2] = ears*t*(0.055*tip - .006*(1-tip)) + ears*t**2.2*.020
             # Narrow the broad paddle silhouette towards the tip, retaining the ear root.
-            d[:, 2] -= ears * t**1.35 * (ez - zc) * .25
-            d[:, 1] = 0.062*ears*t*(0.25 + 0.75*tip)
+            d[:, 2] -= ears * t**1.35 * (ez - zc) * .08  # v11: broad leaf ears like ChatGPT's sheet
+            d[:, 1] = 0.040*ears*t*(0.25 + 0.75*tip)  # v11: less swept back, read broad from the front
             delta[sel] += unit*d
             print(f"GOBLIN ear side {s}: {int(sel.sum())} vertices, skull x {x0:.3f}, tip x {x1:.3f}", flush=True)
     # Keep the nose long and hooked in profile, but turn the tip UP instead
@@ -142,8 +142,9 @@ def goblin_shape(obj, ears=1.0, nose=1.0):
             delta[sel, 2] += unit * nose * strength * (.007 + .010*low)
             # v10: a proper hooked goblin nose: the forward-most third droops at the tip.
             tipw = np.clip((f-.55)/.45, 0, 1)**1.5
-            delta[sel, 2] -= unit * nose * tipw * .0105
-            delta[sel, 1] -= unit * nose * tipw * .0060
+            delta[sel, 2] -= unit * nose * tipw * .0190  # v11: long droopy tip (ChatGPT sheet)
+            delta[sel, 1] -= unit * nose * tipw * .0050
+            delta[sel, 0] += unit * nose * np.sign(x[sel]) * tipw * .0030  # v11: rounder, bulbous tip
             # Broader alae and a narrower raised bridge create a distinctive
             # nose without moving the central upper-lip target.
             delta[sel, 0] += unit * nose * np.sign(x[sel]) * np.sqrt(w[sel]) * (-.0010*low - .0020*nz)  # v10.1: fuller, less pinched (v8 was too thin)
@@ -396,7 +397,8 @@ def _pigment_face(obj):
     H=max(np.ptp(z), 1e-6)
     unit=np.clip(H/1.75,.80,1.20)
     head=z>z.max()-.15*H
-    rgb=np.tile((.070,.160,.018),(len(p),1))  # v8: brighter yellow-green goblin base
+    rgb=np.tile((.230,.300,.032),(len(p),1))  # v11: ChatGPT's yellow-olive goblin skin
+    strength=np.zeros(len(p))  # alpha: how strongly the pigment overrides the procedural skin
     def wash(f, colour):
         f=np.clip(f,0,1)[:,None]
         rgb[:] = rgb*(1-f)+np.array(colour)[None,:]*f
@@ -407,10 +409,27 @@ def _pigment_face(obj):
     if ew is not None:
         # Ear folds are warmer than olive facial skin, tips remain green.
         shade=np.clip(ew/.38,0,1)*head
-        wash(.68*shade,(.105,.089,.026))
+        wash(.40*shade,(.30,.28,.04))
+        # v11: pink-orange inner ear (faces forward), green rim and back.
+        me=obj.data
+        vn=np.zeros_like(p); start=np.empty(len(me.polygons),np.int64); tot=np.empty(len(me.polygons),np.int64)
+        me.polygons.foreach_get("loop_start",start); me.polygons.foreach_get("loop_total",tot)
+        lv=np.empty(len(me.loops),np.int64); me.loops.foreach_get("vertex_index",lv)
+        for s0,t0 in zip(start,tot):
+            f=lv[s0:s0+t0]; q=p[f]; vn[f]+=np.cross(q[1]-q[0],q[2]-q[0])
+        vn/=np.maximum(np.linalg.norm(vn,axis=1),1e-12)[:,None]
+        ax=np.abs(x); inner=np.zeros(len(p))
+        for sg in (1,-1):
+            sel=(ew>.04)&head&(np.sign(x)==sg)
+            if sel.sum()<20: continue
+            x0=np.percentile(ax[sel],25); x1=ax[sel].max(); t=np.clip((ax-x0)/max(x1-x0,1e-6),0,1)
+            inner+=sel*np.clip((-vn[:,1]-.15)/.35,0,1)*np.clip(t/.12,0,1)*np.clip((.92-t)/.15,0,1)
+        inner=np.clip(inner,0,1)*np.clip(ew/.15,0,1)
+        wash(.85*inner,(.58,.17,.10)); strength[:]=np.maximum(strength,.85*inner)
     nw=_weights(obj,"nose-scale-depth-incr")
     if nw is not None:
-        wash(.70*np.clip(nw/.4,0,1)*head,(.108,.093,.023))
+        nose_f=np.clip(nw/.30,0,1)**.8*head
+        wash(.90*nose_f,(.66,.25,.11)); strength[:]=np.maximum(strength,.80*nose_f)  # v11: peach goblin nose
     for side in ("l","r"):
         eye=_landmark(obj,side+"-eye-scale-incr",p,head)
         if eye is None: continue
@@ -418,8 +437,8 @@ def _pigment_face(obj):
         front=np.clip((ey+.012*unit-y)/(.023*unit),0,1)*head
         cheek=np.exp(-((x-ex*1.45)/(.027*unit))**2-((z-ez+.035*unit)/(.019*unit))**2)*front
         bag=np.exp(-((x-ex)/(.024*unit))**2-((z-ez+.017*unit)/(.008*unit))**2)*front
-        wash(.66*cheek,(.087,.101,.022))
-        wash(.42*bag,(.025,.047,.013))
+        wash(.50*cheek,(.36,.20,.05))  # v11: warm cheeks
+        wash(.42*bag,(.10,.12,.02))
         # Original tapered brow pigment follows the same face topology and
         # brow blendshapes; no extra meshes or separate skin attachments.
         side_sign=1 if ex>=0 else -1
@@ -436,7 +455,7 @@ def _pigment_face(obj):
         wash(.74*core*np.clip(mw/.42,0,1),(.066,.053,.017))
     attr=obj.data.color_attributes.get("GC face pigment")
     if attr is None: attr=obj.data.color_attributes.new(name="GC face pigment",type="FLOAT_COLOR",domain="POINT")
-    rgba=np.column_stack((rgb,np.ones(len(p)))).astype(np.float32)
+    rgba=np.column_stack((rgb,strength)).astype(np.float32)
     attr.data.foreach_set("color",rgba.ravel())
 
 def _style_hair(obj):
