@@ -46,13 +46,13 @@ ANCHORS = {
                  "chin-height-incr": 0.0, "head-invertedtriangle": 0.0, "head-round": 1.0,
                  "l-eye-scale-incr": 1.0, "r-eye-scale-incr": 1.0, "eyebrows-angle-down": 0.0, "eyebrows-angle-up": .8,
                  "mouth-scale-horiz-incr": 1.0, "cheek-bones-incr": .30},
-        shape=dict(head=(.92, .95, .92), ear_angle=22, ear_length=1.45, ear_back=.25),
+        shape=dict(head=(.92, .95, .92), ear_angle=18, ear_length=1.0, ear_back=.25),
         pose=dict(spine02=-.06, spine01=-.10, neck=-.42, head_tilt=-.02, head_scale=1.30, shoulders=.74),
-        chin=dict(hook=.040, curl=.016), ears=2.3, nose=1.6, hair="short04", glasses=False, earrings=False, variant="a", suit_pattern="*male_casualsuit04*.mhclo",
+        chin=dict(hook=.040, curl=.016), ears=1.7, nose=1.6, hair="short04", glasses=False, earrings=False, variant="a", suit_pattern="*male_casualsuit04*.mhclo",
         skin=dict(hue=.565, sat=1.45, val=1.10),
         suit=dict(wool=(.012, .070, .380, 1), shirt=(.80, .80, .78, 1), tie=(.012, .070, .380, 1),
-                  embroidery=(.012, .070, .380, 1), signature=(.98, .62, .16, 1), vest=(.020, .020, .030, 1),
-                  trim=(.80, .52, .12, 1), sheen=(.60, .80, 1.0, 1)),
+                  embroidery=(.012, .070, .380, 1), signature=(.012, .070, .380, 1), vest=(.012, .070, .380, 1),
+                  trim=(.012, .070, .380, 1), sheen=(.60, .80, 1.0, 1)),  # one colour: no stray seam or trim on the tee
         hair_color=(.70, .14, .010, 1), brow_color=(.30, .045, .008, 1), eye_color=(1.0, .86, .12, 1)),
 
     # Kevin, Dec 18: Mags is male (he/him); male body to match the head.
