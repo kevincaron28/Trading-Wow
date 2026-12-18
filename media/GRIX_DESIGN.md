@@ -48,3 +48,10 @@ hoops and monocle thicker so they read at phone size.
 
 ## v10 (Dec 18): proportions first
 Kevin said Grix still looked sloppy: a green mask on a human head and body. We checked free routes (CC0/CC-BY goblins on OpenGameArt and itch.io): all are low-poly game models without facial blendshapes, so adopting one would cost the lip sync. We kept the MPFB rig and its 52 ARKit + 15 viseme keys and changed proportions instead: a 1.48x head on a smaller, hunched body, eyes about a third bigger (lids included), a fuller hooked nose, parted lips, hoops through the ear rims and fleshier skin. Open items: visible teeth, finer skin detail, a goblin-cut suit.
+
+## v11 (Dec 18): match ChatGPT's character sheet
+
+Final picks (Kevin, Dec 18): slicked-back hair (`short04`), matte detailed skin, deep purple velvet suit, rich metallic gold everywhere (one shared gold), small hoop-and-coin earrings. Chin: hooked goblin chin pushed forward (Kevin, Dec 18). Glasses: bigger gold rims.
+
+Kevin preferred ChatGPT's pictures (swept-back black hair with grey sides, round gold glasses, long droopy nose, huge ears with pink-orange insides, big toothy grin with one gold tooth, GoldCandle coin earrings, purple three-piece suit with gold trim). We kept the rigged MPFB Grix (lip sync needs its face keys) and borrowed free CC0 MakeHuman parts for the hard bits (hair, glasses, brows, shoes) instead of modelling them. See `studio3d/grix_look.py`, `studio3d/look_sheet.py` and `studio3d/CREDITS.md`.
+

@@ -28,6 +28,12 @@ targets['chin-width-decr']=1.0;targets['chin-height-incr']=.40;targets['nose-sca
 targets['mouth-scale-horiz-incr']=1.0;targets['l-eye-scale-incr']=1.0;targets['r-eye-scale-incr']=1.0;targets['nose-point-width-decr']=1.0;targets['nose-nostrils-width-decr']=.60;targets['nose-scale-horiz-decr']=.45
 # v9: shorter, cuter lower face (still pointed) so the eyes and grin carry the face.
 targets['chin-height-incr']=.12;targets['nose-point-width-decr']=.25;targets['nose-nostrils-width-decr']=0.;targets['nose-scale-horiz-decr']=0.;targets['nose-flaring-incr']=.5;targets['cheek-trans-up-incr']=.40;targets['cheek-volume-incr']=.45
+# v11 (Kevin, Dec 18 9 AM: "the chin looks like a small point, not a chin"): drop the narrow chin and soften the
+# inverted-triangle head; a broad, round, prominent chin like ChatGPT's sheet. One try per look-dev variant.
+import os as _os2
+_CHIN={'a':dict(wide=0.,tri=.30,prom=1.0),'b':dict(wide=.70,tri=.10,prom=.70),'c':dict(wide=.60,tri=.10,prom=1.0)}.get(_os2.environ.get('GRIX_VARIANT','a'),None) or dict(wide=.55,tri=.30,prom=.60)
+targets.pop('chin-width-decr',None);targets['chin-width-incr']=_CHIN['wide'];targets['head-invertedtriangle']=_CHIN['tri'];targets['chin-prominent-incr']=_CHIN['prom']
+print('V11 chin targets',_CHIN,flush=True)
 used=[]
 for name,w in targets.items():
     path=TargetService.target_full_path(name)
@@ -38,7 +44,7 @@ print('Applied targets:',used,flush=True)
 # both before clothes/eyes/hair so MPFB fits and rigs them to the new head.
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 import grix_goblin
-grix_goblin.goblin_shape(base,ears=1.40,nose=1.95)  # v10: chunkier ears, bigger hooked nose
+grix_goblin.goblin_shape(base,ears=1.75,nose=2.05)  # v11: ChatGPT sheet: huge broad ears, long droopy nose
 rig=grix_goblin.add_rig(HumanService,base)
 # The base material is our own, but the core mesh and morphs are CC0.
 m=bpy.data.materials.new('Grix olive green skin');m.use_nodes=True;bs=m.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=(.13,.31,.065,1);bs.inputs['Roughness'].default_value=.48;bs.inputs['Subsurface Weight'].default_value=.04
@@ -62,6 +68,20 @@ for part,patterns in [('Eyes',['*high-poly*.mhclo','*low-poly*.mhclo','*eyes*.mh
         try:HumanService.add_mhclo_asset(str(found),base,asset_type=part);print(part,found.name)
         except Exception as e:print('Optional asset failed',part,str(e))
     else:print('Optional asset missing',part)
+# v11 (Dec 18): CC0 premade parts from the official MakeHuman packs (glasses01, eyebrows01, shoes01), fitted and
+# rigged by MPFB like the suit. grix_look.py recolours them (gold wire glasses, black brows, dark shoes) and only
+# builds its own glasses/brows if these are missing.
+import os as _os
+_HAIR={'a':'short04','b':'short04','c':'short04','d':'short04'}.get(_os.environ.get('GRIX_VARIANT','a'),'short02')
+print('PREMADE hair choices', sorted({p.name for p in a.data.rglob('*.mhclo') if 'hair' in str(p).lower()}), flush=True)
+if not find_one('*%s*.mhclo'%_HAIR): _HAIR='short02'
+for part,pat in [('Hair','*%s*.mhclo'%_HAIR),('Clothes','*toigo_round_glasses*.mhclo'),('Eyebrows','*mindfront_eyebrows_03*.mhclo'),('Clothes','*toigo_ankle_boots_male*.mhclo')]:
+    found=find_one(pat)
+    if not found: print('PREMADE missing',pat,flush=True); continue
+    try: HumanService.add_mhclo_asset(str(found),base,asset_type=part); print('PREMADE loaded',found.name,flush=True)
+    except Exception as e:
+        try: HumanService.add_mhclo_asset(str(found),base,asset_type='Clothes'); print('PREMADE loaded as clothes',found.name,flush=True)
+        except Exception as e2: print('PREMADE failed',found.name,repr(e),repr(e2),flush=True)
 FaceService.load_targets(base,load_microsoft_visemes=False,load_meta_visemes=True,load_arkit_faceunits=True)
 names=[k.name for k in base.data.shape_keys.key_blocks];vis=[n for n in names if n.startswith('viseme_')];face=[n for n in names if n.startswith(('brow','cheek','eye','jaw','mouth','noseSneer','tongue')) and n not in used]
 print('ALL SHAPE KEYS:',names,flush=True)
@@ -79,7 +99,10 @@ for o in bpy.data.objects:
     if o.type == "MESH":
         for mod in o.modifiers:
             if mod.type == "ARMATURE" and mod.object == rig: mod.use_deform_preserve_volume=True
-grix_goblin.gold_accessories(base, rig)  # v8: gold hoops and monocle, skinned to the head bone
+# v11 (Kevin, Dec 18: match ChatGPT's pictures): hair, brows, round gold glasses, coin earrings, gold tooth,
+# five expression keys, purple vest/trim/buttons/pocket square, bigger hands. Replaces v8 hoops and monocle.
+import grix_look
+grix_look.apply(base, rig)
 # Do not render or publish bare/missing clothing; private model only.
 scene=bpy.context.scene;scene['status']='private R&D: original MPFB facial base not broadcast-approved';scene['host']='Grix GoldCandle';scene['source']='MPFB CC0 core assets and formal suit packs'
 bpy.ops.wm.save_as_mainfile(filepath=str(a.out/'grix-mpfb-face-base.blend'))
