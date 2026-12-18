@@ -797,7 +797,7 @@ def _grey_sides(m, b):
     nt = m.node_tree; sock = b.inputs["Base Color"]
     tc = nt.nodes.new("ShaderNodeTexCoord"); sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     mr = nt.nodes.new("ShaderNodeMapRange"); mr.clamp = True
-    mr.inputs["From Min"].default_value = .20; mr.inputs["From Max"].default_value = .40  # audit: silver only low on the sides
+    mr.inputs["From Min"].default_value = .34; mr.inputs["From Max"].default_value = .54  # hair fit: the lowest cards silver into the crop
     mr.inputs["To Min"].default_value = 1.0; mr.inputs["To Max"].default_value = 0.0
     mix = nt.nodes.new("ShaderNodeMixRGB"); mix.blend_type = "MIX"
     nt.links.new(tc.outputs["Generated"], sep.inputs[0]); nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
@@ -847,6 +847,85 @@ def _scalp_shadow(hd, obs):
     log("scalp shadow verts %d" % int((val > .5).sum()))
 
 
+def _hair_fit(hd, obs):
+    """Kevin Dec 18 'grix hair clips': the short04 shell hung like a helmet to the jaw, the big goblin ears
+    passed through it and it met the collar. Stylized game hair (WoW goblins, Blender Studio's stylized
+    workflow) keeps the volume on top and crops the sides: so
+      1. push every card out of the skull to a small clearance (no strands inside the head),
+      2. 'grix_hair_fade' fades the cards out below the ear tops on the sides, lower at the back, and
+         around the ears, so nothing crosses the ears or the collar,
+      3. 'grix_crop' on the skin marks where the cards faded; the skin shader paints it as a short
+         silver crop (ChatGPT's grey temples), so the sides read as an undercut, not bare scalp."""
+    from mathutils import kdtree
+    base = hd.base; inv = base.matrix_world.inverted(); u = hd.unit
+    x, y, z = hd.p.T
+    skull = np.nonzero(hd.head & (hd.ear_w < .05))[0]
+    ear = np.nonzero(hd.head & (hd.ear_w > .20))[0]
+    kd = kdtree.KDTree(len(skull))
+    for j, i in enumerate(skull): kd.insert(Vector(hd.p[i]), j)
+    kd.balance()
+    ke = None
+    if len(ear):
+        ke = kdtree.KDTree(len(ear))
+        for j, i in enumerate(ear): ke.insert(Vector(hd.p[i]), j)
+        ke.balance()
+    span = max(hd.top - hd.ez, 1e-3)
+    ear_y = float(np.mean(y[ear])) if len(ear) else hd.ey + .17 * u
+
+    def keep(zz, yy):
+        """1 where hair (dark) stays, 0 where the side/back is cropped; side line above the ear root, back line lower."""
+        tb = np.clip((yy - (ear_y + .020 * u)) / (.045 * u), 0, 1)
+        lo = hd.ez + span * ((1 - tb) * .24 + tb * -.22)
+        hi = hd.ez + span * ((1 - tb) * .46 + tb * .04)
+        t = np.clip((zz - lo) / np.maximum(hi - lo, 1e-4), 0, 1)
+        return t * t * (3 - 2 * t)
+
+    clear = .0045 * u; pushed = 0; faded = 0
+    for o in obs:
+        M = inv @ o.matrix_world; Mi = M.inverted()
+        n = len(o.data.vertices)
+        co = np.empty(n * 3); o.data.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+        fade = np.ones(n)
+        for k in range(n):
+            q = M @ Vector(co[k])
+            hit = kd.find(q)
+            if hit[0] is not None:
+                i = skull[hit[1]]; nn = Vector(hd.n[i]); d = (q - hit[0]).dot(nn)
+                if d < clear and hit[2] < .03 * u:
+                    q = q + nn * (clear - d); co[k] = Mi @ q; pushed += 1
+            f = float(keep(np.array([q.z]), np.array([q.y]))[0])
+            if ke is not None:
+                e = ke.find(q)
+                if e[0] is not None:
+                    f *= float(np.clip((e[2] - .010 * u) / (.014 * u), 0, 1))
+            fade[k] = f
+        o.data.vertices.foreach_set("co", co.ravel()); o.data.update()
+        at = o.data.attributes.get("grix_hair_fade") or o.data.attributes.new("grix_hair_fade", "FLOAT", "POINT")
+        at.data.foreach_set("value", fade.astype(np.float32)); faded += int((fade < .5).sum())
+    # Skin: cropped where the hair is gone (slightly lower than the card fade, so the two overlap into a fade cut).
+    crop = 1 - keep(z + .03 * span, y)
+    me = base.data
+    at = me.attributes.get("grix_crop") or me.attributes.new("grix_crop", "FLOAT", "POINT")
+    at.data.foreach_set("value", crop.astype(np.float32))
+    log("hair fit: %d hair verts pushed out of the skull, %d faded (sides/back/ears), ear y %.3f" % (pushed, faded, ear_y))
+
+
+def _fade_alpha(m, b):
+    """Multiply the strand alpha by the per-vertex 'grix_hair_fade' (see _hair_fit)."""
+    sock = b.inputs.get("Alpha")
+    if sock is None: return
+    nt = m.node_tree
+    at = nt.nodes.new("ShaderNodeAttribute"); at.attribute_name = "grix_hair_fade"
+    if sock.links:
+        src = sock.links[0].from_socket
+        mul = nt.nodes.new("ShaderNodeMath"); mul.operation = "MULTIPLY"; mul.use_clamp = True
+        nt.links.new(src, mul.inputs[0]); nt.links.new(at.outputs["Fac"], mul.inputs[1]); nt.links.new(mul.outputs[0], sock)
+    else:
+        nt.links.new(at.outputs["Fac"], sock)
+    try: m.blend_method = "HASHED"
+    except Exception: pass
+
+
 def _premade(*slugs):
     """Objects MPFB loaded from the CC0 packs (named after their asset), e.g. toigo_round_glasses."""
     return [o for o in bpy.data.objects if o.type == "MESH" and any(sl in o.name.lower() for sl in slugs)]
@@ -864,6 +943,7 @@ def premade_hair(hd, rig):
         co[:, 2] += t * V["hair_lift"] * hd.unit; co[:, 1] += t * .6 * V["hair_lift"] * hd.unit
         o.data.vertices.foreach_set("co", co.ravel()); o.data.update()
     _scalp_shadow(hd, obs)
+    _hair_fit(hd, obs)
     for o in obs:
         for s in o.material_slots:
             m = s.material
@@ -886,6 +966,7 @@ def premade_hair(hd, rig):
             b.inputs["Roughness"].default_value = .62  # audit: top light washed the crown pale grey at .45
             _grey_sides(m, b)
             _tight_alpha(m, b)
+            _fade_alpha(m, b)
             if "Specular IOR Level" in b.inputs: b.inputs["Specular IOR Level"].default_value = .10  # audit: crown still read pale at .22
             if "Coat Weight" in b.inputs: b.inputs["Coat Weight"].default_value = 0.
             if "Coat Roughness" in b.inputs: b.inputs["Coat Roughness"].default_value = .25

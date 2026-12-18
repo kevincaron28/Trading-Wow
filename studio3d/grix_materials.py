@@ -169,7 +169,15 @@ def skin(mat, has_pigment=True):
     col = g.mix(g.rng(nz.outputs["Z"], .15, .85, 0., .22), col, (.300, .320, .070, 1), "SCREEN")
     # Audit: skin under the hair (scalp, see grix_look._scalp_shadow) goes hair-dark so card gaps don't show skin.
     scalp = g.node("ShaderNodeAttribute", attribute_name="grix_scalp").outputs["Fac"]
-    col = g.mix(scalp, col, (.020, .010, .024, 1))
+    # Hair fit (Kevin: 'grix hair clips'): where the cards fade out on the sides and back ('grix_crop',
+    # grix_look._hair_fit) the scalp is a short swept-back silver crop with fine strands, like ChatGPT's grey temples.
+    gen = g.node("ShaderNodeTexCoord").outputs["Generated"]
+    strands = g.rng(g.noise(g.mapping(gen, (900, 70, 900)), 1.0, 2.0, .6), .30, .72, .45, 1.15)
+    crop = g.node("ShaderNodeAttribute", attribute_name="grix_crop").outputs["Fac"]
+    silver = g.mix(1.0, (.36, .36, .40, 1), strands, "MULTIPLY")
+    dark = g.mix(1.0, (.030, .016, .036, 1), strands, "MULTIPLY")
+    edge = g.rng(g.math("ADD", scalp, g.math("SUBTRACT", g.noise(g.mapping(gen, (300, 300, 300)), 1.0, 3.0), .5)), .25, .60)
+    col = g.mix(edge, col, g.mix(crop, dark, silver))
     # Creases: ambient occlusion and curvature darken folds (eye sockets, nostrils, ear bowls, mouth corners).
     ao = g.node("ShaderNodeAmbientOcclusion", only_local=True); ao.inputs["Distance"].default_value = .07
     occl = g.rng(ao.outputs["AO"], .35, 1., .10, 1.)
