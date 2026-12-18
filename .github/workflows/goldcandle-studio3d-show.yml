@@ -34,7 +34,7 @@ on:
         default: 'newsroom'
   push:
     branches: [claude/goldcandle-live-show]
-    paths: ['studio3d/show3d.py', 'studio3d/show_script.py', 'studio3d/show_cameras.py', 'studio3d/render_ranges.py', 'studio3d/show_stage.py', 'studio3d/show_pick.py', '.github/workflows/goldcandle-studio3d-show.yml']
+    paths: ['studio3d/show3d.py', 'studio3d/show_script.py', 'studio3d/show_cameras.py', 'studio3d/render_ranges.py', 'studio3d/render_quality.py', 'studio3d/show_stage.py', 'studio3d/show_pick.py', '.github/workflows/goldcandle-studio3d-show.yml']
 
 permissions:
   contents: read
@@ -55,7 +55,9 @@ env:
   SAMPLE: ${{ github.event_name == 'push' && '19.5' || inputs.seconds }}
   LAYOUT: ${{ inputs.layout || 'newsroom' }}
   # Cycles samples per frame: quick samples look rough but come back fast; full shows keep full quality.
-  RSAMPLES: ${{ (github.event_name == 'push' || inputs.seconds != '') && '6' || '20' }}
+  RSAMPLES: '20'
+  # samples and push runs use the fast preview look (render_quality.py, PR 166); posted shows stay final
+  GOLDCANDLE_RENDER_QUALITY: ${{ (github.event_name == 'push' || inputs.seconds != '') && 'preview' || 'final' }}
   PER_JOB: ${{ (github.event_name == 'push' || inputs.seconds != '') && '20' || '80' }}   # frames per render job
 
 jobs:
@@ -341,7 +343,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python -c "import json;print(json.dumps([15, 75, 150, 255]))" > "$WORK/a/stills.json"
-          "$BLENDER" -b "$WORK/a/performed.blend" --python studio3d/render_ranges.py -- --ranges "$WORK/a/stills.json" --shard 0 --shards 1 --size 720 --samples 6 --out "$WORK/stills" 2>&1 | grep -E "RANGES|rror" | tail -20
+          "$BLENDER" -b "$WORK/a/performed.blend" --python studio3d/render_ranges.py -- --ranges "$WORK/a/stills.json" --shard 0 --shards 1 --size 720 --quality preview --out "$WORK/stills" 2>&1 | grep -E "RANGES|rror" | tail -20
           pip install -q Pillow
           python - <<'PY'
           import os, pathlib
