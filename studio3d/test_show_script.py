@@ -118,6 +118,27 @@ def test_wire_leaves_out_items_said_on_air():
     assert ("SOMETHING ELSE +5.0%" in texts) and (not said or not any(t.startswith(item.upper() + " ") for t in texts)), texts
 
 
+def test_fenwick_and_mags_have_their_own_segments():
+    # Kevin, Dec 19: more of Mags and Fenwick. They read Grix's own stories, word for word, each after a toss.
+    for kind in ("daily", "weekly"):
+        eps = load([kind]); show = S.build(eps); beats = show["beats"]; scenes = eps[kind]["scenes"]
+        assert next(b for b in beats if b["role"] == "story")["speaker"] == "grix", kind
+        aired = {b["scene"]["label"]: b for b in beats if b["role"] == "story"}
+        for label, who in S.SEGMENT.items():
+            if label not in aired: continue
+            b = aired[label]; before = beats[beats.index(b) - 1]
+            assert b["speaker"] == who and b["strap"] == S.SEGMENT_STRAP[who], (kind, label, b["speaker"])
+            assert b["voice"] == next(s for s in scenes if s["label"] == label)["voice"], label
+            assert before["role"] == "toss" and before["partner"] == who, label
+        assert "fenwick" in show["anchors"], kind
+
+
+def test_a_desk_with_its_own_episode_gets_no_second_segment():
+    show = S.build(load(["daily", "news"]))
+    ledger = [b for b in show["beats"] if b["strap"] == "FENWICK'S LEDGER"]
+    assert not ledger and show["anchors"].count("fenwick") == 1
+
+
 if __name__ == "__main__":
     fails = 0
     for name, fn in list(globals().items()):

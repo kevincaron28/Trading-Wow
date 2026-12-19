@@ -276,7 +276,10 @@ def strap(b, t, first) -> Image.Image:
     """Story strap: desk pill (BREAKING in red for alerts) with the anchor's name, the metric, the title. Slides in,
     holds, then folds to a slim bar over the ticker like episode3d.lower_third."""
     s = b["scene"]; kind = b["kind"]
-    tag = S.STRAP.get(kind, "TOP STORY"); who = f"{S.NAMES[b['speaker']].upper()}  •  {S.DESK_LABEL[b['speaker']]}"
+    tag = b.get("strap") or S.STRAP.get(kind, "TOP STORY")
+    # In a segment of Grix's show (Fenwick's Ledger, Mags's Workbench) the story's own label stands in for the desk's.
+    desk = s["label"] if b.get("strap") in S.SEGMENT_STRAP.values() else S.DESK_LABEL[b["speaker"]]
+    who = f"{S.NAMES[b['speaker']].upper()}  •  {desk}"
     im = Image.new("RGBA", (W, 330), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     e = v2.ease(min(1, t / 0.35)) if first else 1.0; x0 = int(-W * (1 - e)) + v2.SAFE_L
     tone = v2.TONE.get(s.get("tone"), v2.GOLD); pill = v2.RED if kind == "alert" else v2.GOLD

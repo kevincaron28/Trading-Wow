@@ -178,6 +178,10 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-19 (Claude; Kevin: "do all 3", more of Mags and Fenwick): the daily and weekly shows have regular segments
+  (`show_script.SEGMENT`): Fenwick's Ledger reads the market index, Mags's Workbench the flip, craft or flip scorecard, each
+  after a toss from Grix. Same verified lines, word for word; about 9 s longer. Dropped when two or more desk episodes share
+  the show or the time runs out, and never doubled for a desk with its own episode.
 - 2026-12-19 (Claude, PR "GoldCandle: lantern-lit goblin newsroom, faces that follow the news, goblin sound"; Kevin: work on the
   animations, faces, lighting "to make this more realistic for in the wow universe", sounds "like an actually trading news
   broadcast in the wow universe", "make sure we stay thematic"):
