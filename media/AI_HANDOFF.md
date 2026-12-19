@@ -178,6 +178,12 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- **Dec 19, weekly faction gap show (Claude; Kevin: "Build faction show"):** new kind `gap` (`media/faction_gap.py`), US PvP houses
+  110, 113 and 116 side by side, Sundays (UTC). Grix opens, Zip presents at the wall. A gap is only used when both houses pass the
+  daily's price and sales rule, each price is within 35% of its own 7-day average, the gap is in the averages too, and the
+  item is in this snapshot's hourly history. Blackwater profit is after the 15% cut, without the deposit. Merging this to
+  main turns the weekly schedule on (it auto-posts like the others), so it waits for Kevin's OK on a sample.
+  Sample: Live show workflow on the branch, kind `gap`. Other rulesets: add their houses to `HOUSES`.
 - 2026-12-19 (Claude, PR "GoldCandle news market wire"): the Blizzard news episode's ticker only repeated "GOLDCANDLE
   MARKET NEWS". `produce.news_ticker` now gives it the post's headline, then the latest verified daily recap's
   GoldCandle 100 move ("IN 24H") and top movers in the daily ticker's wording (headline only if the recap fails its

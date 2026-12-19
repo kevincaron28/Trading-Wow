@@ -13,7 +13,7 @@ Any failure in an effect falls back to the dry voice, so an episode never fails 
 import os, subprocess as sp, sys, pathlib, shutil
 
 # Which anchor presents which kind of episode (news_team.py's desk, with "news" for main's Blizzard news kind).
-DESK = {"daily": "grix", "weekly": "grix", "alert": "zip", "raid": "mags", "news": "fenwick",
+DESK = {"daily": "grix", "weekly": "grix", "alert": "zip", "raid": "mags", "news": "fenwick", "gap": "zip",
         "patch": "fenwick", "bluepost": "fenwick"}
 def anchor_for(kind): return DESK.get(kind, "grix")
 

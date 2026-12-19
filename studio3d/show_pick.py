@@ -13,7 +13,7 @@ Usage: python studio3d/show_pick.py --out eps
 import argparse, datetime as d, json, os, pathlib, subprocess, sys
 
 # Tie-break order when two episodes' data would go stale at the same time (the most urgent one renders first).
-ORDER = ("alert", "raid", "weekly", "daily", "news")
+ORDER = ("alert", "raid", "weekly", "daily", "news", "gap")
 
 
 def candidates(now, only=None):
@@ -22,7 +22,7 @@ def candidates(now, only=None):
     wday = now.date() if (now.hour, now.minute) >= (15, 30) else now.date() - d.timedelta(days=1)
     wkey = (wday - d.timedelta(days=(wday.weekday() - 1) % 7)).isoformat()
     keys = {"raid": day.isoformat(), "weekly": wkey, "daily": day.isoformat(), "news": now.date().isoformat(),
-            "alert": now.date().isoformat()}
+            "alert": now.date().isoformat(), "gap": now.date().isoformat()}
     kinds = [only] if only else [k for k in ORDER if k != "alert"]
     return [(k, keys[k]) for k in kinds]
 

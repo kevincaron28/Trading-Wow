@@ -18,23 +18,27 @@ import hashlib, re
 
 NAMES = {"grix": "Grix", "zip": "Zip", "mags": "Mags", "fenwick": "Fenwick"}
 DESK_LABEL = {"grix": "LEAD ANCHOR", "zip": "ALERTS DESK", "mags": "RAID PREP", "fenwick": "BLIZZARD NEWS"}
-DESK = {"daily": "grix", "weekly": "grix", "alert": "zip", "raid": "mags", "news": "fenwick"}
-STRAP = {"daily": "TOP STORY", "weekly": "WEEK IN GOLD", "alert": "BREAKING", "raid": "RAID PREP", "news": "BLIZZARD NEWS"}
+DESK = {"daily": "grix", "weekly": "grix", "alert": "zip", "raid": "mags", "news": "fenwick", "gap": "zip"}
+KIND_LABEL = {"gap": "MARKET WALL"}   # desk line for a show that isn't that anchor's usual desk
+STRAP = {"daily": "TOP STORY", "weekly": "WEEK IN GOLD", "alert": "BREAKING", "raid": "RAID PREP", "news": "BLIZZARD NEWS", "gap": "FACTION GAP"}
 WPS = 2.75          # spoken words per second (Kokoro anchors at their desk speeds, a little conservative)
 GAP = 0.3           # seconds of air per beat
 BUDGET = 75.0       # target length (Kevin, Dec 18: no 59 s cut-off; Shorts take up to 3 min, so keep it tight at about 75 s)
 BIG = 30.0          # a move this size (percent) gets the bigger reaction
 
 # Scene priority per desk (indices into that episode's scenes): the lead story is always kept.
-PRIORITY = {"daily": [0, 1, 3, 2], "weekly": [0, 1, 3, 2, 4], "alert": [0, 1], "raid": [0, 2, 1, 3, 4, 5], "news": [0, 1, 2, 3, 4]}
+PRIORITY = {"daily": [0, 1, 3, 2], "weekly": [0, 1, 3, 2, 4], "alert": [0, 1], "raid": [0, 2, 1, 3, 4, 5], "news": [0, 1, 2, 3, 4], "gap": [0, 2, 1, 3, 4]}
 
 COLD_OPEN = ["Live from the GoldCandle trading floor, I'm Grix{with}.",
              "This is GoldCandle, live from the trading floor. I'm Grix{with}.",
              "You're on the GoldCandle floor, live. I'm Grix{with}."]
 TOSS = {"alert": ["Breaking news first. Zip, what's moving?", "First, a price alert. Zip?", "Zip's waving at me. Breaking news, Zip?"],
         "raid": ["Raid night shopping. Mags, what's on the list?", "Mags, you've got the raid list?", "Raiders, this one's for you. Mags?"],
-        "news": ["Fenwick, anything from Blizzard?", "Blizzard posted again. Fenwick?", "Fenwick, you read the fine print?"]}
+        "news": ["Fenwick, anything from Blizzard?", "Blizzard posted again. Fenwick?", "Fenwick, you read the fine print?"],
+        "gap": ["Horde, Alliance, Blackwater. Zip, who's paying too much?", "Three auction houses, one wall. Zip, where's the gap?",
+                "Same goods, three prices. Zip, show me the gold."]}
 REPLY = {"alert": ["Big one, Grix!", "Hot off the wire, Grix!", "On it, Grix!"],
+         "gap": ["All three boards are up, Grix.", "Got all three houses right here, Grix."],
          "raid_down": ["Good news for raiders, Grix.", "Cheaper night, Grix."],
          "raid_up": ["Bring gold, Grix.", "Pricier night, Grix."],
          "raid": ["Right here, Grix.", "Sure do, Grix."],
@@ -52,7 +56,8 @@ REACT = {"up_big": ["Heh. Somebody's having a good day.", "Now that's a jump.", 
          "raid_down": ["A little cheaper for raiders, then.", "Noted."],
          "raid_up_big": ["Pricier raid night, then.", "Ouch for the raid budget."],
          "raid_up": ["A bit pricier for raiders, then.", "Noted."],
-         "raid_gold": ["Good to know.", "Noted."]}
+         "raid_gold": ["Good to know.", "Noted."],
+         "gap": ["Heh. Same goods, different prices. My kind of market.", "Heh. And the neutral house takes its cut. Respect."]}
 LINK = {"mags": ["{item}? That's on my raid list, Fenwick.", "That's on my raid list too, Fenwick."],
         "grix": ["Heh. {item} was on my board today too.", "{item} again. It was on my board too."]}
 SIGN = ["That's the floor, live. For {team}, I'm Grix. Search GoldCandle, free on Google Play.",
@@ -121,7 +126,7 @@ def items_named(ep, idx):
     out = []
     for i in idx:
         s = ep["scenes"][i]; t = str(s.get("title", ""))
-        if t and not re.search(r"\b(index|GoldCandle 100|Sold in|Flips|Across|Flasks, elixirs|Hotfixes|Patch)\b", t, re.I) and len(t) < 40:
+        if t and not re.search(r"\b(index|GoldCandle 100|Sold in|Flips|Across|Flasks, elixirs|Hotfixes|Patch|Items selling)\b", t, re.I) and len(t) < 40:
             out.append(t)
     return out
 
@@ -136,7 +141,7 @@ def build(episodes: dict, budget: float = BUDGET, max_extra: int = 3, timing=Non
     presents his own desk; without one (a raid or news episode on its own) he opens, tosses to that desk and closes.
     timing(beat) -> seconds, when the planner already knows a line's real spoken length (show3d.py); else words/WPS."""
     timing = timing or (lambda b: seconds(b["voice"]))
-    guests = [k for k in ("alert", "news", "raid") if k in episodes and episodes[k].get("scenes")]
+    guests = [k for k in ("alert", "news", "raid", "gap") if k in episodes and episodes[k].get("scenes")]
     host_kind = "weekly" if "weekly" in episodes else "daily" if "daily" in episodes else None
     if host_kind is None and not guests:
         raise ValueError("a show needs Grix's daily or weekly episode, or a desk episode for him to toss to")
@@ -152,7 +157,7 @@ def build(episodes: dict, budget: float = BUDGET, max_extra: int = 3, timing=Non
 
     # How many scenes each desk keeps: start full, trim until the estimate fits. Reactions are what make it
     # feel like a team, so they outlast a desk's third story; a guest desk is dropped only as the last resort.
-    keep = {k: min(len(PRIORITY.get(k, episodes[k]["scenes"])), len(episodes[k]["scenes"]), 1 + max_extra) for k in [host_kind] * bool(host_kind) + guests}
+    keep = {k: min(len(PRIORITY.get(k, episodes[k]["scenes"])), len(episodes[k]["scenes"]), 1 + max_extra + (k == "gap")) for k in [host_kind] * bool(host_kind) + guests}
     flags = dict(react=2, link=True, bridge=True)
     order_kinds = list(guests)
     show = None
@@ -187,7 +192,7 @@ def build(episodes: dict, budget: float = BUDGET, max_extra: int = 3, timing=Non
 def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     host = episodes[host_kind or guests[0]]
     meta_kind = host_kind or guests[0]
-    present = ["grix"] + [DESK[k] for k in (["alert"] if "alert" in guests else []) + later]
+    present = list(dict.fromkeys(["grix"] + [DESK[k] for k in (["alert"] if "alert" in guests else []) + later]))
     beats = []
     def beat(speaker, voice, shot, role, kind=None, scene=None, partner=None, strap=None):
         beats.append(dict(speaker=speaker, voice=voice.strip(), shot=shot, role=role, kind=kind, partner=partner,
@@ -231,7 +236,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
                         break
         if flags["react"] > reacted[0]:
             reacted[0] += 1
-            mood = "gold" if kind == "news" else ("raid_" + raid_price_mood(ep)) if kind == "raid" else lead_mood(story)
+            mood = "gold" if kind == "news" else "gap" if kind == "gap" else ("raid_" + raid_price_mood(ep)) if kind == "raid" else lead_mood(story)
             line = pick("react-" + kind, REACT[mood])
             beat("grix", f"{line} Thanks, {NAMES[a]}.", "two", "react", kind=kind, partner=a, scene=story)
 
