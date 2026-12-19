@@ -610,6 +610,7 @@ jobs:
             fi
             d="live/${KIND}"; rm -rf "$d"; mkdir -p "$d"
             cp "$WORK/pub/"*.mp4 "$d/goldcandle-live-$KIND.mp4"; cp "$WORK/pub/"*.png "$WORK/pub/script.txt" "$d/" 2>/dev/null || true
+            cp "$WORK/pub/publication.json" "$d/"   # title and TikTok caption for the owner dashboard's "Post on TikTok" card
             printf '%s\n%s\nrun %s (%s)\n' "${GITHUB_SHA}" "$KEY" "${GITHUB_RUN_NUMBER}" "${{ github.event_name }}" > "$d/commit.txt"
             git add -A; tree=$(git write-tree)
             c=$(git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit-tree "$tree" -m "Live show: latest $KIND $KEY (run ${GITHUB_RUN_NUMBER})")
