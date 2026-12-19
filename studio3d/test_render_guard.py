@@ -67,6 +67,12 @@ class WatchTests(unittest.TestCase):
         (code, text), = rw.problems(run(), jobs, NOW)
         self.assertTrue(code.startswith("stuck:")); self.assertIn("Kevin's PC", text)
 
+    def test_parts_in_line_are_not_stuck_while_the_line_moves(self):
+        waiting = job("render (stage, 40, 57, github, -1)", "queued", created=NOW - dt.timedelta(minutes=70))
+        busy = job("render (stage, 12, 57, github, -1)", "in_progress", started=NOW - dt.timedelta(minutes=10))
+        self.assertEqual(rw.problems(run(), [busy, waiting], NOW), [])
+        self.assertEqual([c[:6] for c, _ in rw.problems(run(), [waiting], NOW)], ["stuck:"])
+
     def test_first_failure_is_retried_once(self):
         jobs = [job("render (stage, 3, 8, 3)", "completed", "failure", started=NOW), job("compose", "completed", "skipped")]
         d = rw.decide(run("completed", "failure", attempt=1), jobs, NOW)

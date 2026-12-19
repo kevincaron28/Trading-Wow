@@ -27,7 +27,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "media")); sys.path.insert(0, str(HERE))
-import broadcast_v2 as v2  # noqa: E402
+import broadcast_v2 as v2, goblin_audio  # noqa: E402
 import episode3d as e3  # noqa: E402
 import show_script as S  # noqa: E402
 
@@ -119,6 +119,18 @@ def _anchor_shot(b, who):
     return "anchor"
 
 
+def beat_sounds(b, prev, ls):
+    """Sound cues for one beat: (goblin_audio name, show second). ls: when a desk's lead story cuts to its chart."""
+    out = []
+    if prev and (prev["shot"] != b["shot"] or b["role"] == "toss"): out.append(("turn", b["start"] - 0.18))
+    if b["shot"] == "chart" or ls is not None:
+        out.append(({"up": "up", "down": "down"}.get(b["tone"], "flat"), b["start"] + (ls or 0.0) + 0.7))
+        if ls is not None: out.append(("turn", b["start"] + ls - 0.18))
+    if b["kind"] == "alert" and b["role"] == "story" and not (prev and prev["kind"] == "alert" and prev["role"] == "story"):
+        out.append(("alarm", b["start"] + 0.05))
+    return out
+
+
 def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
     """kinds: only these episodes (a posted episode is one kind's show: Grix opens and tosses to that desk)."""
     episodes = {}
@@ -146,9 +158,10 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
     seed = int(hashlib.sha1(show["key"].encode()).hexdigest()[:8], 16)
     anchors = [a for a in ("grix", "zip", "fenwick", "mags") if any(b["speaker"] == a for b in beats)]
 
-    # ---- master mix: voices, a whoosh on each layout change, card hits, a breaking stinger, ducked music bed
+    # ---- master mix: the voices, then goblin_audio's bell-and-horn opening, steam-and-gear turns on each layout change,
+    # coins or a slump on card reveals, the alarm bell on breaking news, a tavern bed and the trading hall behind
     n = int(total * SR) + SR
-    voice = np.zeros(n, np.float32); sfx = np.zeros(n, np.float32)
+    voice = np.zeros(n, np.float32); events = []
     firsts = {}
     for k, b in enumerate(beats):
         if b["role"] == "story" and b["shot"] == "single": firsts.setdefault((b["kind"], b["speaker"]), k)
@@ -156,24 +169,10 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
     for k, b in enumerate(beats):
         x = v2.read_wav(b["wav"])[int(b["vin"] * SR): int(b["vout"] * SR)]
         v2.place(voice, x, b["vstart"]); v2.place(per[b["speaker"]], x, b["vstart"])
-        prev = beats[k - 1] if k else None
-        if prev and (prev["shot"] != b["shot"] or b["role"] == "toss"): v2.place(sfx, v2.whoosh(seed + k), b["start"] - 0.18, 0.5)
-        ls = lead_split(b, firsts.get((b["kind"], b["speaker"])) == k)
-        if b["shot"] == "chart" or ls is not None:
-            v2.place(sfx, v2.hit(1320 if b["tone"] != "down" else 990), b["start"] + (ls or 0.0) + 0.7, 0.35)
-            if ls is not None: v2.place(sfx, v2.whoosh(seed + 99 + k), b["start"] + ls - 0.18, 0.45)
-        if b["kind"] == "alert" and b["role"] == "story" and not (prev and prev["kind"] == "alert" and prev["role"] == "story"):
-            for j, f0 in enumerate((1568, 1568, 2093)): v2.place(sfx, v2.hit(f0, 0.12), b["start"] + 0.05 + j * 0.16, 0.45)
-    music = v2.synth_music(total + 1, seed)[:n]
-    # int((total + 1) * SR) can land one sample short of int(total * SR) + SR (a 31.63 s news show did, Dec 19)
-    music = np.pad(music, (0, max(0, n - len(music))))
-    hop = SR // 50; env = np.abs(voice[: n // hop * hop]).reshape(-1, hop).max(axis=1)
-    duck = np.repeat(np.where(env > 0.02, 0.45, 1.0), hop)
-    duck = np.convolve(duck, np.ones(2400) / 2400, mode="same")[:n]
-    duck = np.pad(duck, (0, max(0, n - len(duck))), constant_values=1.0)[:n]
+        events += beat_sounds(b, beats[k - 1] if k else None, lead_split(b, firsts.get((b["kind"], b["speaker"])) == k))
     g = 0.9 / max(1e-6, np.abs(voice).max()); voice *= g
     e3.write_wav(out / "voice.wav", voice[: int(total * SR)])
-    e3.write_wav(out / "mix.wav", voice + sfx + 0.16 * music * duck)
+    e3.write_wav(out / "mix.wav", goblin_audio.mix(voice, events, total, seed))
 
     # ---- one plan folder per anchor, in the shape perform_grix.py reads (master times, own voice only)
     for a in anchors:
@@ -494,10 +493,10 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
             if fr.stage and shot in ("quad", "two") and main is not None:
                 # Shared newsroom: the room and two-shots are real camera shots, no boxes.
                 im = e3.full_anchor(main)
-                im.paste((8, 12, 20), (0, 0, W, H), e3.SHADE); im.paste(hdr, (0, 0), hdr)
+                im.paste(e3.SHADE_RGB, (0, 0, W, H), e3.SHADE); im.paste(hdr, (0, 0), hdr)
             elif shot == "single" and main is not None:
                 im = e3.full_anchor(main)
-                im.paste((8, 12, 20), (0, 0, W, H), e3.SHADE); im.paste(hdr, (0, 0), hdr)
+                im.paste(e3.SHADE_RGB, (0, 0, W, H), e3.SHADE); im.paste(hdr, (0, 0), hdr)
                 if b["role"] == "story":
                     k0 = first_story.get((b["kind"], spk), k)
                     st = strap(b, now - beats[k0]["start"], k == k0); im.paste(st, (0, 1070), st)
@@ -514,7 +513,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                 p = e3.pip(main, fr.pip_uv(spk, now)); im.paste(p, (v2.SAFE_L - 6, v2.CAPTION_Y - 40), p)
             else:
                 im = backdrop(main if main is not None else Image.new("RGB", (W, H), v2.INK), meta["seed"])
-                im.paste((8, 12, 20), (0, 0, W, H), e3.SHADE); im.paste(hdr, (0, 0), hdr)
+                im.paste(e3.SHADE_RGB, (0, 0, W, H), e3.SHADE); im.paste(hdr, (0, 0), hdr)
                 layout(im, fr, b, now, anchors)
             bug = on_air_bug(now, clock); im.paste(bug, (v2.SAFE_R + 150 - bug.width, 246), bug)
             if alert_start is not None:

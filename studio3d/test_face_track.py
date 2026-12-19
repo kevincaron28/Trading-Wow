@@ -53,6 +53,15 @@ class FaceTrack(unittest.TestCase):
         warm = ft.fr(7.5) - 1
         self.assertGreater(self.ch['mouthSmileLeft'][warm], 0.4)
 
+    def test_the_grin_follows_the_news(self):
+        good, bad = ft.fr(2.6) - 1, ft.fr(5.0) - 1
+        self.assertGreater(self.ch['Grix_Happy'][good], 0.5); self.assertLess(self.ch['Grix_Happy'][bad], 0.1)
+        self.assertGreater(self.ch['Grix_EarDroop'][bad], 0.6); self.assertLess(self.ch['Grix_EarDroop'][good], 0.05)
+
+    def test_the_grin_lets_the_lips_meet(self):
+        for i, v in enumerate(self.ch['viseme_PP']):
+            if v >= 0.95: self.assertLess(self.ch['Grix_Happy'][i], 0.3)
+
     def test_blinks_close_fully_and_rhythmically(self):
         bl = self.ch['eyeBlinkLeft']
         self.assertGreaterEqual(max(bl), 0.99)
