@@ -178,6 +178,12 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-19 (Claude; Kevin: "can we use chats or graphics more like tradingview and in the application graphics"): price stories in the
+  daily, weekly and alert shows get a trading chart card (`media/market_chart.py`): the app's own candles, MA 20, listed quantity, price
+  scale and last-price tag. Kevin, same day: keep every figure and make it easy for players who never traded, so
+  labels are plain words ("Average price", "How many for sale"), with an arrow, a colour key and one sentence. No trading jargon here. A recap speaks a 7-hour middle price, which the last candle can miss, so that price has its own gold line; a
+  story whose hourly rows don't give the spoken price keeps the old card. In the app each timeframe opens on a range that shows
+  candles (`OPENING_RANGE`), there is a 3-day range, and the long view keeps its last-price tag.
 - 2026-12-19 (Claude; Kevin: "do all 3", thumbnails and sharper titles): `media/thumbnail.py` makes one headline from the lead scene
   and uses it for the YouTube title and for a 1080x1920 picture of Grix. The eight portraits in `media/thumb-art/` hold no live
   figures and come from `studio3d/thumb_art.py`. `media/set_thumbnail.py` sets the picture after YouTube has processed the Short and

@@ -1,3 +1,4 @@
+import { OPENING_RANGE } from "../lib/ranges";
 import { useEffect, useState } from "preact/hooks";
 import { BUILT_IN_WATCHLISTS, LISTS_VERSION, addNewListItems, type WatchlistDef } from "../data/watchlists";
 import type { PriceAlert } from "../lib/alerts";
@@ -61,8 +62,8 @@ export interface State {
   recent: number[];
   /** Horizontal price lines drawn on charts, per item ID (copper). */
   drawings: Record<string, number[]>;
-  /** Chart range: how much history is shown ("all" = everything loaded). Not saved: every start shows the full history. */
-  range: "1d" | "1w" | "1m" | "3m" | "1y" | "all";
+  /** Chart range: how much history is shown ("all" = everything loaded). Not saved: every start opens on the timeframe's own range (OPENING_RANGE). */
+  range: "1d" | "3d" | "1w" | "1m" | "3m" | "1y" | "all";
   logScale: boolean;
   /** First-run setup finished. */
   onboarded: boolean;
@@ -122,6 +123,7 @@ function initial(): State {
     ledgerOpen: false,
   };
   const merged = { ...base, ...pick(saved) };
+  merged.range = OPENING_RANGE[merged.timeframe] ?? "all";
   if (!LANGS.includes(merged.lang)) merged.lang = base.lang;
   if (!REGIONS.includes(merged.region)) merged.region = base.region;
   if (!realmGroupsOf(merged.region).some((r) => r.id === merged.realm)) merged.realm = base.realm;

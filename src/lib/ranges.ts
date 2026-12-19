@@ -1,15 +1,19 @@
-export type ChartRange = "1d" | "1w" | "1m" | "3m" | "1y" | "all";
+export type ChartRange = "1d" | "3d" | "1w" | "1m" | "3m" | "1y" | "all";
 
-export const RANGES: ChartRange[] = ["1d", "1w", "1m", "3m", "1y", "all"];
+export const RANGES: ChartRange[] = ["1d", "3d", "1w", "1m", "3m", "1y", "all"];
 
 const DAY = 86_400;
 const SPAN: Record<Exclude<ChartRange, "all">, number> = {
   "1d": DAY,
+  "3d": 3 * DAY,
   "1w": 7 * DAY,
   "1m": 30 * DAY,
   "3m": 90 * DAY,
   "1y": 365 * DAY,
 };
+
+/** The range a timeframe opens on: 40 to 90 candles, so a phone shows candles instead of the line a dense chart falls back to. */
+export const OPENING_RANGE: Record<"1h" | "4h" | "1d" | "1w", ChartRange> = { "1h": "3d", "4h": "1w", "1d": "3m", "1w": "all" };
 
 /** Visible time window (unix seconds) ending at the last candle; null means fit all content. */
 export function visibleRange(range: ChartRange, lastTime: number | null | undefined): { from: number; to: number } | null {
