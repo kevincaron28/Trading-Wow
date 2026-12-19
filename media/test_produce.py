@@ -89,6 +89,15 @@ class PipelineTests(unittest.TestCase):
         r=recap();r['risers'].append([2,30000,36000,20,200]);r['risers'].append([1,30000,36000,99,100])
         e=recap_episode(r,CAT,'daily',KEY,NOW)
         self.assertEqual(e['ticker'],[('TEST HERB +20%','up')])
+    def test_news_ticker_has_headline_and_verified_market(self):
+        # Dec 19: the news wire only repeated "GOLDCANDLE MARKET NEWS".
+        ep={'scenes':[{'title':'A Letter From the WoW Forever Team'}]}
+        t=news_ticker(ep,recap(),CAT,KEY,NOW)
+        self.assertEqual(t,[('BLIZZARD: A LETTER FROM THE WOW FOREVER TEAM','gold'),('GOLDCANDLE 100 −5.0% IN 24H','down'),
+                            ('TEST POTION +100%','up'),('TEST HERB −50%','down')])
+        r=recap();r['house']=110   # a recap that fails its checks shows nothing but the headline
+        self.assertEqual(news_ticker(ep,r,CAT,KEY,NOW),t[:1])
+        self.assertEqual(news_ticker(ep,None,CAT,KEY,NOW),t[:1])
     def test_metadata_discloses_presenter(self):
         from unittest.mock import patch
         e=recap_episode(recap(),CAT,'daily',KEY,NOW)

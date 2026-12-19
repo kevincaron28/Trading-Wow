@@ -107,6 +107,17 @@ def test_raid_without_price_index_stays_neutral():
     assert "ricier" not in said and "Bring gold" not in said and "Cheaper" not in said, said
 
 
+def test_wire_leaves_out_items_said_on_air():
+    eps = load(["raid", "news"])
+    raid = eps["raid"]
+    item = next(x for x in raid["scenes"] if x.get("label") == "SHOPPING LIST")["title"]
+    eps["news"]["ticker"] = [(f"{item.upper()} −44%", "down"), ("SOMETHING ELSE +5.0%", "up")]
+    show = S.build(eps)
+    said = any(b["role"] == "story" and (b["scene"] or {}).get("title") == item for b in show["beats"])
+    texts = [t[0] for t in show["ticker"]]
+    assert ("SOMETHING ELSE +5.0%" in texts) and (not said or not any(t.startswith(item.upper() + " ") for t in texts)), texts
+
+
 if __name__ == "__main__":
     fails = 0
     for name, fn in list(globals().items()):
