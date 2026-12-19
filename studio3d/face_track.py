@@ -40,17 +40,22 @@ ATTACK, RELEASE = 0.030, 0.055   # seconds: lips move toward a shape fast and le
 
 MOODS = {
     'excited':   {'mouthSmileLeft': .42, 'mouthSmileRight': .46, 'cheekSquintLeft': .3, 'cheekSquintRight': .32,
-                  'browOuterUpLeft': .38, 'browOuterUpRight': .32, 'browInnerUp': .22, 'eyeWideLeft': .22, 'eyeWideRight': .22},
+                  'browOuterUpLeft': .38, 'browOuterUpRight': .32, 'browInnerUp': .22, 'eyeWideLeft': .22, 'eyeWideRight': .22,
+                  'Grix_Happy': .80, 'Grix_EarPerk': .75},
     'pleased':   {'mouthSmileLeft': .26, 'mouthSmileRight': .3, 'cheekSquintLeft': .16, 'cheekSquintRight': .18,
-                  'browOuterUpLeft': .16, 'browOuterUpRight': .14},
+                  'browOuterUpLeft': .16, 'browOuterUpRight': .14, 'Grix_Happy': .62, 'Grix_Smug': .22, 'Grix_EarPerk': .35},
     'worried':   {'browInnerUp': .72, 'browDownLeft': .16, 'browDownRight': .16, 'mouthFrownLeft': .58, 'mouthFrownRight': .55,
-                  'mouthStretchLeft': .22, 'mouthStretchRight': .22, 'eyeSquintLeft': .1, 'eyeSquintRight': .1},
+                  'mouthStretchLeft': .22, 'mouthStretchRight': .22, 'eyeSquintLeft': .1, 'eyeSquintRight': .1,
+                  'noseSneerLeft': .10, 'noseSneerRight': .18, 'Grix_Happy': .05, 'Grix_EarDroop': .85},
     'concerned': {'browInnerUp': .42, 'browDownLeft': .2, 'browDownRight': .2, 'mouthFrownLeft': .32, 'mouthFrownRight': .3,
-                  'mouthPressLeft': .12, 'mouthPressRight': .12},
+                  'mouthPressLeft': .12, 'mouthPressRight': .12, 'Grix_Happy': .16, 'Grix_EarDroop': .45},
     'warm':      {'mouthSmileLeft': .5, 'mouthSmileRight': .54, 'cheekSquintLeft': .32, 'cheekSquintRight': .34,
-                  'eyeSquintLeft': .16, 'eyeSquintRight': .16, 'browOuterUpLeft': .14, 'browOuterUpRight': .12},
-    'neutral':   {'mouthSmileLeft': .1, 'mouthSmileRight': .12},
+                  'eyeSquintLeft': .16, 'eyeSquintRight': .16, 'browOuterUpLeft': .14, 'browOuterUpRight': .12,
+                  'Grix_Happy': .72, 'Grix_EarPerk': .25},
+    'neutral':   {'mouthSmileLeft': .1, 'mouthSmileRight': .12, 'Grix_Happy': .42, 'Grix_Smug': .28},
 }
+# Dec 19: Grix_Happy used to rest at .85 for the whole show, so a 41% drop was read with a wide grin. His grin is now a
+# mood like the rest. Grix_Ear* are made by grix_ears.py; a face without one of these keys simply skips it.
 MOUTH_MOOD = ('mouthSmile', 'mouthFrown', 'mouthStretch', 'mouthPress', 'cheekSquint')
 BIG_MOVE = 20.0   # percent: at or above this a move is "big" (excited / worried)
 EMPHASIS = re.compile(r"\d|percent|gold|silver|record|doubled|tripled|biggest|alert", re.I)
@@ -183,6 +188,11 @@ def build(cues, timeline, total, metrics=None, env=None, seed=7, render_step=2):
         if k.startswith(MOUTH_MOOD):
             ch[k] = [v * (1 - 0.45 * min(1.0, ch['jaw'][i] / 0.6)) for i, v in enumerate(ch[k])]
 
+    # Bared teeth can't say M, B, P, F or V: the grin lets go for the lips to meet, then comes back.
+    shut = [max(a, b) for a, b in zip(ch['viseme_PP'], ch['viseme_FF'])]
+    for k in ('Grix_Happy', 'Grix_Smug'):
+        ch[k] = [v * (1 - .75 * s) * (1 - .30 * min(1.0, j / .6)) for v, s, j in zip(ch[k], shut, ch['jaw'])]
+
     # ---- brows: lift on numbers and key words, small movement with the voice
     def add_pulse(name, t0, up, hold, down, value):
         arr = ch.setdefault(name, [0.0] * n)
@@ -201,8 +211,10 @@ def build(cues, timeline, total, metrics=None, env=None, seed=7, render_step=2):
                 if worried:
                     add_pulse('browInnerUp', w0 - 0.12, 0.14, max(0.1, w1 - w0), 0.3, 0.3)
                 else:
-                    for b in ('browOuterUpLeft', 'browOuterUpRight'):
-                        add_pulse(b, w0 - 0.12, 0.14, max(0.1, w1 - w0), 0.3, 0.42)
+                    lead = rnd.random() < .5      # one brow leads: both at once looks like a puppet
+                    for b, hi in (('browOuterUpLeft', lead), ('browOuterUpRight', not lead)):
+                        add_pulse(b, w0 - 0.12, 0.14, max(0.1, w1 - w0), 0.3, 0.52 if hi else 0.38)
+                    add_pulse('Grix_EarPerk', w0 - 0.06, 0.10, 0.08, 0.25, 0.9)
                     add_pulse('browInnerUp', w0 - 0.12, 0.14, max(0.1, w1 - w0), 0.3, 0.3)
                 last = w0
         if sc.get('shot') != 'cta':  # a small lift as each story starts
@@ -210,6 +222,11 @@ def build(cues, timeline, total, metrics=None, env=None, seed=7, render_step=2):
                 add_pulse(b, sc['vstart'] - 0.1, 0.18, 0.35, 0.35, 0.3)
     if env:
         ch['browInnerUp'] = [v + 0.08 * _env_at(env, t) * s for v, t, s in zip(ch['browInnerUp'], times, speaking)]
+
+    # ---- an ear flick now and then, in the gaps between the ones the words cause
+    t = 2.0 + rnd.uniform(0, 2)
+    while t < total - .5:
+        add_pulse('Grix_EarPerk', t, 0.07, 0.03, 0.16, 0.5); t += rnd.uniform(3.0, 6.5)
 
     # ---- blinks
     blink = [0.0] * n

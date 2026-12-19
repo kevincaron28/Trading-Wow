@@ -531,6 +531,13 @@ uv = {}
 for c in [o for o in scene.objects if o.type == 'CAMERA']:
     uv[c.name] = {g: [round(v, 4) for v in world_to_camera_view(scene, c, h)[:2]] for g, h in heads.items()}
 a.shots.write_text(json.dumps(dict(stage=True, cameras=[dict(start=t, camera=c, speaker=s) for t, c, s in merged], head_uv=uv), indent=2))
+# Goblin-tech atmosphere (wow_look.py): lantern light, steam, turning gears, weathered skin. WOW_LOOK=0 turns it off.
+import os
+if os.environ.get('WOW_LOOK', '1') != '0':
+    try:
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); import wow_look
+        wow_look.apply(); scene.frame_set(1)
+    except Exception as e: print('WOW LOOK skipped:', e, flush=True)
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=str(a.out.resolve()))
 print('STAGE saved', a.out, 'anchors', list(heads), 'cuts', len(merged), flush=True)

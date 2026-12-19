@@ -1,0 +1,292 @@
+"""Goblin trading-floor sound for the GoldCandle shows (Kevin, Dec 19: "sounds or audio ... like an actual trading news
+broadcast in the WoW universe", "make sure we stay thematic").
+
+Everything here is synthesized from arithmetic: no samples, no stock, no downloads, so there is nothing to license and
+nothing taken from Blizzard's (or anyone's) music or sounds. The tunes are drawn from a seed, so episodes vary.
+
+Instruments: plucked lute, squeezebox, tuba, hand drum, tambourine. Effects: brass market bell, horn call, steam
+valve, gear ratchet, coins, coin purse, alarm bell, ticker clacks. Ambience: a murmuring hall, far-off coins, steam.
+
+mix(voice, events, total, seed) is the whole mix; every clip is float32 mono at SR.
+"""
+import numpy as np
+
+SR = 48000
+VOICE_PEAK = 0.9
+# Gains against a voice that peaks at VOICE_PEAK. The bed and the hall also duck under speech.
+BED, HALL, FX = 0.30, 0.16, 0.55
+DUCK_BED, DUCK_HALL, DUCK_FX = 0.26, 0.42, 0.50
+
+
+def _t(seconds): return np.arange(int(seconds * SR)) / SR
+def hz(midi): return 440.0 * 2 ** ((midi - 69) / 12)
+
+
+def _edge(x, a=0.004, r=0.02):
+    """Short fades so no clip starts or stops with a click."""
+    n = len(x); a, r = min(n, int(a * SR)), min(n, int(r * SR)); x = x.astype(np.float32)
+    if a: x[:a] *= np.linspace(0, 1, a, dtype=np.float32)
+    if r: x[-r:] *= np.linspace(1, 0, r, dtype=np.float32)
+    return x
+
+
+def _norm(x, peak=0.8):
+    return (x * (peak / max(1e-9, np.abs(x).max()))).astype(np.float32)
+
+
+def _band(x, lo, hi):
+    """Soft-edged band-pass in the frequency domain."""
+    f = np.fft.rfftfreq(len(x), 1 / SR); X = np.fft.rfft(x)
+    g = 1 / np.sqrt(1 + (lo / np.maximum(f, 1e-3)) ** 6) / np.sqrt(1 + (f / hi) ** 6)
+    return np.fft.irfft(X * g, len(x)).astype(np.float32)
+
+
+def place(buf, clip, at, gain=1.0):
+    i = int(round(at * SR)); s = max(0, -i); i = max(0, i)
+    j = min(len(buf), i + len(clip) - s)
+    if j > i: buf[i:j] += gain * clip[s: s + j - i]
+
+
+# ------------------------------------------------------------------ instruments
+def lute(midi, seconds=0.9, bright=1.0):
+    t = _t(seconds); f = hz(midi); y = np.zeros(len(t))
+    for k in range(1, 15):
+        fk = f * k * np.sqrt(1 + 0.00012 * k * k)
+        if fk > 11000: break
+        y += np.sin(np.pi * k * 0.19) / k * bright ** (k - 1) * np.sin(2 * np.pi * fk * t) * np.exp(-t * (2.6 + 0.55 * k + f / 260))
+    return _norm(_edge(y, 0.0015, 0.05), 0.7)
+
+
+def squeezebox(notes, seconds):
+    """Two slightly detuned reeds per note, with a bellows swell."""
+    t = _t(seconds); y = np.zeros(len(t))
+    for m in notes:
+        for cents in (-5, 6):
+            f = hz(m) * 2 ** (cents / 1200)
+            for k in range(1, 9): y += np.sin(2 * np.pi * f * k * t + k * m) / k ** 1.5 * (1.0 if k % 2 else 0.55)
+    return _norm(_edge(y * (0.82 + 0.18 * np.sin(2 * np.pi * 0.7 * t)), 0.09, 0.14), 0.5)
+
+
+def tuba(midi, seconds=0.34):
+    t = _t(seconds); f = hz(midi) * (1 - 0.03 * np.exp(-t * 40)); ph = 2 * np.pi * np.cumsum(f) / SR
+    bloom = 1 - np.exp(-t * 45)
+    y = sum(np.sin(k * ph) / k ** 1.35 * bloom ** (k * 0.6) for k in range(1, 9))
+    return _norm(_edge(y * np.exp(-t * 3.2), 0.008, 0.07), 0.8)
+
+
+def horn(midi, seconds=0.4, vib=0.004):
+    """A brassy call: upper partials open as the note is pushed."""
+    t = _t(seconds); f = hz(midi) * (1 + vib * np.sin(2 * np.pi * 5.4 * t) * np.clip(t / 0.25 - 0.4, 0, 1))
+    ph = 2 * np.pi * np.cumsum(f) / SR; push = np.clip(t / 0.06, 0, 1) * (0.72 + 0.28 * np.exp(-t * 3))
+    y = sum(np.sin(k * ph) / k ** 0.95 * push ** (0.5 + 0.42 * k) for k in range(1, 13) if hz(midi) * k < 10000)
+    return _norm(_edge(y, 0.012, 0.09), 0.7)
+
+
+def drum(low=78.0, seconds=0.3):
+    t = _t(seconds); f = low * (1 + 0.9 * np.exp(-t * 45))
+    skin = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 13)
+    slap = _band(np.random.default_rng(3).standard_normal(len(t)), 700, 3200) * np.exp(-t * 85) * 0.35
+    return _norm(_edge(skin + slap, 0.001, 0.04), 0.85)
+
+
+def tambourine(seed=0, seconds=0.12):
+    t = _t(seconds); n = _band(np.random.default_rng(seed).standard_normal(len(t)), 5200, 12500)
+    return _norm(_edge(n * np.exp(-t * 42), 0.002, 0.03), 0.5)
+
+
+# ------------------------------------------------------------------ effects
+def bell(f0=587.0, seconds=2.2, dull=1.0):
+    """Cast-brass bell: a hum tone, inharmonic partials, and a clapper knock."""
+    t = _t(seconds); y = np.zeros(len(t))
+    for r, a, d in ((0.5, .55, .9), (1, 1, 1.5), (1.19, .6, 1.9), (1.5, .45, 2.3), (2, .75, 2.8), (2.62, .42, 4.2), (3.01, .34, 5.2), (4.17, .25, 7.5), (5.43, .16, 10)):
+        y += a * np.sin(2 * np.pi * f0 * r * t) * np.exp(-t * d * dull * 1.15) * (1 + 0.08 * np.sin(2 * np.pi * 3.1 * r * t))
+    knock = _band(np.random.default_rng(5).standard_normal(len(t)), 1500, 7000) * np.exp(-t * 130) * 0.8
+    return _norm(_edge(y + knock, 0.001, 0.3), 0.8)
+
+
+def coin(seed=0, seconds=0.5):
+    """One gold piece: bright uneven partials, then a couple of quick bounces."""
+    r = np.random.default_rng(seed); t = _t(seconds); y = np.zeros(len(t)); f = r.uniform(2300, 3300)
+    ratios = np.array([1, 1.48, 2.09, 2.71, 3.36]) * r.uniform(0.985, 1.015, 5)
+    for at, g in ((0.0, 1.0), (r.uniform(.07, .10), .42), (r.uniform(.14, .18), .2)):
+        i = int(at * SR); tt = t[: len(t) - i]
+        y[i:] += g * sum(a * np.sin(2 * np.pi * f * q * tt) * np.exp(-tt * d) for q, a, d in zip(ratios, (1, .8, .55, .35, .2), (15, 19, 25, 33, 44)))
+    return _norm(_edge(y, 0.0008, 0.06), 0.6)
+
+
+def coins(seed=0, n=5, spread=0.42, rise=True):
+    """A small pay-out. rise=True stacks upward (a gain)."""
+    r = np.random.default_rng(seed); out = np.zeros(int((spread + 0.6) * SR), np.float32)
+    for k in range(n):
+        c = coin(seed * 31 + k); g = 0.55 + 0.45 * (k + 1) / n
+        step = 1 + (0.05 * k if rise else -0.06 * k)
+        c = np.interp(np.arange(0, len(c), step), np.arange(len(c)), c).astype(np.float32)
+        place(out, c, spread * k / max(1, n - 1) + r.uniform(-.012, .012), g)
+    return _norm(out, 0.7)
+
+
+def purse(seed=0):
+    """A purse of gold set down on the counter: a soft thump and a crush of small coins."""
+    r = np.random.default_rng(seed); out = np.zeros(int(0.9 * SR), np.float32)
+    place(out, drum(62, 0.25), 0, 0.7)
+    for k in range(13): place(out, coin(seed * 17 + k, 0.35), abs(r.normal(0.03, 0.07)), r.uniform(.12, .4))
+    return _norm(out, 0.75)
+
+
+def slump(seed=0):
+    """A price falling: two sagging tuba notes and one coin rolling off."""
+    out = np.zeros(int(0.85 * SR), np.float32)
+    for at, a, b in ((0.0, 50, 49), (0.2, 46, 43)):
+        t = _t(0.3); f = hz(a) * (hz(b) / hz(a)) ** (t / 0.3); ph = 2 * np.pi * np.cumsum(f) / SR
+        place(out, _edge(sum(np.sin(k * ph) / k ** 1.2 for k in range(1, 8)) * np.exp(-t * 3), 0.01, 0.08), at, 0.4)
+    place(out, coin(seed + 400), 0.34, 0.4)
+    return _norm(out, 0.7)
+
+
+def steam(seed=0, seconds=0.5):
+    """A pressure valve: a rising hiss that shuts off, for layout changes."""
+    t = _t(seconds); r = np.random.default_rng(seed); x = r.standard_normal(len(t)); u = t / seconds
+    low, high = _band(x, 500, 2200), _band(x, 2400, 9000)
+    env = np.clip(u / 0.42, 0, 1) ** 1.8 * np.clip((1 - u) / 0.5, 0, 1) ** 1.3
+    return _norm(_edge((low * (1 - u) + high * (0.35 + u)) * env, 0.01, 0.05), 0.55)
+
+
+def ratchet(seed=0, clicks=6, seconds=0.3):
+    """A brass gear catching, quicker as it turns."""
+    out = np.zeros(int((seconds + 0.1) * SR), np.float32); r = np.random.default_rng(seed)
+    for k in range(clicks):
+        t = _t(0.035); f = r.uniform(1500, 1900)
+        c = (np.sin(2 * np.pi * f * t) + .6 * np.sin(2 * np.pi * f * 2.37 * t)) * np.exp(-t * 190) + _band(r.standard_normal(len(t)), 900, 5000) * np.exp(-t * 320) * .5
+        place(out, _edge(c, 0.0005, 0.005), seconds * (k / clicks) ** 0.8, 0.5 + 0.5 * k / clicks)
+    return _norm(out, 0.55)
+
+
+def turn(seed=0):
+    """The set's machinery changing the picture: steam, with a gear under it. 0.18 s before the cut."""
+    out = np.zeros(int(0.6 * SR), np.float32); place(out, steam(seed), 0, 0.9); place(out, ratchet(seed), 0.05, 0.45)
+    return _norm(out, 0.6)
+
+
+def tick(seed=0):
+    """A brass price ticker printing one line."""
+    r = np.random.default_rng(seed); out = np.zeros(int(0.5 * SR), np.float32)
+    for at in np.cumsum(r.choice([.045, .045, .09], 7)): place(out, ratchet(seed, 1, 0.01), at, r.uniform(.5, 1))
+    return _norm(out, 0.4)
+
+
+def alarm(seed=0):
+    """Breaking news: a hand-rung alarm bell, not an electronic beep."""
+    out = np.zeros(int(1.25 * SR), np.float32)
+    for k in range(6): place(out, bell(1046 if k % 2 == 0 else 1174, 0.5, 4.0), k * 0.095, 1 - 0.08 * k)
+    return _norm(out, 0.7)
+
+
+def opening(key=50, seed=0):
+    """The show opens: the floor bell, a drum and a three-note horn call, out of the way before the first word lands."""
+    out = np.zeros(int(2.6 * SR), np.float32)
+    place(out, bell(hz(key + 24), 2.4), 0.0, 0.75); place(out, drum(64, 0.4), 0.0, 0.9); place(out, purse(seed), 0.02, 0.35)
+    for at, iv, d, g in ((0.0, 0, .15, .6), (0.14, 7, .15, .65), (0.28, 12, .55, .8)):
+        place(out, horn(key + 12 + iv, d), at, g); place(out, horn(key + iv, d), at, g * .55)
+    place(out, drum(70), 0.28, 0.8)
+    return _norm(out, 0.9)
+
+
+def closing(key=50, seed=0):
+    """Sign-off: the call answered downward, a full chord, coins and the bell."""
+    out = np.zeros(int(3.0 * SR), np.float32)
+    for at, iv, d in ((0, 12, .16), (.16, 7, .16), (.32, 0, .9)): place(out, horn(key + 12 + iv, d), at, .6)
+    for k, iv in enumerate((0, 7, 12, 16, 19)): place(out, lute(key + iv, 1.6), .32 + k * .022, .5)
+    place(out, tuba(key - 12, .7), .32, .6); place(out, drum(64, .4), .32, .8)
+    place(out, purse(seed + 9), .40, .45); place(out, bell(hz(key + 24), 2.2), .32, .4)
+    return _norm(out, 0.85)
+
+
+# ------------------------------------------------------------------ the bed and the hall
+MODE = (0, 2, 3, 5, 7, 9, 10)                     # dorian: sly rather than sad
+PROGS = ((0, 3, 0, 4), (0, 6, 3, 0), (0, 2, 3, 4), (0, 5, 3, 6))
+
+
+def degree(key, d): return key + 12 * (d // 7) + MODE[d % 7]
+def key_of(seed): return (50, 48, 52, 45)[seed % 4]
+
+
+def bed(seconds, seed=0):
+    """A tavern band keeping time under the read: tuba and lute trading beats, hand drum, squeezebox chords, and a short
+    lute figure in the gaps. Swung, and thin between 1 and 4 kHz where the words are."""
+    rng = np.random.default_rng(seed); key = key_of(seed); bpm = (100, 104, 108)[seed // 4 % 3]; beat = 60 / bpm; swing = 0.62
+    n = int(seconds * SR); out = np.zeros(n + SR * 3, np.float32); prog = PROGS[seed // 12 % len(PROGS)]
+    bars = int(np.ceil(seconds / (4 * beat)))
+    figure = [int(v) for v in rng.choice([0, 1, 2, 4, 5], 6)]                # this episode's own little tune
+    slots = sorted(rng.choice([1, 2, 3, 4, 5, 6, 7], 5, replace=False))
+    memo = {}
+    def note(fn, *a):
+        if (fn, a) not in memo: memo[(fn, a)] = fn(*a)
+        return memo[(fn, a)]
+    for b in range(bars):
+        t0 = b * 4 * beat; root = prog[b % len(prog)]; chord = tuple(degree(key + 12, root + s) for s in (0, 2, 4)); fill = b % 4 == 3
+        place(out, note(tuba, degree(key - 12, root)), t0, .60)
+        place(out, note(tuba, degree(key - 12, root + 4) - 12 * (root + 4 >= 7)), t0 + 2 * beat, .50)
+        if fill: place(out, note(tuba, degree(key - 12, root + 2)), t0 + (3 + swing) * beat, .38)
+        for k in (1, 3):
+            for s, m in enumerate(chord): place(out, note(lute, m, .42), t0 + k * beat + s * .011, .30)
+        place(out, note(drum, 78.0), t0, .42); place(out, note(drum, 96.0), t0 + 2 * beat, .30); place(out, note(drum, 110.0), t0 + (2 + swing) * beat, .2)
+        for k in range(4): place(out, note(tambourine, k), t0 + (k + swing) * beat, .07 if k % 2 else .11)
+        if b % 2 == 0: place(out, note(squeezebox, chord, round(4 * beat * .96, 4)), t0, .20)
+        if b % 4 in (1, 3):
+            for s, d in zip(slots, figure):
+                place(out, note(lute, degree(key + 24, root + d), .7), t0 + (s // 2 + (swing if s % 2 else 0)) * beat, .24)
+    return _norm(out[:n], 0.8)
+
+
+def hall(seconds, seed=0):
+    """The trading floor behind the desk: many low voices with no words, far-off coins, gears and steam."""
+    rng = np.random.default_rng(seed + 77); n = int(seconds * SR); out = np.zeros(n, np.float32); t = np.arange(n) / SR
+    for v in range(9):
+        f0 = rng.uniform(95, 210); rate = rng.uniform(2.6, 4.6)
+        knots = int(seconds * rate) + 3; kx = np.arange(knots) / rate
+        pitch = np.interp(t, kx, f0 * 2 ** (rng.normal(0, 2.2, knots) / 12)); loud = np.interp(t, kx, rng.choice([0, .25, .7, 1], knots, p=[.4, .2, .25, .15]))
+        ph = 2 * np.pi * np.cumsum(pitch) / SR; y = sum(np.sin(k * ph) / k for k in range(1, 12)) * loud
+        out += _band(y, rng.uniform(250, 380), rng.uniform(750, 1250)) * rng.uniform(.5, 1)
+    out = _norm(out, 0.5) + 0.05 * _norm(_band(rng.standard_normal(n), 120, 700), .5)
+    at = rng.uniform(.8, 2)
+    while at < seconds:
+        k = rng.integers(4); s = int(rng.integers(1 << 20))
+        clip = (coins(s, 3), ratchet(s, 8, .5), steam(s, .9), tick(s))[k]
+        place(out, _band(clip, 200, 3800), at, (.20, .16, .12, .22)[k]); at += rng.uniform(1.1, 2.9)
+    far = np.zeros(int(.5 * SR)); far[0] = 1                                   # a wooden hall's short tail
+    for k in range(60): far[int(rng.uniform(.012, .48) * SR)] += rng.normal(0, .12) * np.exp(-k / 25)
+    m = n + len(far); wet = np.fft.irfft(np.fft.rfft(out, m) * np.fft.rfft(far, m), m)[:n]
+    e = np.minimum(1, np.minimum(t / .5, (seconds - t) / .8)).clip(0, 1)
+    return _norm(wet * e, 0.5)
+
+
+# ------------------------------------------------------------------ the mix
+FXS = dict(turn=turn, up=lambda s: coins(s, 5), down=slump, flat=tick, gold=purse, alarm=alarm, tick=tick)
+
+
+def duck(voice, low, attack=0.05, hold=0.22):
+    """Gain curve: 1 in the gaps, `low` under speech, held over the short breaths so the bed does not pump."""
+    hop = SR // 100; m = len(voice) // hop + 1
+    v = np.abs(np.pad(voice, (0, m * hop - len(voice)))).reshape(m, hop).max(axis=1) > 0.03
+    h = int(hold * 100); a = int(attack * 100)
+    on = np.convolve(v, np.ones(h + a + 1))[a: a + m] > 0                         # a little before, longer after
+    g = np.where(on, low, 1.0); k = np.hanning(17); g = np.convolve(np.pad(g, 8, mode="edge"), k / k.sum(), mode="valid")
+    return np.interp(np.arange(len(voice)), np.arange(m) * hop, g).astype(np.float32)
+
+
+def mix(voice, events, total, seed=0):
+    """voice: float mono, already placed on the show clock. events: (name, seconds) with names from FXS.
+    Returns the mix at the voice's length; loudness is set afterwards by the encoder's measured gain."""
+    n = len(voice); key = key_of(seed)
+    speech = voice * (VOICE_PEAK / max(1e-6, float(np.abs(voice).max())))
+    fit = lambda x: np.pad(x[:n], (0, max(0, n - len(x))))
+    music = fit(bed(total, seed)); t = np.arange(n) / SR
+    music *= np.interp(t, [0, .5, 1.3, max(1.31, total - 1.6), max(1.32, total - .7)], [0, 0, 1, 1, 0]).astype(np.float32)   # opening and closing play alone
+    fx = np.zeros(n, np.float32); place(fx, opening(key, seed), 0, .95)
+    said = np.flatnonzero(np.abs(speech) > .03); last = said[-1] / SR if len(said) else 0.0
+    place(fx, closing(key, seed), max(0, min(last + .05, total - 1.0) - .32), .6)     # its chord lands as the last word ends
+    for k, (name, at) in enumerate(events): place(fx, FXS[name](seed % 9973 + k), at, dict(turn=.5, tick=.5, flat=.6, alarm=.9).get(name, .75))
+    out = speech + BED * music * duck(voice, DUCK_BED) + HALL * fit(hall(total, seed)) * duck(voice, DUCK_HALL) + FX * fx * duck(voice, DUCK_FX)
+    f = np.interp(t, [0, max(.01, total - .25), max(.02, total)], [1, 1, 0]).astype(np.float32)
+    out = out * f; peak = float(np.abs(out).max())
+    return (out / peak * .98 if peak > .98 else out).astype(np.float32)

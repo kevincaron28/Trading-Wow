@@ -18,5 +18,8 @@ They are downloaded at build time by `ci/fetch_tools.py` from the official MakeH
 CC0 needs no credit; this file is kept anyway. Add any CC-BY asset here with its author and link
 before it is used in an episode.
 
+Sound: every instrument and effect in the shows (`media/goblin_audio.py`) is synthesized in this repo. No samples, no loops,
+nothing from any game.
+
 Everything else on Grix (goblin head shape, hair, coin earrings, gold tooth, vest, trim, expressions,
 skin shader) is original procedural work in this repo.
