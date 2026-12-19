@@ -103,6 +103,14 @@ jobs:
           for r in rows:
               if event=="schedule" and e.get("FORMAT")=="live" and r["kind"]!="alert":
                   print("made by the live show:",r); continue
+              live_alert=event=="schedule" and e.get("FORMAT")=="live" and r["kind"]=="alert"
+              if live_alert:
+                  # Kevin, Dec 19: Grix opens breaking alerts too. The live show makes them (its own alert queue);
+                  # this run only checks one is due and not made yet, then signals the show.
+                  name=f"goldcandle-live-alert-{r['key']}"
+                  n=subprocess.run(["gh","api",f"/repos/{e['GITHUB_REPOSITORY']}/actions/artifacts?name={name}",
+                      "--jq","[.artifacts[]|select(.expired==false and .workflow_run.head_branch==\"main\")]|length"],capture_output=True,text=True).stdout.strip()
+                  if n not in ("","0"): print("live alert already made",name); continue
               name=f"goldcandle-3d-{r['kind']}-{r['key']}"
               if event=="schedule":
                   n=subprocess.run(["gh","api",f"/repos/{e['GITHUB_REPOSITORY']}/actions/artifacts?name={name}",
@@ -112,8 +120,13 @@ jobs:
               cmd=["python","media/produce.py","--kind",r["kind"],"--key",r["key"],"--out",str(out),"--plan-only"]
               if event!="schedule": cmd.append("--manual")
               res=subprocess.run(cmd,capture_output=True,text=True); print(res.stdout[-1500:],res.stderr[-1500:])
-              if (out/"episode.json").exists(): keep.append(r)
-              else: print("no verified story for",r)
+              if not (out/"episode.json").exists(): print("no verified story for",r); continue
+              if live_alert:
+                  res=subprocess.run(["gh","api","-X","POST",f"/repos/{e['GITHUB_REPOSITORY']}/dispatches","-f","event_type=goldcandle-alert"],capture_output=True,text=True)
+                  print("alert due: live show signalled" if res.returncode==0 else "could not signal the live show: "+res.stderr[-300:])
+                  if res.returncode!=0: keep.append(r)   # fall back to the solo 3D alert rather than miss it
+                  continue
+              keep.append(r)
           with open(e["GITHUB_OUTPUT"],"a") as f:
               f.write("matrix="+json.dumps(keep)+"\n"); f.write("render="+("true" if keep else "false")+"\n")
           print("3D episodes to render:",keep)

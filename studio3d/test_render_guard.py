@@ -108,6 +108,14 @@ class PickOrderTests(unittest.TestCase):
         # raid prep's Post by is midnight Toronto tonight (05:00 UTC); news is 12:00 UTC tomorrow; daily 13:00 UTC
         self.assertIn("kind=raid", out)
 
+    def test_alerts_have_their_own_queue(self):
+        # Kevin, Dec 19: Grix opens breaking alerts. Only a run started for an alert picks one; the regular
+        # scheduled shows never do, so an alert never waits behind a full show and is never made twice.
+        import show_pick
+        now = dt.datetime(2026, 12, 19, 5, 0, tzinfo=UTC)
+        self.assertNotIn("alert", [k for k, _ in show_pick.candidates(now)])
+        self.assertEqual(show_pick.candidates(now, "alert"), [("alert", "2026-12-19")])
+
 
 if __name__ == "__main__":
     unittest.main()

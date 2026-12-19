@@ -51,6 +51,9 @@ LINK = {"mags": ["{item}? That's on my raid list, Fenwick.", "That's on my raid 
 SIGN = ["That's the floor, live. For {team}, I'm Grix. Search GoldCandle, free on Google Play.",
         "That's GoldCandle Live. For {team}, Grix out. Search GoldCandle, free on Google Play."]
 SIGN_SOLO = ["That's the floor, live. Grix out. Search GoldCandle, free on Google Play."]
+# One guest (an alert, raid or news episode on its own): "For Zip, Grix out" read oddly (Dec 19 alert sample).
+SIGN_ONE = ["From {team} and me, that's the floor, live. Search GoldCandle, free on Google Play.",
+            "That's GoldCandle Live, from {team} and me. Search GoldCandle, free on Google Play."]
 
 PCT = re.compile(r"([+\-−]?\d+(?:\.\d+)?)\s*%")
 
@@ -230,7 +233,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         if k in guests:
             guest(k)
     team = team_phrase(others) if others else ""
-    beat("grix", pick("sign", SIGN if others else SIGN_SOLO).format(team=team), "quad", "sign", kind=meta_kind)
+    beat("grix", pick("sign", (SIGN_ONE if len(others) == 1 else SIGN) if others else SIGN_SOLO).format(team=team), "quad", "sign", kind=meta_kind)
 
     ticker = []
     for k in ["alert", host_kind] + later:
