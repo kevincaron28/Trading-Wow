@@ -37,7 +37,7 @@ def desk_check():
         gi = {g.index for g in o.vertex_groups if any(k in g.name.lower() for k in groups)}
         arm_idx[o.name] = np.array([v.index for v in o.data.vertices if sum(g.weight for g in v.groups if g.group in gi) > .5], int)
     rows = []
-    for f in range(1, fr(total) + 1, 6):
+    for f in range(1, 1 + round(total * FPS) + 1, 6):
         scene.frame_set(f); dg = bpy.context.evaluated_depsgraph_get(); low = None
         for o in meshes:
             idx = arm_idx[o.name]
