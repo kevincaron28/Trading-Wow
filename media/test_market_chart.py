@@ -27,7 +27,7 @@ class Chart(unittest.TestCase):
 
     def test_a_recap_price_is_marked_when_the_last_hour_differs(self):
         s = scene(11000); self.assertTrue(mc.attach(s, "daily", rows([20000] * 33 + [11000] * 5 + [9000] * 2), H * 3600))
-        self.assertEqual((s["candles"]["level"], s["candles"]["level_name"], s["candles"]["rows"][-1][4]), (11000, "RECAP PRICE", 9000))
+        self.assertEqual((s["candles"]["level"], s["candles"]["level_name"], s["candles"]["rows"][-1][4]), (11000, "END OF DAY PRICE", 9000))
 
     def test_an_alert_shows_its_average_and_never_a_recap_price(self):
         s = scene(9000); self.assertTrue(mc.attach(s, "alert", rows([20000] * 60 + [9000]), H * 3600)); self.assertEqual(s["candles"]["level_name"], "7-DAY AVERAGE")

@@ -308,6 +308,7 @@ table.status { width: 100%; margin: 8px 0; }
 .live-dot::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--up); margin-right: 5px; vertical-align: 1px; animation: busy-pulse 0.9s ease-in-out infinite alternate; }
 @keyframes fresh-pulse { 0% { background: var(--accent-soft); } 100% { background: transparent; } }
 body.fresh-data .row-price, body.fresh-data .symbol-price .money { animation: fresh-pulse 2.4s ease-out; border-radius: 6px; }
+.plain-note { margin: 6px 16px 2px; color: var(--text); }
 .wick-note { margin: 2px 16px 8px; }
 
 /* Update bar */

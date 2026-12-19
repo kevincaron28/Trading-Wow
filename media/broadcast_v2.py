@@ -213,19 +213,30 @@ def range_gold(copper, up):
     return f"{g}g {s}s" if s else f"{g}g"
 
 def candle_static(d, s, w, h, right):
-    """A price card that gives its room to the chart (market_chart.py): name and move on top, like a trading screen."""
+    """A price card that gives its room to the chart (market_chart.py). Written for players who never traded: what the
+    item cost, what it costs now, what the colours mean, and one plain sentence. Every figure of the old card stays."""
     import market_chart as mc
-    c = s["candles"]; days = f"{c['size']}H CANDLES"
-    d.text((w - 36, 64), days, font=font(24, "Bold"), fill=MUTED, anchor="rm")
-    d.text((32, 100), s["title"], font=fit(d, s["title"], 56, w - 64, "ExtraBold"), fill=WHITE)
-    if c["ma"][-1]:
-        f = font(25, "Bold"); x = w - 36
-        d.text((x, 212), f"MA {mc.MA}", font=f, fill=mc.MA_COL, anchor="rm"); x -= d.textlength(f"MA {mc.MA}", font=f) + 12
-        d.line((x - 34, 212, x, 212), fill=mc.MA_COL, width=5)
-    txt = f"{s['before_label']}   →   {s['after_label']}"   # what the two prices are is in the note and on the chart's lines
-    d.text((w - 36, 176), txt, font=fit(d, txt, 30, w - 400, "Bold"), fill=WHITE, anchor="rm")
-    d.text((40, h - 42), s["note"], font=fit(d, s["note"], 24, w - 80, "Medium"), fill=MUTED)
-    return {"metric_y": 168, "col": TONE[s["tone"]], "metric_size": 92, "metric_w": 330, "chart": False, "candles": (44, 280, w - 44, h - 62)}
+    c = s["candles"]; f = font(25, "Bold"); up = s["after"] >= s["before"]
+    d.text((w - 36, 64), "1 bar = 1 hour" if c["size"] == 1 else f"1 bar = {c['size']} hours", font=f, fill=MUTED, anchor="rm")
+    d.text((32, 94), s["title"], font=fit(d, s["title"], 54, w - 64, "ExtraBold"), fill=WHITE)
+    # A recap airs hours after its period ended, so only an alert says "now".
+    span = "week" if c["kind"] == "weekly" else "day"
+    was, now = ("7-day average", "Price now") if c["kind"] == "alert" else (f"Start of {span}", f"End of {span}")
+    for y, key, val, col in ((178, was, s["before_label"], MUTED), (222, now, s["after_label"], WHITE)):
+        vf = font(34, "ExtraBold"); d.text((w - 36, y), val, font=vf, fill=col, anchor="rm")
+        d.text((w - 52 - d.textlength(val, font=vf), y), key, font=f, fill=MUTED, anchor="rm")
+    x = 40   # the colour key, in words
+    for word, col, line in (("Price went up", mc.UP, 0), ("Price went down", mc.DOWN, 0)) + ((("Average price", mc.MA_COL, 1),) if c["ma"][-1] else ()):
+        if line: d.line((x, 270, x + 30, 270), fill=col, width=5); x += 40
+        else: d.rectangle((x, 259, x + 20, 281), fill=col); x += 30
+        d.text((x, 270), word, font=f, fill=WHITE, anchor="lm"); x += d.textlength(word, font=f) + 30
+    say = f"Costs {'more' if up else 'less'} now than its 7-day average" if c["kind"] == "alert" else f"The price went {'up' if up else 'down'} over the {span}"
+    d.text((40, h - 84), say, font=fit(d, say, 32, w - 80, "ExtraBold"), fill=TONE[s["tone"]])
+    foot = s["note"]; spark = [v for v in s.get("spark") or [] if v]
+    if spark:
+        lo, hi = range_bounds(spark, s.get("price")); foot = f"Period range {range_gold(lo, False)} – {range_gold(hi, True)}  •  {foot}"
+    d.text((40, h - 42), foot, font=fit(d, foot, 25, w - 80, "Medium"), fill=MUTED)
+    return {"metric_y": 160, "col": TONE[s["tone"]], "metric_size": 88, "metric_w": 262, "arrow": 1 if up else -1, "chart": False, "candles": (44, 306, w - 44, h - 106)}
 
 def card_static(ep, s) -> tuple[Image.Image, dict]:
     """The scene's card without its animated parts. Returns the card image and geometry for animation."""
@@ -294,7 +305,10 @@ def draw_card_dynamic(card, geo, s, t, lead):
     text = metric_at(s["metric"], p)
     pop = 1 + 0.12 * math.exp(-max(0, t - count) * 9) if t >= count else 1
     mf = fit(d, s["metric"], int(geo["metric_size"] * pop), geo.get("metric_w", w - 64), "Black")
-    d.text((30, geo["metric_y"] - 8), text, font=mf, fill=col)
+    mx = 30
+    if geo.get("arrow"):   # an up or down arrow, for anyone who doesn't read colours or signs
+        a, cy = geo["arrow"], geo["metric_y"] + 46; mx = 88; d.polygon(((36, cy + 18 * a), (80, cy + 18 * a), (58, cy - 20 * a)), fill=col)
+    d.text((mx, geo["metric_y"] - 8), text, font=mf, fill=col)
     spark = s.get("spark") or []
     if geo.get("candles"):
         import market_chart

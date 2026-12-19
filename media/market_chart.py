@@ -9,7 +9,7 @@ MA 20 is the plain average of the last 20 closes. The bars at the bottom are the
 from __future__ import annotations
 import math
 
-HOURS = {"daily": (1, 48), "raid": (1, 48), "weekly": (4, 45), "alert": (4, 45), "gap": (1, 48)}   # hours per candle, candles shown
+HOURS = {"daily": (1, 30), "raid": (1, 30), "weekly": (4, 45), "alert": (4, 45), "gap": (1, 30)}   # hours per candle, candles shown
 MA = 20
 BG, GRID, AXIS, MUTE = (15, 18, 24), (33, 40, 54), (164, 172, 188), (139, 146, 161)                 # the app's dark theme, axis text lighter for phones
 UP, DOWN, MA_COL = (47, 191, 113), (239, 95, 87), (111, 182, 255)
@@ -44,11 +44,11 @@ def attach(scene, kind, hours, end):
     recent = sorted(r[2] for r in hours if len(r) >= 4 and H - 7 < r[0] <= H)
     middle = (recent[(len(recent) - 1) // 2] + recent[len(recent) // 2]) / 2 if recent else 0
     if abs(cs[-1][4] - spoken) <= spoken * .001: how = None
-    elif kind in ("daily", "weekly", "raid") and len(recent) >= 3 and abs(middle - spoken) <= spoken * .001: how = "RECAP PRICE"
+    elif kind in ("daily", "weekly", "raid") and len(recent) >= 3 and abs(middle - spoken) <= spoken * .001: how = f"END OF {'WEEK' if kind == 'weekly' else 'DAY'} PRICE"
     else: return False
     closes = [c[4] for c in cs]
     ma = [sum(closes[i - MA + 1:i + 1]) / MA if i >= MA - 1 else None for i in range(len(closes))]
-    scene["candles"] = dict(size=size, end=end, rows=cs[-shown:], ma=[m and round(m) for m in ma[-shown:]])
+    scene["candles"] = dict(kind=kind, size=size, end=end, rows=cs[-shown:], ma=[m and round(m) for m in ma[-shown:]])
     if how: scene["candles"].update(level=spoken, level_name=how)
     elif kind == "alert" and number(scene.get("before")): scene["candles"].update(level=scene["before"], level_name="7-DAY AVERAGE")
     return True
@@ -79,7 +79,7 @@ def layout(c, box):
         if m: lo, hi = min(lo, m), max(hi, m)
     if c.get("level"): lo, hi = min(lo, c["level"]), max(hi, c["level"])
     pad = (hi - lo) * .07 or hi * .02; lo -= pad; hi += pad
-    plot = (x0, y0, x1 - axis, y1 - foot); vh = (plot[3] - plot[1]) * .17; bottom = plot[3] - vh - 10
+    plot = (x0, y0, x1 - axis, y1 - foot); vh = (plot[3] - plot[1]) * .24; bottom = plot[3] - vh - 10
     first, last = rows[0][0], rows[-1][0]; n = (last - first) // c["size"] + 1; w = (plot[2] - plot[0]) / n
     return dict(plot=plot, bottom=bottom, vh=vh, w=w, lo=lo, hi=hi, n=n, axis=axis,
                 x=lambda h: plot[0] + ((h - first) / c["size"] + .5) * w,
@@ -94,7 +94,7 @@ def draw(im, box, c, reveal, font, pulse=0.0):
     d = ImageDraw.Draw(im); g = layout(c, box); rows = c["rows"]; x0, y0, x1, y1 = box; px0, py0, px1, py1 = g["plot"]
     d.rounded_rectangle((x0 - 12, y0 - 12, x1 + 12, y1 + 10), radius=14, fill=BG, outline=(176, 124, 58), width=3)   # a brass rim, so it belongs in the goblin newsroom
     f = font(25, "SemiBold")
-    taken = [g["y"](rows[-1][4])] + ([g["y"](c["level"])] if c.get("level") else [])
+    taken = ([g["y"](rows[-1][4])] if c["kind"] == "alert" or not c.get("level") else []) + ([g["y"](c["level"])] if c.get("level") else [])
     for p in steps(g["lo"], g["hi"]):
         y = g["y"](p)
         if y > g["bottom"]: continue
@@ -112,7 +112,7 @@ def draw(im, box, c, reveal, font, pulse=0.0):
     layer = Image.new("RGBA", im.size, (0, 0, 0, 0)); ld = ImageDraw.Draw(layer)
     shown = [r for r in rows if g["x"](r[0]) - g["w"] / 2 <= upto]
     for r in shown:
-        x = g["x"](r[0]); ld.rectangle((x - bw / 2, py1 - g["vh"] * r[5] / vmax, x + bw / 2, py1), fill=(UP if r[4] >= r[1] else DOWN) + (95,))
+        x = g["x"](r[0]); ld.rectangle((x - bw / 2, py1 - (g["vh"] - 30) * r[5] / vmax, x + bw / 2, py1), fill=(UP if r[4] >= r[1] else DOWN) + (95,))
     im.alpha_composite(layer); d = ImageDraw.Draw(im)
     for r in shown:
         x, col = g["x"](r[0]), UP if r[4] >= r[1] else DOWN
@@ -126,7 +126,7 @@ def draw(im, box, c, reveal, font, pulse=0.0):
         for x in range(int(px0), int(px1), 22): d.line((x, y, min(x + 12, px1), y), fill=(242, 198, 92), width=3)
         d.text((px0 + 6, y - 32 if y > py0 + 60 else y + 6), c["level_name"], font=font(23, "Bold"), fill=(242, 198, 92), stroke_width=4, stroke_fill=BG)
         tags.append((y, c["level"], (242, 198, 92), (15, 18, 24)))
-    if shown:   # the last price: dotted line and the filled tag on the scale
+    if shown and (c["kind"] == "alert" or not c.get("level")):   # one price tag per recap, the spoken one. The last price: dotted line and the filled tag on the scale
         r = shown[-1]; y = g["y"](r[4]); col = UP if r[4] >= r[1] else DOWN
         for x in range(int(px0), int(px1), 12): d.line((x, y, x + 5, y), fill=col, width=2)
         tags.append((y, r[4], col, (255, 255, 255)))
@@ -136,5 +136,5 @@ def draw(im, box, c, reveal, font, pulse=0.0):
     for y, p, col, ink in tags:
         d.rounded_rectangle((px1 + 4, y - 22, x1 + 8, y + 22), radius=6, fill=col)
         d.text(((px1 + 4 + x1 + 8) / 2, y), price(p), font=font(27, "Black"), fill=ink, anchor="mm")
-    d.text((px0 + 4, py1 - g["vh"] - 4), "LISTED", font=font(20, "Bold"), fill=MUTE, stroke_width=3, stroke_fill=BG)
+    d.text((px0 + 4, py1 - g["vh"] - 2), "HOW MANY FOR SALE", font=font(22, "Bold"), fill=MUTE, stroke_width=3, stroke_fill=BG)
     return im

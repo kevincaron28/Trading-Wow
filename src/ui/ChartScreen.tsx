@@ -212,11 +212,11 @@ export function ChartScreen() {
         <div class="legend">
           {shown ? (
             <>
-              <span>O <b><Money copper={shown.open} lang={s.lang} short /></b></span>
-              <span>H <b><Money copper={shown.high} lang={s.lang} short /></b></span>
-              <span>L <b><Money copper={shown.low} lang={s.lang} short /></b></span>
-              <span>C <b><Money copper={shown.close} lang={s.lang} short /></b></span>
-              {s.indicators.includes("sma20") && !s.compareItem && <span class="ma-tag">MA 20</span>}
+              <span>{t(s.lang, "barStart")} <b><Money copper={shown.open} lang={s.lang} short /></b></span>
+              <span>{t(s.lang, "barHigh")} <b><Money copper={shown.high} lang={s.lang} short /></b></span>
+              <span>{t(s.lang, "barLow")} <b><Money copper={shown.low} lang={s.lang} short /></b></span>
+              <span>{t(s.lang, "barEnd")} <b><Money copper={shown.close} lang={s.lang} short /></b></span>
+              {s.indicators.includes("sma20") && !s.compareItem && <span class="ma-tag">{t(s.lang, "avgPrice")}</span>}
               <span>{t(s.lang, "volume")} <b>{shown.volume.toLocaleString(localeOf(s.lang))}</b></span>
             </>
           ) : null}
@@ -240,6 +240,9 @@ export function ChartScreen() {
         </div>
       </div>
 
+      {(s.chartType === "candles" || s.chartType === "bars") && !s.compareItem && (
+        <p class="small plain-note">{[t(s.lang, "plainBars"), s.indicators.includes("sma20") && t(s.lang, "plainAvg"), s.indicators.includes("volume") && t(s.lang, "plainListed")].filter(Boolean).join(" ")}</p>
+      )}
       {(s.chartType === "candles" || s.chartType === "bars") && !s.compareItem && <p class="muted small wick-note">{t(s.lang, "wickNote")}</p>}
       <div class="details">
         <div class="subbar">
