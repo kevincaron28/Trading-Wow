@@ -228,7 +228,9 @@ def recap_episode(r,catalog,kind,key,now,manual=False):
         item,_,buy,target,profit=flip[:5];title=name(catalog,item)
         sc=dict(label="FLIP OF THE DAY",title=title,metric=f"+{short_gold(profit)}",tone="up",before=buy,after=target,
                 before_label=gold(buy),after_label=gold(target),before_key="SPOTTED AT",after_key="TARGET",
-                note="GoldCandle flip finder • reached its target",spark=sparks.get(str(item)),
+                # No price-history line here (Dec 19 polish): the item's period chart could fall while the flip itself went
+                # from spotted to target, which read as a crash under "+66s". The two bars show the flip as it happened.
+                note="Profit each after the auction house cut • reached its target",
                 voice=f"Flip of the day: {title}. Spotted at {speech_gold(buy)}, it hit its {speech_gold(target)} target.")
         ep["scenes"].append(sc);optional.append(sc)
     # 5. Crafting: the best margin at today's prices.
