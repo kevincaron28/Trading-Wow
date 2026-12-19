@@ -363,6 +363,9 @@ VARIANTS.setdefault("e1", dict(VARIANTS["a"], ear_paint=.034))
 VARIANTS.setdefault("e2", dict(VARIANTS["a"], ear_clear=(.004, .010)))
 VARIANTS.setdefault("e3", dict(VARIANTS["a"], ear_paint=.028, ear_clear=(.007, .011)))
 VARIANTS.setdefault("e4", dict(VARIANTS["a"], ear_paint=.030, ear_soft=.014))
+# Dec 19 overnight (Kevin approved the polish): e4 read best in the side and three-quarter stills (no jagged dark
+# line across the ear root, no green notch), so the production look "a" uses it.
+VARIANTS["a"].update(ear_paint=.030, ear_soft=.014)
 V = VARIANTS.get(os.environ.get("GRIX_VARIANT", "a"), VARIANTS["a"])
 
 
