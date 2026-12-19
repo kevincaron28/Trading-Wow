@@ -65,4 +65,30 @@ class NewsTests(unittest.TestCase):
         self.assertEqual(news.spoken("Herbs now drop more. Another sentence here."),"Herbs now drop more.")
         self.assertTrue(news.spoken("Herbs ("+", ".join(["Icecap"]*30)+") drop more.").endswith("Icecap)."))
         self.assertEqual(news.pick_changes([{"cooked":"<ul><li>Developers’ notes: Test Potion is now easier to get for everyone.</li></ul>"}],{"1":"Test Potion"})[0],[])
+    def test_letter_gets_a_one_line_summary(self):
+        # A letter with no list of changes: greeting, a quoted player and a link preview are skipped (Kevin, Dec 19).
+        cooked=("<p>Hi everyone,</p><aside class=\"quote\"><div class=\"title\">Player:</div><blockquote><p>When is phase two coming out for real?</p></blockquote></aside>"
+                "<p>December 18, 2026</p><aside class=\"onebox\"><p>Some linked page with a long title here today</p></aside>"
+                "<p>We want to share our plans for Phase 2, which opens on January 13 with new raids, world bosses and profession recipes. "
+                "More details will follow next week.</p><p>Thank you for playing!</p>")
+        posts={8:{"id":8,"topic_id":12,"post_number":1,"username":"Kaivax","staff":True,"created_at":"2026-12-18T19:00:00Z","cooked":cooked}}
+        e=make(tr=tracker(row(8,tid=12,title="A Letter From the WoW Forever Team")),loader=posts.get)
+        v=e["scenes"][0]["voice"]
+        self.assertEqual(len(e["scenes"]),1)
+        self.assertIn("In their words: We want to share our plans for Phase 2, which opens on January 13",v)
+        self.assertNotIn("phase two coming",v.lower()); self.assertNotIn("linked page",v); self.assertNotIn("Hi everyone",v)
+        self.assertTrue(v.endswith("The full post is on the Blizzard forums."))
+        g=news.summary([posts[8]]); self.assertLessEqual(len(g.split()),30); self.assertTrue(g.endswith("."))
+        # Dec 19's real letter: the warm-up sentence is too long and says nothing new; the line with the news wins,
+        # without its "We want to take a moment to let you know that", and never cut mid-sentence.
+        real=("<p>Greetings!</p><p>As you’ve no doubt noticed, WoW Forever has seen a variety of sizable changes over the past few days and weeks "
+              "as players took on new content for the first time and we received a lot of new data. We want to take a moment to let you know that "
+              "it’s our intention that the magnitude and frequency of changes over the past month will not be the norm going forward. It has been "
+              "important that we fix issues and make adjustments decisively in these early days.</p><p>We appreciate everyone who have joined us "
+              "on this journey, and we look forward to talking more with you in the new year.</p>")
+        self.assertEqual(news.summary([{"cooked":real}]),"It’s our intention that the magnitude and frequency of changes over the past month will not be the norm going forward.")
+        # Nothing worth reading: the old line stays.
+        bare={9:{"id":9,"topic_id":13,"post_number":1,"username":"Kaivax","staff":True,"created_at":"2026-12-18T19:00:00Z","cooked":"<p>Hi all!</p><p>Thanks!</p>"}}
+        e=make(tr=tracker(row(9,tid=13,title="Forever update")),loader=bare.get)
+        self.assertTrue(e["scenes"][0]["voice"].endswith("Check the full post on the Blizzard forums for the details."))
 if __name__=="__main__":unittest.main()

@@ -119,6 +119,65 @@ class _Lines(html.parser.HTMLParser):
 def lines(cooked: str):
     p = _Lines(); p.feed(cooked or ""); return p.items
 
+GREETING = re.compile(r"^(hi|hello|hey|greetings|dear|good (morning|afternoon|evening))\b[^.!?]{0,40}[,!:.]?\s*", re.I)
+SIGN_OFF = re.compile(r"^(thank you|thanks|see you|cheers|sincerely|best|regards|-|–|—)", re.I)
+
+class _Prose(html.parser.HTMLParser):
+    """The post's own paragraphs, in order: no lists, headings, quotes of other players, code or link previews."""
+    SKIP = {"ul", "ol", "blockquote", "aside", "h1", "h2", "h3", "h4", "pre", "code", "table", "details"}
+    VOID = {"br", "hr", "img", "input", "meta", "link", "wbr", "source"}
+    def __init__(self):
+        super().__init__(); self.paras = []; self.depth = 0; self.p = None
+    def handle_starttag(self, tag, attrs):
+        if tag in self.VOID:
+            if tag == "br" and self.p is not None: self.p.append(" ")
+            return
+        cls = dict(attrs).get("class") or ""
+        if self.depth: self.depth += 1                      # inside something skipped: count nesting until it closes
+        elif tag in self.SKIP or (tag == "div" and re.search(r"quote|onebox|lightbox", cls)): self.depth = 1
+        elif tag == "p": self.p = []
+    def handle_endtag(self, tag):
+        if tag in self.VOID: return
+        if self.depth: self.depth -= 1
+        elif tag == "p" and self.p is not None:
+            text = " ".join("".join(self.p).split())
+            if text: self.paras.append(text)
+            self.p = None
+    def handle_data(self, data):
+        if self.p is not None and not self.depth: self.p.append(data)
+
+LEAD_IN = re.compile(r"^(as (you|many of you)(['’]ve| have| may have)? (no doubt |probably |likely )?(noticed|seen|heard|know)[^,]*,\s*|"
+                     r"(we|i)(['’]d| would)? (want(ed)?|like(d)?) to (take a (moment|minute) to )?((let you know|tell you)( that)?|"
+                     r"(share|update you|give you an update|confirm|clarify)( with you)? that),?\s*|"
+                     r"(we|i) (are|['’]re) (happy|excited|pleased) to (let you know|share|announce)( that)?\s*)", re.I)
+GIST = re.compile(r"\b(will|won['’]t|going forward|intend|intention|plan|planned|coming|today|tomorrow|this week|next week|"
+                  r"phase|realm|patch|launch|release|maintenance|change|fix|update|available|begin|starts?|ends?)\b", re.I)
+FLUFF = re.compile(r"^(we appreciate|thank|thanks|we look forward|see you|we['’]re grateful|happy|enjoy)", re.I)
+
+def summary(posts: list[dict], words: int = 30) -> str | None:
+    """One line on what a prose post (a letter, an announcement) says, in Blizzard's own words.
+
+    Kevin, Dec 19 ("Yes, add summaries"): a news episode about a post with no list of changes said only "check the
+    forums". From the post's own paragraphs (greetings, dates, sign-offs, quotes of players skipped), the first whole
+    sentence that says something will happen or change wins, with warm-up words ("We want to let you know that")
+    taken off; else the first whole sentence that fits. A sentence is never cut short: one too long is passed over."""
+    first_fit = None
+    for p in posts:
+        pr = _Prose(); pr.feed(p.get("cooked", "") or "")
+        for para in pr.paras:
+            text = GREETING.sub("", para).strip()
+            if DATE_LINE.match(text) or SIGN_OFF.match(text): continue
+            for sent in re.split(r"(?<=[.!?])\s+", text):
+                sent = sent.strip()
+                for _ in range(2): sent = LEAD_IN.sub("", sent).strip()
+                n = len(sent.split())
+                if not 6 <= n <= words or "http" in sent or FLUFF.match(sent) or sent.endswith("?"): continue
+                sent = sent[0].upper() + sent[1:]
+                sent = sent if sent[-1] in ".!" else sent.rstrip(",;:") + "."
+                if GIST.search(sent): return sent
+                first_fit = first_fit or sent
+    return first_fit
+
 def label_for(title: str) -> str:
     if re.search(r"hotfix", title, re.I): return "HOTFIXES"
     if re.search(r"patch notes|development notes|update notes|release notes", title, re.I): return "PATCH NOTES"
@@ -237,7 +296,9 @@ def news_episode(tracker: dict, post_loader, catalog: dict, prices: dict, key: s
                     scene["voice"] += f" {nm} trades near {speech_gold(market)} on the auction house right now."
         ep["scenes"].append(scene)
     if not changes:
-        ep["scenes"][0]["voice"] += " Check the full post on the Blizzard forums for the details."
+        gist = summary(posts)
+        ep["scenes"][0]["voice"] += (f" In their words: {gist} The full post is on the Blizzard forums." if gist else
+                                     " Check the full post on the Blizzard forums for the details.")
     ep["source"] = url
     ep["post_ids"] = [p.get("id") for p in posts]
     return ep

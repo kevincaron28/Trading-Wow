@@ -93,7 +93,8 @@ def tone(c):return "up" if c>0 else "down" if c<0 else "gold"
 def direction(c):return "rose" if c>0 else "fell" if c<0 else "was unchanged"
 def compare(label,title,before,after,change,voice,price=False,spark=None,note="End of period comparison"):
     return dict(label=label,title=title,metric=pct(change),tone=tone(change),before=before,after=after,
-                before_label=gold(before) if price else f"{before:.2f}",after_label=gold(after) if price else f"{after:.2f}",
+                # Index cards say "pts" so 27.60 -> 25.04 never reads as gold (Dec 19 accuracy review).
+                before_label=gold(before) if price else f"{before:.2f} pts",after_label=gold(after) if price else f"{after:.2f} pts",
                 voice=voice,note=note,spark=spark)
 def consistent(before,after,change):
     return positive(before) and positive(after) and number(change) and abs((after/before-1)*100-change)<0.2
@@ -228,7 +229,9 @@ def recap_episode(r,catalog,kind,key,now,manual=False):
         item,_,buy,target,profit=flip[:5];title=name(catalog,item)
         sc=dict(label="FLIP OF THE DAY",title=title,metric=f"+{short_gold(profit)}",tone="up",before=buy,after=target,
                 before_label=gold(buy),after_label=gold(target),before_key="SPOTTED AT",after_key="TARGET",
-                note="GoldCandle flip finder • reached its target",spark=sparks.get(str(item)),
+                # No price-history line here (Dec 19 polish): the item's period chart could fall while the flip itself went
+                # from spotted to target, which read as a crash under "+66s". The two bars show the flip as it happened.
+                note="Profit each after the auction house cut • reached its target",
                 voice=f"Flip of the day: {title}. Spotted at {speech_gold(buy)}, it hit its {speech_gold(target)} target.")
         ep["scenes"].append(sc);optional.append(sc)
     # 5. Crafting: the best margin at today's prices.
@@ -295,7 +298,7 @@ def raid_episode(r,catalog,key,ep,sparks):
     for item,sold,price,c in rows[:3]:
         nm=name(catalog,item)
         move=f", {'up' if c>0 else 'down'} {speech_pct(c)}{'' if idx else ' in 24 hours'}" if number(c) and abs(c)>=1 else ""
-        ep["scenes"].append(dict(label="SHOPPING LIST",title=nm,metric=short_gold(price),tone=tone(c) if number(c) else "gold",
+        ep["scenes"].append(dict(label="SHOPPING LIST",title=nm,metric=short_gold(price),price=price,tone=tone(c) if number(c) else "gold",
             note=f"{sold:,.0f} sold/day"+(f" • {pct(c)} in 24h" if number(c) else ""),spark=sparks.get(str(item)),
             voice=f"{nm}: {speech_gold(price)}{move}."))
     herbs=index_row(r,"herbs")
@@ -330,11 +333,27 @@ def alert_episode(latest,catalog,key,now,history_loader=None):
     _,item,market,avg,c,sold,listed=candidate
     title=name(catalog,item);ep=base_episode("alert",key,stamp)
     ep["scenes"]=[compare("PRICE WATCH",title,avg,market,c,f"Market alert. {title} is {speech_pct(c)} {'above' if c>0 else 'below'} its seven day average, at {speech_gold(market)}.",price=True,note="Current market vs 7-day average"),
-       dict(label="MARKET ACTIVITY",title=title,metric=f"{sold:,.0f}",tone="gold",note=f"Estimated sales in the last 24 hours • {listed:,.0f} listed now",
+       dict(label="MARKET ACTIVITY",title=title,metric=f"{sold:,.0f} sold",tone="gold",note=f"Estimated sales in the last 24 hours • {listed:,.0f} listed now",
             voice=f"Its seven day average is {speech_gold(avg)}. About {sold:,.0f} sold in the last twenty four hours, with {listed:,.0f} listed now. Check the auction house before you trade.")]
     ep["scenes"][0]["before_key"]="7D AVERAGE";ep["scenes"][0]["after_key"]="MARKET NOW"
     ep["ticker"]=[(f"7D AVG {gold(avg)}","gold"),(f"NOW {gold(market)}",tone(c)),(f"SOLD 24H {sold:,.0f}","gold"),(f"LISTED {listed:,.0f}","gold")]
     ep["item"]=item;return sign_off(ep)
+def news_ticker(ep,recap,catalog,daily_key,now):
+    """Market wire for a Blizzard news episode (Dec 19 accuracy review: it scrolled "GOLDCANDLE MARKET NEWS" over and
+    over). The post's own headline, then the latest verified daily recap: the GoldCandle 100 move and the top movers,
+    in the daily ticker's own wording so a show with both desks lists each mover once. Nothing is shown from a recap
+    that fails its checks; then the wire carries the headline alone."""
+    rows=[(f"BLIZZARD: {str(ep['scenes'][0].get('title','')).upper()}","gold")] if ep.get("scenes") and ep["scenes"][0].get("title") else []
+    try:
+        if recap is None:raise ValueError("no recap")
+        check_recap(recap,"daily",daily_key,now)
+    except (ValueError,KeyError,TypeError):return rows
+    market=index_row(recap,"gl100")
+    if market:rows.append((f"GOLDCANDLE 100 {pct(market[3])} IN 24H",tone(market[3])))
+    risers=valid_movers(recap.get("risers"),catalog,1);fallers=valid_movers(recap.get("fallers"),catalog,-1)
+    movers=[x for pair in zip(risers[:3],fallers[:3]) for x in pair]+risers[len(fallers[:3]):3]+fallers[len(risers[:3]):3]
+    rows+=ticker_rows(movers,catalog,6)
+    return rows[:8]
 def screen_text(s):
     """Written copy shows figures the way the screen does: '44 percent' -> '44%', 'one hundred index' -> '100 index'."""
     s=re.sub(r"(\d[\d.,]*) percent",r"\1%",s)
@@ -375,7 +394,11 @@ def main():
         catalog=get("items.json")
         ep=news.news_episode(forum(news.TRACKER),lambda pid:news.load_post(pid,forum),catalog,get(f"latest/{HOUSE}.json").get("items",{}),key,now,base_episode,gold,speech_gold)
         # Newest changes stay; later ones drop if the narration runs past the news budget.
-        if ep:trim(ep,"news",ep["scenes"][:0:-1]);sign_off(ep)
+        if ep:
+            trim(ep,"news",ep["scenes"][:0:-1]);sign_off(ep)
+            try:recap=get(f"recap/{HOUSE}/daily-{key_for('daily',now)}.json")
+            except (OSError,ValueError):recap=None
+            ep["ticker"]=news_ticker(ep,recap,catalog,key_for("daily",now),now)
         return finish(ep,args)
     data=get(source); catalog=get("items.json")
     ep=alert_episode(data,catalog,key,now,lambda shard:get(f"h64/{HOUSE}/{shard}.json")) if args.kind=="alert" else recap_episode(data,catalog,args.kind,key,now,args.manual)

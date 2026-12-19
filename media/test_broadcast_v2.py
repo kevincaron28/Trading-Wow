@@ -18,6 +18,17 @@ class MetricTests(unittest.TestCase):
         self.assertEqual(b.metric_at("4g 29s 98c", 0.3), "4g 29s 98c")  # prices never count through invented values
         self.assertEqual(b.metric_at("1,840", 0.0), "0")
 
+class RangeTests(unittest.TestCase):
+    def test_range_in_gold_and_silver_contains_the_prices_shown(self):
+        # Dec 18 raid prep: the shopping card's 19g 75s market price sat under a "20.40g - 38.74g" range
+        lo, hi = b.range_bounds([387401, 365073, 204047], 197484)
+        self.assertEqual((b.range_gold(lo, False), b.range_gold(hi, True)), ("19g 74s", "38g 75s"))
+        self.assertEqual(b.range_gold(19089, False), "1g 90s")   # never above a 1g 90s 89c start
+        self.assertEqual(b.range_gold(45089, True), "4g 51s")
+        self.assertEqual(b.range_gold(2_684_000, True), "269g")
+        self.assertEqual(b.range_gold(4_480, False), "44s")
+        self.assertEqual(b.range_bounds([100, None, 300], None), (100, 300))
+
 class CaptionTests(unittest.TestCase):
     def test_word_times_cover_speech_in_order(self):
         t = b.word_times("Black Lotus dropped 35 percent, to 71 gold.", 0.2, 3.2)

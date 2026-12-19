@@ -45,7 +45,14 @@ REACT = {"up_big": ["Heh. Somebody's having a good day.", "Now that's a jump.", 
          "up": ["Nice.", "Heh. Not bad."],
          "down_big": ["Ouch.", "Oof. That's a big drop.", "Cheaper for buyers, then."],
          "down": ["A little cheaper, then.", "Noted."],
-         "gold": ["Good to know.", "Noted."]}
+         "gold": ["Good to know.", "Noted."],
+         # Raid prep is told from the raider's side: they buy, so falling prices are good news (Dec 19 accuracy review:
+         # Mags said "Good news for raiders" and Grix answered "Oof. That's a big drop.").
+         "raid_down_big": ["Cheaper raid night, then.", "Easier on the raid budget, then."],
+         "raid_down": ["A little cheaper for raiders, then.", "Noted."],
+         "raid_up_big": ["Pricier raid night, then.", "Ouch for the raid budget."],
+         "raid_up": ["A bit pricier for raiders, then.", "Noted."],
+         "raid_gold": ["Good to know.", "Noted."]}
 LINK = {"mags": ["{item}? That's on my raid list, Fenwick.", "That's on my raid list too, Fenwick."],
         "grix": ["Heh. {item} was on my board today too.", "{item} again. It was on my board too."]}
 SIGN = ["That's the floor, live. For {team}, I'm Grix. Search GoldCandle, free on Google Play.",
@@ -91,6 +98,13 @@ def lead_mood(scene):
     if tone in ("up", "down"):
         return tone + ("_big" if p is not None and abs(p) >= BIG else "")
     return "gold"
+
+
+def raid_price_mood(ep):
+    """Direction of raid consumable prices, from the raid prep index scene only. The units-sold scene's tone is about
+    sales (more bought is "up"), which said nothing about prices, so without the index the mood stays neutral."""
+    idx = next((s for s in ep.get("scenes", []) if s.get("label") == "RAID PREP INDEX"), None)
+    return lead_mood(idx) if idx else "gold"
 
 
 def news_count(ep):
@@ -196,7 +210,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
             else:
                 beat(a, pick("reply-news0", REPLY["news"]), "two", "reply", kind=kind, partner="grix")
         elif kind == "raid":
-            m = lead_mood(lead); slot = "raid_down" if m.startswith("down") else "raid_up" if m.startswith("up") else "raid"
+            m = raid_price_mood(ep); slot = "raid_down" if m.startswith("down") else "raid_up" if m.startswith("up") else "raid"
             beat(a, pick("reply-raid", REPLY[slot]), "two", "reply", kind=kind, partner="grix", scene=lead)
         else:
             beat(a, pick("reply-" + kind, REPLY[kind]), "two", "reply", kind=kind, partner="grix", scene=lead)
@@ -217,7 +231,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
                         break
         if flags["react"] > reacted[0]:
             reacted[0] += 1
-            mood = lead_mood(story) if kind != "news" else "gold"
+            mood = "gold" if kind == "news" else ("raid_" + raid_price_mood(ep)) if kind == "raid" else lead_mood(story)
             line = pick("react-" + kind, REACT[mood])
             beat("grix", f"{line} Thanks, {NAMES[a]}.", "two", "react", kind=kind, partner=a, scene=story)
 
@@ -239,6 +253,11 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     for k in ["alert", host_kind] + later:
         if k and k in episodes and (k == host_kind or k in guests):
             ticker += [t for t in (episodes[k].get("ticker") or []) if t not in ticker]
+    # The wire carries the other movers: an item a desk talks about on air is left off it, because the wire and the desk
+    # can quote different measures of one item (Flask of Supreme Power: closing price -44% on the daily wire, market price
+    # -46% at the raid desk, both true but confusing side by side).
+    spoken = {str((b["scene"] or {}).get("title", "")).upper() for b in beats if b["role"] == "story" and b["scene"]}
+    ticker = [t for t in ticker if not any(n and str(t[0]).startswith(n + " ") for n in spoken)]
     return dict(kind="show", key=host.get("key"), date=host.get("date"), period=host.get("period"), house=host.get("house"),
                 snapshot=host.get("snapshot"), source=host.get("source"), type="GOLDCANDLE LIVE",
                 desks=[k for k in ["alert", host_kind] + later if k and (k == host_kind or k in guests)],

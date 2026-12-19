@@ -4,7 +4,9 @@ Every 15 minutes (.github/workflows/goldcandle-render-watch.yml) it looks at the
 of the live show and the 3D episode workflow on main:
   - a render part running longer than PART_LIMIT_MIN, or any job waiting for a runner longer than QUEUE_LIMIT_MIN:
     behind pace or stuck -> alert issue for Kevin;
-  - a run that failed (not cancelled) on its first attempt: re-run its failed jobs once, and tell Kevin;
+  - a run that failed (not cancelled) on its first attempt: re-run its failed jobs once, and tell Kevin. A failed
+    publish job is never re-run (Dec 19: a TikTok sign-in failure re-ran publish and the Blizzard news episode went up
+    on YouTube twice); it gets an alert instead, and media/publish.py also refuses a second upload of an episode;
   - a run whose retry failed too: alert issue (nothing posts).
 Alert issues carry the label goldcandle-alert and are assigned to the repository owner, so GitHub notifies him at once.
 One issue per run; later problems on the same run are added as comments, each problem once.
@@ -61,6 +63,10 @@ def decide(run, jobs, now):
     """{'problems': [...], 'rerun': bool} for one run."""
     p = problems(run, jobs, now)
     rerun = run["status"] == "completed" and run.get("conclusion") == "failure" and int(run.get("run_attempt", 1)) == 1 and bool(p)
+    # Never re-run a publish job: it may already have posted on one platform before another one failed.
+    if any(j.get("conclusion") == "failure" and j["name"].startswith("publish") for j in jobs):
+        rerun = False
+        p = p + [("publish-failed", "Publishing hit a problem. It is not retried, so nothing posts twice; the job log says which platform failed.")]
     return {"problems": p, "rerun": rerun}
 
 
@@ -84,6 +90,8 @@ def issue_text(run, wf, decision, owner):
     lines += [f"- {s}" for _, s in decision["problems"]]
     if decision["rerun"]:
         lines += ["", "I re-ran the failed jobs once. If the retry fails too, this issue gets another note."]
+    elif any(c == "publish-failed" for c, _ in decision["problems"]):
+        lines += ["", "Whatever already posted stays up, and nothing is uploaded a second time."]
     elif any(c.startswith("failed:") for c, _ in decision["problems"]):
         lines += ["", "The retry failed too, so nothing from this run will post. The next scheduled run tries again."]
     else:

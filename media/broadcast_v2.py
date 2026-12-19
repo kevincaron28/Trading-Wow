@@ -196,6 +196,22 @@ def footer(im, ep, n, total, presenter):
     d.text((SAFE_L, 1424), ("AI host & AI voice" if presenter else "AI voice") + "  •  GoldCandle auction data  •  estimates, verify in game",
            font=fit(d, "AI host & AI voice  •  GoldCandle auction data  •  estimates, verify in game", 25, SAFE_R - SAFE_L, "Medium"), fill=MUTED)
 
+def range_bounds(spark, price=None):
+    """Lowest and highest price for a card's range line: the chart's points, plus the headline price when it has one."""
+    vals = [v for v in spark if isinstance(v, (int, float)) and math.isfinite(v) and v > 0]
+    if isinstance(price, (int, float)) and not isinstance(price, bool) and math.isfinite(price) and price > 0: vals.append(price)
+    return min(vals), max(vals)
+
+def range_gold(copper, up):
+    """A range end in the card's own price style, to the silver: '20g 40s', '268g', '45s'. The low end rounds down and
+    the high end up, so the range always contains the prices shown with it (1g 90s 89c sits in '1g 90s – 4g 51s')."""
+    silver = math.ceil(copper / 100) if up else math.floor(copper / 100)
+    silver = max(1, silver)
+    g, s = divmod(silver, 100)
+    if g >= 100: return f"{(math.ceil if up else math.floor)(copper / 10000):,}g"
+    if not g: return f"{s}s"
+    return f"{g}g {s}s" if s else f"{g}g"
+
 def card_static(ep, s) -> tuple[Image.Image, dict]:
     """The scene's card without its animated parts. Returns the card image and geometry for animation."""
     w, h = CARD[2] - CARD[0], CARD[3] - CARD[1]
@@ -224,8 +240,11 @@ def card_static(ep, s) -> tuple[Image.Image, dict]:
     cy = geo["metric_y"] + int(geo["metric_size"] * 1.13)
     if geo["chart"]:
         geo["chart_box"] = (40, cy + 34, w - 40, h - 120)
-        lo, hi = min(spark), max(spark)
-        d.text((40, cy), f"PERIOD RANGE  {lo / 10000:,.2f}g – {hi / 10000:,.2f}g", font=font(24, "SemiBold"), fill=MUTED)
+        # The range covers the chart and the card's own headline price (a shopping-list price is the market price at
+        # the end, which can sit just outside the hourly closes the line is drawn from: "19g 75s" under a "20.40g -
+        # 38.74g" range read as wrong, Dec 19 accuracy review). Written in gold and silver like every other price.
+        lo, hi = range_bounds(spark, s.get("price"))
+        d.text((40, cy), f"PERIOD RANGE  {range_gold(lo, False)} – {range_gold(hi, True)}", font=font(24, "SemiBold"), fill=MUTED)
         x0, y0, x1, y1 = geo["chart_box"]
         for yy in (y0, (y0 + y1) // 2, y1): d.line((x0, yy, x1, yy), fill=(46, 64, 84), width=2)
     elif "before" in s:
@@ -398,6 +417,7 @@ def render_v2(ep, out, speak, presenter=False):
             if k: place(sfx, whoosh(seed + k), sc["start"] - 0.18, 0.55)
             if not sc["scene"].get("cta"): place(sfx, hit(1320 if sc["scene"]["tone"] != "down" else 990), sc["start"] + (0.35 if k == 0 else 0.7), 0.4)
         music = synth_music(total + 1, seed)[:n]
+        music = np.pad(music, (0, max(0, n - len(music))))   # float rounding can leave it one sample short
         hop = SR // 50; env = np.abs(voice[: n // hop * hop]).reshape(-1, hop).max(axis=1)
         duck = np.repeat(np.where(env > 0.02, 0.45, 1.0), hop)
         duck = np.convolve(duck, np.ones(2400) / 2400, mode="same")[:n]
