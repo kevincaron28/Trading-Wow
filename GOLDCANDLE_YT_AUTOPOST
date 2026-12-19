@@ -1,0 +1,4 @@
+GoldCandle episodes post publicly on YouTube on their own as soon as they render (Kevin, Dec 18 2026: "post to youtube
+automatically"). While this file is on main, the publish jobs of goldcandle-studio3d-show.yml, goldcandle-studio3d-episode.yml
+and goldcandle-media.yml upload to YouTube directly and open no "Ready to post" issue, whatever the repository variable
+GOLDCANDLE_YT_MODE says. TikTok still gets a draft in the GoldCandle TikTok inbox. Delete this file to go back to tap to post.
