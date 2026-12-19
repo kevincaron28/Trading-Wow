@@ -238,6 +238,7 @@ jobs:
       - name: Post (guards in media/publish.py)
         if: steps.mine.outputs.post == 'true' && steps.get.outcome == 'success'
         env:
+          GH_TOKEN: ${{ github.token }}  # media/publish.py keeps its once-only record as GitHub labels
           GOLDCANDLE_PUBLISH: live
           GOLDCANDLE_AUTOPUBLISH: 'on'
           GOLDCANDLE_YT_PRIVACY: ${{ vars.GOLDCANDLE_YT_PRIVACY || 'private' }}
