@@ -31,6 +31,11 @@ on:
       reuse_run:
         description: Quick look only - reuse the anchors from this earlier run id and render just the stills
         type: string
+      kind:
+        description: Make one episode as it would post (daily, weekly, raid, news, alert) instead of the all-desks review show. Never posts.
+        type: choice
+        options: [all, daily, weekly, raid, news, alert]
+        default: all
       layout:
         description: One shared newsroom (Kevin's pick, Dec 18) or each anchor in a box
         type: choice
@@ -97,24 +102,31 @@ jobs:
           INPUT_KEY: ${{ inputs.key }}
           GH_TOKEN: ${{ github.token }}
           PICK: ${{ github.event.action == 'goldcandle-alert' && 'alert' || '' }}
+          INPUT_KIND: ${{ inputs.kind }}
         run: |
           if [[ "$AUTO" == true ]]; then python studio3d/show_pick.py --out eps ${PICK:+--only "$PICK"}; exit 0; fi
           echo "go=true" >> "$GITHUB_OUTPUT"
+          # A hand-started sample of one episode type: same plan as a posting run, but it never posts.
+          [[ -z "$INPUT_KIND" || "$INPUT_KIND" == all ]] || echo "kind=$INPUT_KIND" >> "$GITHUB_OUTPUT"
           python - <<'PY'
           import datetime as d, os, subprocess, pathlib
           now = d.datetime.now(d.timezone.utc)
           day = now.date() if (now.hour, now.minute) >= (13, 30) else now.date() - d.timedelta(days=1)
           key = os.environ.get("INPUT_KEY") or day.isoformat()
-          for kind in ("daily", "alert", "raid", "news"):
-              k = key if kind != "alert" or os.environ.get("INPUT_KEY") else now.date().isoformat()
+          wday = now.date() if (now.hour, now.minute) >= (15, 30) else now.date() - d.timedelta(days=1)
+          wkey = (wday - d.timedelta(days=(wday.weekday() - 1) % 7)).isoformat()
+          one = os.environ.get("INPUT_KIND", "all")
+          for kind in ("daily", "alert", "raid", "news") + (("weekly",) if one == "weekly" else ()):
+              k = key if kind not in ("alert", "weekly") or os.environ.get("INPUT_KEY") else (now.date().isoformat() if kind == "alert" else wkey)
               out = pathlib.Path("eps") / kind
               r = subprocess.run(["python", "media/produce.py", "--kind", kind, "--key", k, "--out", str(out), "--plan-only", "--manual"],
                                  capture_output=True, text=True)
               print(kind, k, r.stdout[-800:], r.stderr[-800:])
               if not (out / "episode.json").exists(): print("no verified story for", kind)
+          if not os.environ.get("INPUT_KEY") and one in ("weekly", "alert"): key = wkey if one == "weekly" else now.date().isoformat()
           with open(os.environ["GITHUB_ENV"], "a") as f: f.write(f"SHOW_KEY={key}\n")
           PY
-          test -f eps/daily/episode.json
+          if [[ -z "$INPUT_KIND" || "$INPUT_KIND" == all ]]; then test -f eps/daily/episode.json; else test -f "eps/$INPUT_KIND/episode.json"; fi
       - id: plan
         if: steps.pick.outputs.go == 'true'
         name: Script, voices, master mix and one plan per anchor
@@ -532,7 +544,8 @@ jobs:
         if: env.AUTO != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash studio3d/ci/push_review.sh "$WORK/pub" "branches/${GITHUB_REF_NAME//\//-}/live" "Live show review copy $KEY (run ${GITHUB_RUN_NUMBER})"
+          ONE: ${{ needs.plan.outputs.kind }}
+        run: bash studio3d/ci/push_review.sh "$WORK/pub" "branches/${GITHUB_REF_NAME//\//-}/live${ONE:+-$ONE}" "Live show review copy $KEY (run ${GITHUB_RUN_NUMBER})"
       - name: Copy it to the studio3d-episodes branch (folder live/<kind>, the "Watch first" link)
         if: env.AUTO == 'true' && github.ref == 'refs/heads/main'
         run: |
