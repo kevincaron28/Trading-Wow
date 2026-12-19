@@ -19,6 +19,7 @@ Breathing and sway run the whole time; they get a touch livelier while he talks.
 """
 import bpy, math, random
 from mathutils import Vector, Matrix, Quaternion, Euler
+import hand_polish as HP
 
 SIDES = ("L", "R")  # MPFB default rig: +x is Grix's left (screen right in the front cameras)
 CHAIN = ("upperarm01", "upperarm02", "lowerarm01", "lowerarm02", "wrist")
@@ -205,7 +206,7 @@ def _key(rig, pose, frame, bones=None):
         pb = rig.pose.bones[b]; pb.rotation_quaternion = q; pb.keyframe_insert("rotation_quaternion", frame=frame)
 
 
-def _plan(timeline, total, rnd):
+def _plan(timeline, total, rnd, IN=.32, OUT=.36):
     """Gesture events (start seconds, name, hold seconds) timed to the story beats."""
     ev = []
     for i, sc in enumerate(timeline):
@@ -223,8 +224,8 @@ def _plan(timeline, total, rnd):
     out, last = [], -9
     for t, g, h in sorted(ev):
         t = max(t, last + .25)
-        if t + .7 > total: continue
-        out.append((t, g, h)); last = t + h + .7
+        if t + IN + OUT + .02 > total: continue
+        out.append((t, g, h)); last = t + h + IN + OUT + .02
     return out
 
 
@@ -235,31 +236,41 @@ def animate(scene, rig, timeline, total, fps=30, seed=7, coin_material=None):
     fr = lambda t: 1 + round(t * fps)
     end = fr(total)
     scene.frame_set(1)
-    H = Hands(rig); lib = _library(H)
+    # Grix has his own polished hands (hand_polish.py); the news team (scene['anchor_id']) keeps the gestures below.
+    polished = not scene.get('anchor_id')
+    H = Hands(rig); lib = HP.library(H) if polished else _library(H)
+    put = HP.key if polished else _key
     arm_bones = set(H.bones)
-    events = _plan(timeline, total, rnd)
-    IN, OUT = .32, .36
+    IN, OUT = (HP.IN, HP.OUT) if polished else (.32, .36)
+    events = _plan(timeline, total, rnd, IN, OUT)
     _key(rig, lib["rest"], 1)
     busy = []
     for t, g, hold in events:
         a, b = fr(t), fr(t + IN)
         if g == "rub":
-            _key(rig, lib["rest"], a); f = b; k = 0
+            put(rig, lib["rest"], a); f = b; k = 0
+            step = 9 if polished else 5   # frames per half circle
             while f < fr(t + IN + hold):
-                _key(rig, lib["rubA" if k % 2 == 0 else "rubB"], f); f += 5; k += 1
-            c = f - 5
+                put(rig, lib["rubA" if k % 2 == 0 else "rubB"], f); f += step; k += 1
+            c = f - step
         elif g == "flip":
-            _key(rig, lib["rest"], a); _key(rig, lib["flip"], b)
-            _key(rig, lib["flip"], fr(t + IN + .15)); _key(rig, lib["flick"], fr(t + IN + .27))
-            _key(rig, lib["flip"], fr(t + IN + .5)); _key(rig, lib["flip"], fr(t + IN + hold - .1))
+            put(rig, lib["rest"], a); put(rig, lib["flip"], b)
+            put(rig, lib["flip"], fr(t + IN + .15)); put(rig, lib["flick"], fr(t + IN + .27))
+            put(rig, lib["flip"], fr(t + IN + .5)); put(rig, lib["flip"], fr(t + IN + hold - .1))
             c = fr(t + IN + hold - .1)
             _coin(scene, rig, H, fps, t + IN + .27, .62, coin_material)
+        elif polished:
+            put(rig, lib["rest"], a)
+            put(rig, HP.overshoot(lib["rest"], lib[g]), b); put(rig, lib[g], fr(t + IN + HP.SETTLE))
+            # the pose keeps drifting a little while he holds it, so it never freezes
+            if hold > .7: put(rig, _mix(lib[g], lib["rest"], .09), fr(t + IN + hold * .6))
+            c = fr(t + IN + hold); put(rig, lib[g], c)
         else:
             _key(rig, lib["rest"], a); _key(rig, lib[g], b)
             # a small beat inside the hold so the pose never freezes
             if hold > .7: _key(rig, _mix(lib[g], lib["rest"], .12), fr(t + IN + hold * .5))
             c = fr(t + IN + hold); _key(rig, lib[g], c)
-        _key(rig, lib["rest"], c + round(OUT * fps))
+        put(rig, lib["rest"], c + round(OUT * fps))
         busy.append((t - .3, t + IN + hold + OUT + .3))
     # idle finger taps in the gaps
     t = 2.0
