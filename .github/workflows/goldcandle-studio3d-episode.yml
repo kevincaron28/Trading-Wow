@@ -385,7 +385,7 @@ jobs:
             d="latest/${KIND}"
             [[ "$GITHUB_REF" == refs/heads/main ]] || d="branches/${GITHUB_REF_NAME//\//-}/${KIND}"
             rm -rf "$d"; mkdir -p "$d"
-            cp "$WORK/grix-3d-$KIND.mp4" "$WORK/ep/timeline.json" "$WORK/ep/episode.json" "$WORK/ep/shots.json" "$d/" 2>/dev/null || true
+            cp "$WORK/grix-3d-$KIND.mp4" "$WORK/ep/timeline.json" "$WORK/ep/episode.json" "$WORK/ep/shots.json" "$WORK/ep/publication.json" "$d/" 2>/dev/null || true
             cp "$WORK/ep/"*.log "$d/" 2>/dev/null || true
             for t in 0.5 2 8 $(python -c "import json;print(round(json.load(open('$WORK/ep/timeline.json'))['total']-1.5,1))"); do
               ffmpeg -v error -y -ss "$t" -i "$d/grix-3d-$KIND.mp4" -frames:v 1 -vf scale=540:-1 "$d/still-$t.png"; done
