@@ -596,6 +596,10 @@ jobs:
               f.write(f"### Live show: {os.environ['KIND']} {md['episode_id']}\n\nYouTube title: {md['youtube']['title']}\n\n"
                       f"sha256 `{md['sha256']}`. Scheduled runs on main post through the publish job below.\n")
           PY
+      - name: Grix thumbnail (a show without one still posts)
+        if: env.AUTO == 'true'
+        continue-on-error: true
+        run: python media/thumbnail.py "$WORK/pub"
       - name: Review copy on the studio3d-episodes branch (branches/<branch>/live), review runs only
         if: env.AUTO != 'true'
         env:
@@ -615,7 +619,7 @@ jobs:
               git read-tree FETCH_HEAD && git checkout-index -a -q; lease="studio3d-episodes:$(git rev-parse FETCH_HEAD)"
             fi
             d="live/${KIND}"; rm -rf "$d"; mkdir -p "$d"
-            cp "$WORK/pub/"*.mp4 "$d/goldcandle-live-$KIND.mp4"; cp "$WORK/pub/"*.png "$WORK/pub/script.txt" "$d/" 2>/dev/null || true
+            cp "$WORK/pub/"*.mp4 "$d/goldcandle-live-$KIND.mp4"; cp "$WORK/pub/"*.png "$WORK/pub/"*.jpg "$WORK/pub/script.txt" "$d/" 2>/dev/null || true
             cp "$WORK/pub/publication.json" "$d/"   # title and TikTok caption for the owner dashboard's "Post on TikTok" card
             printf '%s\n%s\nrun %s (%s)\n' "${GITHUB_SHA}" "$KEY" "${GITHUB_RUN_NUMBER}" "${{ github.event_name }}" > "$d/commit.txt"
             git add -A; tree=$(git write-tree)
@@ -697,3 +701,11 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           WATCH_URL: ${{ github.server_url }}/${{ github.repository }}/blob/studio3d-episodes/live/${{ needs.plan.outputs.kind }}/goldcandle-live-${{ needs.plan.outputs.kind }}.mp4
         run: bash media/open_ready_issue.sh episode
+      - name: Grix thumbnail on the new YouTube video (after YouTube has processed it; never fails the post)
+        if: always() && steps.get.outcome == 'success'
+        continue-on-error: true
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: python media/set_thumbnail.py episode | tee -a "$GITHUB_STEP_SUMMARY"

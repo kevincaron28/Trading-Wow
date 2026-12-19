@@ -57,7 +57,7 @@ class NewsTests(unittest.TestCase):
         self.assertFalse(news.is_staff({"username":"Grix","user_title":"Goblin"}))
     def test_metadata_and_short_lines(self):
         e=make(); md=metadata(e)
-        self.assertTrue(md["youtube"]["title"].startswith("WoW Forever Hotfixes - December 18, 2026"))
+        self.assertTrue(md["youtube"]["title"].startswith("Blizzard posts 3 WoW Forever changes"))
         self.assertIn(e["source"],md["youtube"]["description"])
         self.assertEqual(md["proposed_publish_at"][:16],"2026-12-18T17:00")
         long="<ul><li>"+" ".join(["word"]*80)+"</li></ul>"
