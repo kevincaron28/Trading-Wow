@@ -14,11 +14,10 @@ USER = "https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name"
 
 
 def check(publish_id, send=publish.http):
-    key, secret, refresh = publish.need("TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET", "TIKTOK_REFRESH_TOKEN")
-    s, _, b = send("POST", publish.TT_TOKEN, {"Content-Type": "application/x-www-form-urlencoded"},
-                   publish.form({"client_key": key, "client_secret": secret, "refresh_token": refresh, "grant_type": "refresh_token"}))
-    if s != 200: return {"error": f"TikTok sign-in refresh failed ({s})"}
-    tok = json.loads(b)
+    try:
+        tok = publish.tiktok_access(send)
+    except RuntimeError as e:
+        return {"error": str(e)}
     auth = {"Authorization": "Bearer " + tok["access_token"]}
     out = {"scopes": tok.get("scope", "")}
     s, _, b = send("GET", USER, auth, None)

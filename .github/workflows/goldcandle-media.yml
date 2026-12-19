@@ -249,6 +249,7 @@ jobs:
           TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+          GOLDCANDLE_SECRETS_PAT: ${{ secrets.GOLDCANDLE_SECRETS_PAT }}  # saves TikTok's new sign-in after each use
           PLATFORMS: ${{ vars.GOLDCANDLE_PLATFORMS || 'youtube tiktok' }}
           # tap: YouTube waits for Kevin's tap on the ready-to-post issue (next step); TikTok still gets its inbox draft.
           GOLDCANDLE_YT_MODE: ${{ hashFiles('GOLDCANDLE_YT_AUTOPOST') != '' && 'direct' || vars.GOLDCANDLE_YT_MODE || 'direct' }}
