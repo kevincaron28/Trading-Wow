@@ -213,18 +213,36 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
 
 # ----------------------------------------------------------------------------- compose: graphics
 
-def data_clock(show):
-    """The moment the data is from, in Eastern time ("8:00 AM ET"), from the host episode's own period line.
-    The bug never shows a running clock: the show is rendered, so it shows when its numbers were taken."""
+def data_moment(show):
+    """When the show's numbers were taken, in Eastern time: the host episode's snapshot (recap end, alert snapshot or
+    Blizzard post time), else its key day plus the period line's UTC time."""
+    from zoneinfo import ZoneInfo
+    et = ZoneInfo("America/New_York")
+    snap = show.get("snapshot")
+    if isinstance(snap, (int, float)) and not isinstance(snap, bool) and math.isfinite(snap) and snap > 0:
+        return dt.datetime.fromtimestamp(snap, dt.timezone.utc).astimezone(et)
     m = re.search(r"(\d{1,2}):(\d{2})\s*UTC", show.get("period", ""))
+    if not m: raise ValueError("no data time")
+    d = dt.date.fromisoformat(show["key"])
+    return dt.datetime(d.year, d.month, d.day, int(m.group(1)), int(m.group(2)), tzinfo=dt.timezone.utc).astimezone(et)
+
+
+def data_clock(show):
+    """The moment the data is from, in Eastern time ("8:00 AM ET").
+    The bug never shows a running clock: the show is rendered, so it shows when its numbers were taken."""
     try:
-        if not m: raise ValueError
-        from zoneinfo import ZoneInfo
-        d = dt.date.fromisoformat(show["key"])
-        t = dt.datetime(d.year, d.month, d.day, int(m.group(1)), int(m.group(2)), tzinfo=dt.timezone.utc).astimezone(ZoneInfo("America/New_York"))
-        return t.strftime("%-I:%M %p ET").replace("AM", "AM").upper()
+        return data_moment(show).strftime("%-I:%M %p ET").upper()
     except Exception:
         return ""
+
+
+def header_date(show):
+    """The date line in Eastern time, the same day as the bug's ET clock. Dec 19: a Blizzard post from 01:26 UTC showed
+    "DEC 19" (the UTC day) beside "DATA 8:26 PM ET", which read as a time later that day; it was Dec 18 in ET."""
+    try:
+        return data_moment(show).strftime("%b %d, %Y").upper()
+    except Exception:
+        return show.get("date", "")
 
 
 def header(show) -> Image.Image:
@@ -232,7 +250,7 @@ def header(show) -> Image.Image:
     v2.logo(d, v2.SAFE_L, 254, 0.9)
     d.text((v2.SAFE_L + 62, 250), "GOLDCANDLE", font=v2.font(46, "Black"), fill=v2.GOLD)
     d.text((v2.SAFE_L + 64, 302), "LIVE FROM THE TRADING FLOOR", font=v2.font(22, "SemiBold"), fill=v2.WHITE)
-    sub = f"{show['date']}  •  {show['house']}  •  AI anchors & AI voices"
+    sub = f"{header_date(show)}  •  {show['house']}  •  AI anchors & AI voices"
     d.text((v2.SAFE_L, 364), sub, font=v2.fit(d, sub, 25, v2.SAFE_R - v2.SAFE_L, "SemiBold"), fill=v2.MUTED)
     return im
 
