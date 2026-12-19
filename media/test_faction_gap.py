@@ -50,7 +50,7 @@ class FactionGap(unittest.TestCase):
     def test_labels_and_posting(self):
         ep = sign_off(make(snaps(A, H, B))); md = metadata(ep)
         self.assertEqual((ep["anchor"], md["episode_id"]), ("zip", "goldcandle-113-gap-2026-12-20"))
-        self.assertIn("Item A 25% less on Alliance", md["youtube"]["title"]); self.assertLessEqual(len(md["youtube"]["title"]), 100)
+        self.assertIn("Item A costs 25% less on Alliance", md["youtube"]["title"]); self.assertLessEqual(len(md["youtube"]["title"]), 100)
         self.assertIn("Horde, Alliance and Blackwater", md["tiktok"]["caption"]); self.assertNotIn("US PvP Horde •", md["tiktok"]["caption"])
         self.assertGreater(publish.deadline(md), NOW)
         # the 3D shows refuse an episode whose house label they don't know (Dec 19: stopped the first sample)
