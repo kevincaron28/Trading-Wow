@@ -7,6 +7,7 @@ Private R&D only: the timeline below is a fixed test layout, not market data, an
 import bpy, sys, json, argparse, pathlib
 p = argparse.ArgumentParser(); p.add_argument('--out', type=pathlib.Path, required=True)
 p.add_argument('--size', type=int, default=540); p.add_argument('--samples', type=int, default=12)
+p.add_argument('--part', default='0/1'); p.add_argument('--clip', action='store_true')
 a = p.parse_args(sys.argv[sys.argv.index('--') + 1:]); a.out.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import grix_motion
@@ -14,12 +15,14 @@ import grix_motion
 scene = bpy.context.scene; FPS = 30; scene.render.fps = FPS
 base = next(o for o in bpy.data.objects if o.type == 'MESH' and o.data.shape_keys and 'viseme_PP' in o.data.shape_keys.key_blocks)
 rig = base.find_armature() or next((o for o in bpy.data.objects if o.type == 'ARMATURE'), None)
-# Test layout: intro (up) 0-8 s, two chart stories 8-13 and 13-18 s, sign-off 18-23 s.
+# Test layout: intro (up) 0-8 s, a falling story 8-13 s, chart up 13-18 s, chart down 18-23 s, sign-off 23-28 s:
+# every gesture the daily, weekly, raid, news and alert shows use.
 timeline = [dict(shot='anchor', start=0.0, length=8.0, vstart=0.4, tone='up'),
-            dict(shot='chart', start=8.0, length=5.0, tone='up'),
-            dict(shot='chart', start=13.0, length=5.0, tone='down'),
-            dict(shot='cta', start=18.0, length=5.0, tone='gold')]
-total = 23.0
+            dict(shot='anchor', start=8.0, length=5.0, vstart=8.2, tone='down'),
+            dict(shot='chart', start=13.0, length=5.0, tone='up'),
+            dict(shot='chart', start=18.0, length=5.0, tone='down'),
+            dict(shot='cta', start=23.0, length=5.0, tone='gold')]
+total = 28.0
 events = grix_motion.animate(scene, rig, timeline, total, FPS, 7, bpy.data.materials.get('Coin gold'))
 # Desk check (Dec 19, hands dipping into the desk): over the whole test timeline, how far the lowest forearm or hand
 # point over the counter sits from its top. Negative = inside the desk.
@@ -57,7 +60,63 @@ def desk_check():
     return dict(frames=len(rows), dips=dips, rows=rows)
 
 
-desk = desk_check()
+
+def hand_check():
+    """Numbers for the hand polish, every 3rd frame of each gesture: hand points outside the close-up frame, faces of one
+    hand crossing the other hand, and hands crossing the head or jacket. Zero crossings is the goal."""
+    from mathutils.bvhtree import BVHTree
+    from bpy_extras.object_utils import world_to_camera_view
+    cam = next((o for o in bpy.data.objects if o.type == 'CAMERA' and o.name.startswith('CAM_02')), None)
+    meshes = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render and any(m.type == 'ARMATURE' for m in o.modifiers)]
+    keys = ('wrist', 'finger', 'thumb', 'metacarpal', 'hand', 'palm')
+    part = {}
+    for o in meshes:
+        names = {g.index: g.name.lower() for g in o.vertex_groups}
+        out = []
+        for v in o.data.vertices:
+            gs = [(names.get(g.group, ''), g.weight) for g in v.groups]
+            kind = None
+            for side in ('.l', '.r'):
+                if sum(w for n, w in gs if n.endswith(side) and any(k in n for k in keys)) > .5: kind = side[1]
+            if kind is None and sum(w for n, w in gs if any(k in n for k in ('upperarm', 'lowerarm', 'clavicle', 'shoulder') + keys)) < .2: kind = 'body'
+            out.append(kind)
+        part[o.name] = out
+    rows = []
+    for t, g, hold in events:
+        worst = dict(gesture=g, start=round(t, 2), outside=0.0, hands_cross=0, body_cross=0)
+        for f in range(fr(t), min(fr(t + .9 + hold), fr(total)) + 1, 3):
+            scene.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+            co = {'l': [], 'r': [], 'body': []}; polys = {'l': [], 'r': [], 'body': []}; pts = []
+            for o in meshes:
+                ev = o.evaluated_get(dg); me = ev.to_mesh()
+                if len(me.vertices) == len(part[o.name]):
+                    M = ev.matrix_world; world = [M @ v.co for v in me.vertices]
+                    for k in co:
+                        remap = {}
+                        for poly in me.polygons:
+                            vs = list(poly.vertices)
+                            if all(part[o.name][i] == k for i in vs):
+                                for i in vs:
+                                    if i not in remap: remap[i] = len(co[k]); co[k].append(world[i])
+                                polys[k].append([remap[i] for i in vs])
+                    pts += [world[i] for i, k in enumerate(part[o.name]) if k in ('l', 'r')]
+                ev.to_mesh_clear()
+            trees = {k: BVHTree.FromPolygons(co[k], polys[k]) for k in co if polys[k]}
+            if 'l' in trees and 'r' in trees: worst['hands_cross'] = max(worst['hands_cross'], len(trees['l'].overlap(trees['r'])))
+            if 'body' in trees: worst['body_cross'] = max(worst['body_cross'], sum(len(trees[s].overlap(trees['body'])) for s in 'lr' if s in trees))
+            if cam and pts and f >= fr(t + .3):
+                out = 0
+                for p_ in pts:
+                    uv = world_to_camera_view(scene, cam, p_)
+                    out += not (0 <= uv.x <= 1)
+                worst['outside'] = max(worst['outside'], round(out / len(pts), 3))
+        rows.append(worst); print('MOTION hand check', worst, flush=True)
+    scene.frame_set(1)
+    return rows
+
+
+PART, PARTS = map(int, a.part.split('/'))
+desk = desk_check() if PART == 0 else None
 cams = {o.name.split(' / ')[0]: o for o in bpy.data.objects if o.type == 'CAMERA'}
 fr = lambda t: 1 + round(t * FPS)
 shots = [(0.6, 'idle', 'CAM_02')]
@@ -71,10 +130,25 @@ scene.cycles.samples = a.samples; scene.render.image_settings.file_format = 'JPE
 import sys as _sys, os as _os; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 import cycles_gpu; cycles_gpu.use_gpu(scene, 'MOTION_STILLS')
 done = []
+hands = hand_check() if PART == 0 else None
 for i, (t, g, cam) in enumerate(shots):
-    if cam not in cams: continue
+    if cam not in cams or i % PARTS != PART: continue
     scene.camera = cams[cam]; scene.frame_set(fr(t))
     name = f'motion-{i:02d}-{g}-{cam.lower().replace("_", "")}-{t:05.2f}s.jpg'
     scene.render.filepath = str(a.out / name); bpy.ops.render.render(write_still=True); done.append(name)
     print('MOTION still', name, flush=True)
-(a.out / 'motion-plan.json').write_text(json.dumps(dict(events=events, stills=done, desk_check=desk), indent=1))
+(a.out / 'motion-plan.json').write_text(json.dumps(dict(events=events, stills=done, desk_check=desk, hand_check=hands), indent=1))
+
+# Short motion clip of every gesture (hand polish review). Frames are numbered over the whole clip; each part renders
+# its own share and the workflow joins them.
+if a.clip:
+    frames = a.out / 'clip-frames'; frames.mkdir(exist_ok=True)
+    scene.render.resolution_x = 270; scene.render.resolution_y = 480
+    scene.cycles.samples = 4; scene.cycles.use_denoising = True
+    want = sorted({f for t, g, hold in events for f in range(fr(max(0, t - .3)), min(fr(total), fr(t + 1.7 + hold)), 3)})
+    for n, f in enumerate(want):
+        if n % PARTS != PART: continue
+        scene.frame_set(f)
+        scene.camera = cams['CAM_03'] if f >= fr(timeline[-1]['start']) and 'CAM_03' in cams else cams['CAM_02']
+        scene.render.filepath = str(frames / ('%04d.jpg' % n)); bpy.ops.render.render(write_still=True)
+    print('MOTION clip', len(want), 'frames, part', a.part, flush=True)

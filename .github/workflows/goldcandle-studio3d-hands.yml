@@ -1,0 +1,71 @@
+name: GoldCandle hand preview
+# Gesture review for Grix (studio3d/): stills, numbers and a short silent clip on branch
+# studio3d-previews-claude-grix-hand-polish. Never publishes.
+on:
+  push:
+    branches: ['claude/grix-hand**']
+    paths: ['studio3d/**', '.github/workflows/goldcandle-studio3d-hands.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hands-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  part:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3]
+    env:
+      TOOLS: ${{ github.workspace }}/../studio-tools
+      WORK: ${{ github.workspace }}/../studio-work
+      BLENDER_USER_RESOURCES: ${{ github.workspace }}/../studio-tools/blender-user
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../studio-tools/dl
+          key: studio-tools-${{ hashFiles('studio3d/ci/fetch_tools.py') }}
+      - run: bash studio3d/ci/setup.sh
+      - run: PART=${{ matrix.part }}/4 bash studio3d/ci/run_hands.sh
+      - if: always()
+        run: mkdir -p out && cp -r "$WORK/previews/." out/ && mv out/motion.log out/motion-${{ matrix.part }}.log || true
+      - if: always() && matrix.part != 0
+        run: rm -f out/motion/motion-plan.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hands-${{ matrix.part }}
+          path: out
+          retention-days: 3
+
+  join:
+    needs: part
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: hands-*
+          path: all
+          merge-multiple: true
+      - name: Join the clip and publish the preview
+        run: |
+          set -e
+          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
+          mkdir prev && cp all/motion/*.jpg all/motion/*.json all/motion-*.log all/newsroom.log prev/ || true
+          ffmpeg -v error -framerate 10 -pattern_type glob -i 'all/motion/clip-frames/*.jpg' -pix_fmt yuv420p prev/gestures.mp4
+          cd prev && git init -q && git checkout -q -b studio3d-previews-claude-grix-hand-polish
+          echo "$GITHUB_SHA" > commit.txt
+          git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "Hand preview run $GITHUB_RUN_NUMBER"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" studio3d-previews-claude-grix-hand-polish
