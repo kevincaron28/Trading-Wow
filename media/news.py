@@ -119,6 +119,48 @@ class _Lines(html.parser.HTMLParser):
 def lines(cooked: str):
     p = _Lines(); p.feed(cooked or ""); return p.items
 
+GREETING = re.compile(r"^(hi|hello|hey|greetings|dear|good (morning|afternoon|evening))\b[^.!?]{0,40}[,!:.]?\s*", re.I)
+SIGN_OFF = re.compile(r"^(thank you|thanks|see you|cheers|sincerely|best|regards|-|–|—)", re.I)
+
+class _Prose(html.parser.HTMLParser):
+    """The post's own paragraphs, in order: no lists, headings, quotes of other players, code or link previews."""
+    SKIP = {"ul", "ol", "blockquote", "aside", "h1", "h2", "h3", "h4", "pre", "code", "table", "details"}
+    VOID = {"br", "hr", "img", "input", "meta", "link", "wbr", "source"}
+    def __init__(self):
+        super().__init__(); self.paras = []; self.depth = 0; self.p = None
+    def handle_starttag(self, tag, attrs):
+        if tag in self.VOID:
+            if tag == "br" and self.p is not None: self.p.append(" ")
+            return
+        cls = dict(attrs).get("class") or ""
+        if self.depth: self.depth += 1                      # inside something skipped: count nesting until it closes
+        elif tag in self.SKIP or (tag == "div" and re.search(r"quote|onebox|lightbox", cls)): self.depth = 1
+        elif tag == "p": self.p = []
+    def handle_endtag(self, tag):
+        if tag in self.VOID: return
+        if self.depth: self.depth -= 1
+        elif tag == "p" and self.p is not None:
+            text = " ".join("".join(self.p).split())
+            if text: self.paras.append(text)
+            self.p = None
+    def handle_data(self, data):
+        if self.p is not None and not self.depth: self.p.append(data)
+
+def summary(posts: list[dict], words: int = 26) -> str | None:
+    """One line on what a prose post (a letter, an announcement) says: its first real sentence, in Blizzard's own words.
+
+    Kevin, Dec 19 ("Yes, add summaries"): a news episode about a post with no list of changes said only "check the
+    forums". Greetings, dates and sign-offs are skipped; the sentence is cut like the changes are (spoken())."""
+    for p in posts:
+        pr = _Prose(); pr.feed(p.get("cooked", "") or "")
+        for para in pr.paras:
+            text = GREETING.sub("", para).strip()
+            if DATE_LINE.match(text) or SIGN_OFF.match(text): continue
+            first = re.split(r"(?<=[.!?])\s+", text)[0]
+            if len(first.split()) < 6 or "http" in first: continue
+            return spoken(text, words)
+    return None
+
 def label_for(title: str) -> str:
     if re.search(r"hotfix", title, re.I): return "HOTFIXES"
     if re.search(r"patch notes|development notes|update notes|release notes", title, re.I): return "PATCH NOTES"
@@ -237,7 +279,9 @@ def news_episode(tracker: dict, post_loader, catalog: dict, prices: dict, key: s
                     scene["voice"] += f" {nm} trades near {speech_gold(market)} on the auction house right now."
         ep["scenes"].append(scene)
     if not changes:
-        ep["scenes"][0]["voice"] += " Check the full post on the Blizzard forums for the details."
+        gist = summary(posts)
+        ep["scenes"][0]["voice"] += (f" In their words: {gist} The full post is on the Blizzard forums." if gist else
+                                     " Check the full post on the Blizzard forums for the details.")
     ep["source"] = url
     ep["post_ids"] = [p.get("id") for p in posts]
     return ep
