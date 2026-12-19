@@ -409,7 +409,9 @@ jobs:
       # GitHub's free plan runs 20 hosted jobs at once. With Kevin's PC on, its 4 parts count here, so 20 leaves ~4 hosted
       # runners free for posting and alerts; with the PC off every part is hosted, so the cap drops to 16 (Dec 19: a show
       # with the PC off held 17 runners and queued CI, the render watch and a TikTok check behind it).
-      max-parallel: ${{ needs.where.outputs.pc == 'true' && 20 || 16 }}
+      # Hand-started review runs and samples take at most 6 at once, so the scheduled shows, alerts and watchdogs
+      # never queue behind them (Dec 19: a daily sample held 7 runners and queued the render watch for 20+ minutes).
+      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && (needs.where.outputs.pc == 'true' && 20 || 16) || 6 }}
       matrix:
         job: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
