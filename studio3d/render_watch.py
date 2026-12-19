@@ -41,6 +41,10 @@ def problems(run, jobs, now):
     """What is wrong with one run, as (code, sentence) pairs. Pure: no network."""
     out = []
     if run["status"] != "completed":
+        # A show's parts wait in line for its 15 runners, so one that waits is only stuck when the line itself stands still.
+        ours = [j for j in jobs if j["name"].startswith("render") and "goldcandle-render" not in (j.get("labels") or [])]
+        moving = any(j["status"] == "in_progress" for j in ours) or any(
+            j["status"] == "completed" and j.get("completed_at") and mins(ts(j["completed_at"]), now) < QUEUE_LIMIT_MIN for j in ours)
         for j in jobs:
             name = j["name"]
             if j["status"] == "in_progress" and j.get("started_at"):
@@ -50,7 +54,7 @@ def problems(run, jobs, now):
                     out.append((f"slow:{name}", f"{name} has been running {m:.0f} min (limit {limit} min), so it is behind pace."))
             elif j["status"] in ("queued", "waiting", "pending") and j.get("created_at"):
                 m = mins(ts(j["created_at"]), now)
-                if m > QUEUE_LIMIT_MIN:
+                if m > QUEUE_LIMIT_MIN and not (moving and j in ours):
                     where = "Kevin's PC" if "goldcandle-render" in (j.get("labels") or []) else "a runner"
                     out.append((f"stuck:{name}", f"{name} has waited {m:.0f} min for {where}."))
     elif run.get("conclusion") == "failure":
