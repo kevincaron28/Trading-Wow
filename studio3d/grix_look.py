@@ -362,6 +362,7 @@ VARIANTS.setdefault("h3", dict(VARIANTS["a"], hair_lines=(-2., -1.9, -.56, -.46)
 VARIANTS.setdefault("e1", dict(VARIANTS["a"], ear_paint=.034))
 VARIANTS.setdefault("e2", dict(VARIANTS["a"], ear_clear=(.004, .010)))
 VARIANTS.setdefault("e3", dict(VARIANTS["a"], ear_paint=.028, ear_clear=(.007, .011)))
+VARIANTS.setdefault("e4", dict(VARIANTS["a"], ear_paint=.030, ear_soft=.014))
 V = VARIANTS.get(os.environ.get("GRIX_VARIANT", "a"), VARIANTS["a"])
 
 
@@ -942,7 +943,14 @@ def _hair_fit(hd, obs):
     # cards clear the ear by 1 to 2.4 cm but the crop paint stopped 2.2 cm out. "ear_paint" reaches further out
     # above eye level (the upper ear root) only; "ear_clear" lets the cards come closer to the ear.
     reach = np.where(z > hd.ez, V.get("ear_paint", .022), .022) * u
-    cran[~(hd.head & (ax < np.maximum(wide, hd.skull_x) + reach))] = 0
+    edge = V.get("ear_soft", 0.) * u
+    if edge > 0:
+        # e4: a soft edge (fades out over `edge`) instead of a hard cut, which left a jagged dark line across the ear root
+        # with a green notch of ear skin poking into it.
+        lim = np.maximum(wide, hd.skull_x) + reach
+        cran *= np.where(hd.head, ss(lim - ax, 0, edge), 0)
+    else:
+        cran[~(hd.head & (ax < np.maximum(wide, hd.skull_x) + reach))] = 0
     # Previews 86/88: the ray footprint left dark blotches on the temples; keep only the smooth barber map.
     foot = cran
     me = base.data
