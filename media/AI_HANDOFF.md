@@ -182,6 +182,9 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   (`show_script.SEGMENT`): Fenwick's Ledger reads the market index, Mags's Workbench the flip, craft or flip scorecard, each
   after a toss from Grix. Same verified lines, word for word; about 9 s longer. Dropped when two or more desk episodes share
   the show or the time runs out, and never doubled for a desk with its own episode.
+- 2026-12-19 (Claude, render time; Kevin: "do all 3"): GitHub render parts are 8 frames instead of 32 and queue for the same 15
+  runners. Dec 19 daily: parts of equal size took 62 to 96 minutes because the runners differ by half. Same frames, same
+  settings. `render_watch.py` no longer calls a part stuck while other parts of that show are moving.
 - 2026-12-19 (Claude, PR "GoldCandle: lantern-lit goblin newsroom, faces that follow the news, goblin sound"; Kevin: work on the
   animations, faces, lighting "to make this more realistic for in the wow universe", sounds "like an actually trading news
   broadcast in the wow universe", "make sure we stay thematic"):
