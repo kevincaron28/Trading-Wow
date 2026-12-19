@@ -178,6 +178,9 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-19 (Claude, render speed): the live show measures the PC heartbeat's age from the start of the run. Repository
+  variables are frozen when a run starts, so the 10-minute rule also counted the ~7 minutes of set building and could
+  leave the PC out although it was on (faction gap sample; that day's daily passed by 38 s).
 - 2026-12-19 (Claude, PR "GoldCandle news market wire"): the Blizzard news episode's ticker only repeated "GOLDCANDLE
   MARKET NEWS". `produce.news_ticker` now gives it the post's headline, then the latest verified daily recap's
   GoldCandle 100 move ("IN 24H") and top movers in the daily ticker's wording (headline only if the recap fails its
