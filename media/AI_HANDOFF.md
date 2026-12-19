@@ -178,6 +178,10 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-19 (Claude; Kevin: "do all 3", more of Mags and Fenwick): the daily and weekly shows have regular segments
+  (`show_script.SEGMENT`): Fenwick's Ledger reads the market index, Mags's Workbench the flip, craft or flip scorecard, each
+  after a toss from Grix. Same verified lines, word for word; about 9 s longer. Dropped when two or more desk episodes share
+  the show or the time runs out, and never doubled for a desk with its own episode.
 - 2026-12-19 (Claude; Kevin: "can we use chats or graphics more like tradingview and in the application graphics"): price stories in the
   daily, weekly and alert shows get a trading chart card (`media/market_chart.py`): the app's own candles, MA 20, listed quantity, price
   scale and last-price tag. Kevin, same day: keep every figure and make it easy for players who never traded, so
