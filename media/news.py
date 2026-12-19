@@ -153,7 +153,7 @@ def summary(posts: list[dict], words: int = 26) -> str | None:
     forums". Greetings, dates and sign-offs are skipped; the sentence is cut like the changes are (spoken())."""
     for p in posts:
         pr = _Prose(); pr.feed(p.get("cooked", "") or "")
-        print("PROSE " + " || ".join(pr.paras)[:700])
+        import sys; print("PROSE " + " || ".join(pr.paras)[:780], file=sys.stderr)
         for para in pr.paras:
             text = GREETING.sub("", para).strip()
             if DATE_LINE.match(text) or SIGN_OFF.match(text): continue
