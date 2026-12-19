@@ -1,0 +1,536 @@
+"""GoldCandle Live: the whole news team in one shared newsroom (private R&D, runs in Blender).
+
+Kevin, Dec 18 ("Yes, do it"): one newsroom. Grix hosts at the centre of the desk, Fenwick sits beside him
+(Blizzard news), Mags at the end of the desk (raid prep), and Zip stands at the market screen wall like a
+weather presenter, next to the price charts.
+
+  blender -b grix/performed.blend --python show_stage.py -- --guests DIR --plan SHOW --out stage.blend --shots shots.json
+
+DIR/<id>/performed.blend are the other anchors after perform_grix.py (lip sync, blinks, gestures on the show's
+master clock). Their character objects (rig, body, clothes, hair, eyes, teeth) are appended into Grix's newsroom
+with their animation, then moved to their places. New cameras frame the whole room, Grix with each guest, and
+each anchor alone; timeline markers cut between them from the show plan (timeline.json + anchors/<id>/cams.json).
+shots.json records which camera is live when and where the speaker's head sits in it (for the chart bubble).
+"""
+import bpy, bmesh, json, math, sys, argparse, pathlib
+import numpy as np
+from mathutils import Vector, Matrix
+from bpy_extras.object_utils import world_to_camera_view
+
+p = argparse.ArgumentParser()
+p.add_argument('--guests', required=True, type=pathlib.Path); p.add_argument('--plan', required=True, type=pathlib.Path)
+p.add_argument('--out', required=True, type=pathlib.Path); p.add_argument('--shots', required=True, type=pathlib.Path)
+a = p.parse_args(sys.argv[sys.argv.index('--') + 1:])
+scene = bpy.context.scene; FPS = scene.render.fps or 30
+fr = lambda t: 1 + round(t * FPS)
+
+# Kevin, Dec 18 ("Do it now"): a long curved Bloomberg-style anchor desk. ChatGPT's straight counter is bent into
+# an arc around a centre C in front of the desk (toward the camera), and lengthened at both ends. The counter keeps
+# its height and depth, so every anchor seated on the straight desk (newsroom_grix.desk_contact) is simply turned
+# about C to a seat on the arc: hands stay on the top, body behind the back edge, facing in toward the centre.
+RB = 4.0          # radius of the counter's back edge (m)
+STRETCH = 1.2     # each end of the desk grows by this much (m, along the arc)
+SEATS = {'fenwick': -0.50, 'mags': 0.50}   # seat angle on the arc (radians; negative = screen left)
+# Zip stands at the video wall (stand_wall.py writes wall.json); anyone else without a seat goes on the arc too.
+
+
+def is_face(o):
+    return o.type == 'MESH' and o.data.shape_keys and 'viseme_PP' in o.data.shape_keys.key_blocks
+
+
+def character(objs):
+    """The rig of the anchor in objs and every object that belongs to that character."""
+    face = next(o for o in objs if is_face(o))
+    rig = face.find_armature() or face.parent
+    while rig and rig.parent: rig = rig.parent
+    keep = {rig}
+
+    def walk(o):
+        for c in o.children:
+            keep.add(c); walk(c)
+    walk(rig)
+    for o in objs:
+        if o.type == 'MESH' and any(m.type == 'ARMATURE' and m.object in keep for m in o.modifiers): keep.add(o)
+    return rig, face, keep
+
+
+def head(rig, face):
+    bpy.context.view_layer.update()
+    pb = rig.pose.bones.get('head') if rig.type == 'ARMATURE' else None
+    if pb: return (rig.matrix_world @ pb.head).lerp(rig.matrix_world @ pb.tail, 0.45)
+    dg = bpy.context.evaluated_depsgraph_get(); ev = face.evaluated_get(dg)
+    return ev.matrix_world @ Vector(ev.bound_box[1])
+
+
+def lowest(objs):
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); z = 1e9
+    for o in objs:
+        if o.type != 'MESH': continue
+        ev = o.evaluated_get(dg)
+        for c in ev.bound_box: z = min(z, (ev.matrix_world @ Vector(c)).z)
+    return z
+
+
+host_rig, host_face, host_keep = character(list(scene.objects))
+
+
+def wbox(o):
+    dg = bpy.context.evaluated_depsgraph_get(); ev = o.evaluated_get(dg)
+    pts = [ev.matrix_world @ Vector(c) for c in ev.bound_box]
+    lo = Vector([min(v[i] for v in pts) for i in range(3)]); hi = Vector([max(v[i] for v in pts) for i in range(3)])
+    return lo, hi
+
+
+counter = bpy.data.objects.get('Desk counter')
+if counter is not None:
+    lo, hi = wbox(counter); TOP, BOT = hi.z, lo.z; DCX = (lo.x + hi.x) / 2; HALF = (hi.x - lo.x) / 2
+    FRONT, BACK = lo.y, hi.y
+else:   # ChatGPT's counter: centre (0, -1.02, 1.14), 4.12 x 1.46 x 0.17
+    TOP, BOT, DCX, HALF, FRONT, BACK = 1.225, 1.055, 0.0, 2.06, -1.75, -0.29
+C = Vector((DCX, BACK - RB, 0.0)); RF = RB - (BACK - FRONT)
+X0, X1 = 1.2, HALF - 0.44          # flat middle kept, ends (with their bevels) moved out, the span between stretched
+UMAX = HALF + STRETCH              # half length of the curved counter along its back edge
+
+
+def stretch(u):
+    a_ = abs(u); s_ = 1 if u >= 0 else -1
+    if a_ <= X0: return u
+    if a_ >= X1: return u + s_ * STRETCH
+    return s_ * (X0 + (a_ - X0) * (X1 - X0 + STRETCH) / (X1 - X0))
+
+
+def bend(u, y):
+    """Straight desk (u along the desk from its centre, y) -> point on the arc and the turn there."""
+    r = y - C.y; ph = u / RB
+    return Vector((C.x + r * math.sin(ph), C.y + r * math.cos(ph))), ph
+
+
+def about_c(ph):
+    """Turn about the arc's centre that takes something at the desk centre to angle ph on the arc."""
+    C3 = Vector((C.x, C.y, 0))
+    return Matrix.Translation(C3) @ Matrix.Rotation(-ph, 4, 'Z') @ Matrix.Translation(-C3)
+
+
+def curve_desk():
+    dg = bpy.context.evaluated_depsgraph_get()
+    pick = {}
+    for o in scene.objects:
+        if o in host_keep: continue
+        nm = o.name
+        if o.type == 'EMPTY' and nm.startswith('Desk monitor') and o.parent is None:
+            pick[o] = 'monitor'; continue
+        if o.type == 'LIGHT' and nm.startswith('Candle glow'):
+            pick[o] = 'prop'; continue
+        if o.type not in ('MESH', 'FONT', 'CURVE') or o.hide_render: continue
+        lo, hi = wbox(o); c = (lo + hi) / 2; ext = hi - lo
+        if not (DCX - HALF - .15 < c.x < DCX + HALF + .15 and FRONT - .2 < c.y < BACK + .02 and c.z < TOP + .7): continue
+        if ext.x > 2 * HALF + .8: continue                       # the floor and other room-wide pieces
+        if nm.startswith('Desk'): pick[o] = 'bend' if ext.x > .3 else 'rigid'
+        else: pick[o] = 'prop'
+    # move only the top of each parent chain (screens carry their bezel, glass and chart with them)
+    def moved_above(o):
+        q = o.parent
+        while q is not None:
+            if q in pick: return True
+            q = q.parent
+        return False
+    pick = {o: k for o, k in pick.items() if not moved_above(o)}
+    n = dict(bend=0, rigid=0, prop=0, monitor=0)
+    for o, kind in pick.items():
+        n[kind] += 1
+        if kind == 'bend':
+            me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
+            me.transform(o.matrix_world)
+            bm = bmesh.new(); bm.from_mesh(me)
+            xs = [v.co.x for v in bm.verts]; step = .05
+            x = math.floor(min(xs) / step) * step + step
+            while x < max(xs):
+                bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(x, 0, 0), plane_no=(1, 0, 0))
+                x += step
+            for v in bm.verts:
+                q, _ = bend(stretch(v.co.x - DCX), v.co.y); v.co.x, v.co.y = q.x, q.y
+            bm.normal_update()
+            for f in bm.faces: f.smooth = True
+            for e in bm.edges:   # keep ChatGPT's crisp edges and bevels, smooth only the new curve
+                e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(0) < math.radians(10)
+            bm.to_mesh(me); bm.free()
+            new = bpy.data.objects.new(o.name + ' curved', me)
+            for k in o.keys():
+                try: new[k] = o[k]
+                except Exception: pass
+            for col in o.users_collection: col.objects.link(new)
+            o.hide_render = True; o.hide_viewport = True
+            continue
+        P = (sum(wbox(o), Vector()) / 2) if o.type in ('MESH', 'FONT', 'CURVE') else o.matrix_world.translation.copy()
+        u = P.x - DCX; sgn = 1 if u >= 0 else -1
+        if kind == 'rigid': u = stretch(u)
+        elif kind == 'prop': u = sgn * min(abs(u) + 1.3, UMAX - .35)      # coins and candle out on the wings
+        else: u = sgn * (UMAX - .45)                                       # desk monitors at the two ends
+        q, ph = bend(u, P.y)
+        M = Matrix.Translation(Vector((q.x, q.y, P.z))) @ Matrix.Rotation(-ph, 4, 'Z') @ Matrix.Translation(-P)
+        o.matrix_world = M @ o.matrix_world
+    bpy.context.view_layer.update()
+    print('STAGE desk curved: radius %.2f, back edge %.2f m long, %s' % (RB, 2 * UMAX, n), flush=True)
+
+
+curve_desk()
+heads = {'grix': head(host_rig, host_face)}
+rigs = {'grix': (host_rig, host_face)}
+keeps = {'grix': host_keep}; seated = {'grix': 0.0}; standing = set()
+coll = scene.collection
+for gdir in sorted(d for d in a.guests.iterdir() if (d / 'performed.blend').exists() and d.name != 'stage'):
+    gid = gdir.name
+    with bpy.data.libraries.load(str(gdir / 'performed.blend'), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    loaded = [o for o in dst.objects if o is not None]
+    rig, face, keep = character(loaded)
+    for o in loaded:
+        if o in keep: coll.objects.link(o)
+        else: bpy.data.objects.remove(o, do_unlink=True)
+    keeps[gid] = keep
+    if (gdir / 'wall.json').exists():
+        # stand_wall.py already stood this anchor at the lead chart of the same trading-floor wall: keep that spot
+        standing.add(gid)
+    else:
+        ph = SEATS.get(gid, (-1) ** len(seated) * (0.5 + 0.35 * (len(seated) // 2)))
+        rig.matrix_basis = about_c(ph) @ rig.matrix_basis; seated[gid] = ph   # basis: keeps the rig's own constraints
+    rigs[gid] = (rig, face); heads[gid] = head(rig, face)
+    print('STAGE guest', gid, 'objects', len(keep), 'head', tuple(round(v, 2) for v in heads[gid]), flush=True)
+bpy.ops.outliner.orphans_purge(do_recursive=True)
+
+ARM_GROUPS = ('lowerarm', 'wrist', 'hand', 'finger', 'thumb', 'metacarpal', 'palm')
+_pts_cache = {}
+
+
+def anchor_points(gid, frame):
+    """World points of one anchor at a frame (every 3rd vertex), and which of them are forearms and hands."""
+    key = (gid, frame)
+    if key in _pts_cache: return _pts_cache[key]
+    if scene.frame_current != frame: scene.frame_set(frame)
+    dg = bpy.context.evaluated_depsgraph_get(); P, A = [], []
+    for o in keeps[gid]:
+        if o.type != 'MESH' or o.hide_render: continue
+        ev = o.evaluated_get(dg); me = ev.to_mesh(); n = len(me.vertices)
+        if n:
+            co = np.empty(n * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+            M = np.array(ev.matrix_world); w = co @ M[:3, :3].T + M[:3, 3]
+            arm = np.zeros(n, bool)
+            gi = {g.index for g in o.vertex_groups if any(k in g.name.lower() for k in ARM_GROUPS)}
+            if gi and n == len(o.data.vertices):
+                for v in o.data.vertices:
+                    if sum(g.weight for g in v.groups if g.group in gi) > .5: arm[v.index] = True
+            P.append(w[::3]); A.append(arm[::3])
+        ev.to_mesh_clear()
+    out = (np.concatenate(P), np.concatenate(A)) if P else (np.zeros((0, 3)), np.zeros(0, bool))
+    _pts_cache[key] = out
+    return out
+
+
+def on_counter(w):
+    dx, dy = w[:, 0] - C.x, w[:, 1] - C.y
+    r = np.hypot(dx, dy); u = np.arctan2(dx, dy) * RB
+    return (r > RF) & (r < RB) & (np.abs(u) < UMAX) & (w[:, 2] > BOT)
+
+
+# ---- Seats that fit (Kevin, Dec 18: "the animations clip through"). Each guest was seated on its own copy of the
+# desk, then turned onto the arc; the Dec 18 sample still had Mags's hands 3-4 cm inside the counter top on every
+# checked frame and Fenwick's hands never over it at all. Measured over the whole performance (up to 40 frames spread over the show):
+#   1. hands that never reach the counter: slide the anchor in toward the desk until the body meets the back edge;
+#   2. resting hands: lift or lower the whole anchor so the lowest quarter of its per-frame resting hand heights sits
+#      on the top (gestures above the desk are left alone).
+GAP = 0.004
+
+
+def sample_frames(step=30, cap=40):
+    fs = list(range(1, scene.frame_end + 1, step))
+    return fs[::max(1, len(fs) // cap)][:cap]
+
+
+def polar(w):
+    dx, dy = w[:, 0] - C.x, w[:, 1] - C.y
+    return np.hypot(dx, dy), np.arctan2(dx, dy) * RB
+
+
+def fit_seat(gid, ph, frames):
+    """Per frame, the anchor's lowest hand points (lowest 5 percent of forearm and hand points along the desk): where
+    they sit across the desk (distance r from the arc's centre) and how high. Hands are then brought over the counter
+    (front edge RF to back edge RB) and their usual resting height onto its top."""
+    rig = rigs[gid][0]; radial = Vector((math.sin(ph), math.cos(ph), 0)); moved = Vector()
+    for rnd in range(4):
+        hr, hz, body_r = [], [], []
+        for f_ in frames:
+            w, arm = anchor_points(gid, f_)
+            if not len(w): continue
+            r, u = polar(w); near = np.abs(u) < UMAX; aw = arm & near
+            if aw.sum() >= 10:
+                zz = w[aw, 2]; cut = np.percentile(zz, 5); lo = aw & (w[:, 2] <= cut)
+                hr.append(float(np.median(r[lo]))); hz.append(float(zz.min()))
+            # belly and legs at desk height (between the counter's top and bottom): they must stay behind its back edge
+            body = ~arm & near & (w[:, 2] < TOP - .01) & (w[:, 2] > BOT)
+            if body.any(): body_r.append(float(r[body].min()))
+        if not hr:
+            print('STAGE seat fit %s: no hands found near the desk' % gid, flush=True); break
+        mr = float(np.median(hr)); over = [z for r_, z in zip(hr, hz) if RF < r_ < RB]
+        print('STAGE seat fit %s round %d: hands at r %.3f (front %.3f, back %.3f), lowest %.3f above the top in a quarter '
+              'of frames, body from r %s, %d of %d frames over the counter' % (
+                  gid, rnd, mr, RF, RB, float(np.percentile(hz, 25)) - TOP,
+                  '%.3f' % min(body_r) if body_r else '-', len(over), len(hr)), flush=True)
+        step = Vector()
+        if mr > RB - .08:     # hands behind the back edge: come forward, never with the body into the desk
+            room = (min(body_r) - (RB + .012)) if body_r else .3
+            if room > .005: step -= radial * min(room, mr - (RB - .15))
+            else:
+                # Already against the back edge and the arms are too short to reach over (Fenwick, Dec 18: hands
+                # 8 cm behind the edge and 6 cm below the top, so the fingers vanished into the desk). Sit him higher
+                # so the hands rest on the back lip instead of inside it.
+                dz = TOP + GAP - float(np.percentile(hz, 25))
+                if dz > .004: step.z = min(.15, dz)
+        elif mr < RF + .08:   # hands past the front edge: sit back
+            step += radial * (RF + .18 - mr)
+        elif len(over) >= max(2, len(hr) // 5):
+            dz = TOP + GAP - float(np.percentile(over, 25))
+            if abs(dz) > .004: step.z = max(-.25, min(.25, dz))
+        if step.length < .004: break
+        rig.matrix_basis = Matrix.Translation(step) @ rig.matrix_basis; moved += step
+        _pts_cache.clear(); bpy.context.view_layer.update()
+    print('STAGE seat fit %s: moved %s (in %.3f m, up %.3f m)' % (
+        gid, tuple(round(v, 3) for v in moved), -moved.dot(radial), moved.z), flush=True)
+    return moved
+
+
+fit_frames = sample_frames()
+seat_moves = {}
+for gid, ph in list(seated.items()):
+    if gid == 'grix': continue          # Grix sat on this very counter in his own newsroom (desk_contact)
+    seat_moves[gid] = [round(v, 3) for v in fit_seat(gid, ph, fit_frames)]
+    heads[gid] = head(*rigs[gid])
+scene.frame_set(1); _pts_cache.clear()
+
+# Each guest at the desk gets Grix's desk lights, turned with them, so nobody sits in a dark patch.
+for gid, ph in seated.items():
+    if gid == 'grix': continue
+    for nm in ('Desk top light', 'Desk bounce'):
+        src = bpy.data.objects.get(nm)
+        if src is None or src.type != 'LIGHT': continue
+        cp = src.copy(); cp.data = src.data.copy(); cp.data.energy *= .85; cp.name = f'{nm} {gid}'
+        coll.objects.link(cp); cp.matrix_world = about_c(ph) @ src.matrix_world
+
+# Cameras: one look for the room, Grix with each guest, and two singles per anchor (same offsets as Grix's own
+# close and three-quarter cameras, turned with the anchor).
+cams = {o.name.split(' / ')[0]: o for o in scene.objects if o.type == 'CAMERA'}
+hh = heads['grix']
+off2 = cams['CAM_02'].location - hh if 'CAM_02' in cams else Vector((0, -3.2, 0.05))
+off3 = cams['CAM_03'].location - hh if 'CAM_03' in cams else Vector((1.4, -2.9, 0.15))
+lens2 = cams['CAM_02'].data.lens if 'CAM_02' in cams else 58
+
+
+def aim(name, loc, target, lens, fstop=None):
+    c = bpy.data.objects.get(name)
+    if c is None:
+        c = bpy.data.objects.new(name, bpy.data.cameras.new(name)); coll.objects.link(c)
+    c.location = loc; c.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+    c.data.lens = lens; c.data.sensor_width = 36; c.data.sensor_fit = 'AUTO'
+    c.data.dof.use_dof = fstop is not None
+    if fstop: c.data.dof.aperture_fstop = fstop; c.data.dof.focus_distance = (Vector(target) - Vector(loc)).length
+    return c
+
+
+def frame_pair(name, h1, h2):
+    """Both heads in a 9:16 frame: back off until the pair spans about 60 percent of the width."""
+    mid = (h1 + h2) / 2; span = max(0.9, (h1 - h2).length); lens = 34
+    half_w = 36 * 9 / 16 / 2 / lens          # tan of half the horizontal view
+    d = span / 0.6 / 2 / half_w
+    return aim(name, mid + Vector((0, -d, 0.35)), mid - Vector((0, 0, 0.45)), lens, 4.0)
+
+
+everyone = list(heads.values())
+centre = sum(everyone, Vector()) / len(everyone)
+xs = [v.x for v in everyone]; span = max(xs) - min(xs) + 1.2
+# The room: everyone across the frame, aimed at the desk so the floor stays a band at the bottom (Dec 18 stills
+# showed half a frame of floor).
+half_w = 36 * 9 / 16 / 2 / 28; ay = sum(heads[g].y for g in seated) / len(seated)
+aim('STAGE_WIDE', Vector((centre.x, ay - span / 2 / half_w, TOP + 1.4)), Vector((centre.x, ay, TOP + 0.35)), 28, 8.0)
+for gid, h in heads.items():
+    aim(f'CLOSE_{gid}', h + off2, h - Vector((0, 0, 0.27)), lens2, 2.4)
+    o3 = Matrix.Rotation(rigs[gid][0].rotation_euler.z - host_rig.rotation_euler.z, 3, 'Z') @ off3
+    aim(f'THREEQ_{gid}', h + o3, h - Vector((0, 0, 0.55)), lens2, 3.2)
+    if gid != 'grix': frame_pair(f'TWO_{gid}', heads['grix'], h)
+# Zip at the wall reads best a little wider: knees up, wall charts beside, shot straight through the gap
+# between Grix and the guest on his side of the curved desk (check_cameras() below moves it if anyone is in frame).
+for gid in standing:
+    h = heads[gid]; aim(f'CLOSE_{gid}', h + Vector((-0.15, -4.9, -0.2)), h + Vector((-0.3, 0, -0.6)), 60, 3.5)
+# Seated guests turn in toward the centre: their close-ups turn with them.
+for gid, ph in seated.items():
+    if gid == 'grix': continue
+    h = heads[gid]; aim(f'CLOSE_{gid}', h + Matrix.Rotation(-ph, 3, 'Z') @ off2, h - Vector((0, 0, 0.27)), lens2, 2.4)
+
+# Camera plan from the show: the room for quad beats, Grix with the guest for two-shots, the speaker alone for
+# singles and charts (the anchor's own cams.json alternates close-up and three-quarter).
+beats = json.loads((a.plan / 'timeline.json').read_text())['timeline']
+own = {}
+for gid in heads:
+    f = a.plan / 'anchors' / gid / 'cams.json'
+    own[gid] = json.loads(f.read_text()) if f.exists() else [[0, 'CAM_02']]
+
+
+def own_cam(gid, t):
+    c = 'CAM_02'
+    for t0, n in own[gid]:
+        if t0 <= t + 1e-6: c = n
+    return {'CAM_03': f'THREEQ_{gid}'}.get(c, f'CLOSE_{gid}')
+
+
+plan = []
+for b in beats:
+    spk, t0, t1 = b['speaker'], b['start'], b['start'] + b['length']
+    if b['shot'] == 'quad': plan.append((t0, 'STAGE_WIDE', spk))
+    elif b['shot'] == 'two':
+        guest = b['speaker'] if b['speaker'] != 'grix' else (b.get('partner') or 'grix')
+        plan.append((t0, f'TWO_{guest}' if guest in heads and guest != 'grix' else 'STAGE_WIDE', spk))
+    else:
+        cuts = [t0] + [t for t, _ in own.get(spk, []) if t0 < t < t1]
+        for t in cuts: plan.append((t, own_cam(spk, t) if spk in heads else 'STAGE_WIDE', spk))
+    if b['role'] == 'sign':
+        plan.append((t0 + min(2.4, 0.45 * b['length']), 'CLOSE_grix', 'grix'))
+plan.sort(key=lambda x: x[0])
+merged = []
+for t, c, s in plan:
+    if merged and merged[-1][1] == c: continue
+    merged.append((t, c, s))
+scene.timeline_markers.clear()
+for t, c, s in merged:
+    m = scene.timeline_markers.new(c, frame=fr(t)); m.camera = bpy.data.objects[c]
+scene.camera = bpy.data.objects[merged[0][1]]
+
+# ---- Checks before anyone sees a frame (Kevin, Dec 18: "make sure news room is perfect and no elements seem off").
+def in_frame(P, T, lens, pts):
+    f = (Vector(T) - Vector(P)).normalized(); rt = f.cross(Vector((0, 0, 1))).normalized(); up = rt.cross(f)
+    d = pts - np.array(P); z = d @ np.array(f); zz = np.maximum(z, 1e-6)
+    W, H = scene.render.resolution_x, scene.render.resolution_y
+    hh, hw = (18 / lens, 18 * W / H / lens) if H >= W else (18 * H / W / lens, 18 / lens)
+    return (z > .05) & (np.abs(d @ np.array(rt) / zz) < hw) & (np.abs(d @ np.array(up) / zz) < hh)
+
+
+def blocked(P, gid, frame):
+    """What sits between the camera and this anchor's face, if anything."""
+    if scene.frame_current != frame: scene.frame_set(frame)
+    dg = bpy.context.evaluated_depsgraph_get(); hh = head(*rigs[gid]); d = hh - Vector(P)
+    hit, loc, nrm, idx, ob, mx = scene.ray_cast(dg, Vector(P), d.normalized(), distance=max(0.0, d.length - 0.3))
+    if not hit or ob is None: return None
+    ob = getattr(ob, 'original', ob)
+    return None if ob in keeps[gid] else ob.name
+
+
+def subjects(cam):
+    if cam == 'STAGE_WIDE': return set(heads)
+    if cam.startswith('TWO_'): return {'grix', cam[4:]}
+    return {cam.split('_', 1)[1]} if cam.split('_', 1)[1] in heads else set(heads)
+
+
+def others(P, T, lens, cam, frames):
+    """Points of anyone else in frame beside or in front of the people the shot is about (someone standing at the
+    wall far behind them is background, not a problem)."""
+    want = subjects(cam); f = np.array((Vector(T) - Vector(P)).normalized())
+    far = max((heads[g] - Vector(P)).dot(Vector(f)) for g in want) + .3
+    n = 0
+    for f_ in frames:
+        for g in heads:
+            if g in want: continue
+            w = anchor_points(g, f_)[0]; m = in_frame(P, T, lens, w) & (((w - np.array(P)) @ f) < far)
+            n += int(m.sum())
+    return n
+
+
+def faces_blocked(P, cam, frames):
+    return [f'{g} behind {b}' for f_ in frames for g in sorted(subjects(cam)) for b in [blocked(P, g, f_)] if b]
+
+
+def inside_set(P):
+    dx, dy = P.x - C.x, P.y - C.y; r = math.hypot(dx, dy); u = math.atan2(dx, dy) * RB
+    if RF - .25 < r < RB + .35 and abs(u) < UMAX + .3 and P.z < TOP + .9: return True     # in the desk
+    if any((Vector(P) - h).length < .9 for h in heads.values()): return True             # in someone's face
+    return abs(P.x) > 3.7 or P.z < 1.0 or P.z > 3.6
+
+
+cut_frames = {}
+for t, c, s_ in merged:
+    cut_frames.setdefault(c, []).append(fr(t + 0.4))
+checks = dict(cameras={}, anchors={})
+for cam, frames in cut_frames.items():
+    frames = frames[:3]; ob = bpy.data.objects[cam]; P0 = ob.location.copy(); lens0 = ob.data.lens
+    T = P0 + (ob.matrix_world.to_3x3() @ Vector((0, 0, -1))) * (ob.data.dof.focus_distance or 4.0)
+    intr = others(P0, T, lens0, cam, frames); blk = faces_blocked(P0, cam, frames)
+    P, ln = P0, lens0
+    if (intr or blk) and cam != 'STAGE_WIDE':
+        # Someone else is in the shot or in front of the face: try camera spots around this one, same aim and
+        # framing (lens follows the distance), nearest clean spot wins.
+        d0 = (T - P0).length; cands = []
+        for dx in [k * .25 for k in range(-10, 11)]:
+            for dy in (-1.5, -1.0, -.5, 0, .5, 1.0):
+                for dz in (-.3, 0, .4):
+                    Pc = P0 + Vector((dx, dy, dz))
+                    if inside_set(Pc) or Pc.y > T.y - 1.5: continue
+                    lc = lens0 * (T - Pc).length / d0
+                    cands.append((others(Pc, T, lc, cam, frames), (Pc - P0).length, Pc, lc))
+        cands.sort(key=lambda x: (x[0], x[1]))
+        for i2, dist, Pc, lc in cands[:12]:
+            b2 = faces_blocked(Pc, cam, frames)
+            if (i2, len(b2)) < (intr, len(blk)) or (i2 == intr and len(b2) == len(blk) and dist < (P - P0).length):
+                P, ln, intr, blk = Pc, lc, i2, b2
+            if not i2 and not b2: break
+        if (P - P0).length > 1e-6:
+            aim(cam, P, T, ln, ob.data.dof.aperture_fstop if ob.data.dof.use_dof else None)
+    moved = round((P - P0).length, 2)
+    checks['cameras'][cam] = dict(others_in_frame=intr, face_blocked=blk, moved=moved)
+    print('STAGE check camera %s: others in frame %d, faces blocked %s%s' % (
+        cam, intr, blk or 'none', ', moved %.2f m to clear it' % moved if moved else ''), flush=True)
+
+# Seated anchors: hands on the counter top (not floating, not through it), body behind the desk; standing anchors:
+# feet on the floor and clear of the desk. Checked on the frames the stills and every cut use.
+look = sorted({f_ for v in cut_frames.values() for f_ in v[:2]})[:8]
+for gid in heads:
+    rows = []
+    for f_ in look:
+        w, arm = anchor_points(gid, f_); on = on_counter(w)
+        if gid in standing:
+            rows.append(dict(frame=f_, feet=round(float(w[:, 2].min()), 3), in_desk=int(on.sum())))
+            continue
+        a_on = w[arm & on]; b_on = w[~arm & on]
+        rows.append(dict(frame=f_, hands_gap=round(float(a_on[:, 2].min()) - TOP, 3) if len(a_on) else None,
+                         hands_through=int((a_on[:, 2] < TOP - .01).sum()), body_in_desk=int((b_on[:, 2] < TOP - .01).sum())))
+    checks['anchors'][gid] = rows
+    print('STAGE check anchor %s: %s' % (gid, json.dumps(rows)), flush=True)
+# The whole show, not only the cut frames: hands through the top for every seated anchor, and anyone passing
+# through anyone else (points of two anchors sharing a 2.5 cm cell).
+checks['seat_moves'] = seat_moves
+checks['whole_show'] = {}
+for gid in heads:
+    if gid in standing: continue
+    bad = []
+    for f_ in fit_frames:
+        w, arm = anchor_points(gid, f_); on = on_counter(w) & arm
+        n = int((w[on][:, 2] < TOP - .01).sum())
+        if n: bad.append([f_, n, round(float(w[on][:, 2].min()) - TOP, 3)])
+    checks['whole_show'][gid] = dict(frames_checked=len(fit_frames), hands_through=bad)
+    print('STAGE check whole show %s: hands through the top on %d of %d frames %s' % (gid, len(bad), len(fit_frames), bad[:6]), flush=True)
+cell = .025; touching = []
+ids = sorted(heads)
+for f_ in fit_frames[::2]:
+    cells = {g: {tuple(c) for c in np.floor(anchor_points(g, f_)[0] / cell).astype(int).tolist()} for g in ids}
+    for i, g1 in enumerate(ids):
+        for g2 in ids[i + 1:]:
+            n = len(cells[g1] & cells[g2])
+            if n: touching.append([f_, g1, g2, n])
+checks['anchors_touching'] = touching
+print('STAGE check anchors passing through each other: %s' % (touching[:10] or 'none'), flush=True)
+(a.shots.parent / 'stage-checks.json').write_text(json.dumps(checks, indent=2))
+scene.frame_set(1)
+
+# Where each anchor's head sits in each camera (the chart bubble crops the speaker's face).
+uv = {}
+for c in [o for o in scene.objects if o.type == 'CAMERA']:
+    uv[c.name] = {g: [round(v, 4) for v in world_to_camera_view(scene, c, h)[:2]] for g, h in heads.items()}
+a.shots.write_text(json.dumps(dict(stage=True, cameras=[dict(start=t, camera=c, speaker=s) for t, c, s in merged], head_uv=uv), indent=2))
+bpy.ops.file.pack_all()
+bpy.ops.wm.save_as_mainfile(filepath=str(a.out.resolve()))
+print('STAGE saved', a.out, 'anchors', list(heads), 'cuts', len(merged), flush=True)

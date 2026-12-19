@@ -114,10 +114,11 @@ class PublishTests(unittest.TestCase):
         with self.assertRaisesRegex(publish.Refused, "sha256"):
             self.run_with({"GOLDCANDLE_PUBLISH": "live", "GOLDCANDLE_APPROVED_SHA": md["sha256"], **SECRETS}, send=FakeHttp())
 
-    def test_live_refuses_stale_alert(self):
+    def test_late_episode_still_posts(self):
+        # Kevin, Dec 19: late episodes go out anyway; the log only notes that it is late.
         md = episode(self.folder, kind="alert", stamp="2026-12-17T06:00:00+00:00")
-        with self.assertRaisesRegex(publish.Refused, "too old"):
-            self.run_with({"GOLDCANDLE_PUBLISH": "live", "GOLDCANDLE_APPROVED_SHA": md["sha256"], **SECRETS}, send=FakeHttp())
+        self.assertIn("Posting late", publish.check_fresh(md, dt.datetime(2026, 12, 18, 6, 0, tzinfo=dt.timezone.utc)))
+        self.assertIsNone(publish.check_fresh(md, dt.datetime(2026, 12, 17, 7, 0, tzinfo=dt.timezone.utc)))
 
     def test_live_refuses_without_secrets(self):
         md = episode(self.folder)

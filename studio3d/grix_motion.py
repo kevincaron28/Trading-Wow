@@ -170,14 +170,16 @@ def _library(H):
         x = side_x(s); spec[s] = dict(spec[s], target=spec[s]["target"] + Vector((x * .2 * sw, .06 * A, .1 * (chinz - desk))),
                                       along=Vector((x * .75, -1, .15)))
     lib["shrug"] = H.pose(spec)
-    # rub: hands meet under the chin, palms facing each other
-    zr = desk + .58 * (chinz - desk); yr = mid.y - .42 * A
+    # rub: hands meet in front of the chest, below the chin, palms facing each other. Dec 18 live-show close-ups had
+    # the fingertips inside his chin (wrists at .58 of the way up, fingers pointing up), so the wrists sit lower and
+    # further out and the fingers lean forward more than up.
+    zr = desk + .44 * (chinz - desk); yr = mid.y - .50 * A
     for k, sh in (("rubA", .045), ("rubB", -.045)):
         spec = {}
         for s in H.shoulder:
             x = side_x(s); o = sh * A * (1 if s == "L" else -1)
             spec[s] = dict(target=Vector((x * .055 * sw, yr + o, zr + .3 * o)), pole=Vector((x, .4, -1)),
-                           along=Vector((-x * .35, -.55, .85)), normal=Vector((-x, 0, 0)), curl=(.28, .32, .36, .4), thumb=.15)
+                           along=Vector((-x * .35, -.8, .5)), normal=Vector((-x, 0, 0)), curl=(.28, .32, .36, .4), thumb=.15)
         lib[k] = H.pose(spec)
     # point: his left hand (screen right) up beside his head, index finger up and out at the chart card
     if "L" in H.shoulder:
@@ -286,6 +288,21 @@ def _breathe(scene, rig, timeline, total, fps, rnd):
     cbase = {c.name: c.rotation_quaternion.copy() for c in clav if c}
     ph = [rnd.uniform(0, 6.28) for _ in range(6)]
     period = rnd.uniform(3.6, 4.4)
+    # Which way of pitching the spine lowers the resting hands, measured on this rig (one degree, then put back).
+    wr = [b for b in (rig.pose.bones.get(f"wrist.{s}") for s in SIDES) if b]
+    def wrist_z():
+        bpy.context.view_layer.update(); return sum(b.head.z for b in wr) / max(1, len(wr))
+    z0 = wrist_z()
+    for n, w in spine:
+        rig.pose.bones[n].rotation_quaternion = base[n] @ Euler((math.radians(-w), 0, 0), "XYZ").to_quaternion()
+    down = 1.0 if wrist_z() < z0 else -1.0   # +1: a positive pitch lowers the hands
+    for n, _ in spine: rig.pose.bones[n].rotation_quaternion = base[n]
+    for c in clav:   # and which way the shoulder shrug goes up
+        if c: c.rotation_quaternion = cbase[c.name] @ Euler((0, 0, math.radians(1.0 * (1 if c.name.endswith("L") else -1))), "XYZ").to_quaternion()
+    shrug = 1.0 if wrist_z() >= z0 else -1.0
+    for c in clav:
+        if c: c.rotation_quaternion = cbase[c.name]
+    bpy.context.view_layer.update()
     talking = lambda tt: any(sc.get("vstart", sc["start"]) <= tt <= sc["start"] + sc["length"] for sc in timeline)
     for f in range(1, fr(total) + 1, 3):
         tt = (f - 1) / fps
@@ -296,7 +313,11 @@ def _breathe(scene, rig, timeline, total, fps, rnd):
             d = tt - sc.get("vstart", sc["start"])
             if 0 <= d < 1.2: lean += 1.4 * math.sin(math.pi * d / 1.2)
         for n, w in spine:
-            pitch = w * (.9 * br + lean)
+            # The resting hands hang off the chest, so any forward pitch pushes them into the desk (Dec 18: 1-2 cm
+            # dips on 7 of 40 checked frames). Breathing only lifts the chest back from its resting pose, and the lean
+            # into a story comes from the upper chest alone, small enough to stay within the hands' gap. `down` turns
+            # these into the rig's own direction, so "lift" always lifts.
+            pitch = down * (w * .9 * (br - 1) / 2 + (.25 * lean if n == "spine03" else 0.0))
             roll = w * en * (.9 * math.sin(tt * .41 + ph[1]) + .35 * math.sin(tt * 1.07 + ph[2]))
             yaw = w * en * (1.1 * math.sin(tt * .33 + ph[3]) + .4 * math.sin(tt * .9 + ph[4]))
             pb = rig.pose.bones[n]
@@ -304,7 +325,7 @@ def _breathe(scene, rig, timeline, total, fps, rnd):
             pb.keyframe_insert("rotation_quaternion", frame=f)
         for c in clav:
             if not c: continue
-            lift = 1.1 * (br + 1) / 2
+            lift = shrug * 1.1 * (br + 1) / 2
             c.rotation_quaternion = cbase[c.name] @ Euler((0, 0, math.radians(lift * (1 if c.name.endswith("L") else -1))), "XYZ").to_quaternion()
             c.keyframe_insert("rotation_quaternion", frame=f)
 

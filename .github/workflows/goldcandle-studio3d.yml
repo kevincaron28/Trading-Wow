@@ -14,7 +14,7 @@ on:
         description: '1 = quick look sheet only (no newsroom stills), 0 = full'
         default: '1'
       pc:
-        description: "1 = first variant renders on Kevin's PC runner when its heartbeat is fresh (GitHub otherwise), 0 = GitHub only"
+        description: "1 = first variant renders on Kevin's PC runner when its heartbeat is fresh (GitHub otherwise), 2 = every variant on the PC, 0 = GitHub only"
         default: '1'
 
 permissions:
@@ -41,7 +41,7 @@ jobs:
           WANT: ${{ github.event.inputs.pc || '0' }}
         run: |
           now=$(date +%s); pc=false; why="not asked (push or pc=0)"
-          if [[ "$WANT" == 1 ]]; then
+          if [[ "$WANT" == 1 || "$WANT" == 2 ]]; then
             if [[ "$SWITCH" == off ]]; then why="GOLDCANDLE_PC_RENDER is off"
             elif [[ "$BEAT" =~ ^[0-9]+$ ]] && (( now - BEAT < 600 )); then pc=true; why="PC heartbeat $(( now - BEAT ))s ago"
             else why="no fresh PC heartbeat"; fi
@@ -50,7 +50,7 @@ jobs:
 
   studio:
     needs: where
-    runs-on: ${{ (needs.where.outputs.pc == 'true' && matrix.variant == fromJSON(github.event.inputs.variants || '["a"]')[0]) && fromJSON('["self-hosted","linux","x64","goldcandle-render"]') || 'ubuntu-24.04' }}
+    runs-on: ${{ (needs.where.outputs.pc == 'true' && (github.event.inputs.pc == '2' || matrix.variant == fromJSON(github.event.inputs.variants || '["a"]')[0])) && fromJSON('["self-hosted","linux","x64","goldcandle-render"]') || 'ubuntu-24.04' }}
     timeout-minutes: 90
     strategy:
       fail-fast: false

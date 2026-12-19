@@ -168,3 +168,29 @@ Each episode kind has its own goblin anchor, built with Grix's pipeline (`news_t
 Fenwick for Blizzard news. `ci/build_newsroom.sh` reads the kind from `episode.json` (`news_team.py for <episode>`)
 and builds that anchor into the same `grix-newsroom.blend`, so performance, rendering and compose are unchanged.
 `GC_ANCHOR=<id>` forces one anchor. Preview stills: `goldcandle-studio3d-team.yml`.
+
+## GoldCandle Live: the feels-live show (Dec 18)
+
+Kevin picked a "feels-live" news show: rendered, free, posted only with his tap, not a real livestream. Grix hosts
+the whole show and throws to Zip (alerts), Fenwick (Blizzard news) and Mags (raid prep).
+
+* `show_script.py`: who says what. Stories are the desks' verified scene lines; banter is names, handoffs and
+  reactions (direction from the data's own tone and percentage). `python studio3d/test_show_script.py`.
+* `show3d.py plan`: voices per line (Kokoro anchors), timing, master mix, and one plan folder per anchor
+  (`anchors/<id>/`: its own voice track for Rhubarb, a timeline where other anchors' lines are "listen" beats,
+  cams.json, and ranges.json = the 15 fps frames where it is on screen).
+* Per anchor: `ci/build_newsroom.sh` with `GC_ANCHOR`, Rhubarb, `perform_grix.py`, then `show_cameras.py` (cuts and
+  head positions per camera), then `render_ranges.py` (only the listed frames).
+* `show3d.py compose`: quad, two-shot, single with strap, full-screen chart, ON AIR bug, breaking bar, wipes.
+  `--stills DIR` (one picture per anchor) makes a quick animatic without Blender.
+* Length: aims for about 75 s, refuses anything over 90 s.
+* Shared newsroom (Kevin's yes, Dec 18): `show_stage.py` puts every anchor in Grix's room (Grix centre desk, Fenwick
+  beside him, Mags at the end, Zip standing at the screen wall) with one camera plan; every frame renders once.
+* Review runs: `goldcandle-studio3d-show.yml` by hand, or a push to `claude/goldcandle-live-show` (19.5 s sample).
+  They make one show with every desk and never post.
+* Posting format: with the repository variable `GOLDCANDLE_FORMAT=live`, the same workflow's scheduled runs make
+  the daily, weekly, raid and news episodes as one-desk live shows (`show_pick.py`: same calendar, the
+  `GOLDCANDLE_EPISODES_PAUSED` file, one show per run, artifact `goldcandle-live-<kind>-<key>`). Grix opens, tosses
+  to that desk and signs off; a daily show is Grix alone. Posting follows the usual `GOLDCANDLE_PUBLISH` and
+  `GOLDCANDLE_YT_MODE=tap` rules, and `goldcandle-studio3d-episode.yml` then makes only breaking alerts.
+  Without the variable nothing changes.

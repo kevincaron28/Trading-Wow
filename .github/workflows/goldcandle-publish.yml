@@ -38,7 +38,7 @@ jobs:
       - name: Fetch the reviewed artifact
         run: |
           set -euo pipefail
-          [[ "$ARTIFACT" =~ ^goldcandle-(113|3d)-(daily|weekly|raid|alert|news)-[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "Bad artifact name"; exit 1; }
+          [[ "$ARTIFACT" =~ ^goldcandle-(113|3d|live)-(daily|weekly|raid|alert|news)-[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "Bad artifact name"; exit 1; }
           id=$(gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts?name=$ARTIFACT" --jq '[.artifacts[] | select(.expired == false)][0].id')
           [[ -n "$id" && "$id" != null ]] || { echo "Artifact not found or expired"; exit 1; }
           gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > episode.zip
@@ -56,6 +56,7 @@ jobs:
           TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+          GOLDCANDLE_SECRETS_PAT: ${{ secrets.GOLDCANDLE_SECRETS_PAT }}  # saves TikTok's new sign-in after each use
           PLATFORMS: ${{ inputs.platforms }}
         run: |
           args=(); for p in $PLATFORMS; do args+=(--platform "$p"); done
