@@ -11,6 +11,9 @@ Guards for live (all required):
     or GOLDCANDLE_AUTOPUBLISH == "on" (Kevin's standing yes for unattended posting)
   * the data is fresh enough for its kind (an old alert is never posted)
   * the platform's own credentials are present as GitHub secrets (none exist today)
+  * once only (Dec 19: the Blizzard news episode went up on YouTube twice when a retry re-ran publish): each platform
+    and episode gets a GitHub label "posted <platform> <episode id>" before the upload. Creating a label either works
+    or finds it already there, so a re-run, a second run or the tap workflow skips a platform that already has it.
 
 YouTube: Data API v3 resumable upload (videos.insert, snippet+status), privacy from
 GOLDCANDLE_YT_PRIVACY (default "private"). TikTok: Content Posting API direct post with
@@ -40,6 +43,9 @@ TT_INBOX = "https://open.tiktokapis.com/v2/post/publish/inbox/video/init/"
 
 class Refused(Exception):
     """A guard stopped the upload. Nothing was sent."""
+
+class NotSent(RuntimeError):
+    """The platform said no before it took the video, so trying again later can't make a second copy."""
 
 def mode():
     m = os.environ.get("GOLDCANDLE_PUBLISH", "off").strip().lower() or "off"
@@ -145,15 +151,15 @@ def upload_youtube(req, data, send):
     cid, secret, refresh = need("YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN")
     s, _, b = send("POST", YT_TOKEN, {"Content-Type": "application/x-www-form-urlencoded"},
                    form({"client_id": cid, "client_secret": secret, "refresh_token": refresh, "grant_type": "refresh_token"}))
-    if s != 200: raise RuntimeError(f"YouTube token refresh failed ({s})")
+    if s != 200: raise NotSent(f"YouTube token refresh failed ({s})")
     auth = {"Authorization": "Bearer " + json.loads(b)["access_token"]}
     s, h, _ = send("POST", req["url"], {**auth, "Content-Type": "application/json; charset=UTF-8",
                    "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(len(data))},
                    json.dumps(req["body"]).encode())
     location = {k.lower(): v for k, v in h.items()}.get("location")
-    if s != 200 or not location: raise RuntimeError(f"YouTube upload session failed ({s})")
+    if s != 200 or not location: raise NotSent(f"YouTube upload session failed ({s})")
     s, _, b = send("PUT", location, {**auth, "Content-Type": "video/mp4"}, data)
-    if s not in (200, 201): raise RuntimeError(f"YouTube upload failed ({s})")
+    if s not in (200, 201): raise NotSent(f"YouTube upload failed ({s})")
     return {"video_id": json.loads(b)["id"]}
 
 def save_tiktok_refresh(new, old, run=None):
@@ -186,7 +192,7 @@ def tiktok_access(send):
     tok = json.loads(b) if b else {}
     if s != 200 or "access_token" not in tok:
         why = tok.get("error") or f"HTTP {s}"
-        raise RuntimeError(f"TikTok refused the saved sign-in ({why}); reconnect TikTok")
+        raise NotSent(f"TikTok refused the saved sign-in ({why}); reconnect TikTok")
     save_tiktok_refresh(tok.get("refresh_token"), refresh)
     return tok
 
@@ -195,15 +201,74 @@ def upload_tiktok(req, data, send):
     s, _, b = send("POST", req["url"], {**auth, "Content-Type": "application/json; charset=UTF-8"}, json.dumps(req["body"]).encode())
     d = json.loads(b) if b else {}
     if s == 401 or d.get("error", {}).get("code") == "scope_not_authorized":
-        raise RuntimeError("TikTok refused: the saved TikTok sign-in lacks this permission (reconnect TikTok with video.upload)")
-    if s != 200 or d.get("error", {}).get("code", "ok") != "ok": raise RuntimeError(f"TikTok init failed ({s})")
+        raise NotSent("TikTok refused: the saved TikTok sign-in lacks this permission (reconnect TikTok with video.upload)")
+    if s != 200 or d.get("error", {}).get("code", "ok") != "ok": raise NotSent(f"TikTok init failed ({s})")
     n = len(data)
     s, _, _ = send("PUT", d["data"]["upload_url"], {"Content-Type": "video/mp4", "Content-Length": str(n),
                    "Content-Range": f"bytes 0-{n-1}/{n}"}, data)
-    if s not in (200, 201): raise RuntimeError(f"TikTok upload failed ({s})")
+    if s not in (200, 201): raise NotSent(f"TikTok upload failed ({s})")
     out = {"publish_id": d["data"]["publish_id"]}
     if req["url"] == TT_INBOX: out.update({"inbox": True, "caption": req.get("caption", "")})
     return out
+
+# ---- once-only record (GitHub labels) ----
+def record_name(platform, episode_id):
+    n = f"posted {platform} {episode_id}"
+    return n if len(n) <= 50 else f"posted {platform} " + hashlib.sha256(episode_id.encode()).hexdigest()[:16]
+
+class PostedRecord:
+    """One GitHub label per platform and episode. The first try creates it (GitHub refuses a second label with the same
+    name, so two tries can't both get it); every later try finds it and skips that platform. A failure the platform
+    refused outright removes the label so a later try can post; a failure where the video may have gone through keeps
+    it. Off without GITHUB_REPOSITORY and a GitHub token (local runs and tests)."""
+    def __init__(self, send):
+        self.send = send
+        self.repo = os.environ.get("GITHUB_REPOSITORY", "")
+        self.token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN", "")
+        self.api = os.environ.get("GITHUB_API_URL", "https://api.github.com").rstrip("/")
+
+    @property
+    def on(self): return bool(self.repo and self.token)
+
+    def _call(self, method, name=None, body=None):
+        url = f"{self.api}/repos/{self.repo}/labels" + ("/" + urllib.parse.quote(name, safe="") if name else "")
+        h = {"Authorization": "Bearer " + self.token, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+        if body is not None: h["Content-Type"] = "application/json"
+        s, _, b = self.send(method, url, h, json.dumps(body).encode() if body is not None else None)
+        try: d = json.loads(b) if b else {}
+        except ValueError: d = {}
+        return s, d
+
+    def _note(self, platform, eid, text):
+        try:
+            s, _ = self._call("PATCH", record_name(platform, eid), {"description": text[:100]})
+            if s != 200: print(f"::warning::Could not update the posted record for {platform} (HTTP {s}).")
+        except Exception as e:
+            print(f"::warning::Could not update the posted record for {platform}: {type(e).__name__}")
+
+    def claim(self, platform, eid):
+        """None when this try may upload; otherwise what the record says (already posted, or another try has it)."""
+        if not self.on: return None
+        now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%MZ")
+        s, d = self._call("POST", body={"name": record_name(platform, eid), "color": "ededed", "description": f"uploading since {now}"})
+        if s == 201: return None
+        if s == 422:
+            _, d = self._call("GET", record_name(platform, eid))
+            return d.get("description") or "posted before"
+        raise NotSent(f"could not check GitHub's record of what already posted (HTTP {s}), so nothing was uploaded")
+
+    def done(self, platform, eid, out):
+        if self.on:
+            self._note(platform, eid, f"posted {out.get('video_id') or out.get('publish_id') or ''} "
+                       + dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%MZ"))
+
+    def unclear(self, platform, eid):
+        if self.on: self._note(platform, eid, "upload may have gone through; not retried")
+
+    def release(self, platform, eid):
+        if not self.on: return
+        try: self._call("DELETE", record_name(platform, eid))
+        except Exception as e: print(f"::warning::Could not clear the posted record for {platform}: {type(e).__name__}")
 
 def run(folder, platforms=PLATFORMS, now=None, send=http):
     """Returns a result dict; writes publish-plan.json (dry-run, live) and publish-result.json (live)."""
@@ -218,18 +283,31 @@ def run(folder, platforms=PLATFORMS, now=None, send=http):
     late = check_fresh(md, now or dt.datetime.now(dt.timezone.utc))
     if late: print(late)
     why = check_approval(digest)
-    data = video.read_bytes(); done = {}; failed = {}
+    data = video.read_bytes(); done = {}; failed = {}; skipped = {}
+    eid, rec = md["episode_id"], PostedRecord(send)
     # Each platform on its own: a TikTok problem never stops (or repeats) the YouTube post, and the other way round.
     for name, req in p["platforms"].items():
         try:
+            held = rec.claim(name, eid)
+        except NotSent as e:
+            failed[name] = str(e); continue
+        if held:
+            skipped[name] = f"already posted ({held}); not uploaded again"; continue
+        try:
             done[name] = (upload_youtube if name == "youtube" else upload_tiktok)(req, data, send)
         except Refused:
-            raise
+            rec.release(name, eid); raise
+        except NotSent as e:
+            rec.release(name, eid); failed[name] = str(e)
         except Exception as e:
-            failed[name] = str(e)
-    result = {"mode": "live", "approval": why, "episode_id": md["episode_id"], "sha256": digest, "posted": done,
+            rec.unclear(name, eid)
+            failed[name] = f"{e} (the video may have gone through, so it is not retried; check the channel)"
+        else:
+            rec.done(name, eid, done[name])
+    result = {"mode": "live", "approval": why, "episode_id": eid, "sha256": digest, "posted": done,
               "posted_at_utc": dt.datetime.now(dt.timezone.utc).isoformat()}
     if failed: result["failed"] = failed
+    if skipped: result["skipped"] = skipped
     (folder / "publish-result.json").write_text(json.dumps(result, indent=2))
     return result
 
@@ -252,6 +330,7 @@ def main():
         if os.environ.get("GITHUB_STEP_SUMMARY"):
             with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh: fh.write(note)
 
+    for name, why in r.get("skipped", {}).items(): print(f"{name}: {why}")
     if r.get("failed"):
         for name, why in r["failed"].items(): print(f"{name} not posted: {why}")
         sys.exit(1)

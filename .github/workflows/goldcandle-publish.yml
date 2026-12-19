@@ -21,6 +21,7 @@ on:
 permissions:
   contents: read
   actions: read
+  issues: write  # media/publish.py keeps its once-only record ("posted youtube <episode>") as GitHub labels
 
 jobs:
   publish:

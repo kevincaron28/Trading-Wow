@@ -71,6 +71,13 @@ class WatchTests(unittest.TestCase):
         self.assertFalse(d2["rerun"]); self.assertEqual(d2["problems"][0][0], "failed:2")
         self.assertIn("retry failed too", rw.issue_text(run("completed", "failure", 2), "goldcandle-studio3d-show.yml", d2, "kevincaron28"))
 
+    def test_failed_publish_is_never_rerun(self):
+        # Dec 19: YouTube posted, TikTok's sign-in failed, the re-run posted the Blizzard news episode on YouTube again.
+        jobs = [job("compose", "completed", "success", started=NOW), job("publish", "completed", "failure", started=NOW)]
+        d = rw.decide(run("completed", "failure", attempt=1), jobs, NOW)
+        self.assertFalse(d["rerun"]); self.assertIn("publish-failed", [c for c, _ in d["problems"]])
+        self.assertIn("nothing is uploaded a second time", rw.issue_text(run("completed", "failure", 1), "goldcandle-studio3d-show.yml", d, "kevincaron28"))
+
     def test_cancelled_and_review_runs_are_left_alone(self):
         self.assertEqual(rw.problems(run("completed", "cancelled"), [job("render", "completed", "cancelled")], NOW), [])
         self.assertFalse(rw.watched(run(branch="claude/goldcandle-no-clipping"), NOW))
