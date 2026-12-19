@@ -68,7 +68,7 @@ env:
   RSAMPLES: '20'
   # samples and push runs use the fast preview look (render_quality.py, PR 166); posted shows stay final
   GOLDCANDLE_RENDER_QUALITY: ${{ (github.event_name == 'push' || inputs.seconds != '') && 'preview' || 'final' }}
-  PER_JOB: ${{ (github.event_name == 'push' || inputs.seconds != '') && '20' || '32' }}   # frames per GitHub render part, at most ~90 min (render_budget.py)
+  PER_JOB: ${{ (github.event_name == 'push' || inputs.seconds != '') && '20' || '8' }}   # frames per GitHub render part: short parts, so a free runner always takes the next one (render_split.py)
 
 jobs:
   plan:

@@ -182,6 +182,9 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   and uses it for the YouTube title and for a 1080x1920 picture of Grix. The eight portraits in `media/thumb-art/` hold no live
   figures and come from `studio3d/thumb_art.py`. `media/set_thumbnail.py` sets the picture after YouTube has processed the Short and
   never fails a post. Only the live show workflow does this so far, not the tap-to-post and catch-up paths.
+- 2026-12-19 (Claude, render time; Kevin: "do all 3"): GitHub render parts are 8 frames instead of 32 and queue for the same 15
+  runners. Dec 19 daily: parts of equal size took 62 to 96 minutes because the runners differ by half. Same frames, same
+  settings. `render_watch.py` no longer calls a part stuck while other parts of that show are moving.
 - 2026-12-19 (Claude, PR "GoldCandle: lantern-lit goblin newsroom, faces that follow the news, goblin sound"; Kevin: work on the
   animations, faces, lighting "to make this more realistic for in the wow universe", sounds "like an actually trading news
   broadcast in the wow universe", "make sure we stay thematic"):

@@ -3,6 +3,9 @@
 Two rules, both about time only (same frames, same quality):
   - Every part gets a spread of the whole show: part j of k takes every k-th frame. Close-ups cost about twice a wide
     shot, so solid blocks made some parts run 108 minutes while others took 45 (Dec 18 raid prep).
+  - Parts are short (8 frames, about 20 minutes) and wait in line for the 15 runners. GitHub's machines differ by half (123
+    to 191 s a frame in the Dec 19 daily), so one big part each meant waiting for the slowest one, and a show a little too
+    long for 15 big parts (over 45 s with the PC on) needed a second full round (about 160 minutes instead of 100). Getting a part ready takes a minute.
   - Kevin's PC takes a quarter of the frames when it is on, in its own run (goldcandle-pc-frames.yml), so its work never
     sits in GitHub's render slots. It takes whole 2-second stretches spread over the show, not every 4th frame: its GPU
     and GitHub's CPUs could differ by a hair, and that must not alternate from frame to frame.
@@ -23,6 +26,8 @@ import render_budget as rb
 BLOCK = 30           # frames in one stretch (2 s at 15 fps)
 EVERY = 4            # the PC takes one stretch in four
 SLICES = 6           # pieces the PC uploads one by one
+MAX_PARTS = 80       # the watchers read a run's first 100 jobs, so very long shows get bigger parts
+PART_SETUP_MIN = 1.5 # a runner's minutes before the first frame of a part (Dec 19 logs: about 1.2)
 BACK_PER_PART = 16   # frames per part when the PC's frames come back to GitHub
 PICKUP_MIN = 15      # the PC must start within this
 TOTAL_MIN = 170      # and be done within this, whatever happens
@@ -62,7 +67,7 @@ def entry(share, shard, shards, piece=-1):
 
 def github_jobs(frames, per, pc):
     share = "github" if pc else "all"
-    k = max(1, math.ceil(len(select(range(frames), share)) / per))
+    k = min(MAX_PARTS, max(1, math.ceil(len(select(range(frames), share)) / per)))
     return [entry(share, i, k) for i in range(k)]
 
 
@@ -77,8 +82,12 @@ def back_jobs(frames, missing):
 
 def estimate(frames, per, size=1080, quality="final", pc=True, lanes=15):
     """Expected minutes for the whole render."""
-    waves = math.ceil(len(github_jobs(frames, per, pc)) / lanes)
-    gh_min = waves * rb.part_minutes(per, "github", size, quality)
+    k = len(github_jobs(frames, per, pc))
+    mine = len(select(range(frames), "github" if pc else "all"))
+    part = PART_SETUP_MIN + math.ceil(mine / k) * rb.pace("github", size, quality) / 60
+    # As many full rounds as the runners need when parts are long; with short ones the work spreads evenly and the last part
+    # runs over by at most its own length.
+    gh_min = min(math.ceil(k / lanes) * part, k * part / lanes + part)
     pc_min = rb.part_minutes(len(select(range(frames), "pc")), "pc", size, quality) if pc else 0
     return round(max(gh_min, pc_min), 1)
 
