@@ -178,6 +178,13 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- Dec 19 (Claude, branch `claude/grix-hand-polish`; Kevin: "hand animations are still very sloppy"; waiting for his OK, not
+  merged): Grix's gestures moved to `studio3d/hand_polish.py` (called from `grix_motion.animate`); the news team keeps the old
+  ones. Fixed: open/shrug flew off the close-up, rubbing hands passed through each other, moves snapped. Poses are fitted to
+  the camera and pushed apart until clear. Check any hand change with workflow "GoldCandle hand preview" (push to
+  `claude/grix-hand**`): stills, a short clip, and `MOTION hand check` lines in `motion-0.log` (hands crossing each other or
+  the body, hands off frame, desk dips) on branch `studio3d-previews-claude-grix-hand-polish`. The frame number for `flip` is
+  measured on the close-up camera; the sign-off itself airs on the three-quarter one.
 - 2026-12-19 (Claude; Kevin: "do all 3", thumbnails and sharper titles): `media/thumbnail.py` makes one headline from the lead scene
   and uses it for the YouTube title and for a 1080x1920 picture of Grix. The eight portraits in `media/thumb-art/` hold no live
   figures and come from `studio3d/thumb_art.py`. `media/set_thumbnail.py` sets the picture after YouTube has processed the Short and
