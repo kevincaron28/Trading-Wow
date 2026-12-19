@@ -178,6 +178,20 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-19 (Claude, PR "GoldCandle: lantern-lit goblin newsroom, faces that follow the news, goblin sound"; Kevin: work on the
+  animations, faces, lighting "to make this more realistic for in the wow universe", sounds "like an actually trading news
+  broadcast in the wow universe", "make sure we stay thematic"):
+  * `studio3d/wow_look.py` runs last in `show_stage.py` (WOW_LOOK=0 turns it off): lantern-warm light, four oil lanterns on
+    wall arms, steam off the pipes, embers, wall gears that turn, dark wood and copper for the navy screen trim, weathered
+    skin, amber eyes. Numbers, charts and data colours are not touched. Lanterns hang from arms because a ceiling chain drew
+    a line through the GoldCandle sign.
+  * Faces: `Grix_Happy` rested at .85 all show, so a 41% drop was read with a grin. The grin is now a mood in `face_track.py`,
+    lets go for M/B/P/F/V, one brow leads, and ears act (`grix_ears.py`: droop on drops, perk on gains, flicks on key
+    words). `perform_grix.py` adds a beat on numbers and a sunk, tilted head on bad news.
+  * Sound: `media/goblin_audio.py` replaces the synth bed and whooshes in the 3D shows: lute, squeezebox, tuba, hand drum,
+    auction bell, coins, steam, ratchets, a quiet hall. All synthesized here, nothing sampled, nothing from the game. The 2D
+    fallback keeps its old sound.
+  * The shade behind the captions is warm brown and lighter (`episode3d.SHADE_RGB`), so the desk and hands stay visible.
 - 2026-12-19 (Claude, render speed): the live show measures the PC heartbeat's age from the start of the run. Repository
   variables are frozen when a run starts, so the 10-minute rule also counted the ~7 minutes of set building and could
   leave the PC out although it was on (faction gap sample; that day's daily passed by 38 s).

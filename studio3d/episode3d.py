@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "media"))
-import broadcast_v2 as v2  # noqa: E402
+import broadcast_v2 as v2, goblin_audio  # noqa: E402
 
 W, H, FPS, SR = v2.W, v2.H, v2.FPS, v2.SR
 ANCHOR_FPS = 15
@@ -60,21 +60,15 @@ def plan(ep_path: pathlib.Path, out: pathlib.Path):
     if total < 10: timeline[-1]["length"] += 10 - total; total = 10.0
     if total > 59: raise ValueError(f"episode too long for Shorts: {total:.1f}s")
     n = int(total * SR) + SR
-    voice = np.zeros(n, np.float32); sfx = np.zeros(n, np.float32)
+    voice = np.zeros(n, np.float32); events = [("alarm", 0.05)] if ep.get("kind") == "alert" else []
     for k, sc in enumerate(timeline):
         x = v2.read_wav(out / f"scene-{k}.wav")
         v2.place(voice, x[int(sc["vstart_in"] * SR): int(sc["vend_in"] * SR)], sc["vstart"])
-        if k: v2.place(sfx, v2.whoosh(seed + k), sc["start"] - 0.18, 0.55)
-        if sc["shot"] == "chart": v2.place(sfx, v2.hit(1320 if sc["tone"] != "down" else 990), sc["start"] + 0.7, 0.4)
-    music = v2.synth_music(total + 1, seed)[:n]
-    music = np.pad(music, (0, max(0, n - len(music))))   # float rounding can leave it one sample short
-    hop = SR // 50; env = np.abs(voice[: n // hop * hop]).reshape(-1, hop).max(axis=1)
-    duck = np.repeat(np.where(env > 0.02, 0.45, 1.0), hop)
-    duck = np.convolve(duck, np.ones(2400) / 2400, mode="same")[:n]
-    duck = np.pad(duck, (0, max(0, n - len(duck))), constant_values=1.0)[:n]
+        if k: events.append(("turn", sc["start"] - 0.18))
+        if sc["shot"] == "chart": events.append(({"up": "up", "down": "down"}.get(sc["tone"], "flat"), sc["start"] + 0.7))
     voice *= 0.9 / max(1e-6, np.abs(voice).max())
     write_wav(out / "voice.wav", voice[: int(total * SR)])
-    write_wav(out / "mix.wav", voice + sfx + 0.16 * music * duck)
+    write_wav(out / "mix.wav", goblin_audio.mix(voice, events, total, seed))
     sp.run(["ffmpeg", "-y", "-v", "error", "-i", str(out / "voice.wav"), "-ar", "16000", "-ac", "1", str(out / "voice16k.wav")], check=True)
     (out / "dialog.txt").write_text(" ".join(sc["voice"] for sc in timeline), encoding="utf-8")
     meta = dict(total=total, fps=FPS, anchor_fps=ANCHOR_FPS, voice_engine=",".join(sorted(engines)), seed=seed,
@@ -160,8 +154,9 @@ def pip(img: Image.Image, head_uv) -> Image.Image:
     d.ellipse((0, 0, side + 13, side + 13), fill=v2.GOLD); out.paste(face, (7, 7), mask)
     return out
 
-_g = Image.new("L", (1, H)); _g.putdata([int(235 * min(1, (640 - y) / 260)) if y < 640 else int(215 * min(1, (y - 1200) / 300)) if y > 1200 else 0 for y in range(H)])
+_g = Image.new("L", (1, H)); _g.putdata([int(235 * min(1, (640 - y) / 260)) if y < 640 else int(178 * min(1, (y - 1200) / 340)) if y > 1200 else 0 for y in range(H)])
 SHADE = _g.resize((W, H))
+SHADE_RGB = (26, 15, 8)   # lamp-lit wood brown, not near-black blue: the desk and hands stay readable behind the captions
 
 def set_backdrop(img: Image.Image, idx, hdr, cache={}) -> Image.Image:
     """Chart scenes sit on the live newsroom shot, softened and dimmed, instead of a flat panel: the set, its warm
@@ -170,7 +165,7 @@ def set_backdrop(img: Image.Image, idx, hdr, cache={}) -> Image.Image:
     small = img.resize((W // 6, H // 6), Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(5))
     im = small.resize((W, H), Image.Resampling.BICUBIC)
     im = Image.blend(im, Image.new("RGB", (W, H), (10, 12, 18)), 0.58)
-    im.paste((8, 12, 20), (0, 0, W, H), SHADE)
+    im.paste(SHADE_RGB, (0, 0, W, H), SHADE)
     ImageDraw.Draw(im).rectangle((0, 0, W, 10), fill=v2.GOLD)
     im.paste(hdr, (0, 0), hdr)
     cache["idx"], cache["im"] = idx, im
@@ -231,7 +226,7 @@ def compose(plan_dir: pathlib.Path, frames: pathlib.Path, out: pathlib.Path):
             else:
                 im = full_anchor(a3d)
                 # darken the top and bottom so graphics read on the set
-                im.paste((8, 12, 20), (0, 0, W, H), SHADE)
+                im.paste(SHADE_RGB, (0, 0, W, H), SHADE)
                 im.paste(hdr, (0, 0), hdr)
                 if sc["shot"] == "anchor":
                     if now >= STING: lt = lower_third(ep, sc, now - STING); im.paste(lt, (0, 1070), lt)  # strap after the sting

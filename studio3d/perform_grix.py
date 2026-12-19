@@ -76,6 +76,11 @@ else:
     (a.out.parent / 'face-report.json').write_text(json.dumps(face, indent=2))
 
 # ---- head and neck motion on top of the anchor pose
+import re
+beats = []
+for sc in timeline:
+    for w0, w1, word in sc.get('words', []):
+        if re.search(r"\d|percent|gold|record|doubled|tripled|biggest|alert", word, re.I) and (not beats or w0 - beats[-1] > 0.9): beats.append(w0 - 0.04)
 if rig:
     for name, amp in (('head', 1.0), ('neck01', 0.5)):
         pb = rig.pose.bones.get(name)
@@ -91,6 +96,12 @@ if rig:
             for sc in timeline:  # a small nod as each story starts
                 d = tt - sc['vstart']
                 if 0 <= d < 0.6: pitch += amp * 3.0 * math.sin(math.pi * d / 0.6)
+                # bad news sinks the head to one side; he leans into it and comes back up for the next story
+                if sc.get('tone') == 'down' and 0 <= d < sc['length']:
+                    w = min(1.0, d / 0.5, max(0.0, sc['length'] - d) / 0.4); roll += amp * 2.6 * w; pitch += amp * 1.4 * w
+            for b in beats:      # a short beat on numbers and key words
+                d = tt - b
+                if 0 <= d < 0.36: pitch += amp * 1.7 * math.sin(math.pi * d / 0.36)
             dq = Euler((math.radians(pitch), math.radians(roll), math.radians(yaw)), 'XYZ').to_quaternion()
             pb.rotation_quaternion = q0 @ dq; pb.keyframe_insert('rotation_quaternion', frame=f)
 

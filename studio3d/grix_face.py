@@ -208,6 +208,10 @@ def apply(base, rig, cal, ch):
 def perform(cues, timeline, total, plan_dir=None, seed=7, render_step=2):
     """Build and key the whole face performance; returns the report (also printed as FACE ...)."""
     base, rig = find_face()
+    try:
+        import grix_ears; grix_ears.ensure(base)
+    except Exception as e:  # ears that cannot act are no reason to lose an episode
+        print('EARS skipped:', e, flush=True)
     cal = calibrate(base, rig)
     metrics, env = {}, None
     if plan_dir:
