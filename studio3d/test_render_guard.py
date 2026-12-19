@@ -128,5 +128,23 @@ class PickOrderTests(unittest.TestCase):
         self.assertEqual(show_pick.candidates(now, "alert"), [("alert", "2026-12-19")])
 
 
+class AlreadyMadeTests(unittest.TestCase):
+    def made(self, events, fail=False):
+        import show_pick
+        def gh(cmd, **kw):
+            path = cmd[2]
+            out = " ".join(events) if "artifacts" in path else events[path.rsplit("/", 1)[1]]
+            return mock.Mock(returncode=1 if fail else 0, stdout=out, stderr="")
+        with mock.patch.object(show_pick.subprocess, "run", gh), mock.patch.dict("os.environ", {"GITHUB_REPOSITORY": "o/r"}):
+            return show_pick.already_made("daily", "2026-12-19")
+
+    def test_a_sample_on_main_does_not_block_the_real_show(self):
+        self.assertFalse(self.made({}))
+        self.assertFalse(self.made({"1": "workflow_dispatch"}))
+        self.assertTrue(self.made({"1": "workflow_dispatch", "2": "repository_dispatch"}))
+        self.assertTrue(self.made({"2": "schedule"}))
+        self.assertTrue(self.made({"2": "schedule"}, fail=True))   # can't tell: no second copy
+
+
 if __name__ == "__main__":
     unittest.main()

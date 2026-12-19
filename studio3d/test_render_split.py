@@ -44,6 +44,15 @@ class SplitTests(unittest.TestCase):
         self.assertLessEqual(len(rs.github_jobs(616, 32, True)), 15)   # one wave
         self.assertLessEqual(rs.estimate(616, 32), rb.PART_LIMIT_MIN)
 
+    def test_half_written_frames_do_not_count(self):
+        good = b"\x89PNG\r\n\x1a\n" + b"0" * 80 + b"\0\0\0\0IEND\xaeB`\x82"
+        with tempfile.TemporaryDirectory() as t:
+            f = pathlib.Path(t) / "frame-00001.png"
+            self.assertFalse(rs.whole_png(f))
+            f.write_bytes(good); self.assertTrue(rs.whole_png(f))
+            f.write_bytes(good[:-20]); self.assertFalse(rs.whole_png(f))
+            f.write_bytes(b""); self.assertFalse(rs.whole_png(f))
+
     def test_bad_input_is_refused(self):
         with self.assertRaises(ValueError):
             rs.select(range(9), "pcs")

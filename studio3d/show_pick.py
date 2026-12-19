@@ -28,15 +28,20 @@ def candidates(now, only=None):
 
 
 def already_made(kind, key):
-    name = f"goldcandle-live-{kind}-{key}"
-    r = subprocess.run(["gh", "api", f"/repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts?name={name}", "--jq",
-                        '[.artifacts[]|select(.expired==false and .workflow_run.head_branch=="main")]|length'],
-                       capture_output=True, text=True)
-    n = r.stdout.strip()
-    if r.returncode != 0 or n == "":
+    """Made by a scheduled run on main. A hand-started sample has the same name but never posts, so it doesn't count
+    (Dec 19: a sample of the day's show would have kept the real one from being made)."""
+    name = f"goldcandle-live-{kind}-{key}"; repo = os.environ["GITHUB_REPOSITORY"]
+    def ask(path, jq):
+        r = subprocess.run(["gh", "api", f"/repos/{repo}/actions/{path}", "--jq", jq], capture_output=True, text=True)
+        if r.returncode != 0: raise RuntimeError(r.stderr[-300:])
+        return r.stdout.split()
+    try:
+        runs = ask(f"artifacts?name={name}&per_page=100",
+                   '.artifacts[]|select(.expired==false and .workflow_run.head_branch=="main")|.workflow_run.id')
+        return any(ask(f"runs/{i}", ".event") != ["workflow_dispatch"] for i in runs)
+    except RuntimeError as e:
         # Can't tell: don't make a second copy of something that may already be waiting for Kevin's tap.
-        print("could not check", name, r.stderr[-300:]); return True
-    return n != "0"
+        print("could not check", name, e); return True
 
 
 def post_by(publication, kind):

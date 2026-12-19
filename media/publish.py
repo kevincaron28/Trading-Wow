@@ -202,7 +202,10 @@ def upload_tiktok(req, data, send):
     d = json.loads(b) if b else {}
     if s == 401 or d.get("error", {}).get("code") == "scope_not_authorized":
         raise NotSent("TikTok refused: the saved TikTok sign-in lacks this permission (reconnect TikTok with video.upload)")
-    if s != 200 or d.get("error", {}).get("code", "ok") != "ok": raise NotSent(f"TikTok init failed ({s})")
+    code = d.get("error", {}).get("code", "ok")
+    if code == "spam_risk_too_many_pending_share":
+        raise NotSent("TikTok's inbox already holds as many drafts as it allows (5 in 24 hours); post or delete some in TikTok")
+    if s != 200 or code != "ok": raise NotSent(f"TikTok init failed ({s}, {code})")
     n = len(data)
     s, _, _ = send("PUT", d["data"]["upload_url"], {"Content-Type": "video/mp4", "Content-Length": str(n),
                    "Content-Range": f"bytes 0-{n-1}/{n}"}, data)
