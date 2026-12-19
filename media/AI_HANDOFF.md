@@ -178,6 +178,18 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-19 (Claude, PR "GoldCandle accuracy fixes"; Kevin: review what the episodes say and show, make sure it's accurate
+  and well represented). Checked the posted raid prep (Dec 18) and Blizzard news (Dec 19) shows and the daily, weekly and
+  alert samples against the recap JSON on the `data` branch: every spoken number matched (the Dec 18 market drop is real,
+  the hourly closes fall at the same hour across herbs and flasks). Fixed what was shown wrong or unclearly:
+  (1) raid prep reactions are from the raider's side: falling prices got "Good news for raiders" from Mags and then
+  "Oof. That's a big drop." from Grix; now Grix says "Cheaper raid night" style lines, and the raid mood comes from the
+  raid prep price index only (units sold going up no longer reads as "Pricier night"); (2) card "PERIOD RANGE" is in gold
+  and silver ("19g 74s – 38g 75s", was "20.40g – 38.74g") and includes the card's own headline price, so a shopping-list
+  market price never sits outside its range (`broadcast_v2.range_bounds/range_gold`, scene field `price`);
+  (3) the live show's date line is the Eastern date of the data (`show3d.data_moment` from the snapshot): a Blizzard post
+  from 01:26 UTC Dec 19 showed "DEC 19" beside "DATA 8:26 PM ET"; (4) index cards say "pts" (27.60 pts) and the alert's
+  activity card says "44 sold". Tests: `test_show_script` raid reaction checks, `test_broadcast_v2.RangeTests`.
 - 2026-12-18 (Claude, PR "GoldCandle Live show"): new feels-live show with the whole news team. Grix hosts from
   start to finish (cold open, every handoff, sign-off) and throws to Zip (alerts first), Fenwick and Mags; short
   two-voice handoffs and Grix's reactions. Stories are produce.py's verified scene lines word for word; banter has

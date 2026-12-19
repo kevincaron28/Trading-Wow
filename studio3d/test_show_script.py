@@ -79,6 +79,34 @@ def test_banter_has_no_numbers_of_its_own():
                 assert not re.search(r"\d", b["voice"]), b
 
 
+def test_raid_reaction_matches_the_raider_side():
+    # Dec 18 raid prep (posted): Mags "Good news for raiders" then Grix "Oof. That's a big drop." Falling raid prices are
+    # good for raiders, so the host's reaction has to agree with his guest.
+    ep = load(["raid"])["raid"]
+    idx = next(s for s in ep["scenes"] if s.get("label") == "RAID PREP INDEX")
+    for tone, metric, bad in (("down", "−36%", ("drop", "Ouch", "Oof")), ("up", "+36%", ("Cheaper", "Good news"))):
+        e = json.loads(json.dumps(ep))
+        for s in e["scenes"]:
+            if s.get("label") == "RAID PREP INDEX":
+                s.update(tone=tone, metric=metric)
+        for key in ("2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21"):
+            e["key"] = key
+            beats = S.build({"raid": e})["beats"]
+            said = " ".join(b["voice"] for b in beats if b["role"] in ("reply", "react"))
+            assert not any(w in said for w in bad), (tone, key, said)
+
+
+def test_raid_without_price_index_stays_neutral():
+    # The units-sold scene's tone is about sales; "more bought" must not become "Pricier night".
+    ep = json.loads(json.dumps(load(["raid"])["raid"]))
+    ep["scenes"] = [s for s in ep["scenes"] if s.get("label") != "RAID PREP INDEX"]
+    for s in ep["scenes"]:
+        s["tone"] = "up"
+    beats = S.build({"raid": ep})["beats"]
+    said = " ".join(b["voice"] for b in beats if b["role"] in ("reply", "react"))
+    assert "ricier" not in said and "Bring gold" not in said and "Cheaper" not in said, said
+
+
 if __name__ == "__main__":
     fails = 0
     for name, fn in list(globals().items()):

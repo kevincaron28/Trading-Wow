@@ -93,7 +93,8 @@ def tone(c):return "up" if c>0 else "down" if c<0 else "gold"
 def direction(c):return "rose" if c>0 else "fell" if c<0 else "was unchanged"
 def compare(label,title,before,after,change,voice,price=False,spark=None,note="End of period comparison"):
     return dict(label=label,title=title,metric=pct(change),tone=tone(change),before=before,after=after,
-                before_label=gold(before) if price else f"{before:.2f}",after_label=gold(after) if price else f"{after:.2f}",
+                # Index cards say "pts" so 27.60 -> 25.04 never reads as gold (Dec 19 accuracy review).
+                before_label=gold(before) if price else f"{before:.2f} pts",after_label=gold(after) if price else f"{after:.2f} pts",
                 voice=voice,note=note,spark=spark)
 def consistent(before,after,change):
     return positive(before) and positive(after) and number(change) and abs((after/before-1)*100-change)<0.2
@@ -297,7 +298,7 @@ def raid_episode(r,catalog,key,ep,sparks):
     for item,sold,price,c in rows[:3]:
         nm=name(catalog,item)
         move=f", {'up' if c>0 else 'down'} {speech_pct(c)}{'' if idx else ' in 24 hours'}" if number(c) and abs(c)>=1 else ""
-        ep["scenes"].append(dict(label="SHOPPING LIST",title=nm,metric=short_gold(price),tone=tone(c) if number(c) else "gold",
+        ep["scenes"].append(dict(label="SHOPPING LIST",title=nm,metric=short_gold(price),price=price,tone=tone(c) if number(c) else "gold",
             note=f"{sold:,.0f} sold/day"+(f" • {pct(c)} in 24h" if number(c) else ""),spark=sparks.get(str(item)),
             voice=f"{nm}: {speech_gold(price)}{move}."))
     herbs=index_row(r,"herbs")
@@ -332,7 +333,7 @@ def alert_episode(latest,catalog,key,now,history_loader=None):
     _,item,market,avg,c,sold,listed=candidate
     title=name(catalog,item);ep=base_episode("alert",key,stamp)
     ep["scenes"]=[compare("PRICE WATCH",title,avg,market,c,f"Market alert. {title} is {speech_pct(c)} {'above' if c>0 else 'below'} its seven day average, at {speech_gold(market)}.",price=True,note="Current market vs 7-day average"),
-       dict(label="MARKET ACTIVITY",title=title,metric=f"{sold:,.0f}",tone="gold",note=f"Estimated sales in the last 24 hours • {listed:,.0f} listed now",
+       dict(label="MARKET ACTIVITY",title=title,metric=f"{sold:,.0f} sold",tone="gold",note=f"Estimated sales in the last 24 hours • {listed:,.0f} listed now",
             voice=f"Its seven day average is {speech_gold(avg)}. About {sold:,.0f} sold in the last twenty four hours, with {listed:,.0f} listed now. Check the auction house before you trade.")]
     ep["scenes"][0]["before_key"]="7D AVERAGE";ep["scenes"][0]["after_key"]="MARKET NOW"
     ep["ticker"]=[(f"7D AVG {gold(avg)}","gold"),(f"NOW {gold(market)}",tone(c)),(f"SOLD 24H {sold:,.0f}","gold"),(f"LISTED {listed:,.0f}","gold")]
