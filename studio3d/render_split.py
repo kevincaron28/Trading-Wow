@@ -11,6 +11,7 @@ GitHub, cut into short parts.
 
 Usage:  python studio3d/render_split.py jobs --frames 616 --per 32 [--pc]        -> matrix JSON for the render job
         python studio3d/render_split.py count --ranges ranges.json --share pc --slice 2
+        python studio3d/render_split.py done FRAMES                              -> finished frames in a folder
         python studio3d/render_split.py watch --show-run ID --ranges ranges.json --out DIR --size 1080 --quality final
         python studio3d/render_split.py cancel --show-run ID
 """
@@ -43,6 +44,16 @@ def select(idx, share="all", piece=-1, shard=0, shards=1):
         per = math.ceil(len(mine) / SLICES)
         mine = mine[piece * per:(piece + 1) * per]
     return mine[shard::shards]
+
+
+def whole_png(path):
+    """True for a finished PNG. A crash can leave half a file, which must be rendered again."""
+    path = pathlib.Path(path)
+    if not path.exists() or path.stat().st_size < 64:
+        return False
+    with open(path, "rb") as f:
+        f.seek(-12, 2)
+        return f.read()[4:8] == b"IEND"
 
 
 def entry(share, shard, shards, piece=-1):
@@ -135,7 +146,7 @@ def fetch(repo, run_id, piece, idx, out):
         print(e)
         return False
     want = {f"frame-{i + 1:05d}.png" for i in select(idx, "pc", piece)}
-    if {p.name for p in tmp.glob("*.png") if p.stat().st_size} != want:
+    if {p.name for p in tmp.glob("*.png") if whole_png(p)} != want:
         print(f"piece {piece} is incomplete")
         return False
     for p in tmp.glob("*.png"):
@@ -195,6 +206,8 @@ def main():
     c.add_argument("--ranges", type=pathlib.Path, required=True); c.add_argument("--share", default="all")
     c.add_argument("--slice", type=int, default=-1)
     c.add_argument("--shard", type=int, default=0); c.add_argument("--shards", type=int, default=1)
+    d = sub.add_parser("done")
+    d.add_argument("folder", type=pathlib.Path)
     w = sub.add_parser("watch")
     w.add_argument("--show-run", required=True); w.add_argument("--ranges", type=pathlib.Path, required=True)
     w.add_argument("--out", type=pathlib.Path, required=True)
@@ -207,6 +220,8 @@ def main():
         print(json.dumps(github_jobs(a.frames, a.per, a.pc)))
     elif a.cmd == "count":
         print(len(select(json.loads(a.ranges.read_text()), a.share, a.slice, a.shard, a.shards)))
+    elif a.cmd == "done":
+        print(sum(whole_png(p) for p in a.folder.glob("frame-*.png")))
     elif a.cmd == "cancel":
         cancel(repo, a.show_run)
     else:
