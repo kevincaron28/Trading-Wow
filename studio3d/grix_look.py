@@ -357,6 +357,11 @@ VARIANTS.setdefault("h1", dict(VARIANTS["a"], hair_lines=(.08, .19, -.34, -.23))
 VARIANTS.setdefault("h2", dict(VARIANTS["a"], hair_lines=(-.30, -.20, -.52, -.42)))
 # h3 = the run-78 hair Kevin saw (full sides), only cleared where it met the ears and the collar.
 VARIANTS.setdefault("h3", dict(VARIANTS["a"], hair_lines=(-2., -1.9, -.56, -.46)))
+# Ear spot tries (Dec 19): e1 paints the crop further up the ear root, e2 lets the hair come closer to the ear,
+# e3 does both a little.
+VARIANTS.setdefault("e1", dict(VARIANTS["a"], ear_paint=.034))
+VARIANTS.setdefault("e2", dict(VARIANTS["a"], ear_clear=(.004, .010)))
+VARIANTS.setdefault("e3", dict(VARIANTS["a"], ear_paint=.028, ear_clear=(.007, .011)))
 V = VARIANTS.get(os.environ.get("GRIX_VARIANT", "a"), VARIANTS["a"])
 
 
@@ -933,7 +938,11 @@ def _hair_fit(hd, obs):
     # Preview 91: the skull just above and in front of the ear root still read as 'ear' and stayed green.
     # Paint the crop over every head vert out to 2.2 cm past the skull, so the ear root is covered too;
     # only the flap further out stays skin.
-    cran[~(hd.head & (ax < np.maximum(wide, hd.skull_x) + .022 * u))] = 0
+    # Dec 19 (Kevin's 'ear spot'): a small green spot stayed where the top of each ear meets the hair, since the
+    # cards clear the ear by 1 to 2.4 cm but the crop paint stopped 2.2 cm out. "ear_paint" reaches further out
+    # above eye level (the upper ear root) only; "ear_clear" lets the cards come closer to the ear.
+    reach = np.where(z > hd.ez, V.get("ear_paint", .022), .022) * u
+    cran[~(hd.head & (ax < np.maximum(wide, hd.skull_x) + reach))] = 0
     # Previews 86/88: the ray footprint left dark blotches on the temples; keep only the smooth barber map.
     foot = cran
     me = base.data
@@ -965,7 +974,8 @@ def _hair_fit(hd, obs):
             if ke is not None:
                 e = ke.find(q)
                 if e[0] is not None:
-                    f *= float(np.clip((e[2] - .010 * u) / (.014 * u), 0, 1))
+                    c0, cw = V.get("ear_clear", (.010, .014))
+                    f *= float(np.clip((e[2] - c0 * u) / (cw * u), 0, 1))
             fade[k] = f
         o.data.vertices.foreach_set("co", co.ravel()); o.data.update()
         at = o.data.attributes.get("grix_hair_fade") or o.data.attributes.new("grix_hair_fade", "FLOAT", "POINT")
