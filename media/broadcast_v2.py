@@ -212,6 +212,21 @@ def range_gold(copper, up):
     if not g: return f"{s}s"
     return f"{g}g {s}s" if s else f"{g}g"
 
+def candle_static(d, s, w, h, right):
+    """A price card that gives its room to the chart (market_chart.py): name and move on top, like a trading screen."""
+    import market_chart as mc
+    c = s["candles"]; days = f"{c['size']}H CANDLES"
+    d.text((w - 36, 64), days, font=font(24, "Bold"), fill=MUTED, anchor="rm")
+    d.text((32, 100), s["title"], font=fit(d, s["title"], 56, w - 64, "ExtraBold"), fill=WHITE)
+    if c["ma"][-1]:
+        f = font(25, "Bold"); x = w - 36
+        d.text((x, 212), f"MA {mc.MA}", font=f, fill=mc.MA_COL, anchor="rm"); x -= d.textlength(f"MA {mc.MA}", font=f) + 12
+        d.line((x - 34, 212, x, 212), fill=mc.MA_COL, width=5)
+    txt = f"{s['before_label']}   →   {s['after_label']}"   # what the two prices are is in the note and on the chart's lines
+    d.text((w - 36, 176), txt, font=fit(d, txt, 30, w - 400, "Bold"), fill=WHITE, anchor="rm")
+    d.text((40, h - 42), s["note"], font=fit(d, s["note"], 24, w - 80, "Medium"), fill=MUTED)
+    return {"metric_y": 168, "col": TONE[s["tone"]], "metric_size": 92, "metric_w": 330, "chart": False, "candles": (44, 280, w - 44, h - 62)}
+
 def card_static(ep, s) -> tuple[Image.Image, dict]:
     """The scene's card without its animated parts. Returns the card image and geometry for animation."""
     w, h = CARD[2] - CARD[0], CARD[3] - CARD[1]
@@ -222,6 +237,7 @@ def card_static(ep, s) -> tuple[Image.Image, dict]:
     f = font(28, "Black"); lw = d.textlength(s["label"], font=f)
     d.rounded_rectangle((32, 40, 32 + lw + 32, 88), radius=10, fill=col + (40,), outline=col, width=2)
     d.text((48, 47), s["label"], font=f, fill=col)
+    if s.get("candles"): return im, candle_static(d, s, w, h, 48 + lw + 32)
     # title: up to two lines
     words, lines, cur = s["title"].split(), [], ""
     tf = font(66, "ExtraBold")
@@ -277,10 +293,14 @@ def draw_card_dynamic(card, geo, s, t, lead):
     p = (0.7 + 0.3 * p) if lead else p
     text = metric_at(s["metric"], p)
     pop = 1 + 0.12 * math.exp(-max(0, t - count) * 9) if t >= count else 1
-    mf = fit(d, s["metric"], int(geo["metric_size"] * pop), w - 64, "Black")
+    mf = fit(d, s["metric"], int(geo["metric_size"] * pop), geo.get("metric_w", w - 64), "Black")
     d.text((30, geo["metric_y"] - 8), text, font=mf, fill=col)
     spark = s.get("spark") or []
-    if geo.get("chart"):
+    if geo.get("candles"):
+        import market_chart
+        done = (0.35 + 0.65 * ease(t / 0.9)) if lead else ease((t - 0.2) / 1.5)
+        market_chart.draw(im, geo["candles"], s["candles"], done, font, 7 + 4 * math.sin(t * 7))
+    elif geo.get("chart"):
         x0, y0, x1, y1 = geo["chart_box"]; vals = [v for v in spark if isinstance(v, (int, float)) and math.isfinite(v) and v > 0]
         lo, hi = min(vals), max(vals); reveal = (0.35 + 0.65 * ease(t / 0.9)) if lead else ease((t - 0.25) / 1.3)
         pts = []

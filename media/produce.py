@@ -200,7 +200,7 @@ def recap_episode(r,catalog,kind,key,now,manual=False):
             voice=f"{title} {phrase}, to {price}."
         ext=spark_extreme(spark,a)
         if ext:voice+=f" That is its {'weekly' if weekly else 'daily'} {ext}."
-        return compare(tag,title,b,a,c,voice,price=True,spark=spark,note=f"Estimated sales/day: {sold:,.0f}")
+        return dict(compare(tag,title,b,a,c,voice,price=True,spark=spark,note=f"Estimated sales/day: {sold:,.0f}"),item=item)
     if kind=="raid":return raid_episode(r,catalog,key,ep,sparks)
     if not market or not (risers or fallers):return None
     # 1. Hook: the single biggest verified move, payoff first.
@@ -337,7 +337,7 @@ def alert_episode(latest,catalog,key,now,history_loader=None):
             voice=f"Its seven day average is {speech_gold(avg)}. About {sold:,.0f} sold in the last twenty four hours, with {listed:,.0f} listed now. Check the auction house before you trade.")]
     ep["scenes"][0]["before_key"]="7D AVERAGE";ep["scenes"][0]["after_key"]="MARKET NOW"
     ep["ticker"]=[(f"7D AVG {gold(avg)}","gold"),(f"NOW {gold(market)}",tone(c)),(f"SOLD 24H {sold:,.0f}","gold"),(f"LISTED {listed:,.0f}","gold")]
-    ep["item"]=item;return sign_off(ep)
+    ep["item"]=ep["scenes"][0]["item"]=item;return sign_off(ep)
 def news_ticker(ep,recap,catalog,daily_key,now):
     """Market wire for a Blizzard news episode (Dec 19 accuracy review: it scrolled "GOLDCANDLE MARKET NEWS" over and
     over). The post's own headline, then the latest verified daily recap: the GoldCandle 100 move and the top movers,
@@ -411,7 +411,15 @@ def main():
         return finish(ep and sign_off(ep),args)
     data=get(source); catalog=get("items.json")
     ep=alert_episode(data,catalog,key,now,lambda shard:get(f"h64/{HOUSE}/{shard}.json")) if args.kind=="alert" else recap_episode(data,catalog,args.kind,key,now,args.manual)
+    add_candles(ep,lambda shard:get(f"h64/{HOUSE}/{shard}.json"))
     return finish(ep,args)
+def add_candles(ep,load):
+    """Real hourly candles for the price stories (market_chart.py). Any trouble leaves the card as it was."""
+    import market_chart
+    for s in (ep or {}).get("scenes",[]):
+        if not s.get("item"):continue
+        try:print("candles",s["title"],market_chart.attach(s,ep["kind"],(load(int(s["item"])%64).get("items",{}).get(str(s["item"])) or {}).get("h",[]),ep["snapshot"]))
+        except (OSError,ValueError,TypeError,KeyError,IndexError) as e:print("no candles for",s["title"],e)
 def finish(ep,args):
     if ep is None: print("No verified qualifying story");return
     args.out.mkdir(parents=True,exist_ok=True);md=metadata(ep)

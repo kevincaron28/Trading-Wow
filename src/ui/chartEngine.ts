@@ -183,7 +183,7 @@ export class ChartEngine {
       }
       const clear2 = "rgba(0,0,0,0)";
       // Too many candles to read (zoomed out): the real prices switch to a clean line until the user zooms in.
-      const d = add(this.chart.addSeries(LineSeries, { color: accent, lineWidth: 2, visible: false, priceLineVisible: false, lastValueVisible: false, priceFormat, autoscaleInfoProvider }));
+      const d = add(this.chart.addSeries(LineSeries, { color: accent, lineWidth: 2, visible: false, priceLineVisible: true, lastValueVisible: true, priceFormat, autoscaleInfoProvider }));
       d.setData(input.candles.flatMap((c, i) => (c.estimated ? (i > firstReal ? [{ time: ts(c.time), value: c.close, color: clear2 }] : []) : [{ time: ts(c.time), value: c.close }])));
       this.dense = { candles: s, line: d };
     }

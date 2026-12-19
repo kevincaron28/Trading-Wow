@@ -420,6 +420,7 @@ export const es: Record<MessageKey, string> = {
   chAlertMade: "Alerta creada",
   chMax: "Máx. {n} líneas",
   range1d: "1D",
+  range3d: "3D",
   range1w: "1S",
   range1m: "1M",
   range3m: "3M",

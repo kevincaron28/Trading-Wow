@@ -420,6 +420,7 @@ export const ko: Record<MessageKey, string> = {
   chAlertMade: "알림 생성됨",
   chMax: "최대 {n}개",
   range1d: "1일",
+  range3d: "3일",
   range1w: "1주",
   range1m: "1개월",
   range3m: "3개월",

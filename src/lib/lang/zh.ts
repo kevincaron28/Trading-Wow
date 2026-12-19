@@ -420,6 +420,7 @@ export const zh: Record<MessageKey, string> = {
   chAlertMade: "已建立提醒",
   chMax: "最多 {n} 條線",
   range1d: "1日",
+  range3d: "3日",
   range1w: "1週",
   range1m: "1月",
   range3m: "3月",

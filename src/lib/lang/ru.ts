@@ -420,6 +420,7 @@ export const ru: Record<MessageKey, string> = {
   chAlertMade: "Оповещение создано",
   chMax: "Не больше {n} линий",
   range1d: "1Д",
+  range3d: "3Д",
   range1w: "1Н",
   range1m: "1М",
   range3m: "3М",
