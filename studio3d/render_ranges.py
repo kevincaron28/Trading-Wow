@@ -24,6 +24,7 @@ rq.apply(s, a.quality, a.size, a.samples, tag='RANGES')
 s.render.image_settings.file_format = 'PNG'; s.render.use_persistent_data = True
 markers = sorted(((m.frame, m.camera) for m in s.timeline_markers if m.camera), key=lambda x: x[0])
 for n, i in enumerate(mine):
+    if rs.whole_png(a.out / f'frame-{i + 1:05d}.png'): continue  # a second try (render_part.sh) renders only what is missing
     f = min(s.frame_end, 1 + i * a.step); s.frame_set(f)
     cam = [c for fm, c in markers if fm <= f]
     if cam: s.camera = cam[-1]

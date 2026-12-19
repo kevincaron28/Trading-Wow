@@ -67,7 +67,7 @@ def decide(run, jobs, now):
     # Never re-run a publish job: it may already have posted on one platform before another one failed.
     if any(j.get("conclusion") == "failure" and j["name"].startswith("publish") for j in jobs):
         rerun = False
-        p = p + [("publish-failed", "Publishing hit a problem. It is not retried, so nothing posts twice; the job log says which platform failed.")]
+        p = p + [("publish-failed", "Publishing hit a problem; the job log says which platform failed.")]
     return {"problems": p, "rerun": rerun}
 
 
@@ -92,7 +92,7 @@ def issue_text(run, wf, decision, owner):
     if decision["rerun"]:
         lines += ["", "I re-ran the failed jobs once. If the retry fails too, this issue gets another note."]
     elif any(c == "publish-failed" for c, _ in decision["problems"]):
-        lines += ["", "Whatever already posted stays up, and nothing is uploaded a second time."]
+        lines += ["", "Whatever already posted stays up, and nothing is uploaded a second time. The catch-up job (goldcandle-catch-up.yml) tries the missing platform again twice an hour."]
     elif any(c.startswith("failed:") for c, _ in decision["problems"]):
         lines += ["", "The retry failed too, so nothing from this run will post. The next scheduled run tries again."]
     else:

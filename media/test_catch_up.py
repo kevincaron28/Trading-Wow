@@ -1,0 +1,106 @@
+"""Tests for media/catch_up.py: finished episodes get posted once, and nothing else does."""
+import datetime as dt, json, os, pathlib, sys, unittest
+from unittest import mock
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import catch_up as cu, publish
+
+NOW = dt.datetime(2026, 12, 19, 15, 0, tzinfo=dt.timezone.utc)
+BOTH = ("youtube", "tiktok")
+DAILY, EID = "goldcandle-live-daily-2026-12-19", "goldcandle-113-daily-2026-12-19"
+
+
+def art(run=1, created="2026-12-19T14:00:00Z", branch="main", expired=False, id=10):
+    return {"id": id, "created_at": created, "expired": expired, "workflow_run": {"id": run, "head_branch": branch}}
+
+
+class Hub:
+    def __init__(self, arts, records=None, runs=None, skip=()):
+        self.arts, self.records, self.skip = arts, records or {}, set(skip)
+        self.runs = runs or {1: {"event": "repository_dispatch", "status": "completed"}}
+        self.told, self.closed, self.eid = [], [], EID
+    def artifacts(self, name): return self.arts.get(name, [])
+    def run(self, i): return self.runs[i]
+    def record(self, p, eid): return self.records.get((p, eid))
+    def skipped(self): return self.skip
+    def download(self, i, folder): pathlib.Path(folder, "publication.json").write_text(json.dumps({"episode_id": self.eid}))
+    def tell(self, eid, p, why, retry): self.told.append((eid, p, retry)); return "told Kevin"
+    def settled(self, eid, p): self.closed.append((eid, p))
+
+
+class CatchUpTests(unittest.TestCase):
+    def sweep(self, hub, result=None, **kw):
+        sent = []
+        def post(folder, platforms):
+            sent.append(platforms); return result if result is not None else {"posted": {p: {} for p in platforms}}
+        rep = cu.sweep(hub, BOTH, now=NOW, post=post, **kw)
+        return sent, rep
+
+    def test_only_the_missing_platform_is_posted(self):
+        hub = Hub({DAILY: [art()]}, {("youtube", EID): "posted abc 2026-12-19 14:01Z"})
+        self.assertEqual(self.sweep(hub)[0], [("tiktok",)])
+        self.assertEqual(hub.closed, [(EID, "tiktok")])
+
+    def test_posted_everywhere_is_left_alone(self):
+        hub = Hub({DAILY: [art()]}, {(p, EID): "posted x" for p in BOTH})
+        self.assertEqual(self.sweep(hub), ([], []))
+
+    def test_live_and_solo_copies_of_one_episode_go_out_once(self):
+        hub = Hub({DAILY: [art()], DAILY.replace("live", "3d"): [art(id=11)]})
+        self.assertEqual(self.sweep(hub)[0], [BOTH])
+
+    def test_samples_branches_running_and_old_renders_never_post(self):
+        runs = {1: {"event": "workflow_dispatch", "status": "completed"}, 2: {"event": "schedule", "status": "in_progress"},
+                3: {"event": "schedule", "status": "completed"}}
+        for a in (art(1), art(2), art(3, branch="claude/x"), art(3, expired=True), art(3, created="2026-12-18T02:21:00Z")):
+            self.assertEqual(self.sweep(Hub({DAILY: [a]}, runs=runs)), ([], []))
+
+    def test_skipped_by_kevin_stays_skipped(self):
+        self.assertEqual(self.sweep(Hub({DAILY: [art()]}, skip=[DAILY])), ([], []))
+
+    def test_a_refusal_tells_kevin_and_is_tried_again(self):
+        hub = Hub({DAILY: [art()]}, {("youtube", EID): "posted x"})
+        sent, rep = self.sweep(hub, {"posted": {}, "failed": {"tiktok": "TikTok refused the saved sign-in"}})
+        self.assertEqual(hub.told, [(EID, "tiktok", True)]); self.assertIn("not posted", rep[0])
+        self.assertEqual(self.sweep(hub)[0], [("tiktok",)])
+
+    def test_unclear_uploads_are_never_repeated(self):
+        for record in ("upload may have gone through; not retried", "uploading since 2026-12-19 12:00Z"):
+            hub = Hub({DAILY: [art()]}, {("youtube", EID): "posted x", ("tiktok", EID): record})
+            self.assertEqual(self.sweep(hub)[0], []); self.assertEqual(hub.told, [(EID, "tiktok", False)])
+
+    def test_an_upload_going_on_now_is_left_alone(self):
+        hub = Hub({DAILY: [art()]}, {("youtube", EID): "posted x", ("tiktok", EID): "uploading since 2026-12-19 14:58Z"})
+        self.assertEqual(self.sweep(hub), ([], [])); self.assertEqual(hub.told, [])
+
+    def test_wrong_file_is_refused(self):
+        hub = Hub({DAILY: [art()]}); hub.eid = "goldcandle-113-raid-2026-12-19"
+        self.assertEqual(self.sweep(hub)[0], []); self.assertEqual(len(hub.told), 2)
+
+    def test_dry_run_sends_nothing(self):
+        hub = Hub({DAILY: [art()]})
+        sent, rep = self.sweep(hub, dry=True)
+        self.assertEqual((sent, hub.told), ([], [])); self.assertIn("would post", rep[0])
+
+    def test_youtube_waits_for_the_tap_in_tap_mode(self):
+        with mock.patch.dict(os.environ, {"YOUTUBE_REFRESH_TOKEN": "x", "TIKTOK_REFRESH_TOKEN": "y", "GOLDCANDLE_YT_MODE": "tap"}):
+            self.assertEqual(cu.platforms(), ["tiktok"])
+
+    def test_weekly_is_looked_for_on_reset_days(self):
+        names = [n for n, _ in cu.wanted(NOW)]
+        self.assertIn("goldcandle-live-weekly-2026-12-15", names); self.assertNotIn("goldcandle-live-weekly-2026-12-16", names)
+        self.assertNotIn("goldcandle-live-daily-2026-12-14", names)
+
+
+class TikTokLimitTests(unittest.TestCase):
+    def test_too_many_drafts_says_so_and_can_be_retried(self):
+        answers = iter([(200, {}, b'{"access_token":"a"}'),
+                        (403, {}, b'{"error":{"code":"spam_risk_too_many_pending_share"}}')])
+        env = {"TIKTOK_CLIENT_KEY": "k", "TIKTOK_CLIENT_SECRET": "s", "TIKTOK_REFRESH_TOKEN": "r"}
+        with mock.patch.dict(os.environ, env), self.assertRaises(publish.NotSent) as e:
+            publish.upload_tiktok({"url": publish.TT_INBOX, "body": {}}, b"v", lambda *a: next(answers))
+        self.assertIn("drafts", str(e.exception))
+
+
+if __name__ == "__main__":
+    unittest.main()
