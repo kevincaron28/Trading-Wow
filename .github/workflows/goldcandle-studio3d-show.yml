@@ -78,7 +78,6 @@ jobs:
       shards: ${{ steps.plan.outputs.shards }}
       key: ${{ steps.plan.outputs.key }}
       est_minutes: ${{ steps.plan.outputs.est_minutes }}
-      timing: ${{ steps.timing.outputs.result }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -161,45 +160,12 @@ jobs:
                       f"about {est['minutes']:.0f} min in all\n")
           print(len(shards), "render jobs for", anchors, est)
           PY
-      - id: timing
-        name: Time for one retry before the Post by time? (render_watch.py deadline)
-        if: steps.pick.outputs.go == 'true' && env.AUTO == 'true' && steps.pick.outputs.kind != ''
-        env:
-          KIND: ${{ steps.pick.outputs.kind }}
-          EST: ${{ steps.plan.outputs.est_minutes }}
-        run: |
-          r=$(python studio3d/render_watch.py deadline --publication "$WORK/show/publication.json" --kind "$KIND" --est-minutes "$EST")
-          echo "$r" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "result=$r" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: steps.pick.outputs.go == 'true'
         with:
           name: show-plan
           path: /home/runner/studio-work/show
           retention-days: 3
-
-  late:
-    # Started too close to its Post by time to absorb one failed render: tell Kevin now, not after it misses.
-    needs: plan
-    if: ${{ needs.plan.outputs.timing != '' && !fromJSON(needs.plan.outputs.timing).ok }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      issues: write
-    steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          OWNER: ${{ github.repository_owner }}
-          KIND: ${{ needs.plan.outputs.kind }}
-          KEY: ${{ needs.plan.outputs.key }}
-          TIMING: ${{ needs.plan.outputs.timing }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          left=$(jq -r .minutes_left <<<"$TIMING"); need=$(jq -r .needed <<<"$TIMING")
-          gh api "repos/$GITHUB_REPOSITORY/labels" -f name=goldcandle-render-alert -f color=d73a4a -f description="A GoldCandle render is slow, stuck or failed" >/dev/null 2>&1 || true
-          body=$(printf '@%s the GoldCandle %s show for %s started with %s min left before its Post by time. A render plus one retry needs about %s min, so a failure could make it miss. It is rendering now: %s\n\n<!-- goldcandle-render-alert run=%s -->' "$OWNER" "$KIND" "$KEY" "$left" "$need" "$RUN_URL" "$GITHUB_RUN_ID")
-          jq -n --arg t "GoldCandle $KIND show started late: $left min before Post by" --arg b "$body" --arg o "$OWNER" \
-            '{title:$t, body:$b, labels:["goldcandle-render-alert"], assignees:[$o]}' | gh api "repos/$GITHUB_REPOSITORY/issues" --input - >/dev/null
 
   prepare:
     needs: plan
