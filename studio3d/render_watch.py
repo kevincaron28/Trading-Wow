@@ -23,6 +23,7 @@ WATCHED = ("goldcandle-studio3d-show.yml", "goldcandle-studio3d-episode.yml")
 NAMES = {"goldcandle-studio3d-show.yml": "live show", "goldcandle-studio3d-episode.yml": "3D episode"}
 PART_LIMIT_MIN = 120      # matches render_budget.PART_LIMIT_MIN: no planned part should run this long
 STEP_LIMIT_MIN = 60       # any other job (plan, prepare, stage, compose, publish)
+PC_WATCH_LIMIT_MIN = 190  # pc-watch waits for the PC's frames (render_split.TOTAL_MIN plus the downloads)
 QUEUE_LIMIT_MIN = 45      # waiting for a runner
 LOOKBACK_H = 2            # finished runs this recent are checked for failures (the watch runs every 15 min)
 MARK = "goldcandle-render-alert"
@@ -43,7 +44,7 @@ def problems(run, jobs, now):
         for j in jobs:
             name = j["name"]
             if j["status"] == "in_progress" and j.get("started_at"):
-                limit = PART_LIMIT_MIN if name.startswith("render") else STEP_LIMIT_MIN
+                limit = PART_LIMIT_MIN if name.startswith("render") else PC_WATCH_LIMIT_MIN if name == "pc-watch" else STEP_LIMIT_MIN
                 m = mins(ts(j["started_at"]), now)
                 if m > limit:
                     out.append((f"slow:{name}", f"{name} has been running {m:.0f} min (limit {limit} min), so it is behind pace."))

@@ -7,14 +7,18 @@ import bpy, argparse, sys, pathlib, json, math, os
 p = argparse.ArgumentParser()
 p.add_argument('--ranges', required=True, type=pathlib.Path)
 p.add_argument('--shard', type=int, required=True); p.add_argument('--shards', type=int, required=True)
+p.add_argument('--share', default='all', help='all | github | pc: whose frames (render_split.py)')
+p.add_argument('--slice', type=int, default=-1, help="one piece of the PC's frames")
 p.add_argument('--out', type=pathlib.Path, required=True); p.add_argument('--size', type=int, default=1080)
 p.add_argument('--samples', type=int, default=20); p.add_argument('--step', type=int, default=2)
 p.add_argument('--quality', help='final | preview | eevee (default GOLDCANDLE_RENDER_QUALITY, else final)')
 a = p.parse_args(sys.argv[sys.argv.index('--') + 1:]); a.out.mkdir(parents=True, exist_ok=True)
 s = bpy.context.scene
 idx = json.loads(a.ranges.read_text())
-per = math.ceil(len(idx) / a.shards); mine = idx[a.shard * per:(a.shard + 1) * per]
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import render_split as rs
+# A spread of the whole show, not one block: close-ups cost about twice a wide shot.
+mine = rs.select(idx, a.share, a.slice, a.shard, a.shards)
 import render_quality as rq  # final for posted shows, preview for samples (PR 166); GPU on Kevin's PC
 rq.apply(s, a.quality, a.size, a.samples, tag='RANGES')
 s.render.image_settings.file_format = 'PNG'; s.render.use_persistent_data = True

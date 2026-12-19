@@ -18,8 +18,13 @@ stored on `D:\GoldCandleRunner` because C: is short on space. Everything is free
   contributor need Kevin's approval before any workflow runs (`fork-pr-contributor-approval` =
   `all_external_contributors`). Don't approve a stranger's pull request that changes `.github/workflows`.
 
-If the PC goes off in the middle of a render, its queued shards wait for it to come back; cancel and re-run the
-workflow to put them on GitHub.
+If the PC goes off in the middle of a solo episode's render, its queued shards wait for it to come back; cancel and
+re-run the workflow to put them on GitHub.
+
+Live shows (`goldcandle-studio3d-show.yml`) work differently: the PC takes a quarter of the frames in a run of its own
+(`goldcandle-pc-frames.yml`) and hands them in as six pieces. If it doesn't start within 15 minutes or goes quiet, the
+show cancels that run and renders the missing pieces on GitHub by itself (`studio3d/render_split.py`).
+`GOLDCANDLE_SHOW_PC_JOBS=0` keeps live shows on GitHub.
 
 ## Install (scripts in this folder, `install.ps1`)
 

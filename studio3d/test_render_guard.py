@@ -57,6 +57,10 @@ class WatchTests(unittest.TestCase):
         codes = [c for c, _ in rw.problems(run(), jobs, NOW)]
         self.assertEqual(codes, ["slow:render (stage, 1, 8, 1)"])
 
+    def test_waiting_for_the_pcs_frames_is_not_slow(self):
+        jobs = [job("pc-watch", "in_progress", started=NOW - dt.timedelta(minutes=100))]
+        self.assertEqual(rw.problems(run(), jobs, NOW), [])
+
     def test_part_waiting_for_the_pc_is_flagged_as_stuck(self):
         jobs = [job("render (stage, 0, 21, 0)", "queued", created=NOW - dt.timedelta(minutes=50),
                     labels=["self-hosted", "linux", "x64", "goldcandle-render"])]
