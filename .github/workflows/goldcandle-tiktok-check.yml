@@ -27,4 +27,5 @@ jobs:
           TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+          GOLDCANDLE_SECRETS_PAT: ${{ secrets.GOLDCANDLE_SECRETS_PAT }}  # saves TikTok's new sign-in after each use
         run: python media/tiktok_status.py "$PUBLISH_ID" | tee -a "$GITHUB_STEP_SUMMARY"
