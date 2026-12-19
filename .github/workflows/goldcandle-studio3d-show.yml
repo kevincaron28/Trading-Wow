@@ -13,7 +13,8 @@ on:
     # Minute 29: after the collector (:00) and the 3D episode planner (:17).
     - cron: '29 * * * *'
   repository_dispatch:
-    types: [collector-check]
+    # goldcandle-alert: sent by the 3D episode workflow when a breaking alert is due; Grix opens it and tosses to Zip.
+    types: [collector-check, goldcandle-alert]
   workflow_dispatch:
     inputs:
       key:
@@ -45,7 +46,8 @@ permissions:
 
 concurrency:
   # Scheduled shows queue behind each other (one at a time); hand-started and push runs replace their older copy.
-  group: studio3d-show-${{ github.ref }}-${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 'auto' || (inputs.reuse_run && 'look' || 'review') }}
+  # Alerts have a queue of their own, so a breaking alert never waits behind a full show.
+  group: studio3d-show-${{ github.ref }}-${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && (github.event.action == 'goldcandle-alert' && 'alert' || 'auto') || (inputs.reuse_run && 'look' || 'review') }}
   cancel-in-progress: ${{ github.event_name != 'schedule' && github.event_name != 'repository_dispatch' }}
 
 env:
@@ -94,8 +96,9 @@ jobs:
         env:
           INPUT_KEY: ${{ inputs.key }}
           GH_TOKEN: ${{ github.token }}
+          PICK: ${{ github.event.action == 'goldcandle-alert' && 'alert' || '' }}
         run: |
-          if [[ "$AUTO" == true ]]; then python studio3d/show_pick.py --out eps; exit 0; fi
+          if [[ "$AUTO" == true ]]; then python studio3d/show_pick.py --out eps ${PICK:+--only "$PICK"}; exit 0; fi
           echo "go=true" >> "$GITHUB_OUTPUT"
           python - <<'PY'
           import datetime as d, os, subprocess, pathlib
