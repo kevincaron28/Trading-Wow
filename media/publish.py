@@ -19,7 +19,7 @@ with one tap, caption in publish-result.json and the job summary), privacy from 
 can only post SELF_ONLY), AI-generated label always on.
 Usage: python media/publish.py <episode dir> [--platform youtube] [--platform tiktok]
 """
-import argparse, datetime as dt, hashlib, json, os, pathlib, sys, urllib.error, urllib.parse, urllib.request
+import argparse, datetime as dt, hashlib, json, os, pathlib, subprocess, sys, urllib.error, urllib.parse, urllib.request
 from zoneinfo import ZoneInfo
 
 MODES = ("off", "dry-run", "live")
@@ -62,7 +62,7 @@ def check_file(md, video):
     return digest
 
 def deadline(md, kind=None):
-    """Last moment an episode may still go out (the "Post by" time on Kevin's ready-to-post notice)."""
+    """When an episode's data was meant to go out by. Used to render the most urgent episode first; nothing is refused for it."""
     kind = kind or kind_of(md)
     stamp = dt.datetime.fromisoformat(md["data_timestamp_utc"])
     if kind == "raid":
@@ -71,8 +71,11 @@ def deadline(md, kind=None):
     return stamp + MAX_AGE[kind]
 
 def check_fresh(md, now):
+    """Late episodes still go out (Kevin, Dec 19: "Remove them"). Returns a note when the data is past the time it was
+    meant for, so the log shows it; never refuses."""
     if now > deadline(md):
-        raise Refused(f"Data from {md['data_timestamp_utc']} is too old for a {kind_of(md)} episode")
+        return f"Posting late: data from {md['data_timestamp_utc']} was meant to go out by {deadline(md).isoformat()}"
+    return None
 
 def check_approval(digest):
     if os.environ.get("GOLDCANDLE_AUTOPUBLISH", "").lower() == "on": return "standing approval"
@@ -153,12 +156,42 @@ def upload_youtube(req, data, send):
     if s not in (200, 201): raise RuntimeError(f"YouTube upload failed ({s})")
     return {"video_id": json.loads(b)["id"]}
 
-def upload_tiktok(req, data, send):
+def save_tiktok_refresh(new, old, run=None):
+    """TikTok can hand back a new refresh token each time it is used, and the old one then stops working (Dec 18: the
+    first upload worked, every later one was refused). Save the new one to the goldcandle-publish environment at once,
+    with the repo-limited key GOLDCANDLE_SECRETS_PAT ("Environments: read and write" on this repository only).
+    The value goes to gh on stdin and is never printed. Returns True when it was saved or nothing changed."""
+    if not new or new == old:
+        return True
+    print("::add-mask::" + new, flush=True)  # hidden by the runner if anything ever echoes it
+    pat, repo = os.environ.get("GOLDCANDLE_SECRETS_PAT", ""), os.environ.get("GITHUB_REPOSITORY", "")
+    if not pat or not repo:
+        print("::warning::TikTok gave a new sign-in, but GOLDCANDLE_SECRETS_PAT is not set, so it was not saved. "
+              "TikTok will refuse the next upload until it is reconnected.")
+        return False
+    r = (run or subprocess.run)(["gh", "secret", "set", "TIKTOK_REFRESH_TOKEN", "--env", "goldcandle-publish", "--repo", repo],
+            input=new, text=True, capture_output=True, env={**os.environ, "GH_TOKEN": pat})
+    if r.returncode != 0:
+        print(f"::warning::GitHub did not accept TikTok's new sign-in (gh exit {r.returncode}). TikTok may refuse the next upload.")
+        return False
+    os.environ["TIKTOK_REFRESH_TOKEN"] = new
+    print("Saved TikTok's new sign-in to GitHub.")
+    return True
+
+def tiktok_access(send):
+    """A TikTok access token from the saved sign-in, saving TikTok's new sign-in if it hands one back."""
     key, secret, refresh = need("TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET", "TIKTOK_REFRESH_TOKEN")
     s, _, b = send("POST", TT_TOKEN, {"Content-Type": "application/x-www-form-urlencoded"},
                    form({"client_key": key, "client_secret": secret, "refresh_token": refresh, "grant_type": "refresh_token"}))
-    if s != 200: raise RuntimeError(f"TikTok token refresh failed ({s})")
-    auth = {"Authorization": "Bearer " + json.loads(b)["access_token"]}
+    tok = json.loads(b) if b else {}
+    if s != 200 or "access_token" not in tok:
+        why = tok.get("error") or f"HTTP {s}"
+        raise RuntimeError(f"TikTok refused the saved sign-in ({why}); reconnect TikTok")
+    save_tiktok_refresh(tok.get("refresh_token"), refresh)
+    return tok
+
+def upload_tiktok(req, data, send):
+    auth = {"Authorization": "Bearer " + tiktok_access(send)["access_token"]}
     s, _, b = send("POST", req["url"], {**auth, "Content-Type": "application/json; charset=UTF-8"}, json.dumps(req["body"]).encode())
     d = json.loads(b) if b else {}
     if s == 401 or d.get("error", {}).get("code") == "scope_not_authorized":
@@ -182,7 +215,8 @@ def run(folder, platforms=PLATFORMS, now=None, send=http):
     (folder / "publish-plan.json").write_text(json.dumps(p, indent=2, ensure_ascii=False))
     if m == "dry-run": return {"mode": "dry-run", "message": "Dry run: requests written to publish-plan.json. Nothing was sent.", "plan": p}
     digest = check_file(md, video)
-    check_fresh(md, now or dt.datetime.now(dt.timezone.utc))
+    late = check_fresh(md, now or dt.datetime.now(dt.timezone.utc))
+    if late: print(late)
     why = check_approval(digest)
     data = video.read_bytes(); done = {}; failed = {}
     # Each platform on its own: a TikTok problem never stops (or repeats) the YouTube post, and the other way round.

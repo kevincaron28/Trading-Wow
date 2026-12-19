@@ -45,8 +45,8 @@ class WeeklyResetTests(unittest.TestCase):
     def test_post_by_is_the_next_reset(self):
         self.assertEqual(MAX_AGE['weekly'], dt.timedelta(days=7))
         md = {'episode_id': 'goldcandle-3d-weekly-2026-12-22', 'data_timestamp_utc': '2026-12-22T15:00:00+00:00'}
-        check_fresh(md, dt.datetime(2026, 12, 29, 14, 59, tzinfo=UTC))
-        with self.assertRaises(Refused): check_fresh(md, dt.datetime(2026, 12, 29, 15, 1, tzinfo=UTC))
+        self.assertIsNone(check_fresh(md, dt.datetime(2026, 12, 29, 14, 59, tzinfo=UTC)))
+        self.assertIn("Posting late", check_fresh(md, dt.datetime(2026, 12, 29, 15, 1, tzinfo=UTC)))
         t = ready_post.post_by(md, 'weekly')
         self.assertEqual((t.isoformat(), t.tzname()), ('2026-12-29T10:00:00-05:00', 'EST'))
         # In summer the same reset is 11:00 AM Toronto time.

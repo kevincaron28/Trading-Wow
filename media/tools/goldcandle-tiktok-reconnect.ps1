@@ -106,8 +106,25 @@ try {
     } finally {
         Run-Native { gh secret delete TIKTOK_AUTH_CODE --env $EnvName --repo $Repo *> $null }
     }
+    # TikTok hands out a new sign-in each time GoldCandle uses it. The posting jobs save it with a GitHub key that can
+    # only change this repository's environment secrets. Ask for that key once, if it isn't saved yet.
+    $names = Run-Native { gh secret list --env $EnvName --repo $Repo --json name --jq '.[].name' 2>$null }
+    if (-not ($names -contains 'GOLDCANDLE_SECRETS_PAT')) {
+        Say 'Last step (one time): a GitHub key so TikTok keeps working after each video. Your browser opens the GitHub page now.'
+        Write-Host '  1. Token name: GoldCandle secrets     Expiration: 1 year'
+        Write-Host '  2. Repository access: Only select repositories, then pick Trading-Wow'
+        Write-Host '  3. Permissions, Repository permissions: Environments = Read and write'
+        Write-Host '  4. Click Generate token, then click the copy button next to the new token'
+        Start-Process 'https://github.com/settings/personal-access-tokens/new'
+        $secure = Read-Host -AsSecureString '  5. Right-click here to paste it (it stays hidden), then press Enter'
+        $plain = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+        Save-Secret 'GOLDCANDLE_SECRETS_PAT' $plain
+        $plain = $null; $secure = $null
+    } else {
+        Ok 'GitHub key for TikTok sign-ins is already saved'
+    }
     Write-Host ''
-    Write-Host 'All done. TikTok is reconnected; new GoldCandle videos will land in your TikTok inbox.' -ForegroundColor Cyan
+    Write-Host 'All done. TikTok is reconnected and stays connected; new GoldCandle videos will land in your TikTok inbox.' -ForegroundColor Cyan
 }
 catch {
     Write-Host ''

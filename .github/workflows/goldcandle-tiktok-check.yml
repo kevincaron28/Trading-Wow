@@ -1,0 +1,31 @@
+name: GoldCandle TikTok check
+run-name: GoldCandle TikTok check • ${{ inputs.publish_id || 'account only' }}
+# Posts nothing. Shows what TikTok says about one upload (inbox draft sent, failed and why) and which TikTok account
+# the saved sign-in belongs to (media/tiktok_status.py). Added Dec 18 when the raid prep draft wasn't in Kevin's inbox.
+on:
+  workflow_dispatch:
+    inputs:
+      publish_id:
+        description: publish_id from a publish run's log (empty = only show the connected account)
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    environment: goldcandle-publish
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: media
+      - name: Ask TikTok (nothing is posted)
+        env:
+          PUBLISH_ID: ${{ inputs.publish_id }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+          GOLDCANDLE_SECRETS_PAT: ${{ secrets.GOLDCANDLE_SECRETS_PAT }}  # saves TikTok's new sign-in after each use
+        run: python media/tiktok_status.py "$PUBLISH_ID" | tee -a "$GITHUB_STEP_SUMMARY"

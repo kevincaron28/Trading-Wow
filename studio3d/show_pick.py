@@ -12,7 +12,7 @@ Usage: python studio3d/show_pick.py --out eps
 """
 import argparse, datetime as d, json, os, pathlib, subprocess, sys
 
-# Tie-break order when two episodes have the same Post by time (the soonest Post by renders first).
+# Tie-break order when two episodes' data would go stale at the same time (the most urgent one renders first).
 ORDER = ("alert", "raid", "weekly", "daily", "news")
 
 
@@ -65,10 +65,10 @@ def main():
             else:
                 print("no verified story for", kind, key)
         if due:
-            # The one whose Post by time comes first renders first (shows render one at a time), so every episode
-            # starts with the most room for a retry; ties keep ORDER.
+            # The one whose data goes stale first renders first (shows render one at a time); ties keep ORDER.
+            # Nothing is skipped for being late (Kevin, Dec 19).
             due.sort(); pick = (due[0][2], due[0][3])
-            print("due, soonest Post by first:", [(k, y, t.isoformat()) for t, _, k, y in due])
+            print("due, most urgent first:", [(k, y, t.isoformat()) for t, _, k, y in due])
     with open(out_file, "a") as f:
         f.write(f"go={'true' if pick else 'false'}\n"); f.write(f"kind={pick[0] if pick else ''}\n")
     if pick:
