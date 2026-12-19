@@ -6,7 +6,7 @@ sys.path.insert(0, str(HERE))
 import show_script as S  # noqa: E402
 
 SAMPLES = HERE.parent / "media" / "ci" / "voice-samples"
-KINDS = ["daily", "weekly", "alert", "raid", "news"]
+KINDS = ["daily", "weekly", "alert", "raid", "news", "gap"]
 
 
 def load(kinds):
@@ -57,7 +57,7 @@ def test_host_opens_and_closes_and_guests_speak():
 
 def test_one_desk_episode_is_still_hosted_by_grix():
     # Kevin, Dec 18: Grix hosts everywhere. A raid or news episode on its own: Grix opens, tosses, closes.
-    for kind, who in (("raid", "mags"), ("news", "fenwick"), ("alert", "zip")):
+    for kind, who in (("raid", "mags"), ("news", "fenwick"), ("alert", "zip"), ("gap", "zip")):
         beats = S.build(load([kind]))["beats"]
         assert beats[0]["speaker"] == "grix" and beats[0]["role"] == "open", kind
         assert beats[1]["role"] == "toss" and beats[1]["partner"] == who, (kind, beats[1])

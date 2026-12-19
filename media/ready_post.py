@@ -11,11 +11,11 @@ Prints JSON {"title": ..., "body": ...}.
 import datetime as dt, json, os, pathlib, re, sys
 from zoneinfo import ZoneInfo
 
-ARTIFACT_RE = re.compile(r"^goldcandle-(113|3d|live)-(daily|weekly|raid|alert|news)-\d{4}-\d{2}-\d{2}$")
-MARKER_RE = re.compile(r"<!-- goldcandle-tap artifact=(goldcandle-(?:113|3d|live)-(?:daily|weekly|raid|alert|news)-\d{4}-\d{2}-\d{2}) "
+ARTIFACT_RE = re.compile(r"^goldcandle-(113|3d|live)-(daily|weekly|raid|alert|news|gap)-\d{4}-\d{2}-\d{2}$")
+MARKER_RE = re.compile(r"<!-- goldcandle-tap artifact=(goldcandle-(?:113|3d|live)-(?:daily|weekly|raid|alert|news|gap)-\d{4}-\d{2}-\d{2}) "
                        r"sha256=([0-9a-f]{64}) -->")
 KIND_NAME = {"daily": "daily market update", "weekly": "weekly recap", "raid": "raid prep show", "alert": "breaking news alert",
-             "news": "Blizzard news update (patch notes, hotfixes, blue posts)"}
+             "news": "Blizzard news update (patch notes, hotfixes, blue posts)", "gap": "faction gap show"}
 
 def post_by(md, kind):
     """When the episode's data was meant to go out by (publish.deadline); late episodes still post."""

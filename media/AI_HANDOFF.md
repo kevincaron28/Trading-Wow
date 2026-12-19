@@ -178,6 +178,16 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-19 (Claude; Kevin: "do all 3", thumbnails and sharper titles): `media/thumbnail.py` makes one headline from the lead scene
+  and uses it for the YouTube title and for a 1080x1920 picture of Grix. The eight portraits in `media/thumb-art/` hold no live
+  figures and come from `studio3d/thumb_art.py`. `media/set_thumbnail.py` sets the picture after YouTube has processed the Short and
+  never fails a post. Only the live show workflow does this so far, not the tap-to-post and catch-up paths.
+- **Dec 19, weekly faction gap show (Claude; Kevin: "Build faction show"):** new kind `gap` (`media/faction_gap.py`), US PvP houses
+  110, 113 and 116 side by side, Sundays (UTC). Grix opens, Zip presents at the wall. A gap is only used when both houses pass the
+  daily's price and sales rule, each price is within 35% of its own 7-day average, the gap is in the averages too, and the
+  item is in this snapshot's hourly history. Blackwater profit is after the 15% cut, without the deposit. Merging this to
+  main turns the weekly schedule on (it auto-posts like the others), so it waits for Kevin's OK on a sample.
+  Sample: Live show workflow on the branch, kind `gap`. Other rulesets: add their houses to `HOUSES`.
 - 2026-12-19 (Claude, render time; Kevin: "do all 3"): GitHub render parts are 8 frames instead of 32 and queue for the same 15
   runners. Dec 19 daily: parts of equal size took 62 to 96 minutes because the runners differ by half. Same frames, same
   settings. `render_watch.py` no longer calls a part stuck while other parts of that show are moving.
