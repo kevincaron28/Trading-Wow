@@ -53,6 +53,8 @@ class FactionGap(unittest.TestCase):
         self.assertIn("Item A 25% less on Alliance", md["youtube"]["title"]); self.assertLessEqual(len(md["youtube"]["title"]), 100)
         self.assertIn("Horde, Alliance and Blackwater", md["tiktok"]["caption"]); self.assertNotIn("US PvP Horde •", md["tiktok"]["caption"])
         self.assertGreater(publish.deadline(md), NOW)
+        # the 3D shows refuse an episode whose house label they don't know (Dec 19: stopped the first sample)
+        self.assertIn(ep["house"], (pathlib.Path(__file__).resolve().parent.parent / "studio3d" / "episode3d.py").read_text(encoding="utf-8"))
         self.assertTrue(ready_post.ARTIFACT_RE.match("goldcandle-live-gap-2026-12-20"))
         self.assertIn(("goldcandle-live-gap-2026-12-20", "goldcandle-113-gap-2026-12-20"), catch_up.wanted(NOW))
 
