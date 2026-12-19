@@ -253,6 +253,11 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     for k in ["alert", host_kind] + later:
         if k and k in episodes and (k == host_kind or k in guests):
             ticker += [t for t in (episodes[k].get("ticker") or []) if t not in ticker]
+    # The wire carries the other movers: an item a desk talks about on air is left off it, because the wire and the desk
+    # can quote different measures of one item (Flask of Supreme Power: closing price -44% on the daily wire, market price
+    # -46% at the raid desk, both true but confusing side by side).
+    spoken = {str((b["scene"] or {}).get("title", "")).upper() for b in beats if b["role"] == "story" and b["scene"]}
+    ticker = [t for t in ticker if not any(n and str(t[0]).startswith(n + " ") for n in spoken)]
     return dict(kind="show", key=host.get("key"), date=host.get("date"), period=host.get("period"), house=host.get("house"),
                 snapshot=host.get("snapshot"), source=host.get("source"), type="GOLDCANDLE LIVE",
                 desks=[k for k in ["alert", host_kind] + later if k and (k == host_kind or k in guests)],

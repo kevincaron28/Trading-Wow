@@ -178,6 +178,11 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-19 (Claude, PR "GoldCandle news market wire"): the Blizzard news episode's ticker only repeated "GOLDCANDLE
+  MARKET NEWS". `produce.news_ticker` now gives it the post's headline, then the latest verified daily recap's
+  GoldCandle 100 move ("IN 24H") and top movers in the daily ticker's wording (headline only if the recap fails its
+  checks). The live show leaves an item off the wire when a desk talks about it on air, since the wire and the desk can
+  quote different measures of one item (closing vs market price).
 - 2026-12-19 (Claude, PR "GoldCandle accuracy fixes"; Kevin: review what the episodes say and show, make sure it's accurate
   and well represented). Checked the posted raid prep (Dec 18) and Blizzard news (Dec 19) shows and the daily, weekly and
   alert samples against the recap JSON on the `data` branch: every spoken number matched (the Dec 18 market drop is real,

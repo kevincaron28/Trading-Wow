@@ -338,6 +338,22 @@ def alert_episode(latest,catalog,key,now,history_loader=None):
     ep["scenes"][0]["before_key"]="7D AVERAGE";ep["scenes"][0]["after_key"]="MARKET NOW"
     ep["ticker"]=[(f"7D AVG {gold(avg)}","gold"),(f"NOW {gold(market)}",tone(c)),(f"SOLD 24H {sold:,.0f}","gold"),(f"LISTED {listed:,.0f}","gold")]
     ep["item"]=item;return sign_off(ep)
+def news_ticker(ep,recap,catalog,daily_key,now):
+    """Market wire for a Blizzard news episode (Dec 19 accuracy review: it scrolled "GOLDCANDLE MARKET NEWS" over and
+    over). The post's own headline, then the latest verified daily recap: the GoldCandle 100 move and the top movers,
+    in the daily ticker's own wording so a show with both desks lists each mover once. Nothing is shown from a recap
+    that fails its checks; then the wire carries the headline alone."""
+    rows=[(f"BLIZZARD: {str(ep['scenes'][0].get('title','')).upper()}","gold")] if ep.get("scenes") and ep["scenes"][0].get("title") else []
+    try:
+        if recap is None:raise ValueError("no recap")
+        check_recap(recap,"daily",daily_key,now)
+    except (ValueError,KeyError,TypeError):return rows
+    market=index_row(recap,"gl100")
+    if market:rows.append((f"GOLDCANDLE 100 {pct(market[3])} IN 24H",tone(market[3])))
+    risers=valid_movers(recap.get("risers"),catalog,1);fallers=valid_movers(recap.get("fallers"),catalog,-1)
+    movers=[x for pair in zip(risers[:3],fallers[:3]) for x in pair]+risers[len(fallers[:3]):3]+fallers[len(risers[:3]):3]
+    rows+=ticker_rows(movers,catalog,6)
+    return rows[:8]
 def screen_text(s):
     """Written copy shows figures the way the screen does: '44 percent' -> '44%', 'one hundred index' -> '100 index'."""
     s=re.sub(r"(\d[\d.,]*) percent",r"\1%",s)
@@ -378,7 +394,11 @@ def main():
         catalog=get("items.json")
         ep=news.news_episode(forum(news.TRACKER),lambda pid:news.load_post(pid,forum),catalog,get(f"latest/{HOUSE}.json").get("items",{}),key,now,base_episode,gold,speech_gold)
         # Newest changes stay; later ones drop if the narration runs past the news budget.
-        if ep:trim(ep,"news",ep["scenes"][:0:-1]);sign_off(ep)
+        if ep:
+            trim(ep,"news",ep["scenes"][:0:-1]);sign_off(ep)
+            try:recap=get(f"recap/{HOUSE}/daily-{key_for('daily',now)}.json")
+            except (OSError,ValueError):recap=None
+            ep["ticker"]=news_ticker(ep,recap,catalog,key_for("daily",now),now)
         return finish(ep,args)
     data=get(source); catalog=get("items.json")
     ep=alert_episode(data,catalog,key,now,lambda shard:get(f"h64/{HOUSE}/{shard}.json")) if args.kind=="alert" else recap_episode(data,catalog,args.kind,key,now,args.manual)
