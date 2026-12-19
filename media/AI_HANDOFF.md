@@ -178,6 +178,13 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- Dec 19 (Claude, branch `claude/grix-hand-polish`; Kevin: "hand animations are still very sloppy"; he OKed the preview and
+  it was merged): Grix's gestures moved to `studio3d/hand_polish.py` (called from `grix_motion.animate`); the news team keeps the old
+  ones. Fixed: open/shrug flew off the close-up, rubbing hands passed through each other, moves snapped. Poses are fitted to
+  the camera and pushed apart until clear. Check any hand change with workflow "GoldCandle hand preview" (push to
+  `claude/grix-hand**`): stills, a short clip, and `MOTION hand check` lines in `motion-0.log` (hands crossing each other or
+  the body, hands off frame, desk dips) on branch `studio3d-previews-claude-grix-hand-polish`. The frame number for `flip` is
+  measured on the close-up camera; the sign-off itself airs on the three-quarter one.
 - 2026-12-19 (Claude; Kevin: "can we use chats or graphics more like tradingview and in the application graphics"): price stories in the
   daily, weekly and alert shows get a trading chart card (`media/market_chart.py`): the app's own candles, MA 20, listed quantity, price
   scale and last-price tag. Kevin, same day: keep every figure and make it easy for players who never traded, so
