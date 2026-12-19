@@ -78,7 +78,15 @@ class NewsTests(unittest.TestCase):
         self.assertIn("In their words: We want to share our plans for Phase 2, which opens on January 13",v)
         self.assertNotIn("phase two coming",v.lower()); self.assertNotIn("linked page",v); self.assertNotIn("Hi everyone",v)
         self.assertTrue(v.endswith("The full post is on the Blizzard forums."))
-        g=news.summary([posts[8]]); self.assertLessEqual(len(g.split()),26); self.assertTrue(g.endswith("."))
+        g=news.summary([posts[8]]); self.assertLessEqual(len(g.split()),30); self.assertTrue(g.endswith("."))
+        # Dec 19's real letter: the warm-up sentence is too long and says nothing new; the line with the news wins,
+        # without its "We want to take a moment to let you know that", and never cut mid-sentence.
+        real=("<p>Greetings!</p><p>As you’ve no doubt noticed, WoW Forever has seen a variety of sizable changes over the past few days and weeks "
+              "as players took on new content for the first time and we received a lot of new data. We want to take a moment to let you know that "
+              "it’s our intention that the magnitude and frequency of changes over the past month will not be the norm going forward. It has been "
+              "important that we fix issues and make adjustments decisively in these early days.</p><p>We appreciate everyone who have joined us "
+              "on this journey, and we look forward to talking more with you in the new year.</p>")
+        self.assertEqual(news.summary([{"cooked":real}]),"It’s our intention that the magnitude and frequency of changes over the past month will not be the norm going forward.")
         # Nothing worth reading: the old line stays.
         bare={9:{"id":9,"topic_id":13,"post_number":1,"username":"Kaivax","staff":True,"created_at":"2026-12-18T19:00:00Z","cooked":"<p>Hi all!</p><p>Thanks!</p>"}}
         e=make(tr=tracker(row(9,tid=13,title="Forever update")),loader=bare.get)

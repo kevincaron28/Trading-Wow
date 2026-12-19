@@ -146,20 +146,37 @@ class _Prose(html.parser.HTMLParser):
     def handle_data(self, data):
         if self.p is not None and not self.depth: self.p.append(data)
 
-def summary(posts: list[dict], words: int = 26) -> str | None:
-    """One line on what a prose post (a letter, an announcement) says: its first real sentence, in Blizzard's own words.
+LEAD_IN = re.compile(r"^(as (you|many of you)(['’]ve| have| may have)? (no doubt |probably |likely )?(noticed|seen|heard|know)[^,]*,\s*|"
+                     r"(we|i)(['’]d| would)? (want(ed)?|like(d)?) to (take a (moment|minute) to )?((let you know|tell you)( that)?|"
+                     r"(share|update you|give you an update|confirm|clarify)( with you)? that),?\s*|"
+                     r"(we|i) (are|['’]re) (happy|excited|pleased) to (let you know|share|announce)( that)?\s*)", re.I)
+GIST = re.compile(r"\b(will|won['’]t|going forward|intend|intention|plan|planned|coming|today|tomorrow|this week|next week|"
+                  r"phase|realm|patch|launch|release|maintenance|change|fix|update|available|begin|starts?|ends?)\b", re.I)
+FLUFF = re.compile(r"^(we appreciate|thank|thanks|we look forward|see you|we['’]re grateful|happy|enjoy)", re.I)
+
+def summary(posts: list[dict], words: int = 30) -> str | None:
+    """One line on what a prose post (a letter, an announcement) says, in Blizzard's own words.
 
     Kevin, Dec 19 ("Yes, add summaries"): a news episode about a post with no list of changes said only "check the
-    forums". Greetings, dates and sign-offs are skipped; the sentence is cut like the changes are (spoken())."""
+    forums". From the post's own paragraphs (greetings, dates, sign-offs, quotes of players skipped), the first whole
+    sentence that says something will happen or change wins, with warm-up words ("We want to let you know that")
+    taken off; else the first whole sentence that fits. A sentence is never cut short: one too long is passed over."""
+    first_fit = None
     for p in posts:
         pr = _Prose(); pr.feed(p.get("cooked", "") or "")
         for para in pr.paras:
             text = GREETING.sub("", para).strip()
             if DATE_LINE.match(text) or SIGN_OFF.match(text): continue
-            first = re.split(r"(?<=[.!?])\s+", text)[0]
-            if len(first.split()) < 6 or "http" in first: continue
-            return spoken(text, words)
-    return None
+            for sent in re.split(r"(?<=[.!?])\s+", text):
+                sent = sent.strip()
+                for _ in range(2): sent = LEAD_IN.sub("", sent).strip()
+                n = len(sent.split())
+                if not 6 <= n <= words or "http" in sent or FLUFF.match(sent) or sent.endswith("?"): continue
+                sent = sent[0].upper() + sent[1:]
+                sent = sent if sent[-1] in ".!" else sent.rstrip(",;:") + "."
+                if GIST.search(sent): return sent
+                first_fit = first_fit or sent
+    return first_fit
 
 def label_for(title: str) -> str:
     if re.search(r"hotfix", title, re.I): return "HOTFIXES"
