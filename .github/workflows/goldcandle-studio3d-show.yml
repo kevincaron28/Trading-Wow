@@ -159,7 +159,7 @@ jobs:
           render = anchors
           if os.environ["LAYOUT"] == "newsroom":  # one shared room: every frame rendered once, from one file
               total = json.loads((w / "timeline.json").read_text())["total"]
-              n = math.ceil((sample or total) * 15) + 1
+              n = math.ceil(min(sample or total, total) * 15) + 1   # a sample longer than the show stops at its end
               (w / "stage-ranges.json").write_text(json.dumps(list(range(n))))
               k = max(1, math.ceil(n / per)); render = ["stage"]
               shards = [{"anchor": "stage", "shard": i, "shards": k, "n": i} for i in range(k)]
