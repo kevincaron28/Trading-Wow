@@ -27,10 +27,10 @@ class BudgetTests(unittest.TestCase):
         self.assertEqual(rb.frames_per_job(20, size=720, quality="preview"), 20)
 
     def test_plan_for_a_full_show(self):
-        p = rb.plan(616, 30, pc_jobs=4, slots=24)
-        self.assertEqual((p["jobs"], p["per_job"], p["pc_jobs"]), (21, 30, 4))
+        p = rb.plan(616, 32, pc_jobs=4, slots=20)
+        self.assertEqual((p["jobs"], p["per_job"], p["pc_jobs"]), (20, 32, 4))
         self.assertLessEqual(p["part_minutes"], rb.PART_LIMIT_MIN)
-        self.assertLess(p["minutes"], 100)   # one GitHub wave of 17 parts plus the PC's four in a row
+        self.assertLess(p["minutes"], 100)   # one wave: 16 GitHub parts, plus the PC's four in a row
 
     def test_slots_held_by_pc_parts_slow_the_whole_render(self):
         # the Dec 18 restart: max-parallel 16 with 4 PC parts left 12 GitHub lanes for 17 parts -> two waves

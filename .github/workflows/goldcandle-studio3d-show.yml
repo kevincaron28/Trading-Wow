@@ -61,7 +61,7 @@ env:
   RSAMPLES: '20'
   # samples and push runs use the fast preview look (render_quality.py, PR 166); posted shows stay final
   GOLDCANDLE_RENDER_QUALITY: ${{ (github.event_name == 'push' || inputs.seconds != '') && 'preview' || 'final' }}
-  PER_JOB: ${{ (github.event_name == 'push' || inputs.seconds != '') && '20' || '30' }}   # frames per render job (30 keeps a full show under ~90 min on GitHub's CPUs, about 2.5 min a frame)
+  PER_JOB: ${{ (github.event_name == 'push' || inputs.seconds != '') && '20' || '32' }}   # frames per render job: a ~78 s show is 20 parts, 4 on Kevin's PC and 16 on GitHub, one wave of ~90 min
 
 jobs:
   plan:
@@ -154,7 +154,7 @@ jobs:
               f.write("all_anchors=" + json.dumps(everyone) + "\n")
               f.write("key=" + os.environ["SHOW_KEY"] + "\n")
           frames = n if os.environ["LAYOUT"] == "newsroom" else sum(len(json.loads((w / "anchors" / a / "ranges.json").read_text())) for a in anchors)
-          est = rb.plan(frames, per, size, quality, pc_jobs=4, slots=24)
+          est = rb.plan(frames, per, size, quality, pc_jobs=4, slots=20)
           with open(os.environ["GITHUB_OUTPUT"], "a") as f: f.write(f"est_minutes={est['minutes']}\n")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
               f.write(f"Render plan: {frames} frames in {est['jobs']} parts of {est['per_job']}, about {est['part_minutes']:.0f} min a part, "
@@ -424,7 +424,7 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
-      max-parallel: 24  # every part at once: parts waiting for Kevin's PC count against this, so a lower cap left GitHub parts idle (Dec 18)
+      max-parallel: 20  # GitHub's free plan runs 20 hosted jobs at once; the PC's 4 parts count here, so this leaves ~4 hosted runners free for posting and breaking alerts (Dec 18: a show holding 19 runners left the YouTube post waiting 20 min)
       matrix:
         job: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
