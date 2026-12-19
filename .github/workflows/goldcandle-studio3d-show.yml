@@ -340,11 +340,17 @@ jobs:
           BEAT: ${{ vars.GOLDCANDLE_PC_HEARTBEAT }}
           SWITCH: ${{ vars.GOLDCANDLE_PC_RENDER }}
           WANT: ${{ vars.GOLDCANDLE_SHOW_PC_JOBS }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          now=$(date +%s); pc=false; why="no heartbeat from the PC"
+          # GitHub hands a run the variable's value from when the run started, and the set takes about 7 minutes to build
+          # before this job. So the heartbeat's age is measured at the start of the run: against the clock here, a PC that
+          # was on looked off (Dec 19: 11 min old, and the daily passed by 38 s). If the PC has gone since, the pc-watch
+          # job notices that it never picks up and gives its frames back to GitHub.
+          began=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq '.run_started_at | fromdateiso8601' 2>/dev/null || true)
+          now=$(date +%s); [[ "$began" =~ ^[0-9]+$ ]] && now=$began; pc=false; why="no heartbeat from the PC"
           if [[ "${GITHUB_REPOSITORY,,}" != kevincaron28/trading-wow ]]; then why="not Kevin's repository"
           elif [[ "$SWITCH" == off ]]; then why="GOLDCANDLE_PC_RENDER is off"
-          elif [[ "$BEAT" =~ ^[0-9]+$ ]] && (( now - BEAT < 600 )); then pc=true; why="PC heartbeat $(( now - BEAT ))s ago"
+          elif [[ "$BEAT" =~ ^[0-9]+$ ]] && (( now - BEAT < 600 )); then pc=true; why="PC heartbeat $(( now - BEAT ))s before this run"
           elif [[ -n "$BEAT" ]]; then why="PC heartbeat is $(( (now - BEAT) / 60 )) min old"; fi
           if [[ "$WANT" == 0 ]]; then pc=false; why="GOLDCANDLE_SHOW_PC_JOBS is 0"
           elif [[ "$LAYOUT" != newsroom ]]; then pc=false; why="only the shared newsroom is split with the PC"
@@ -610,6 +616,7 @@ jobs:
             fi
             d="live/${KIND}"; rm -rf "$d"; mkdir -p "$d"
             cp "$WORK/pub/"*.mp4 "$d/goldcandle-live-$KIND.mp4"; cp "$WORK/pub/"*.png "$WORK/pub/script.txt" "$d/" 2>/dev/null || true
+            cp "$WORK/pub/publication.json" "$d/"   # title and TikTok caption for the owner dashboard's "Post on TikTok" card
             printf '%s\n%s\nrun %s (%s)\n' "${GITHUB_SHA}" "$KEY" "${GITHUB_RUN_NUMBER}" "${{ github.event_name }}" > "$d/commit.txt"
             git add -A; tree=$(git write-tree)
             c=$(git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit-tree "$tree" -m "Live show: latest $KIND $KEY (run ${GITHUB_RUN_NUMBER})")
