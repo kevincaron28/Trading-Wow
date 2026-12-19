@@ -27,7 +27,7 @@ SAFE_L, SAFE_R = 64, 880
 CARD = (64, 428, 880, 1128)
 CAPTION_Y = 1150
 TICKER = (0, 1334, W, 1390)
-KIND_TAG = {"daily": "DAILY MARKET", "weekly": "WEEKLY MARKET", "alert": "MARKET ALERT", "raid": "RAID PREP", "news": "BLIZZARD NEWS"}
+KIND_TAG = {"daily": "DAILY MARKET", "weekly": "WEEKLY MARKET", "alert": "MARKET ALERT", "raid": "RAID PREP", "news": "BLIZZARD NEWS", "gap": "FACTION GAP"}
 
 _fonts: dict = {}
 def font(size: int, weight: str = "Bold") -> ImageFont.FreeTypeFont:
@@ -212,6 +212,32 @@ def range_gold(copper, up):
     if not g: return f"{s}s"
     return f"{g}g {s}s" if s else f"{g}g"
 
+def candle_static(d, s, w, h, right):
+    """A price card that gives its room to the chart (market_chart.py). Written for players who never traded: what the
+    item cost, what it costs now, what the colours mean, and one plain sentence. Every figure of the old card stays."""
+    import market_chart as mc
+    c = s["candles"]; f = font(25, "Bold"); up = s["after"] >= s["before"]
+    d.text((w - 36, 64), "1 bar = 1 hour" if c["size"] == 1 else f"1 bar = {c['size']} hours", font=f, fill=MUTED, anchor="rm")
+    d.text((32, 94), s["title"], font=fit(d, s["title"], 54, w - 64, "ExtraBold"), fill=WHITE)
+    # A recap airs hours after its period ended, so only an alert says "now".
+    span = "week" if c["kind"] == "weekly" else "day"
+    was, now = ("7-day average", "Price now") if c["kind"] == "alert" else (f"Start of {span}", f"End of {span}")
+    for y, key, val, col in ((178, was, s["before_label"], MUTED), (222, now, s["after_label"], WHITE)):
+        vf = font(34, "ExtraBold"); d.text((w - 36, y), val, font=vf, fill=col, anchor="rm")
+        d.text((w - 52 - d.textlength(val, font=vf), y), key, font=f, fill=MUTED, anchor="rm")
+    x = 40   # the colour key, in words
+    for word, col, line in (("Price went up", mc.UP, 0), ("Price went down", mc.DOWN, 0)) + ((("Average price", mc.MA_COL, 1),) if c["ma"][-1] else ()):
+        if line: d.line((x, 270, x + 30, 270), fill=col, width=5); x += 40
+        else: d.rectangle((x, 259, x + 20, 281), fill=col); x += 30
+        d.text((x, 270), word, font=f, fill=WHITE, anchor="lm"); x += d.textlength(word, font=f) + 30
+    say = f"Costs {'more' if up else 'less'} now than its 7-day average" if c["kind"] == "alert" else f"The price went {'up' if up else 'down'} over the {span}"
+    d.text((40, h - 84), say, font=fit(d, say, 32, w - 80, "ExtraBold"), fill=TONE[s["tone"]])
+    foot = s["note"]; spark = [v for v in s.get("spark") or [] if v]
+    if spark:
+        lo, hi = range_bounds(spark, s.get("price")); foot = f"Period range {range_gold(lo, False)} – {range_gold(hi, True)}  •  {foot}"
+    d.text((40, h - 42), foot, font=fit(d, foot, 25, w - 80, "Medium"), fill=MUTED)
+    return {"metric_y": 160, "col": TONE[s["tone"]], "metric_size": 88, "metric_w": 262, "arrow": 1 if up else -1, "chart": False, "candles": (44, 306, w - 44, h - 106)}
+
 def card_static(ep, s) -> tuple[Image.Image, dict]:
     """The scene's card without its animated parts. Returns the card image and geometry for animation."""
     w, h = CARD[2] - CARD[0], CARD[3] - CARD[1]
@@ -222,6 +248,7 @@ def card_static(ep, s) -> tuple[Image.Image, dict]:
     f = font(28, "Black"); lw = d.textlength(s["label"], font=f)
     d.rounded_rectangle((32, 40, 32 + lw + 32, 88), radius=10, fill=col + (40,), outline=col, width=2)
     d.text((48, 47), s["label"], font=f, fill=col)
+    if s.get("candles"): return im, candle_static(d, s, w, h, 48 + lw + 32)
     # title: up to two lines
     words, lines, cur = s["title"].split(), [], ""
     tf = font(66, "ExtraBold")
@@ -277,10 +304,17 @@ def draw_card_dynamic(card, geo, s, t, lead):
     p = (0.7 + 0.3 * p) if lead else p
     text = metric_at(s["metric"], p)
     pop = 1 + 0.12 * math.exp(-max(0, t - count) * 9) if t >= count else 1
-    mf = fit(d, s["metric"], int(geo["metric_size"] * pop), w - 64, "Black")
-    d.text((30, geo["metric_y"] - 8), text, font=mf, fill=col)
+    mf = fit(d, s["metric"], int(geo["metric_size"] * pop), geo.get("metric_w", w - 64), "Black")
+    mx = 30
+    if geo.get("arrow"):   # an up or down arrow, for anyone who doesn't read colours or signs
+        a, cy = geo["arrow"], geo["metric_y"] + 46; mx = 88; d.polygon(((36, cy + 18 * a), (80, cy + 18 * a), (58, cy - 20 * a)), fill=col)
+    d.text((mx, geo["metric_y"] - 8), text, font=mf, fill=col)
     spark = s.get("spark") or []
-    if geo.get("chart"):
+    if geo.get("candles"):
+        import market_chart
+        done = (0.35 + 0.65 * ease(t / 0.9)) if lead else ease((t - 0.2) / 1.5)
+        market_chart.draw(im, geo["candles"], s["candles"], done, font, 7 + 4 * math.sin(t * 7))
+    elif geo.get("chart"):
         x0, y0, x1, y1 = geo["chart_box"]; vals = [v for v in spark if isinstance(v, (int, float)) and math.isfinite(v) and v > 0]
         lo, hi = min(vals), max(vals); reveal = (0.35 + 0.65 * ease(t / 0.9)) if lead else ease((t - 0.25) / 1.3)
         pts = []

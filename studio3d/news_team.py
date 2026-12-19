@@ -19,6 +19,7 @@ DESK = {
     "alert": "zip",
     "raid": "mags",
     "news": "fenwick",      # Blizzard news episodes (hotfixes, patch notes, blue posts; media/news.py)
+    "gap": "zip",           # weekly faction gap (media/faction_gap.py)
     "patch": "fenwick",
     "bluepost": "fenwick",
 }

@@ -4,7 +4,7 @@ import { candlesFor } from "../data/series";
 import { t, type Lang, type MessageKey, loc, localeOf, colon } from "../lib/i18n";
 import { newAlertId } from "../lib/alerts";
 import { requestWebNotifications } from "../app/notify";
-import { MAX_LINES, RANGES, addLine, alertOpFor, earliestPoint, removeLine, type ChartRange } from "../lib/ranges";
+import { MAX_LINES, OPENING_RANGE, RANGES, addLine, alertOpFor, earliestPoint, removeLine, type ChartRange } from "../lib/ranges";
 import { formatMoneyAxis } from "../lib/money";
 import "./chart-tools.css";
 import { changeOver, houseCut } from "../lib/quotes";
@@ -41,7 +41,7 @@ function chartLabels(lang: Lang) {
   return {
     share: tr("chShare"), lines: tr("chLines"), placeLine: tr("chPlaceLine"), log: tr("chLog"), tapChart: tr("chTapChart"), alertHere: tr("chAlertHere"),
     del: tr("chDelete"), noLines: tr("chNoLines"), alertMade: tr("chAlertMade"), max: tr("chMax").replace("{n}", String(MAX_LINES)),
-    ranges: { "1d": tr("range1d"), "1w": tr("range1w"), "1m": tr("range1m"), "3m": tr("range3m"), "1y": tr("range1y"), all: tr("rangeAll") } as Record<ChartRange, string>,
+    ranges: { "1d": tr("range1d"), "3d": tr("range3d"), "1w": tr("range1w"), "1m": tr("range1m"), "3m": tr("range3m"), "1y": tr("range1y"), all: tr("rangeAll") } as Record<ChartRange, string>,
   };
 }
 
@@ -192,7 +192,7 @@ export function ChartScreen() {
       <div class="chart-toolbar">
         <div class="seg compact" role="radiogroup">
           {TIMEFRAMES.map((tf) => (
-            <button type="button" role="radio" aria-checked={tf === s.timeframe} class={tf === s.timeframe ? "on" : ""} onClick={() => setState({ timeframe: tf })}>{tfLabel(tf, s.lang)}</button>
+            <button type="button" role="radio" aria-checked={tf === s.timeframe} class={tf === s.timeframe ? "on" : ""} onClick={() => setState({ timeframe: tf, range: OPENING_RANGE[tf] })}>{tfLabel(tf, s.lang)}</button>
           ))}
         </div>
         <button type="button" class="tool" onClick={() => setSheet("type")}>{t(s.lang, s.chartType)}</button>
@@ -212,10 +212,11 @@ export function ChartScreen() {
         <div class="legend">
           {shown ? (
             <>
-              <span>O <b><Money copper={shown.open} lang={s.lang} short /></b></span>
-              <span>H <b><Money copper={shown.high} lang={s.lang} short /></b></span>
-              <span>L <b><Money copper={shown.low} lang={s.lang} short /></b></span>
-              <span>C <b><Money copper={shown.close} lang={s.lang} short /></b></span>
+              <span>{t(s.lang, "barStart")} <b><Money copper={shown.open} lang={s.lang} short /></b></span>
+              <span>{t(s.lang, "barHigh")} <b><Money copper={shown.high} lang={s.lang} short /></b></span>
+              <span>{t(s.lang, "barLow")} <b><Money copper={shown.low} lang={s.lang} short /></b></span>
+              <span>{t(s.lang, "barEnd")} <b><Money copper={shown.close} lang={s.lang} short /></b></span>
+              {s.indicators.includes("sma20") && !s.compareItem && <span class="ma-tag">{t(s.lang, "avgPrice")}</span>}
               <span>{t(s.lang, "volume")} <b>{shown.volume.toLocaleString(localeOf(s.lang))}</b></span>
             </>
           ) : null}
@@ -239,6 +240,9 @@ export function ChartScreen() {
         </div>
       </div>
 
+      {(s.chartType === "candles" || s.chartType === "bars") && !s.compareItem && (
+        <p class="small plain-note">{[t(s.lang, "plainBars"), s.indicators.includes("sma20") && t(s.lang, "plainAvg"), s.indicators.includes("volume") && t(s.lang, "plainListed")].filter(Boolean).join(" ")}</p>
+      )}
       {(s.chartType === "candles" || s.chartType === "bars") && !s.compareItem && <p class="muted small wick-note">{t(s.lang, "wickNote")}</p>}
       <div class="details">
         <div class="subbar">

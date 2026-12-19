@@ -182,6 +182,22 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   (`show_script.SEGMENT`): Fenwick's Ledger reads the market index, Mags's Workbench the flip, craft or flip scorecard, each
   after a toss from Grix. Same verified lines, word for word; about 9 s longer. Dropped when two or more desk episodes share
   the show or the time runs out, and never doubled for a desk with its own episode.
+- 2026-12-19 (Claude; Kevin: "can we use chats or graphics more like tradingview and in the application graphics"): price stories in the
+  daily, weekly and alert shows get a trading chart card (`media/market_chart.py`): the app's own candles, MA 20, listed quantity, price
+  scale and last-price tag. Kevin, same day: keep every figure and make it easy for players who never traded, so
+  labels are plain words ("Average price", "How many for sale"), with an arrow, a colour key and one sentence. No trading jargon here. A recap speaks a 7-hour middle price, which the last candle can miss, so that price has its own gold line; a
+  story whose hourly rows don't give the spoken price keeps the old card. In the app each timeframe opens on a range that shows
+  candles (`OPENING_RANGE`), there is a 3-day range, and the long view keeps its last-price tag.
+- 2026-12-19 (Claude; Kevin: "do all 3", thumbnails and sharper titles): `media/thumbnail.py` makes one headline from the lead scene
+  and uses it for the YouTube title and for a 1080x1920 picture of Grix. The eight portraits in `media/thumb-art/` hold no live
+  figures and come from `studio3d/thumb_art.py`. `media/set_thumbnail.py` sets the picture after YouTube has processed the Short and
+  never fails a post. Only the live show workflow does this so far, not the tap-to-post and catch-up paths.
+- **Dec 19, weekly faction gap show (Claude; Kevin: "Build faction show"):** new kind `gap` (`media/faction_gap.py`), US PvP houses
+  110, 113 and 116 side by side, Sundays (UTC). Grix opens, Zip presents at the wall. A gap is only used when both houses pass the
+  daily's price and sales rule, each price is within 35% of its own 7-day average, the gap is in the averages too, and the
+  item is in this snapshot's hourly history. Blackwater profit is after the 15% cut, without the deposit. Merging this to
+  main turns the weekly schedule on (it auto-posts like the others), so it waits for Kevin's OK on a sample.
+  Sample: Live show workflow on the branch, kind `gap`. Other rulesets: add their houses to `HOUSES`.
 - 2026-12-19 (Claude, render time; Kevin: "do all 3"): GitHub render parts are 8 frames instead of 32 and queue for the same 15
   runners. Dec 19 daily: parts of equal size took 62 to 96 minutes because the runners differ by half. Same frames, same
   settings. `render_watch.py` no longer calls a part stuck while other parts of that show are moving.
