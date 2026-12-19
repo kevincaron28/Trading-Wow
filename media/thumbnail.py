@@ -15,7 +15,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 ART = HERE / "thumb-art"
 BIG, HUGE = 30.0, 100.0      # percent: a big move, and more than double
 TITLE_MAX = 100              # YouTube's limit
-SHOW = {"daily": "Gold News", "weekly": "Week in Gold", "raid": "Raid Prep", "alert": "Price Alert", "news": "Blizzard News"}
+SHOW = {"daily": "Gold News", "weekly": "Week in Gold", "raid": "Raid Prep", "alert": "Price Alert", "news": "Blizzard News", "gap": "Faction Gap"}
 
 
 def pct(text):
@@ -52,6 +52,10 @@ def hook(ep):
         side = "above" if p > 0 else "below"
         return dict(headline=f"{name} is {whole(p)} {side} its 7-day average", kicker="PRICE ALERT", big=signed(p), name=name,
                     note="VS 7-DAY AVERAGE", art=f"alert-{way}")
+    if kind == "gap" and label.startswith("CHEAPER ON ") and p:
+        side = label[len("CHEAPER ON "):]
+        return dict(headline=f"{name} costs {whole(p)} less on {side.title()}", kicker="FACTION GAP", big=f"{whole(p)} LESS", name=name,
+                    note=f"ON {side}", art="daily-up")
     if kind == "raid":
         if label == "RAID PREP INDEX" and p and abs(p) >= 1:
             return dict(headline=f"Raid night gets {'pricier' if p > 0 else 'cheaper'}: flasks and potions {'up' if p > 0 else 'down'} {whole(p)}",

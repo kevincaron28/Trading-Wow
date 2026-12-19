@@ -17,6 +17,7 @@ CASES = {
     "Icecap is 35% below its 7-day average | WoW Forever Price Alert, Dec 19": ep("alert", "PRICE WATCH", "Icecap", "−35%", "down"),
     "Raid night gets cheaper: flasks and potions down 11% | WoW Forever Raid Prep, Dec 19": ep("raid", "RAID PREP INDEX", "Flasks, elixirs and potions", "−11%", "down"),
     "Raid night shopping list: today's flask and potion prices | WoW Forever Raid Prep, Dec 19": ep("raid", "RAID CONSUMABLES", "Sold in the last 24 hours", "221K", "up"),
+    "Dark Iron Bar costs 26% less on Alliance | WoW Forever Faction Gap, Dec 19": ep("gap", "CHEAPER ON ALLIANCE", "Dark Iron Bar", "26% LESS"),
     "A Letter From the WoW Forever Team | Blizzard News, Dec 19": ep("news", "BLUE POST", "A Letter From the WoW Forever Team", "NEW"),
     "Blizzard posts 3 WoW Forever changes: Herbs now drop more | Blizzard News, Dec 19": ep("news", "HOTFIXES", "Hotfixes - December 19, 2026", "3", second="Herbs now drop more"),
     "Blizzard posts new WoW Forever hotfixes | Blizzard News, Dec 19": ep("news", "HOTFIXES", "Hotfixes - December 19, 2026", "NEW"),
