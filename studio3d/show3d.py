@@ -165,6 +165,8 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
         if b["kind"] == "alert" and b["role"] == "story" and not (prev and prev["kind"] == "alert" and prev["role"] == "story"):
             for j, f0 in enumerate((1568, 1568, 2093)): v2.place(sfx, v2.hit(f0, 0.12), b["start"] + 0.05 + j * 0.16, 0.45)
     music = v2.synth_music(total + 1, seed)[:n]
+    # int((total + 1) * SR) can land one sample short of int(total * SR) + SR (a 31.63 s news show did, Dec 19)
+    music = np.pad(music, (0, max(0, n - len(music))))
     hop = SR // 50; env = np.abs(voice[: n // hop * hop]).reshape(-1, hop).max(axis=1)
     duck = np.repeat(np.where(env > 0.02, 0.45, 1.0), hop)
     duck = np.convolve(duck, np.ones(2400) / 2400, mode="same")[:n]

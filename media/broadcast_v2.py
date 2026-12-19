@@ -417,6 +417,7 @@ def render_v2(ep, out, speak, presenter=False):
             if k: place(sfx, whoosh(seed + k), sc["start"] - 0.18, 0.55)
             if not sc["scene"].get("cta"): place(sfx, hit(1320 if sc["scene"]["tone"] != "down" else 990), sc["start"] + (0.35 if k == 0 else 0.7), 0.4)
         music = synth_music(total + 1, seed)[:n]
+        music = np.pad(music, (0, max(0, n - len(music))))   # float rounding can leave it one sample short
         hop = SR // 50; env = np.abs(voice[: n // hop * hop]).reshape(-1, hop).max(axis=1)
         duck = np.repeat(np.where(env > 0.02, 0.45, 1.0), hop)
         duck = np.convolve(duck, np.ones(2400) / 2400, mode="same")[:n]
