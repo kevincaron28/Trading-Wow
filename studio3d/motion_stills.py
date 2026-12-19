@@ -7,6 +7,7 @@ Private R&D only: the timeline below is a fixed test layout, not market data, an
 import bpy, sys, json, argparse, pathlib
 p = argparse.ArgumentParser(); p.add_argument('--out', type=pathlib.Path, required=True)
 p.add_argument('--size', type=int, default=540); p.add_argument('--samples', type=int, default=12)
+p.add_argument('--part', default='0/1'); p.add_argument('--clip', action='store_true')
 a = p.parse_args(sys.argv[sys.argv.index('--') + 1:]); a.out.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import grix_motion
@@ -114,7 +115,8 @@ def hand_check():
     return rows
 
 
-desk = desk_check()
+PART, PARTS = map(int, a.part.split('/'))
+desk = desk_check() if PART == 0 else None
 cams = {o.name.split(' / ')[0]: o for o in bpy.data.objects if o.type == 'CAMERA'}
 fr = lambda t: 1 + round(t * FPS)
 shots = [(0.6, 'idle', 'CAM_02')]
@@ -128,26 +130,25 @@ scene.cycles.samples = a.samples; scene.render.image_settings.file_format = 'JPE
 import sys as _sys, os as _os; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 import cycles_gpu; cycles_gpu.use_gpu(scene, 'MOTION_STILLS')
 done = []
-hands = hand_check()
+hands = hand_check() if PART == 0 else None
 for i, (t, g, cam) in enumerate(shots):
-    if cam not in cams: continue
+    if cam not in cams or i % PARTS != PART: continue
     scene.camera = cams[cam]; scene.frame_set(fr(t))
     name = f'motion-{i:02d}-{g}-{cam.lower().replace("_", "")}-{t:05.2f}s.jpg'
     scene.render.filepath = str(a.out / name); bpy.ops.render.render(write_still=True); done.append(name)
     print('MOTION still', name, flush=True)
 (a.out / 'motion-plan.json').write_text(json.dumps(dict(events=events, stills=done, desk_check=desk, hand_check=hands), indent=1))
 
-# Short motion clip of every gesture (hand polish review): only on the hand-polish branch, where it is the thing to look at.
-import os, shutil, subprocess
-if os.environ.get('GITHUB_REF_NAME', '').startswith('claude/grix-hand'):
+# Short motion clip of every gesture (hand polish review). Frames are numbered over the whole clip; each part renders
+# its own share and the workflow joins them.
+if a.clip:
     frames = a.out / 'clip-frames'; frames.mkdir(exist_ok=True)
-    scene.camera = cams['CAM_02']; scene.render.resolution_x = 270; scene.render.resolution_y = 480
-    scene.cycles.samples = 6; scene.cycles.use_denoising = True
-    want = sorted({f for t, g, hold in events for f in range(fr(max(0, t - .3)), min(fr(total), fr(t + 1.6 + hold)), 3)})
+    scene.render.resolution_x = 270; scene.render.resolution_y = 480
+    scene.cycles.samples = 4; scene.cycles.use_denoising = True
+    want = sorted({f for t, g, hold in events for f in range(fr(max(0, t - .3)), min(fr(total), fr(t + 1.7 + hold)), 3)})
     for n, f in enumerate(want):
-        scene.frame_set(f); scene.render.filepath = str(frames / ('%04d.jpg' % n)); bpy.ops.render.render(write_still=True)
-    if shutil.which('ffmpeg'):
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', '10', '-i', str(frames / '%04d.jpg'),
-                        '-pix_fmt', 'yuv420p', str(a.out / 'gestures.mp4')], check=False)
-        if (a.out / 'gestures.mp4').exists(): shutil.rmtree(frames)
-    print('MOTION clip', len(want), 'frames', flush=True)
+        if n % PARTS != PART: continue
+        scene.frame_set(f)
+        scene.camera = cams['CAM_03'] if f >= fr(timeline[-1]['start']) and 'CAM_03' in cams else cams['CAM_02']
+        scene.render.filepath = str(frames / ('%04d.jpg' % n)); bpy.ops.render.render(write_still=True)
+    print('MOTION clip', len(want), 'frames, part', a.part, flush=True)
