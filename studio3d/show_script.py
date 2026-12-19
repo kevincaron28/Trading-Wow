@@ -21,6 +21,10 @@ DESK_LABEL = {"grix": "LEAD ANCHOR", "zip": "ALERTS DESK", "mags": "RAID PREP", 
 DESK = {"daily": "grix", "weekly": "grix", "alert": "zip", "raid": "mags", "news": "fenwick", "gap": "zip"}
 KIND_LABEL = {"gap": "MARKET WALL"}   # desk line for a show that isn't that anchor's usual desk
 STRAP = {"daily": "TOP STORY", "weekly": "WEEK IN GOLD", "alert": "BREAKING", "raid": "RAID PREP", "news": "BLIZZARD NEWS", "gap": "FACTION GAP"}
+# Regular segments inside Grix's own daily and weekly show (Kevin, Dec 19: more of Mags and Fenwick). Each takes one of the
+# host episode's verified scenes, word for word: Fenwick reads the index, Mags the flip, craft or flip scorecard.
+SEGMENT = {"MARKET INDEX": "fenwick", "FLIP OF THE DAY": "mags", "TOP CRAFT": "mags", "FLIP SCORECARD": "mags"}
+SEGMENT_STRAP = {"fenwick": "FENWICK'S LEDGER", "mags": "MAGS'S WORKBENCH"}
 WPS = 2.75          # spoken words per second (Kokoro anchors at their desk speeds, a little conservative)
 GAP = 0.3           # seconds of air per beat
 BUDGET = 75.0       # target length (Kevin, Dec 18: no 59 s cut-off; Shorts take up to 3 min, so keep it tight at about 75 s)
@@ -44,6 +48,9 @@ REPLY = {"alert": ["Big one, Grix!", "Hot off the wire, Grix!", "On it, Grix!"],
          "raid": ["Right here, Grix.", "Sure do, Grix."],
          "news_count": ["Fresh from Blizzard, Grix: {n} changes.", "{n} changes today, Grix."],
          "news": ["Fresh from Blizzard, Grix.", "Right here, Grix."]}
+SEGMENT_TOSS = {"fenwick": ["Fenwick, open the ledger.", "How's the whole market, Fenwick?", "Fenwick, what does the ledger say?"],
+                "mags": ["Mags, what's on the workbench?", "Over to the workbench. Mags?", "Mags, what have you got?"]}
+SEGMENT_BACK = {"fenwick": ["Thanks, Fenwick.", "Good old ledger. Thanks, Fenwick."], "mags": ["Nice work, Mags.", "Thanks, Mags."]}
 BRIDGE = ["Now, the big board.", "Back to the big board.", "On the big board today:"]
 REACT = {"up_big": ["Heh. Somebody's having a good day.", "Now that's a jump.", "Heh. That one's running."],
          "up": ["Nice.", "Heh. Not bad."],
@@ -158,7 +165,7 @@ def build(episodes: dict, budget: float = BUDGET, max_extra: int = 3, timing=Non
     # How many scenes each desk keeps: start full, trim until the estimate fits. Reactions are what make it
     # feel like a team, so they outlast a desk's third story; a guest desk is dropped only as the last resort.
     keep = {k: min(len(PRIORITY.get(k, episodes[k]["scenes"])), len(episodes[k]["scenes"]), 1 + max_extra + (k == "gap")) for k in [host_kind] * bool(host_kind) + guests}
-    flags = dict(react=2, link=True, bridge=True)
+    flags = dict(react=2, link=True, bridge=True, segments=True)
     order_kinds = list(guests)
     show = None
     for _ in range(60):
@@ -171,6 +178,8 @@ def build(episodes: dict, budget: float = BUDGET, max_extra: int = 3, timing=Non
         over = lambda floor: {k: keep[k] for k in live if keep[k] > floor}
         if flags["link"] and est - budget < 3:
             flags["link"] = False; continue
+        if flags["segments"] and len(order_kinds) > 1:  # a full house already: the tosses go before anyone's stories
+            flags["segments"] = False; continue
         if over(2):
             k = max(over(2), key=lambda k: (keep[k], k == host_kind)); keep[k] -= 1; continue
         if flags["react"] > 1:
@@ -193,6 +202,13 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     host = episodes[host_kind or guests[0]]
     meta_kind = host_kind or guests[0]
     present = list(dict.fromkeys(["grix"] + [DESK[k] for k in (["alert"] if "alert" in guests else []) + later]))
+    # Who reads each of the host's stories. The lead is always Grix's, and a desk that already has its own episode in this
+    # show (or had its one segment) leaves the story to him.
+    idx = segment_scenes(host_kind, host, keep[host_kind]) if host_kind else []
+    reader = {}
+    for i in idx[1:]:
+        a = SEGMENT.get(host["scenes"][i].get("label")) if flags["segments"] else None
+        if a and a not in present: reader[i] = a; present.append(a)
     beats = []
     def beat(speaker, voice, shot, role, kind=None, scene=None, partner=None, strap=None):
         beats.append(dict(speaker=speaker, voice=voice.strip(), shot=shot, role=role, kind=kind, partner=partner,
@@ -242,12 +258,18 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
 
     if "alert" in guests:
         guest("alert")
-    idx = segment_scenes(host_kind, host, keep[host_kind]) if host_kind else []
+    back = ""
     for j, i in enumerate(idx):
-        s = host["scenes"][i]; v = s["voice"]
+        s = host["scenes"][i]; v = s["voice"]; a = reader.get(i)
         if j == 0 and beats and flags["bridge"] and len(beats) > 1:
             v = pick("bridge", BRIDGE) + " " + v
-        beat("grix", v, "single" if j == 0 else "chart", "story", kind=host_kind, scene=s, strap=STRAP[host_kind] if j == 0 else None)
+        if a:
+            beat("grix", (back + " " + pick("segment-" + a, SEGMENT_TOSS[a])).strip(), "two", "toss", kind=host_kind, partner=a)
+            beat(a, v, "single", "story", kind=host_kind, scene=s, strap=SEGMENT_STRAP[a])
+            back = pick("back-" + a, SEGMENT_BACK[a])
+        else:
+            beat("grix", (back + " " + v).strip(), "single" if j == 0 else "chart", "story", kind=host_kind, scene=s, strap=STRAP[host_kind] if j == 0 else None)
+            back = ""
     for k in later:
         if k in guests:
             guest(k)

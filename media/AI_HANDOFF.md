@@ -178,6 +178,10 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-19 (Claude; Kevin: "do all 3", more of Mags and Fenwick): the daily and weekly shows have regular segments
+  (`show_script.SEGMENT`): Fenwick's Ledger reads the market index, Mags's Workbench the flip, craft or flip scorecard, each
+  after a toss from Grix. Same verified lines, word for word; about 9 s longer. Dropped when two or more desk episodes share
+  the show or the time runs out, and never doubled for a desk with its own episode.
 - Dec 19 (Claude, branch `claude/grix-hand-polish`; Kevin: "hand animations are still very sloppy"; he OKed the preview and
   it was merged): Grix's gestures moved to `studio3d/hand_polish.py` (called from `grix_motion.animate`); the news team keeps the old
   ones. Fixed: open/shrug flew off the close-up, rubbing hands passed through each other, moves snapped. Poses are fitted to
