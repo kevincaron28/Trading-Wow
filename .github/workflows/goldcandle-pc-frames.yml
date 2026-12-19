@@ -1,0 +1,98 @@
+name: GoldCandle PC frames
+run-name: PC frames for show ${{ inputs.show_run }}
+# Kevin's PC renders its quarter of a live show here, in a run of its own, so it never holds one of the show's render
+# slots. Started by the show's where job; the show's pc-watch job collects the pieces, and cancels this run and gives the
+# missing frames back to GitHub if the PC goes away (studio3d/render_split.py). Posts nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      show_run:
+        description: Run id of the live show
+        type: string
+        required: true
+      size:
+        description: Render width
+        type: string
+        default: '1080'
+      quality:
+        description: Same quality as the show's other frames
+        type: choice
+        options: [final, preview]
+        default: final
+      samples:
+        description: Cycles samples per frame
+        type: string
+        default: '20'
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  TOOLS: ${{ github.workspace }}/../studio-tools
+  WORK: /home/runner/studio-work
+  BLENDER_USER_RESOURCES: ${{ github.workspace }}/../studio-tools/blender-user
+  SIZE: ${{ inputs.size }}
+  RSAMPLES: ${{ inputs.samples }}
+  GOLDCANDLE_RENDER_QUALITY: ${{ inputs.quality }}
+
+jobs:
+  pc:
+    runs-on: [self-hosted, linux, x64, goldcandle-render]
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/render-setup
+        with:
+          anchor: stage
+          grix_ref: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
+          run_id: ${{ inputs.show_run }}
+          token: ${{ github.token }}
+      - name: Piece 1 of 6
+        run: bash studio3d/ci/render_part.sh "$WORK/piece-0" --ranges "$WORK/a/ranges.json" --share pc --slice 0 --shard 0 --shards 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pc-frames-0
+          path: /home/runner/studio-work/piece-0
+          compression-level: 0
+          retention-days: 3
+      - name: Piece 2 of 6
+        run: bash studio3d/ci/render_part.sh "$WORK/piece-1" --ranges "$WORK/a/ranges.json" --share pc --slice 1 --shard 0 --shards 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pc-frames-1
+          path: /home/runner/studio-work/piece-1
+          compression-level: 0
+          retention-days: 3
+      - name: Piece 3 of 6
+        run: bash studio3d/ci/render_part.sh "$WORK/piece-2" --ranges "$WORK/a/ranges.json" --share pc --slice 2 --shard 0 --shards 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pc-frames-2
+          path: /home/runner/studio-work/piece-2
+          compression-level: 0
+          retention-days: 3
+      - name: Piece 4 of 6
+        run: bash studio3d/ci/render_part.sh "$WORK/piece-3" --ranges "$WORK/a/ranges.json" --share pc --slice 3 --shard 0 --shards 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pc-frames-3
+          path: /home/runner/studio-work/piece-3
+          compression-level: 0
+          retention-days: 3
+      - name: Piece 5 of 6
+        run: bash studio3d/ci/render_part.sh "$WORK/piece-4" --ranges "$WORK/a/ranges.json" --share pc --slice 4 --shard 0 --shards 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pc-frames-4
+          path: /home/runner/studio-work/piece-4
+          compression-level: 0
+          retention-days: 3
+      - name: Piece 6 of 6
+        run: bash studio3d/ci/render_part.sh "$WORK/piece-5" --ranges "$WORK/a/ranges.json" --share pc --slice 5 --shard 0 --shards 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pc-frames-5
+          path: /home/runner/studio-work/piece-5
+          compression-level: 0
+          retention-days: 3

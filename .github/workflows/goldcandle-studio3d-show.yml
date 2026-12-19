@@ -43,7 +43,7 @@ on:
         default: 'newsroom'
   push:
     branches: [claude/goldcandle-live-show]
-    paths: ['studio3d/show3d.py', 'studio3d/show_script.py', 'studio3d/show_cameras.py', 'studio3d/render_ranges.py', 'studio3d/render_quality.py', 'studio3d/show_stage.py', 'studio3d/show_pick.py', '.github/workflows/goldcandle-studio3d-show.yml']
+    paths: ['studio3d/show3d.py', 'studio3d/show_script.py', 'studio3d/show_cameras.py', 'studio3d/render_ranges.py', 'studio3d/render_split.py', 'studio3d/render_quality.py', 'studio3d/show_stage.py', 'studio3d/show_pick.py', '.github/workflows/goldcandle-studio3d-show.yml']
 
 permissions:
   contents: read
@@ -68,7 +68,7 @@ env:
   RSAMPLES: '20'
   # samples and push runs use the fast preview look (render_quality.py, PR 166); posted shows stay final
   GOLDCANDLE_RENDER_QUALITY: ${{ (github.event_name == 'push' || inputs.seconds != '') && 'preview' || 'final' }}
-  PER_JOB: ${{ (github.event_name == 'push' || inputs.seconds != '') && '20' || '32' }}   # frames per render job: a ~78 s show is 20 parts, 4 on Kevin's PC and 16 on GitHub, one wave of ~90 min
+  PER_JOB: ${{ (github.event_name == 'push' || inputs.seconds != '') && '20' || '32' }}   # frames per GitHub render part, at most ~90 min (render_budget.py)
 
 jobs:
   plan:
@@ -85,6 +85,8 @@ jobs:
       shards: ${{ steps.plan.outputs.shards }}
       key: ${{ steps.plan.outputs.key }}
       est_minutes: ${{ steps.plan.outputs.est_minutes }}
+      frames: ${{ steps.plan.outputs.frames }}
+      per: ${{ steps.plan.outputs.per }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -135,6 +137,7 @@ jobs:
         run: |
           python studio3d/test_show_script.py
           python -m unittest discover -s studio3d -p "test_render_guard.py"
+          python -m unittest discover -s studio3d -p "test_render_split.py"
           python studio3d/show3d.py plan --episodes eps --out "$WORK/show" ${KIND:+--kinds "$KIND"}
           # the posting metadata (title, caption, data time) of the episode this show is
           [[ -z "$KIND" ]] || cp "eps/$KIND/publication.json" "$WORK/show/publication.json"
@@ -142,7 +145,7 @@ jobs:
           rm -rf "$WORK/show/lines"
           python - <<'PY'
           import json, math, os, pathlib, sys
-          sys.path.insert(0, "studio3d"); import render_budget as rb
+          sys.path.insert(0, "studio3d"); import render_budget as rb, render_split as rs
           size, quality = int(os.environ["SIZE"]), os.environ["GOLDCANDLE_RENDER_QUALITY"]
           # Split before rendering so no part's estimate runs past 90 min (render_budget.py, after the Dec 18 miss).
           w = pathlib.Path(os.environ["WORK"]) / "show"; per = rb.frames_per_job(int(os.environ["PER_JOB"]), size, quality)
@@ -155,25 +158,24 @@ jobs:
                   idx = [i for i in idx if i < round(sample * 15) + 2]; rf.write_text(json.dumps(idx))
               if not idx: continue
               anchors.append(a); k = max(1, math.ceil(len(idx) / per))
-              shards += [{"anchor": a, "shard": i, "shards": k, "n": len(shards) + i} for i in range(k)]
+              shards += [{**rs.entry("all", i, k), "anchor": a} for i in range(k)]
           render = anchors
           if os.environ["LAYOUT"] == "newsroom":  # one shared room: every frame rendered once, from one file
               total = json.loads((w / "timeline.json").read_text())["total"]
               n = math.ceil((sample or total) * 15) + 1
               (w / "stage-ranges.json").write_text(json.dumps(list(range(n))))
-              k = max(1, math.ceil(n / per)); render = ["stage"]
-              shards = [{"anchor": "stage", "shard": i, "shards": k, "n": i} for i in range(k)]
+              render = ["stage"]; shards = rs.github_jobs(n, per, pc=False)  # the where job re-splits it when the PC is on
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write("anchors=" + json.dumps(anchors) + "\n"); f.write("shards=" + json.dumps(shards) + "\n")
               f.write("render_anchors=" + json.dumps(render) + "\n")
               f.write("all_anchors=" + json.dumps(everyone) + "\n")
               f.write("key=" + os.environ["SHOW_KEY"] + "\n")
           frames = n if os.environ["LAYOUT"] == "newsroom" else sum(len(json.loads((w / "anchors" / a / "ranges.json").read_text())) for a in anchors)
-          est = rb.plan(frames, per, size, quality, pc_jobs=4, slots=20)
-          with open(os.environ["GITHUB_OUTPUT"], "a") as f: f.write(f"est_minutes={est['minutes']}\n")
+          if os.environ["LAYOUT"] == "newsroom": est = rs.estimate(frames, per, size, quality)
+          else: est = rb.plan(frames, per, size, quality, slots=16)["minutes"]
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f: f.write(f"est_minutes={est}\nframes={frames}\nper={per}\n")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
-              f.write(f"Render plan: {frames} frames in {est['jobs']} parts of {est['per_job']}, about {est['part_minutes']:.0f} min a part, "
-                      f"about {est['minutes']:.0f} min in all\n")
+              f.write(f"Render plan: {frames} frames in GitHub parts of up to {per}, about {est:.0f} min in all with Kevin's PC on\n")
           print(len(shards), "render jobs for", anchors, est)
           PY
       - uses: actions/upload-artifact@v4
@@ -315,17 +317,24 @@ jobs:
           retention-days: 3
 
   where:
-    # Same rule as the episode workflow: Kevin's PC runner (label goldcandle-render, GTX 1060) takes the first
-    # GOLDCANDLE_SHOW_PC_JOBS render jobs (default 4: its GPU renders a frame in ~26 s, ~6x GitHub) while its heartbeat is under 10 minutes old; the rest, and
-    # everything when the PC is off or GOLDCANDLE_PC_RENDER=off, stay on GitHub's runners.
+    # Kevin's PC (runner label goldcandle-render, GTX 1060, ~6x a GitHub runner) takes a quarter of the frames while its
+    # heartbeat is under 10 minutes old (render_split.py). It renders in a run of its own (goldcandle-pc-frames.yml), so
+    # it never holds one of the render slots here. PC off, GOLDCANDLE_PC_RENDER=off, GOLDCANDLE_SHOW_PC_JOBS=0 or a
+    # start that fails: every frame stays on GitHub.
     needs: [plan, prepare, stage]
     if: ${{ always() && needs.prepare.result == 'success' && needs.stage.result != 'failure' && needs.stage.result != 'cancelled' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 2
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write  # starts the PC's run
+    env:
+      FRAMES: ${{ needs.plan.outputs.frames }}
     outputs:
-      pc: ${{ steps.pick.outputs.pc }}
-      pc_jobs: ${{ steps.pick.outputs.pc_jobs }}
+      pc: ${{ steps.split.outputs.pc }}
+      jobs: ${{ steps.split.outputs.jobs }}
     steps:
+      - uses: actions/checkout@v4
       - id: pick
         env:
           BEAT: ${{ vars.GOLDCANDLE_PC_HEARTBEAT }}
@@ -333,15 +342,33 @@ jobs:
           WANT: ${{ vars.GOLDCANDLE_SHOW_PC_JOBS }}
         run: |
           now=$(date +%s); pc=false; why="no heartbeat from the PC"
-          # Four jobs by default (they run one after another on the PC); GOLDCANDLE_SHOW_PC_JOBS changes the count (0 = none).
-          n=${WANT:-4}; [[ "$n" =~ ^[0-9]+$ ]] || n=4
           if [[ "${GITHUB_REPOSITORY,,}" != kevincaron28/trading-wow ]]; then why="not Kevin's repository"
           elif [[ "$SWITCH" == off ]]; then why="GOLDCANDLE_PC_RENDER is off"
           elif [[ "$BEAT" =~ ^[0-9]+$ ]] && (( now - BEAT < 600 )); then pc=true; why="PC heartbeat $(( now - BEAT ))s ago"
           elif [[ -n "$BEAT" ]]; then why="PC heartbeat is $(( (now - BEAT) / 60 )) min old"; fi
-          (( n == 0 )) && pc=false
-          echo "pc=$pc" >> "$GITHUB_OUTPUT"; echo "pc_jobs=$n" >> "$GITHUB_OUTPUT"
-          echo "Render on Kevin's PC: $pc ($why); PC jobs: $n" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ "$WANT" == 0 ]]; then pc=false; why="GOLDCANDLE_SHOW_PC_JOBS is 0"
+          elif [[ "$LAYOUT" != newsroom ]]; then pc=false; why="only the shared newsroom is split with the PC"
+          elif (( FRAMES < 120 )); then pc=false; why="a short sample"; fi
+          echo "pc=$pc" >> "$GITHUB_OUTPUT"
+          echo "Render on Kevin's PC: $pc ($why)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - id: split
+        name: Start the PC's run and split the frames
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PC: ${{ steps.pick.outputs.pc }}
+          ALL: ${{ needs.plan.outputs.shards }}
+          PER: ${{ needs.plan.outputs.per }}
+        run: |
+          jobs="$ALL"
+          if [[ "$PC" == true ]]; then
+            split=$(python3 studio3d/render_split.py jobs --frames "$FRAMES" --per "$PER" --pc)
+            if gh workflow run goldcandle-pc-frames.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f show_run="$GITHUB_RUN_ID" -f size="$SIZE" -f quality="$GOLDCANDLE_RENDER_QUALITY" -f samples="$RSAMPLES"; then
+              jobs="$split"
+            else
+              PC=false; echo "The PC's run did not start, so GitHub renders everything." | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          echo "pc=$PC" >> "$GITHUB_OUTPUT"; echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
 
   stills:
     # A first look within minutes: four frames of the shared newsroom at quick settings, copied to the
@@ -402,54 +429,103 @@ jobs:
   render:
     needs: [plan, prepare, stage, where]
     if: ${{ always() && needs.where.result == 'success' }}
-    runs-on: ${{ (needs.where.outputs.pc == 'true' && matrix.job.n < fromJSON(needs.where.outputs.pc_jobs)) && fromJSON('["self-hosted","linux","x64","goldcandle-render"]') || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 330
     strategy:
       fail-fast: false
-      # GitHub's free plan runs 20 hosted jobs at once. With Kevin's PC on, its 4 parts count here, so 20 leaves ~4 hosted
-      # runners free for posting and alerts; with the PC off every part is hosted, so the cap drops to 16 (Dec 19: a show
-      # with the PC off held 17 runners and queued CI, the render watch and a TikTok check behind it).
+      # GitHub's free plan runs 20 hosted jobs at once; 16 leaves ~4 free for posting, alerts and the watchdogs (Dec 19: a
+      # show that held 17 queued CI, the render watch and a TikTok check behind it). With the PC on, pc-watch is the 16th.
       # Hand-started review runs and samples take at most 6 at once, so the scheduled shows, alerts and watchdogs
       # never queue behind them (Dec 19: a daily sample held 7 runners and queued the render watch for 20+ minutes).
-      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && (needs.where.outputs.pc == 'true' && 20 || 16) || 6 }}
+      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && (needs.where.outputs.pc == 'true' && 15 || 16) || 6 }}
       matrix:
-        job: ${{ fromJSON(needs.plan.outputs.shards) }}
+        job: ${{ fromJSON(needs.where.outputs.jobs) }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: ./.github/actions/render-setup
         with:
-          python-version: '3.12'
-      - uses: actions/cache@v4
-        with:
-          path: ${{ github.workspace }}/../studio-tools/dl
-          key: studio-tools-blender-4.5.18-v1
-      - name: Latest Grix look (Grix's own branch, not main)
-        env:
-          GRIX_REF: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
+          anchor: ${{ matrix.job.anchor }}
+          grix_ref: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
+          run_id: ${{ github.run_id }}
+          token: ${{ github.token }}
+      - name: Render ${{ matrix.job.anchor }} part ${{ matrix.job.shard }}
         run: |
-          git fetch -q --depth 1 origin "$GRIX_REF"
-          git checkout FETCH_HEAD -- $(git ls-tree --name-only FETCH_HEAD studio3d/ | grep -E '^studio3d/(grix_[a-z_]+|newsroom_grix|create_grix_mpfb|cycles_gpu)\.py$')
-          echo "Grix build: $GRIX_REF at $(git rev-parse --short FETCH_HEAD) ($(git log -1 --format=%s FETCH_HEAD | cut -c1-90))" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Empty the work folder (the PC runner keeps files between jobs)
-        run: rm -rf "$WORK"
-      - run: bash studio3d/ci/setup.sh --no-mpfb
-      - uses: actions/download-artifact@v4
-        with:
-          name: show-anchor-${{ matrix.job.anchor }}
-          path: /home/runner/studio-work/a
-      - name: Render ${{ matrix.job.anchor }} slice ${{ matrix.job.shard }}
-        run: |
-          "$BLENDER" -b "$WORK/a/performed.blend" --python studio3d/render_ranges.py -- --ranges "$WORK/a/ranges.json" --shard ${{ matrix.job.shard }} --shards ${{ matrix.job.shards }} --size "$SIZE" --samples "$RSAMPLES" --out "$WORK/frames" 2>&1 | grep -E "RANGES|Error|rror" | tail -200
-          ls "$WORK/frames" | wc -l
+          args=(--ranges "$WORK/a/ranges.json" --share ${{ matrix.job.share }} --slice ${{ matrix.job.piece }} --shard ${{ matrix.job.shard }} --shards ${{ matrix.job.shards }})
+          bash studio3d/ci/render_part.sh "$WORK/frames" "${args[@]}"
       - uses: actions/upload-artifact@v4
         with:
           name: show-frames-${{ matrix.job.anchor }}-${{ matrix.job.shard }}
           path: /home/runner/studio-work/frames
           retention-days: 3
 
+  pc-watch:
+    # Collects the PC's frames piece by piece. If the PC never starts, goes quiet or fails, it stops the PC's run and
+    # lists the missing pieces for render-back.
+    needs: [plan, where]
+    if: ${{ !cancelled() && needs.where.result == 'success' && needs.where.outputs.pc == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 200
+    permissions:
+      contents: read
+      actions: write  # cancels the PC's run when it is gone
+    outputs:
+      back: ${{ steps.watch.outputs.back }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: show-plan
+          path: /home/runner/studio-work/show
+      - id: watch
+        name: Wait for the PC's frames
+        run: python3 studio3d/render_split.py watch --show-run "$GITHUB_RUN_ID" --ranges "$WORK/show/stage-ranges.json" --out "$WORK/pc/frames" --size "$SIZE" --quality "$GOLDCANDLE_RENDER_QUALITY"
+      - name: This show was stopped, so stop the PC too
+        if: cancelled()
+        run: python3 studio3d/render_split.py cancel --show-run "$GITHUB_RUN_ID"
+      - uses: actions/upload-artifact@v4
+        if: steps.watch.outputs.got != '0'
+        with:
+          name: show-frames-stage-pc
+          path: /home/runner/studio-work/pc/frames
+          compression-level: 0
+          overwrite: true
+          retention-days: 3
+
+  render-back:
+    # Only when the PC dropped out: its missing frames, in short parts on GitHub.
+    needs: [plan, where, pc-watch]
+    if: ${{ !cancelled() && needs.pc-watch.result == 'success' && needs.pc-watch.outputs.back != '[]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 8 || 3 }}
+      matrix:
+        job: ${{ fromJSON(needs.pc-watch.outputs.back) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/render-setup
+        with:
+          anchor: ${{ matrix.job.anchor }}
+          grix_ref: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
+          run_id: ${{ github.run_id }}
+          token: ${{ github.token }}
+      - name: Render ${{ matrix.job.anchor }} part ${{ matrix.job.shard }}
+        run: |
+          args=(--ranges "$WORK/a/ranges.json" --share ${{ matrix.job.share }} --slice ${{ matrix.job.piece }} --shard ${{ matrix.job.shard }} --shards ${{ matrix.job.shards }})
+          bash studio3d/ci/render_part.sh "$WORK/frames" "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: show-frames-stage-back-${{ matrix.job.piece }}-${{ matrix.job.shard }}
+          path: /home/runner/studio-work/frames
+          retention-days: 3
+
   compose:
-    needs: [plan, render]
-    if: ${{ always() && needs.render.result == 'success' }}
+    needs: [plan, where, render, pc-watch, render-back]
+    # pc-watch and render-back are skipped when the PC isn't used or delivered everything.
+    if: ${{ !cancelled() && needs.render.result == 'success' && (needs.where.outputs.pc != 'true' || needs.pc-watch.result == 'success') && (needs.render-back.result == 'success' || needs.render-back.result == 'skipped') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
@@ -486,7 +562,9 @@ jobs:
             mkdir -p "$WORK/frames/$a"
             find "$WORK/dl" -path "*/show-frames-$a-*/frame-*.png" -exec mv -t "$WORK/frames/$a" {} +
             cp "$WORK/meta/show-anchor-$a/shots.json" "$WORK/frames/$a/"
-            echo "$a: $(ls "$WORK/frames/$a" | grep -c png) frames"
+            got=$(ls "$WORK/frames/$a" | grep -c png); echo "$a: $got frames"
+            # never compose (and post) a show with holes in it
+            if [[ "$a" == stage ]]; then want=$(python studio3d/render_split.py count --ranges "$WORK/show/stage-ranges.json"); [[ "$got" == "$want" ]] || { echo "Expected $want frames"; exit 1; }; fi
           done
       - name: Compose the show (cuts, boxes, charts, captions, ticker, -14 LUFS)
         run: |
@@ -550,7 +628,8 @@ jobs:
     # Same rules as the 3D episode workflow's publish job: GOLDCANDLE_PUBLISH manual (Kevin approves the run) or auto,
     # GOLDCANDLE_YT_MODE tap (a Ready to post issue; closing it posts on YouTube). Only scheduled runs on main post.
     needs: [plan, compose]
-    if: ${{ (vars.GOLDCANDLE_FORMAT || 'live') == 'live' && needs.plan.outputs.kind != '' && (vars.GOLDCANDLE_PUBLISH == 'manual' || (vars.GOLDCANDLE_PUBLISH == 'auto' && vars.GOLDCANDLE_SHOW != '2d')) && (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && github.ref == 'refs/heads/main' }}
+    # !cancelled() and the explicit check: a skipped render-back upstream would otherwise skip this job too.
+    if: ${{ !cancelled() && needs.compose.result == 'success' && (vars.GOLDCANDLE_FORMAT || 'live') == 'live' && needs.plan.outputs.kind != '' && (vars.GOLDCANDLE_PUBLISH == 'manual' || (vars.GOLDCANDLE_PUBLISH == 'auto' && vars.GOLDCANDLE_SHOW != '2d')) && (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     environment: goldcandle-publish
     permissions:
