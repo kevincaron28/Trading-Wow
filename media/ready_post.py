@@ -18,7 +18,7 @@ KIND_NAME = {"daily": "daily market update", "weekly": "weekly recap", "raid": "
              "news": "Blizzard news update (patch notes, hotfixes, blue posts)"}
 
 def post_by(md, kind):
-    """Last moment a tap still posts: the same deadline media/publish.py enforces."""
+    """When the episode's data was meant to go out by (publish.deadline); late episodes still post."""
     from publish import deadline
     return deadline(md, kind).astimezone(ZoneInfo("America/Toronto"))
 
@@ -45,10 +45,6 @@ def notice(folder, artifact, owner, run_url="", watch_url=""):
              "**YouTube:** close this issue to post it publicly. Choose \"Close as not planned\" to skip it.",
              tiktok, "",
              f"**Title:** {md['youtube']['title']}"]
-    if md.get("data_timestamp_utc"):
-        t = post_by(md, kind)
-        lines.append(f"**Post by:** {t:%a %b} {t.day}, {(t.hour - 1) % 12 + 1}:{t:%M %p} Toronto time. "
-                     "After that the data is too old and it won't post.")
     if watch_url: lines.append(f"**Watch first:** {watch_url}")
     if run_url: lines.append(f"**Render run:** {run_url}")
     caption = md.get("tiktok", {}).get("caption", "")

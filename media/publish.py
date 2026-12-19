@@ -62,7 +62,7 @@ def check_file(md, video):
     return digest
 
 def deadline(md, kind=None):
-    """Last moment an episode may still go out (the "Post by" time on Kevin's ready-to-post notice)."""
+    """When an episode's data was meant to go out by. Used to render the most urgent episode first; nothing is refused for it."""
     kind = kind or kind_of(md)
     stamp = dt.datetime.fromisoformat(md["data_timestamp_utc"])
     if kind == "raid":
@@ -71,8 +71,11 @@ def deadline(md, kind=None):
     return stamp + MAX_AGE[kind]
 
 def check_fresh(md, now):
+    """Late episodes still go out (Kevin, Dec 19: "Remove them"). Returns a note when the data is past the time it was
+    meant for, so the log shows it; never refuses."""
     if now > deadline(md):
-        raise Refused(f"Data from {md['data_timestamp_utc']} is too old for a {kind_of(md)} episode")
+        return f"Posting late: data from {md['data_timestamp_utc']} was meant to go out by {deadline(md).isoformat()}"
+    return None
 
 def check_approval(digest):
     if os.environ.get("GOLDCANDLE_AUTOPUBLISH", "").lower() == "on": return "standing approval"
@@ -182,7 +185,8 @@ def run(folder, platforms=PLATFORMS, now=None, send=http):
     (folder / "publish-plan.json").write_text(json.dumps(p, indent=2, ensure_ascii=False))
     if m == "dry-run": return {"mode": "dry-run", "message": "Dry run: requests written to publish-plan.json. Nothing was sent.", "plan": p}
     digest = check_file(md, video)
-    check_fresh(md, now or dt.datetime.now(dt.timezone.utc))
+    late = check_fresh(md, now or dt.datetime.now(dt.timezone.utc))
+    if late: print(late)
     why = check_approval(digest)
     data = video.read_bytes(); done = {}; failed = {}
     # Each platform on its own: a TikTok problem never stops (or repeats) the YouTube post, and the other way round.
