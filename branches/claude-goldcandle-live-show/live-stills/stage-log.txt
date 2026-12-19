@@ -1,0 +1,17 @@
+STAGE desk curved: radius 4.00, back edge 6.52 m long, {'bend': 12, 'rigid': 27, 'prop': 29, 'monitor': 2}
+STAGE guest fenwick objects 16 head (-2.02, -0.59, 2.0)
+STAGE guest mags objects 20 head (2.04, -0.49, 2.27)
+STAGE guest zip objects 14 head (1.24, 1.64, 2.48)
+STAGE check camera STAGE_WIDE: others in frame 0, faces blocked none
+STAGE check camera TWO_zip: others in frame 3411, faces blocked none, moved 2.71 m to clear it
+STAGE check camera CLOSE_zip: others in frame 7, faces blocked none, moved 1.00 m to clear it
+STAGE check camera CLOSE_grix: others in frame 0, faces blocked none
+STAGE check camera TWO_fenwick: others in frame 0, faces blocked none
+STAGE check camera CLOSE_fenwick: others in frame 0, faces blocked none
+STAGE check camera TWO_mags: others in frame 0, faces blocked none
+STAGE check camera CLOSE_mags: others in frame 0, faces blocked none
+STAGE check anchor grix: [{"frame": 13, "hands_gap": 0.014, "hands_through": 0, "body_in_desk": 0}, {"frame": 154, "hands_gap": 0.122, "hands_through": 0, "body_in_desk": 0}, {"frame": 270, "hands_gap": 0.022, "hands_through": 0, "body_in_desk": 0}, {"frame": 507, "hands_gap": 0.004, "hands_through": 0, "body_in_desk": 0}, {"frame": 580, "hands_gap": 0.19, "hands_through": 0, "body_in_desk": 0}, {"frame": 1093, "hands_gap": 0.018, "hands_through": 0, "body_in_desk": 0}, {"frame": 1233, "hands_gap": 0.009, "hands_through": 0, "body_in_desk": 0}, {"frame": 1706, "hands_gap": 0.028, "hands_through": 0, "body_in_desk": 0}]
+STAGE check anchor fenwick: [{"frame": 13, "hands_gap": null, "hands_through": 0, "body_in_desk": 0}, {"frame": 154, "hands_gap": null, "hands_through": 0, "body_in_desk": 0}, {"frame": 270, "hands_gap": null, "hands_through": 0, "body_in_desk": 0}, {"frame": 507, "hands_gap": null, "hands_through": 0, "body_in_desk": 0}, {"frame": 580, "hands_gap": null, "hands_through": 0, "body_in_desk": 0}, {"frame": 1093, "hands_gap": null, "hands_through": 0, "body_in_desk": 0}, {"frame": 1233, "hands_gap": null, "hands_through": 0, "body_in_desk": 0}, {"frame": 1706, "hands_gap": null, "hands_through": 0, "body_in_desk": 0}]
+STAGE check anchor mags: [{"frame": 13, "hands_gap": -0.043, "hands_through": 51, "body_in_desk": 0}, {"frame": 154, "hands_gap": -0.031, "hands_through": 26, "body_in_desk": 0}, {"frame": 270, "hands_gap": -0.038, "hands_through": 37, "body_in_desk": 0}, {"frame": 507, "hands_gap": -0.029, "hands_through": 25, "body_in_desk": 0}, {"frame": 580, "hands_gap": -0.02, "hands_through": 7, "body_in_desk": 0}, {"frame": 1093, "hands_gap": -0.021, "hands_through": 7, "body_in_desk": 0}, {"frame": 1233, "hands_gap": -0.022, "hands_through": 11, "body_in_desk": 0}, {"frame": 1706, "hands_gap": -0.047, "hands_through": 33, "body_in_desk": 0}]
+STAGE check anchor zip: [{"frame": 13, "feet": 0.013, "in_desk": 0}, {"frame": 154, "feet": 0.013, "in_desk": 0}, {"frame": 270, "feet": 0.013, "in_desk": 0}, {"frame": 507, "feet": 0.013, "in_desk": 0}, {"frame": 580, "feet": 0.013, "in_desk": 0}, {"frame": 1093, "feet": 0.013, "in_desk": 0}, {"frame": 1233, "feet": 0.013, "in_desk": 0}, {"frame": 1706, "feet": 0.013, "in_desk": 0}]
+STAGE saved /home/runner/studio-work/out/performed.blend anchors ['grix', 'fenwick', 'mags', 'zip'] cuts 11

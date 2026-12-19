@@ -1,0 +1,9 @@
+  0.0  grix     quad   You're on the GoldCandle floor, live. I'm Grix, with Mags.
+  3.6  grix     two    Raid night shopping. Mags, what's on the list?
+  6.3  mags     two    Good news for raiders, Grix.
+  8.2  mags     single Raid prep report. Raid consumable prices fell 36 percent in 24 hours.
+ 14.2  mags     chart  Raiders bought about 223 thousand flasks, elixirs and potions, up 16 percent on the day before.
+ 22.0  mags     chart  Flask of Supreme Power: 19 gold, 75 silver, down 46 percent.
+ 27.8  mags     chart  Major Mana Potion: 1 gold, 20 silver, down 40 percent.
+ 32.3  grix     two    Oof. That's a big drop. Thanks, Mags.
+ 34.5  grix     quad   That's GoldCandle Live. For Mags, Grix out. Search GoldCandle, free on Google Play.

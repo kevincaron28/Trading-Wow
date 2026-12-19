@@ -1,0 +1,150 @@
+{
+  "type": "DAILY MARKET",
+  "date": "DEC 17, 2026",
+  "period": "24H • ENDS 13:00 UTC",
+  "house": "US • PVP HORDE",
+  "filename": "goldcandle-113-daily-2026-12-17",
+  "kind": "daily",
+  "key": "2026-12-17",
+  "snapshot": 1797512400,
+  "source": "https://data.kcaron.top/recap/113/daily-2026-12-17.json",
+  "scenes": [
+    {
+      "label": "TOP GAINER",
+      "title": "Wild Leather Armor Kit",
+      "metric": "+49%",
+      "tone": "up",
+      "before": 98097,
+      "after": 146096,
+      "before_label": "9g 80s 97c",
+      "after_label": "14g 60s 96c",
+      "voice": "Biggest gainer in 24 hours: Wild Leather Armor Kit. It jumped 49 percent, to 14 gold, 61 silver.",
+      "note": "Estimated sales/day: 724",
+      "spark": [
+        98097,
+        98097,
+        98097,
+        97997,
+        97997,
+        97996,
+        97996,
+        97995,
+        97995,
+        97995,
+        97995,
+        97995,
+        149898,
+        149898,
+        149898,
+        149898,
+        149898,
+        147790,
+        147600,
+        146500,
+        146400,
+        146098,
+        146096,
+        146096
+      ]
+    },
+    {
+      "label": "MARKET INDEX",
+      "title": "GoldCandle 100",
+      "metric": "−2.6%",
+      "tone": "down",
+      "before": 28.35,
+      "after": 27.6,
+      "before_label": "28.35",
+      "after_label": "27.60",
+      "voice": "The GoldCandle one hundred index fell 2.6 percent over the day.",
+      "note": "100 most-traded items",
+      "spark": null
+    },
+    {
+      "label": "TOP FALLER",
+      "title": "SAF-T Clever Dynamite",
+      "metric": "−30%",
+      "tone": "down",
+      "before": 21594,
+      "after": 15051,
+      "before_label": "2g 15s 94c",
+      "after_label": "1g 50s 51c",
+      "voice": "SAF-T Clever Dynamite dropped 30 percent, to 1 gold, 51 silver. That is its daily low.",
+      "note": "Estimated sales/day: 850",
+      "spark": [
+        21594,
+        21419,
+        21419,
+        19900,
+        19900,
+        19899,
+        19899,
+        19767,
+        18155,
+        18099,
+        18081,
+        17104,
+        17054,
+        17053,
+        17025,
+        16852,
+        16791,
+        16791,
+        16791,
+        16105,
+        15478,
+        15052,
+        15052,
+        15051
+      ]
+    },
+    {
+      "label": "RAID MARKET",
+      "title": "Estimated consumable sales",
+      "metric": "+1.8%",
+      "tone": "up",
+      "note": "Versus the previous period",
+      "voice": "Raid consumable sales rose 1.8 percent versus the previous period.",
+      "before": 191715,
+      "after": 195163,
+      "before_label": "191,715/day",
+      "after_label": "195,163/day",
+      "before_key": "PREVIOUS PERIOD",
+      "after_key": "THIS PERIOD"
+    }
+  ],
+  "ticker": [
+    [
+      "SNIPER SCOPE +33%",
+      "up"
+    ],
+    [
+      "ELIXIR OF CUNNING +31%",
+      "up"
+    ],
+    [
+      "SUPERIOR FRENZY POTION +28%",
+      "up"
+    ],
+    [
+      "BLUE SAPPHIRE +27%",
+      "up"
+    ],
+    [
+      "ELIXIR OF FEROCITY −28%",
+      "down"
+    ],
+    [
+      "FEL HIDE −26%",
+      "down"
+    ],
+    [
+      "DEATH LOTUS −22%",
+      "down"
+    ],
+    [
+      "REFINED DEEPROCK SALT −19%",
+      "down"
+    ]
+  ]
+}

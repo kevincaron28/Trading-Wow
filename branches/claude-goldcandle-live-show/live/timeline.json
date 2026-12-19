@@ -1,0 +1,1449 @@
+{
+ "total": 79.57000000000002,
+ "fps": 30,
+ "anchor_fps": 15,
+ "seed": 2197352157,
+ "anchors": [
+  "grix",
+  "zip",
+  "fenwick",
+  "mags"
+ ],
+ "voice_engine": "kokoro:fenwick,kokoro:grix,kokoro:mags,kokoro:zip",
+ "frames_30": 2388,
+ "show": {
+  "kind": "show",
+  "key": "2026-12-18",
+  "date": "DEC 18, 2026",
+  "period": "24H • ENDS 13:00 UTC",
+  "house": "US • PVP HORDE",
+  "snapshot": 1797598800,
+  "source": "https://data.kcaron.top/recap/113/daily-2026-12-18.json",
+  "type": "GOLDCANDLE LIVE",
+  "desks": [
+   "alert",
+   "daily",
+   "news",
+   "raid"
+  ],
+  "anchors": [
+   "grix",
+   "zip",
+   "fenwick",
+   "mags"
+  ],
+  "ticker": [
+   [
+    "7D AVG 2g 4s 49c",
+    "gold"
+   ],
+   [
+    "NOW 20g 24c",
+    "up"
+   ],
+   [
+    "SOLD 24H 33",
+    "gold"
+   ],
+   [
+    "LISTED 30",
+    "gold"
+   ],
+   [
+    "RECORD HIGH FLASK OF NATURAL AGGRESSION 59g 99c",
+    "up"
+   ],
+   [
+    "MOLTEN FOUNDRY +68%",
+    "up"
+   ],
+   [
+    "FEL HIDE +41%",
+    "up"
+   ],
+   [
+    "PRISTINE SCALE +41%",
+    "up"
+   ],
+   [
+    "GREATER SHADOW PROTECTION POTION +26%",
+    "up"
+   ],
+   [
+    "FLASK OF SUPREME POWER −44%",
+    "down"
+   ],
+   [
+    "MAJOR SPELLBLASTING POTION −43%",
+    "down"
+   ],
+   [
+    "FLASK OF THE TITANS −43%",
+    "down"
+   ]
+  ],
+  "sources": {
+   "alert": "https://data.kcaron.top/latest/113.json",
+   "daily": "https://data.kcaron.top/recap/113/daily-2026-12-18.json",
+   "news": "https://us.forums.blizzard.com/en/wow/t/2403040/28",
+   "raid": "https://data.kcaron.top/recap/113/daily-2026-12-18.json"
+  },
+  "estimate": 67.8
+ },
+ "timeline": [
+  {
+   "speaker": "grix",
+   "voice": "You're on the GoldCandle floor, live. I'm Grix, with Zip, Fenwick and Mags.",
+   "shot": "quad",
+   "role": "open",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "TOP GAINER",
+    "title": "EZ-Thro Shell",
+    "metric": "+84%",
+    "tone": "up",
+    "before": 19089,
+    "after": 35085,
+    "before_label": "1g 90s 89c",
+    "after_label": "3g 50s 85c",
+    "voice": "Biggest gainer in 24 hours: EZ-Thro Shell. It jumped 84 percent, to 3 gold, 51 silver.",
+    "note": "Estimated sales/day: 149",
+    "spark": [
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     45089,
+     45089,
+     45089,
+     45089,
+     45087,
+     45085,
+     39822,
+     36752,
+     35918,
+     35085
+    ]
+   },
+   "tone": "up",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 3.98,
+   "index": 0,
+   "start": 0.0,
+   "length": 4.71,
+   "vstart": 0.55,
+   "words": [
+    [
+     0.55,
+     0.8230693069306931,
+     "You're"
+    ],
+    [
+     0.8230693069306931,
+     0.9791089108910891,
+     "on"
+    ],
+    [
+     0.9791089108910891,
+     1.174158415841584,
+     "the"
+    ],
+    [
+     1.174158415841584,
+     1.6422772277227722,
+     "GoldCandle"
+    ],
+    [
+     1.6422772277227722,
+     2.0323762376237626,
+     "floor,"
+    ],
+    [
+     2.0323762376237626,
+     2.4614851485148517,
+     "live."
+    ],
+    [
+     2.4614851485148517,
+     2.617524752475248,
+     "I'm"
+    ],
+    [
+     2.617524752475248,
+     2.968613861386139,
+     "Grix,"
+    ],
+    [
+     2.968613861386139,
+     3.202673267326733,
+     "with"
+    ],
+    [
+     3.202673267326733,
+     3.5147524752475245,
+     "Zip,"
+    ],
+    [
+     3.5147524752475245,
+     3.8658415841584155,
+     "Fenwick"
+    ],
+    [
+     3.8658415841584155,
+     4.060891089108911,
+     "and"
+    ],
+    [
+     4.060891089108911,
+     4.49,
+     "Mags."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Zip's waving at me. Breaking news, Zip?",
+   "shot": "two",
+   "role": "toss",
+   "kind": "alert",
+   "partner": "zip",
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 1.94,
+   "index": 1,
+   "start": 4.71,
+   "length": 2.32,
+   "vstart": 4.91,
+   "words": [
+    [
+     4.91,
+     5.113571428571428,
+     "Zip's"
+    ],
+    [
+     5.113571428571428,
+     5.385,
+     "waving"
+    ],
+    [
+     5.385,
+     5.520714285714286,
+     "at"
+    ],
+    [
+     5.520714285714286,
+     5.826071428571429,
+     "me."
+    ],
+    [
+     5.826071428571429,
+     6.165357142857143,
+     "Breaking"
+    ],
+    [
+     6.165357142857143,
+     6.470714285714285,
+     "news,"
+    ],
+    [
+     6.470714285714285,
+     6.8100000000000005,
+     "Zip?"
+    ]
+   ]
+  },
+  {
+   "speaker": "zip",
+   "voice": "Hot off the wire, Grix!",
+   "shot": "two",
+   "role": "reply",
+   "kind": "alert",
+   "partner": "grix",
+   "scene": {
+    "label": "PRICE WATCH",
+    "title": "Schematic: Snowmaster 9000",
+    "metric": "+878%",
+    "tone": "up",
+    "before": 20449,
+    "after": 200024,
+    "before_label": "2g 4s 49c",
+    "after_label": "20g 24c",
+    "voice": "Market alert. Schematic: Snowmaster 9000 is 878 percent above its seven day average, at 20 gold.",
+    "note": "Current market vs 7-day average",
+    "spark": null,
+    "before_key": "7D AVERAGE",
+    "after_key": "MARKET NOW"
+   },
+   "tone": "up",
+   "strap": null,
+   "vin": 0.1,
+   "vout": 1.28,
+   "index": 2,
+   "start": 7.03,
+   "length": 1.52,
+   "vstart": 7.15,
+   "words": [
+    [
+     7.15,
+     7.3185714285714285,
+     "Hot"
+    ],
+    [
+     7.3185714285714285,
+     7.4871428571428575,
+     "off"
+    ],
+    [
+     7.4871428571428575,
+     7.655714285714286,
+     "the"
+    ],
+    [
+     7.655714285714286,
+     7.959142857142857,
+     "wire,"
+    ],
+    [
+     7.959142857142857,
+     8.33,
+     "Grix!"
+    ]
+   ]
+  },
+  {
+   "speaker": "zip",
+   "voice": "Market alert. Schematic: Snowmaster 9000 is 878 percent above its seven day average, at 20 gold.",
+   "shot": "single",
+   "role": "story",
+   "kind": "alert",
+   "partner": null,
+   "scene": {
+    "label": "PRICE WATCH",
+    "title": "Schematic: Snowmaster 9000",
+    "metric": "+878%",
+    "tone": "up",
+    "before": 20449,
+    "after": 200024,
+    "before_label": "2g 4s 49c",
+    "after_label": "20g 24c",
+    "voice": "Market alert. Schematic: Snowmaster 9000 is 878 percent above its seven day average, at 20 gold.",
+    "note": "Current market vs 7-day average",
+    "spark": null,
+    "before_key": "7D AVERAGE",
+    "after_key": "MARKET NOW"
+   },
+   "tone": "up",
+   "strap": "BREAKING",
+   "vin": 0.04,
+   "vout": 7.34,
+   "index": 3,
+   "start": 8.55,
+   "length": 7.92,
+   "vstart": 8.75,
+   "words": [
+    [
+     8.75,
+     9.2172,
+     "Market"
+    ],
+    [
+     9.2172,
+     9.918,
+     "alert."
+    ],
+    [
+     9.918,
+     10.7356,
+     "Schematic:"
+    ],
+    [
+     10.7356,
+     11.436399999999999,
+     "Snowmaster"
+    ],
+    [
+     11.436399999999999,
+     11.7868,
+     "9000"
+    ],
+    [
+     11.7868,
+     12.0204,
+     "is"
+    ],
+    [
+     12.0204,
+     12.3124,
+     "878"
+    ],
+    [
+     12.3124,
+     12.838000000000001,
+     "percent"
+    ],
+    [
+     12.838000000000001,
+     13.2468,
+     "above"
+    ],
+    [
+     13.2468,
+     13.5388,
+     "its"
+    ],
+    [
+     13.5388,
+     13.947600000000001,
+     "seven"
+    ],
+    [
+     13.947600000000001,
+     14.2396,
+     "day"
+    ],
+    [
+     14.2396,
+     14.9404,
+     "average,"
+    ],
+    [
+     14.9404,
+     15.174,
+     "at"
+    ],
+    [
+     15.174,
+     15.4076,
+     "20"
+    ],
+    [
+     15.4076,
+     16.05,
+     "gold."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Heh. Somebody's having a good day. Thanks, Zip.",
+   "shot": "two",
+   "role": "react",
+   "kind": "alert",
+   "partner": "zip",
+   "scene": {
+    "label": "PRICE WATCH",
+    "title": "Schematic: Snowmaster 9000",
+    "metric": "+878%",
+    "tone": "up",
+    "before": 20449,
+    "after": 200024,
+    "before_label": "2g 4s 49c",
+    "after_label": "20g 24c",
+    "voice": "Market alert. Schematic: Snowmaster 9000 is 878 percent above its seven day average, at 20 gold.",
+    "note": "Current market vs 7-day average",
+    "spark": null,
+    "before_key": "7D AVERAGE",
+    "after_key": "MARKET NOW"
+   },
+   "tone": "up",
+   "strap": null,
+   "vin": 0.06,
+   "vout": 2.16,
+   "index": 4,
+   "start": 16.47,
+   "length": 2.44,
+   "vstart": 16.59,
+   "words": [
+    [
+     16.59,
+     16.894347826086957,
+     "Heh."
+    ],
+    [
+     16.894347826086957,
+     17.229130434782608,
+     "Somebody's"
+    ],
+    [
+     17.229130434782608,
+     17.472608695652173,
+     "having"
+    ],
+    [
+     17.472608695652173,
+     17.563913043478262,
+     "a"
+    ],
+    [
+     17.563913043478262,
+     17.746521739130436,
+     "good"
+    ],
+    [
+     17.746521739130436,
+     18.05086956521739,
+     "day."
+    ],
+    [
+     18.05086956521739,
+     18.385652173913044,
+     "Thanks,"
+    ],
+    [
+     18.385652173913044,
+     18.69,
+     "Zip."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Now, the big board. Biggest gainer in 24 hours: EZ-Thro Shell. It jumped 84 percent, to 3 gold, 51 silver.",
+   "shot": "single",
+   "role": "story",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "TOP GAINER",
+    "title": "EZ-Thro Shell",
+    "metric": "+84%",
+    "tone": "up",
+    "before": 19089,
+    "after": 35085,
+    "before_label": "1g 90s 89c",
+    "after_label": "3g 50s 85c",
+    "voice": "Biggest gainer in 24 hours: EZ-Thro Shell. It jumped 84 percent, to 3 gold, 51 silver.",
+    "note": "Estimated sales/day: 149",
+    "spark": [
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     45089,
+     45089,
+     45089,
+     45089,
+     45087,
+     45085,
+     39822,
+     36752,
+     35918,
+     35085
+    ]
+   },
+   "tone": "up",
+   "strap": "TOP STORY",
+   "vin": 0.04,
+   "vout": 8.12,
+   "index": 5,
+   "start": 18.91,
+   "length": 8.7,
+   "vstart": 19.11,
+   "words": [
+    [
+     19.11,
+     19.552739726027397,
+     "Now,"
+    ],
+    [
+     19.552739726027397,
+     19.82945205479452,
+     "the"
+    ],
+    [
+     19.82945205479452,
+     20.106164383561644,
+     "big"
+    ],
+    [
+     20.106164383561644,
+     20.770273972602737,
+     "board."
+    ],
+    [
+     20.770273972602737,
+     21.26835616438356,
+     "Biggest"
+    ],
+    [
+     21.26835616438356,
+     21.71109589041096,
+     "gainer"
+    ],
+    [
+     21.71109589041096,
+     21.93246575342466,
+     "in"
+    ],
+    [
+     21.93246575342466,
+     22.153835616438357,
+     "24"
+    ],
+    [
+     22.153835616438357,
+     22.7072602739726,
+     "hours:"
+    ],
+    [
+     22.7072602739726,
+     23.15,
+     "EZ-Thro"
+    ],
+    [
+     23.15,
+     23.814109589041095,
+     "Shell."
+    ],
+    [
+     23.814109589041095,
+     24.035479452054794,
+     "It"
+    ],
+    [
+     24.035479452054794,
+     24.478219178082192,
+     "jumped"
+    ],
+    [
+     24.478219178082192,
+     24.69958904109589,
+     "84"
+    ],
+    [
+     24.69958904109589,
+     25.363698630136984,
+     "percent,"
+    ],
+    [
+     25.363698630136984,
+     25.585068493150683,
+     "to"
+    ],
+    [
+     25.585068493150683,
+     25.75109589041096,
+     "3"
+    ],
+    [
+     25.75109589041096,
+     26.24917808219178,
+     "gold,"
+    ],
+    [
+     26.24917808219178,
+     26.470547945205478,
+     "51"
+    ],
+    [
+     26.470547945205478,
+     27.189999999999998,
+     "silver."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "The GoldCandle one hundred index fell 9.3 percent in 24 hours. Herbs moved most: down 39 percent.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "MARKET INDEX",
+    "title": "GoldCandle 100",
+    "metric": "−9.3%",
+    "tone": "down",
+    "before": 27.6,
+    "after": 25.04,
+    "before_label": "27.60",
+    "after_label": "25.04",
+    "voice": "The GoldCandle one hundred index fell 9.3 percent in 24 hours. Herbs moved most: down 39 percent.",
+    "note": "100 most-traded items • Herbs −39%",
+    "spark": null
+   },
+   "tone": "down",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 7.7,
+   "index": 6,
+   "start": 27.61,
+   "length": 8.38,
+   "vstart": 27.91,
+   "words": [
+    [
+     27.91,
+     28.218870967741935,
+     "The"
+    ],
+    [
+     28.218870967741935,
+     28.96016129032258,
+     "GoldCandle"
+    ],
+    [
+     28.96016129032258,
+     29.269032258064517,
+     "one"
+    ],
+    [
+     29.269032258064517,
+     29.825,
+     "hundred"
+    ],
+    [
+     29.825,
+     30.25741935483871,
+     "index"
+    ],
+    [
+     30.25741935483871,
+     30.628064516129033,
+     "fell"
+    ],
+    [
+     30.628064516129033,
+     30.87516129032258,
+     "9.3"
+    ],
+    [
+     30.87516129032258,
+     31.431129032258063,
+     "percent"
+    ],
+    [
+     31.431129032258063,
+     31.678225806451614,
+     "in"
+    ],
+    [
+     31.678225806451614,
+     31.92532258064516,
+     "24"
+    ],
+    [
+     31.92532258064516,
+     32.666612903225804,
+     "hours."
+    ],
+    [
+     32.666612903225804,
+     33.09903225806452,
+     "Herbs"
+    ],
+    [
+     33.09903225806452,
+     33.531451612903226,
+     "moved"
+    ],
+    [
+     33.531451612903226,
+     34.08741935483871,
+     "most:"
+    ],
+    [
+     34.08741935483871,
+     34.458064516129035,
+     "down"
+    ],
+    [
+     34.458064516129035,
+     34.70516129032258,
+     "39"
+    ],
+    [
+     34.70516129032258,
+     35.57,
+     "percent."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Blizzard posted again. Fenwick?",
+   "shot": "two",
+   "role": "toss",
+   "kind": "news",
+   "partner": "fenwick",
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 1.6,
+   "index": 7,
+   "start": 35.99,
+   "length": 1.98,
+   "vstart": 36.19,
+   "words": [
+    [
+     36.190000000000005,
+     36.54454545454546,
+     "Blizzard"
+    ],
+    [
+     36.54454545454546,
+     36.828181818181825,
+     "posted"
+    ],
+    [
+     36.828181818181825,
+     37.25363636363637,
+     "again."
+    ],
+    [
+     37.25363636363637,
+     37.75000000000001,
+     "Fenwick?"
+    ]
+   ]
+  },
+  {
+   "speaker": "fenwick",
+   "voice": "26 changes today, Grix.",
+   "shot": "two",
+   "role": "reply",
+   "kind": "news",
+   "partner": "grix",
+   "scene": {
+    "label": "HOTFIXES",
+    "title": "Hotfixes - December 17, 2026",
+    "metric": "26",
+    "tone": "gold",
+    "note": "Official Blizzard forum post • 01:04 UTC",
+    "voice": "Blizzard just posted new hotfixes for WoW Forever. Hotfixes - December 17, 2026. 26 changes are listed. Here is what matters for your gold."
+   },
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.0,
+   "vout": 2.36,
+   "index": 8,
+   "start": 37.97,
+   "length": 2.7,
+   "vstart": 38.09,
+   "words": [
+    [
+     38.089999999999996,
+     38.36764705882353,
+     "26"
+    ],
+    [
+     38.36764705882353,
+     38.99235294117646,
+     "changes"
+    ],
+    [
+     38.99235294117646,
+     39.68647058823529,
+     "today,"
+    ],
+    [
+     39.68647058823529,
+     40.449999999999996,
+     "Grix."
+    ]
+   ]
+  },
+  {
+   "speaker": "fenwick",
+   "voice": "High-level herbs (Gromsblood, Golden Sansam, Dreamfoil, Mountain Silversage, Plaguebloom, Icecap, Black Lotus, Demonsage). Mountain Silversage trades near 5 silver, 57 copper, 67 percent below its seven day average.",
+   "shot": "single",
+   "role": "story",
+   "kind": "news",
+   "partner": null,
+   "scene": {
+    "label": "REAGENTS",
+    "title": "High-level herbs (Gromsblood, Golden Sansam, Dreamfoil, Mountain Silversage, Plaguebloom, Icecap, Black…",
+    "metric": "6s",
+    "tone": "gold",
+    "note": "Mountain Silversage: market price now on US PvP Horde • −67% vs 7-day average",
+    "voice": "High-level herbs (Gromsblood, Golden Sansam, Dreamfoil, Mountain Silversage, Plaguebloom, Icecap, Black Lotus, Demonsage). Mountain Silversage trades near 5 silver, 57 copper, 67 percent below its seven day average."
+   },
+   "tone": "gold",
+   "strap": "BLIZZARD NEWS",
+   "vin": 0.0,
+   "vout": 15.14,
+   "index": 9,
+   "start": 40.67,
+   "length": 15.76,
+   "vstart": 40.87,
+   "words": [
+    [
+     40.870000000000005,
+     41.49374531835206,
+     "High-level"
+    ],
+    [
+     41.49374531835206,
+     41.89067415730337,
+     "herbs"
+    ],
+    [
+     41.89067415730337,
+     42.74123595505618,
+     "(Gromsblood,"
+    ],
+    [
+     42.74123595505618,
+     43.19486891385768,
+     "Golden"
+    ],
+    [
+     43.19486891385768,
+     43.81861423220974,
+     "Sansam,"
+    ],
+    [
+     43.81861423220974,
+     44.61247191011236,
+     "Dreamfoil,"
+    ],
+    [
+     44.61247191011236,
+     45.17951310861424,
+     "Mountain"
+    ],
+    [
+     45.17951310861424,
+     46.03007490636705,
+     "Silversage,"
+    ],
+    [
+     46.03007490636705,
+     46.93734082397004,
+     "Plaguebloom,"
+    ],
+    [
+     46.93734082397004,
+     47.561086142322104,
+     "Icecap,"
+    ],
+    [
+     47.561086142322104,
+     47.958014981273415,
+     "Black"
+    ],
+    [
+     47.958014981273415,
+     48.525056179775284,
+     "Lotus,"
+    ],
+    [
+     48.525056179775284,
+     49.43232209737828,
+     "Demonsage)."
+    ],
+    [
+     49.43232209737828,
+     49.99936329588016,
+     "Mountain"
+    ],
+    [
+     49.99936329588016,
+     50.679812734082404,
+     "Silversage"
+    ],
+    [
+     50.679812734082404,
+     51.133445692883896,
+     "trades"
+    ],
+    [
+     51.133445692883896,
+     51.473670411985026,
+     "near"
+    ],
+    [
+     51.473670411985026,
+     51.643782771535584,
+     "5"
+    ],
+    [
+     51.643782771535584,
+     52.26752808988765,
+     "silver,"
+    ],
+    [
+     52.26752808988765,
+     52.494344569288394,
+     "57"
+    ],
+    [
+     52.494344569288394,
+     53.11808988764045,
+     "copper,"
+    ],
+    [
+     53.11808988764045,
+     53.344906367041204,
+     "67"
+    ],
+    [
+     53.344906367041204,
+     53.85524344569289,
+     "percent"
+    ],
+    [
+     53.85524344569289,
+     54.2521722846442,
+     "below"
+    ],
+    [
+     54.2521722846442,
+     54.53569288389514,
+     "its"
+    ],
+    [
+     54.53569288389514,
+     54.93262172284645,
+     "seven"
+    ],
+    [
+     54.93262172284645,
+     55.21614232209738,
+     "day"
+    ],
+    [
+     55.21614232209738,
+     56.010000000000005,
+     "average."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Raid night shopping. Mags, what's on the list?",
+   "shot": "two",
+   "role": "toss",
+   "kind": "raid",
+   "partner": "mags",
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 2.3,
+   "index": 10,
+   "start": 56.43,
+   "length": 2.68,
+   "vstart": 56.63,
+   "words": [
+    [
+     56.63,
+     56.841875,
+     "Raid"
+    ],
+    [
+     56.841875,
+     57.089062500000004,
+     "night"
+    ],
+    [
+     57.089062500000004,
+     57.618750000000006,
+     "shopping."
+    ],
+    [
+     57.618750000000006,
+     57.9365625,
+     "Mags,"
+    ],
+    [
+     57.9365625,
+     58.18375,
+     "what's"
+    ],
+    [
+     58.18375,
+     58.325,
+     "on"
+    ],
+    [
+     58.325,
+     58.501562500000006,
+     "the"
+    ],
+    [
+     58.501562500000006,
+     58.89,
+     "list?"
+    ]
+   ]
+  },
+  {
+   "speaker": "mags",
+   "voice": "Good news for raiders, Grix.",
+   "shot": "two",
+   "role": "reply",
+   "kind": "raid",
+   "partner": "grix",
+   "scene": {
+    "label": "RAID PREP INDEX",
+    "title": "Flasks, elixirs and potions",
+    "metric": "−36%",
+    "tone": "down",
+    "before": 74.12,
+    "after": 47.61,
+    "before_label": "74.12",
+    "after_label": "47.61",
+    "voice": "Raid prep report. Raid consumable prices fell 36 percent in 24 hours.",
+    "note": "GoldCandle raid prep index, 24 hours",
+    "spark": null
+   },
+   "tone": "down",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 1.58,
+   "index": 11,
+   "start": 59.11,
+   "length": 1.88,
+   "vstart": 59.23,
+   "words": [
+    [
+     59.23,
+     59.461,
+     "Good"
+    ],
+    [
+     59.461,
+     59.692,
+     "news"
+    ],
+    [
+     59.692,
+     59.884499999999996,
+     "for"
+    ],
+    [
+     59.884499999999996,
+     60.3465,
+     "raiders,"
+    ],
+    [
+     60.3465,
+     60.769999999999996,
+     "Grix."
+    ]
+   ]
+  },
+  {
+   "speaker": "mags",
+   "voice": "Raid prep report. Raid consumable prices fell 36 percent in 24 hours.",
+   "shot": "single",
+   "role": "story",
+   "kind": "raid",
+   "partner": null,
+   "scene": {
+    "label": "RAID PREP INDEX",
+    "title": "Flasks, elixirs and potions",
+    "metric": "−36%",
+    "tone": "down",
+    "before": 74.12,
+    "after": 47.61,
+    "before_label": "74.12",
+    "after_label": "47.61",
+    "voice": "Raid prep report. Raid consumable prices fell 36 percent in 24 hours.",
+    "note": "GoldCandle raid prep index, 24 hours",
+    "spark": null
+   },
+   "tone": "down",
+   "strap": "RAID PREP",
+   "vin": 0.04,
+   "vout": 5.42,
+   "index": 12,
+   "start": 60.99,
+   "length": 6.0,
+   "vstart": 61.19,
+   "words": [
+    [
+     61.190000000000005,
+     61.54866666666667,
+     "Raid"
+    ],
+    [
+     61.54866666666667,
+     61.90733333333334,
+     "prep"
+    ],
+    [
+     61.90733333333334,
+     62.68444444444445,
+     "report."
+    ],
+    [
+     62.68444444444445,
+     63.043111111111116,
+     "Raid"
+    ],
+    [
+     63.043111111111116,
+     63.76044444444445,
+     "consumable"
+    ],
+    [
+     63.76044444444445,
+     64.23866666666667,
+     "prices"
+    ],
+    [
+     64.23866666666667,
+     64.59733333333334,
+     "fell"
+    ],
+    [
+     64.59733333333334,
+     64.83644444444445,
+     "36"
+    ],
+    [
+     64.83644444444445,
+     65.37444444444445,
+     "percent"
+    ],
+    [
+     65.37444444444445,
+     65.61355555555556,
+     "in"
+    ],
+    [
+     65.61355555555556,
+     65.85266666666666,
+     "24"
+    ],
+    [
+     65.85266666666666,
+     66.57000000000001,
+     "hours."
+    ]
+   ]
+  },
+  {
+   "speaker": "mags",
+   "voice": "Flask of Supreme Power: 19 gold, 75 silver, down 46 percent.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "raid",
+   "partner": null,
+   "scene": {
+    "label": "SHOPPING LIST",
+    "title": "Flask of Supreme Power",
+    "metric": "19g 75s",
+    "tone": "down",
+    "note": "708 sold/day • −46% in 24h",
+    "spark": [
+     365073,
+     365073,
+     365488,
+     365488,
+     365488,
+     368989,
+     368989,
+     368989,
+     368994,
+     368994,
+     368994,
+     387401,
+     387401,
+     387401,
+     310838,
+     269782,
+     249963,
+     249570,
+     233315,
+     224585,
+     217064,
+     209538,
+     207744,
+     204047
+    ],
+    "voice": "Flask of Supreme Power: 19 gold, 75 silver, down 46 percent."
+   },
+   "tone": "down",
+   "strap": null,
+   "vin": 0.1,
+   "vout": 5.14,
+   "index": 13,
+   "start": 66.99,
+   "length": 5.76,
+   "vstart": 67.29,
+   "words": [
+    [
+     67.29,
+     67.72024390243904,
+     "Flask"
+    ],
+    [
+     67.72024390243904,
+     67.96609756097561,
+     "of"
+    ],
+    [
+     67.96609756097561,
+     68.51926829268294,
+     "Supreme"
+    ],
+    [
+     68.51926829268294,
+     69.1339024390244,
+     "Power:"
+    ],
+    [
+     69.1339024390244,
+     69.37975609756099,
+     "19"
+    ],
+    [
+     69.37975609756099,
+     69.9329268292683,
+     "gold,"
+    ],
+    [
+     69.9329268292683,
+     70.17878048780489,
+     "75"
+    ],
+    [
+     70.17878048780489,
+     70.85487804878049,
+     "silver,"
+    ],
+    [
+     70.85487804878049,
+     71.22365853658538,
+     "down"
+    ],
+    [
+     71.22365853658538,
+     71.46951219512195,
+     "46"
+    ],
+    [
+     71.46951219512195,
+     72.33000000000001,
+     "percent."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "That's GoldCandle Live. For Zip, Fenwick and Mags, Grix out. Search GoldCandle, free on Google Play.",
+   "shot": "quad",
+   "role": "sign",
+   "kind": "daily",
+   "partner": null,
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.06,
+   "vout": 5.98,
+   "index": 14,
+   "start": 72.75,
+   "length": 6.82,
+   "vstart": 72.95,
+   "words": [
+    [
+     72.95000000000002,
+     73.2592537313433,
+     "That's"
+    ],
+    [
+     73.2592537313433,
+     73.78940298507464,
+     "GoldCandle"
+    ],
+    [
+     73.78940298507464,
+     74.27537313432838,
+     "Live."
+    ],
+    [
+     74.27537313432838,
+     74.49626865671644,
+     "For"
+    ],
+    [
+     74.49626865671644,
+     74.84970149253733,
+     "Zip,"
+    ],
+    [
+     74.84970149253733,
+     75.24731343283584,
+     "Fenwick"
+    ],
+    [
+     75.24731343283584,
+     75.4682089552239,
+     "and"
+    ],
+    [
+     75.4682089552239,
+     75.8658208955224,
+     "Mags,"
+    ],
+    [
+     75.8658208955224,
+     76.13089552238807,
+     "Grix"
+    ],
+    [
+     76.13089552238807,
+     76.5726865671642,
+     "out."
+    ],
+    [
+     76.5726865671642,
+     76.9261194029851,
+     "Search"
+    ],
+    [
+     76.9261194029851,
+     77.58880597014927,
+     "GoldCandle,"
+    ],
+    [
+     77.58880597014927,
+     77.85388059701495,
+     "free"
+    ],
+    [
+     77.85388059701495,
+     78.03059701492539,
+     "on"
+    ],
+    [
+     78.03059701492539,
+     78.38402985074629,
+     "Google"
+    ],
+    [
+     78.38402985074629,
+     78.87000000000002,
+     "Play."
+    ]
+   ]
+  }
+ ]
+}

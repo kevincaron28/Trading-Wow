@@ -1,0 +1,694 @@
+{
+ "total": 35.01,
+ "fps": 30,
+ "anchor_fps": 15,
+ "seed": 2444909199,
+ "anchors": [
+  "grix",
+  "zip"
+ ],
+ "voice_engine": "kokoro:grix,kokoro:zip",
+ "frames_30": 1051,
+ "show": {
+  "kind": "show",
+  "key": "2026-12-19",
+  "date": "DEC 19, 2026",
+  "period": "SNAPSHOT 04:00 UTC",
+  "house": "US • PVP HORDE",
+  "snapshot": 1797652800,
+  "source": "https://data.kcaron.top/latest/113.json",
+  "type": "GOLDCANDLE LIVE",
+  "desks": [
+   "alert"
+  ],
+  "anchors": [
+   "grix",
+   "zip"
+  ],
+  "ticker": [
+   [
+    "7D AVG 2g 6s 23c",
+    "gold"
+   ],
+   [
+    "NOW 48g 35s 57c",
+    "up"
+   ],
+   [
+    "SOLD 24H 13",
+    "gold"
+   ],
+   [
+    "LISTED 12",
+    "gold"
+   ]
+  ],
+  "sources": {
+   "alert": "https://data.kcaron.top/latest/113.json"
+  },
+  "estimate": 34.5
+ },
+ "timeline": [
+  {
+   "speaker": "grix",
+   "voice": "This is GoldCandle, live from the trading floor. I'm Grix, with Zip.",
+   "shot": "quad",
+   "role": "open",
+   "kind": "alert",
+   "partner": null,
+   "scene": {
+    "label": "PRICE WATCH",
+    "title": "Schematic: Dark Iron Bomb",
+    "metric": "+2245%",
+    "tone": "up",
+    "before": 20623,
+    "after": 483557,
+    "before_label": "2g 6s 23c",
+    "after_label": "48g 35s 57c",
+    "voice": "Market alert. Schematic: Dark Iron Bomb is 2245 percent above its seven day average, at 48 gold, 36 silver.",
+    "note": "Current market vs 7-day average",
+    "spark": null,
+    "before_key": "7D AVERAGE",
+    "after_key": "MARKET NOW"
+   },
+   "tone": "up",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 3.58,
+   "index": 0,
+   "start": 0.0,
+   "length": 4.31,
+   "vstart": 0.55,
+   "words": [
+    [
+     0.55,
+     0.7808695652173914,
+     "This"
+    ],
+    [
+     0.7808695652173914,
+     0.9347826086956522,
+     "is"
+    ],
+    [
+     0.9347826086956522,
+     1.5119565217391306,
+     "GoldCandle,"
+    ],
+    [
+     1.5119565217391306,
+     1.7428260869565217,
+     "live"
+    ],
+    [
+     1.7428260869565217,
+     1.973695652173913,
+     "from"
+    ],
+    [
+     1.973695652173913,
+     2.166086956521739,
+     "the"
+    ],
+    [
+     2.166086956521739,
+     2.512391304347826,
+     "trading"
+    ],
+    [
+     2.512391304347826,
+     2.9741304347826087,
+     "floor."
+    ],
+    [
+     2.9741304347826087,
+     3.12804347826087,
+     "I'm"
+    ],
+    [
+     3.12804347826087,
+     3.474347826086957,
+     "Grix,"
+    ],
+    [
+     3.474347826086957,
+     3.7052173913043482,
+     "with"
+    ],
+    [
+     3.7052173913043482,
+     4.09,
+     "Zip."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "First, a price alert. Zip?",
+   "shot": "two",
+   "role": "toss",
+   "kind": "alert",
+   "partner": "zip",
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.08,
+   "vout": 1.38,
+   "index": 1,
+   "start": 4.31,
+   "length": 1.72,
+   "vstart": 4.51,
+   "words": [
+    [
+     4.51,
+     4.819523809523809,
+     "First,"
+    ],
+    [
+     4.819523809523809,
+     4.9123809523809525,
+     "a"
+    ],
+    [
+     4.9123809523809525,
+     5.129047619047618,
+     "price"
+    ],
+    [
+     5.129047619047618,
+     5.50047619047619,
+     "alert."
+    ],
+    [
+     5.50047619047619,
+     5.81,
+     "Zip?"
+    ]
+   ]
+  },
+  {
+   "speaker": "zip",
+   "voice": "Hot off the wire, Grix!",
+   "shot": "two",
+   "role": "reply",
+   "kind": "alert",
+   "partner": "grix",
+   "scene": {
+    "label": "PRICE WATCH",
+    "title": "Schematic: Dark Iron Bomb",
+    "metric": "+2245%",
+    "tone": "up",
+    "before": 20623,
+    "after": 483557,
+    "before_label": "2g 6s 23c",
+    "after_label": "48g 35s 57c",
+    "voice": "Market alert. Schematic: Dark Iron Bomb is 2245 percent above its seven day average, at 48 gold, 36 silver.",
+    "note": "Current market vs 7-day average",
+    "spark": null,
+    "before_key": "7D AVERAGE",
+    "after_key": "MARKET NOW"
+   },
+   "tone": "up",
+   "strap": null,
+   "vin": 0.1,
+   "vout": 1.28,
+   "index": 2,
+   "start": 6.03,
+   "length": 1.52,
+   "vstart": 6.15,
+   "words": [
+    [
+     6.1499999999999995,
+     6.318571428571428,
+     "Hot"
+    ],
+    [
+     6.318571428571428,
+     6.487142857142857,
+     "off"
+    ],
+    [
+     6.487142857142857,
+     6.655714285714285,
+     "the"
+    ],
+    [
+     6.655714285714285,
+     6.959142857142856,
+     "wire,"
+    ],
+    [
+     6.959142857142856,
+     7.329999999999999,
+     "Grix!"
+    ]
+   ]
+  },
+  {
+   "speaker": "zip",
+   "voice": "Market alert. Schematic: Dark Iron Bomb is 2245 percent above its seven day average, at 48 gold, 36 silver.",
+   "shot": "single",
+   "role": "story",
+   "kind": "alert",
+   "partner": null,
+   "scene": {
+    "label": "PRICE WATCH",
+    "title": "Schematic: Dark Iron Bomb",
+    "metric": "+2245%",
+    "tone": "up",
+    "before": 20623,
+    "after": 483557,
+    "before_label": "2g 6s 23c",
+    "after_label": "48g 35s 57c",
+    "voice": "Market alert. Schematic: Dark Iron Bomb is 2245 percent above its seven day average, at 48 gold, 36 silver.",
+    "note": "Current market vs 7-day average",
+    "spark": null,
+    "before_key": "7D AVERAGE",
+    "after_key": "MARKET NOW"
+   },
+   "tone": "up",
+   "strap": "BREAKING",
+   "vin": 0.04,
+   "vout": 9.14,
+   "index": 3,
+   "start": 7.55,
+   "length": 9.72,
+   "vstart": 7.75,
+   "words": [
+    [
+     7.749999999999999,
+     8.266312056737588,
+     "Market"
+    ],
+    [
+     8.266312056737588,
+     9.040780141843971,
+     "alert."
+    ],
+    [
+     9.040780141843971,
+     9.944326241134751,
+     "Schematic:"
+    ],
+    [
+     9.944326241134751,
+     10.331560283687942,
+     "Dark"
+    ],
+    [
+     10.331560283687942,
+     10.718794326241134,
+     "Iron"
+    ],
+    [
+     10.718794326241134,
+     11.106028368794327,
+     "Bomb"
+    ],
+    [
+     11.106028368794327,
+     11.36418439716312,
+     "is"
+    ],
+    [
+     11.36418439716312,
+     11.751418439716312,
+     "2245"
+    ],
+    [
+     11.751418439716312,
+     12.332269503546101,
+     "percent"
+    ],
+    [
+     12.332269503546101,
+     12.78404255319149,
+     "above"
+    ],
+    [
+     12.78404255319149,
+     13.106737588652482,
+     "its"
+    ],
+    [
+     13.106737588652482,
+     13.558510638297873,
+     "seven"
+    ],
+    [
+     13.558510638297873,
+     13.881205673758867,
+     "day"
+    ],
+    [
+     13.881205673758867,
+     14.655673758865248,
+     "average,"
+    ],
+    [
+     14.655673758865248,
+     14.913829787234043,
+     "at"
+    ],
+    [
+     14.913829787234043,
+     15.171985815602838,
+     "48"
+    ],
+    [
+     15.171985815602838,
+     15.752836879432625,
+     "gold,"
+    ],
+    [
+     15.752836879432625,
+     16.01099290780142,
+     "36"
+    ],
+    [
+     16.01099290780142,
+     16.85,
+     "silver."
+    ]
+   ]
+  },
+  {
+   "speaker": "zip",
+   "voice": "Its seven day average is 2 gold, 6 silver. About 13 sold in the last twenty four hours, with 12 listed now. Check the auction house before you trade.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "alert",
+   "partner": null,
+   "scene": {
+    "label": "MARKET ACTIVITY",
+    "title": "Schematic: Dark Iron Bomb",
+    "metric": "13",
+    "tone": "gold",
+    "note": "Estimated sales in the last 24 hours • 12 listed now",
+    "voice": "Its seven day average is 2 gold, 6 silver. About 13 sold in the last twenty four hours, with 12 listed now. Check the auction house before you trade."
+   },
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.02,
+   "vout": 9.24,
+   "index": 4,
+   "start": 17.27,
+   "length": 9.94,
+   "vstart": 17.57,
+   "words": [
+    [
+     17.57,
+     17.806410256410256,
+     "Its"
+    ],
+    [
+     17.806410256410256,
+     18.137384615384615,
+     "seven"
+    ],
+    [
+     18.137384615384615,
+     18.37379487179487,
+     "day"
+    ],
+    [
+     18.37379487179487,
+     18.799333333333333,
+     "average"
+    ],
+    [
+     18.799333333333333,
+     18.98846153846154,
+     "is"
+    ],
+    [
+     18.98846153846154,
+     19.130307692307692,
+     "2"
+    ],
+    [
+     19.130307692307692,
+     19.555846153846154,
+     "gold,"
+    ],
+    [
+     19.555846153846154,
+     19.697692307692307,
+     "6"
+    ],
+    [
+     19.697692307692307,
+     20.312358974358975,
+     "silver."
+    ],
+    [
+     20.312358974358975,
+     20.643333333333334,
+     "About"
+    ],
+    [
+     20.643333333333334,
+     20.832461538461537,
+     "13"
+    ],
+    [
+     20.832461538461537,
+     21.116153846153846,
+     "sold"
+    ],
+    [
+     21.116153846153846,
+     21.305282051282052,
+     "in"
+    ],
+    [
+     21.305282051282052,
+     21.54169230769231,
+     "the"
+    ],
+    [
+     21.54169230769231,
+     21.825384615384614,
+     "last"
+    ],
+    [
+     21.825384615384614,
+     22.203641025641026,
+     "twenty"
+    ],
+    [
+     22.203641025641026,
+     22.487333333333332,
+     "four"
+    ],
+    [
+     22.487333333333332,
+     22.960153846153847,
+     "hours,"
+    ],
+    [
+     22.960153846153847,
+     23.243846153846153,
+     "with"
+    ],
+    [
+     23.243846153846153,
+     23.43297435897436,
+     "12"
+    ],
+    [
+     23.43297435897436,
+     23.811230769230768,
+     "listed"
+    ],
+    [
+     23.811230769230768,
+     24.284051282051283,
+     "now."
+    ],
+    [
+     24.284051282051283,
+     24.615025641025642,
+     "Check"
+    ],
+    [
+     24.615025641025642,
+     24.8514358974359,
+     "the"
+    ],
+    [
+     24.8514358974359,
+     25.27697435897436,
+     "auction"
+    ],
+    [
+     25.27697435897436,
+     25.60794871794872,
+     "house"
+    ],
+    [
+     25.60794871794872,
+     25.98620512820513,
+     "before"
+    ],
+    [
+     25.98620512820513,
+     26.222615384615388,
+     "you"
+    ],
+    [
+     26.222615384615388,
+     26.79,
+     "trade."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Heh. That one's running. Thanks, Zip.",
+   "shot": "two",
+   "role": "react",
+   "kind": "alert",
+   "partner": "zip",
+   "scene": {
+    "label": "PRICE WATCH",
+    "title": "Schematic: Dark Iron Bomb",
+    "metric": "+2245%",
+    "tone": "up",
+    "before": 20623,
+    "after": 483557,
+    "before_label": "2g 6s 23c",
+    "after_label": "48g 35s 57c",
+    "voice": "Market alert. Schematic: Dark Iron Bomb is 2245 percent above its seven day average, at 48 gold, 36 silver.",
+    "note": "Current market vs 7-day average",
+    "spark": null,
+    "before_key": "7D AVERAGE",
+    "after_key": "MARKET NOW"
+   },
+   "tone": "up",
+   "strap": null,
+   "vin": 0.06,
+   "vout": 1.64,
+   "index": 5,
+   "start": 27.21,
+   "length": 1.92,
+   "vstart": 27.33,
+   "words": [
+    [
+     27.330000000000002,
+     27.60719298245614,
+     "Heh."
+    ],
+    [
+     27.60719298245614,
+     27.773508771929826,
+     "That"
+    ],
+    [
+     27.773508771929826,
+     27.939824561403512,
+     "one's"
+    ],
+    [
+     27.939824561403512,
+     28.327894736842108,
+     "running."
+    ],
+    [
+     28.327894736842108,
+     28.63280701754386,
+     "Thanks,"
+    ],
+    [
+     28.63280701754386,
+     28.91,
+     "Zip."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "That's GoldCandle Live. For Zip, Grix out. Search GoldCandle, free on Google Play.",
+   "shot": "quad",
+   "role": "sign",
+   "kind": "alert",
+   "partner": null,
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.06,
+   "vout": 5.04,
+   "index": 6,
+   "start": 29.13,
+   "length": 5.88,
+   "vstart": 29.33,
+   "words": [
+    [
+     29.33,
+     29.644054054054052,
+     "That's"
+    ],
+    [
+     29.644054054054052,
+     30.18243243243243,
+     "GoldCandle"
+    ],
+    [
+     30.18243243243243,
+     30.675945945945944,
+     "Live."
+    ],
+    [
+     30.675945945945944,
+     30.90027027027027,
+     "For"
+    ],
+    [
+     30.90027027027027,
+     31.259189189189186,
+     "Zip,"
+    ],
+    [
+     31.259189189189186,
+     31.528378378378378,
+     "Grix"
+    ],
+    [
+     31.528378378378378,
+     31.977027027027024,
+     "out."
+    ],
+    [
+     31.977027027027024,
+     32.335945945945944,
+     "Search"
+    ],
+    [
+     32.335945945945944,
+     33.008918918918916,
+     "GoldCandle,"
+    ],
+    [
+     33.008918918918916,
+     33.27810810810811,
+     "free"
+    ],
+    [
+     33.27810810810811,
+     33.457567567567565,
+     "on"
+    ],
+    [
+     33.457567567567565,
+     33.81648648648648,
+     "Google"
+    ],
+    [
+     33.81648648648648,
+     34.309999999999995,
+     "Play."
+    ]
+   ]
+  }
+ ]
+}
