@@ -44,6 +44,15 @@ class SplitTests(unittest.TestCase):
         self.assertLessEqual(len(rs.github_jobs(616, 32, True)), 15)   # one wave
         self.assertLessEqual(rs.estimate(616, 32), rb.PART_LIMIT_MIN)
 
+    def test_short_parts(self):
+        for n in (604, 660, 1171, 2600):   # a 40 s daily, a 44 s one, the 78 s cap, and far past it
+            jobs = rs.github_jobs(n, 8, True)
+            self.assertLessEqual(len(jobs), rs.MAX_PARTS)
+            self.assertEqual(sorted(frames_of(jobs, n) + rs.select(range(n), "pc")), list(range(n)))
+        # a little over 15 big parts took a second full round; short parts don't
+        self.assertGreater(rs.estimate(720, 32), 155)
+        self.assertLess(rs.estimate(720, 8), 120)
+
     def test_half_written_frames_do_not_count(self):
         good = b"\x89PNG\r\n\x1a\n" + b"0" * 80 + b"\0\0\0\0IEND\xaeB`\x82"
         with tempfile.TemporaryDirectory() as t:
