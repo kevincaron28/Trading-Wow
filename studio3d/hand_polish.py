@@ -79,7 +79,7 @@ def _fit(H, name, spec, cam, margin=.05, gap=0.0):
         for s, h in spec.items():
             t = h["target"].copy()
             if close: t.x += (1 if s == "L" else -1) * .035 * H.sw
-            elif out > 0: t.x *= .9; t.y += .03 * H.arm[s]   # in toward the middle and back from the camera
+            elif out > 0: t.x *= .92; t.y += .01 * H.arm[s]   # in toward the middle, a touch back from the camera
             spec[s] = dict(h, target=t)
     return pose
 
@@ -126,10 +126,10 @@ def library(H):
                         curl=curl, thumb=thumb) for s in H.shoulder}
 
     # "here's the market": palms up beside the lower chest, fingers out to the sides, little finger curled most
-    lib["open"] = _fit(H, "open", both(.42, .30, .46, (.25, .5, -1), (.8, -.6, .22), (-.25, -.1, 1),
-                                       (.10, .20, .32, .46), 0.0), close)
-    lib["shrug"] = _fit(H, "shrug", both(.52, .28, .58, (.45, .5, -1), (.95, -.4, .28), (-.35, -.2, 1),
-                                         (.08, .18, .30, .44), 0.0), close)
+    lib["open"] = _fit(H, "open", both(.46, .38, .34, (.8, .15, -1), (.38, -.9, .2), (-.3, -.05, 1),
+                                       (.10, .20, .32, .46), 0.0), close, margin=.02)
+    lib["shrug"] = _fit(H, "shrug", both(.56, .34, .46, (1, .15, -.8), (.55, -.78, .3), (-.4, -.1, 1),
+                                         (.08, .18, .30, .44), 0.0), close, margin=.02)
     # "profits": palms facing each other under the chin, fingers forward and up, never through each other
     finger = (H.rig.pose.bones["finger3-1.L"].head - H.rig.pose.bones["wrist.L"].head).length
     for key, roll in (("rubA", 1), ("rubB", -1)):
@@ -140,7 +140,7 @@ def library(H):
         lib[key] = _fit(H, key, spec, close, gap=.34 * finger)
     if "L" in H.shoulder:
         S = H.shoulder["L"]
-        lib["point"] = _fit(H, "point", {"L": dict(target=Vector((S.x + .02 * sw, S.y - .28 * A, H.chin.z - .02 * A)),
+        lib["point"] = _fit(H, "point", {"L": dict(target=Vector((S.x + .02 * sw, S.y - .37 * A, H.chin.z - .05 * A)),
                                                    pole=Vector((.6, .4, -1)), along=Vector((.5, -.3, .95)),
                                                    normal=Vector((-.25, -1, .1)), curl=(0, 1.0, 1.1, 1.15), thumb=.6)}, close)
     if "R" in H.shoulder:
