@@ -424,7 +424,10 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
-      max-parallel: 20  # GitHub's free plan runs 20 hosted jobs at once; the PC's 4 parts count here, so this leaves ~4 hosted runners free for posting and breaking alerts (Dec 18: a show holding 19 runners left the YouTube post waiting 20 min)
+      # GitHub's free plan runs 20 hosted jobs at once. With Kevin's PC on, its 4 parts count here, so 20 leaves ~4 hosted
+      # runners free for posting and alerts; with the PC off every part is hosted, so the cap drops to 16 (Dec 19: a show
+      # with the PC off held 17 runners and queued CI, the render watch and a TikTok check behind it).
+      max-parallel: ${{ needs.where.outputs.pc == 'true' && 20 || 16 }}
       matrix:
         job: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
