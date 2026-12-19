@@ -276,7 +276,7 @@ def strap(b, t, first) -> Image.Image:
     """Story strap: desk pill (BREAKING in red for alerts) with the anchor's name, the metric, the title. Slides in,
     holds, then folds to a slim bar over the ticker like episode3d.lower_third."""
     s = b["scene"]; kind = b["kind"]
-    tag = S.STRAP.get(kind, "TOP STORY"); who = f"{S.NAMES[b['speaker']].upper()}  •  {S.DESK_LABEL[b['speaker']]}"
+    tag = S.STRAP.get(kind, "TOP STORY"); who = f"{S.NAMES[b['speaker']].upper()}  •  {S.KIND_LABEL.get(kind) or S.DESK_LABEL[b['speaker']]}"
     im = Image.new("RGBA", (W, 330), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     e = v2.ease(min(1, t / 0.35)) if first else 1.0; x0 = int(-W * (1 - e)) + v2.SAFE_L
     tone = v2.TONE.get(s.get("tone"), v2.GOLD); pill = v2.RED if kind == "alert" else v2.GOLD
@@ -291,8 +291,9 @@ def strap(b, t, first) -> Image.Image:
         d.rounded_rectangle((x0, 68 + dy, right, 252), 18, fill=(*v2.INK, int(236 * a)), outline=(*tone, int(255 * a)), width=4)
         f_m = v2.fit(d, s["metric"], 80, v2.SAFE_R - x0 - 60)
         d.text((x0 + 28, 80 + dy), s["metric"], font=f_m, fill=(*tone, int(255 * a)))
-        f_t = v2.fit(d, s["title"], 42, v2.SAFE_R - x0 - 60, minsize=26)
-        d.text((x0 + 28, 186 + dy), s["title"], font=f_t, fill=(*v2.WHITE, int(255 * a)))
+        name = s.get("strap_title") or s["title"]   # the faction gap strap says which side
+        f_t = v2.fit(d, name, 42, v2.SAFE_R - x0 - 60, minsize=26)
+        d.text((x0 + 28, 186 + dy), name, font=f_t, fill=(*v2.WHITE, int(255 * a)))
     if fold > .5:
         a = v2.ease(fold * 2 - 1); y0 = 186
         d.rounded_rectangle((x0, y0, right, 252), 12, fill=(*v2.INK, int(232 * a)), outline=(*tone, int(255 * a)), width=3)

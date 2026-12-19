@@ -33,7 +33,7 @@ def wanted(now):
     out = []
     for back in range(2 * 7):
         day = now.date() - dt.timedelta(days=back)
-        kinds = [k for k in ("alert", "raid", "daily", "news") if back <= DAYS] + (["weekly"] if day.weekday() == 1 else [])
+        kinds = [k for k in ("alert", "raid", "daily", "news") if back <= DAYS] + (["weekly"] if day.weekday() == 1 else []) + (["gap"] if day.weekday() == 6 else [])
         for kind in kinds:
             for fmt in ("live", "3d"):
                 out.append((f"goldcandle-{fmt}-{kind}-{day}", f"goldcandle-113-{kind}-{day}"))

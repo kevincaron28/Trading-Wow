@@ -1,0 +1,121 @@
+{
+  "type": "FACTION GAP",
+  "date": "DEC 19, 2026",
+  "period": "SNAPSHOT 16:00 UTC",
+  "house": "US • PVP • HORDE, ALLIANCE, BLACKWATER",
+  "filename": "goldcandle-113-gap-2026-12-19",
+  "kind": "gap",
+  "key": "2026-12-19",
+  "snapshot": 1797696000,
+  "source": "https://data.kcaron.top/latest/113.json",
+  "scenes": [
+    {
+      "label": "CHEAPER ON ALLIANCE",
+      "title": "Dark Iron Bar",
+      "metric": "26% LESS",
+      "tone": "gold",
+      "strap_title": "Dark Iron Bar, on Alliance",
+      "before": 31299,
+      "after": 42389,
+      "before_label": "3g 12s 99c",
+      "after_label": "4g 23s 89c",
+      "before_key": "ALLIANCE",
+      "after_key": "HORDE",
+      "note": "Estimated sales a day: 2,891 Alliance, 1,787 Horde",
+      "voice": "Dark Iron Bar: 3 gold, 13 silver on Alliance, 4 gold, 24 silver on Horde. That's 26 percent less on Alliance."
+    },
+    {
+      "label": "CHEAPER ON HORDE",
+      "title": "Fel Crystal",
+      "metric": "17% LESS",
+      "tone": "gold",
+      "strap_title": "Fel Crystal, on Horde",
+      "before": 156819,
+      "after": 190000,
+      "before_label": "15g 68s 19c",
+      "after_label": "19g",
+      "before_key": "HORDE",
+      "after_key": "ALLIANCE",
+      "note": "Estimated sales a day: 218 Horde, 122 Alliance",
+      "voice": "And the other way. Fel Crystal: 15 gold, 68 silver on Horde, 19 gold on Alliance. That's 17 percent less on Horde."
+    },
+    {
+      "label": "THROUGH BLACKWATER",
+      "title": "Vulture Gizzard",
+      "metric": "+46s",
+      "tone": "up",
+      "before": 12397,
+      "after": 16956,
+      "before_label": "1g 23s 97c",
+      "after_label": "1g 69s 56c",
+      "before_key": "ALLIANCE PRICE",
+      "after_key": "BLACKWATER, AFTER 15% CUT",
+      "note": "Sells at 1g 99s 48c • about 110 a day • deposit not included",
+      "voice": "Now Blackwater, the neutral house. Vulture Gizzard: 1 gold, 24 silver on Alliance, 1 gold, 99 silver at Blackwater. After the 15 percent cut, that leaves 46 silver each, if it sells."
+    },
+    {
+      "label": "THROUGH BLACKWATER",
+      "title": "Mystic Rugged Armor Kit",
+      "metric": "+4g 78s",
+      "tone": "up",
+      "before": 77599,
+      "after": 125403,
+      "before_label": "7g 75s 99c",
+      "after_label": "12g 54s 3c",
+      "before_key": "ALLIANCE PRICE",
+      "after_key": "BLACKWATER, AFTER 15% CUT",
+      "note": "Sells at 14g 75s 33c • about 65 a day • deposit not included",
+      "voice": "Also at Blackwater. Mystic Rugged Armor Kit: 7 gold, 76 silver on Alliance, 14 gold, 75 silver at Blackwater. After the cut, that leaves 4 gold, 78 silver each, if it sells."
+    },
+    {
+      "label": "WHO'S CHEAPER",
+      "title": "Items selling well on both sides",
+      "metric": "33 vs 18",
+      "tone": "gold",
+      "before": 33,
+      "after": 18,
+      "before_label": "33 items",
+      "after_label": "18 items",
+      "before_key": "CHEAPER ON ALLIANCE",
+      "after_key": "CHEAPER ON HORDE",
+      "note": "1g or more, sold every day in both houses",
+      "voice": "Out of 51 items that sell well on both sides, 33 are cheaper on Alliance and 18 on Horde."
+    }
+  ],
+  "ticker": [
+    [
+      "PRISTINE SCALE 23% LESS ON ALLIANCE",
+      "gold"
+    ],
+    [
+      "MOONCLOTH 17% LESS ON ALLIANCE",
+      "gold"
+    ],
+    [
+      "MOONCLOTH BAG 14% LESS ON ALLIANCE",
+      "gold"
+    ],
+    [
+      "LIVING ESSENCE 12% LESS ON ALLIANCE",
+      "gold"
+    ],
+    [
+      "RECIPE: FLASK OF SUPREME POWER 16% LESS ON ALLIANCE",
+      "gold"
+    ],
+    [
+      "ESSENCE OF EARTH 10% LESS ON HORDE",
+      "gold"
+    ],
+    [
+      "ARCANITE BAR 7% LESS ON ALLIANCE",
+      "gold"
+    ],
+    [
+      "DARK RUNE 7% LESS ON HORDE",
+      "gold"
+    ]
+  ],
+  "anchor": "zip",
+  "cta": "Zip out! Want alerts like this? Search GoldCandle on Google Play."
+}

@@ -70,7 +70,7 @@ def name(catalog,item):
     return row[0].strip() if isinstance(row,list) and row and isinstance(row[0],str) and row[0].strip() else None
 def key_for(kind, now):
     day=now.date()
-    if kind in ("alert","news"): return day.isoformat()
+    if kind in ("alert","news","gap"): return day.isoformat()
     if kind=="weekly":
         # The latest US weekly reset whose recap is ready: the reset day from 15:30 UTC, else the reset before.
         if (now.hour,now.minute)<WEEKLY_READY: day-=dt.timedelta(days=1)
@@ -108,10 +108,10 @@ def weekly_period(end):
     return f"7D • RESET TO RESET {t:%H:%M} UTC" if t.weekday()==RESET_WEEKDAY and t.hour==RESET_HOUR else f"7D • ENDS {t:%H:%M} UTC"
 def base_episode(kind,key,end):
     when=format_date(end)
-    return {"type":{"daily":"DAILY MARKET","weekly":"WEEKLY MARKET","alert":"PRICE WATCH","raid":"RAID MARKET","news":"BLIZZARD NEWS"}[kind],
-      "date":when,"period":(weekly_period(end) if kind=="weekly" else "24H • ENDS 13:00 UTC") if kind not in ("alert","news") else dt.datetime.fromtimestamp(end,UTC).strftime(("POSTED %H:%M UTC" if kind=="news" else "SNAPSHOT %H:%M UTC")),
-      "house":"US • PVP HORDE","filename":f"goldcandle-113-{kind}-{key}","kind":kind,"key":key,"snapshot":end,
-      "source":BASE+(f"latest/{HOUSE}.json" if kind=="alert" else f"recap/{HOUSE}/{'daily' if kind=='raid' else kind}-{key}.json"),
+    return {"type":{"daily":"DAILY MARKET","weekly":"WEEKLY MARKET","alert":"PRICE WATCH","raid":"RAID MARKET","news":"BLIZZARD NEWS","gap":"FACTION GAP"}[kind],
+      "date":when,"period":(weekly_period(end) if kind=="weekly" else "24H • ENDS 13:00 UTC") if kind not in ("alert","news","gap") else dt.datetime.fromtimestamp(end,UTC).strftime(("POSTED %H:%M UTC" if kind=="news" else "SNAPSHOT %H:%M UTC")),
+      "house":"US • PVP • HORDE, ALLIANCE, BLACKWATER" if kind=="gap" else "US • PVP HORDE","filename":f"goldcandle-113-{kind}-{key}","kind":kind,"key":key,"snapshot":end,
+      "source":BASE+(f"latest/{HOUSE}.json" if kind in ("alert","gap") else f"recap/{HOUSE}/{'daily' if kind=='raid' else kind}-{key}.json"),
       "scenes":[]}
 def raid_bars(raid):
     """Units sold per day before/after, only when both are published and agree with the change."""
@@ -364,15 +364,17 @@ def metadata(ep):
     disclosure = "AI-generated cartoon presenter and synthetic narration." if experimental else "Synthetic narration (AI voice)."
     story=ep["scenes"][0];kind=ep["kind"]
     import thumbnail;title=thumbnail.title(ep)
-    first=f"{ep['type'].title()} • US PvP Horde • {ep['date']} ({ep['period']})."
+    where="US PvP: Horde, Alliance and Blackwater" if kind=="gap" else "US PvP Horde"
+    first=f"{ep['type'].title()} • {where} • {ep['date']} ({ep['period']})."
     detail=screen_text(" ".join(s["voice"] for s in ep["scenes"]))
     if kind=="news":detail+=f"\nFull official post from Blizzard: {ep['source']}"
     desc=f"{first}\n{detail}\nMarket values and sales estimates; prices vary by auction house.\n\nTrack prices, charts and alerts with GoldCandle on Android: {PLAY}\nRecaps: {RECAP}\n{disclosure} Independent fan project.\n#WoWForever #AuctionHouse #GoldCandle #WoWGold"
-    tiktok=f"{first} {story['title']}: {story['metric']}. Track your auction house — search GoldCandle on Google Play. {disclosure} #WoWForever #AuctionHouse #GoldCandle"
+    metric=f"{story['metric'].lower()} on {story['before_key'].title()}" if kind=="gap" else story["metric"]
+    tiktok=f"{first} {story['title']}: {metric}. Track your auction house — search GoldCandle on Google Play. {disclosure} #WoWForever #AuctionHouse #GoldCandle"
     day=dt.date.fromisoformat(ep["key"]);local=dt.datetime.combine(day,dt.time(12 if kind=="weekly" else 17 if kind in ("alert","raid","news") else 19),ET)
     return {"episode_id":ep["filename"],"source":ep["source"],"data_timestamp_utc":dt.datetime.fromtimestamp(ep["snapshot"],UTC).isoformat(),"proposed_publish_at":local.isoformat(),"youtube":{"title":title,"description":desc,"language":"en","made_for_kids":False},"tiktok":{"caption":tiktok,"language":"en","own_brand":True,"synthetic_narration":True,"ai_generated_content_label":True},"thumbnail":thumbnail.hook(ep),"alert_item":ep.get("item"),"approval_required":True,"publication_status":"awaiting_review","play_store":PLAY}
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--kind",choices=["daily","weekly","alert","raid","news"],required=True);p.add_argument("--key");p.add_argument("--manual",action="store_true");p.add_argument("--out",type=pathlib.Path,default=pathlib.Path("media-output"));p.add_argument("--fixtures",type=pathlib.Path);p.add_argument("--now");p.add_argument("--capture",type=pathlib.Path);p.add_argument("--plan-only",action="store_true");args=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--kind",choices=["daily","weekly","alert","raid","news","gap"],required=True);p.add_argument("--key");p.add_argument("--manual",action="store_true");p.add_argument("--out",type=pathlib.Path,default=pathlib.Path("media-output"));p.add_argument("--fixtures",type=pathlib.Path);p.add_argument("--now");p.add_argument("--capture",type=pathlib.Path);p.add_argument("--plan-only",action="store_true");args=p.parse_args()
     now=dt.datetime.fromisoformat(args.now).astimezone(UTC) if args.now else dt.datetime.now(UTC);key=args.key or key_for(args.kind,now)
     # Valid ISO date only; prevents path traversal from dispatch inputs.
     if dt.date.fromisoformat(key).isoformat()!=key:raise ValueError("invalid key")
@@ -380,6 +382,10 @@ def main():
     if args.kind=="alert" and key!=key_for("alert",now):raise ValueError("historical price watches require a historical snapshot")
     if not args.manual and args.kind not in ("alert","news") and key!=key_for(args.kind,now):print("Event outside current period; skipped");return
     if args.kind=="news" and key!=key_for("news",now):raise ValueError("news episodes are made the same UTC day")
+    if args.kind=="gap":
+        import faction_gap as fg
+        if key!=key_for("gap",now):raise ValueError("a faction gap episode compares the houses now; no past days")
+        if not args.manual and now.weekday()!=fg.WEEKDAY:print("No episode scheduled today");return
     source=f"latest/{HOUSE}.json" if args.kind=="alert" else f"recap/{HOUSE}/{'daily' if args.kind=='raid' else args.kind}-{key}.json"
     get=lambda f:json.loads((args.fixtures/f).read_text()) if args.fixtures else fetch(f)
     if args.kind=="news":
@@ -394,6 +400,15 @@ def main():
             except (OSError,ValueError):recap=None
             ep["ticker"]=news_ticker(ep,recap,catalog,key_for("daily",now),now)
         return finish(ep,args)
+    if args.kind=="gap":
+        houses={s:fg.HOUSES["pvp"][s] for s in ("alliance","horde","blackwater")};snaps={s:get(f"latest/{h}.json") for s,h in houses.items()};shards={}
+        def in_snapshot(side,item,row):
+            at=(houses[side],int(item)%64)
+            if at not in shards:shards[at]=get(f"h64/{at[0]}/{at[1]}.json")
+            hours=(shards[at].get("items",{}).get(str(item)) or {}).get("h",[])
+            return bool(hours) and hours[-1][0]==int(snaps[side]["t"])//3600 and hours[-1][2]==row[1]
+        ep=fg.episode(snaps,get("items.json"),key,now,base_episode,dict(name=name,gold=gold,short_gold=short_gold,speech_gold=speech_gold),in_snapshot=in_snapshot)
+        return finish(ep and sign_off(ep),args)
     data=get(source); catalog=get("items.json")
     ep=alert_episode(data,catalog,key,now,lambda shard:get(f"h64/{HOUSE}/{shard}.json")) if args.kind=="alert" else recap_episode(data,catalog,args.kind,key,now,args.manual)
     return finish(ep,args)

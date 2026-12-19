@@ -33,7 +33,7 @@ PLATFORMS = ("youtube", "tiktok")
 # may go out until midnight Toronto time on its raid day (deadline() below; the 36 h here is only a fallback).
 MAX_AGE = {"alert": dt.timedelta(hours=6), "daily": dt.timedelta(hours=24),
            "raid": dt.timedelta(hours=36), "weekly": dt.timedelta(days=7),
-           "news": dt.timedelta(hours=24)}
+           "news": dt.timedelta(hours=24), "gap": dt.timedelta(hours=48)}
 TORONTO = ZoneInfo("America/Toronto")
 YT_TOKEN = "https://oauth2.googleapis.com/token"
 YT_UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status"

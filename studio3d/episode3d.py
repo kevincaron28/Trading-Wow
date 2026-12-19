@@ -30,7 +30,7 @@ def check_episode(ep):
     # News episodes read Blizzard's own WoW Forever forum posts (media/news.py); everything else is GoldCandle data.
     ok = ("https://data.kcaron.top/", "https://us.forums.blizzard.com/en/wow/t/") if ep.get("kind") == "news" else ("https://data.kcaron.top/",)
     assert ep["source"].startswith(ok), "unverified source"
-    assert ep["house"] == "US • PVP HORDE" and ep["scenes"] and all(s.get("voice") for s in ep["scenes"])
+    assert ep["house"] == ("US • PVP • HORDE, ALLIANCE, BLACKWATER" if ep.get("kind") == "gap" else "US • PVP HORDE") and ep["scenes"] and all(s.get("voice") for s in ep["scenes"])
 
 def write_wav(path, x, sr=SR):
     x = np.clip(x, -1, 1)
