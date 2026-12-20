@@ -12,12 +12,16 @@ SHOW_KEY=<key> to $GITHUB_ENV.
 Usage: python studio3d/show_pick.py --out eps
 """
 import argparse, datetime as d, json, os, pathlib, subprocess, sys
+from zoneinfo import ZoneInfo
 
 # Tie-break order when two episodes' data would go stale at the same time (the most urgent one renders first).
 ORDER = ("alert", "raid", "weekly", "daily", "news", "gap")
 # Earliest start in UTC (Toronto winter time is 5 hours behind): daily 8:30 AM, weekly Tuesday 10:30 AM (both set by when
 # their data is ready, in candidates), raid prep Tuesday and Friday 12:30 PM, faction show Sunday 12:30 PM.
 START = {"raid": (17, 30), "gap": (17, 30)}
+# Alerts go by the Eastern day and start 4 PM to 8 PM Eastern (Kevin, Dec 20; the rule is in media/produce.py).
+ET = ZoneInfo("America/Toronto")
+ALERT_HOURS = (16, 20)
 # These can only be made on their own UTC day, so that day's end is their real limit. The daily has until the next one.
 SAME_DAY = ("alert", "raid", "weekly", "news", "gap")
 
@@ -28,14 +32,17 @@ def candidates(now, only=None):
     wday = now.date() if (now.hour, now.minute) >= (15, 30) else now.date() - d.timedelta(days=1)
     wkey = (wday - d.timedelta(days=(wday.weekday() - 1) % 7)).isoformat()
     keys = {"raid": day.isoformat(), "weekly": wkey, "daily": day.isoformat(), "news": now.date().isoformat(),
-            "alert": now.date().isoformat(), "gap": now.date().isoformat()}
-    kinds = [only] if only else [k for k in ORDER if (now.hour, now.minute) >= START.get(k, (0, 0))]
+            "alert": now.astimezone(ET).date().isoformat(), "gap": now.date().isoformat()}
+    kinds = [only] if only else [k for k in ORDER if (now.hour, now.minute) >= START.get(k, (0, 0))
+                                  and (k != "alert" or ALERT_HOURS[0] <= now.astimezone(ET).hour < ALERT_HOURS[1])]
     return [(k, keys[k]) for k in kinds]
 
 
 def make_by(now, kind, post_by):
     """When this show has to have started: its Post by time, or the end of the UTC day if it can't be made after that."""
     if kind not in SAME_DAY: return post_by
+    if kind == "alert":
+        return min(post_by, d.datetime.combine(now.astimezone(ET).date(), d.time(ALERT_HOURS[1]), ET).astimezone(d.timezone.utc))
     return min(post_by, d.datetime.combine(now.date() + d.timedelta(days=1), d.time(0), d.timezone.utc))
 
 
