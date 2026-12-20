@@ -181,6 +181,8 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-20 (Claude, roadmap item 1): every live show opens with Grix saying the lead figure (`show_script.hook`, role `hook`), shown on the
+  strap from frame one, then one short hello. The GOLDCANDLE name card (`show3d.sting`) is gone; the opening bell is quieter under speech.
 - 2026-12-20 (Claude; Kevin: "analyse current animations and the video project as a whole … add everything to a roadmap"): new
   `media/ROADMAP.md`. Docs only. Main findings: the news starts too late, cards cover faces, the goblins never look at each other.
 - 2026-12-19 (Claude; Kevin: "Yes, build the half-size chart background fix"): frames only ever seen behind a chart card render at 540 wide

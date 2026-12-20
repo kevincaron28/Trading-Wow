@@ -43,7 +43,7 @@ def test_host_opens_and_closes_and_guests_speak():
     eps = load(["daily", "alert", "raid", "news"])
     show = S.build(eps)
     beats = show["beats"]
-    assert beats[0]["speaker"] == "grix" and beats[0]["role"] == "open"
+    assert [(b["speaker"], b["role"]) for b in beats[:2]] == [("grix", "hook"), ("grix", "open")]
     assert beats[-1]["speaker"] == "grix" and beats[-1]["role"] == "sign"
     speakers = {b["speaker"] for b in beats}
     assert {"zip", "mags", "fenwick"} <= speakers, speakers
@@ -59,10 +59,28 @@ def test_one_desk_episode_is_still_hosted_by_grix():
     # Kevin, Dec 18: Grix hosts everywhere. A raid or news episode on its own: Grix opens, tosses, closes.
     for kind, who in (("raid", "mags"), ("news", "fenwick"), ("alert", "zip"), ("gap", "zip")):
         beats = S.build(load([kind]))["beats"]
-        assert beats[0]["speaker"] == "grix" and beats[0]["role"] == "open", kind
-        assert beats[1]["role"] == "toss" and beats[1]["partner"] == who, (kind, beats[1])
+        assert [(b["speaker"], b["role"]) for b in beats[:2]] == [("grix", "hook"), ("grix", "open")], kind
+        assert beats[2]["role"] == "toss" and beats[2]["partner"] == who, (kind, beats[2])
         assert beats[-1]["speaker"] == "grix" and beats[-1]["role"] == "sign", kind
         assert any(b["speaker"] == who and b["role"] == "story" for b in beats), kind
+
+
+def test_show_opens_on_the_lead_figure():
+    # media/ROADMAP.md item 1: the first story's figure is the first thing said and shown, in every kind of show.
+    for kind in KINDS:
+        ep = load([kind])[kind]; lead = ep["scenes"][0]; b = S.build({kind: ep})["beats"][0]
+        figure = re.search(r"\d+(?:\.\d+)?", lead["metric"]).group()
+        assert figure in " ".join(b["voice"].split()[:2]), (kind, b["voice"])        # said within the first two words
+        assert figure in b["scene"]["metric"] and b["shot"] == "single", (kind, b["scene"]["metric"])
+        assert set(S.numbers(b["voice"])) == {figure}, (kind, b["voice"])
+        p = S.pct(lead["metric"])
+        if kind != "gap" and p: assert ("Down" in b["voice"] or "below" in b["voice"]) == (p < 0), b["voice"]
+
+
+def test_hook_without_a_figure_makes_none_up():
+    news = load(["news"])["news"]; news["scenes"] = [dict(label="BLUE POST", title="A Letter From the Team…", metric="NEW", tone="gold", voice="Blizzard posted news.")]
+    raid = load(["raid"])["raid"]; raid["scenes"] = [s for s in raid["scenes"] if s["label"] != "RAID PREP INDEX"]
+    assert S.hook(news)[0] == "New from Blizzard: A Letter From the Team." and not re.search(r"\d", S.hook(raid)[0])
 
 
 def test_breaking_alert_leads():
