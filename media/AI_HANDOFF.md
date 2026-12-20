@@ -181,6 +181,8 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-20 (Claude; Kevin picked 45 seconds, ROADMAP item 5): faction and weekly shows on their own aim for 45 s (`SHORT` in
+  show_script.py) and plan again with the real line lengths until within 3 s. The weakest stories go; the description still lists them all.
 - 2026-12-20 (Claude, roadmap items 2, 3, 4, 6): the Play card is a small lower-third card (`episode3d.play_card`), captions sit higher, the coin
   flip waits for the close-up (`cut` in the anchor timeline), the part of a chart card being spoken lights up (`broadcast_v2.card_cues`, equal
   figures only), and YouTube titles use the Eastern day the numbers are from. Checks: `studio3d/test_faces.py`.

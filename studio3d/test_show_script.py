@@ -31,7 +31,15 @@ def test_every_number_comes_from_the_data():
 def test_fits_a_short():
     for kinds in combos():
         show = S.build(load(kinds))
-        assert show["estimate"] <= S.BUDGET, (kinds, show["estimate"])
+        assert show["estimate"] <= S.target(kinds), (kinds, show["estimate"])
+
+
+def test_faction_and_weekly_shows_aim_for_45_seconds():
+    # Kevin, Dec 20. The weakest stories go; the lead, a second story and a team-mate stay. Other shows keep their length.
+    assert S.target(["gap"]) == S.target(["weekly"]) == 45 and S.target(["daily"]) == S.target(["gap", "daily"]) == S.BUDGET
+    for kind in ("gap", "weekly"):
+        show = S.build(load([kind])); stories = [b for b in show["beats"] if b["role"] == "story"]
+        assert show["estimate"] <= 45 and len(stories) >= 2 and any(b["speaker"] != "grix" for b in stories), (kind, show["estimate"])
 
 
 def test_same_data_same_show():

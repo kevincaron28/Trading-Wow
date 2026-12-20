@@ -28,6 +28,7 @@ SEGMENT_STRAP = {"fenwick": "FENWICK'S LEDGER", "mags": "MAGS'S WORKBENCH"}
 WPS = 2.75          # spoken words per second (Kokoro anchors at their desk speeds, a little conservative)
 GAP = 0.3           # seconds of air per beat
 BUDGET = 75.0       # target length (Kevin, Dec 18: no 59 s cut-off; Shorts take up to 3 min, so keep it tight at about 75 s)
+SHORT = {"gap": 45.0, "weekly": 45.0}   # shorter target for these shows on their own (Kevin, Dec 20: "45 seconds"); the weakest stories go
 BIG = 30.0          # a move this size (percent) gets the bigger reaction
 
 # Scene priority per desk (indices into that episode's scenes): the lead story is always kept.
@@ -89,6 +90,12 @@ def words(text):
 
 def seconds(text):
     return words(text) / WPS + GAP
+
+
+def target(kinds):
+    """Aimed-for length of a show made of these episodes: the short one only when every desk in it is a short show."""
+    kinds = list(kinds)
+    return max(SHORT[k] for k in kinds) if kinds and all(k in SHORT for k in kinds) else BUDGET
 
 
 def team_phrase(ids):
@@ -169,10 +176,11 @@ def segment_scenes(kind, ep, keep, skip_lead=False):
     return sorted(order[:keep])
 
 
-def build(episodes: dict, budget: float = BUDGET, max_extra: int = 3, timing=None):
+def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timing=None):
     """episodes: kind -> verified episode (produce.py --plan-only output). With "daily" or "weekly" Grix also
     presents his own desk; without one (a raid or news episode on its own) he opens, tosses to that desk and closes.
     timing(beat) -> seconds, when the planner already knows a line's real spoken length (show3d.py); else words/WPS."""
+    budget = target(episodes) if budget is None else budget
     timing = timing or (lambda b: seconds(b["voice"]))
     guests = [k for k in ("alert", "news", "raid", "gap") if k in episodes and episodes[k].get("scenes")]
     host_kind = "weekly" if "weekly" in episodes else "daily" if "daily" in episodes else None

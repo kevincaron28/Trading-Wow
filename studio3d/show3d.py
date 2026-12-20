@@ -167,7 +167,8 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
         if kinds and k not in kinds: continue
         e3.check_episode(ep); episodes[k] = ep
     out.mkdir(parents=True, exist_ok=True)
-    budget, cache, engines = S.BUDGET, {}, set()
+    budget, cache, engines = S.target(episodes), {}, set()
+    short = budget < S.BUDGET; limit = budget + 3 if short else CAP   # a short show tries again with its real line lengths
 
     def timing(b):  # real spoken length once a line has been voiced, plus its air; the word estimate before that
         h = hashlib.sha1((b["speaker"] + "|" + b["voice"]).encode()).hexdigest()[:12]
@@ -176,11 +177,11 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
         return max(MIN_LEN.get(b["role"], 0.9), (e - a) + (0.72 if b["role"] == "story" else 0.4))
 
     for attempt in range(5):
-        show = S.build(episodes, budget=budget if attempt == 0 else min(CAP - 0.6, S.BUDGET + 4), timing=timing); S.check(show, episodes)
+        show = S.build(episodes, budget=budget if attempt == 0 or short else min(CAP - 0.6, S.BUDGET + 4), timing=timing); S.check(show, episodes)
         beats = show["beats"]; engines |= _speak_all(beats, out, cache)
         total = _time(beats)
         print(f"PLAN try {attempt + 1}: budget {budget:.1f}s, estimate {show['estimate']}s, real {total:.2f}s, {len(beats)} beats", flush=True)
-        if total <= CAP: break
+        if total <= limit or (attempt == 4 and total <= CAP): break
     else:
         raise ValueError(f"show too long: {total:.1f}s (limit {CAP:.0f}s)")
     seed = int(hashlib.sha1(show["key"].encode()).hexdigest()[:8], 16)

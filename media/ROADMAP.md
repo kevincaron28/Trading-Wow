@@ -44,7 +44,7 @@ Size: **S** under half a day, **M** about a day, **L** several days, as rough gu
 - [ ] **2. Keep graphics off faces.** Shrink the opening name card to a small corner bug; move the Google Play card to the lower third beside Grix; place captions by where the head is (`head_uv` is already saved per camera). Who: Claude. Size: S. Done when: a test fails if a card or caption overlaps the speaker's eyes or mouth. Status: built Dec 20 (Claude), waiting for Kevin's OK on a sample
 - [ ] **3. Keep the coin in frame.** Fit the `flip` pose to the camera that airs, or start it after the cut to Grix alone. Who: Claude. Size: S. Done when: hand and coin stay inside the frame for the whole flip. Status: built Dec 20 (Claude), waiting for Kevin's OK on a sample
 - [ ] **4. Charts that keep moving.** After the reveal, light up each part as it is spoken: first price, second price, then the difference. Word times are already in `timeline.json`. Who: Claude. Size: M. Done when: no card is still for more than 3 s. Status: built Dec 20 (Claude), waiting for Kevin's OK on a sample
-- [ ] **5. Shorter faction and weekly shows.** Cut the weakest story rather than speed up. Who: Claude, Kevin picks the length. Size: S. Done when: Kevin has chosen between a 45 s and a 65 s version. Status: open. Also saves render time.
+- [ ] **5. Shorter faction and weekly shows.** Cut the weakest story rather than speed up. Who: Claude, Kevin picks the length. Size: S. Done when: Kevin has chosen between a 45 s and a 65 s version. Status: built Dec 20 (Claude) at 45 s, Kevin's pick, waiting to merge. Also saves render time.
 - [ ] **6. Matching dates.** The faction show's YouTube title said Dec 20 while the video said DEC 19 (data from 6 PM Eastern). Use the data date in both. Who: Claude. Size: S. Status: built Dec 20 (Claude), waiting for Kevin's OK on a sample
 - [ ] **7. Results log.** A daily job that saves views, average percentage watched and engaged views per Short, so later choices rest on numbers. `averageViewPercentage` and `engagedViews` exist in the [YouTube Analytics API](https://developers.google.com/youtube/analytics/metrics); "viewed or swiped away" is not listed there, so Kevin would read that in YouTube Studio. Needs one more YouTube permission from Kevin. Who: Claude, plus Kevin's click. Size: M. Status: open
 
@@ -113,8 +113,7 @@ Attach: the MP4 or the YouTube link. Compare its notes with the table above befo
 
 ## Waiting on Kevin
 - Verify the GoldCandle YouTube channel's phone number, so thumbnails work (item 21).
-- Say yes to the extra YouTube permission for the results log (item 7).
-- Pick the faction show length once both versions exist (item 5).
+- Click Allow for the extra YouTube permission once the results log is built (item 7; he said ok Dec 20).
 
 ## Sources
 - YouTube monetization rules, "Generic or Repetitive Content": https://support.google.com/youtube/answer/1311392?hl=en . The same page bars AI hosts posing as human experts who give financial guidance. Game gold is not that, but keep the "AI anchors & AI voices" label and keep advice out of the script.
