@@ -4,6 +4,9 @@ Read this first, then `media/README.md`. Update this file in every PR that touch
 `.github/workflows/goldcandle-media.yml`, so the next agent (Claude, ChatGPT or another) can resume
 exactly where the last one stopped.
 
+**What to work on next: [`media/ROADMAP.md`](ROADMAP.md)** (Dec 20 review, ordered list, briefs for ChatGPT and Gemini). It replaces "Next steps" at the end of
+this file.
+
 ## Who's working on what (parallel development)
 - **Claude:** production media engine, broadcast-v2, automated episode generation, guarded publishing, and associated workflows. ChatGPT will not change these files or settings.
 - **ChatGPT:** Blender anchor and newsroom model only, in draft #128 and stacked draft #131 (`chatgpt/grix-art-v3`); no production merge or publishing before Kevin's visual approval.
@@ -178,6 +181,8 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-20 (Claude; Kevin: "analyse current animations and the video project as a whole … add everything to a roadmap"): new
+  `media/ROADMAP.md`. Docs only. Main findings: the news starts too late, cards cover faces, the goblins never look at each other.
 - 2026-12-19 (Claude; Kevin: "Yes, build the half-size chart background fix"): frames only ever seen behind a chart card render at 540 wide
   (`show3d.chart_frames` writes `light.json`, `render_ranges.py` reads it). On screen they are blurred from a sixth of the size plus a 230 px
   face circle. About half of a daily. Any frame also used in an anchor or team shot stays full size.
@@ -326,7 +331,7 @@ for layout work and ask Kevin to download artifacts.
    Kevin must create the API credentials and add them as repo secrets himself; agents never create credentials.
 4. Raid prep days: the raid episode runs Tue and Fri; Kevin's raid nights may differ (he raided Wed Dec 16).
 
-## Next steps (in order)
+## Next steps (Dec 17 list, replaced by `media/ROADMAP.md`)
 1. Done Dec 17: hourly alert check and publish step (off). Next: once Kevin answers decision 3, set the repo
    variable and environment, then do one private test post per platform and verify the real post URL.
 2. Upload the SRT as YouTube captions in `publish.py` (captions.insert) once posting is on.
