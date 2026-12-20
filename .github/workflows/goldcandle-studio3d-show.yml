@@ -111,22 +111,22 @@ jobs:
           # A hand-started sample of one episode type: same plan as a posting run, but it never posts.
           [[ -z "$INPUT_KIND" || "$INPUT_KIND" == all ]] || echo "kind=$INPUT_KIND" >> "$GITHUB_OUTPUT"
           python - <<'PY'
-          import datetime as d, os, subprocess, pathlib
-          now = d.datetime.now(d.timezone.utc)
+          import datetime as d, os, subprocess, pathlib, zoneinfo
+          now = d.datetime.now(d.timezone.utc); aday = now.astimezone(zoneinfo.ZoneInfo("America/Toronto")).date()
           day = now.date() if (now.hour, now.minute) >= (13, 30) else now.date() - d.timedelta(days=1)
           key = os.environ.get("INPUT_KEY") or day.isoformat()
           wday = now.date() if (now.hour, now.minute) >= (15, 30) else now.date() - d.timedelta(days=1)
           wkey = (wday - d.timedelta(days=(wday.weekday() - 1) % 7)).isoformat()
           one = os.environ.get("INPUT_KIND", "all")
           for kind in ("daily", "alert", "raid", "news") + ((one,) if one in ("weekly", "gap") else ()):
-              # alerts and Blizzard news are made the same UTC day (produce.py refuses another key for news)
-              k = key if kind not in ("alert", "news", "weekly", "gap") or os.environ.get("INPUT_KEY") else (wkey if kind == "weekly" else now.date().isoformat())
+              # alerts are made the same Eastern day, Blizzard news the same UTC day (produce.py refuses another key)
+              k = key if kind not in ("alert", "news", "weekly", "gap") or os.environ.get("INPUT_KEY") else (wkey if kind == "weekly" else (aday if kind == "alert" else now.date()).isoformat())
               out = pathlib.Path("eps") / kind
               r = subprocess.run(["python", "media/produce.py", "--kind", kind, "--key", k, "--out", str(out), "--plan-only", "--manual"],
                                  capture_output=True, text=True)
               print(kind, k, r.stdout[-800:], r.stderr[-800:])
               if not (out / "episode.json").exists(): print("no verified story for", kind)
-          if not os.environ.get("INPUT_KEY") and one in ("weekly", "alert", "news", "gap"): key = wkey if one == "weekly" else now.date().isoformat()
+          if not os.environ.get("INPUT_KEY") and one in ("weekly", "alert", "news", "gap"): key = wkey if one == "weekly" else (aday if one == "alert" else now.date()).isoformat()
           with open(os.environ["GITHUB_ENV"], "a") as f: f.write(f"SHOW_KEY={key}\n")
           PY
           if [[ -z "$INPUT_KIND" || "$INPUT_KIND" == all ]]; then test -f eps/daily/episode.json; else test -f "eps/$INPUT_KIND/episode.json"; fi

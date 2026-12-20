@@ -54,7 +54,8 @@ important broadcasts when market events happen. Vertical 1080x1920 for YouTube S
 | Draft PR #128 + branch `studio3d-continue` | ChatGPT's 3D studio R&D (Blender/MPFB), continued by Claude on Dec 17 (see "3D studio" below). Not approved, not merged, not used by production. |
 
 Episodes: `daily` (after the 13:00 UTC recap), `weekly` (Tuesdays after the 15:00 UTC US weekly reset, the week from reset to reset), `raid` (Tue/Fri, from the daily recap's
-raid consumables), `alert` (price watch: an item at least ±30% off its 7-day average with liquidity checks).
+raid consumables), `alert` (price watch, rule of Dec 20: at most one per Eastern day, started 4 to 8 PM Eastern, ±50% off its
+7-day average for 3 hours, 100 sold and 1,000 gold traded in 24 h, same item once in 7 days; `ALERT_*` in `produce.py`).
 Triggers: `repository_dispatch recap-published` from the collector; an hourly cron at minute 47 that checks the
 price watch every hour and, every third hour (UTC hour % 3 == 2), also runs the daily/weekly/raid safety net; manual
 `workflow_dispatch`. Artifact-name dedup means at most one alert per UTC date, and a quiet hour renders nothing.

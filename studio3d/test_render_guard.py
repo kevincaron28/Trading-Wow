@@ -140,8 +140,11 @@ class PickOrderTests(unittest.TestCase):
         self.assertIn("gap", self.kinds(2026, 12, 20, 17, 30))
 
     def test_alerts_and_news_wait_in_the_same_queue(self):
-        for hour in (0, 5, 14, 23):
+        for hour in (0, 21, 23):
             self.assertLessEqual({"alert", "news", "daily"}, set(self.kinds(2026, 12, 19, hour, 0)))
+        # Kevin, Dec 20: one alert per Eastern day, started 4 PM to 8 PM Eastern (21:00 to 01:00 UTC in winter).
+        for hour in (1, 5, 14, 20): self.assertNotIn("alert", self.kinds(2026, 12, 19, hour, 59))
+        self.assertEqual(self.kinds(2026, 12, 22, 0, 30)["alert"], "2026-12-21")
         flow = (HERE.parent / ".github/workflows/goldcandle-studio3d-show.yml").read_text(encoding="utf-8")
         group = next(l for l in flow.splitlines() if l.strip().startswith("group: studio3d-show-"))
         self.assertIn("&& 'auto' ||", group); self.assertNotIn("alert", group)

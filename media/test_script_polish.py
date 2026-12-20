@@ -52,7 +52,7 @@ class ScriptPolish(unittest.TestCase):
             text=' '.join(s['voice'] for s in recap_episode(full(),CAT,kind,KEY,NOW)['scenes']).lower()
             for w in ('buy now','sell now','you should','invest','guaranteed'):self.assertNotIn(w,text)
     def test_alert_detail(self):
-        data={'t':NOW.timestamp(),'items':{'1':[10,40000,50,4,35000,20000,200]}}
+        data={'t':NOW.timestamp(),'items':{'1':[10,40000,50,4,35000,20000,300]}}
         e=alert_episode(data,CAT,KEY,NOW)
         self.assertIn('with 50 listed now',e['scenes'][1]['voice'])
         self.assertEqual(e['anchor'],'zip')
