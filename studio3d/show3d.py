@@ -112,6 +112,34 @@ def sign_split(b):
     return min(2.4, 0.45 * b["length"])
 
 
+def first_stories(beats):
+    """The beat where each desk's first story opens on its anchor."""
+    out = {}
+    for k, b in enumerate(beats):
+        if b["role"] == "story" and b["shot"] == "single": out.setdefault((b["kind"], b["speaker"]), k)
+    return out
+
+
+def shot_at(beats, firsts, now):
+    """(beat index, shot on screen, chart start or None) at one moment. compose and chart_frames both ask this."""
+    k = next(i for i, b in enumerate(beats) if now < b["start"] + b["length"] or i == len(beats) - 1)
+    b = beats[k]; t = now - b["start"]; shot = b["shot"]
+    ls = lead_split(b, firsts.get((b["kind"], b["speaker"])) == k)
+    if ls is not None and t >= ls: shot = "chart"
+    if b["role"] == "sign" and t >= sign_split(b): shot = "single"
+    return k, shot, ls
+
+
+def chart_frames(beats, total):
+    """Rendered frames only ever seen behind a chart card: blurred from a sixth of the size, plus the face in a 230 px
+    circle cut from 734 px. Half size is still more than the screen shows (render_ranges.py)."""
+    firsts = first_stories(beats); chart, full = set(), set()
+    for f in range(math.ceil(total * FPS)):
+        now = f / FPS
+        (chart if shot_at(beats, firsts, now)[1] == "chart" else full).add(int(now * ANCHOR_FPS))
+    return sorted(chart - full)
+
+
 def _anchor_shot(b, who):
     if b["speaker"] != who: return "listen"
     if b["role"] == "sign": return "cta"
@@ -207,6 +235,7 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
     meta = dict(total=total, fps=FPS, anchor_fps=ANCHOR_FPS, seed=seed, anchors=anchors, voice_engine=",".join(sorted(engines)),
                 frames_30=math.ceil(total * FPS), show={k: v for k, v in show.items() if k != "beats"}, timeline=beats)
     (out / "timeline.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False))
+    (out / "light.json").write_text(json.dumps(chart_frames(beats, total)))
     (out / "episodes.json").write_text(json.dumps(episodes, indent=1, ensure_ascii=False))
     (out / "script.txt").write_text("\n".join(f"{b['start']:5.1f}  {b['speaker']:8s} {b['shot']:6s} {b['voice']}" for b in beats), encoding="utf-8")
     print(f"PLAN {len(beats)} beats, {total:.2f}s, anchors {anchors}, voice {meta['voice_engine']}", flush=True)
@@ -465,9 +494,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
     fr = Frames(frames, stills); fr.set_cams(plan_dir)
     for b in beats: b["groups"] = v2.chunks(v2.display_words([tuple(w) for w in b["words"]]))
     hdr = header(show); clock = data_clock(show)
-    first_story = {}
-    for k, b in enumerate(beats):
-        if b["role"] == "story" and b["shot"] == "single": first_story.setdefault((b["kind"], b["speaker"]), k)
+    first_story = first_stories(beats)
     statics = {}
     for k, b in enumerate(beats):
         if b["shot"] == "chart" or lead_split(b, first_story.get((b["kind"], b["speaker"])) == k) is not None:
@@ -486,13 +513,9 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
     try:
         for f in range(int(start * FPS), math.ceil(end * FPS)):
             now = f / FPS
-            k = next(i for i, b in enumerate(beats) if now < b["start"] + b["length"] or i == len(beats) - 1)
+            k, shot, ls = shot_at(beats, first_story, now)
             b = beats[k]; t = now - b["start"]; spk = b["speaker"]
             main = fr.get(spk, now)
-            shot = b["shot"]
-            ls = lead_split(b, first_story.get((b["kind"], spk)) == k)
-            if ls is not None and t >= ls: shot = "chart"
-            if b["role"] == "sign" and t >= sign_split(b): shot = "single"
             if fr.stage and shot in ("quad", "two") and main is not None:
                 # Shared newsroom: the room and two-shots are real camera shots, no boxes.
                 im = e3.full_anchor(main)

@@ -311,6 +311,7 @@ jobs:
           test -f "$WORK/out/performed.blend"
           grep "STAGE" "$WORK/logs/stage.log" > "$WORK/out/stage-log.txt" || true
           cp "$WORK/show/stage-ranges.json" "$WORK/out/ranges.json"
+          cp "$WORK/show/light.json" "$WORK/out/light.json"  # frames only seen behind a chart: half size
       - uses: actions/upload-artifact@v4
         with:
           name: show-anchor-stage

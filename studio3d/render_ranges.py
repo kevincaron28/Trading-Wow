@@ -2,8 +2,9 @@
   blender -b performed.blend --python render_ranges.py -- --ranges ranges.json --shard 0 --shards 6 --out FRAMES [--size 1080]
 ranges.json (show3d.py plan) lists the 15 fps frame indices where this anchor is on screen; frame i is written as
 frame-{i+1:05d}.png like render_shard.py, so slices from parallel jobs merge into one folder per anchor.
+light.json beside it (show3d.py chart_frames) lists the frames only seen blurred behind a chart: those render at half size.
 """
-import bpy, argparse, sys, pathlib, json, math, os
+import bpy, argparse, sys, pathlib, json, math, os, time
 p = argparse.ArgumentParser()
 p.add_argument('--ranges', required=True, type=pathlib.Path)
 p.add_argument('--shard', type=int, required=True); p.add_argument('--shards', type=int, required=True)
@@ -15,6 +16,7 @@ p.add_argument('--quality', help='final | preview | eevee (default GOLDCANDLE_RE
 a = p.parse_args(sys.argv[sys.argv.index('--') + 1:]); a.out.mkdir(parents=True, exist_ok=True)
 s = bpy.context.scene
 idx = json.loads(a.ranges.read_text())
+light = a.ranges.with_name('light.json'); light = set(json.loads(light.read_text())) if light.exists() else set()
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import render_split as rs
 # A spread of the whole show, not one block: close-ups cost about twice a wide shot.
@@ -28,6 +30,7 @@ for n, i in enumerate(mine):
     f = min(s.frame_end, 1 + i * a.step); s.frame_set(f)
     cam = [c for fm, c in markers if fm <= f]
     if cam: s.camera = cam[-1]
-    s.render.filepath = str(a.out / f'frame-{i + 1:05d}.png'); bpy.ops.render.render(write_still=True)
-    print(f'RANGES {a.shard}: {n + 1}/{len(mine)} frame {i + 1} ({s.camera.name})', flush=True)
+    s.render.resolution_percentage = 50 if i in light else 100
+    s.render.filepath = str(a.out / f'frame-{i + 1:05d}.png'); t0 = time.time(); bpy.ops.render.render(write_still=True)
+    print(f'RANGES {a.shard}: {n + 1}/{len(mine)} frame {i + 1} ({s.camera.name}) {s.render.resolution_percentage}% {time.time() - t0:.1f}s', flush=True)
 print(f'RANGES {a.shard} done: {len(mine)} frames', flush=True)
