@@ -119,19 +119,40 @@ class PickOrderTests(unittest.TestCase):
                 mock.patch.object(show_pick.d, "datetime", wraps=dt.datetime) as fake_dt, \
                 mock.patch.dict("os.environ", {"GITHUB_OUTPUT": f"{t}/out", "GITHUB_ENV": f"{t}/env"}), \
                 mock.patch.object(sys, "argv", ["show_pick.py", "--out", f"{t}/eps"]):
-            fake_dt.now.return_value = dt.datetime(2026, 12, 18, 14, 0, tzinfo=UTC)
+            fake_dt.now.return_value = dt.datetime(2026, 12, 18, 18, 0, tzinfo=UTC); fake_dt.combine = dt.datetime.combine
             show_pick.main()
             out = pathlib.Path(f"{t}/out").read_text()
-        # raid prep's Post by is midnight Toronto tonight (05:00 UTC); news is 12:00 UTC tomorrow; daily 13:00 UTC
+        # raid prep can only be made until 00:00 UTC tonight; the daily until 13:00 UTC tomorrow
         self.assertIn("kind=raid", out)
 
-    def test_alerts_have_their_own_queue(self):
-        # Kevin, Dec 19: Grix opens breaking alerts. Only a run started for an alert picks one; the regular
-        # scheduled shows never do, so an alert never waits behind a full show and is never made twice.
+    def kinds(self, *when):
         import show_pick
-        now = dt.datetime(2026, 12, 19, 5, 0, tzinfo=UTC)
-        self.assertNotIn("alert", [k for k, _ in show_pick.candidates(now)])
-        self.assertEqual(show_pick.candidates(now, "alert"), [("alert", "2026-12-19")])
+        return dict(show_pick.candidates(dt.datetime(*when, tzinfo=UTC)))
+
+    def test_shows_come_due_at_their_own_times(self):
+        # Kevin, Dec 19: space the releases out. Friday Dec 18: daily 13:30 UTC, raid prep four hours later.
+        self.assertNotIn("raid", self.kinds(2026, 12, 18, 13, 30))
+        self.assertEqual(self.kinds(2026, 12, 18, 13, 30)["daily"], "2026-12-18")
+        self.assertEqual(self.kinds(2026, 12, 18, 17, 30)["raid"], "2026-12-18")
+        # Friday 02:00 UTC used to make Thursday's raid prep too, a second copy hours before the real one.
+        self.assertNotIn("raid", self.kinds(2026, 12, 18, 2, 0))
+        self.assertNotIn("gap", self.kinds(2026, 12, 20, 0, 15))
+        self.assertIn("gap", self.kinds(2026, 12, 20, 17, 30))
+
+    def test_alerts_and_news_wait_in_the_same_queue(self):
+        for hour in (0, 5, 14, 23):
+            self.assertLessEqual({"alert", "news", "daily"}, set(self.kinds(2026, 12, 19, hour, 0)))
+        flow = (HERE.parent / ".github/workflows/goldcandle-studio3d-show.yml").read_text(encoding="utf-8")
+        group = next(l for l in flow.splitlines() if l.strip().startswith("group: studio3d-show-"))
+        self.assertIn("&& 'auto' ||", group); self.assertNotIn("alert", group)
+
+    def test_a_show_that_ends_today_goes_before_one_that_can_wait(self):
+        import show_pick
+        now = dt.datetime(2026, 12, 22, 18, 0, tzinfo=UTC); late = now + dt.timedelta(days=7)
+        midnight = dt.datetime(2026, 12, 23, tzinfo=UTC); soon = now + dt.timedelta(hours=2)
+        self.assertEqual(show_pick.make_by(now, "weekly", late), midnight)
+        self.assertEqual(show_pick.make_by(now, "daily", late), late)
+        self.assertEqual(show_pick.make_by(now, "alert", soon), soon)
 
 
 class AlreadyMadeTests(unittest.TestCase):
