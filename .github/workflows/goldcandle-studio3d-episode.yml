@@ -105,7 +105,7 @@ jobs:
                   print("made by the live show:",r); continue
               live_alert=event=="schedule" and e.get("FORMAT")=="live" and r["kind"]=="alert"
               if live_alert:
-                  # Kevin, Dec 19: Grix opens breaking alerts too. The live show makes them (its own alert queue);
+                  # Kevin, Dec 19: Grix opens breaking alerts too. The live show makes them (one queue for every show);
                   # this run only checks one is due and not made yet, then signals the show.
                   name=f"goldcandle-live-alert-{r['key']}"
                   n=subprocess.run(["gh","api",f"/repos/{e['GITHUB_REPOSITORY']}/actions/artifacts?name={name}",

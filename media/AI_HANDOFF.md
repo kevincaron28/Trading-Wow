@@ -178,6 +178,10 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-19 (Claude; Kevin: "can we try to space out some releases", limited render space): every posting show is in one queue, one at a
+  time, alerts and news included (`studio3d-show-…-auto`). Earliest starts in `show_pick.START`, Toronto winter time: daily 8:30 AM,
+  weekly Tue 10:30 AM, raid prep Tue/Fri 12:30 PM, faction show Sun 12:30 PM. Next is the show whose time runs out first
+  (`make_by`: all but the daily must start by 00:00 UTC). Raid prep also no longer gets a second copy the evening before.
 - 2026-12-19 (Claude; Kevin: "do all 3", more of Mags and Fenwick): the daily and weekly shows have regular segments
   (`show_script.SEGMENT`): Fenwick's Ledger reads the market index, Mags's Workbench the flip, craft or flip scorecard, each
   after a toss from Grix. Same verified lines, word for word; about 9 s longer. Dropped when two or more desk episodes share

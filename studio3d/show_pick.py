@@ -3,8 +3,9 @@
 Same calendar and story rules as the 3D episode workflow: media/produce.py (without --manual) decides whether a
 daily, weekly, raid or news episode is due and has a verified story. The pause file GOLDCANDLE_EPISODES_PAUSED stops
 everything. An episode already made on main (artifact goldcandle-live-<kind>-<key>) is skipped, so each one is made
-once. Breaking alerts (Kevin, Dec 19: Grix opens them too) are picked only by a run started for them (--only alert,
-from the 3D episode workflow's goldcandle-alert signal), so they get their own queue and never wait behind a full show.
+once. Shows render one at a time (Kevin, Dec 19: space the releases out and use the render space better), alerts and
+news included: whatever is due waits for the running show, then the one whose time runs out first goes next.
+Each regular show has its own earliest start (START), so they don't all come due at once.
 
 Writes eps/<kind>/episode.json + publication.json, and to $GITHUB_OUTPUT go=true|false and kind=..., and
 SHOW_KEY=<key> to $GITHUB_ENV.
@@ -14,6 +15,11 @@ import argparse, datetime as d, json, os, pathlib, subprocess, sys
 
 # Tie-break order when two episodes' data would go stale at the same time (the most urgent one renders first).
 ORDER = ("alert", "raid", "weekly", "daily", "news", "gap")
+# Earliest start in UTC (Toronto winter time is 5 hours behind): daily 8:30 AM, weekly Tuesday 10:30 AM (both set by when
+# their data is ready, in candidates), raid prep Tuesday and Friday 12:30 PM, faction show Sunday 12:30 PM.
+START = {"raid": (17, 30), "gap": (17, 30)}
+# These can only be made on their own UTC day, so that day's end is their real limit. The daily has until the next one.
+SAME_DAY = ("alert", "raid", "weekly", "news", "gap")
 
 
 def candidates(now, only=None):
@@ -23,8 +29,14 @@ def candidates(now, only=None):
     wkey = (wday - d.timedelta(days=(wday.weekday() - 1) % 7)).isoformat()
     keys = {"raid": day.isoformat(), "weekly": wkey, "daily": day.isoformat(), "news": now.date().isoformat(),
             "alert": now.date().isoformat(), "gap": now.date().isoformat()}
-    kinds = [only] if only else [k for k in ORDER if k != "alert"]
+    kinds = [only] if only else [k for k in ORDER if (now.hour, now.minute) >= START.get(k, (0, 0))]
     return [(k, keys[k]) for k in kinds]
+
+
+def make_by(now, kind, post_by):
+    """When this show has to have started: its Post by time, or the end of the UTC day if it can't be made after that."""
+    if kind not in SAME_DAY: return post_by
+    return min(post_by, d.datetime.combine(now.date() + d.timedelta(days=1), d.time(0), d.timezone.utc))
 
 
 def already_made(kind, key):
@@ -52,25 +64,25 @@ def post_by(publication, kind):
 
 def main():
     p = argparse.ArgumentParser(); p.add_argument("--out", type=pathlib.Path, required=True)
-    p.add_argument("--only", choices=ORDER, help="pick only this kind (the alert queue)"); a = p.parse_args()
+    p.add_argument("--only", choices=ORDER, help="pick only this kind"); a = p.parse_args()
     out_file, env_file = os.environ.get("GITHUB_OUTPUT", "/dev/null"), os.environ.get("GITHUB_ENV", "/dev/null")
     pick = None
     if pathlib.Path("GOLDCANDLE_EPISODES_PAUSED").exists():
         print("Automatic episodes are paused (GOLDCANDLE_EPISODES_PAUSED on main); nothing scheduled.")
     else:
-        due = []
-        for kind, key in candidates(d.datetime.now(d.timezone.utc), a.only):
+        due = []; now = d.datetime.now(d.timezone.utc)
+        for kind, key in candidates(now, a.only):
             if already_made(kind, key): print("already made", kind, key); continue
             out = a.out / kind
             r = subprocess.run([sys.executable, "media/produce.py", "--kind", kind, "--key", key, "--out", str(out), "--plan-only"],
                                capture_output=True, text=True)
             print(kind, key, r.stdout[-800:], r.stderr[-800:])
             if (out / "episode.json").exists() and (out / "publication.json").exists():
-                due.append((post_by(out / "publication.json", kind), ORDER.index(kind), kind, key))
+                due.append((make_by(now, kind, post_by(out / "publication.json", kind)), ORDER.index(kind), kind, key))
             else:
                 print("no verified story for", kind, key)
         if due:
-            # The one whose data goes stale first renders first (shows render one at a time); ties keep ORDER.
+            # The one whose time runs out first renders first (shows render one at a time); ties keep ORDER.
             # Nothing is skipped for being late (Kevin, Dec 19).
             due.sort(); pick = (due[0][2], due[0][3])
             print("due, most urgent first:", [(k, y, t.isoformat()) for t, _, k, y in due])
