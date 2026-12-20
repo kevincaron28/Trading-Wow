@@ -18,6 +18,11 @@ import publish
 
 SINCE = dt.datetime(2026, 12, 18, 11, 29, tzinfo=dt.timezone.utc)   # Kevin turned posting on; older renders were tests
 DAYS = 4                 # episode days looked back (a weekly: its last two resets)
+# Instagram is a new account, so missed videos go up one at a time, hours after its last Reel, never in a burst (Kevin, Dec 20).
+# Only in two short windows a day (late morning and early evening Eastern), so a refusal isn't knocked on every half hour either.
+PACE_HOURS = {"instagram": 6}
+PACED_WINDOWS = (16, 23)   # UTC hours
+PACED_DAYS = 14          # a paced platform needs longer to catch up, so it looks back further
 STALE_CLAIM_MIN = 60     # an upload takes a minute; a claim older than this was cut off half-way
 AUTO = ("schedule", "repository_dispatch")
 MARK = "goldcandle-render-alert"   # the label of Kevin's other GoldCandle alerts
@@ -28,13 +33,13 @@ def ts(s):
     return dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
 
 
-def wanted(now):
+def wanted(now, days=DAYS):
     """(artifact name, episode id) of every episode that could exist, oldest day first (so a channel that was just connected
     fills up in order), live shows before solo ones."""
     out = []
     for back in reversed(range(2 * 7)):
         day = now.date() - dt.timedelta(days=back)
-        kinds = [k for k in ("alert", "raid", "daily", "news") if back <= DAYS] + (["weekly"] if day.weekday() == 1 else []) + (["gap"] if day.weekday() == 6 else [])
+        kinds = [k for k in ("alert", "raid", "daily", "news") if back <= days] + (["weekly"] if day.weekday() == 1 else []) + (["gap"] if day.weekday() == 6 else [])
         for kind in kinds:
             for fmt in ("live", "3d"):
                 out.append((f"goldcandle-{fmt}-{kind}-{day}", f"goldcandle-113-{kind}-{day}"))
@@ -97,6 +102,14 @@ class GitHub:
         d = self.api(f"labels/{name}", missing_ok=True)
         return None if d is None else (d.get("description") or "posted before")
 
+    def last_post(self, platform):
+        """When this platform last got a video (or started one), from its records; None if never."""
+        out = subprocess.run(["gh", "api", "--paginate", f"repos/{self.repo}/labels?per_page=100", "--jq", ".[] | [.name, .description] | @tsv"], capture_output=True, text=True, encoding="utf-8")
+        if out.returncode != 0: raise RuntimeError("could not read the posted records")
+        times = [dt.datetime.strptime(m.group(1), "%Y-%m-%d %H:%M").replace(tzinfo=dt.timezone.utc) for line in out.stdout.splitlines()
+                 if line.startswith(f"posted {platform} ") and (m := re.search(r"(\d{4}-\d\d-\d\d \d\d:\d\d)Z", line))]
+        return max(times, default=None)
+
     def skipped(self):
         """Artifacts whose Ready to post notice Kevin closed as not planned."""
         issues = self.api("issues?labels=goldcandle-ready&state=closed&per_page=100") or []
@@ -137,7 +150,14 @@ def sweep(hub, places, now=None, dry=False, post=publish.run):
     """Returns report lines. hub is GitHub (or a stand-in in the tests)."""
     now = now or dt.datetime.now(dt.timezone.utc)
     report, handled, skip = [], set(), hub.skipped()
-    for name, eid in wanted(now):
+    def due(p):
+        if p not in PACE_HOURS: return True
+        if now.hour not in PACED_WINDOWS: return False
+        last = hub.last_post(p)
+        return last is None or now - last >= dt.timedelta(hours=PACE_HOURS[p])
+    paced = {p for p in places if p in PACE_HOURS}; places = [p for p in places if due(p)]
+    recent = {eid for _, eid in wanted(now)}
+    for name, eid in wanted(now, PACED_DAYS if paced & set(places) else DAYS):
         if eid in handled or name in skip:
             continue
         art = pick(hub.artifacts(name), hub.run)
@@ -145,7 +165,7 @@ def sweep(hub, places, now=None, dry=False, post=publish.run):
             continue
         handled.add(eid)
         todo = []
-        for p in places:
+        for p in [p for p in places if p in paced or eid in recent]:
             s = state(hub.record(p, eid), now)
             if s == "missing":
                 todo.append(p)
@@ -154,6 +174,7 @@ def sweep(hub, places, now=None, dry=False, post=publish.run):
                     eid, p, "The upload was cut off, so it may or may not have gone through.", retry=False) + ")"))
         if not todo:
             continue
+        places = [p for p in places if not (p in paced and p in todo)]   # one video, then wait for the next turn
         if dry:
             report.append(f"{eid}: would post on {', '.join(todo)}"); continue
         try:
