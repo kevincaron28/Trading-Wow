@@ -296,8 +296,65 @@ def metric_at(metric: str, p: float) -> str:
     body = f"{v:,.{dec}f}" if "," in num else f"{v:.{dec}f}"
     return sign + body + pc
 
-def draw_card_dynamic(card, geo, s, t, lead):
-    """Animated parts on a copy of the static card at scene time t."""
+MONEY = re.compile(r"(?:([\d,]+)g)?\s*(?:(\d+)s)?\s*(?:(\d+)c)?")
+def _copper(text):
+    """Copper in a card label like '3g 12s 99c', '+46s' or '19g'; None for anything else."""
+    m = MONEY.fullmatch(str(text or "").strip().lstrip("+−-").strip())
+    if not m or not any(m.groups()): return None
+    g, s, c = (int((x or "0").replace(",", "")) for x in m.groups()); return g * 10000 + s * 100 + c
+
+def spoken_figures(words):
+    """(start, kind, value) for every figure in a line's timed words: money in copper, percent, or a plain number."""
+    out, i, n = [], 0, len(words); bare = [w.strip(".,;:!?") for _, _, w in words]
+    num = lambda w: float(w.replace(",", "")) if re.fullmatch(r"[\d,]*\.?\d+", w) else None
+    while i < n:
+        v = num(bare[i]); unit = bare[i + 1] if i + 1 < n else ""
+        if v is None: i += 1; continue
+        if unit in ("gold", "silver"):
+            copper = v * (10000 if unit == "gold" else 100); j = i + 2
+            if unit == "gold" and j + 1 < n and num(bare[j]) is not None and bare[j + 1] == "silver": copper += num(bare[j]) * 100; j += 2
+            out.append((words[i][0], "money", copper)); i = j
+        elif unit == "percent": out.append((words[i][0], "percent", v)); i += 2
+        else: out.append((words[i][0], "number", v)); i += 1
+    return out
+
+def card_cues(s, words):
+    """[(second, part)]: when the voice says what a part of the card shows (title, metric, before, after, note), so that part
+    lights up. Only an equal figure lights: money to the spoken silver, percents and counts exactly."""
+    cues = []; first = re.sub(r"\W", "", str(s.get("title", "")).split(" ")[0]).lower()
+    hit = next((a for a, _, w in words if first and re.sub(r"\W", "", w).lower() == first), None)
+    if hit is not None: cues.append((hit, "title"))
+    parts = [("before", s.get("before_label")), ("after", s.get("after_label")), ("metric", s.get("metric"))]
+    parts += [("note", x) for x in re.findall(r"(?:[\d,]+g)?(?: ?\d+s)(?: \d+c)?|[\d,]+g(?![a-z])|[\d.,]*\d%", str(s.get("note", "")))]
+    for at, kind, v in spoken_figures(words):
+        for part, label in parts:
+            text = str(label or ""); c = _copper(text); m = re.fullmatch(r"[+−-]?([\d,.]*\d)(%?)(?: LESS| items)?", text.strip())
+            ok = (kind == "money" and c is not None and abs(c - v) < 100) or \
+                 (kind != "money" and m and (m.group(2) == "%") == (kind == "percent") and float(m.group(1).replace(",", "")) == v)
+            if ok: cues.append((at, part)); break
+    return sorted(cues)
+
+LIGHT = 1.3      # seconds a part of the card stays lit after its word
+def light_at(dt):
+    """0..1 strength of a cue's light, dt seconds after the word starts."""
+    return min(1.0, max(0.0, (dt + .08) / .14)) * min(1.0, max(0.0, (LIGHT - dt) / .4))
+
+def _light(im, box, a, r=14):
+    layer = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(layer).rounded_rectangle(box, r, fill=GOLD + (int(38 * a),), outline=GOLD + (int(235 * a),), width=4)
+    im.alpha_composite(layer)
+
+def _sheen(im, box, t, every=2.4):
+    """A soft light running along a strip, so a card is never a still picture while the voice goes on."""
+    x0, y0, x1, y1 = box; u = (t % every) / every; cx = x0 - 90 + (x1 - x0 + 180) * u
+    layer = Image.new("RGBA", im.size, (0, 0, 0, 0)); ld = ImageDraw.Draw(layer)
+    for k in range(-80, 81, 4):
+        x = cx + k
+        if x0 <= x <= x1 - 4: ld.rectangle((x, y0, x + 3, y1), fill=(255, 255, 255, int(150 * (1 - abs(k) / 84))))
+    im.alpha_composite(layer)
+
+def draw_card_dynamic(card, geo, s, t, lead, cues=()):
+    """Animated parts on a copy of the static card at scene time t. cues: card_cues(), in the same scene time."""
     im = card.copy(); d = ImageDraw.Draw(im); col = geo["col"]; w, h = im.size
     count = 0.35 if lead else 0.7
     p = 1.0 if lead and t == 0 else t / count
@@ -344,6 +401,20 @@ def draw_card_dynamic(card, geo, s, t, lead):
             grow = 1 if i == 0 else ease((t - 0.3) / 0.9)
             ww = (x1 - x0) * v / m * grow
             if ww > 6: d.rounded_rectangle((x0, yy + 38, x0 + ww, yy + 68), radius=14, fill=col if i else (104, 127, 152))
+    if lead: return im
+    _sheen(im, (14, 0, w - 14, 13), t)
+    tall = geo["metric_y"] + int(geo["metric_size"] * 1.02); box = {"title": (22, 92 if geo.get("candles") else 104, w - 22, geo["metric_y"] - 4)}
+    box["metric"] = (22, geo["metric_y"] + (0 if geo.get("candles") else 8), min(w - 22, mx + d.textlength(s["metric"], font=mf) + 18), tall)
+    if geo.get("candles"): box.update(before=(w - 400, 157, w - 22, 199), after=(w - 400, 201, w - 22, 243), note=(26, h - 60, w - 26, h - 14))
+    else:
+        if geo.get("bars"):
+            x0, y, x1, step = geo["bars"]; box.update(before=(x0 - 14, y - 10, x1 + 14, y + 76), after=(x0 - 14, y + step - 10, x1 + 14, y + step + 76))
+        elif "before" in s: box.update(before=(26, h - 114, w - 26, h - 62), after=(26, h - 114, w - 26, h - 62))
+        if "before" in s or geo.get("chart"): box["note"] = (26, h - 62, w - 26, h - 14)
+        else: cy = geo["metric_y"] + int(geo["metric_size"] * 1.13); box["note"] = (26, cy + 62, w - 26, cy + 128)
+    for at, part in cues:
+        a = light_at(t - at)
+        if a > 0: _light(im, box[part], a)
     return im
 
 def cta_card(t) -> Image.Image:

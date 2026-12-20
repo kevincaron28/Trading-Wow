@@ -211,7 +211,7 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
         for b in beats:
             own = b["speaker"] == a
             tl.append(dict(index=b["index"], shot=_anchor_shot(b, a), start=b["start"], length=b["length"],
-                           vstart=b["vstart"], tone=b["tone"], voice=b["voice"] if own else "", words=b["words"] if own else []))
+                           vstart=b["vstart"], cut=sign_split(b) if b["role"] == "sign" else 0.0, tone=b["tone"], voice=b["voice"] if own else "", words=b["words"] if own else []))
         a_seed = int(hashlib.sha1((show["key"] + a).encode()).hexdigest()[:8], 16)
         (d / "timeline.json").write_text(json.dumps(dict(total=total, fps=FPS, anchor_fps=ANCHOR_FPS, seed=a_seed,
                                                         frames_30=math.ceil(total * FPS), timeline=tl), indent=1))
@@ -478,7 +478,9 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
     meta = json.loads((plan_dir / "timeline.json").read_text()); episodes = json.loads((plan_dir / "episodes.json").read_text())
     beats, total, anchors, show = meta["timeline"], meta["total"], meta["anchors"], meta["show"]
     fr = Frames(frames, stills); fr.set_cams(plan_dir)
-    for b in beats: b["groups"] = v2.chunks(v2.display_words([tuple(w) for w in b["words"]]))
+    for b in beats:
+        words = [tuple(w) for w in b["words"]]; b["groups"] = v2.chunks(v2.display_words(words))
+        b["cues"] = v2.card_cues(b["scene"], words) if b["role"] == "story" and b["scene"] else []
     hdr = header(show); clock = data_clock(show)
     first_story = first_stories(beats)
     statics = {}
@@ -515,12 +517,11 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                     k0 = first_story.get((b["kind"], spk), k)
                     st = strap(b, now - beats[k0]["start"], k == k0); im.paste(st, (0, 1070), st)
                 elif b["role"] == "sign":
-                    c = v2.cta_card(t); c = c.resize((int(c.width * .62), int(c.height * .62)), Image.Resampling.LANCZOS)
-                    im.paste(c, ((W - c.width) // 2, v2.TICKER[1] - c.height - 14), c)
+                    c = e3.play_card(t - sign_split(b)); im.paste(c, e3.PLAY_BOX[:2], c)
             elif shot == "chart" and main is not None:
                 im = e3.set_backdrop(main, int(now * ANCHOR_FPS), hdr)
                 tc = t - (ls or 0.0)
-                card = v2.draw_card_dynamic(statics[k][0], statics[k][1], b["scene"], tc, False)
+                card = v2.draw_card_dynamic(statics[k][0], statics[k][1], b["scene"], tc, False, [(at - b["start"] - (ls or 0.0), p) for at, p in b["cues"]])
                 e = v2.ease(tc / 0.32); slide = int(90 * (1 - e))
                 if e < 1: card.putalpha(card.getchannel("A").point(lambda q: int(q * e)))
                 im.paste(card, (v2.CARD[0] + slide, v2.CARD[1]), card)
@@ -539,7 +540,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
             elif b["role"] == "hook": pass   # the strap already shows what he says
             elif group and shot == "single":
                 ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); v2.caption(ov, group, now, False)
-                ov = ov.crop((0, v2.CAPTION_Y - 20, W, v2.CAPTION_Y + 200)); im.paste(ov, (0, 432), ov)
+                ov = ov.crop((0, v2.CAPTION_Y - 20, W, v2.CAPTION_Y + 200)); im.paste(ov, (0, e3.CAPTION_TOP), ov)
             elif group: v2.caption(im, group, now, False)
             for c in cuts: wipe(im, now - c)
             proc.stdin.write(im.convert("RGB").tobytes())
