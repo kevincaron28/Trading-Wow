@@ -20,13 +20,18 @@ GOLDCANDLE_YT_PRIVACY (default "private"). TikTok: Content Posting API direct po
 FILE_UPLOAD, or with GOLDCANDLE_TIKTOK_MODE=inbox an upload to the creator's TikTok inbox (they post it
 with one tap, caption in publish-result.json and the job summary), privacy from GOLDCANDLE_TIKTOK_PRIVACY (default "SELF_ONLY"; unaudited TikTok apps
 can only post SELF_ONLY), AI-generated label always on.
-Usage: python media/publish.py <episode dir> [--platform youtube] [--platform tiktok]
+Instagram: a Reel on Grix's own account, AI-generated label on (media/instagram.py).
+Usage: python media/publish.py <episode dir> [--platform youtube] [--platform tiktok] [--platform instagram]
 """
 import argparse, datetime as dt, hashlib, json, os, pathlib, subprocess, sys, urllib.error, urllib.parse, urllib.request
 from zoneinfo import ZoneInfo
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import instagram
+
 MODES = ("off", "dry-run", "live")
-PLATFORMS = ("youtube", "tiktok")
+PLATFORMS = ("youtube", "tiktok")            # posted when no platform is named
+KNOWN = PLATFORMS + ("instagram",)           # media/instagram.py: named by the workflows once INSTAGRAM_TOKEN exists
 # Oldest data each kind may carry when it goes out. A weekly's data ends at the US weekly reset (media/produce.py), so
 # it can go out until the next reset (10:00 Toronto time in winter, 11:00 in summer), when the next week's recap is due.
 # A daily covers one day, so it may go out until the next daily's data (24 h). Raid prep is about tonight's raid, so it
@@ -128,6 +133,7 @@ def plan(md, video, platforms):
     out = {"episode_id": md["episode_id"], "sha256": md.get("sha256"), "platforms": {}}
     if "youtube" in platforms: out["platforms"]["youtube"] = youtube_request(md)
     if "tiktok" in platforms: out["platforms"]["tiktok"] = tiktok_request(md, size)
+    if "instagram" in platforms: out["platforms"]["instagram"] = instagram.request(md)
     return out
 
 # ---- network (only reached in live mode) ----
@@ -163,7 +169,10 @@ def upload_youtube(req, data, send):
     return {"video_id": json.loads(b)["id"]}
 
 def save_tiktok_refresh(new, old, run=None):
-    """TikTok can hand back a new refresh token each time it is used, and the old one then stops working (Dec 18: the
+    return save_secret("TIKTOK_REFRESH_TOKEN", new, old, "TikTok", run)
+
+def save_secret(name, new, old, who, run=None):
+    """Keep a platform's renewed sign-in. TikTok can hand back a new refresh token each time it is used, and the old one then stops working (Dec 18: the
     first upload worked, every later one was refused). Save the new one to the goldcandle-publish environment at once,
     with the repo-limited key GOLDCANDLE_SECRETS_PAT ("Environments: read and write" on this repository only).
     The value goes to gh on stdin and is never printed. Returns True when it was saved or nothing changed."""
@@ -172,16 +181,16 @@ def save_tiktok_refresh(new, old, run=None):
     print("::add-mask::" + new, flush=True)  # hidden by the runner if anything ever echoes it
     pat, repo = os.environ.get("GOLDCANDLE_SECRETS_PAT", ""), os.environ.get("GITHUB_REPOSITORY", "")
     if not pat or not repo:
-        print("::warning::TikTok gave a new sign-in, but GOLDCANDLE_SECRETS_PAT is not set, so it was not saved. "
-              "TikTok will refuse the next upload until it is reconnected.")
+        print(f"::warning::{who} gave a new sign-in, but GOLDCANDLE_SECRETS_PAT is not set, so it was not saved. "
+              f"{who} will refuse the next upload until it is reconnected.")
         return False
-    r = (run or subprocess.run)(["gh", "secret", "set", "TIKTOK_REFRESH_TOKEN", "--env", "goldcandle-publish", "--repo", repo],
+    r = (run or subprocess.run)(["gh", "secret", "set", name, "--env", "goldcandle-publish", "--repo", repo],
             input=new, text=True, capture_output=True, env={**os.environ, "GH_TOKEN": pat})
     if r.returncode != 0:
-        print(f"::warning::GitHub did not accept TikTok's new sign-in (gh exit {r.returncode}). TikTok may refuse the next upload.")
+        print(f"::warning::GitHub did not accept {who}'s new sign-in (gh exit {r.returncode}). {who} may refuse the next upload.")
         return False
-    os.environ["TIKTOK_REFRESH_TOKEN"] = new
-    print("Saved TikTok's new sign-in to GitHub.")
+    os.environ[name] = new
+    print(f"Saved {who}'s new sign-in to GitHub.")
     return True
 
 def tiktok_access(send):
@@ -262,7 +271,7 @@ class PostedRecord:
 
     def done(self, platform, eid, out):
         if self.on:
-            self._note(platform, eid, f"posted {out.get('video_id') or out.get('publish_id') or ''} "
+            self._note(platform, eid, f"posted {out.get('video_id') or out.get('publish_id') or out.get('media_id') or ''} "
                        + dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%MZ"))
 
     def unclear(self, platform, eid):
@@ -297,7 +306,7 @@ def run(folder, platforms=PLATFORMS, now=None, send=http):
         if held:
             skipped[name] = f"already posted ({held}); not uploaded again"; continue
         try:
-            done[name] = (upload_youtube if name == "youtube" else upload_tiktok)(req, data, send)
+            done[name] = {"youtube": upload_youtube, "tiktok": upload_tiktok, "instagram": instagram.upload}[name](req, data, send)
         except Refused:
             rec.release(name, eid); raise
         except NotSent as e:
@@ -316,7 +325,7 @@ def run(folder, platforms=PLATFORMS, now=None, send=http):
 
 def main():
     a = argparse.ArgumentParser(); a.add_argument("folder")
-    a.add_argument("--platform", action="append", choices=PLATFORMS)
+    a.add_argument("--platform", action="append", choices=KNOWN)
     args = a.parse_args()
     try:
         r = run(args.folder, tuple(args.platform or PLATFORMS))
@@ -325,6 +334,8 @@ def main():
     print(r["message"] if "message" in r else f"Posted {r['episode_id']}: {json.dumps(r['posted'])}")
     yt = r.get("posted", {}).get("youtube", {})
     if yt.get("video_id"): print(f"YouTube: https://youtu.be/{yt['video_id']}")
+    ig = r.get("posted", {}).get("instagram", {})
+    if ig: print(f"Instagram: {ig.get('link') or 'posted'}")
     tt = r.get("posted", {}).get("tiktok", {})
     if tt.get("inbox"):
         note = ("### TikTok draft waiting in your TikTok inbox\nOpen TikTok, tap the notification, paste this caption and post:\n\n"

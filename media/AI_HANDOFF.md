@@ -181,6 +181,9 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-20 (Claude; Kevin: "setup automatic posting" for Instagram grix.goldcandle): `media/instagram.py` posts each episode as a Reel with the
+  AI label, under the same once-only record. Off until the secret INSTAGRAM_TOKEN exists in the goldcandle-publish environment; then the
+  shows post there and catch-up fills in the last days, oldest first. The sign-in lasts 60 days and is renewed at every post.
 - 2026-12-20 (Claude; Kevin: "analyse current animations and the video project as a whole … add everything to a roadmap"): new
   `media/ROADMAP.md`. Docs only. Main findings: the news starts too late, cards cover faces, the goblins never look at each other.
 - 2026-12-19 (Claude; Kevin: "Yes, build the half-size chart background fix"): frames only ever seen behind a chart card render at 540 wide

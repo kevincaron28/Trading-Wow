@@ -465,15 +465,21 @@ jobs:
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
           GOLDCANDLE_SECRETS_PAT: ${{ secrets.GOLDCANDLE_SECRETS_PAT }}  # saves TikTok's new sign-in after each use
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}  # Reels on Grix's account (media/instagram.py)
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: |
           set -euo pipefail
           [[ "$MODE" == auto ]] || export GOLDCANDLE_APPROVED_SHA=$(python -c "import json;print(json.load(open('episode/publication.json'))['sha256'])")
           args=()
           [[ -n "$YOUTUBE_REFRESH_TOKEN" && "$GOLDCANDLE_YT_MODE" != tap ]] && args+=(--platform youtube)
           [[ -n "$TIKTOK_REFRESH_TOKEN" ]] && args+=(--platform tiktok)
+          [[ -n "$INSTAGRAM_TOKEN" ]] && args+=(--platform instagram)
           if (( ${#args[@]} == 0 )); then
             [[ "$GOLDCANDLE_YT_MODE" == tap ]] && { echo "Nothing to send now; YouTube waits for Kevin's tap."; exit 0; }
-            echo "No YouTube or TikTok keys in the goldcandle-publish environment yet; nothing posted."; exit 1
+            echo "No YouTube, TikTok or Instagram keys in the goldcandle-publish environment yet; nothing posted."; exit 1
           fi
           python media/publish.py episode "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Tell Kevin it's ready (tap to post on YouTube)
