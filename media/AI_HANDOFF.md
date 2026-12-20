@@ -181,6 +181,9 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-20 (Claude): Instagram suspended the new grix.goldcandle account; Kevin appealed. Until he says it is back: no browser sign-ins or
+  scripted edits there, and INSTAGRAM_TOKEN stays unset. After that, connect only through Meta's official API with his own consent. Catch-up
+  now gives Instagram one missed video at a time, in two windows a day (16 and 23 UTC), at least 6 hours after its last Reel, looking back 14 days.
 - 2026-12-20 (Claude; Kevin: "setup automatic posting" for Instagram grix.goldcandle): `media/instagram.py` posts each episode as a Reel with the
   AI label, under the same once-only record. Off until the secret INSTAGRAM_TOKEN exists in the goldcandle-publish environment; then the
   shows post there and catch-up fills in the last days, oldest first. The sign-in lasts 60 days and is renewed at every post.

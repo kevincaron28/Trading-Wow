@@ -27,7 +27,7 @@ jobs:
   post:
     if: vars.GOLDCANDLE_PUBLISH == 'auto' && vars.GOLDCANDLE_SHOW != '2d' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 90   # a newly connected Instagram gets the last days' videos in one go, each a few minutes
+    timeout-minutes: 30
     environment: goldcandle-publish
     steps:
       - uses: actions/checkout@v4
