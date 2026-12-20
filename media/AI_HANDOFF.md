@@ -178,6 +178,9 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-19 (Claude; Kevin: "Yes, build the half-size chart background fix"): frames only ever seen behind a chart card render at 540 wide
+  (`show3d.chart_frames` writes `light.json`, `render_ranges.py` reads it). On screen they are blurred from a sixth of the size plus a 230 px
+  face circle. About half of a daily. Any frame also used in an anchor or team shot stays full size.
 - 2026-12-19 (Claude; Kevin: "can we try to space out some releases", limited render space): every posting show is in one queue, one at a
   time, alerts and news included (`studio3d-show-…-auto`). Earliest starts in `show_pick.START`, Toronto winter time: daily 8:30 AM,
   weekly Tue 10:30 AM, raid prep Tue/Fri 12:30 PM, faction show Sun 12:30 PM. Next is the show whose time runs out first
