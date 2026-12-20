@@ -21,7 +21,7 @@ DAYS = 4                 # episode days looked back (a weekly: its last two rese
 STALE_CLAIM_MIN = 60     # an upload takes a minute; a claim older than this was cut off half-way
 AUTO = ("schedule", "repository_dispatch")
 MARK = "goldcandle-render-alert"   # the label of Kevin's other GoldCandle alerts
-NAMES = {"youtube": "YouTube", "tiktok": "TikTok"}
+NAMES = {"youtube": "YouTube", "tiktok": "TikTok", "instagram": "Instagram"}
 
 
 def ts(s):
@@ -29,9 +29,10 @@ def ts(s):
 
 
 def wanted(now):
-    """(artifact name, episode id) of every episode that could exist, newest day first, live shows before solo ones."""
+    """(artifact name, episode id) of every episode that could exist, oldest day first (so a channel that was just connected
+    fills up in order), live shows before solo ones."""
     out = []
-    for back in range(2 * 7):
+    for back in reversed(range(2 * 7)):
         day = now.date() - dt.timedelta(days=back)
         kinds = [k for k in ("alert", "raid", "daily", "news") if back <= DAYS] + (["weekly"] if day.weekday() == 1 else []) + (["gap"] if day.weekday() == 6 else [])
         for kind in kinds:
@@ -66,6 +67,8 @@ def platforms():
         out.append("youtube")
     if os.environ.get("TIKTOK_REFRESH_TOKEN"):
         out.append("tiktok")
+    if os.environ.get("INSTAGRAM_TOKEN"):
+        out.append("instagram")
     return out
 
 

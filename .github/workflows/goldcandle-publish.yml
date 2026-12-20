@@ -15,7 +15,7 @@ on:
         required: true
       platforms:
         type: choice
-        options: [youtube tiktok, youtube, tiktok]
+        options: [youtube tiktok, youtube, tiktok, instagram]
         default: youtube tiktok
       artifact_id:
         description: Optional artifact number, when several files share that name (empty = the newest)
@@ -67,6 +67,11 @@ jobs:
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
           GOLDCANDLE_SECRETS_PAT: ${{ secrets.GOLDCANDLE_SECRETS_PAT }}  # saves TikTok's new sign-in after each use
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}  # Reels on Grix's account (media/instagram.py)
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
           PLATFORMS: ${{ inputs.platforms }}
         run: |
           args=(); for p in $PLATFORMS; do args+=(--platform "$p"); done
