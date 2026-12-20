@@ -215,7 +215,7 @@ export const zh: Record<MessageKey, string> = {
   retry: "重試",
   about: "關於 GoldCandle",
   webPreview: "這個網站是 GoldCandle Android 應用程式的預覽版。",
-  aboutText: "GoldCandle 目前是測試版：還需要更多測試，完成前也規劃了更多功能。GoldCandle 是獨立的粉絲專案，與 Blizzard Entertainment 無關。拍賣場顯示的是上架而非售出：成交量指的是上架數量。",
+  aboutText: "GoldCandle 是獨立的粉絲專案，與 Blizzard Entertainment 無關。拍賣場顯示的是上架而非售出：成交量指的是上架數量。",
   listedNote: "成交量 = 上架數量，不是售出數量。",
   privacyPolicy: "隱私權政策",
   variantsTitle: "目前上架的變體（{n}）",

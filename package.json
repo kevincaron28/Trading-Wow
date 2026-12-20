@@ -1,8 +1,8 @@
 {
   "name": "goldline",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "private": true,
-  "description": "GoldCandle (beta): auction house price charts for World of Warcraft Forever.",
+  "description": "GoldCandle: auction house price charts for World of Warcraft Forever.",
   "type": "module",
   "license": "UNLICENSED",
   "engines": {

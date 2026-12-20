@@ -4,8 +4,7 @@
 
 Follow World of Warcraft Forever auction-house prices in English, French, German, Spanish, Brazilian Portuguese, Italian, Russian, Korean or Traditional Chinese (item names in English or French). Choose your region, realm group, and faction to see item price history, build watchlists, and set price alerts.
 
-> **Beta.** GoldCandle is in beta: it works and is updated often, but it still needs more testing, and more features
-> are planned before it is complete. Planned next:
+> **Planned next:**
 > - alerts sent from GoldCandle's own server, so they arrive with the app closed;
 > - copy a watchlist as text, and import a list of item IDs;
 > - gold tools: net after the house cut, stack price, and vendor versus auction house;

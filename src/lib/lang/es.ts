@@ -215,7 +215,7 @@ export const es: Record<MessageKey, string> = {
   retry: "Reintentar",
   about: "Acerca de GoldCandle",
   webPreview: "Esta web es una vista previa de la app GoldCandle para Android.",
-  aboutText: "GoldCandle está en beta: aún necesita más pruebas y hay más funciones previstas antes de que esté completo. GoldCandle es un proyecto independiente de fans, sin relación con Blizzard Entertainment. La casa de subastas muestra ofertas, no ventas: el volumen es la cantidad en venta.",
+  aboutText: "GoldCandle es un proyecto independiente de fans, sin relación con Blizzard Entertainment. La casa de subastas muestra ofertas, no ventas: el volumen es la cantidad en venta.",
   listedNote: "Volumen = cantidad en venta, no vendida.",
   privacyPolicy: "Política de privacidad",
   variantsTitle: "Variantes en venta ahora ({n})",

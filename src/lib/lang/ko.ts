@@ -215,7 +215,7 @@ export const ko: Record<MessageKey, string> = {
   retry: "다시 시도",
   about: "GoldCandle 정보",
   webPreview: "이 웹사이트는 GoldCandle Android 앱의 미리보기입니다.",
-  aboutText: "GoldCandle은 베타 버전입니다. 아직 더 많은 테스트가 필요하고, 완성 전까지 기능이 더 추가될 예정입니다. GoldCandle은 독립 팬 프로젝트이며 Blizzard Entertainment와 관련이 없습니다. 경매장은 판매가 아니라 등록을 보여 줍니다. 거래량은 등록 수량을 뜻합니다.",
+  aboutText: "GoldCandle은 독립 팬 프로젝트이며 Blizzard Entertainment와 관련이 없습니다. 경매장은 판매가 아니라 등록을 보여 줍니다. 거래량은 등록 수량을 뜻합니다.",
   listedNote: "거래량 = 등록 수량(판매량 아님).",
   privacyPolicy: "개인정보 처리방침",
   variantsTitle: "현재 등록된 변형 ({n})",
