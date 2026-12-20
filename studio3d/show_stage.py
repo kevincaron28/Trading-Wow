@@ -452,6 +452,9 @@ def inside_set(P):
     return abs(P.x) > 3.7 or P.z < 1.0 or P.z > 3.6
 
 
+# New cameras have no world matrix until Blender updates: without this the first one checked reads as looking straight
+# down, and is then "moved" to film the floor (the Dec 20 sample, the first show that opens on a close-up).
+bpy.context.view_layer.update()
 cut_frames = {}
 for t, c, s_ in merged:
     cut_frames.setdefault(c, []).append(fr(t + 0.4))
@@ -530,6 +533,11 @@ scene.frame_set(1)
 uv = {}
 for c in [o for o in scene.objects if o.type == 'CAMERA']:
     uv[c.name] = {g: [round(v, 4) for v in world_to_camera_view(scene, c, h)[:2]] for g, h in heads.items()}
+# Stop before hours of rendering if a shot misses the face it is about.
+lost = [f'{g} in {c}' for c in cut_frames if c != 'STAGE_WIDE' for g in sorted(subjects(c))
+        if not (0.05 < uv[c][g][0] < 0.95 and 0.2 < uv[c][g][1] < 0.95)]
+print('STAGE check faces in frame: %s' % ({c: {g: uv[c][g] for g in sorted(subjects(c))} for c in cut_frames if c != 'STAGE_WIDE'}), flush=True)
+if lost: raise SystemExit('STAGE ERROR: face out of frame: ' + ', '.join(lost))
 a.shots.write_text(json.dumps(dict(stage=True, cameras=[dict(start=t, camera=c, speaker=s) for t, c, s in merged], head_uv=uv), indent=2))
 # Goblin-tech atmosphere (wow_look.py): lantern light, steam, turning gears, weathered skin. WOW_LOOK=0 turns it off.
 import os
