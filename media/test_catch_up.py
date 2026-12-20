@@ -23,6 +23,8 @@ class Hub:
     def run(self, i): return self.runs[i]
     def record(self, p, eid): return self.records.get((p, eid))
     def skipped(self): return self.skip
+    last = None
+    def last_post(self, p): return self.last
     def download(self, i, folder): pathlib.Path(folder, "publication.json").write_text(json.dumps({"episode_id": self.eid}))
     def tell(self, eid, p, why, retry): self.told.append((eid, p, retry)); return "told Kevin"
     def settled(self, eid, p): self.closed.append((eid, p))
@@ -40,6 +42,26 @@ class CatchUpTests(unittest.TestCase):
         hub = Hub({DAILY: [art()]}, {("youtube", EID): "posted abc 2026-12-19 14:01Z"})
         self.assertEqual(self.sweep(hub)[0], [("tiktok",)])
         self.assertEqual(hub.closed, [(EID, "tiktok")])
+
+    def test_instagram_catches_up_one_at_a_time_oldest_first(self):
+        days = ("2026-12-18", "2026-12-19"); hub = Hub({f"goldcandle-live-daily-{d}": [art()] for d in days})
+        slot = NOW.replace(hour=16)
+        def go(now=slot):
+            sent = []
+            def post(folder, platforms): sent.append(platforms); return {"posted": {p: {} for p in platforms}}
+            cu.sweep(hub, ("instagram",), now=now, post=post); return sent
+        hub.eid = "goldcandle-113-daily-2026-12-18"
+        self.assertEqual(go(), [("instagram",)]); self.assertEqual(hub.closed, [(hub.eid, "instagram")])
+        hub.last = slot - dt.timedelta(hours=5); self.assertEqual(go(), [])          # too soon after the last Reel
+        hub.last = slot - dt.timedelta(hours=7); self.assertEqual(len(go()), 1)
+        self.assertEqual(go(slot + dt.timedelta(hours=2)), [])                      # outside the two windows nothing is tried
+        self.assertEqual(len(go(slot + dt.timedelta(days=9))), 1)                    # still caught up after the others' four days
+
+    def test_old_videos_stay_off_the_other_platforms(self):
+        hub = Hub({DAILY: [art()]}); hub.last = None
+        sent = []
+        cu.sweep(hub, BOTH + ("instagram",), now=NOW.replace(hour=16) + dt.timedelta(days=9), post=lambda f, p: sent.append(p) or {"posted": {}})
+        self.assertEqual(sent, [("instagram",)])
 
     def test_posted_everywhere_is_left_alone(self):
         hub = Hub({DAILY: [art()]}, {(p, EID): "posted x" for p in BOTH})

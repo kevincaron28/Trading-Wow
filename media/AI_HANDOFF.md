@@ -54,7 +54,8 @@ important broadcasts when market events happen. Vertical 1080x1920 for YouTube S
 | Draft PR #128 + branch `studio3d-continue` | ChatGPT's 3D studio R&D (Blender/MPFB), continued by Claude on Dec 17 (see "3D studio" below). Not approved, not merged, not used by production. |
 
 Episodes: `daily` (after the 13:00 UTC recap), `weekly` (Tuesdays after the 15:00 UTC US weekly reset, the week from reset to reset), `raid` (Tue/Fri, from the daily recap's
-raid consumables), `alert` (price watch: an item at least ±30% off its 7-day average with liquidity checks).
+raid consumables), `alert` (price watch, rule of Dec 20: at most one per Eastern day, started 4 to 8 PM Eastern, ±50% off its
+7-day average for 3 hours, 100 sold and 1,000 gold traded in 24 h, same item once in 7 days; `ALERT_*` in `produce.py`).
 Triggers: `repository_dispatch recap-published` from the collector; an hourly cron at minute 47 that checks the
 price watch every hour and, every third hour (UTC hour % 3 == 2), also runs the daily/weekly/raid safety net; manual
 `workflow_dispatch`. Artifact-name dedup means at most one alert per UTC date, and a quiet hour renders nothing.
@@ -186,6 +187,12 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   figures only), and YouTube titles use the Eastern day the numbers are from. Checks: `studio3d/test_faces.py`.
 - 2026-12-20 (Claude, roadmap item 1): every live show opens with Grix saying the lead figure (`show_script.hook`, role `hook`), shown on the
   strap from frame one, then one short hello. The GOLDCANDLE name card (`show3d.sting`) is gone; the opening bell is quieter under speech.
+- 2026-12-20 (Claude): Instagram suspended the new grix.goldcandle account; Kevin appealed. Until he says it is back: no browser sign-ins or
+  scripted edits there, and INSTAGRAM_TOKEN stays unset. After that, connect only through Meta's official API with his own consent. Catch-up
+  now gives Instagram one missed video at a time, in two windows a day (16 and 23 UTC), at least 6 hours after its last Reel, looking back 14 days.
+- 2026-12-20 (Claude; Kevin: "setup automatic posting" for Instagram grix.goldcandle): `media/instagram.py` posts each episode as a Reel with the
+  AI label, under the same once-only record. Off until the secret INSTAGRAM_TOKEN exists in the goldcandle-publish environment; then the
+  shows post there and catch-up fills in the last days, oldest first. The sign-in lasts 60 days and is renewed at every post.
 - 2026-12-20 (Claude; Kevin: "analyse current animations and the video project as a whole … add everything to a roadmap"): new
   `media/ROADMAP.md`. Docs only. Main findings: the news starts too late, cards cover faces, the goblins never look at each other.
 - 2026-12-19 (Claude; Kevin: "Yes, build the half-size chart background fix"): frames only ever seen behind a chart card render at 540 wide

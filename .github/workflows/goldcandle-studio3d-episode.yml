@@ -74,8 +74,8 @@ jobs:
         run: |
           pip install -q Pillow numpy
           python - <<'PY'
-          import datetime as d, json, os, subprocess, pathlib
-          now=d.datetime.now(d.timezone.utc)
+          import datetime as d, json, os, subprocess, pathlib, zoneinfo
+          now=d.datetime.now(d.timezone.utc); aday=now.astimezone(zoneinfo.ZoneInfo("America/Toronto")).date()  # alerts go by the Eastern day
           day=now.date() if (now.hour,now.minute)>=(13,30) else now.date()-d.timedelta(days=1)
           # Weekly: the last US weekly reset (Tuesday 15:00 UTC) whose reset-to-reset recap is ready (from 15:30 UTC).
           wday=now.date() if (now.hour,now.minute)>=(15,30) else now.date()-d.timedelta(days=1); wkey=(wday-d.timedelta(days=(wday.weekday()-1)%7)).isoformat()
@@ -83,18 +83,18 @@ jobs:
           def add(kind,key): rows.append({"kind":kind,"key":key})
           if event in ("workflow_dispatch","push"):
               k=e.get("INPUT_KIND") or "daily"
-              fallback=now.date() if k in ("alert","news") else d.date.fromisoformat(wkey) if k=="weekly" else day
+              fallback=aday if k=="alert" else now.date() if k=="news" else d.date.fromisoformat(wkey) if k=="weekly" else day
               add(k,e.get("INPUT_KEY") or fallback.isoformat())
           elif pathlib.Path("GOLDCANDLE_EPISODES_PAUSED").exists():
               print("Automatic episodes are paused (GOLDCANDLE_EPISODES_PAUSED on main); nothing scheduled.")
           elif now.hour%3!=2:
-              add("alert",now.date().isoformat())
+              add("alert",aday.isoformat())
               add("news",now.date().isoformat())
           else:
               add("daily",day.isoformat())
               if now.weekday()==1 and wkey==now.date().isoformat():add("weekly",wkey)
               if day.weekday() in (1,4) and now.weekday()==day.weekday():add("raid",day.isoformat())
-              add("alert",now.date().isoformat())
+              add("alert",aday.isoformat())
               add("news",now.date().isoformat())
           # Breaking news first: matrix jobs start roughly in order, so an alert's render shards get runners
           # before a daily or weekly planned in the same run.
@@ -465,15 +465,21 @@ jobs:
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
           GOLDCANDLE_SECRETS_PAT: ${{ secrets.GOLDCANDLE_SECRETS_PAT }}  # saves TikTok's new sign-in after each use
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}  # Reels on Grix's account (media/instagram.py)
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: |
           set -euo pipefail
           [[ "$MODE" == auto ]] || export GOLDCANDLE_APPROVED_SHA=$(python -c "import json;print(json.load(open('episode/publication.json'))['sha256'])")
           args=()
           [[ -n "$YOUTUBE_REFRESH_TOKEN" && "$GOLDCANDLE_YT_MODE" != tap ]] && args+=(--platform youtube)
           [[ -n "$TIKTOK_REFRESH_TOKEN" ]] && args+=(--platform tiktok)
+          [[ -n "$INSTAGRAM_TOKEN" ]] && args+=(--platform instagram)
           if (( ${#args[@]} == 0 )); then
             [[ "$GOLDCANDLE_YT_MODE" == tap ]] && { echo "Nothing to send now; YouTube waits for Kevin's tap."; exit 0; }
-            echo "No YouTube or TikTok keys in the goldcandle-publish environment yet; nothing posted."; exit 1
+            echo "No YouTube, TikTok or Instagram keys in the goldcandle-publish environment yet; nothing posted."; exit 1
           fi
           python media/publish.py episode "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Tell Kevin it's ready (tap to post on YouTube)

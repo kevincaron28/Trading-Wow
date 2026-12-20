@@ -1,5 +1,5 @@
 name: GoldCandle catch-up posting
-# Twice an hour: posts finished scheduled episodes that never reached YouTube or TikTok (media/catch_up.py), once per
+# Twice an hour: posts finished scheduled episodes that never reached YouTube, TikTok or Instagram (media/catch_up.py), once per
 # platform under the same posted record as every other publish job. Kevin gets one issue per video that stays stuck.
 # Only while GOLDCANDLE_PUBLISH is 'auto'. Added Dec 19, after the daily and the alert stayed off TikTok unnoticed.
 on:
@@ -27,7 +27,7 @@ jobs:
   post:
     if: vars.GOLDCANDLE_PUBLISH == 'auto' && vars.GOLDCANDLE_SHOW != '2d' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     environment: goldcandle-publish
     steps:
       - uses: actions/checkout@v4
@@ -48,4 +48,9 @@ jobs:
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
           GOLDCANDLE_SECRETS_PAT: ${{ secrets.GOLDCANDLE_SECRETS_PAT }}  # saves TikTok's new sign-in after each use
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}  # Reels on Grix's account (media/instagram.py)
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: python media/catch_up.py ${{ inputs.dry && '--dry' || '' }}

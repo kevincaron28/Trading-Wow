@@ -111,22 +111,22 @@ jobs:
           # A hand-started sample of one episode type: same plan as a posting run, but it never posts.
           [[ -z "$INPUT_KIND" || "$INPUT_KIND" == all ]] || echo "kind=$INPUT_KIND" >> "$GITHUB_OUTPUT"
           python - <<'PY'
-          import datetime as d, os, subprocess, pathlib
-          now = d.datetime.now(d.timezone.utc)
+          import datetime as d, os, subprocess, pathlib, zoneinfo
+          now = d.datetime.now(d.timezone.utc); aday = now.astimezone(zoneinfo.ZoneInfo("America/Toronto")).date()
           day = now.date() if (now.hour, now.minute) >= (13, 30) else now.date() - d.timedelta(days=1)
           key = os.environ.get("INPUT_KEY") or day.isoformat()
           wday = now.date() if (now.hour, now.minute) >= (15, 30) else now.date() - d.timedelta(days=1)
           wkey = (wday - d.timedelta(days=(wday.weekday() - 1) % 7)).isoformat()
           one = os.environ.get("INPUT_KIND", "all")
           for kind in ("daily", "alert", "raid", "news") + ((one,) if one in ("weekly", "gap") else ()):
-              # alerts and Blizzard news are made the same UTC day (produce.py refuses another key for news)
-              k = key if kind not in ("alert", "news", "weekly", "gap") or os.environ.get("INPUT_KEY") else (wkey if kind == "weekly" else now.date().isoformat())
+              # alerts are made the same Eastern day, Blizzard news the same UTC day (produce.py refuses another key)
+              k = key if kind not in ("alert", "news", "weekly", "gap") or os.environ.get("INPUT_KEY") else (wkey if kind == "weekly" else (aday if kind == "alert" else now.date()).isoformat())
               out = pathlib.Path("eps") / kind
               r = subprocess.run(["python", "media/produce.py", "--kind", kind, "--key", k, "--out", str(out), "--plan-only", "--manual"],
                                  capture_output=True, text=True)
               print(kind, k, r.stdout[-800:], r.stderr[-800:])
               if not (out / "episode.json").exists(): print("no verified story for", kind)
-          if not os.environ.get("INPUT_KEY") and one in ("weekly", "alert", "news", "gap"): key = wkey if one == "weekly" else now.date().isoformat()
+          if not os.environ.get("INPUT_KEY") and one in ("weekly", "alert", "news", "gap"): key = wkey if one == "weekly" else (aday if one == "alert" else now.date()).isoformat()
           with open(os.environ["GITHUB_ENV"], "a") as f: f.write(f"SHOW_KEY={key}\n")
           PY
           if [[ -z "$INPUT_KIND" || "$INPUT_KIND" == all ]]; then test -f eps/daily/episode.json; else test -f "eps/$INPUT_KIND/episode.json"; fi
@@ -686,15 +686,21 @@ jobs:
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
           GOLDCANDLE_SECRETS_PAT: ${{ secrets.GOLDCANDLE_SECRETS_PAT }}  # saves TikTok's new sign-in after each use
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}  # Reels on Grix's account (media/instagram.py)
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: |
           set -euo pipefail
           [[ "$MODE" == auto ]] || export GOLDCANDLE_APPROVED_SHA=$(python -c "import json;print(json.load(open('episode/publication.json'))['sha256'])")
           args=()
           [[ -n "$YOUTUBE_REFRESH_TOKEN" && "$GOLDCANDLE_YT_MODE" != tap ]] && args+=(--platform youtube)
           [[ -n "$TIKTOK_REFRESH_TOKEN" ]] && args+=(--platform tiktok)
+          [[ -n "$INSTAGRAM_TOKEN" ]] && args+=(--platform instagram)
           if (( ${#args[@]} == 0 )); then
             [[ "$GOLDCANDLE_YT_MODE" == tap ]] && { echo "Nothing to send now; YouTube waits for Kevin's tap."; exit 0; }
-            echo "No YouTube or TikTok keys in the goldcandle-publish environment yet; nothing posted."; exit 1
+            echo "No YouTube, TikTok or Instagram keys in the goldcandle-publish environment yet; nothing posted."; exit 1
           fi
           python media/publish.py episode "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Tell Kevin it's ready (tap to post on YouTube)

@@ -34,7 +34,7 @@ class PipelineTests(unittest.TestCase):
         r=recap();r['risers']=[[1,20000,40000,5,200]];r['fallers']=[[2,40000,20000,-50,1]]
         self.assertIsNone(recap_episode(r,CAT,'daily',KEY,NOW))
     def test_alert_seven_day_not_24_hour(self):
-        data={'t':NOW.timestamp(),'items':{'1':[10,40000,50,4,35000,20000,200]}}
+        data={'t':NOW.timestamp(),'items':{'1':[10,40000,50,4,35000,20000,300]}}
         e=alert_episode(data,CAT,KEY,NOW)
         self.assertEqual(e['scenes'][0]['metric'],'+100%')
         self.assertIn('seven day average',e['scenes'][0]['voice'])
@@ -46,9 +46,47 @@ class PipelineTests(unittest.TestCase):
         data={'t':NOW.timestamp(),'items':{'1':[10,40000,50,4,35000,20000,-1]}}
         self.assertIsNone(alert_episode(data,CAT,KEY,NOW))
     def test_alert_item_must_be_current(self):
-        data={'t':NOW.timestamp(),'items':{'1':[10,40000,50,4,35000,20000,200]}}
+        data={'t':NOW.timestamp(),'items':{'1':[10,40000,50,4,35000,20000,300]}}
         self.assertIsNone(alert_episode(data,CAT,KEY,NOW,lambda _: {'items':{'1':{'h':[[1,1,40000]]}}}))
-        self.assertIsNotNone(alert_episode(data,CAT,KEY,NOW,lambda _: {'items':{'1':{'h':[[int(NOW.timestamp())//3600,1,40000]]}}}))
+        self.assertIsNotNone(alert_episode(data,CAT,KEY,NOW,lambda _: {'items':{'1':{'h':self.history()}}}))
+    def history(self,high=4,sold=12,then=40000):
+        """A week at 2 gold, then the last `high` hourly snapshots at the new price."""
+        t=int(NOW.timestamp())//3600
+        return [[t-i,1,then if i<high else 20000,50,0,sold,0] for i in range(167,-1,-1)]
+    def test_alert_must_have_held_three_hours(self):
+        data={'t':NOW.timestamp(),'items':{'1':[10,40000,50,4,35000,20000,300]}}
+        go=lambda h:alert_episode(data,CAT,KEY,NOW,lambda _: {'items':{'1':{'h':h}}})
+        self.assertIsNotNone(go(self.history(high=4)))
+        self.assertIsNone(go(self.history(high=3)))
+        self.assertIsNone(go(self.history(sold=4)))          # 96 sold a day before
+        self.assertIsNone(go([r for r in self.history() if r[0]!=int(NOW.timestamp())//3600-2]))   # a missing hour proves nothing
+    def test_alert_needs_a_big_traded_move(self):
+        go=lambda market,sold:alert_episode({'t':NOW.timestamp(),'items':{'1':[10,market,50,4,35000,200000,sold]}},CAT,KEY,NOW)
+        self.assertIsNotNone(go(300000,100));self.assertIsNone(go(299000,100));self.assertIsNone(go(300000,99))
+        self.assertIsNotNone(go(100000,100));self.assertIsNone(go(99000,100))      # 1,000 gold traded a day
+    def test_alert_not_the_same_item_again(self):
+        data={'t':NOW.timestamp(),'items':{'1':[10,80000,50,4,35000,20000,300],'2':[10,60000,50,4,35000,20000,300]}}
+        self.assertEqual(alert_episode(data,CAT,KEY,NOW)['item'],'1')
+        self.assertEqual(alert_episode(data,CAT,KEY,NOW,recent={'1'})['item'],'2')
+        self.assertIsNone(alert_episode(data,CAT,KEY,NOW,recent={'1','2'}))
+    def test_alert_day_and_hours_are_eastern(self):
+        at=lambda h,m=0,day=21:dt.datetime(2026,12,day,h,m,tzinfo=UTC)
+        self.assertEqual(key_for('alert',at(0,30,22)),'2026-12-21')
+        self.assertEqual([alert_window(at(20,59)),alert_window(at(21)),alert_window(at(0,59,22)),alert_window(at(1,0,22))],[False,True,True,False])
+        self.assertTrue(alert_window(dt.datetime(2026,7,1,20,tzinfo=UTC)))         # summer time
+    def test_alert_history(self):
+        import alert_history as ah, os, json, pathlib
+        from unittest import mock
+        self.assertEqual(len(ah.names('2026-12-21',7)),12);self.assertNotIn('goldcandle-live-alert-2026-12-14',ah.names('2026-12-21',7))
+        self.assertIn('goldcandle-live-alert-2026-12-15',ah.names('2026-12-21',7))
+        def ask(*a):
+            if a[0]=='run':
+                pathlib.Path(a[a.index('-D')+1],'publication.json').write_text(json.dumps({'alert_item':'77'}));return ''
+            if 'artifacts' in a[1]:return '5\n' if 'live-alert-2026-12-20' in a[1] else '6\n' if 'live-alert-2026-12-19' in a[1] else ''
+            return 'repository_dispatch' if a[1].endswith('/5') else 'workflow_dispatch'
+        def broken(*a):raise RuntimeError('503')
+        with mock.patch.dict(os.environ,{'GITHUB_REPOSITORY':'o/r'}):
+            self.assertEqual(ah.items('2026-12-21',7,ask),{'77'});self.assertIsNone(ah.items('2026-12-21',7,broken))
     def test_weekly_reset_day(self):
         # The weekly runs reset to reset (US: Tuesday 15:00 UTC) and is ready from 15:30 UTC on the reset day.
         tuesday=dt.datetime(2026,12,22,15,30,tzinfo=UTC)

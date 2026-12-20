@@ -16,6 +16,12 @@ ET = ZoneInfo("America/Toronto")
 # Monday 13:00 UTC and are keyed by that Monday; they still validate (weekly_end).
 RESET_WEEKDAY, RESET_HOUR = 1, 15
 WEEKLY_READY = (RESET_HOUR, 30)
+# Price alerts (Kevin, Dec 20: "Yes, switch to it"): at most one per Eastern day, started 4 PM to 8 PM Eastern, for a move
+# of 50% or more from the 7-day average that has held for 3 hours, with real trade behind it, and the same item at most
+# once in 7 days. Replayed on two weeks of prices, 89% of such moves were still there 3 hours later (25% before), and
+# 10 of 13 days had one; the other days have no alert.
+ALERT_FROM, ALERT_UNTIL = 16, 20
+ALERT_MOVE, ALERT_HOLD, ALERT_SOLD, ALERT_TRADED, ALERT_REPEAT_DAYS = 50, 3, 100, 10_000_000, 7   # %, hours, sales/day, copper/day, days
 
 def fetch(path):
     for i in range(3):
@@ -70,7 +76,8 @@ def name(catalog,item):
     return row[0].strip() if isinstance(row,list) and row and isinstance(row[0],str) and row[0].strip() else None
 def key_for(kind, now):
     day=now.date()
-    if kind in ("alert","news","gap"): return day.isoformat()
+    if kind=="alert": return now.astimezone(ET).date().isoformat()
+    if kind in ("news","gap"): return day.isoformat()
     if kind=="weekly":
         # The latest US weekly reset whose recap is ready: the reset day from 15:30 UTC, else the reset before.
         if (now.hour,now.minute)<WEEKLY_READY: day-=dt.timedelta(days=1)
@@ -309,25 +316,46 @@ def raid_episode(r,catalog,key,ep,sparks):
     ep["ticker"]=[(f"{name(catalog,x[0]).upper()} {gold(x[2])}",tone(x[3]) if number(x[3]) else "gold") for x in rows[3:9]]
     if len(ep["scenes"])<2:return None
     return sign_off(ep)
-def alert_episode(latest,catalog,key,now,history_loader=None):
+def alert_window(now):
+    """Alerts start from 4 PM and before 8 PM Eastern."""
+    return ALERT_FROM<=now.astimezone(ET).hour<ALERT_UNTIL
+def alert_move(market,listed,avg,sold):
+    """Percent away from the 7-day average when a price qualifies for an alert, else None."""
+    if not all(number(x) for x in (market,listed,avg,sold)) or min(market,avg)<10000 or listed<10 or sold<ALERT_SOLD or market*sold<ALERT_TRADED:return None
+    c=(market/avg-1)*100
+    return c if abs(c)>=ALERT_MOVE else None
+def alert_held(hours,hour,c):
+    """The same alert would have qualified at each of the ALERT_HOLD hourly snapshots before this one, in the same direction.
+    hours: h64 rows [hour, lowest, market, listed, ., sold, ...]; the average and sales are the collector's own (7 days, 24 h)."""
+    for at in range(hour-ALERT_HOLD,hour):
+        week=[r for r in hours if at-168<r[0]<=at]
+        if not week or week[-1][0]!=at or any(len(r)<6 or not number(r[2]) for r in week):return False
+        was=alert_move(week[-1][2],week[-1][3],sum(r[2] for r in week)/len(week),sum(r[5] or 0 for r in week if r[0]>at-24))
+        if was is None or (was>0)!=(c>0):return False
+    return True
+def alert_episode(latest,catalog,key,now,history_loader=None,recent=()):
     stamp=latest.get("t")
     if not number(stamp) or not 0<=now.timestamp()-stamp<=3*3600:return None
     candidates=[]
     for item,row in latest.get("items",{}).items():
         if not isinstance(row,list) or len(row)<7 or not name(catalog,item):continue
         _,market,listed,_,_,avg,sold=row[:7]
-        if not all(number(x) for x in (market,listed,avg,sold)) or min(market,avg)<10000 or listed<10 or sold<10 or market*sold<5_000_000:continue
-        c=(market/avg-1)*100
-        if abs(c)>=30:candidates.append((abs(c),item,market,avg,c,sold,listed))
+        c=alert_move(market,listed,avg,sold)
+        if c is None:continue
+        if str(item) in recent:print("alerted in the last",ALERT_REPEAT_DAYS,"days:",name(catalog,item));continue
+        candidates.append((abs(c),item,market,avg,c,sold,listed))
     if not candidates:return None
-    candidate=None
-    for row in sorted(candidates,reverse=True)[:5]:
+    candidate=None;shards={}
+    for row in sorted(candidates,reverse=True):
         _,item,market,avg,c,sold,listed=row
         if history_loader:
-            shard=history_loader(int(item)%64)
+            at=int(item)%64
+            if at not in shards:shards[at]=history_loader(at)
+            shard=shards[at]
             hours=(shard.get("items",{}).get(str(item)) or {}).get("h",[])
             # The latest table retains recently seen items; verify this item's price is from this snapshot.
             if not hours or hours[-1][0]!=int(stamp)//3600 or hours[-1][2]!=market:continue
+            if not alert_held(hours,int(stamp)//3600,c):continue
         candidate=row;break
     if candidate is None:return None
     _,item,market,avg,c,sold,listed=candidate
@@ -380,6 +408,7 @@ def main():
     if dt.date.fromisoformat(key).isoformat()!=key:raise ValueError("invalid key")
     if not args.manual and args.kind in ("weekly","raid") and (now.date().weekday() not in ((RESET_WEEKDAY,) if args.kind=="weekly" else (1,4))):print("No episode scheduled today");return
     if args.kind=="alert" and key!=key_for("alert",now):raise ValueError("historical price watches require a historical snapshot")
+    if args.kind=="alert" and not args.manual and not alert_window(now):print("Alerts start between 4 PM and 8 PM Eastern");return
     if not args.manual and args.kind not in ("alert","news") and key!=key_for(args.kind,now):print("Event outside current period; skipped");return
     if args.kind=="news" and key!=key_for("news",now):raise ValueError("news episodes are made the same UTC day")
     if args.kind=="gap":
@@ -409,8 +438,13 @@ def main():
             return bool(hours) and hours[-1][0]==int(snaps[side]["t"])//3600 and hours[-1][2]==row[1]
         ep=fg.episode(snaps,get("items.json"),key,now,base_episode,dict(name=name,gold=gold,short_gold=short_gold,speech_gold=speech_gold),in_snapshot=in_snapshot)
         return finish(ep and sign_off(ep),args)
+    recent=()
+    if args.kind=="alert" and not args.fixtures:
+        import alert_history
+        recent=alert_history.items(key,ALERT_REPEAT_DAYS)
+        if recent is None:print("Could not check the last alerts; trying again next time");return
     data=get(source); catalog=get("items.json")
-    ep=alert_episode(data,catalog,key,now,lambda shard:get(f"h64/{HOUSE}/{shard}.json")) if args.kind=="alert" else recap_episode(data,catalog,args.kind,key,now,args.manual)
+    ep=alert_episode(data,catalog,key,now,lambda shard:get(f"h64/{HOUSE}/{shard}.json"),recent) if args.kind=="alert" else recap_episode(data,catalog,args.kind,key,now,args.manual)
     add_candles(ep,lambda shard:get(f"h64/{HOUSE}/{shard}.json"))
     return finish(ep,args)
 def add_candles(ep,load):
