@@ -1,0 +1,49 @@
+name: GoldCandle card preview (look check)
+# Draws the price cards of a real episode as still pictures (media/card_preview.py) and pushes them to branch
+# card-previews, so a card change (icons, layout, text) can be looked at before it reaches a show. No 3D, no voice,
+# never posts anything, never touches production.
+on:
+  pull_request:
+    paths: ['media/broadcast_v2.py', 'media/item_info.py', 'media/rulesets.py', 'media/card_preview.py', '.github/workflows/goldcandle-card-preview.yml']
+  workflow_dispatch:
+    inputs:
+      kinds:
+        description: 'Episode kinds, space separated (daily raid gap)'
+        default: 'daily raid'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: card-preview
+  cancel-in-progress: true
+
+jobs:
+  cards:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-inter fonts-dejavu-core
+      - run: pip install -q Pillow numpy
+      - name: Plan real episodes and draw their cards
+        run: |
+          set -e
+          KEY=$(date -u -d yesterday +%F); [ "$(date -u +%H)" -ge 14 ] && KEY=$(date -u +%F)
+          for kind in ${{ github.event.inputs.kinds || 'daily raid' }}; do
+            k=$KEY; [ "$kind" = gap ] && k=$(date -u +%F)
+            if python media/produce.py --kind "$kind" --key "$k" --plan-only --manual --out "plan-$kind" && [ -f "plan-$kind/episode.json" ]; then
+              python media/card_preview.py --episode "plan-$kind/episode.json" --out "$RUNNER_TEMP/prev/latest"
+            fi
+          done
+      - name: Publish to the card-previews branch (look check, not social media)
+        run: |
+          set -e
+          cd "$RUNNER_TEMP/prev"
+          git init -q && git checkout -q -b card-previews
+          echo "${GITHUB_SHA} run ${GITHUB_RUN_NUMBER} ${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" > latest/commit.txt
+          git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "Card preview run ${GITHUB_RUN_NUMBER}"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" card-previews
