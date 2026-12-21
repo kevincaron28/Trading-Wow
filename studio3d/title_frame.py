@@ -121,10 +121,17 @@ def background(f, art_dir=ART_DIR, thumb_dir=THUMB_DIR):
     """(picture, source, text_bottom): text_bottom is the lowest y the words may reach on this picture."""
     path, source = pick_art(f["kind"], f["look"], art_dir, thumb_dir)
     if source == "title-art" or source.startswith("shared:"):
-        im = _cover(path)
-        # a soft dark veil behind the words, strongest at the top, gone by the bottom free zone
-        im = Image.composite(Image.new("RGB", (W, H), (8, 6, 4)), im, _ramp(SAFE[1] - 200, SAFE[3] + 80, 150, 40))
-        return im, source, SAFE[3]
+        # Kevin's ChatGPT cards (Dec 21) have Grix in the middle of the picture, right where the words go, so the first
+        # look covered his face. The card moves down 480 px: his face sits under the words, the wall above him fades
+        # into the warm dark, and the desk and coins drop below the frame (that bottom zone stays free of text anyway).
+        art = _cover(path); drop = 480
+        base = Image.new("RGB", (W, H), (14, 10, 6))
+        shade = Image.new("L", (1, H)); shade.putdata([int(255 * y / H) for y in range(H)])
+        base = Image.composite(Image.new("RGB", (W, H), (6, 4, 3)), base, shade.resize((W, H)))
+        layer = Image.new("RGB", (W, H)); layer.paste(art, (0, drop))
+        base = Image.composite(layer, base, _ramp(drop, drop + 360, 0, 255))
+        base = Image.composite(Image.new("RGB", (W, H), (6, 5, 4)), base, _ramp(drop + 260, 1140, 130, 0))   # calm the wall behind the words
+        return base, source, 1100
     base = Image.new("RGB", (W, H), (10, 14, 24))
     shade = Image.new("L", (1, H)); shade.putdata([int(255 * y / H) for y in range(H)])
     base = Image.composite(Image.new("RGB", (W, H), (4, 6, 10)), base, shade.resize((W, H)))
