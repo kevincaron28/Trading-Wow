@@ -201,7 +201,7 @@ listed as a problem. Its late-start complaint is about shows posted before item 
 - [ ] **35. A trader verdict from Grix.** Both reviewers want Grix to end a story with "sell now / wait / skip". That is buying and selling advice, which `media/AI_HANDOFF.md` forbids and YouTube's rules warn about for AI hosts. A version that stays factual could say where today's price sits against the item's own week (for example "lowest this week"), from verified data only. Who: Kevin decides; Claude builds the factual version if he wants it. Status: waiting on Kevin
 - [ ] **36. A shorter app plug.** The sign-off takes about 5 s; the reviewers suggest about 2 s on screen with the app link in the description. The YouTube description belongs to the show names work (PR 221). Who: Kevin decides the words; Claude builds. Size: S. Status: waiting on Kevin
 - [ ] **37. 25 to 35 second episodes.** Both reviewers suggest it. It is a format change on top of item 5 (PR 215, 45 s faction and weekly shows): fewer stories per show, or more shows a day. Who: Kevin decides. Status: waiting on Kevin
-- [ ] **38. Varied story sentences.** Item 18 varies the banter; the story lines from `media/produce.py` still use one sentence shape per card ("X is up N percent in 24 hours, now ..."). Give each card three to five shapes around the same verified figures, picked like the banter, with the existing number checks. Who: Claude. Size: M. Status: open
+- [ ] **38. Varied story sentences.** Item 18 varies the banter; the story lines from `media/produce.py` still use one sentence shape per card ("X is up N percent in 24 hours, now ..."). Give each card two or three shapes around the same verified figures, picked like the banter, with the existing number checks. Who: Claude. Size: M. Status: built Dec 21 (Claude, PR 230), waiting for Kevin's OK. Raid prep, alert and news lines are not varied yet.
 
 ## Suggested order
 Items 2, 3 and 6 first (small and clearly wrong today), then 1, 4, 8 and 10 together as one sample for Kevin, then 7 so everything
@@ -246,7 +246,7 @@ Attach: the MP4 or the YouTube link. Compare its notes with the table above befo
 - Say yes to the extra YouTube permission for the results log (item 7).
 - Pick the faction show length once both versions exist (item 5).
 - Decide items 35 (a factual verdict instead of advice), 36 (shorter app plug) and 37 (25 to 35 s shows).
-- Look at the Dec 21 overnight pull requests: 222 to 227 and 229.
+- Look at the Dec 21 overnight pull requests: 222 to 227, 229 and 230.
 
 ## Sources
 - YouTube monetization rules, "Generic or Repetitive Content": https://support.google.com/youtube/answer/1311392?hl=en . The same page bars AI hosts posing as human experts who give financial guidance. Game gold is not that, but keep the "AI anchors & AI voices" label and keep advice out of the script.
