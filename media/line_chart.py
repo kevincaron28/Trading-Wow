@@ -172,9 +172,10 @@ def draw(im, box, c, reveal, font, pulse=0.0):
             _blend(im, lambda ld: ld.line((bx, top, bx, bot), fill=col + (170,), width=3))
             d = ImageDraw.Draw(im); d.line((bx - 7, ys, bx + 7, ys), fill=MUTE, width=3)
         cf = font(TEXT, "Black"); text = c.get("change") or ""; tw = d.textlength(text, font=cf)
-        if bot - top >= 126 and text and bx + 10 + tw + 22 <= x1 + 8:
-            cy = (top + bot) / 2
-            r = (bx + 10, cy - 21, min(x1 + 8, bx + 10 + tw + 22), cy + 21)
+        if bot - top >= 126 and text and tw + 20 <= x1 + 8 - (px1 + 6):
+            cy = (top + bot) / 2; mid = (px1 + 6 + x1 + 8) / 2
+            r = (mid - tw / 2 - 10, cy - 21, mid + tw / 2 + 10, cy + 21)
+            d.rounded_rectangle(r, radius=10, fill=NAVY)
             _blend(im, lambda ld: ld.rounded_rectangle(r, radius=10, fill=col + (46,), outline=col + (220,), width=2))
             d = ImageDraw.Draw(im); d.text(((r[0] + r[2]) / 2, cy), text, font=cf, fill=col, anchor="mm")
             boxes["change"] = (r[0] - 6, r[1] - 6, min(im.width - 18, r[2] + 6), r[3] + 6)
