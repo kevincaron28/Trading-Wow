@@ -135,16 +135,17 @@ cams = {o.name.split(' / ')[0]: o for o in bpy.data.objects if o.type == 'CAMERA
 
 
 def desk_side_camera():
-    """A review camera at desk height beside his left hand (screen right), looking across the counter top, so the
-    gap between palm and desk can be seen (review stills only; never in an episode)."""
+    """A review camera low over the front of the counter, just above its top, looking along it at his left hand
+    (screen right), so the gap between palm and desk can be seen (review stills only; never in an episode)."""
     from mathutils import Vector
     wr = rig.pose.bones.get('wrist.L'); desk_o = bpy.data.objects.get('Desk counter')
     if wr is None or desk_o is None: return None
     scene.frame_set(1)
     W = rig.matrix_world @ wr.head; top = max((desk_o.matrix_world @ Vector(c)).z for c in desk_o.bound_box)
     c = bpy.data.objects.new('CAM_DESKSIDE', bpy.data.cameras.new('CAM_DESKSIDE')); scene.collection.objects.link(c)
-    c.location = W + Vector((1.15, -.55, top + .07 - W.z)); T = Vector((W.x - .25, W.y, top + .02))
-    c.rotation_euler = (T - c.location).to_track_quat('-Z', 'Y').to_euler(); c.data.lens = 50; c.data.clip_start = .02
+    y0 = min((desk_o.matrix_world @ Vector(cc)).y for cc in desk_o.bound_box)
+    c.location = Vector((W.x * .3, y0 - .45, top + .045)); T = Vector((W.x, W.y, top + .03))
+    c.rotation_euler = (T - c.location).to_track_quat('-Z', 'Y').to_euler(); c.data.lens = 85; c.data.clip_start = .02
     return c
 
 
