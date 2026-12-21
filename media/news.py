@@ -237,8 +237,58 @@ def pick_changes(posts: list[dict], names: dict, limit: int = 3):
     return out, total
 
 def news_episode(tracker: dict, post_loader, catalog: dict, prices: dict, key: str, now: dt.datetime,
-                 base_episode, gold, speech_gold):
-    """The day's news episode, or None when Blizzard staff posted nothing in WoW: Forever this UTC day."""
+                 base_episode, gold, speech_gold, wowhead_items=None):
+    """The day's news episode: Blizzard's own forum posts first, then up to wowhead.CAP WoW Forever announcements Wowhead
+    reported (media/wowhead.py, told in our own words). None when neither source has anything this UTC day.
+    tracker is None when the forum couldn't be read (the Wowhead stories can still make the show)."""
+    import wowhead
+    day = dt.date.fromisoformat(key)
+    start = dt.datetime.combine(day, dt.time(0), UTC)
+    if not start <= now < start + dt.timedelta(days=1, hours=6): return None
+    ep = blizzard_episode(tracker, post_loader, catalog, prices, key, now, base_episode, gold, speech_gold) if tracker is not None else None
+    found = wowhead.stories(wowhead_items or [], start, now, covered_forum=ep is not None)
+    if not found: return ep
+    names = catalog_names(catalog)
+    if ep is None:
+        ep = base_episode("news", key, found[0]["at"].timestamp())
+        ep["source"] = found[0]["link"]; ep["post_ids"] = []
+    ep["wowhead"] = [s["link"] for s in found]   # credited and linked in the video description (produce.metadata)
+    for s in found:
+        lead = not ep["scenes"]
+        scene = dict(label="WOWHEAD REPORTS" if lead else "ALSO TODAY", title=s["title"],
+                     metric=s["metric"], tone="gold", note=f"Reported by Wowhead • {s['at']:%H:%M} UTC", voice=s["voice"])
+        hit = item_in(s["text"], names)
+        if hit: add_price(scene, hit, prices, speech_gold)
+        ep["scenes"].append(scene)
+    return ep
+
+def catalog_names(catalog: dict) -> dict:
+    names = {}
+    for item, row in catalog.items():
+        if isinstance(row, list) and row and isinstance(row[0], str) and row[0].strip(): names[item] = row[0].strip()
+    return names
+
+def add_price(scene: dict, hit, prices: dict, speech_gold):
+    """The item's current market price on the card and in the line, and how far it sits from its own week."""
+    item, nm = hit
+    row = prices.get(item)
+    market = row[1] if isinstance(row, list) and len(row) > 1 and isinstance(row[1], (int, float)) and row[1] > 0 else None
+    if not market: return
+    g = market / 10000
+    scene["metric"] = f"{g:,.0f}g" if g >= 10 else f"{g:.2f}g" if g >= 1 else f"{market / 100:.0f}s"
+    scene["note"] = f"{nm}: market price now on US PvP Horde"
+    avg = row[5] if len(row) > 5 and isinstance(row[5], (int, float)) and row[5] > 0 else None
+    c = (market / avg - 1) * 100 if avg else 0
+    if abs(c) >= 5:
+        # The price and how far it sits from its own week, so viewers see whether the market already moved.
+        scene["voice"] += f" {nm} trades near {speech_gold(market)}, {abs(c):.0f} percent {'above' if c > 0 else 'below'} its seven day average."
+        scene["note"] += f" • {'+' if c > 0 else '−'}{abs(c):.0f}% vs 7-day average"
+    else:
+        scene["voice"] += f" {nm} trades near {speech_gold(market)} on the auction house right now."
+
+def blizzard_episode(tracker: dict, post_loader, catalog: dict, prices: dict, key: str, now: dt.datetime,
+                     base_episode, gold, speech_gold):
+    """The day's episode from Blizzard's own forum posts, or None when staff posted nothing in WoW: Forever this UTC day."""
     day = dt.date.fromisoformat(key)
     start = dt.datetime.combine(day, dt.time(0), UTC)
     if not start <= now < start + dt.timedelta(days=1, hours=6): return None
@@ -258,9 +308,7 @@ def news_episode(tracker: dict, post_loader, catalog: dict, prices: dict, key: s
     newest = posts[-1]["_at"]
     title = re.sub(r"^(world of warcraft:?\s*|wow:?\s*)?forever\s*[:\-–]?\s*", "", str(topic.get("title") or ""), flags=re.I).strip() or "WoW Forever news"
     label = label_for(str(topic.get("title") or ""))
-    names = {}
-    for item, row in catalog.items():
-        if isinstance(row, list) and row and isinstance(row[0], str) and row[0].strip(): names[item] = row[0].strip()
+    names = catalog_names(catalog)
     changes, total = pick_changes(posts, names)
     url = f"{FORUM}t/{topic['id']}/{posts[-1].get('post_number', 1)}"
     ep = base_episode("news", key, newest.timestamp())
@@ -278,22 +326,7 @@ def news_episode(tracker: dict, post_loader, catalog: dict, prices: dict, key: s
     for head, text, hit in changes:
         scene = dict(label=(short(head, 3).rstrip("…").upper()[:22] or "CHANGE"), title=short(text, 11), metric=verb_tag(text),
                      tone="gold", note="Full post on the Blizzard forums", voice=spoken(text))
-        if hit:
-            item, nm = hit
-            row = prices.get(item)
-            market = row[1] if isinstance(row, list) and len(row) > 1 and isinstance(row[1], (int, float)) and row[1] > 0 else None
-            if market:
-                g = market / 10000
-                scene["metric"] = f"{g:,.0f}g" if g >= 10 else f"{g:.2f}g" if g >= 1 else f"{market / 100:.0f}s"
-                scene["note"] = f"{nm}: market price now on US PvP Horde"
-                avg = row[5] if len(row) > 5 and isinstance(row[5], (int, float)) and row[5] > 0 else None
-                c = (market / avg - 1) * 100 if avg else 0
-                if abs(c) >= 5:
-                    # The price and how far it sits from its own week, so viewers see whether the market already moved.
-                    scene["voice"] += f" {nm} trades near {speech_gold(market)}, {abs(c):.0f} percent {'above' if c > 0 else 'below'} its seven day average."
-                    scene["note"] += f" • {'+' if c > 0 else '−'}{abs(c):.0f}% vs 7-day average"
-                else:
-                    scene["voice"] += f" {nm} trades near {speech_gold(market)} on the auction house right now."
+        if hit: add_price(scene, hit, prices, speech_gold)
         ep["scenes"].append(scene)
     if not changes:
         gist = summary(posts)

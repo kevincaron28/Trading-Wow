@@ -409,7 +409,8 @@ def news_ticker(ep,recap,catalog,daily_key,now):
     over). The post's own headline, then the latest verified daily recap: the GoldCandle 100 move and the top movers,
     in the daily ticker's own wording so a show with both desks lists each mover once. Nothing is shown from a recap
     that fails its checks; then the wire carries the headline alone."""
-    rows=[(f"BLIZZARD: {str(ep['scenes'][0].get('title','')).upper()}","gold")] if ep.get("scenes") and ep["scenes"][0].get("title") else []
+    who="WOWHEAD" if ep.get("scenes") and ep["scenes"][0].get("label")=="WOWHEAD REPORTS" else "BLIZZARD"
+    rows=[(f"{who}: {str(ep['scenes'][0].get('title','')).upper()}","gold")] if ep.get("scenes") and ep["scenes"][0].get("title") else []
     try:
         if recap is None:raise ValueError("no recap")
         check_recap(recap,"daily",daily_key,now)
@@ -433,7 +434,11 @@ def metadata(ep):
     where="US PvP: Horde, Alliance and Blackwater" if kind=="gap" else "US PvP Horde"
     first=f"{ep['type'].title()} • {where} • {ep['date']} ({ep['period']})."
     detail=screen_text(" ".join(s["voice"] for s in ep["scenes"]))
-    if kind=="news":detail+=f"\nFull official post from Blizzard: {ep['source']}"
+    if kind=="news":
+        wh=ep.get("wowhead") or []
+        if ep.get("post_ids") or not wh:detail+=f"\nFull official post from Blizzard: {ep['source']}"
+        # Wowhead's reports are credited and linked; the show tells them in GoldCandle's own words (media/wowhead.py).
+        if wh:detail+="\nNews reported by Wowhead (wowhead.com), thank you: "+" ".join(wh)
     # Kevin, Dec 21: say which show it is and tune the copy for search. The show and its hook first (the part YouTube
     # shows before "more"), the show's own fixed lines (media/shows.py), then the episode, the links and the hashtags.
     import shows;show=shows.name(kind);hook=thumbnail.hook(ep)["headline"];hook=hook[:1].upper()+hook[1:]
@@ -465,9 +470,20 @@ def main():
     get=lambda f:json.loads((args.fixtures/f).read_text()) if args.fixtures else fetch(f)
     if args.kind=="news":
         import news
+        import wowhead
         forum=lambda f:json.loads((args.fixtures/("forum-"+f.replace("/","_"))).read_text()) if args.fixtures else news.fetch(f)
         catalog=get("items.json")
-        ep=news.news_episode(forum(news.TRACKER),lambda pid:news.load_post(pid,forum),catalog,get(f"latest/{HOUSE}.json").get("items",{}),key,now,base_episode,gold,speech_gold)
+        # Two sources (Dec 21): Blizzard's forum blue tracker and Wowhead's Forever feed. One that can't be read is named
+        # on a SOURCE DOWN line (studio3d/show_pick.py opens an alert issue for Kevin) and the other still makes the show;
+        # both down is an error, so a news day is never missed in silence.
+        down=[]
+        try:tracker=forum(news.TRACKER)
+        except (OSError,ValueError) as e:tracker=None;down.append(f"blizzard-forum ({e})")
+        try:wh=wowhead.parse((args.fixtures/"wowhead-forever.xml").read_bytes()) if args.fixtures and (args.fixtures/"wowhead-forever.xml").exists() else [] if args.fixtures else wowhead.parse(wowhead.fetch())
+        except (OSError,ValueError) as e:wh=[];down.append(f"wowhead ({e})")
+        for d in down:print("SOURCE DOWN:",d)
+        if len(down)==2:raise RuntimeError("no news source could be read: "+"; ".join(down))
+        ep=news.news_episode(tracker,lambda pid:news.load_post(pid,forum),catalog,get(f"latest/{HOUSE}.json").get("items",{}),key,now,base_episode,gold,speech_gold,wowhead_items=wh)
         # Newest changes stay; later ones drop if the narration runs past the news budget.
         if ep:
             trim(ep,"news",ep["scenes"][:0:-1]);sign_off(ep)

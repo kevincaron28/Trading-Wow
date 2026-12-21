@@ -66,6 +66,43 @@ def already_made(kind, key):
         print("could not check", name, e); return True
 
 
+def source_alert(kind, key, out, err, failed):
+    """Kevin, Dec 21: a news day must never be missed in silence. When produce.py can't read a news source (a SOURCE DOWN
+    line) or the news check fails outright, one alert issue a day (label goldcandle-alert, assigned to the owner, so
+    GitHub notifies him) says which source and why; later checks that day add only a source not named yet."""
+    if kind != "news": return
+    down = [l.split("SOURCE DOWN:", 1)[1].strip() for l in out.splitlines() if "SOURCE DOWN:" in l]
+    if failed: down.append("the news check stopped: " + (err.strip().splitlines() or ["no message"])[-1][:300])
+    if not down: return
+    repo = os.environ.get("GITHUB_REPOSITORY"); owner = (repo or "/").split("/")[0]
+    if not repo: print("news source alert (no repo):", down); return
+    mark = "goldcandle-alert"; marker = f"<!-- news-sources day={key} -->"
+    def gh(*args, body=None):
+        r = subprocess.run(["gh", "api", *args], input=body, capture_output=True, text=True)
+        if r.returncode != 0: raise RuntimeError(r.stderr[-300:])
+        return json.loads(r.stdout) if r.stdout.strip() else None
+    try:
+        names = sorted({d.split(" ", 1)[0] for d in down})
+        mine = [i for i in gh(f"repos/{repo}/issues?labels={mark}&state=all&per_page=50") or [] if marker in (i.get("body") or "")]
+        lines = "\n".join(f"- {d}" for d in down)
+        if not mine:
+            try: gh(f"repos/{repo}/labels", "-f", f"name={mark}", "-f", "color=d73a4a")
+            except RuntimeError: pass   # label exists
+            body = (f"The Blizzard News check for {key} could not read a news source, so a story may be missing:\n{lines}\n\n"
+                    "The check runs again every hour and uses whatever source it can read. Nothing was posted because of this.\n\n"
+                    + marker + "".join(f"<!-- src={n} -->" for n in names))
+            gh(f"repos/{repo}/issues", "--input", "-", body=json.dumps({"title": f"GoldCandle news source down ({key})", "body": body,
+                                                                         "labels": [mark], "assignees": [owner]}))
+            print("news source alert opened:", down); return
+        seen = (mine[0].get("body") or "") + "".join(c["body"] for c in gh(f"repos/{repo}/issues/{mine[0]['number']}/comments?per_page=100") or [])
+        new = [n for n in names if f"<!-- src={n} -->" not in seen]
+        if new:
+            gh(f"repos/{repo}/issues/{mine[0]['number']}/comments", "-f", "body=" + lines + "".join(f"<!-- src={n} -->" for n in new))
+            if mine[0].get("state") == "closed": gh("-X", "PATCH", f"repos/{repo}/issues/{mine[0]['number']}", "-f", "state=open")
+    except RuntimeError as e:
+        print("::warning::could not open the news source alert:", e, down)
+
+
 def post_by(publication, kind):
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "media"))
     import publish
@@ -87,6 +124,7 @@ def main():
             r = subprocess.run([sys.executable, "media/produce.py", "--kind", kind, "--key", key, "--out", str(out), "--plan-only"],
                                capture_output=True, text=True)
             print(kind, key, r.stdout[-800:], r.stderr[-800:])
+            source_alert(kind, key, r.stdout, r.stderr, r.returncode != 0)
             if (out / "episode.json").exists() and (out / "publication.json").exists():
                 due.append((make_by(now, kind, post_by(out / "publication.json", kind)), ORDER.index(kind), kind, key))
             else:
