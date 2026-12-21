@@ -174,6 +174,7 @@ def curve_desk():
 
 
 curve_desk()
+scene['gc_desk_arc'] = dict(cx=C.x, cy=C.y, rb=RB, rf=RF, top=TOP)   # where desk_life.py (ROADMAP item 16) puts its props
 heads = {'grix': head(host_rig, host_face)}
 rigs = {'grix': (host_rig, host_face)}
 keeps = {'grix': host_keep}; seated = {'grix': 0.0}; standing = set()
