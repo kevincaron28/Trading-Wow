@@ -396,6 +396,16 @@ for gid, ph in seated.items():
     if gid == 'grix': continue
     h = heads[gid]; aim(f'CLOSE_{gid}', h + Matrix.Rotation(-ph, 3, 'Z') @ off2, h - Vector((0, 0, 0.27)), lens2, 2.4)
 
+# Everyone in their place: listeners look at whoever talks, a speaker looks at the person they name ("Thanks, Zip"),
+# eyes first and the head after (show_gaze.py, media/ROADMAP.md item 8). Before the checks below, so they see the turns.
+try:
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); import show_gaze
+    show_gaze.apply(scene, json.loads((a.plan / 'timeline.json').read_text()), rigs, heads,
+                    {g: bpy.data.objects.get(f'CLOSE_{g}') for g in heads})
+except Exception as e:   # never lose a show over where the eyes point
+    import traceback; traceback.print_exc(); print('STAGE gaze skipped: %r' % e, flush=True)
+_pts_cache.clear(); scene.frame_set(1)
+
 # Camera plan from the show: the room for quad beats, Grix with the guest for two-shots, the speaker alone for
 # singles and charts (the anchor's own cams.json alternates close-up and three-quarter).
 beats = json.loads((a.plan / 'timeline.json').read_text())['timeline']
