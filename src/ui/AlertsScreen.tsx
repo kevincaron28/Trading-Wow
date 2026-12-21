@@ -31,7 +31,7 @@ export function AlertsScreen() {
             const item = catalog.data?.get(a.itemId);
             return (
               <li key={a.id} class={`row ${a.active ? "" : "inactive"}`}>
-                <button type="button" class="row-main" onClick={() => openChart(a.itemId)}>
+                <button type="button" class="row-main alert-row" onClick={() => openChart(a.itemId)}>
                   <ItemIcon item={item} meta={meta.data} />
                   <span class="row-name">
                     <span class={`name q${item?.quality ?? 1}`}>{item?.name[s.lang] ?? `#${a.itemId}`}</span>

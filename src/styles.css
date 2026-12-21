@@ -401,7 +401,8 @@ body.fresh-data .row-price, body.fresh-data .symbol-price .money { animation: fr
 .deal-watch > .row .row-main { grid-template-columns: 1fr; padding-left: 16px; }
 /* Ready-made alerts (Dec 2026): one tap per row turns each on or off. */
 .quick-for { margin: -2px 16px 4px; }
-.row-main.quick-alert { grid-template-columns: 34px 1fr auto; }
+.row-main.quick-alert, .row-main.alert-row { grid-template-columns: 34px 1fr auto; }
+.quick-alert .row-name .name, .quick-alert .row-name .sub, .alert-row .row-name .sub { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
 .quick-icon { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; font-weight: 700; letter-spacing: -2px; background: var(--surface-2); }
 .quick-icon.drop { color: var(--down); background: var(--down-bg); }
 .quick-icon.jump { color: var(--up); background: var(--up-bg); }
