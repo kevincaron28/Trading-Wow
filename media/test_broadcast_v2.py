@@ -44,6 +44,86 @@ class MetricTests(unittest.TestCase):
         card, geo = b.card_static({}, s)
         self.assert_only_published(card, geo, s, False)
 
+def sample_cards():
+    """Every card of the CI sample episodes, plus a candle card, an alert candle card and an index line card."""
+    import json, market_chart as mc, index_chart as ic
+    here = pathlib.Path(__file__).parent / "ci" / "voice-samples"
+    for f in sorted(here.glob("*.json")):
+        ep = json.loads(f.read_text())
+        for s in ep["scenes"]: yield ep, s
+    H = 500_000; prices = [39097] * 20 + [60000, 39000, 80000, 70000] + [77777] * 16
+    rows = [[H - len(prices) + 1 + i, p - 5, p, 100 + i, 9, 3, p + 20] for i, p in enumerate(prices)]
+    s = dict(label="TOP GAINER", title="Truesilver Transformer", metric="+99%", tone="up", before=39097, after=77777, about="Devices",
+             before_label="3g 90s 97c", after_label="7g 77s 77c", note="Estimated sales/day: 167", voice="x")
+    assert mc.attach(s, "daily", rows, H * 3600); yield {"kind": "daily"}, s
+    a = dict(s, label="PRICE WATCH", metric="+379%", before=52220, after=249999, before_label="5g 22s 20c", after_label="24g 99s 99c")
+    assert mc.attach(a, "alert", [[H - 199 + i, 52000, 52220 if i < 199 else 249999, 30, 9, 3, 53000] for i in range(200)], H * 3600); yield {"kind": "alert"}, a
+    end = 1797598800; h0, h1 = (end - 86400) // 3600, end // 3600
+    series = [[h, round(27.6 - (h - h0) * .1, 2)] for h in range(h0, h1 + 1)]
+    i = dict(label="MARKET INDEX", title="GoldCandle 100", metric="−9.3%", tone="down", before=series[0][1], after=series[-1][1],
+             before_label=f"{series[0][1]:.2f}", after_label=f"{series[-1][1]:.2f}", note="100 most-traded items • Herbs −39%", voice="x")
+    assert ic.attach(i, "daily", series, end - 86400, end); yield {"kind": "daily"}, i
+
+class PhoneTests(unittest.TestCase):
+    """Roadmap item 34 (Dec 21): a card is read on a phone, about a third of its 1080 px size, at a glance."""
+    def texts(self, ep, s):
+        from PIL import ImageDraw
+        seen = []; real = ImageDraw.ImageDraw.text
+        def spy(d, xy, text, *a, **k):
+            f = k.get("font") or (a[1] if len(a) > 1 else None)
+            box = d.textbbox(xy, text, font=f, anchor=k.get("anchor"))
+            seen.append((str(text), f.size, box)); return real(d, xy, text, *a, **k)
+        with patch.object(ImageDraw.ImageDraw, "text", spy):
+            card, geo = b.card_static(ep, s); b.draw_card_dynamic(card, geo, s, 6.0, False)
+        return seen, card.size
+
+    def test_no_card_text_is_too_small_to_read_on_a_phone(self):
+        for ep, s in sample_cards():
+            seen, (w, h) = self.texts(ep, s)
+            for text, size, box in seen:
+                if text.strip(): self.assertGreaterEqual(size, b.MIN_TEXT, (s["label"], text))
+
+    def test_card_text_stays_on_the_card(self):
+        for ep, s in sample_cards():
+            seen, (w, h) = self.texts(ep, s)
+            for text, size, (x0, y0, x1, y1) in seen:
+                self.assertTrue(x0 >= 16 and x1 <= w - 16 and y0 >= 16 and y1 <= h - 6, (s["label"], text, (x0, y0, x1, y1)))
+
+    def test_charts_draw_no_average_line_volume_bars_or_key(self):
+        for ep, s in sample_cards():
+            texts = [t for t, _, _ in self.texts(ep, s)[0]]
+            for gone in ("HOW MANY FOR SALE", "Average price", "Price went up", "1 bar = 1 hour", "PERIOD RANGE"):
+                self.assertFalse(any(gone in t for t in texts), (s["label"], gone))
+
+    def test_chart_cards_say_what_the_number_covers(self):
+        for ep, s in sample_cards():
+            if not (s.get("candles") or s.get("index_chart")): continue
+            texts = [t for t, _, _ in self.texts(ep, s)[0]]
+            kind = (s.get("candles") or s.get("index_chart"))["kind"]
+            self.assertIn(b.period_words(kind), texts)
+            if s.get("index_chart"): self.assertIn(s["after_label"] + " pts", texts)   # an index is in points, not gold
+
+    def test_every_lit_part_has_its_place_on_the_card(self):
+        for ep, s in sample_cards():
+            card, geo = b.card_static(ep, s)
+            for part in ("title", "metric", "before", "after", "note") + tuple(f"row{i}" for i in range(len(s.get("rows") or []))):
+                if part in ("before", "after") and "before" not in s: continue
+                if part == "metric": continue
+                self.assertIn(part, geo["boxes"], (s["label"], part))
+
+    def test_small_print_wraps_or_drops_whole_parts_never_shrinks(self):
+        from PIL import ImageDraw
+        d = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+        long = "Sells at 1g 99s 48c • about 110 a day • deposit not included"
+        lines = b.lines_for(d, long, 30, 736, "Medium", 2)
+        self.assertEqual([t for t, _ in lines], ["Sells at 1g 99s 48c • about 110 a day", "deposit not included"])
+        self.assertTrue(all(f.size >= b.MIN_TEXT for _, f in lines))
+        one = b.lines_for(d, long, 30, 420, "Medium", 1)
+        self.assertEqual([t for t, _ in one], ["Sells at 1g 99s 48c"])
+        for mw in (520, 560, 600):   # a price never breaks across lines
+            got = [t for t, _ in b.lines_for(d, "Best: Flask of Natural Aggression +4g 57s each", 30, mw, "Medium", 2)]
+            self.assertTrue(any("+4g 57s" in t for t in got), got)
+
 class RangeTests(unittest.TestCase):
     def test_range_in_gold_and_silver_contains_the_prices_shown(self):
         # Dec 18 raid prep: the shopping card's 19g 75s market price sat under a "20.40g - 38.74g" range

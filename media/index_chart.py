@@ -14,6 +14,7 @@ GAP = 3                                    # hours: a longer gap breaks the line
 MIN_POINTS = {"daily": 12, "raid": 12, "weekly": 48}
 BG, GRID, AXIS, MUTE = (15, 18, 24), (33, 40, 54), (164, 172, 188), (139, 146, 161)   # market_chart.py's dark theme
 UP, DOWN, LEVEL = (47, 191, 113), (239, 95, 87), (242, 198, 92)
+AXIS_W, TEXT = 142, 28                     # the scale's width (room for a 30 px tag) and the smallest chart text (Dec 21, item 34)
 
 
 def number(x): return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
@@ -54,7 +55,7 @@ def steps(lo, hi, want=5):
 
 
 def layout(c, box):
-    x0, y0, x1, y1 = box; rows = c["rows"]; axis = 122; foot = 44
+    x0, y0, x1, y1 = box; rows = c["rows"]; axis = AXIS_W; foot = 46
     vals = [v for _, v in rows]; lo, hi = min(vals), max(vals)
     pad = (hi - lo) * .12 or hi * .02; lo -= pad; hi += pad
     plot = (x0, y0, x1 - axis, y1 - foot)
@@ -81,13 +82,11 @@ def draw(im, box, c, reveal, font, pulse=0.0):
     d = ImageDraw.Draw(im); g = layout(c, box); rows = c["rows"]; x0, y0, x1, y1 = box; px0, py0, px1, py1 = g["plot"]
     start, end = rows[0][1], rows[-1][1]; col = UP if end >= start else DOWN
     d.rounded_rectangle((x0 - 12, y0 - 12, x1 + 12, y1 + 10), radius=14, fill=BG, outline=(176, 124, 58), width=3)
-    f = font(25, "SemiBold"); ys = (g["y"](start), g["y"](end))
+    f = font(TEXT, "SemiBold"); ys = (g["y"](start), g["y"](end))
     lines, step = steps(g["lo"], g["hi"])
-    for v in lines:
+    for v in lines:   # level lines without numbers: the two tags on the scale carry the card's start and end figures
         y = g["y"](v)
         d.line((px0, y, px1, y), fill=GRID, width=2)
-        if all(abs(y - k) > 50 for k in ys) and py0 + 8 < y < py1 - 8:
-            d.text((px1 + 14, y), f"{v:.{0 if step >= 1 else 1 if step >= .1 else 2}f}", font=f, fill=AXIS, anchor="lm")
     # Time scale in Eastern time: a line at each midnight with the date; on a one-day chart also 6 AM, noon and 6 PM.
     et = ZoneInfo("America/New_York"); lastx = -999; every = 24 if c["kind"] == "weekly" else 6
     for h in range(g["first"] + 1, g["last"] + 1):
@@ -95,15 +94,16 @@ def draw(im, box, c, reveal, font, pulse=0.0):
         if t.minute or t.hour % every: continue
         x = g["x"](h); d.line((x, py0, x, py1), fill=GRID, width=2)
         word = f"{t:%b} {t.day}" if t.hour == 0 else f"{t.hour % 12 or 12} {'AM' if t.hour < 12 else 'PM'}"
-        if x - lastx > 92 and x < px1 - 60: d.text((x, py1 + 10), word, font=f, fill=AXIS, anchor="ma"); lastx = x
+        if x - lastx > 110 and x < px1 - 70 and x > px0 + 50: d.text((x, py1 + 8), word, font=f, fill=AXIS, anchor="ma"); lastx = x
     # Where the period started: a dashed gold line, so up or down reads at a glance.
     ys0 = ys[0]
     for x in range(int(px0), int(px1), 22): d.line((x, ys0, min(x + 12, px1), ys0), fill=LEVEL, width=3)
     name = "START OF WEEK" if c["kind"] == "weekly" else "START OF DAY"
+    nf = font(TEXT, "Bold")
     # Its name sits at the right end, on the side of the dashed line the index left at the end (the line starts on it).
-    above, below = ys0 - 30 > py0 + 4, ys0 + 34 < py1 - 4
+    above, below = ys0 - 36 > py0 + 4, ys0 + 40 < py1 - 4
     up_side = (ys[1] > ys0 and above) or not below
-    d.text((px1 - 8, ys0 - 8 if up_side else ys0 + 8), name, font=font(23, "Bold"), fill=LEVEL, stroke_width=4, stroke_fill=BG, anchor="rd" if up_side else "ra")
+    d.text((px1 - 8, ys0 - 8 if up_side else ys0 + 8), name, font=nf, fill=LEVEL, stroke_width=4, stroke_fill=BG, anchor="rd" if up_side else "ra")
     upto = px0 + (px1 - px0) * reveal
     shown = [[p for p in seg if g["x"](p[0]) <= upto] for seg in segments(rows)]
     shown = [seg for seg in shown if seg]
@@ -121,9 +121,9 @@ def draw(im, box, c, reveal, font, pulse=0.0):
         h, v = shown[-1][-1]; ex, ey = g["x"](h), g["y"](v); p = 7 + pulse
         d.ellipse((ex - p, ey - p, ex + p, ey + p), outline=col + (150,), width=3); d.ellipse((ex - 7, ey - 7, ex + 7, ey + 7), fill=col)
         if reveal >= 1 or h == rows[-1][0]: tags.append((ys[1], end, col, (255, 255, 255)))
-    if len(tags) == 2 and abs(tags[0][0] - tags[1][0]) < 46:   # two tags too close to read: push them apart
-        a, b = sorted(tags, key=lambda t: t[0]); mid = (a[0] + b[0]) / 2; tags = [(mid - 23,) + a[1:], (mid + 23,) + b[1:]]
+    if len(tags) == 2 and abs(tags[0][0] - tags[1][0]) < 50:   # two tags too close to read: push them apart
+        a, b = sorted(tags, key=lambda t: t[0]); mid = (a[0] + b[0]) / 2; tags = [(mid - 25,) + a[1:], (mid + 25,) + b[1:]]
     for y, v, fill, ink in tags:
-        d.rounded_rectangle((px1 + 4, y - 22, x1 + 8, y + 22), radius=6, fill=fill)
-        d.text(((px1 + 4 + x1 + 8) / 2, y), pts(v), font=font(27, "Black"), fill=ink, anchor="mm")
+        d.rounded_rectangle((px1 + 4, y - 24, x1 + 8, y + 24), radius=6, fill=fill)
+        d.text(((px1 + 4 + x1 + 8) / 2, y), pts(v), font=font(30, "Black"), fill=ink, anchor="mm")
     return im
