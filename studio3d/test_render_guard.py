@@ -88,6 +88,19 @@ class WatchTests(unittest.TestCase):
         self.assertFalse(d["rerun"]); self.assertIn("publish-failed", [c for c, _ in d["problems"]])
         self.assertIn("nothing is uploaded a second time", rw.issue_text(run("completed", "failure", 1), "goldcandle-studio3d-show.yml", d, "kevincaron28"))
 
+    def test_missed_show_is_started_again_once_then_reported(self):
+        # Dec 21: Kevin asked that no show be missed.
+        mon_noon = dt.datetime(2026, 12, 21, 17, 5, tzinfo=dt.timezone.utc)   # Monday, 12:05 PM Toronto
+        self.assertEqual(rw.due_shows(mon_noon), [("daily", "2026-12-21")])
+        self.assertEqual(rw.due_shows(mon_noon.replace(hour=14)), [])
+        tue = dt.datetime(2026, 12, 22, 21, 30, tzinfo=dt.timezone.utc)
+        self.assertEqual(sorted(rw.due_shows(tue)), [("daily", "2026-12-22"), ("raid", "2026-12-22"), ("weekly", "2026-12-22")])
+        self.assertEqual(rw.missed_step(True, False, None, mon_noon), "ok")
+        self.assertEqual(rw.missed_step(False, True, None, mon_noon), "wait")
+        self.assertEqual(rw.missed_step(False, False, None, mon_noon), "nudge")
+        self.assertEqual(rw.missed_step(False, False, mon_noon - dt.timedelta(minutes=20), mon_noon), "wait")
+        self.assertEqual(rw.missed_step(False, False, mon_noon - dt.timedelta(minutes=70), mon_noon), "alert")
+
     def test_cancelled_and_review_runs_are_left_alone(self):
         self.assertEqual(rw.problems(run("completed", "cancelled"), [job("render", "completed", "cancelled")], NOW), [])
         self.assertFalse(rw.watched(run(branch="claude/goldcandle-no-clipping"), NOW))

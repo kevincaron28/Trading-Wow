@@ -11,13 +11,18 @@ of the live show and the 3D episode workflow on main:
 Alert issues carry the label goldcandle-alert and are assigned to the repository owner, so GitHub notifies him at once.
 One issue per run; later problems on the same run are added as comments, each problem once.
 
+It also catches a show that never posted (Dec 21: Kevin asked that no show be missed). Once a show's expected time has
+passed (EXPECTED, UTC) and YouTube has no "posted" record for it and no live-show run is going, it starts the show again
+once (a collector-check signal, the same one the collector VM sends) and opens an alert issue; if it still hasn't posted
+an hour later, the issue gets a second note so Kevin knows it needs a look.
+
 It also answers, before a show renders, whether there is time for one retry before the episode's Post by time
 (deadline subcommand, used by the show's plan job).
 
 Usage:  python studio3d/render_watch.py scan [--dry]    (env GH_TOKEN, GITHUB_REPOSITORY, OWNER)
         python studio3d/render_watch.py deadline --publication show/publication.json --kind raid --est-minutes 95
 """
-import argparse, datetime as dt, json, os, pathlib, subprocess, sys
+import argparse, datetime as dt, json, os, pathlib, subprocess, sys, urllib.parse
 
 WATCHED = ("goldcandle-studio3d-show.yml", "goldcandle-studio3d-episode.yml")
 NAMES = {"goldcandle-studio3d-show.yml": "live show", "goldcandle-studio3d-episode.yml": "3D episode"}
@@ -82,6 +87,33 @@ def watched(run, now):
     if run["status"] != "completed":
         return True
     return run.get("conclusion") == "failure" and mins(ts(run["updated_at"]), now) < LOOKBACK_H * 60
+
+
+# When each show should be up on YouTube, in UTC (Toronto winter time + 5 h). The daily needs the day's recap, which is
+# ready around 13:30 UTC, and usually posts by 15:30; raid prep (Tuesday and Friday) and the weekly (Tuesday) likewise.
+EXPECTED = {"daily": (17, 0), "raid": (21, 0), "weekly": (20, 0)}
+SHOW_DAYS = {"daily": range(7), "raid": (1, 4), "weekly": (1,)}
+RETRY_AFTER_MIN = 60
+
+
+def due_shows(now):
+    """[(kind, key)] whose expected time has passed today."""
+    out = []
+    for kind, (h, m) in EXPECTED.items():
+        if now.weekday() in SHOW_DAYS[kind] and (now.hour, now.minute) >= (h, m):
+            out.append((kind, now.date().isoformat()))  # the weekly's key is the reset day itself (show_pick.py)
+    return out
+
+
+def missed_step(posted, running, nudged_at, now):
+    """What to do about one show past its expected time: ok, wait, nudge (start it again and alert) or alert again."""
+    if posted:
+        return "ok"
+    if running:
+        return "wait"
+    if nudged_at is None:
+        return "nudge"
+    return "alert" if mins(nudged_at, now) >= RETRY_AFTER_MIN else "wait"
 
 
 def time_for_retry(deadline, now, est_minutes, margin_min=30):
@@ -165,14 +197,69 @@ def scan(repo, owner, now=None, dry=False):
     return report
 
 
+def missed(repo, owner, now=None, dry=False):
+    """Starts a show that never posted, once, and tells Kevin (see the module notes)."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    report = []
+    for kind, key in due_shows(now):
+        name = f"posted youtube goldcandle-113-{kind}-{key}"
+        try:
+            gh(f"repos/{repo}/labels/" + urllib.parse.quote(name, safe="")); posted = True
+        except RuntimeError:
+            posted = False
+        runs = (gh(f"repos/{repo}/actions/workflows/goldcandle-studio3d-show.yml/runs?branch=main&per_page=20") or {}).get("workflow_runs", [])
+        running = False
+        for r in runs:
+            if r["status"] != "completed":
+                jobs = (gh(f"repos/{repo}/actions/runs/{r['id']}/jobs?per_page=100") or {}).get("jobs", [])
+                running = running or any(j["name"].startswith(("render", "compose", "publish")) and j.get("conclusion") != "skipped" for j in jobs)
+        marker = f"<!-- {MARK} missed={kind}-{key} -->"
+        issues = gh(f"repos/{repo}/issues?labels={MARK}&state=all&per_page=50") or []
+        mine = [i for i in issues if marker in (i.get("body") or "")]
+        nudged_at = ts(mine[0]["created_at"]) if mine else None
+        step = missed_step(posted, running, nudged_at, now)
+        report.append((kind, key, step))
+        if dry or step in ("ok", "wait"):
+            continue
+        show = {"daily": "daily market show", "raid": "raid prep show", "weekly": "weekly recap"}[kind]
+        if step == "nudge":
+            gh(f"repos/{repo}/dispatches", "--input", "-", body=json.dumps({"event_type": "collector-check"}))
+            try:
+                gh(f"repos/{repo}/labels", "-f", f"name={MARK}", "-f", "color=d73a4a", "-f", "description=A GoldCandle render is slow, stuck or failed")
+            except RuntimeError:
+                pass
+            hh, mm = EXPECTED[kind]
+            body = (f"@{owner} the GoldCandle {show} for {key} wasn't on YouTube by {hh:02d}:{mm:02d} UTC, and no show was "
+                    f"rendering, so I started the show again. If it still hasn't posted in an hour, this issue gets another note."
+                    f"\n\n{marker}\n<!-- code=missed:1 -->")
+            gh(f"repos/{repo}/issues", "--input", "-", body=json.dumps({"title": f"GoldCandle {show} for {key} is late",
+                                                                     "body": body, "labels": [MARK], "assignees": [owner]}))
+        else:
+            issue = mine[0]
+            seen = "".join(c["body"] for c in (gh(f"repos/{repo}/issues/{issue['number']}/comments?per_page=100") or []))
+            if "<!-- code=missed:2 -->" in seen:
+                continue
+            gh(f"repos/{repo}/issues/{issue['number']}/comments", "-f",
+               f"body=The {show} for {key} still hasn't posted an hour after the restart, so it needs a look. Nothing else will be retried automatically.\n<!-- code=missed:2 -->")
+            if issue["state"] == "closed":
+                gh("-X", "PATCH", f"repos/{repo}/issues/{issue['number']}", "-f", "state=open")
+    for r in report:
+        print("show:", *r)
+    return report
+
+
 def main():
     p = argparse.ArgumentParser(); sub = p.add_subparsers(dest="cmd", required=True)
+    ms = sub.add_parser("missed"); ms.add_argument("--dry", action="store_true", help="only print what it would do")
     sc = sub.add_parser("scan"); sc.add_argument("--dry", action="store_true", help="only print what it would do")
     d = sub.add_parser("deadline"); d.add_argument("--publication", required=True); d.add_argument("--kind", required=True)
     d.add_argument("--est-minutes", type=float, required=True)
     a = p.parse_args()
     if a.cmd == "scan":
         scan(os.environ["GITHUB_REPOSITORY"], os.environ.get("OWNER", "kevincaron28"), dry=a.dry)
+        return
+    if a.cmd == "missed":
+        missed(os.environ["GITHUB_REPOSITORY"], os.environ.get("OWNER", "kevincaron28"), dry=a.dry)
         return
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "media"))
     import publish
