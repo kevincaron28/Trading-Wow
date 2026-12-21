@@ -51,6 +51,7 @@ TRACE_UP = Vector((0.70, WALL_Y, 2.78))
 TRACE_DOWN = Vector((0.70, WALL_Y, 2.08))
 LEGS_IN = 4.5                    # degrees each thigh swings in from MPFB's A-pose
 WALL_GAP = 0.07                  # nearest any part of him may come to the wall
+# baseline review run (no change)
 LIB_KEY = 'gc_wall_library'
 
 
