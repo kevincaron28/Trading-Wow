@@ -221,7 +221,7 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None):
     sector=biggest_sector(r,exclude=("raidprep",))
     if sector and abs(sector[3])>=5 and abs(sector[3])>abs(market[3]):
         voice+=f" {SECTORS[sector[0]]} moved most: {'up' if sector[3]>0 else 'down'} {speech_pct(sector[3])}."
-    index=compare("MARKET INDEX","GoldCandle 100",*market[1:4],voice,note="100 most-traded items"+(f" • {SECTORS[sector[0]]} {pct(sector[3])}" if sector else ""))
+    index=dict(compare("MARKET INDEX","GoldCandle 100",*market[1:4],voice,note="100 most-traded items"+(f" • {SECTORS[sector[0]]} {pct(sector[3])}" if sector else "")),index_id="gl100")
     ep["scenes"].append(index)
     optional=[]
     # 3. The other side of the market.
@@ -302,8 +302,8 @@ def raid_episode(r,catalog,key,ep,sparks):
     lead=["Raid night shopping check.","Raid prep report.","Before raid night, here's your shopping list."][variant(key,3)]
     idx=index_row(r,"raidprep")
     if idx:
-        ep["scenes"].append(compare("RAID PREP INDEX","Flasks, elixirs and potions",*idx[1:4],
-            f"{lead} Raid consumable prices {direction(idx[3])} {speech_pct(idx[3])} in 24 hours.",note="GoldCandle raid prep index, 24 hours"))
+        ep["scenes"].append(dict(compare("RAID PREP INDEX","Flasks, elixirs and potions",*idx[1:4],
+            f"{lead} Raid consumable prices {direction(idx[3])} {speech_pct(idx[3])} in 24 hours.",note="GoldCandle raid prep index, 24 hours"),index_id="raidprep"))
     units=raid["soldPerDay"]
     ep["scenes"].append(dict(label="RAID CONSUMABLES",title="Sold in the last 24 hours",metric=f"{short_amount(units)}",tone=tone(change),
         note=f"Flasks, elixirs and potions • {pct(change)} vs the day before",
@@ -319,7 +319,7 @@ def raid_episode(r,catalog,key,ep,sparks):
             voice=f"{nm}: {speech_gold(price)}{move}."))
     herbs=index_row(r,"herbs")
     if herbs and abs(herbs[3])>=3:
-        sc=compare("ALCHEMY MATS","Herb index",*herbs[1:4],f"Herbs, the mats behind them, {direction(herbs[3])} {speech_pct(herbs[3])}.",note="GoldCandle herb index, 24 hours")
+        sc=dict(compare("ALCHEMY MATS","Herb index",*herbs[1:4],f"Herbs, the mats behind them, {direction(herbs[3])} {speech_pct(herbs[3])}.",note="GoldCandle herb index, 24 hours"),index_id="herbs")
         ep["scenes"].append(sc)
     trim(ep,"raid",[s for s in ep["scenes"] if s["label"]=="ALCHEMY MATS"]+[s for s in ep["scenes"][::-1] if s["label"]=="SHOPPING LIST"][:1])
     ep["ticker"]=[(f"{name(catalog,x[0]).upper()} {gold(x[2])}",tone(x[3]) if number(x[3]) else "gold") for x in rows[3:9]]
@@ -457,6 +457,7 @@ def main():
     data=get(source); catalog=get("items.json")
     ep=alert_episode(data,catalog,key,now,lambda shard:get(f"h64/{HOUSE}/{shard}.json"),recent) if args.kind=="alert" else recap_episode(data,catalog,args.kind,key,now,args.manual,rulesets=ruleset_card(get,catalog,now) if args.kind=="daily" else None)
     add_candles(ep,lambda shard:get(f"h64/{HOUSE}/{shard}.json"))
+    if args.kind!="alert":add_index_charts(ep,lambda:get(f"index/{HOUSE}.json"))
     add_item_info(ep,catalog,get)
     return finish(ep,args)
 def ruleset_card(get,catalog,now):
@@ -483,6 +484,18 @@ def add_candles(ep,load):
         if not s.get("item"):continue
         try:print("candles",s["title"],market_chart.attach(s,ep["kind"],(load(int(s["item"])%64).get("items",{}).get(str(s["item"])) or {}).get("h",[]),ep["snapshot"]))
         except (OSError,ValueError,TypeError,KeyError,IndexError) as e:print("no candles for",s["title"],e)
+def add_index_charts(ep,load):
+    """The index's hourly line over the recap's period for each index card (index_chart.py), read once from the same file
+    the recap took its two figures from. Any trouble, or a series that no longer gives those figures, leaves the card as it was."""
+    import index_chart
+    scenes=[s for s in (ep or {}).get("scenes",[]) if s.get("index_id")]
+    if not scenes:return
+    try:series=(load() or {}).get("indexes") or {}
+    except (OSError,ValueError,TypeError,AttributeError) as e:print("no index charts:",e);return
+    end=ep["snapshot"];start=end-(7 if ep["kind"]=="weekly" else 1)*86400
+    for s in scenes:
+        try:print("index chart",s["title"],index_chart.attach(s,ep["kind"],(series.get(s["index_id"]) or {}).get("hourly"),start,end))
+        except (ValueError,TypeError,KeyError,IndexError,AttributeError) as e:print("no index chart for",s["title"],e)
 def finish(ep,args):
     if ep is None: print("No verified qualifying story");return
     args.out.mkdir(parents=True,exist_ok=True);md=metadata(ep)
