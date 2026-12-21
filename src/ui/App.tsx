@@ -28,6 +28,7 @@ import { MenuScreen } from "./MenuScreen";
 import { OverviewScreen } from "./OverviewScreen";
 import { Icon } from "./parts";
 import { SearchScreen } from "./SearchScreen";
+import { ShowsScreen } from "./ShowsScreen";
 import { WatchlistScreen } from "./WatchlistScreen";
 import { Onboarding } from "./Onboarding";
 import { lazyScreen } from "./lazy";
@@ -335,6 +336,8 @@ export function App() {
 
   // A new tab or a newly opened chart starts at the top (the scroll position of the previous screen does not carry over).
   useEffect(() => { document.querySelector(".content")?.scrollTo({ top: 0 }); }, [s.tab, s.chartItem]);
+  // Leaving the episode list stops the episode playing there (the player closes with it).
+  useEffect(() => { if (s.tab !== "shows" && getState().showVideo) setState({ showVideo: null }); }, [s.tab]);
 
   return (
     <div class="app">
@@ -349,6 +352,7 @@ export function App() {
         {s.tab === "watchlist" && <WatchlistScreen onSearch={() => setSearching(true)} />}
         {s.tab === "chart" && <ChartScreen />}
         {s.tab === "explore" && <ExploreScreen />}
+        {s.tab === "shows" && <ShowsScreen />}
         {s.tab === "alerts" && <AlertsScreen />}
         {s.tab === "menu" && <MenuScreen />}
       </main>

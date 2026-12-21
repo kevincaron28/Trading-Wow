@@ -529,6 +529,18 @@ const en = {
   wkFlipsEnd: "{found} spotted · {paid} pay off at end-of-period prices · {reached} reached the target price",
   wkCraftsToday: "{found} spotted · {n} still profitable today",
   wkCraftsEnd: "{found} spotted · {n} still profitable at the end",
+  showsTitle: "Shows",
+  seeAllEpisodes: "See all episodes",
+  showsHint: "Grix's market shows from the GoldCandle YouTube channel. They play right here.",
+  todaysShow: "Today's show",
+  latestShow: "Latest show",
+  showsEmpty: "No shows yet. New episodes show up here on their own.",
+  showsOffline: "Offline: this is the last list saved. Videos need a connection to play.",
+  showsLoadError: "Could not load the shows. Check your connection and try again.",
+  watchOnYoutube: "Open in YouTube",
+  openChannel: "GoldCandle on YouTube",
+  playShow: "Play {title}",
+  showOther: "GoldCandle",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -996,6 +1008,18 @@ const fr: Record<MessageKey, string> = {
   wkFlipsEnd: "Repérées : {found} · rentables aux prix de fin de période : {paid} · prix visé atteint : {reached}",
   wkCraftsToday: "Repérés : {found} · encore rentables aujourd’hui : {n}",
   wkCraftsEnd: "Repérés : {found} · encore rentables en fin de période : {n}",
+  showsTitle: "Émissions",
+  seeAllEpisodes: "Voir tous les épisodes",
+  showsHint: "Les émissions de marché de Grix, sur la chaîne YouTube GoldCandle. Elles jouent ici même.",
+  todaysShow: "L’émission du jour",
+  latestShow: "Dernière émission",
+  showsEmpty: "Aucune émission pour l’instant. Les nouveaux épisodes apparaissent ici d’eux-mêmes.",
+  showsOffline: "Hors ligne : voici la dernière liste enregistrée. Les vidéos ont besoin d’une connexion.",
+  showsLoadError: "Impossible de charger les émissions. Vérifiez votre connexion et réessayez.",
+  watchOnYoutube: "Ouvrir dans YouTube",
+  openChannel: "GoldCandle sur YouTube",
+  playShow: "Lire {title}",
+  showOther: "GoldCandle",
 };
 
 export const MESSAGES: Record<Lang, Record<MessageKey, string>> = { en, fr, de, es, pt, it, ru, ko, zh };

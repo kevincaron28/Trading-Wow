@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
-import { loadCatalog, loadHistory, loadTip, type ItemTip, loadVariants, type VariantRow, loadIndexes, loadIndexMeta, loadMeta, loadQuotes, loadRecap, loadRecapList, loadWeekly, type IndexMeta, type IndexSeries, type CatalogItem, type ItemHistory, type Meta } from "../data/live";
+import type { ShowsFile } from "../lib/shows";
+import { loadShows, loadCatalog, loadHistory, loadTip, type ItemTip, loadVariants, type VariantRow, loadIndexes, loadIndexMeta, loadMeta, loadQuotes, loadRecap, loadRecapList, loadWeekly, type IndexMeta, type IndexSeries, type CatalogItem, type ItemHistory, type Meta } from "../data/live";
 import type { Quote } from "../lib/quotes";
 import type { Lang } from "../lib/i18n";
 import type { RecapFile, RecapKind, RecapList, WeeklyRecap } from "../lib/weekly";
@@ -116,4 +117,10 @@ export function useVariants(house: number): Async<{ t: number; items: Map<number
 /** One item's tooltip and vendor prices (tip/ files, 1.6); null while the collector has not read it yet. */
 export function useTip(itemId: number, lang: Lang): Async<ItemTip | null> {
   return useAsync(() => loadTip(itemId, lang), `tip:${itemId}:${lang}`);
+}
+
+/** The show episodes (and whether they come from the offline copy); reloads with every refresh. */
+export function useShows(): Async<{ file: ShowsFile; offline: boolean }> {
+  const v = useRefreshVersion();
+  return useAsync(() => loadShows(), `shows:${v}`);
 }
