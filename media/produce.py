@@ -196,6 +196,11 @@ def cooldown_pick(cooldowns,catalog):
     if not number(best):return None
     return next((x for x in cd.get("rows") or [] if isinstance(x,list) and len(x)>=9 and x[0]==best and x[8]==1 and
                  name(catalog,x[1]) and positive(x[4]) and positive(x[5]) and positive(x[6]) and x[6]>x[4]),None)
+def cooldown_note(row,catalog,hours):
+    """The card's small print: each material with its unit price, then the cooldown: '2× Felcloth at 53s • every 95 h'."""
+    mats=row[9] if len(row)>9 and isinstance(row[9],list) else []
+    parts=[f"{q}× {name(catalog,i) or 'item'} at {gold(u)}" for i,q,u in (m for m in mats if isinstance(m,list) and len(m)>=3 and positive(m[2]))]
+    return " + ".join(parts[:2])+(" + more" if len(parts)>2 else "")+f"{' • ' if parts else ''}every {hours} h • after the AH cut"
 def trim(ep,kind,optional):
     """Fit the narration to the episode's word budget: the core scenes stay, then the optional scenes are kept in
     priority order (`optional` lists the lowest priority first) while they still fit."""
@@ -284,17 +289,23 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None):
                        f"Today's best craft: {title}, about {speech_gold(craft[4])} profit each.",
                        f"Top craft today: {title}, about {speech_gold(craft[4])} profit each."][shape(key,"craft",3)])
         ep["scenes"].append(sc);optional.append(sc)
-    # 5a. Daily only, and only on a day a cooldown craft pays (Kevin, Dec 21): one short spoken line on the craft card and
-    # one ticker line, never a segment of its own. No craft card that day: the ticker line alone.
+    # 5a. Daily only, and only on a day a cooldown craft pays (Kevin, Dec 21): a COOLDOWN PICK card with the materials and
+    # their prices, the sale after the cut as two bars and the output's price line (Kevin: "more details ... graph with mats
+    # prices and sell price"), plus one ticker line. When today's top craft is that same item, its card carries it instead.
     cooldown=None if weekly else cooldown_pick(r.get("cooldowns"),catalog)
     if cooldown:
-        cd_title=name(catalog,cooldown[1])
+        _,cd_item,secs,_,profit,cost,sell,_,_=cooldown[:9]
+        cd_title=name(catalog,cd_item);hours=math.ceil(secs/3600-1e-9);after=cost+profit
+        details=dict(before=cost,after=after,before_label=gold(cost),after_label=gold(after),before_key="MATERIALS",after_key="SELLS FOR",
+                     spark=sparks.get(str(cd_item)),note=cooldown_note(cooldown,catalog,hours))
         craft_scene=next((s for s in ep["scenes"] if s.get("label")=="TOP CRAFT"),None)
-        if craft_scene:
-            same=craft and craft[0]==cooldown[1]
-            craft_scene["voice"]+=(f" It is also today's best cooldown." if same else
-                                   [f" Cooldown pick: {cd_title}, about {speech_gold(cooldown[4])} per cooldown.",
-                                    f" Best cooldown today: {cd_title}, about {speech_gold(cooldown[4])}."][shape(key,"cooldown",2)])
+        if craft_scene and craft and craft[0]==cd_item:
+            craft_scene.update(details);craft_scene["voice"]+=" It is also today's best cooldown."
+        else:
+            sc=dict(label="COOLDOWN PICK",title=cd_title,metric=f"+{short_gold(profit)}",tone="up",icon_item=cd_item,**details,
+                    voice=[f"Cooldown pick: {cd_title}, about {speech_gold(profit)} per cooldown.",
+                           f"Best cooldown today: {cd_title}. Materials cost {speech_gold(cost)}, it sells for {speech_gold(after)} after the cut."][shape(key,"cooldown",2)])
+            ep["scenes"].append(sc);optional.append(sc)
     # 5b. Daily only: one item on every US ruleset, Horde side (Kevin, Dec 21: yes to the cross-ruleset card).
     if not weekly and rulesets:
         skip={str(s["item"]) for s in ep["scenes"] if s.get("item")}|{str(x[0]) for x in (flip,craft) if x}
@@ -334,7 +345,7 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None):
         ep["scenes"].append(sc);optional.append(sc)
     # Priority when the narration runs long (highest first): the daily favours today's flip and craft, the weekly
     # the flip scorecard and the whole market's gold traded. The other side of the market always stays.
-    rank=["FLIP SCORECARD","GOLD TRADED","RECORD HIGH","TOP CRAFT","RAID MARKET"] if weekly else ["ALL RULESETS","FLIP OF THE DAY","TOP CRAFT","GOLD TRADED","RAID MARKET"]
+    rank=["FLIP SCORECARD","GOLD TRADED","RECORD HIGH","TOP CRAFT","RAID MARKET"] if weekly else ["ALL RULESETS","FLIP OF THE DAY","TOP CRAFT","COOLDOWN PICK","GOLD TRADED","RAID MARKET"]
     order=[s for label in reversed(rank) for s in optional if s["label"]==label]
     trim(ep,kind,order)
     ticker=ticker_rows(risers[1:],catalog,4)+ticker_rows(fallers[1:],catalog,4)
