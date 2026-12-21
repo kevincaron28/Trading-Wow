@@ -42,7 +42,7 @@ class PipelineTests(unittest.TestCase):
         e=alert_episode(data,CAT,KEY,NOW)
         self.assertEqual(e['scenes'][0]['metric'],'+100%')
         self.assertIn('seven day average',e['scenes'][0]['voice'])
-        self.assertTrue(e['scenes'][0]['voice'].startswith('Market alert.'))
+        self.assertRegex(e['scenes'][0]['voice'],r'^(Market|Price) alert[.:] ')   # ROADMAP item 38: three shapes
         self.assertEqual(e['ticker'][0],('7D AVG 2g','gold'))
         self.assertEqual(e['scenes'][0]['before_key'],'7D AVERAGE')
     def test_price_watch_stale_or_no_sales(self):
