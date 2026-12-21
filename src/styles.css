@@ -127,7 +127,9 @@ button { cursor: pointer; }
 /* Cooldown crafts: a transmute that shares its cooldown with a better one today. */
 .muted-row { opacity: 0.6; }
 .muted-row:has(.cd-detail) { opacity: 1; }
-.cd-detail { margin: 0 12px 12px; }
+.row.cd-open { flex-wrap: wrap; padding-right: 0; }
+.row.cd-open .cd-detail { flex: 1 0 calc(100% - 24px); box-sizing: border-box; margin: 0 12px 12px; }
+.cd-detail .btn { width: 100%; margin-top: 8px; background: var(--surface); }
 .cd-bars { display: grid; gap: 6px; margin: 4px 0 10px; }
 .cd-bar { display: grid; grid-template-columns: 7.5em 1fr auto; align-items: center; gap: 8px; font-size: 12px; }
 .cd-bar-label { color: var(--muted); }

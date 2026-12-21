@@ -214,7 +214,7 @@ export function ExploreScreen() {
       ) : view === "cooldowns" ? (
         <ul class="rows">
           {cooldowns.rows.map((c) => (
-            <li key={c.recipe.id} class={c.bestInGroup ? "row" : "row muted-row"}>
+            <li key={c.recipe.id} class={`row${c.bestInGroup ? "" : " muted-row"}${openCd === c.recipe.id ? " cd-open" : ""}`}>
               <button type="button" class="row-main" aria-expanded={openCd === c.recipe.id} onClick={() => setOpenCd(openCd === c.recipe.id ? null : c.recipe.id)}>
                 <ItemIcon item={catalog.data!.get(c.item)} meta={meta.data} />
                 <span class="row-name">
