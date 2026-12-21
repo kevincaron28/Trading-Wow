@@ -66,6 +66,9 @@ env:
   # Push runs render a short sample (cold open, toss to Zip, breaking alert and its chart, back to Grix).
   SAMPLE: ${{ github.event_name == 'push' && '19.5' || inputs.seconds }}
   LAYOUT: ${{ inputs.layout || 'newsroom' }}
+  # Episode length (Kevin, Dec 21; studio3d/show_script.py): short = one story, about 25 to 35 s (default); long = the full
+  # news-team show (about 75 s). Set the repository variable GOLDCANDLE_LENGTH to long to go back.
+  GOLDCANDLE_LENGTH: ${{ vars.GOLDCANDLE_LENGTH || 'short' }}
   # Cycles samples per frame: quick samples look rough but come back fast; full shows keep full quality.
   RSAMPLES: '20'
   # samples and push runs use the fast preview look (render_quality.py, PR 166); posted shows stay final

@@ -18,7 +18,7 @@ any number they say is copied from that scene (check() traces it). In-game aucti
   build(episodes, budget) -> show dict with "beats" (who speaks, what, which shot), consumed by show3d.py.
 """
 from __future__ import annotations
-import hashlib, re
+import hashlib, os, re
 from datetime import date as _date
 
 NAMES = {"grix": "Grix", "zip": "Zip", "mags": "Mags", "fenwick": "Fenwick"}
@@ -38,6 +38,47 @@ WPS = 2.75          # spoken words per second (Kokoro anchors at their desk spee
 GAP = 0.3           # seconds of air per beat
 BUDGET = 75.0       # target length (Kevin, Dec 18: no 59 s cut-off; Shorts take up to 3 min, so keep it tight at about 75 s)
 BIG = 30.0          # a move this size (percent) gets the bigger reaction
+
+# Episode length (Kevin, Dec 21: "can we do the 5 fixes other ai recommend"; media/ROADMAP.md item 37). One switch, the
+# environment / repository variable GOLDCANDLE_LENGTH:
+#   short (default): one story per Short, about 25 to 35 s. Grix says the figure, hello, the story (by its own desk after one
+#         quick toss when it is Zip's, Mags's or Fenwick's), his call on it, the close. Aims for SHORT_BUDGET, never past
+#         SHORT_MAX. With several episodes the most urgent one is the show (an alert, else the daily or weekly, else the desk).
+#   long: the full news-team show of Dec 18, up to BUDGET (75 s), or LONG_TARGET for the faction and weekly shows on their
+#         own (Kevin's 45 s pick of Dec 20, PR 215).
+LENGTHS = ("short", "long")
+SHORT_BUDGET, SHORT_MAX = 32.0, 35.0
+LONG_TARGET = {"gap": 45.0, "weekly": 45.0}
+# Scenes of the one story a short show keeps: the alert's move and its sales, the raid's price index and its busiest item.
+# The daily and weekly add the GoldCandle 100 line after their item as context (not a second item) when it fits the budget.
+SHORT_KEEP = {"daily": 2, "weekly": 2, "alert": 2, "raid": 2, "news": 1, "gap": 1}
+
+
+def length(value=None):
+    """'short' or 'long': the argument, else GOLDCANDLE_LENGTH, else short. Anything else is an error, not a silent default."""
+    v = (value or os.environ.get("GOLDCANDLE_LENGTH") or "short").strip().lower()
+    if v not in LENGTHS:
+        raise ValueError(f"GOLDCANDLE_LENGTH must be short or long, not {v!r}")
+    return v
+
+
+def target(kinds, mode=None):
+    """Seconds a show made of these episodes aims for."""
+    kinds = list(kinds)
+    if length(mode) == "short":
+        return SHORT_BUDGET
+    return max(LONG_TARGET[k] for k in kinds) if kinds and all(k in LONG_TARGET for k in kinds) else BUDGET
+
+
+def hard_max(mode=None):
+    """Seconds a show may never run past (show3d.py plans again with the real line lengths until it fits)."""
+    return SHORT_MAX if length(mode) == "short" else 90.0
+
+
+def short_pick(episodes):
+    """The one episode a short show is made of: a breaking alert first, then Grix's own daily or weekly, then the desk."""
+    have = [k for k in ("alert", "weekly", "daily", "news", "raid", "gap") if k in episodes and episodes[k].get("scenes")]
+    return {have[0]: episodes[have[0]]} if have else episodes
 
 # Scene priority per desk (indices into that episode's scenes): the lead story is always kept.
 PRIORITY = {"daily": [0, 1, 3, 2], "weekly": [0, 1, 3, 2, 4], "alert": [0, 1], "raid": [0, 2, 1, 3, 4, 5], "news": [0, 1, 2, 3, 4], "gap": [0, 2, 1, 3, 4]}
@@ -308,10 +349,15 @@ def segment_scenes(kind, ep, keep, skip_lead=False):
     return sorted(order[:keep])
 
 
-def build(episodes: dict, budget: float = BUDGET, max_extra: int = 3, timing=None):
+def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timing=None, mode=None):
     """episodes: kind -> verified episode (produce.py --plan-only output). With "daily" or "weekly" Grix also
     presents his own desk; without one (a raid or news episode on its own) he opens, tosses to that desk and closes.
-    timing(beat) -> seconds, when the planner already knows a line's real spoken length (show3d.py); else words/WPS."""
+    timing(beat) -> seconds, when the planner already knows a line's real spoken length (show3d.py); else words/WPS.
+    mode: "short" or "long" (default: GOLDCANDLE_LENGTH, else short); budget: seconds to aim for (default: target())."""
+    mode = length(mode)
+    if mode == "short":
+        episodes = short_pick(episodes)
+    budget = target(episodes, mode) if budget is None else budget
     timing = timing or (lambda b: seconds(b["voice"]))
     guests = [k for k in ("alert", "news", "raid", "gap") if k in episodes and episodes[k].get("scenes")]
     host_kind = "weekly" if "weekly" in episodes else "daily" if "daily" in episodes else None
@@ -333,6 +379,9 @@ def build(episodes: dict, budget: float = BUDGET, max_extra: int = 3, timing=Non
     early = lambda k: any(s.get("label") in EARLY for s in episodes[k]["scenes"]) and k in ("daily", "weekly")
     keep = {k: min(len(PRIORITY.get(k, episodes[k]["scenes"])) + early(k), len(episodes[k]["scenes"]), 1 + max_extra + (k == "gap") + early(k)) for k in [host_kind] * bool(host_kind) + guests}
     flags = dict(react=2, link=True, bridge=True, segments=True)
+    if mode == "short":   # one story: no segments, bridge or cross-desk link; one reaction if it fits; straight from toss to story
+        keep = {k: min(SHORT_KEEP.get(k, 1), len(episodes[k]["scenes"])) for k in keep}
+        flags = dict(react=1, link=False, bridge=False, segments=False, reply=False)
     order_kinds = list(guests)
     show = None
     for _ in range(60):
@@ -353,6 +402,8 @@ def build(episodes: dict, budget: float = BUDGET, max_extra: int = 3, timing=Non
             k = max(over(2), key=lambda k: (keep[k], k == host_kind)); keep[k] -= 1; continue
         if flags["react"] > 1:
             flags["react"] -= 1; continue
+        if mode == "short" and flags["react"]:  # a short show keeps its story's figures before Grix's "Thanks, Zip"
+            flags["react"] = 0; continue
         if over(1):
             k = max(over(1), key=lambda k: (keep[k], k != host_kind)); keep[k] -= 1; continue
         if flags["link"]:
@@ -407,7 +458,9 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         idx = segment_scenes(kind, ep, keep[kind], skip_lead=n is not None)
         beat("grix", pick("toss-" + kind, TOSS[kind]), "two", "toss", kind=kind, partner=a)
         lead = ep["scenes"][0]
-        if kind == "news":
+        if not flags.get("reply", True) and n is None:
+            pass   # a short show goes straight from the toss to the story (a news count reply still carries its figure)
+        elif kind == "news":
             if n is not None:  # "3 changes" is copied from the post's own scene (metric and voice agree)
                 beat(a, pick("reply-news", REPLY["news_count"]).format(changes=changes(n)), "two", "reply", kind=kind, partner="grix", scene=lead)
             else:
@@ -470,7 +523,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     # -46% at the raid desk, both true but confusing side by side).
     spoken = {str((b["scene"] or {}).get("title", "")).upper() for b in beats if b["role"] == "story" and b["scene"]}
     ticker = [t for t in ticker if not any(n and str(t[0]).startswith(n + " ") for n in spoken)]
-    return dict(kind="show", host=meta_kind, key=host.get("key"), date=host.get("date"), period=host.get("period"), house=host.get("house"),
+    return dict(kind="show", host=meta_kind, length="short" if flags.get("reply", True) is False else "long", key=host.get("key"), date=host.get("date"), period=host.get("period"), house=host.get("house"),
                 snapshot=host.get("snapshot"), source=host.get("source"), type="GOLDCANDLE LIVE",
                 desks=[k for k in ["alert", host_kind] + later if k and (k == host_kind or k in guests)],
                 anchors=present, ticker=ticker[:12], beats=beats,
