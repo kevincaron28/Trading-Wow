@@ -482,8 +482,8 @@ def main():
             try:tracker=forum(news.TRACKER)
             except (OSError,ValueError) as e:tracker=None;print("SOURCE DOWN: blizzard-forum",e)
             story=wowhead.find(wowhead.parse(feed),key,now,news.forum_has_post(tracker,dt.date.fromisoformat(key[:10])))
-            return finish(story and sign_off(news.wowhead_episode(story,catalog,prices,key,base_episode,speech_gold)),args)
-        ep=news.news_episode(forum(news.TRACKER),lambda pid:news.load_post(pid,forum),catalog,prices,key,now,base_episode,gold,speech_gold)
+            ep=story and news.wowhead_episode(story,catalog,prices,key,base_episode,speech_gold)
+        else:ep=news.news_episode(forum(news.TRACKER),lambda pid:news.load_post(pid,forum),catalog,prices,key,now,base_episode,gold,speech_gold)
         # Newest changes stay; later ones drop if the narration runs past the news budget.
         if ep:
             trim(ep,"news",ep["scenes"][:0:-1]);sign_off(ep)
