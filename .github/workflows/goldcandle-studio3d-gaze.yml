@@ -38,11 +38,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           WANT: ${{ vars.GOLDCANDLE_GAZE_SOURCE_RUN }}
         run: |
-          pick=""
+          # Zip standing at the wall behind the desk is the hardest turn to read, so a run with Zip comes first.
+          pick=""; any=""
           for id in ${WANT:-} $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/goldcandle-studio3d-show.yml/runs?per_page=100" --jq '.workflow_runs[].id'); do
             names=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts?per_page=100" --jq '[.artifacts[] | select(.expired == false) | .name] | join(" ")')
-            if [[ " $names " == *" show-plan "* && " $names " == *" show-anchor-grix "* && "$names" =~ show-anchor-(zip|fenwick|mags) ]]; then pick=$id; break; fi
+            if [[ " $names " == *" show-plan "* && " $names " == *" show-anchor-grix "* && "$names" =~ show-anchor-(zip|fenwick|mags) ]]; then
+              [ -n "$any" ] || any=$id
+              if [[ -n "$WANT" && "$id" == "$WANT" ]] || [[ " $names " == *" show-anchor-zip "* ]]; then pick=$id; break; fi
+            fi
           done
+          pick=${pick:-$any}
           [ -n "$pick" ] || { echo "No show run with kept anchors (they are kept 3 days)."; exit 1; }
           echo "run=$pick" >> "$GITHUB_OUTPUT"
           echo "Anchors from show run $pick" | tee -a "$GITHUB_STEP_SUMMARY"
