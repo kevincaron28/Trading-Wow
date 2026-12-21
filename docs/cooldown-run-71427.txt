@@ -1,0 +1,16 @@
+14 recipes with a cooldown (recipe, profession, crafted item, hours, shared group, spell name):
+  6020	171	3577	1.0 h	-	Transmute: Iron to Gold
+  6021	171	6037	1.0 h	-	Transmute: Mithril to Truesilver
+  9840	171	12360	47.0 h	310	Transmute: Arcanite
+  9943	171	7078	23.0 h	310	Transmute: Air to Fire
+  9944	171	7080	23.0 h	310	Transmute: Earth to Water
+  9945	171	12803	23.0 h	310	Transmute: Earth to Life
+  9946	171	7076	23.0 h	310	Transmute: Fire to Earth
+  9947	171	7080	23.0 h	310	Transmute: Undeath to Water
+  9948	171	7082	23.0 h	310	Transmute: Water to Air
+  9949	171	12808	23.0 h	310	Transmute: Water to Undeath
+  9950	171	7076	23.0 h	310	Transmute: Life to Earth
+  10487	197	14342	95.0 h	-	Mooncloth
+  12216	171	17967	2.0 h	310	Refined Scale of Onyxia
+  59405	171	251290	47.0 h	310	Transmute: Legionite
+build 1.60.1.71427: 2318 recipes (0 new, 0 with other reagents, 0 gone), 40 vendor reagents priced
