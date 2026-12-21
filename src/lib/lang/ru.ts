@@ -215,7 +215,7 @@ export const ru: Record<MessageKey, string> = {
   retry: "Повторить",
   about: "О GoldCandle",
   webPreview: "Этот сайт — предварительная версия приложения GoldCandle для Android.",
-  aboutText: "GoldCandle в бета-версии: нужно еще тестирование, и до готовности запланированы новые функции. GoldCandle — независимый фанатский проект, не связанный с Blizzard Entertainment. Аукцион показывает лоты, а не продажи: объем означает количество в продаже.",
+  aboutText: "GoldCandle — независимый фанатский проект, не связанный с Blizzard Entertainment. Аукцион показывает лоты, а не продажи: объем означает количество в продаже.",
   listedNote: "Объем = количество в продаже, а не проданное.",
   privacyPolicy: "Политика конфиденциальности",
   variantsTitle: "Варианты в продаже сейчас ({n})",

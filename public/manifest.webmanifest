@@ -1,7 +1,7 @@
 {
   "name": "GoldCandle",
   "short_name": "GoldCandle",
-  "description": "Beta: live auction house price charts for World of Warcraft Forever, with more features planned.",
+  "description": "Live auction house price charts for World of Warcraft Forever.",
   "id": "./",
   "orientation": "portrait",
   "categories": ["games", "utilities"],
