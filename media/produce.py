@@ -71,6 +71,13 @@ def spark_extreme(spark,after):
 def variant(key,n):
     """Deterministic per-episode choice, so consecutive episodes do not read as one repeated template."""
     return int(hashlib.sha256(str(key).encode()).hexdigest(),16)%n
+def shape(key,slot,n):
+    """Which of n sentence shapes a card's line uses (media/ROADMAP.md item 38, Dec 21). With a dated key the shapes are
+    walked one per day from a place fixed per card, so a card never says its figures the same way two days running.
+    Every shape carries the same verified figures; only the words around them change."""
+    try:d=(dt.date.fromisoformat(str(key)[:10])-dt.date(2026,1,1)).days
+    except ValueError:return variant(f"{key}/{slot}",n)
+    return (d+int(hashlib.sha256(slot.encode()).hexdigest(),16))%n
 def name(catalog,item):
     row=catalog.get(str(item))
     return row[0].strip() if isinstance(row,list) and row and isinstance(row[0],str) and row[0].strip() else None
@@ -202,12 +209,14 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None):
         item,b,a,c,sold=row[:5]; title=name(catalog,item); spark=sparks.get(str(item))
         phrase=move_phrase(c); price=speech_gold(a)
         if lead:
-            v=variant(key,3)
+            v=shape(key,"lead",3)
             voice=[f"{title} {phrase} {window}, to {price}.",
                    f"Biggest {'gainer' if c>0 else 'faller'} {window}: {title}. It {phrase}, to {price}.",
                    f"{title} is {'up' if c>0 else 'down'} {speech_pct(c)} {window}, now {price}."][v]
         else:
-            voice=f"{title} {phrase}, to {price}."
+            voice=[f"{title} {phrase}, to {price}.",
+                   f"{title}: {phrase}, now {price}.",
+                   f"{title} {phrase}. Now {price}."][shape(key,tag,3)]
         ext=spark_extreme(spark,a)
         if ext:voice+=f" That is its {'weekly' if weekly else 'daily'} {ext}."
         return dict(compare(tag,title,b,a,c,voice,price=True,spark=spark,note=f"Estimated sales/day: {sold:,.0f}"),item=item)
@@ -217,7 +226,9 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None):
     top=sorted(risers[:1]+fallers[:1],key=lambda x:-abs(x[3]))
     ep["scenes"].append(mover(top[0],"TOP GAINER" if top[0][3]>0 else "TOP FALLER",lead=True))
     # 2. The whole market: GoldCandle 100, plus the sector index that moved most.
-    voice=f"The GoldCandle one hundred index {direction(market[3])} {speech_pct(market[3])} {window}."
+    voice=[f"The GoldCandle one hundred index {direction(market[3])} {speech_pct(market[3])} {window}.",
+           f"Market wide, the GoldCandle one hundred {direction(market[3])} {speech_pct(market[3])} {window}.",
+           f"{window[0].upper()+window[1:]}, the GoldCandle one hundred index {direction(market[3])} {speech_pct(market[3])}."][shape(key,"index",3)]
     sector=biggest_sector(r,exclude=("raidprep",))
     if sector and abs(sector[3])>=5 and abs(sector[3])>abs(market[3]):
         voice+=f" {SECTORS[sector[0]]} moved most: {'up' if sector[3]>0 else 'down'} {speech_pct(sector[3])}."
@@ -230,7 +241,8 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None):
     # 4. Flips: the weekly reports the flip finder's scorecard, the daily its best flip.
     flips=r.get("flips") or {}; flip=best_flip(flips,catalog)
     if weekly and positive(flips.get("found")) and number(flips.get("reached")) and flips["reached"]<=flips["found"]:
-        voice=f"GoldCandle flagged {flips['found']} flips this week, and {flips['reached']} hit their target."
+        voice=[f"GoldCandle flagged {flips['found']} flips this week, and {flips['reached']} hit their target.",
+               f"{flips['reached']} of {flips['found']} flips GoldCandle flagged this week hit their target."][shape(key,"scorecard",2)]
         if flip:voice+=f" Best: {name(catalog,flip[0])}, about {speech_gold(flip[4])} profit each."
         sc=dict(label="FLIP SCORECARD",title="Flips that hit their target",metric=f"{flips['reached']}/{flips['found']}",tone="up",
                 note=f"Best: {name(catalog,flip[0])} +{short_gold(flip[4])} each" if flip else "GoldCandle flip finder, replayed on this week's prices",voice=voice)
@@ -242,14 +254,18 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None):
                 # No price-history line here (Dec 19 polish): the item's period chart could fall while the flip itself went
                 # from spotted to target, which read as a crash under "+66s". The two bars show the flip as it happened.
                 note="Profit each after the auction house cut • reached its target",
-                voice=f"Flip of the day: {title}. Spotted at {speech_gold(buy)}, it hit its {speech_gold(target)} target.")
+                voice=[f"Flip of the day: {title}. Spotted at {speech_gold(buy)}, it hit its {speech_gold(target)} target.",
+                       f"Today's flip: {title}. Spotted at {speech_gold(buy)}, it reached its {speech_gold(target)} target.",
+                       f"Flip of the day: {title}, spotted at {speech_gold(buy)}. It hit the {speech_gold(target)} target."][shape(key,"flip",3)])
         ep["scenes"].append(sc);optional.append(sc)
     # 5. Crafting: the best margin at today's prices.
     craft=best_craft(r.get("crafts"),catalog)
     if craft:
         title=name(catalog,craft[0])
         sc=dict(label="TOP CRAFT",title=title,metric=f"+{short_gold(craft[4])}",tone="up",icon_item=craft[0],note=f"Profit per craft at today's prices, after the AH cut • {pct(craft[5],False)} margin",
-                voice=f"Best craft now: {title}, about {speech_gold(craft[4])} profit each.")
+                voice=[f"Best craft now: {title}, about {speech_gold(craft[4])} profit each.",
+                       f"Today's best craft: {title}, about {speech_gold(craft[4])} profit each.",
+                       f"Top craft today: {title}, about {speech_gold(craft[4])} profit each."][shape(key,"craft",3)])
         ep["scenes"].append(sc);optional.append(sc)
     # 5b. Daily only: one item on every US ruleset, Horde side (Kevin, Dec 21: yes to the cross-ruleset card).
     if not weekly and rulesets:
@@ -261,7 +277,8 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None):
     vol=r.get("volume") or {}
     if sales and positive(vol.get("perDay")):
         g=vol["perDay"]/10000;c=vol.get("change")
-        voice=f"Players traded {speech_amount(g)} gold a day{' this week' if weekly else ''}"
+        voice=[f"Players traded {speech_amount(g)} gold a day{' this week' if weekly else ''}",
+               f"{speech_amount(g)[:1].upper()+speech_amount(g)[1:]} gold changed hands a day{' this week' if weekly else ''}"][shape(key,"volume",2)]
         voice+=(f", {'up' if c>0 else 'down'} {speech_pct(c)} on {before}." if number(c) and abs(c)>=1 else f", about the same as {before}." if number(c) else ".")
         sc=dict(label="GOLD TRADED",title="Across the auction house",metric=f"{short_amount(g)}g",tone=tone(c) if number(c) and abs(c)>=1 else "gold",
                 note=f"Gold traded per day{' • '+pct(c)+' vs '+before if number(c) else ''}",voice=voice)
@@ -275,14 +292,17 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None):
         h=highs[0];title=name(catalog,h[0])
         sc=dict(label="RECORD HIGH",title=title,metric=short_gold(h[1]),tone="up",before=h[3],after=h[1],before_label=gold(h[3]),after_label=gold(h[1]),
                 before_key="OLD RECORD",after_key="NEW RECORD",note=f"Highest daily close in {h[4]} days of data",spark=sparks.get(str(h[0])),
-                voice=f"{title} set a record high, closing at {speech_gold(h[1])}.")
+                voice=[f"{title} set a record high, closing at {speech_gold(h[1])}.",
+                       f"New record high: {title} closed at {speech_gold(h[1])}.",
+                       f"{title} closed at {speech_gold(h[1])}, a new record high."][shape(key,"high",3)])
         ep["scenes"].append(sc);optional.append(sc)
     # 8. Raid consumables (the raid prep episode covers them in depth on Tuesdays and Fridays).
     raid=r.get("raid") or {}
     if sales and number(raid.get("change")):
         c=raid["change"]
         sc=dict(label="RAID MARKET",title="Raid consumables sold",metric=pct(c),tone=tone(c),note=f"Flasks, elixirs and potions vs {before}",
-                voice=f"Raid consumable sales {direction(c)} {speech_pct(c)} from {before}.",**raid_bars(raid))
+                voice=[f"Raid consumable sales {direction(c)} {speech_pct(c)} from {before}.",
+                       f"Raid consumable sales {direction(c)} {speech_pct(c)} on {before}."][shape(key,"raidsales",2)],**raid_bars(raid))
         ep["scenes"].append(sc);optional.append(sc)
     # Priority when the narration runs long (highest first): the daily favours today's flip and craft, the weekly
     # the flip scorecard and the whole market's gold traded. The other side of the market always stays.
