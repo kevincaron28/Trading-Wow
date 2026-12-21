@@ -55,6 +55,10 @@ function Player({ episode, lang, onClose }: { episode: Episode; lang: Lang; onCl
   );
 }
 
+/**
+ * Every episode, newest first, with the player on top. Not a tab (Kevin, Dec 21: keep the menu as it is): the market
+ * overview's show card and its "See all episodes" link open it, and Back returns to the overview.
+ */
 export function ShowsScreen() {
   const s = useStore();
   const shows = useShows();
@@ -72,7 +76,12 @@ export function ShowsScreen() {
 
   return (
     <section class="screen shows-screen">
-      <header class="topbar"><h1 class="title">{t(s.lang, "tabShows")}</h1></header>
+      <header class="topbar page-bar">
+        <button type="button" class="icon-btn" onClick={() => setState({ tab: "overview", showVideo: null })} aria-label={t(s.lang, "back")}>
+          <Icon name="back" />
+        </button>
+        <h1 class="title">{t(s.lang, "showsTitle")}</h1>
+      </header>
       <PullToRefresh onRefresh={refresh}>
         {shows.error && !shows.data ? (
           <ErrorMsg text={t(s.lang, "showsLoadError")} retry={bumpRefresh} retryLabel={t(s.lang, "retry")} />

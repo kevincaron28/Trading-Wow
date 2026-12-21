@@ -119,7 +119,7 @@ export function useTip(itemId: number, lang: Lang): Async<ItemTip | null> {
   return useAsync(() => loadTip(itemId, lang), `tip:${itemId}:${lang}`);
 }
 
-/** The Shows tab's episodes (and whether they come from the offline copy); reloads with every refresh. */
+/** The show episodes (and whether they come from the offline copy); reloads with every refresh. */
 export function useShows(): Async<{ file: ShowsFile; offline: boolean }> {
   const v = useRefreshVersion();
   return useAsync(() => loadShows(), `shows:${v}`);

@@ -405,7 +405,7 @@ export async function loadIndexes(house: number): Promise<Record<string, IndexSe
 }
 
 /**
- * The Shows tab's episode list (src/lib/shows.ts, media/shows_feed.py): R2 first, then the repository's `shows` branch
+ * The show episode list (src/lib/shows.ts, media/shows_feed.py): R2 first, then the repository's `shows` branch
  * on GitHub (both public, Access-Control-Allow-Origin: *). The last list read is kept for offline use.
  * VITE_SHOWS_URL replaces both (the PR screenshots serve their own file).
  */

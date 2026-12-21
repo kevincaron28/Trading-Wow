@@ -41,7 +41,6 @@ const TABS: { id: Tab; icon: string; label: MessageKey }[] = [
   { id: "watchlist", icon: "list", label: "tabWatchlist" },
   { id: "chart", icon: "chart", label: "tabChart" },
   { id: "explore", icon: "explore", label: "tabExplore" },
-  { id: "shows", icon: "shows", label: "tabShows" },
   { id: "alerts", icon: "bell", label: "tabAlerts" },
   { id: "menu", icon: "menu", label: "tabMenu" },
 ];
@@ -337,7 +336,7 @@ export function App() {
 
   // A new tab or a newly opened chart starts at the top (the scroll position of the previous screen does not carry over).
   useEffect(() => { document.querySelector(".content")?.scrollTo({ top: 0 }); }, [s.tab, s.chartItem]);
-  // Leaving the Shows tab stops the episode playing there (the player closes with it).
+  // Leaving the episode list stops the episode playing there (the player closes with it).
   useEffect(() => { if (s.tab !== "shows" && getState().showVideo) setState({ showVideo: null }); }, [s.tab]);
 
   return (

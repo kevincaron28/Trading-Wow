@@ -79,7 +79,7 @@ export interface State {
   ledgerKey: string | null;
   /** Open the "My trading" page (a ?ledger= link). Not saved. */
   ledgerOpen: boolean;
-  /** The show episode playing on the Shows tab (a YouTube video ID), or null. Not saved. */
+  /** The episode playing on the episode list (a YouTube video ID), or null. Not saved. */
   showVideo: string | null;
 }
 
@@ -198,8 +198,8 @@ export function houseSetting(key: number): { region: Region; realm: string; fact
   return null;
 }
 
-/** Open the Shows tab with one episode playing (the home screen's "Today's show" card). */
-export function openShow(videoId: string): void {
+/** Open the episode list (src/ui/ShowsScreen.tsx), with one episode playing when given (the home screen's show card). */
+export function openShow(videoId: string | null = null): void {
   setState({ tab: "shows", showVideo: videoId });
 }
 

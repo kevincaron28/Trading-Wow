@@ -1,5 +1,5 @@
 /**
- * The Shows tab (Kevin, Dec 21): GoldCandle's YouTube episodes, newest first, played in YouTube's own player inside
+ * GoldCandle's shows (Kevin, Dec 21; a home screen card and an episode list, no new tab): the YouTube episodes, newest first, played in YouTube's own player inside
  * the app so every play still counts as a YouTube view. The list comes from shows.json, which
  * media/shows_feed.py builds from the channel's free public feed (no API key) and publishes to R2 and to the
  * repository's `shows` branch.

@@ -1,4 +1,4 @@
-"""The GoldCandle app's Shows tab list (Kevin, Dec 21: "Build the Shows tab").
+"""The GoldCandle app's episode list: the home screen's show card and "See all episodes" (Kevin, Dec 21).
 
 Reads the GoldCandle YouTube channel's free public feed (https://www.youtube.com/feeds/videos.xml?channel_id=...; no API
 key, no quota) and writes shows.json, the small file the app reads:

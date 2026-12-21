@@ -1,10 +1,10 @@
-name: GoldCandle shows feed (app Shows tab)
-# The GoldCandle app's Shows tab (Kevin, Dec 21) lists the channel's episodes from shows.json. This reads YouTube's free
+name: GoldCandle shows feed (app episode list)
+# The GoldCandle app's show card and episode list (Kevin, Dec 21) list the channel's episodes from shows.json. This reads YouTube's free
 # public channel feed (media/shows_feed.py: no API key, no quota, nothing is posted) and publishes shows.json to
 # Cloudflare R2 (data.kcaron.top/shows.json, what the app reads first; repository R2_* secrets, as collect.yml) and to
 # the `shows` branch (the app's fallback, raw.githubusercontent.com). The branch holds one commit, replaced only when the
 # episode list changed.
-# On a pull request it only builds the file and takes phone screenshots of the tab (scripts/shows-screens.mjs) as an
+# On a pull request it only builds the file and takes phone screenshots of the card and list (scripts/shows-screens.mjs) as an
 # artifact; it publishes nothing.
 # Optional repository variable GOLDCANDLE_YT_CHANNEL_ID (UC…): skips reading the channel page for its ID.
 on:
@@ -21,6 +21,7 @@ on:
       - 'media/shows_feed.py'
       - 'media/test_shows_feed.py'
       - 'src/ui/ShowsScreen.tsx'
+      - 'src/ui/OverviewScreen.tsx'
       - 'src/lib/shows.ts'
       - 'scripts/shows-screens.mjs'
       - '.github/workflows/goldcandle-shows-feed.yml'
@@ -78,7 +79,7 @@ jobs:
           git init -q -b shows
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          printf '# shows\n\nshows.json for the GoldCandle app Shows tab, written by .github/workflows/goldcandle-shows-feed.yml. Do not edit.\n' > README.md
+          printf '# shows\n\nshows.json for the GoldCandle app episode list, written by .github/workflows/goldcandle-shows-feed.yml. Do not edit.\n' > README.md
           git add shows.json README.md
           git commit -q -m "shows.json: $(jq '.episodes | length' shows.json) episodes"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" shows

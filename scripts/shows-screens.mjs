@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
- * Phone-size screenshots of the Shows tab (PR review, .github/workflows/goldcandle-shows-feed.yml):
+ * Phone-size screenshots of the show card and the episode list (PR review, .github/workflows/goldcandle-shows-feed.yml):
  *
  *   VITE_SHOWS_URL=./shows.json npx vite build && cp shows.json dist/
  *   node scripts/shows-screens.mjs --out shows-screens
  *
  * Serves dist/ on 127.0.0.1 (prices still come from the real data host) and saves:
- * 1 home screen with the Today's show card, 2 the Shows tab, 3 an episode playing in YouTube's player,
- * 4 an empty feed, 5 offline with the saved list, 6 offline with nothing saved, 7 the Shows tab in French.
+ * 1 home screen with the show card, 2 every episode, 3 an episode playing in YouTube's player, 4 the home screen with an
+ * empty feed (no card), 5 offline with the saved list, 6 the home screen offline with nothing saved (no card),
+ * 7-8 the home screen and the episode list in French.
  */
 import { createServer } from "node:http";
 import { mkdirSync, readFileSync, statSync } from "node:fs";
@@ -58,7 +59,10 @@ const shot = async (page, name) => {
   shots.push(path);
 };
 const openShows = async (page) => {
-  await page.locator("nav.tabbar button").nth(4).click();
+  // No tab (Kevin, Dec 21): the home screen's "See all episodes" link opens the list.
+  const link = page.locator(".ov-show-all");
+  await link.waitFor({ timeout: 60_000 });
+  await link.click();
   await page.waitForSelector(".shows, .state-msg.error", { timeout: 30_000 });
   await page.waitForTimeout(1_500);
 };
@@ -75,18 +79,17 @@ const openShows = async (page) => {
   }
   await shot(page, "1-home-todays-show");
   await openShows(page);
-  await shot(page, "2-shows-tab");
+  await shot(page, "2-all-episodes");
   const first = page.locator(".show-row").first();
   if (await first.count()) {
     await first.click();
     await page.waitForSelector(".show-frame iframe", { timeout: 15_000 });
     await page.waitForTimeout(8_000);
     await shot(page, "3-player");
-  } else problems.push("the Shows tab has no episodes");
+  } else problems.push("the episode list is empty");
   await page.waitForTimeout(1_500); // the offline copy is saved in the background
   await ctx.route("**/shows.json*", (r) => r.abort("internetdisconnected"));
   await page.reload();
-  await page.waitForSelector(".tabbar", { timeout: 30_000 });
   await openShows(page);
   if (!(await page.locator(".shows-offline").count())) problems.push("no offline notice with the saved list");
   await shot(page, "5-offline-saved-list");
@@ -97,9 +100,10 @@ const openShows = async (page) => {
   const { ctx, page } = await phone();
   await ctx.route("**/shows.json*", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ v: 1, updated: 0, channel: "https://www.youtube.com/@GrixGoldCandle", episodes: [] }) }));
   await page.goto(url);
-  await page.waitForSelector(".tabbar", { timeout: 30_000 });
-  await openShows(page);
-  await shot(page, "4-empty-feed");
+  await page.waitForSelector(".overview", { timeout: 60_000 });
+  await page.waitForTimeout(3_000);
+  if (await page.locator(".ov-show").count()) problems.push("a show card with an empty feed");
+  await shot(page, "4-home-empty-feed");
   await ctx.close();
 }
 // 6: offline with nothing saved yet.
@@ -107,18 +111,21 @@ const openShows = async (page) => {
   const { ctx, page } = await phone();
   await ctx.route("**/shows.json*", (r) => r.abort("internetdisconnected"));
   await page.goto(url);
-  await page.waitForSelector(".tabbar", { timeout: 30_000 });
-  await openShows(page);
-  await shot(page, "6-offline-nothing-saved");
+  await page.waitForSelector(".overview", { timeout: 60_000 });
+  await page.waitForTimeout(3_000);
+  if (await page.locator(".ov-show").count()) problems.push("a show card with no list");
+  await shot(page, "6-home-offline-nothing-saved");
   await ctx.close();
 }
 // 7: French.
 {
   const { ctx, page } = await phone("fr");
   await page.goto(url);
-  await page.waitForSelector(".tabbar", { timeout: 30_000 });
+  await page.waitForSelector(".ov-show", { timeout: 60_000 });
+  await page.waitForTimeout(2_000);
+  await shot(page, "7-home-fr");
   await openShows(page);
-  await shot(page, "7-shows-tab-fr");
+  await shot(page, "8-episodes-fr");
   await ctx.close();
 }
 

@@ -45,7 +45,7 @@ function Pct({ value, lang, label }: { value: number | null; lang: Lang; label?:
   );
 }
 
-/** "Today's show": the newest Gold News (the daily show), opened in the Shows tab's player. Nothing when there is none. */
+/** "Today's show": the newest Gold News (the daily show), played on the episode list, with a link to every episode. Nothing when there is none. */
 function TodaysShow({ lang }: { lang: Lang }) {
   const shows = useShows();
   const e = shows.data ? latestDaily(shows.data.file.episodes) : null;
@@ -59,6 +59,7 @@ function TodaysShow({ lang }: { lang: Lang }) {
           <b class="show-title">{headline(e)}</b>
         </span>
       </button>
+      <button type="button" class="link-btn ov-show-all" onClick={() => openShow()}>{t(lang, "seeAllEpisodes")} ›</button>
     </Section>
   );
 }

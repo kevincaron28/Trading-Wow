@@ -63,9 +63,10 @@ describe("shows list", () => {
     expect(thumbUrl("lmo9LBPLGkQ")).toBe("https://i.ytimg.com/vi/lmo9LBPLGkQ/hqdefault.jpg");
   });
 
-  it("names the tab in every language, and never calls the app beta", () => {
+  it("names the episode list in every language, and never calls the app beta", () => {
     for (const lang of ["en", "fr", "de", "es", "pt", "it", "ru", "ko", "zh"] as const) {
-      expect(t(lang, "tabShows")).toBeTruthy();
+      expect(t(lang, "showsTitle")).toBeTruthy();
+      expect(t(lang, "seeAllEpisodes")).toBeTruthy();
       for (const key of ["showsHint", "showsEmpty", "todaysShow"] as const) expect(t(lang, key).toLowerCase()).not.toContain("beta");
     }
   });
