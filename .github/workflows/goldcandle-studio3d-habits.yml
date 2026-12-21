@@ -2,9 +2,9 @@ name: GoldCandle 3D signature habits (R&D stills)
 # Private R&D for GoldCandle Live (media/ROADMAP.md item 12, studio3d/show_habits.py): the shared newsroom staged from
 # the anchors of two kept show runs (one with Mags and Fenwick at the desk, one with Zip at the wall), without the habits
 # (before) and with them forced on (after: Mags thumps the desk, Fenwick adjusts his monocle, Zip bounces on his toes).
-# Grix's coin flip is unchanged and shown from the before staging. Contact sheets of 7 stills across each habit at quick
-# settings (540 wide, preview quality) go to branch studio3d-episodes, folder branches/<branch>/habit-stills. Never
-# renders a show, never publishes. GitHub runners only.
+# Grix's coin flip is unchanged (not rendered). Contact sheets of 6 stills across each habit (after) and one still at the
+# same peak moment without it (before), at quick settings (432 wide, preview quality), go to branch studio3d-episodes,
+# folder branches/<branch>/habit-stills. Never renders a show, never publishes. GitHub runners only.
 on:
   push:
     branches: ['claude/goldcandle-habit**']
@@ -109,7 +109,8 @@ jobs:
           import json, os, pathlib, sys
           sys.path.insert(0, "studio3d"); import show_habits as H
           w = pathlib.Path(os.environ["WORK"]); picks = []
-          for src, who in (("desk", ("mags", "fenwick", "grix")), ("wall", ("zip",))):
+          PEAK = {"thump": H.THUMP_UP, "monocle": .6, "bounce": .12}
+          for src, who in (("desk", ("mags", "fenwick")), ("wall", ("zip",))):
               f = w / src / "show" / "timeline.json"
               if not f.exists(): continue
               meta = json.loads(f.read_text())
@@ -119,18 +120,21 @@ jobs:
                   c = H.choice_for(meta, a)
                   if not c: print("no moment", src, a); continue
                   s, e = c["start"] - 0.1, c["end"] + 0.1
-                  frames = sorted({round((s + (e - s) * k / 6) * 15) for k in range(7)})
-                  picks.append(dict(src=src, anchor=a, habit=c["habit"], why=c["why"], start=c["start"], end=c["end"], frames=frames))
+                  frames = sorted({round((s + (e - s) * k / 5) * 15) for k in range(6)})
+                  peak = round((c["start"] + PEAK[c["habit"]]) * 15)
+                  if c["habit"] == "bounce": frames = sorted({round((c["start"] + d) * 15) for d in (-.1, .07, .14, .27, .4, .7)})
+                  picks.append(dict(src=src, anchor=a, habit=c["habit"], why=c["why"], start=c["start"], end=c["end"], frames=frames, peak=peak))
           (w / "picks.json").write_text(json.dumps(picks, indent=1)); print("PICKS", picks)
           for src in ("desk", "wall"):
-              (w / src).mkdir(exist_ok=True)
-              (w / src / "ranges.json").write_text(json.dumps(sorted({i for p in picks if p["src"] == src for i in p["frames"]})))
+              for v in ("before", "after"):
+                  (w / src).mkdir(exist_ok=True)
+                  (w / src / f"ranges-{v}.json").write_text(json.dumps(sorted({i for p in picks if p["src"] == src for i in ([p["peak"]] if v == "before" else p["frames"])})))
           PY
           for src in desk wall; do
             S="$WORK/$src"; [ -f "$S/after/performed.blend" ] || continue
-            [ "$(cat "$S/ranges.json")" = "[]" ] && continue
             for v in before after; do
-              "$BLENDER" -b "$S/$v/performed.blend" --python studio3d/render_ranges.py -- --ranges "$S/ranges.json" --shard 0 --shards 1 --size 540 --samples 16 --quality preview --out "$WORK/frames/$src-$v" 2>&1 | grep -E "RANGES|rror" | tail -30
+              [ "$(cat "$S/ranges-$v.json")" = "[]" ] && continue
+              "$BLENDER" -b "$S/$v/performed.blend" --python studio3d/render_ranges.py -- --ranges "$S/ranges-$v.json" --shard 0 --shards 1 --size 432 --samples 16 --quality preview --out "$WORK/frames/$src-$v" 2>&1 | grep -E "RANGES|rror" | tail -30
             done
           done
       - name: Contact sheets
@@ -153,13 +157,13 @@ jobs:
                       if c["start"] <= t + 1e-6: cam = c["camera"]
                   u, v = (shots["head_uv"].get(cam) or {}).get(p["anchor"], (0.5, 0.6))
                   x, y = int(u * im.width), int((1 - v) * im.height)
-                  wd = min(im.width, 340); ht = int(wd * CH / CW)
+                  wd = min(im.width, 280); ht = int(wd * CH / CW)
                   x0 = max(0, min(im.width - wd, x - wd // 2)); y0 = max(0, min(im.height - ht, y - int(.22 * ht)))
                   return (x0, y0, x0 + wd, y0 + ht)
               rows = []
               for v in ("before", "after"):
                   cells = []
-                  for i in p["frames"]:
+                  for i in ([p["peak"]] if v == "before" else p["frames"]):
                       fp = w / "frames" / f"{p['src']}-{v}" / f"frame-{i + 1:05d}.png"
                       if fp.exists():
                           im = Image.open(fp).convert("RGB"); cells.append((i, im.crop(box(i, im)).resize((CW, CH))))
@@ -167,12 +171,14 @@ jobs:
               if not rows[0]: continue
               cols = max(len(r) for r in rows)
               S = Image.new("RGB", (70 + cols * (CW + 6), 40 + 2 * (CH + 34)), (16, 18, 24)); d = ImageDraw.Draw(S)
-              note = " (unchanged, as it airs today)" if p["anchor"] == "grix" else ""
-              d.text((8, 8), "%s %s (%s), %.1f to %.1f s%s" % (p["anchor"], p["habit"], p["why"], p["start"], p["end"], note), font=f, fill=(240, 200, 80))
+              d.text((8, 8), "%s %s (%s), %.1f to %.1f s; OLD: the peak moment without it" % (p["anchor"], p["habit"], p["why"], p["start"], p["end"]), font=f, fill=(240, 200, 80))
               for r, (lab, cells) in enumerate(zip(("OLD", "NEW"), rows)):
                   d.text((8, 44 + r * (CH + 34) + CH // 2), lab, font=f, fill=(230, 230, 230))
                   for c, (i, im) in enumerate(cells):
                       S.paste(im, (70 + c * (CW + 6), 40 + r * (CH + 34)))
+                      if p["habit"] == "bounce":   # where his head is at rest, to see the rise
+                          y = 40 + r * (CH + 34) + int(.22 * CH)
+                          d.line((70 + c * (CW + 6), y, 70 + c * (CW + 6) + CW, y), fill=(90, 200, 255), width=1)
                       d.text((74 + c * (CW + 6), 40 + r * (CH + 34) + CH + 4), "%+.2fs" % (i / 15 - p["start"]), font=f, fill=(200, 200, 200))
               S.save(out / f"habit-{p['anchor']}-{p['habit']}.jpg", quality=85)
           PY
