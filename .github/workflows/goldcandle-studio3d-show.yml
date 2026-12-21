@@ -466,6 +466,7 @@ jobs:
           run_id: ${{ github.run_id }}
           token: ${{ github.token }}
       - name: Render ${{ matrix.job.anchor }} part ${{ matrix.job.shard }}
+        timeout-minutes: 150   # parts are planned at 2 hours at most (render_budget.PART_LIMIT_MIN): past this the part is stuck
         run: |
           args=(--ranges "$WORK/a/ranges.json" --share ${{ matrix.job.share }} --slice ${{ matrix.job.piece }} --shard ${{ matrix.job.shard }} --shards ${{ matrix.job.shards }})
           bash studio3d/ci/render_part.sh "$WORK/frames" "${args[@]}"
@@ -533,6 +534,7 @@ jobs:
           run_id: ${{ github.run_id }}
           token: ${{ github.token }}
       - name: Render ${{ matrix.job.anchor }} part ${{ matrix.job.shard }}
+        timeout-minutes: 150   # parts are planned at 2 hours at most (render_budget.PART_LIMIT_MIN): past this the part is stuck
         run: |
           args=(--ranges "$WORK/a/ranges.json" --share ${{ matrix.job.share }} --slice ${{ matrix.job.piece }} --shard ${{ matrix.job.shard }} --shards ${{ matrix.job.shards }})
           bash studio3d/ci/render_part.sh "$WORK/frames" "${args[@]}"

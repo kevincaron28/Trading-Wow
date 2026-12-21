@@ -89,6 +89,15 @@ class WatchTests(unittest.TestCase):
         self.assertTrue(rw.decide(run("completed", "failure", attempt=1), other, NOW)["rerun"])
         self.assertFalse(rw.decide(run("completed", "failure", attempt=2), other, NOW)["rerun"])
 
+    def test_newer_runs_waiting_or_just_started_make_way_for_the_rerun(self):
+        failed = run("completed", "failure"); failed["id"] = 10
+        def r(i, status, started_min=None, branch="main"):
+            x = run(status, branch=branch); x["id"] = i
+            x["run_started_at"] = iso(NOW - dt.timedelta(minutes=started_min)) if started_min is not None else None
+            return x
+        runs = [r(9, "queued"), r(11, "pending"), r(12, "in_progress", 3), r(13, "in_progress", 40), r(14, "completed", 1), r(15, "pending", branch="dev")]
+        self.assertEqual([x["id"] for x in rw.in_the_way(failed, runs, NOW)], [11, 12])
+
     def test_failed_publish_is_never_rerun(self):
         # Dec 19: YouTube posted, TikTok's sign-in failed, the re-run posted the Blizzard news episode on YouTube again.
         jobs = [job("compose", "completed", "success", started=NOW), job("publish", "completed", "failure", started=NOW)]
