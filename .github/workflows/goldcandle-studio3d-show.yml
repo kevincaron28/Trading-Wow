@@ -593,7 +593,7 @@ jobs:
         run: |
           # All or nothing: on any failure or after 75 minutes the halfway pictures are removed and the show composes as before.
           ok=true
-          pip install -q --index-url https://download.pytorch.org/whl/cpu torch && bash studio3d/ci/get_rife.sh /home/runner/rife || ok=false
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch torchvision && bash studio3d/ci/get_rife.sh /home/runner/rife || ok=false
           if $ok; then
             for d in "$WORK"/frames/*/; do
               timeout 75m python studio3d/rife_frames.py run --frames "$d" --model /home/runner/rife --light "$WORK/show/light.json" || { ok=false; break; }

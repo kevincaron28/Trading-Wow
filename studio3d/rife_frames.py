@@ -26,7 +26,7 @@ RIFE_COMMIT = "bbfd2ea90910789a860ea3e2b32a240cd577b75e"   # pinned: code read o
 # Model files: the README's own Google Drive links. "The content of these links is under the same MIT license as this
 # project." 4.26 is its newest full model (2024-09-21).
 WEIGHTS = {"4.26": "1gViYvvQrtETBgU1w8axZSsr7YUuw31uy"}
-WEIGHTS_SHA256 = {}   # filled in once the first download is checked (studio3d/ci/get_rife.sh prints it)
+WEIGHTS_SHA256 = {"4.26": "c2452dd2b244947d4be580156bbead60d6b72af5736860f7d6b3f99648c9c4cc"}   # first download, Dec 21 2026 (GitHub run 50815186833)
 ANCHOR_FPS = 15
 VIDEO_FPS = 30
 
