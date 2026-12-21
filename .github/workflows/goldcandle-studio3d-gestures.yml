@@ -117,9 +117,10 @@ jobs:
               for i, sc in enumerate(tl):
                   if i not in vis or not sc.get("words"): continue
                   for lands, hold, word, why in GP.plan_line(sc, vis[i], names.get(i), *((0.35, 0.3) if a == "grix" else (0.22, 0.22)))[:1]:
-                      cands.append((0 if a == "grix" else 1, ("figure", "item", "word").index(why), lands, a, word, why))
+                      cands.append((("mags", "fenwick", "zip", "grix").index(a), ("figure", "item", "word").index(why), lands, a, word, why))
           cands.sort(key=lambda c: (c[0], c[1], c[2]))
-          # Grix's best (a figure first): one gesture, six frames each way (renders are slow on GitHub's runners)
+          # A desk guest's best (a figure first): one gesture, six frames each way (renders are slow on GitHub's runners).
+          # Not Grix: re-keying his polished body on a performed file sinks him into the desk in both timings (Dec 21 run).
           keep = cands[:1]
           picks = []
           for _, _, lands, a, word, why in keep:
@@ -151,8 +152,8 @@ jobs:
                   if c["start"] <= t + 1e-6: cam = c["camera"]
               u, v = (shots["head_uv"].get(cam) or {}).get(a, (0.5, 0.6))
               x, y = int(u * im.width), int((1 - v) * im.height)
-              wd = 240 if cam and cam.startswith(("CLOSE", "THREEQ")) else 176
-              x0 = max(0, min(im.width - wd, x - wd // 2)); y0 = max(0, y - int(.28 * wd))
+              wd = 300 if cam and cam.startswith(("CLOSE", "THREEQ")) else 220   # head to hands
+              x0 = max(0, min(im.width - wd, x - wd // 2)); y0 = max(0, min(im.height - int(1.45 * wd), y - int(.2 * 1.45 * wd)))
               return (x0, y0, x0 + wd, min(im.height, y0 + int(1.45 * wd)))
           sheets = []
           for n, p in enumerate(json.loads((w / "picks.json").read_text())):
@@ -167,7 +168,7 @@ jobs:
               if not rows[0] or not rows[1]: continue
               cols = max(len(rows[0]), len(rows[1]))
               S = Image.new("RGB", (60 + cols * 246, 40 + 2 * 380), (16, 18, 24)); d = ImageDraw.Draw(S)
-              d.text((8, 8), "%s on \"%s\" (%s), lands at %.2f s: frames from -0.8 s to +0.8 s" % (p["anchor"], p["word"], p["why"], p["lands"]), font=f, fill=(240, 200, 80))
+              d.text((8, 8), "%s on \"%s\" (%s), lands at %.2f s: frames from -0.6 s to +0.8 s" % (p["anchor"], p["word"], p["why"], p["lands"]), font=f, fill=(240, 200, 80))
               for r, (lab, cells) in enumerate(zip(("OLD", "NEW"), rows)):
                   d.text((6, 48 + r * 380 + 160), lab, font=f, fill=(230, 230, 230))
                   for c, im in enumerate(cells):
