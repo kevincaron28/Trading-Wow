@@ -189,7 +189,9 @@ def test_banks_are_big_and_clean():
             spoken = line.replace(" " + S.CTA, "")
             assert len(spoken.split()) <= 12, (name, line)            # short enough to say in a breath
     for line in S.SIGN + S.SIGN_SOLO + S.SIGN_ONE:
-        assert line.endswith(S.CTA), line
+        # Kevin, Dec 21 (ROADMAP item 36): the close is about 2 s, subscribe and WoW Forever deals; the app is in the description
+        assert 5 <= len(line.split()) <= 7 and re.search(r"[Ss]ubscribe", line) and "WoW Forever deals" in line, line
+        assert not re.search(r"Google|Play|GoldCandle|app\b|\{team\}", line), line
     for line in S.COLD_OPEN:
         assert "Grix{with}" in line or "Grix here{with}" in line, line
 
@@ -211,6 +213,15 @@ def test_same_day_shows_open_and_close_differently():
         for name in ("COLD_OPEN", "SIGN", "SIGN_ONE", "BRIDGE", "TOSS.alert"):
             said = [S.Picker(day, k)(name, BANKS[name]) for k in S.KIND_ORDER]
             assert len(set(said)) == len(said), (day, name, said)
+
+
+def test_sign_off_takes_about_two_seconds():
+    # ROADMAP item 36: the old close ("That's the floor, live. For Zip, I'm Grix. Search GoldCandle, free on Google Play.") ran
+    # about 5 s; the subscribe line is about 2 s at the anchors' speaking speed.
+    for kinds in combos():
+        sign = S.build(load(kinds))["beats"][-1]
+        assert sign["role"] == "sign" and sign["voice"] in S.CLOSE, sign
+        assert "{" not in sign["voice"] and S.words(sign["voice"]) / S.WPS <= 2.6, sign["voice"]
 
 
 def test_two_weeks_of_shows_fit_and_keep_their_numbers():

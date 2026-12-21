@@ -192,6 +192,15 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   ("Raid Prep | ..."), descriptions open with the show and the hook, `publication.json` carries per-show tags (plus the lead item) that
   `publish.py` sends, and `studio3d/show3d.py` puts a big show card on the first 2.2 s and the show's name in the header
   (`show["host"]` from `show_script`). Already posted videos are unchanged. Checks: `studio3d/test_show_card.py`, `media/test_thumbnail.py`.
+- 2026-12-21 (Claude; Kevin: "can we do the 5 fixes other ai recommend", ROADMAP item 36): the app plug at the end is now a ~2 s
+  close. The live show's sign-off is one of 14 closers of 5 to 7 words, all "subscribe" + "WoW Forever deals"
+  (`show_script.CLOSE`, `CTA = "Subscribe for daily WoW Forever deals."`; `SIGN`, `SIGN_SOLO` and `SIGN_ONE` are that one list, no
+  team names), and the solo episodes' `voices.SIGN_OFF` say the same. On screen the Google Play card became a subscribe card in the
+  same lower-third box (`show3d.subscribe_card`, small print "GoldCandle app: link in the description"); the sign beat holds 2.6 s
+  at least (`MIN_LEN`), the team shot lasts 0.6 s (`sign_split`, mirrored in `show_stage.py`), then Grix alone with the card and
+  his coin flip. The app link stays in the YouTube description (`produce.metadata`, owned by the show names work). The solo
+  renderers' Play cards (`episode3d.play_card`, `broadcast_v2.cta_card`) are unchanged. Checks: `test_banks_are_big_and_clean`,
+  `test_sign_off_takes_about_two_seconds`, `test_faces.test_two_second_sign_off_keeps_the_coin_flip`, `media/test_script_polish.py`.
 - 2026-12-21 (Claude): plans only, nothing built. `media/ROADMAP.md` Phase 5 adds item 28 (weekly podcast on Spotify, audio from the weekly recap,
   -16 LUFS) and item 29 (Grix and the show inside the GoldCandle app). Each lists the open questions Kevin decides before work starts.
 - 2026-12-20 (Claude, roadmap items 2, 3, 4, 6): the Play card is a small lower-third card (`episode3d.play_card`), captions sit higher, the coin

@@ -36,8 +36,10 @@ ANCHOR_FPS = 15
 CAP = 90.0            # hard limit. The old 59 s cut-off was YouTube's former 60 s Shorts cap; Shorts now take up to 3
                       # minutes, so the show aims for show_script.BUDGET (about 75 s) and never runs past 90 s.
 SEGMENT_SHOTS = ("single", "chart")
-TAIL = {"story": 0.42, "sign": 0.7}
-MIN_LEN = {"story": 2.2, "sign": 3.2, "open": 1.6, "hook": 1.8}
+# The sign-off is about 2 s of speech (show_script.CLOSE, ROADMAP item 36) and holds 2.6 s at least: room for a short look at
+# the team, then Grix alone with the subscribe card and his coin flip (grix_motion needs 1.82 s after the cut for the flip).
+TAIL = {"story": 0.42, "sign": 0.35}
+MIN_LEN = {"story": 2.2, "sign": 2.6, "open": 1.6, "hook": 1.8}
 
 # ----------------------------------------------------------------------------- plan
 
@@ -108,8 +110,9 @@ def lead_split(b, first):
 
 
 def sign_split(b):
-    """The sign-off opens on the whole team, then cuts to Grix alone with the Google Play card."""
-    return min(2.4, 0.45 * b["length"])
+    """The sign-off opens on the whole team for a moment, then cuts to Grix alone with the subscribe card (show_stage.py makes
+    the same cut in the shared newsroom). Was min(2.4, 0.45 * length) for the old 5 s close."""
+    return min(0.6, 0.25 * b["length"])
 
 
 def first_stories(beats):
@@ -386,6 +389,24 @@ def breaking_banner(t) -> Image.Image | None:
     return im
 
 
+def subscribe_card(t) -> Image.Image:
+    """The sign-off card (ROADMAP item 36): what Grix says, "Subscribe for daily WoW Forever deals", in the Play card's place
+    under his chin (episode3d.PLAY_BOX, kept off his face by test_faces.py). The app link is in the video's description, which
+    the card says in small print. Slides up in 0.3 s."""
+    w, h = e3.PLAY_BOX[2] - e3.PLAY_BOX[0], e3.PLAY_BOX[3] - e3.PLAY_BOX[1]
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im); e = v2.ease(min(1, max(0, t) / 0.3)); dy = int(60 * (1 - e))
+    d.rounded_rectangle((0, dy, w - 1, h - 1), 18, fill=(*v2.INK, 240), outline=v2.GOLD, width=4)
+    for i, (txt, col) in enumerate((("Daily WoW Forever", v2.WHITE), ("auction house deals", v2.GOLD))):
+        d.text((28, dy + 20 + i * 54), txt, font=v2.fit(d, txt, 46, w - 56, "Black"), fill=col)
+    txt = "SUBSCRIBE"; f = v2.font(40, "Black"); pulse = int(3 * math.sin(t * 6))
+    d.rounded_rectangle((24 - pulse, dy + 136 - pulse, w - 24 + pulse, dy + 200 + pulse), 14, fill=v2.GOLD)
+    d.text(((w - d.textlength(txt, font=f)) / 2, dy + 145), txt, font=f, fill=v2.INK)
+    small = "GoldCandle app: link in the description"
+    d.text((28, dy + 210), small, font=v2.fit(d, small, 24, w - 56, "SemiBold"), fill=v2.MUTED)
+    if e < 1: im.putalpha(im.getchannel("A").point(lambda q: int(q * e)))
+    return im
+
+
 def wipe(im, t):
     """Gold diagonal wipe over a cut: a band sweeps across in 0.24 s centred on the cut (t is time from the cut)."""
     if not -0.12 <= t < 0.12: return
@@ -552,7 +573,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                     k0 = first_story.get((b["kind"], spk), k)
                     st = strap(b, now - beats[k0]["start"], k == k0); im.paste(st, (0, 1070), st)
                 elif b["role"] == "sign":
-                    c = e3.play_card(t - sign_split(b)); im.paste(c, e3.PLAY_BOX[:2], c)
+                    c = subscribe_card(t - sign_split(b)); im.paste(c, e3.PLAY_BOX[:2], c)
             elif shot == "chart" and main is not None:
                 im = e3.set_backdrop(main, int(now * ANCHOR_FPS), hdr)
                 tc = t - (ls or 0.0)

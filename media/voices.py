@@ -17,12 +17,13 @@ DESK = {"daily": "grix", "weekly": "grix", "alert": "zip", "raid": "mags", "news
         "patch": "fenwick", "bluepost": "fenwick"}
 def anchor_for(kind): return DESK.get(kind, "grix")
 
-# Closing line, spoken after the last story. Short, in the anchor's own voice, always "Search GoldCandle".
+# Closing line, spoken after the last story, in the anchor's own voice: about 2 s, always "subscribe" and "WoW Forever deals"
+# (Kevin, Dec 21, ROADMAP item 36: the app plug moved to the video description). The live show uses show_script.CLOSE.
 SIGN_OFF = {
-    "grix": "Heh. Grix out. Search GoldCandle, free on Google Play.",
-    "zip": "Zip out! Want alerts like this? Search GoldCandle on Google Play.",
-    "mags": "Good luck tonight, raiders. Search GoldCandle on Google Play.",
-    "fenwick": "That's the fine print. Search GoldCandle on Google Play.",
+    "grix": "Heh. Subscribe for daily WoW Forever deals.",
+    "zip": "Zip out! Subscribe for WoW Forever deals.",
+    "mags": "Raiders, subscribe for daily WoW Forever deals.",
+    "fenwick": "Subscribe for daily WoW Forever deals, friends.",
 }
 
 def _st(semitones): return 2 ** (semitones / 12)

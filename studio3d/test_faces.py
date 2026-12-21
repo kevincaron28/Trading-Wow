@@ -33,6 +33,16 @@ def test_coin_flip_waits_for_the_close_up():
         assert any(g == "flip" for _, g, _ in ev) or L < 5, (L, ev)   # real sign-offs run 5 seconds or more
 
 
+def test_two_second_sign_off_keeps_the_coin_flip():
+    # ROADMAP item 36: the close is about 2 s of speech and holds show3d.MIN_LEN["sign"] at least; the flip still fits after the cut.
+    plan = plan_fn()
+    for L in (D.MIN_LEN["sign"], 2.9, 3.4):
+        cut = D.sign_split(dict(length=L)); total = 20 + L
+        beats = [dict(start=17.0, length=3.0, vstart=17.2, shot="anchor", tone="up"), dict(start=20.0, length=L, vstart=20.1, shot="cta", tone="gold", cut=cut)]
+        ev = plan(beats, total, random.Random(1), .5, .6)
+        assert any(g == "flip" and t >= 20 + cut for t, g, _ in ev), (L, cut, ev)
+
+
 def lines():
     for k in ("daily", "weekly", "alert", "raid", "news", "gap"):
         for s in json.loads((HERE.parent / f"media/ci/voice-samples/{k}.json").read_text())["scenes"]:
