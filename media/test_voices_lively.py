@@ -60,6 +60,26 @@ def test_pause_before_the_figure(tmp_path, fake_voice):
     assert abs(w0 - a) < 0.03 and abs(w1 - e) < 0.03           # reported words = audible speech
 
 
+def test_quiet_breath_becomes_true_silence(tmp_path, monkeypatch):
+    """A natural gap already longer than PAUSE is kept as it is, but its quiet breath becomes digital silence, so
+    Rhubarb reads a pause and closes the mouth."""
+    def fake(text, dry, anchor, speed):
+        _burst_wav(dry, [(0.15, False), (0.7, True), (0.6, False), (1.2, True), (0.2, False)])
+        import wave
+        with wave.open(str(dry), "rb") as w: pcm = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(np.float32)
+        t = np.arange(len(pcm)); breath = (0.012 * 32767 * np.sin(2 * np.pi * 900 * t / SR)).astype(np.float32)
+        lo, hi = int(0.85 * SR), int(1.45 * SR); pcm[lo:hi] += breath[lo:hi]
+        with wave.open(str(dry), "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.astype("<i2").tobytes())
+        return "kokoro"
+    monkeypatch.setattr(voices, "_dry", fake)
+    info = voices.perform("It jumped 84 percent, to 3 gold.", tmp_path / "g.wav", "grix", {"pause_at": 2})
+    p0, p1 = info["pause"]; assert p1 - p0 >= voices.PAUSE - 0.02
+    x = voices._read(tmp_path / "g.wav")
+    inner = x[int((p0 + voices.EDGE + 0.01) * voices.OUT_SR): int((p1 - voices.EDGE - 0.01) * voices.OUT_SR)]
+    assert len(inner) and np.abs(inner).max() == 0.0
+
+
 def test_sound_opens_the_line(tmp_path, fake_voice):
     text = "Here's the play. Sellers, list now."
     info = voices.perform(text, tmp_path / "b.wav", "zip", {"sound": "Ooh!"})

@@ -54,9 +54,11 @@ PROFILES = {
 # LUFS at the end (broadcast_v2's encoder), so the extra level only lifts the line against its neighbours.
 MOODS = {"up": dict(speed=1.05, pitch=_st(0.8), fx="equalizer=f=3000:t=q:w=1.2:g=2.5,volume=1.5dB"),
          "down": dict(speed=0.96, pitch=_st(-0.6), fx="equalizer=f=220:t=q:w=1.0:g=1.5")}
-# Seconds of silence before the figure (the measured gap is stretched to this, never shortened). At least 0.4 s: Rhubarb
-# bridges a shorter pause with a half-open mouth (shape B), so the lips would hang open through the beat.
-PAUSE = 0.40
+# Seconds of pause before the figure (the measured gap is stretched to this, never shortened). Inside it, all but EDGE
+# seconds at each end is made true silence, so Rhubarb sees a pause long enough to close the mouth (it bridges pauses
+# under about 0.35 s with a half-open mouth, and hears the voice's quiet breath as speech).
+PAUSE = 0.45
+EDGE = 0.03
 SOUND_GAP = 0.12    # seconds between a goblin sound and the line it opens
 
 def _ffmpeg(args):
@@ -245,6 +247,11 @@ def perform(text, wav, anchor, delivery):
         if near:
             g0, g1 = max(near, key=lambda g: (round(g[1] - g[0], 2), -abs((g[0] + g[1]) / 2 - guess)))
             add = max(0.0, PAUSE - (g1 - g0)); mid = int((g0 + g1) / 2 * OUT_SR)
+            q0, q1 = int((g0 + EDGE) * OUT_SR), int((g1 - EDGE) * OUT_SR)
+            if q1 > q0:   # the quiet stretch becomes true silence, with 5 ms fades so nothing clicks
+                f = min(int(0.005 * OUT_SR), (q1 - q0) // 2)
+                if f: x[q0:q0 + f] *= np.linspace(1, 0, f, dtype=np.float32); x[q1 - f:q1] *= np.linspace(0, 1, f, dtype=np.float32)
+                x[q0 + f:q1 - f] = 0.0
             x = np.concatenate([x[:mid], np.zeros(int(add * OUT_SR), np.float32), x[mid:]])
             pause = (g0, g1 + add); e += add
     said, sound = " ".join(words), None
