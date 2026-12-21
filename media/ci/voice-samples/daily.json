@@ -137,6 +137,42 @@
         20100
       ],
       "voice": "Flip of the day: Elixir of Sages. Spotted at 1 gold, 11 silver, it hit its 1 gold, 87 silver target."
+    },
+    {
+      "label": "ALL RULESETS",
+      "title": "Living Essence",
+      "metric": "55% LESS",
+      "tone": "gold",
+      "ruleset_item": "12803",
+      "rows": [
+        {
+          "key": "PvP",
+          "value": 47734,
+          "label": "4g 77s 34c",
+          "best": false
+        },
+        {
+          "key": "Normal",
+          "value": 62841,
+          "label": "6g 28s 41c",
+          "best": false
+        },
+        {
+          "key": "RP",
+          "value": 28495,
+          "label": "2g 84s 95c",
+          "best": true
+        },
+        {
+          "key": "RP-PvP",
+          "value": 40005,
+          "label": "4g 5c",
+          "best": false
+        }
+      ],
+      "strap_title": "Living Essence, on every ruleset",
+      "note": "Horde market price, same hour • RP is cheapest",
+      "voice": "One item, four rulesets, Horde side. On RP, Living Essence costs 2 gold, 85 silver. On Normal, 6 gold, 28 silver. That's 55 percent less on RP."
     }
   ],
   "ticker": [

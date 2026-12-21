@@ -157,6 +157,16 @@ def test_a_desk_with_its_own_episode_gets_no_second_segment():
     assert not ledger and show["anchors"].count("fenwick") == 1
 
 
+
+def test_ruleset_card_is_grix_chart_story_and_adds_a_story():
+    # Kevin, Dec 21: the daily's ALL RULESETS card (media/rulesets.py). The four prices must be on screen, so Grix reads it
+    # over the card (a segment would show the reader full screen); it is one story more, so the top faller still airs.
+    beats = S.build(load(["daily"]))["beats"]
+    card = [b for b in beats if (b["scene"] or {}).get("label") == "ALL RULESETS"]
+    assert len(card) == 1 and card[0]["speaker"] == "grix" and card[0]["shot"] == "chart", card
+    stories = [(b["scene"] or {}).get("label") for b in beats if b["role"] == "story"]
+    assert "TOP FALLER" in stories and "FLIP OF THE DAY" in stories, stories
+
 if __name__ == "__main__":
     fails = 0
     for name, fn in list(globals().items()):
