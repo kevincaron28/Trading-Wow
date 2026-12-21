@@ -31,6 +31,7 @@ import broadcast_v2 as v2, goblin_audio, shows  # noqa: E402
 import episode3d as e3  # noqa: E402
 import show_script as S  # noqa: E402
 import title_frame as TF  # noqa: E402
+import show_delivery as D  # noqa: E402
 
 W, H, FPS, SR = v2.W, v2.H, v2.FPS, v2.SR
 ANCHOR_FPS = 15
@@ -52,19 +53,38 @@ def _gap(prev, b):
     return 0.2
 
 
+def line_key(b):
+    """Cache key of one spoken line: who, what, and how it is delivered (show_delivery.py)."""
+    d = json.dumps(b.get("delivery") or {}, sort_keys=True) if lively() else ""
+    return hashlib.sha1((b["speaker"] + "|" + b["voice"] + ("|" + d if d not in ("", "{}") else "")).encode()).hexdigest()[:12]
+
+
+def lively():
+    """Lively delivery (ROADMAP item 19) is on unless GOLDCANDLE_LIVELY=off."""
+    import os
+    return os.environ.get("GOLDCANDLE_LIVELY", "on").strip().lower() != "off"
+
+
 def _speak_all(beats, out, cache):
     from render import speak
+    import voices
     engines = set()
     for i, b in enumerate(beats):
-        h = hashlib.sha1((b["speaker"] + "|" + b["voice"]).encode()).hexdigest()[:12]
+        h = line_key(b)
         wav = out / "lines" / f"{h}.wav"
         if h not in cache:
             wav.parent.mkdir(parents=True, exist_ok=True)
-            txt = wav.with_suffix(".txt"); txt.write_text(b["voice"])
-            engines.add(speak(txt, wav, anchor=b["speaker"]) or "")
+            info = voices.perform(b["voice"], wav, b["speaker"], b["delivery"]) if lively() and b.get("delivery") else None
+            if info:
+                engines.add(info["engine"])
+            else:
+                txt = wav.with_suffix(".txt"); txt.write_text(b["voice"])
+                engines.add(speak(txt, wav, anchor=b["speaker"]) or "")
             x = v2.read_wav(wav); a, e = v2.speech_span(x)
-            cache[h] = (str(wav), a, e)
-        b["wav"], b["vin"], b["vout"] = cache[h]
+            cache[h] = (str(wav), a, e, info, (b["speaker"], b["voice"]))
+        b["wav"], b["vin"], b["vout"], b["performed"] = cache[h][:4]
+        if b["performed"]: b["said"] = b["performed"]["said"]
+        else: b.pop("said", None)
     return engines
 
 
@@ -73,8 +93,10 @@ def _time(beats):
     for i, b in enumerate(beats):
         lead = _gap(prev, b); dur = b["vout"] - b["vin"]
         length = max(MIN_LEN.get(b["role"], 0.9), lead + dur + TAIL.get(b["role"], 0.22))
+        info = b.get("performed")
+        rel = D.word_times(b["voice"], info, b["vin"], v2.word_times) if info else v2.word_times(b["voice"], 0, dur)
         b.update(index=i, start=round(at, 3), length=round(length, 3), vstart=round(at + lead, 3),
-                 words=[(at + lead + s0, at + lead + s1, w) for s0, s1, w in v2.word_times(b["voice"], 0, dur)])
+                 words=[(at + lead + s0, at + lead + s1, w) for s0, s1, w in rel])
         at += length; prev = b
     return at
 
@@ -179,15 +201,17 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
     cache, engines = {}, set()
 
     def timing(b):  # real spoken length once a line has been voiced, plus its air; the word estimate before that
-        h = hashlib.sha1((b["speaker"] + "|" + b["voice"]).encode()).hexdigest()[:12]
-        if h not in cache: return S.seconds(b["voice"])
-        _, a, e = cache[h]
+        # (show_script asks before show_delivery has planned the line's delivery, so the longest voiced take of the same
+        # words stands in: with or without a goblin sound or a pause)
+        takes = [v for k, v in cache.items() if v[4:] == ((b["speaker"], b["voice"]),)]
+        if not takes: return S.seconds(b["voice"])
+        _, a, e, _, _ = max(takes, key=lambda v: v[2] - v[1])
         return max(MIN_LEN.get(b["role"], 0.9), (e - a) + (0.72 if b["role"] == "story" else 0.4))
 
     for attempt in range(5):
         aim = (budget - 1.5 * attempt) if mode == "short" else budget if attempt == 0 else min(CAP - title - 0.6, S.BUDGET + 4 - title)
         show = S.build(episodes, budget=aim, timing=timing, mode=mode); S.check(show, episodes)
-        beats = show["beats"]; engines |= _speak_all(beats, out, cache)
+        beats = show["beats"]; D.assign(beats, show["key"], mode); engines |= _speak_all(beats, out, cache)
         total = _time(beats)
         print(f"PLAN try {attempt + 1} ({mode}): budget {aim:.1f}s, estimate {show['estimate']}s, real {total:.2f}s + {title:.1f}s title, {len(beats)} beats", flush=True)
         if total <= cap: break
@@ -233,7 +257,8 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
                                                         frames_30=math.ceil(total * FPS), timeline=tl), indent=1))
         # grix_face reads the on-screen metric per timeline index for the mood (the scene each beat is about)
         (d / "episode.json").write_text(json.dumps(dict(kind="show", scenes=[dict(metric=(b["scene"] or {}).get("metric"), tone=b["tone"]) for b in beats]), indent=1))
-        (d / "dialog.txt").write_text(" ".join(b["voice"] for b in beats if b["speaker"] == a), encoding="utf-8")
+        # Rhubarb's hint text: what is really said, goblin sounds included (b["said"], from voices.perform)
+        (d / "dialog.txt").write_text(" ".join(b.get("said", b["voice"]) for b in beats if b["speaker"] == a), encoding="utf-8")
         (d / "cams.json").write_text(json.dumps(_cams(beats, a)))
         frames = set()
         for b in beats:
@@ -247,7 +272,7 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
         (d / "desk-episode.json").write_text(json.dumps(episodes[kind], indent=1, ensure_ascii=False))
         print(f"ANCHOR {a}: {sum(1 for b in beats if b['speaker'] == a)} lines, {len(frames)} frames on screen", flush=True)
 
-    for b in beats: b.pop("wav", None)
+    for b in beats: b.pop("wav", None); b.pop("performed", None)
     # total: the show's own clock (anchors, frames, timeline); title: seconds of title frame before it; video: the posted length
     meta = dict(total=total, title=title, video=round(total + title, 3), fps=FPS, anchor_fps=ANCHOR_FPS, seed=seed, anchors=anchors, voice_engine=",".join(sorted(engines)),
                 frames_30=math.ceil(total * FPS), show={k: v for k, v in show.items() if k != "beats"}, timeline=beats)

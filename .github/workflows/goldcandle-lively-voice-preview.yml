@@ -1,0 +1,50 @@
+name: GoldCandle lively voice preview (listen check)
+# ROADMAP item 19: plans the sample shows twice with the real planner (studio3d/lively_preview.py), lively delivery off
+# and on, with the Kokoro anchor voices, and pushes before/after mp3s per anchor plus a report (short lengths, loudness,
+# Rhubarb mouth cues in each pause) to branch voice-previews. Audio only, no render, GitHub runners only (never Kevin's
+# PC), never posts. Runs on pushes to the item's own branch and by hand.
+on:
+  push:
+    branches: ['claude/lively-voices']
+    paths: ['media/voices.py', 'studio3d/show_delivery.py', 'studio3d/show3d.py', 'studio3d/lively_preview.py', '.github/workflows/goldcandle-lively-voice-preview.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: goldcandle-lively-voice-preview
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install ffmpeg, fonts, Rhubarb and the anchor voices
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter fonts-dejavu-core >/dev/null
+          pip install -q Pillow numpy
+          bash media/ci/install_anchor_voices.sh
+          curl -fsSL -o rh.zip https://github.com/DanielSWolf/rhubarb-lip-sync/releases/download/v1.13.0/Rhubarb-Lip-Sync-1.13.0-Linux.zip
+          unzip -q rh.zip && echo "RHUBARB=$PWD/Rhubarb-Lip-Sync-1.13.0-Linux/rhubarb" >> "$GITHUB_ENV"
+      - name: Plan the sample shows before and after
+        run: |
+          test -n "${KOKORO_MODEL:-}" || { echo "::error::Kokoro voices did not install"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/eps"
+          for k in daily weekly alert raid news; do mkdir -p "$RUNNER_TEMP/eps/$k"; cp "media/ci/voice-samples/$k.json" "$RUNNER_TEMP/eps/$k/episode.json"; done
+          python studio3d/lively_preview.py "$RUNNER_TEMP/eps" "$RUNNER_TEMP/lv" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish to the voice-previews branch (listen check, not social media)
+        if: always()
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/pub" && cd "$RUNNER_TEMP/pub"
+          cp "$RUNNER_TEMP"/lv/*.mp3 "$RUNNER_TEMP"/lv/report.* . 2>/dev/null || true
+          echo "${GITHUB_SHA} run ${GITHUB_RUN_NUMBER} ${GITHUB_REF_NAME}" > commit.txt
+          git init -q && git checkout -q -b voice-previews
+          git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "Lively voice preview run ${GITHUB_RUN_NUMBER}"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" voice-previews

@@ -48,17 +48,27 @@ PROFILES = {
                     fx="vibrato=f=5:d=0.05"),
 }
 
+# Lively delivery (media/ROADMAP.md item 19, Dec 21; planned by studio3d/show_delivery.py). A big rise is read a little
+# quicker, higher and brighter, a big fall a little slower and lower. Pitch, tone and level only change the sound; the speed
+# changes the line's length, which the show planner measures from the real clip. The show's loudness is still set to -14
+# LUFS at the end (broadcast_v2's encoder), so the extra level only lifts the line against its neighbours.
+MOODS = {"up": dict(speed=1.05, pitch=_st(0.8), fx="equalizer=f=3000:t=q:w=1.2:g=2.5,volume=1.5dB"),
+         "down": dict(speed=0.96, pitch=_st(-0.6), fx="equalizer=f=220:t=q:w=1.0:g=1.5")}
+PAUSE = 0.32        # seconds of silence before the figure (the measured gap is stretched to this, never shortened)
+SOUND_GAP = 0.12    # seconds between a goblin sound and the line it opens
+
 def _ffmpeg(args):
     sp.run(["ffmpeg", "-y", "-v", "error", *args], check=True, timeout=120)
 
-def effect_chain(anchor, rate):
-    p = PROFILES[anchor]
+def effect_chain(anchor, rate, mood=None):
+    p = PROFILES[anchor]; m = MOODS.get(mood, {})
+    pitch = p["pitch"] * m.get("pitch", 1.0)
     # rubberband changes pitch without changing length; formant=shifted gives the small goblin throat.
-    shift = f"rubberband=pitch={p['pitch']:.4f}:formant=shifted:pitchq=quality"
+    shift = f"rubberband=pitch={pitch:.4f}:formant=shifted:pitchq=quality"
     # Fallback for an ffmpeg without librubberband: resample (shifts pitch and formants) then restore the length.
-    fallback = f"asetrate={rate}*{p['pitch']:.4f},aresample={rate},atempo={1 / p['pitch']:.4f}"
+    fallback = f"asetrate={rate}*{pitch:.4f},aresample={rate},atempo={1 / pitch:.4f}"
     # The short fade-in removes the filters' start-up click; the limiter keeps peaks under full scale.
-    tail = f"{p['fx']},alimiter=limit=0.89:level=disabled,afade=t=in:st=0:d=0.05"
+    tail = f"{p['fx']}{',' + m['fx'] if m.get('fx') else ''},alimiter=limit=0.89:level=disabled,afade=t=in:st=0:d=0.05"
     return [f"{shift},{tail}", f"{fallback},{tail}"]
 
 def _level(wav):
@@ -70,13 +80,13 @@ def _level(wav):
     except (OSError, sp.SubprocessError, ImportError):
         return None
 
-def apply_effects(dry, wav, anchor, rate=None):
+def apply_effects(dry, wav, anchor, rate=None, mood=None):
     """Write `wav` = `dry` with the anchor's effects. Returns True, or False after copying the dry voice.
     Every result is checked: a filter chain that goes silent or blows up into noise is never used.
     (Seen in ffmpeg 7: vibrato straight after rubberband feeding biquad filters can turn the clip into noise.)"""
     rate = rate or _rate(dry)
     base = _level(dry)
-    for chain in effect_chain(anchor, rate):
+    for chain in effect_chain(anchor, rate, mood):
         try:
             _ffmpeg(["-i", str(dry), "-af", chain, "-ar", "48000", "-ac", "2", str(wav)])
         except (OSError, sp.SubprocessError):
@@ -100,21 +110,21 @@ _kokoro = None
 def kokoro_available():
     m, v = os.environ.get("KOKORO_MODEL"), os.environ.get("KOKORO_VOICES")
     return bool(m and v and pathlib.Path(m).is_file() and pathlib.Path(v).is_file())
-def kokoro_say(text, wav, anchor):
+def kokoro_say(text, wav, anchor, speed=1.0):
     global _kokoro
     import soundfile as sf
     from kokoro_onnx import Kokoro
     if _kokoro is None: _kokoro = Kokoro(os.environ["KOKORO_MODEL"], os.environ["KOKORO_VOICES"])
     p = PROFILES[anchor]
     style = sum(w * _kokoro.get_voice_style(v) for v, w in p["kokoro"])
-    samples, sr = _kokoro.create(text, voice=style, speed=p["speed"], lang="en-us")
+    samples, sr = _kokoro.create(text, voice=style, speed=p["speed"] * speed, lang="en-us")
     sf.write(str(wav), samples, sr)
 
-def piper_say(txt, wav, anchor):
+def piper_say(txt, wav, anchor, speed=1.0):
     import importlib.util
     mod = "piper_tts" if importlib.util.find_spec("piper_tts") else "piper"
     sp.run([sys.executable, "-m", mod, "-m", os.environ["PIPER_VOICE"], "-f", str(wav), "-i", str(txt),
-            "--length-scale", str(PROFILES[anchor]["piper_scale"]), "--sentence-silence", "0.15"], check=True, timeout=90)
+            "--length-scale", f"{PROFILES[anchor]['piper_scale'] / speed:.3f}", "--sentence-silence", "0.15"], check=True, timeout=90)
 
 def say(txt, wav, anchor):
     """Speak the text file `txt` into `wav` as `anchor`. Returns the engine used, or None if no neural engine ran."""
@@ -136,3 +146,123 @@ def say(txt, wav, anchor):
     apply_effects(dry, wav, anchor)
     if not os.environ.get("GOLDCANDLE_KEEP_DRY"): dry.unlink(missing_ok=True)
     return f"{engine}:{anchor}"
+
+
+# ---------------------------------------------------------------- lively delivery (ROADMAP item 19)
+OUT_SR = 48000
+
+def _dry(text, dry, anchor, speed):
+    """Speak `text` into `dry` with the best engine there is. Returns "kokoro", "piper" or None."""
+    if kokoro_available():
+        try:
+            kokoro_say(text, dry, anchor, speed); return "kokoro"
+        except Exception as e:
+            print(f"Kokoro unavailable ({type(e).__name__}); trying Piper", flush=True)
+    if os.environ.get("PIPER_VOICE"):
+        txt = dry.with_suffix(".in.txt"); txt.write_text(text, encoding="utf-8")
+        try:
+            piper_say(txt, dry, anchor, speed); return "piper"
+        except (OSError, sp.SubprocessError, ValueError):
+            return None
+        finally:
+            txt.unlink(missing_ok=True)
+    return None
+
+def _read(wav):
+    import numpy as np
+    raw = sp.check_output(["ffmpeg", "-v", "error", "-i", str(wav), "-f", "f32le", "-ac", "1", "-ar", str(OUT_SR), "-"])
+    return np.frombuffer(raw, np.float32).copy()
+
+def _write(wav, x):
+    """48 kHz stereo 16-bit, like apply_effects writes."""
+    import numpy as np, wave
+    pcm = (np.clip(x, -1, 1) * 32767).astype("<i2"); st = np.repeat(pcm[:, None], 2, axis=1)
+    with wave.open(str(wav), "wb") as w:
+        w.setnchannels(2); w.setsampwidth(2); w.setframerate(OUT_SR); w.writeframes(st.tobytes())
+
+def _frames(x, hop):
+    import numpy as np
+    n = len(x) // hop
+    return np.sqrt(np.mean(x[: n * hop].reshape(n, hop) ** 2, axis=1)) if n else np.zeros(0)
+
+def span(x):
+    """(start, end) of audible speech in seconds: the same test as broadcast_v2.speech_span (20 ms frames)."""
+    import numpy as np
+    hop = OUT_SR // 50; r = _frames(x, hop)
+    if not len(r): return 0.0, len(x) / OUT_SR
+    on = np.where(r > max(0.01, r.max() * 0.06))[0]
+    if not len(on): return 0.0, len(x) / OUT_SR
+    return on[0] * hop / OUT_SR, (on[-1] + 1) * hop / OUT_SR
+
+def gaps(x, lo, hi, least=0.04):
+    """Quiet stretches (start, end) of at least `least` seconds between lo and hi (10 ms frames)."""
+    import numpy as np
+    hop = OUT_SR // 100; r = _frames(x, hop)
+    if not len(r): return []
+    thr = max(0.01, r.max() * 0.06); out, run = [], None
+    for i in range(int(lo * 100), min(len(r), int(hi * 100))):
+        if r[i] <= thr:
+            run = i if run is None else run
+        else:
+            if run is not None and (i - run) / 100 >= least: out.append((run / 100, i / 100))
+            run = None
+    return out
+
+def _weights(words):
+    """Share of the line's time each word takes (broadcast_v2.word_times' rule: letters plus 2, more after punctuation)."""
+    import re
+    return [len(re.sub(r"\W", "", w)) + 2 + (3 if w[-1] in ",;:—" else 5 if w[-1] in ".!?" else 0) for w in words]
+
+def perform(text, wav, anchor, delivery):
+    """Speak one show line with its delivery (studio3d/show_delivery.py: mood, pause_at, sound) into `wav`.
+    Returns {"engine", "said", "words": (start, end), "pause": (start, end) or None, "pause_at", "sound": (start, end) or
+    None}, all in seconds within the clip; or None when no neural voice ran (the caller then speaks it the old way).
+    Any problem with a touch drops that touch, never the line."""
+    import numpy as np
+    anchor = anchor if anchor in PROFILES else "grix"
+    wav = pathlib.Path(wav); d = delivery or {}; mood = d.get("mood") if d.get("mood") in MOODS else None
+    words = str(text).split(); at = d.get("pause_at")
+    at = at if isinstance(at, int) and 0 < at < len(words) else None
+    spoken = list(words)
+    if at and spoken[at - 1][-1] not in ",;:.!?—": spoken[at - 1] += " —"     # Kokoro takes a breath at a dash
+    dry = wav.with_name(wav.stem + ".dry.wav"); wet = wav.with_name(wav.stem + ".wet.wav")
+    engine = _dry(" ".join(spoken), dry, anchor, MOODS.get(mood, {}).get("speed", 1.0))
+    if engine is None: return None
+    try:
+        apply_effects(dry, wet, anchor, mood=mood); x = _read(wet)
+    except (OSError, sp.SubprocessError, ValueError):
+        return None
+    finally:
+        dry.unlink(missing_ok=True); wet.unlink(missing_ok=True)
+    a, e = span(x); pause = None
+    if at:
+        # Where the figure should start if time were spread by word length, then the quiet stretch nearest to it.
+        wts = _weights(spoken); guess = a + (e - a) * sum(wts[:at]) / sum(wts)
+        near = [g for g in gaps(x, a + 0.05, e - 0.05) if abs((g[0] + g[1]) / 2 - guess) <= 0.45]
+        if near:
+            g0, g1 = min(near, key=lambda g: abs((g[0] + g[1]) / 2 - guess))
+            add = max(0.0, PAUSE - (g1 - g0)); mid = int((g0 + g1) / 2 * OUT_SR)
+            x = np.concatenate([x[:mid], np.zeros(int(add * OUT_SR), np.float32), x[mid:]])
+            pause = (g0, g1 + add); e += add
+    said, sound = " ".join(words), None
+    if d.get("sound"):
+        try:
+            sdry = wav.with_name(wav.stem + ".sound.dry.wav"); swet = wav.with_name(wav.stem + ".sound.wet.wav")
+            if _dry(d["sound"], sdry, anchor, 1.0):
+                apply_effects(sdry, swet, anchor); y = _read(swet); s0, s1 = span(y)
+                y = y[max(0, int((s0 - 0.02) * OUT_SR)): int((s1 + 0.03) * OUT_SR)]
+                y[: int(0.01 * OUT_SR)] *= np.linspace(0, 1, int(0.01 * OUT_SR), dtype=np.float32)
+                head = np.concatenate([y, np.zeros(int(SOUND_GAP * OUT_SR), np.float32)])
+                cut = max(0, int((a - 0.02) * OUT_SR)); x = np.concatenate([head, x[cut:]])
+                shift = len(head) / OUT_SR - cut / OUT_SR
+                sound = (0.02, 0.02 + (s1 - s0)); a, e = a + shift, e + shift
+                pause = (pause[0] + shift, pause[1] + shift) if pause else None
+                said = d["sound"] + " " + said
+        except (OSError, sp.SubprocessError, ValueError) as ex:
+            print(f"Goblin sound skipped for {anchor} ({type(ex).__name__})", flush=True)
+        finally:
+            for f in (wav.with_name(wav.stem + ".sound.dry.wav"), wav.with_name(wav.stem + ".sound.wet.wav")): f.unlink(missing_ok=True)
+    _write(wav, x)
+    return {"engine": f"{engine}:{anchor}", "said": said, "words": (round(a, 3), round(e, 3)),
+            "pause": (round(pause[0], 3), round(pause[1], 3)) if pause else None, "pause_at": at if pause else None,
+            "sound": sound, "mood": mood}
