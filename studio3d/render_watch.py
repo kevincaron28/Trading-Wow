@@ -96,8 +96,8 @@ def watched(run, now):
 
 
 # When each show should be up on YouTube, in UTC (Toronto winter time + 5 h). The daily needs the day's recap, which is
-# ready around 13:30 UTC, and usually posts by 15:30; raid prep (Tuesday and Friday) and the weekly (Tuesday) likewise.
-EXPECTED = {"daily": (17, 0), "raid": (21, 0), "weekly": (20, 0)}
+# ready around 12:30 UTC (13:30 UTC until Dec 21), and usually posts about two hours later; raid prep (Tuesday and Friday) and the weekly (Tuesday) likewise.
+EXPECTED = {"daily": (16, 0), "raid": (21, 0), "weekly": (20, 0)}
 SHOW_DAYS = {"daily": range(7), "raid": (1, 4), "weekly": (1,)}
 RETRY_AFTER_MIN = 60
 

@@ -173,7 +173,7 @@ export function factsFor(r: RecapFile, names: SummaryNames, lang: Lang, changes:
 }
 
 /**
- * When the period ends, as the model may say it: "13:00 UTC" for a day, a month and an older week (to Monday
+ * When the period ends, as the model may say it: "12:00 UTC" for a day and a month (13:00 UTC until 21 Dec 2026) and "13:00 UTC" for an older week (to Monday
  * 13:00 UTC, until December 2026), and a week's end hour with "(weekly reset)" since the weeks run from reset to reset
  * (collector/recaps.ts: "15:00 UTC (weekly reset)" in the US).
  */

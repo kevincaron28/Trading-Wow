@@ -4,16 +4,16 @@
  *   node collector/recaps.ts <dataDir>        writes weekly/<house>.json and recap/<house>/ (after collector/indexes.ts)
  *
  * Fixed periods (posted to Discord as soon as they are written, collector/discord-recap.ts):
- * - daily: the 24 hours up to 13:00 UTC;
+ * - daily: the 24 hours up to 12:00 UTC (13:00 UTC until 21 Dec 2026, dayEnd);
  * - weekly: from one weekly reset of the region to the next (collector/regions.ts WEEKLY_RESET; the US: Tuesday
  *   15:00 UTC). Until December 2026 the weeks ran to Monday 13:00 UTC; those recaps stay as they were (keyed by their
  *   Monday), and the first reset-to-reset week is the first one that starts after the last of them (legacyWeeklyEnd);
- * - monthly: from the 1st of the month 13:00 UTC to the 1st of the next month 13:00 UTC.
+ * - monthly: from the 1st of the month 12:00 UTC to the 1st of the next month 12:00 UTC (13:00 UTC until December 2026).
  * A period is written once, by the first run whose latest snapshot reaches its end, and never rewritten: about
- * 13:30 UTC for the daily, and for the weekly the run after the first snapshot taken after the reset (the US: about
+ * 12:30 UTC for the daily, and for the weekly the run after the first snapshot taken after the reset (the US: about
  * 15:30 UTC, later when Blizzard's next refresh is late). Hour h counts the snapshot taken between h:00 and h:59, as
  * everywhere in the collector, so a period (start, end] opens and closes on the median of the 7 hourly prices up to
- * its start and end hours, the same rule as the daily's 13:00 UTC. A missing period is backfilled when the history
+ * its start and end hours, the same rule as the daily's 12:00 UTC. A missing period is backfilled when the history
  * still covers it, at most one per kind and house a run (newest first), so a first run does not hold up the hourly
  * collection. Every number comes from buildRecap
  * (collector/weekly.ts): stored prices only, nothing guessed.
@@ -31,8 +31,20 @@ import { REGION_SINCE, isWeeklyReset, lastWeeklyReset, parseRegion, type Region 
 const HOUR = 3_600;
 export type RecapKind = "daily" | "weekly" | "monthly";
 export const KINDS: readonly RecapKind[] = ["daily", "weekly", "monthly"];
-/** The daily and monthly periods end at this UTC hour (the weekly ones at the region's weekly reset). */
+/** Until 21 Dec 2026 the daily and monthly periods ended at this UTC hour (the weekly ones at the region's weekly reset). */
 export const POST_HOUR_UTC = 13;
+/**
+ * From the day of DAY_HOUR_FROM on, a day and a month end at this UTC hour: 7 AM in Toronto in winter, so the daily
+ * recap and the GoldCandle daily show come out an hour sooner (Kevin, 21 Dec 2026). Recaps already written stay as they
+ * were; the first day under the new hour (22 Dec) runs from 21 Dec 13:00 to 22 Dec 12:00 UTC, 23 hours, and the
+ * December month from 1 Dec 13:00 to 1 Jan 12:00 UTC.
+ */
+export const DAY_HOUR_UTC = 12;
+export const DAY_HOUR_FROM = "2026-12-22";
+/** When the day (or month) that ends on `day` (YYYY-MM-DD) ends: DAY_HOUR_UTC from DAY_HOUR_FROM on, POST_HOUR_UTC before. */
+export function dayEnd(day: string): number {
+  return Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)), day >= DAY_HOUR_FROM ? DAY_HOUR_UTC : POST_HOUR_UTC) / 1000;
+}
 export const KEEP: Record<RecapKind, number> = { daily: 60, weekly: 52, monthly: 36 };
 /** How many past periods a run may look back for a missing one (hourly rows are kept 14 days). */
 export const LOOKBACK: Record<RecapKind, number> = { daily: 7, weekly: 2, monthly: 1 };
@@ -124,20 +136,28 @@ export function periods(kind: RecapKind, untilH: number, count: number, region: 
   const t = untilH * HOUR;
   const d = new Date(t * 1000);
   if (kind === "monthly") {
-    let y = d.getUTCFullYear();
+    const y = d.getUTCFullYear();
     let m = d.getUTCMonth();
-    if (Date.UTC(y, m, 1, POST_HOUR_UTC) / 1000 > t) m--;
+    const first = (mm: number) => dayEnd(isoDay(Date.UTC(y, mm, 1) / 1000));
+    if (first(m) > t) m--;
     for (let i = 0; i < count; i++, m--) {
-      const end = Date.UTC(y, m, 1, POST_HOUR_UTC) / 1000;
-      const start = Date.UTC(y, m - 1, 1, POST_HOUR_UTC) / 1000;
-      out.push([start / HOUR, end / HOUR, new Date(start * 1000).toISOString().slice(0, 7)]);
+      const start = first(m - 1);
+      out.push([start / HOUR, first(m) / HOUR, new Date(start * 1000).toISOString().slice(0, 7)]);
     }
     return out;
   }
-  let end = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), POST_HOUR_UTC) / 1000;
-  if (end > t) end -= 86_400;
-  if (kind === "weekly") end = lastWeeklyReset(t, region);
-  const len = kind === "daily" ? 86_400 : 7 * 86_400;
+  if (kind === "daily") {
+    let day = isoDay(t);
+    if (dayEnd(day) > t) day = isoDay(t - 86_400);
+    for (let i = 0; i < count; i++) {
+      const before = isoDay(dayEnd(day) - 86_400);
+      out.push([dayEnd(before) / HOUR, dayEnd(day) / HOUR, day]);
+      day = before;
+    }
+    return out;
+  }
+  const len = 7 * 86_400;
+  let end = lastWeeklyReset(t, region);
   for (let i = 0; i < count; i++, end -= len) out.push([(end - len) / HOUR, end / HOUR, isoDay(end)]);
   return out;
 }

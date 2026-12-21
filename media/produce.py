@@ -81,6 +81,16 @@ def shape(key,slot,n):
 def name(catalog,item):
     row=catalog.get(str(item))
     return row[0].strip() if isinstance(row,list) and row and isinstance(row[0],str) and row[0].strip() else None
+# A day ends at 12:00 UTC from 22 Dec 2026 on (7 AM Toronto, Kevin, Dec 21), at 13:00 UTC before: collector/recaps.ts dayEnd.
+DAY_HOUR_FROM=dt.date(2026,12,22)
+def day_hour(day):
+    """UTC hour at which the day (a date or YYYY-MM-DD) ends, for the daily recap and everything made from it."""
+    day=dt.date.fromisoformat(day) if isinstance(day,str) else day
+    return 12 if day>=DAY_HOUR_FROM else 13
+def daily_day(now):
+    """The latest day whose daily recap is ready (half an hour after the day ends)."""
+    day=now.date()
+    return day if (now.hour,now.minute)>=(day_hour(day),30) else day-dt.timedelta(days=1)
 def key_for(kind, now):
     day=now.date()
     if kind=="alert": return now.astimezone(ET).date().isoformat()
@@ -89,14 +99,13 @@ def key_for(kind, now):
         # The latest US weekly reset whose recap is ready: the reset day from 15:30 UTC, else the reset before.
         if (now.hour,now.minute)<WEEKLY_READY: day-=dt.timedelta(days=1)
         return (day-dt.timedelta(days=(day.weekday()-RESET_WEEKDAY)%7)).isoformat()
-    if now.hour<13 or (now.hour==13 and now.minute<30): day-=dt.timedelta(days=1)
-    return day.isoformat()
+    return daily_day(now).isoformat()
 def weekly_end(key):
     """End of the weekly recap keyed `key`: the reset (Tuesday 15:00 UTC), or 13:00 UTC for an older Monday week."""
     day=dt.date.fromisoformat(key)
     return dt.datetime.combine(day,dt.time(RESET_HOUR if day.weekday()==RESET_WEEKDAY else 13),UTC).timestamp()
 def check_recap(r,kind,key,now,manual=False):
-    end=weekly_end(key) if kind=="weekly" else dt.datetime.fromisoformat(key).replace(hour=13,tzinfo=UTC).timestamp()
+    end=weekly_end(key) if kind=="weekly" else dt.datetime.fromisoformat(key).replace(hour=day_hour(key),tzinfo=UTC).timestamp()
     if (r.get("v"),r.get("house"),r.get("kind"),r.get("key"))!=(1,HOUSE,kind,key):
         raise ValueError("recap identity mismatch")
     if r.get("end")!=end or r.get("start")!=end-(7 if kind=="weekly" else 1)*86400:
@@ -123,7 +132,7 @@ def weekly_period(end):
 def base_episode(kind,key,end):
     when=format_date(end)
     return {"type":{"daily":"DAILY MARKET","weekly":"WEEKLY MARKET","alert":"PRICE WATCH","raid":"RAID MARKET","news":"BLIZZARD NEWS","gap":"FACTION GAP"}[kind],
-      "date":when,"period":(weekly_period(end) if kind=="weekly" else "24H • ENDS 13:00 UTC") if kind not in ("alert","news","gap") else dt.datetime.fromtimestamp(end,UTC).strftime(("POSTED %H:%M UTC" if kind=="news" else "SNAPSHOT %H:%M UTC")),
+      "date":when,"period":(weekly_period(end) if kind=="weekly" else f"24H • ENDS {dt.datetime.fromtimestamp(end,UTC):%H:%M} UTC") if kind not in ("alert","news","gap") else dt.datetime.fromtimestamp(end,UTC).strftime(("POSTED %H:%M UTC" if kind=="news" else "SNAPSHOT %H:%M UTC")),
       "house":"US • PVP • HORDE, ALLIANCE, BLACKWATER" if kind=="gap" else "US • PVP HORDE","filename":f"goldcandle-113-{kind}-{key}","kind":kind,"key":key,"snapshot":end,
       "source":BASE+(f"latest/{HOUSE}.json" if kind in ("alert","gap") else f"recap/{HOUSE}/{'daily' if kind=='raid' else kind}-{key}.json"),
       "scenes":[]}
