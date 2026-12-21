@@ -54,7 +54,9 @@ PROFILES = {
 # LUFS at the end (broadcast_v2's encoder), so the extra level only lifts the line against its neighbours.
 MOODS = {"up": dict(speed=1.05, pitch=_st(0.8), fx="equalizer=f=3000:t=q:w=1.2:g=2.5,volume=1.5dB"),
          "down": dict(speed=0.96, pitch=_st(-0.6), fx="equalizer=f=220:t=q:w=1.0:g=1.5")}
-PAUSE = 0.32        # seconds of silence before the figure (the measured gap is stretched to this, never shortened)
+# Seconds of silence before the figure (the measured gap is stretched to this, never shortened). At least 0.4 s: Rhubarb
+# bridges a shorter pause with a half-open mouth (shape B), so the lips would hang open through the beat.
+PAUSE = 0.40
 SOUND_GAP = 0.12    # seconds between a goblin sound and the line it opens
 
 def _ffmpeg(args):
@@ -236,11 +238,12 @@ def perform(text, wav, anchor, delivery):
         dry.unlink(missing_ok=True); wet.unlink(missing_ok=True)
     a, e = span(x); pause = None
     if at:
-        # Where the figure should start if time were spread by word length, then the quiet stretch nearest to it.
+        # Where the figure should start if time were spread by word length, then the longest quiet stretch near it: the
+        # voice breathes at the dash it was given there, which is longer than the small gaps between words.
         wts = _weights(spoken); guess = a + (e - a) * sum(wts[:at]) / sum(wts)
         near = [g for g in gaps(x, a + 0.05, e - 0.05) if abs((g[0] + g[1]) / 2 - guess) <= 0.45]
         if near:
-            g0, g1 = min(near, key=lambda g: abs((g[0] + g[1]) / 2 - guess))
+            g0, g1 = max(near, key=lambda g: (round(g[1] - g[0], 2), -abs((g[0] + g[1]) / 2 - guess)))
             add = max(0.0, PAUSE - (g1 - g0)); mid = int((g0 + g1) / 2 * OUT_SR)
             x = np.concatenate([x[:mid], np.zeros(int(add * OUT_SR), np.float32), x[mid:]])
             pause = (g0, g1 + add); e += add

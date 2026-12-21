@@ -54,7 +54,7 @@ def shut_share(cue_list, t0, t1):
     """Share of [t0, t1] where Rhubarb keeps the mouth at rest or closed (X or A)."""
     if t1 <= t0: return None
     shut = sum(max(0.0, min(t1, c["end"]) - max(t0, c["start"])) for c in cue_list if c["value"] in ("X", "A"))
-    return round(shut / (t1 - t0), 2)
+    return round(float(shut / (t1 - t0)), 2)
 
 
 def main(eps, out):
@@ -95,7 +95,10 @@ def main(eps, out):
                 for b in meta["timeline"]:
                     if b["speaker"] != a or not (b.get("delivery") or {}).get("pause_at"): continue
                     at = b["delivery"]["pause_at"]; w = b["words"]
-                    if len(w) > at: pauses.append(shut_share(c, w[at - 1][1] + 0.04, w[at][0] - 0.04))
+                    if len(w) > at:
+                        t0, t1 = w[at - 1][1], w[at][0]
+                        pauses.append(dict(pause=[round(t0, 2), round(t1, 2)], shut=shut_share(c, t0 + 0.04, t1 - 0.04),
+                                           shapes="".join(x["value"] for x in c if x["end"] > t0 and x["start"] < t1)))
                 info["mouth_shut_in_pauses"] = pauses
         rep["anchors"][a] = info
     rep["long"] = {"off": off["video"], "on": on["video"]}
