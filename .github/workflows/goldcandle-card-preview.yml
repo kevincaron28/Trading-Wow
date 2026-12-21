@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: card-preview
@@ -34,10 +35,14 @@ jobs:
           set -e
           KEY=$(date -u -d yesterday +%F); [ "$(date -u +%H)" -ge 14 ] && KEY=$(date -u +%F)
           for kind in ${{ github.event.inputs.kinds || 'daily raid' }}; do
-            k=$KEY; [ "$kind" = gap ] && k=$(date -u +%F)
-            if python media/produce.py --kind "$kind" --key "$k" --plan-only --manual --out "plan-$kind" && [ -f "plan-$kind/episode.json" ]; then
-              python media/card_preview.py --episode "plan-$kind/episode.json" --out "$RUNNER_TEMP/prev/latest"
-            fi
+            keys="$KEY"; [ "$kind" = gap ] && keys=$(date -u +%F); [ "$kind" = alert ] || [ "$kind" = news ] && keys=now
+            [ "$kind" = weekly ] && keys=$(for b in 0 1 2 3 4 5 6 7 8; do date -u -d "-$b day" +%F; done)
+            for k in $keys; do
+              KA=(--key "$k"); [ "$k" = now ] && KA=()
+              if python media/produce.py --kind "$kind" "${KA[@]}" --plan-only --manual --out "plan-$kind" && [ -f "plan-$kind/episode.json" ]; then
+                python media/card_preview.py --episode "plan-$kind/episode.json" --out "$RUNNER_TEMP/prev/latest"; break
+              fi
+            done || true
           done
       - name: Publish to the card-previews branch (look check, not social media)
         run: |
