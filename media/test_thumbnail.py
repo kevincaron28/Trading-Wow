@@ -11,16 +11,16 @@ def ep(kind, label, title, metric, tone="gold", second=None, key="2026-12-19"):
 
 
 CASES = {
-    "Death Lotus plunges 41% in a day | WoW Forever Gold News, Dec 19": ep("daily", "TOP FALLER", "Death Lotus", "−41%", "down"),
-    "Death Lotus rises 12% this week | WoW Forever Week in Gold, Dec 19": ep("weekly", "TOP GAINER", "Death Lotus", "+12%", "up"),
-    "Icecap more than doubles in a day | WoW Forever Gold News, Dec 19": ep("daily", "TOP GAINER", "Icecap", "+140%", "up"),
-    "Icecap is 35% below its 7-day average | WoW Forever Price Alert, Dec 19": ep("alert", "PRICE WATCH", "Icecap", "−35%", "down"),
-    "Raid night gets cheaper: flasks and potions down 11% | WoW Forever Raid Prep, Dec 19": ep("raid", "RAID PREP INDEX", "Flasks, elixirs and potions", "−11%", "down"),
-    "Raid night shopping list: today's flask and potion prices | WoW Forever Raid Prep, Dec 19": ep("raid", "RAID CONSUMABLES", "Sold in the last 24 hours", "221K", "up"),
-    "Dark Iron Bar costs 26% less on Alliance | WoW Forever Faction Gap, Dec 19": ep("gap", "CHEAPER ON ALLIANCE", "Dark Iron Bar", "26% LESS"),
-    "A Letter From the WoW Forever Team | Blizzard News, Dec 19": ep("news", "BLUE POST", "A Letter From the WoW Forever Team", "NEW"),
-    "Blizzard posts 3 WoW Forever changes: Herbs now drop more | Blizzard News, Dec 19": ep("news", "HOTFIXES", "Hotfixes - December 19, 2026", "3", second="Herbs now drop more"),
-    "Blizzard posts new WoW Forever hotfixes | Blizzard News, Dec 19": ep("news", "HOTFIXES", "Hotfixes - December 19, 2026", "NEW"),
+    "Gold News | Death Lotus plunges 41% in a day | WoW Forever, Dec 19": ep("daily", "TOP FALLER", "Death Lotus", "−41%", "down"),
+    "Week in Gold | Death Lotus rises 12% this week | WoW Forever, Dec 19": ep("weekly", "TOP GAINER", "Death Lotus", "+12%", "up"),
+    "Gold News | Icecap more than doubles in a day | WoW Forever, Dec 19": ep("daily", "TOP GAINER", "Icecap", "+140%", "up"),
+    "Price Alert | Icecap is 35% below its 7-day average | WoW Forever, Dec 19": ep("alert", "PRICE WATCH", "Icecap", "−35%", "down"),
+    "Raid Prep | Raid night gets cheaper: flasks and potions down 11% | WoW Forever, Dec 19": ep("raid", "RAID PREP INDEX", "Flasks, elixirs and potions", "−11%", "down"),
+    "Raid Prep | Raid night shopping list: today's flask and potion prices | WoW Forever, Dec 19": ep("raid", "RAID CONSUMABLES", "Sold in the last 24 hours", "221K", "up"),
+    "Faction Gap | Dark Iron Bar costs 26% less on Alliance | WoW Forever, Dec 19": ep("gap", "CHEAPER ON ALLIANCE", "Dark Iron Bar", "26% LESS"),
+    "Blizzard News | A Letter From the WoW Forever Team | Dec 19": ep("news", "BLUE POST", "A Letter From the WoW Forever Team", "NEW"),
+    "Blizzard News | Blizzard posts 3 WoW Forever changes: Herbs now drop more | Dec 19": ep("news", "HOTFIXES", "Hotfixes - December 19, 2026", "3", second="Herbs now drop more"),
+    "Blizzard News | Blizzard posts new WoW Forever hotfixes | Dec 19": ep("news", "HOTFIXES", "Hotfixes - December 19, 2026", "NEW"),
 }
 
 
@@ -51,6 +51,31 @@ class Titles(unittest.TestCase):
                 with Image.open(f) as im: self.assertEqual(im.size, (1080, 1920))
                 self.assertLess(f.stat().st_size, 2_000_000)
 
+
+
+class Shows(unittest.TestCase):
+    """Kevin, Dec 21: every Short says which show it is, with tags and hashtags tuned for search."""
+    def test_title_opens_with_the_show(self):
+        import shows
+        for e in CASES.values(): self.assertTrue(T.title(e).startswith(shows.name(e["kind"]) + " | "), T.title(e))
+        long = T.title(ep("raid", "TOP GAINER", "The Very Long Name of Something " * 5, "+41%", "up"))
+        self.assertTrue(long.startswith("Raid Prep | ")); self.assertLessEqual(len(long), 100)
+
+    def test_tags_fit_youtube(self):
+        import shows
+        for kind in shows.SHOWS:
+            t = shows.tags(kind, ["Death Lotus", "death lotus", "A <bad>, tag"])
+            cost = sum(len(x) + (2 if " " in x else 0) + 1 for x in t)
+            self.assertLessEqual(cost, 500); self.assertEqual(t[0], shows.SHOWS[kind]["tags"][0])
+            self.assertIn("WoW Forever", t); self.assertIn("Death Lotus", t)
+            self.assertEqual(len({x.lower() for x in t}), len(t)); self.assertFalse(any(c in x for x in t for c in "<>,"))
+
+    def test_hashtags(self):
+        import shows
+        for kind, s in shows.SHOWS.items():
+            h = shows.hashtags(kind).split()
+            self.assertEqual(h[:2], ["#WoWForever", s["hashtag"]]); self.assertIn("#Shorts", h); self.assertLessEqual(len(h), 10)
+            self.assertTrue(all(x.startswith("#") and " " not in x for x in h))
 
 class Setting(unittest.TestCase):
     def go(self, *codes):

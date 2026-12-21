@@ -425,11 +425,19 @@ def metadata(ep):
     first=f"{ep['type'].title()} • {where} • {ep['date']} ({ep['period']})."
     detail=screen_text(" ".join(s["voice"] for s in ep["scenes"]))
     if kind=="news":detail+=f"\nFull official post from Blizzard: {ep['source']}"
-    desc=f"{first}\n{detail}\nMarket values and sales estimates; prices vary by auction house.\n\nTrack prices, charts and alerts with GoldCandle on Android: {PLAY}\nRecaps: {RECAP}\n{disclosure} Independent fan project.\n#WoWForever #AuctionHouse #GoldCandle #WoWGold"
+    # Kevin, Dec 21: say which show it is and tune the copy for search. The show and its hook first (the part YouTube
+    # shows before "more"), the show's own fixed lines (media/shows.py), then the episode, the links and the hashtags.
+    import shows;show=shows.name(kind);hook=thumbnail.hook(ep)["headline"];hook=hook[:1].upper()+hook[1:]
+    hook+="" if hook[-1:] in ".!?…" else "."
+    about=shows.show(kind)["about"]
+    desc=(f"{show} | {hook}\n{about}\n\n{first}\n{detail}\nMarket values and sales estimates; prices vary by auction house.\n\n"
+          f"Track prices, charts and alerts with GoldCandle on Android: {PLAY}\nRecaps: {RECAP}\nEvery GoldCandle show: {shows.CHANNEL}\n{disclosure} Independent fan project.\n\n{shows.hashtags(kind)}")
+    item=[str(story.get("title",""))] if kind in ("daily","weekly","alert","gap") and story.get("title") else []
+    tags=shows.tags(kind,item)
     metric=f"{story['metric'].lower()} on {story['before_key'].title()}" if kind=="gap" else story["metric"]
     tiktok=f"{first} {story['title']}: {metric}. Track your auction house — search GoldCandle on Google Play. {disclosure} #WoWForever #AuctionHouse #GoldCandle"
     day=dt.date.fromisoformat(ep["key"]);local=dt.datetime.combine(day,dt.time(12 if kind=="weekly" else 17 if kind in ("alert","raid","news") else 19),ET)
-    return {"episode_id":ep["filename"],"source":ep["source"],"data_timestamp_utc":dt.datetime.fromtimestamp(ep["snapshot"],UTC).isoformat(),"proposed_publish_at":local.isoformat(),"youtube":{"title":title,"description":desc,"language":"en","made_for_kids":False},"tiktok":{"caption":tiktok,"language":"en","own_brand":True,"synthetic_narration":True,"ai_generated_content_label":True},"thumbnail":thumbnail.hook(ep),"alert_item":ep.get("item"),"approval_required":True,"publication_status":"awaiting_review","play_store":PLAY}
+    return {"episode_id":ep["filename"],"source":ep["source"],"data_timestamp_utc":dt.datetime.fromtimestamp(ep["snapshot"],UTC).isoformat(),"proposed_publish_at":local.isoformat(),"youtube":{"title":title,"description":desc,"tags":tags,"language":"en","made_for_kids":False},"tiktok":{"caption":tiktok,"language":"en","own_brand":True,"synthetic_narration":True,"ai_generated_content_label":True},"thumbnail":thumbnail.hook(ep),"alert_item":ep.get("item"),"approval_required":True,"publication_status":"awaiting_review","play_store":PLAY}
 def main():
     p=argparse.ArgumentParser();p.add_argument("--kind",choices=["daily","weekly","alert","raid","news","gap"],required=True);p.add_argument("--key");p.add_argument("--manual",action="store_true");p.add_argument("--out",type=pathlib.Path,default=pathlib.Path("media-output"));p.add_argument("--fixtures",type=pathlib.Path);p.add_argument("--now");p.add_argument("--capture",type=pathlib.Path);p.add_argument("--plan-only",action="store_true");args=p.parse_args()
     now=dt.datetime.fromisoformat(args.now).astimezone(UTC) if args.now else dt.datetime.now(UTC);key=args.key or key_for(args.kind,now)

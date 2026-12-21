@@ -27,7 +27,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "media")); sys.path.insert(0, str(HERE))
-import broadcast_v2 as v2, goblin_audio  # noqa: E402
+import broadcast_v2 as v2, goblin_audio, shows  # noqa: E402
 import episode3d as e3  # noqa: E402
 import show_script as S  # noqa: E402
 
@@ -275,13 +275,48 @@ def header_date(show):
         return show.get("date", "")
 
 
+def show_name(show):
+    """The posted episode's show ("RAID PREP"), or "" for a plan made before the show knew its host kind."""
+    host = show.get("host")
+    return shows.name(host).upper() if host in shows.SHOWS else ""
+
+
 def header(show) -> Image.Image:
     im = Image.new("RGBA", (W, 420), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     v2.logo(d, v2.SAFE_L, 254, 0.9)
     d.text((v2.SAFE_L + 62, 250), "GOLDCANDLE", font=v2.font(46, "Black"), fill=v2.GOLD)
-    d.text((v2.SAFE_L + 64, 302), "LIVE FROM THE TRADING FLOOR", font=v2.font(22, "SemiBold"), fill=v2.WHITE)
+    name = show_name(show)   # Dec 21: the show's name stays on screen the whole time, next to the channel's
+    if name:
+        f = v2.font(24, "Black"); nw = d.textlength(name, font=f)
+        d.rounded_rectangle((v2.SAFE_L + 62, 300, v2.SAFE_L + 62 + nw + 24, 334), 8, fill=v2.GOLD)
+        d.text((v2.SAFE_L + 74, 303), name, font=f, fill=v2.INK)
+        d.text((v2.SAFE_L + 62 + nw + 38, 304), "LIVE FROM THE TRADING FLOOR", font=v2.font(22, "SemiBold"), fill=v2.WHITE)
+    else:
+        d.text((v2.SAFE_L + 64, 302), "LIVE FROM THE TRADING FLOOR", font=v2.font(22, "SemiBold"), fill=v2.WHITE)
     sub = f"{header_date(show)}  •  {show['house']}  •  AI anchors & AI voices"
     d.text((v2.SAFE_L, 364), sub, font=v2.fit(d, sub, 25, v2.SAFE_R - v2.SAFE_L, "SemiBold"), fill=v2.MUTED)
+    return im
+
+
+CARD_HOLD, CARD_FADE = 2.2, 0.4   # seconds the show card stays, then fades
+CARD_Y = 1408                     # under the ticker, above the Shorts caption overlay at the bottom
+
+
+def show_card(show, t) -> Image.Image | None:
+    """Big show title on the first frames (Kevin, Dec 21: say clearly which show it is). The Shorts feed shows a frame
+    of the video, not the custom thumbnail, so frame 0 carries it in full. Fades out after CARD_HOLD seconds."""
+    name = show_name(show)
+    if not name or not 0 <= t < CARD_HOLD + CARD_FADE: return None
+    a = 1.0 if t < CARD_HOLD else 1 - v2.ease((t - CARD_HOLD) / CARD_FADE)
+    x0, x1, h = v2.SAFE_L, v2.SAFE_R, 236
+    im = Image.new("RGBA", (W, h + 20), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle((x0, 0, x1, h), 26, fill=(*v2.INK, int(235 * a)), outline=(*v2.GOLD, int(255 * a)), width=5)
+    kick = "GOLDCANDLE  •  TODAY'S SHOW"; fk = v2.font(28, "Black")
+    d.text(((x0 + x1) / 2, 34), kick, font=fk, fill=(*v2.GOLD, int(255 * a)), anchor="mm")
+    fn = v2.fit(d, name, 124, x1 - x0 - 60, "Black", 60)
+    d.text(((x0 + x1) / 2, 118), name, font=fn, fill=(*v2.WHITE, int(255 * a)), anchor="mm", stroke_width=4, stroke_fill=(*v2.INK, int(255 * a)))
+    sub = f"WOW FOREVER  •  {header_date(show)}"
+    d.text(((x0 + x1) / 2, 200), sub, font=v2.fit(d, sub, 30, x1 - x0 - 60, "SemiBold"), fill=(*v2.MUTED, int(255 * a)), anchor="mm")
     return im
 
 
@@ -535,6 +570,8 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                 bb = breaking_banner(now - alert_start)
                 if bb: im.paste(bb, (0, 960), bb)
             im.paste(v2.ticker_strip(show.get("ticker") or [], now), (0, v2.TICKER[1]))
+            sc = show_card(show, now)
+            if sc: im.paste(sc, (0, CARD_Y), sc)
             group = next((g for g in b["groups"] if g[0][0] - 0.05 <= now < g[-1][1] + 0.25), None)
             if group and shot == "chart": v2.caption(im, group, now, True)
             elif b["role"] == "hook": pass   # the strap already shows what he says
