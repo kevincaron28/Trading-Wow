@@ -70,6 +70,7 @@ export function headline(e: Episode): string {
   const show = e.show.toLowerCase();
   const parts = e.title.split(/\s+\|\s+/).filter((p) => {
     const low = p.toLowerCase();
+    if (/^wow forever(, [a-z]{3} \d{1,2})?$/i.test(p)) return false; // "| WoW Forever, Dec 21": the card shows the date
     return !(show && (low === show || (low.startsWith("wow forever") && low.includes(show)))) && !/^goldcandle (daily|weekly|raid|alert|news|gap)\b/i.test(p);
   });
   const text = parts.join(" | ").replace(/^WoW Forever:\s*/i, "").trim();

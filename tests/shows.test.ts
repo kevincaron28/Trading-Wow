@@ -44,7 +44,7 @@ describe("shows list", () => {
 
   it("drops the show name from the headline", () => {
     const [alert, daily, other] = parseShows(FILE).episodes;
-    expect(headline(daily!)).toBe("Death Lotus plunges 41% in a day | WoW Forever, Dec 20");
+    expect(headline(daily!)).toBe("Death Lotus plunges 41% in a day");
     expect(headline(alert!)).toBe("Black Lotus far above its week");
     expect(headline(other!)).toBe("Something new");
     const older = (title: string, show: string) => headline({ id: "aaaaaaaaaaa", title, kind: "daily", show, published: 0 });
