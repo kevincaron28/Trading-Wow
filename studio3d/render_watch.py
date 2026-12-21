@@ -9,6 +9,8 @@ of the live show and the 3D episode workflow on main:
     publish job is never re-run (Dec 19: a TikTok sign-in failure re-ran publish and the Blizzard news episode went up
     on YouTube twice); it gets an alert instead, and media/publish.py also refuses a second upload of an episode;
   - a run whose retry failed too: alert issue (nothing posts).
+A re-run waits in the shows' one-at-a-time queue, so newer runs still waiting or just started are cancelled first
+(in_the_way): they would make the same show again from scratch.
 Alert issues carry the label goldcandle-alert and are assigned to the repository owner, so GitHub notifies him at once.
 One issue per run; later problems on the same run are added as comments, each problem once.
 
@@ -111,6 +113,21 @@ def due_shows(now):
     return out
 
 
+def in_the_way(failed, runs, now):
+    """Newer runs of the same workflow that would hold up the re-run (Dec 21: a re-run waited behind a newer show run in
+    the one-at-a-time queue and was then dropped for a still newer one). Only runs still waiting, or started in the last
+    10 minutes, so still planning: they would only make the same show again from scratch, and the collector starts
+    another run within half an hour for anything else that is due."""
+    out = []
+    for r in runs:
+        if r["id"] <= failed["id"] or r["status"] == "completed" or r.get("head_branch") != "main":
+            continue
+        started = ts(r.get("run_started_at"))
+        if r["status"] in ("queued", "pending", "waiting", "requested") or (started and mins(started, now) < 10):
+            out.append(r)
+    return out
+
+
 def missed_step(posted, running, nudged_at, now):
     """What to do about one show past its expected time: ok, wait, nudge (start it again and alert) or alert again."""
     if posted:
@@ -194,6 +211,8 @@ def scan(repo, owner, now=None, dry=False):
                 report.append((wf, run["id"], [c for c, _ in d["problems"]], "dry run: would " + ("re-run and " if d["rerun"] else "") + "alert"))
                 continue
             if d["rerun"]:
+                for other in in_the_way(run, runs, now):
+                    gh("-X", "POST", f"repos/{repo}/actions/runs/{other['id']}/cancel")
                 gh("-X", "POST", f"repos/{repo}/actions/runs/{run['id']}/rerun-failed-jobs")
             report.append((wf, run["id"], [c for c, _ in d["problems"]], alert(repo, owner, run, wf, d)))
     for r in report:

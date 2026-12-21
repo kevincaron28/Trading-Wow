@@ -1,5 +1,5 @@
 name: GoldCandle catch-up posting
-# Twice an hour: posts finished scheduled episodes that never reached YouTube, TikTok or Instagram (media/catch_up.py), once per
+# Twice an hour: posts finished scheduled episodes that never reached YouTube, TikTok, Instagram or Facebook (media/catch_up.py), once per
 # platform under the same posted record as every other publish job. Kevin gets one issue per video that stays stuck.
 # Only while GOLDCANDLE_PUBLISH is 'auto'. Added Dec 19, after the daily and the alert stayed off TikTok unnoticed.
 on:
@@ -41,6 +41,7 @@ jobs:
           GOLDCANDLE_YT_PRIVACY: ${{ vars.GOLDCANDLE_YT_PRIVACY || 'private' }}
           GOLDCANDLE_TIKTOK_PRIVACY: ${{ vars.GOLDCANDLE_TIKTOK_PRIVACY || 'SELF_ONLY' }}
           GOLDCANDLE_TIKTOK_MODE: ${{ hashFiles('GOLDCANDLE_TIKTOK_BUFFER') != '' && 'buffer' || vars.GOLDCANDLE_TIKTOK_MODE || 'direct' }}  # file GOLDCANDLE_TIKTOK_BUFFER on main = public posts through Buffer
+          GOLDCANDLE_INSTAGRAM_ROUTE: ${{ hashFiles('GOLDCANDLE_SOCIAL_BUFFER') != '' && 'buffer' || 'direct' }}  # file on main = Instagram and Facebook Reels through Buffer, caught up here too
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
