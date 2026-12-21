@@ -75,18 +75,18 @@ class MotionPlan(unittest.TestCase):
         tl, total = self.show()
         for polished in (True, False):
             ev = self.M._plan(tl, total, None, *((0.5, 0.6) if polished else (0.32, 0.36)), master=None, polished=polished)
-            lands = [(g, l) for t, g, h, l in ev if l is not None]
+            lands = [(e[1], e[3]) for e in ev if len(e) > 3]
             w0 = next(w[0] for w in tl[0]["words"] if w[2] == "41")
             self.assertEqual(lands[0], ("shrug", round(w0 - GP.LEAD, 3)))          # a falling story: the shrug, on "41"
             self.assertFalse([e for e in ev if 6.0 <= e[0] < 10.0], ev)          # nothing on the chart beat
-            self.assertIn("flip", [g for _, g, _, _ in ev])                       # the coin flip keeps its place
+            self.assertIn("flip", [e[1] for e in ev])                       # the coin flip keeps its place
 
     def test_switch_off_is_the_old_plan(self):
         tl, total = self.show()
         os.environ["GOLDCANDLE_WORD_GESTURES"] = "0"
         try: ev = self.M._plan(tl, total, None, 0.32, 0.36)
         finally: os.environ.pop("GOLDCANDLE_WORD_GESTURES")
-        self.assertTrue(all(l is None for _, _, _, l in ev))
+        self.assertTrue(all(len(e) == 3 for e in ev))   # no landing times: (start, gesture, hold) as before
         self.assertTrue([e for e in ev if 6.0 <= e[0] < 10.0])                   # the old chart point
 
     def test_rising_story_gets_a_second_gesture_later(self):

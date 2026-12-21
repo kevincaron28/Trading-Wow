@@ -214,8 +214,8 @@ PREP_SHARE = .35   # how far toward the gesture the arm lifts in the wind-up (th
 
 
 def _plan(timeline, total, rnd, IN=.32, OUT=.36, master=None, polished=False):
-    """Gesture events (start seconds, name, hold seconds, lands at or None) timed to the story beats. A gesture with a
-    landing time is on a stressed word (gesture_plan.py): it starts its wind-up at `start` and arrives at `lands`; the
+    """Gesture events (start seconds, name, hold seconds) timed to the story beats. A gesture on a stressed word
+    (gesture_plan.py) carries a fourth value, when it lands: it starts its wind-up at `start` and arrives then; the
     others reach their pose at start + IN. GOLDCANDLE_WORD_GESTURES=0: the Dec 18 fixed offsets, chart beats included."""
     words = GP.on()
     vis = GP.visible(timeline, master) if words else {}
@@ -232,28 +232,29 @@ def _plan(timeline, total, rnd, IN=.32, OUT=.36, master=None, polished=False):
                 for k, (lands, hold, _, _) in enumerate(hits):
                     ev.append((lands - lead, g if k == 0 else "rub", hold, lands))
                 continue
-            ev.append((max(1.15, v + .35), g, min(1.1, L * .25), None))
-            if sc.get("tone") == "up": ev.append((v + L * .55, "rub", min(1.6, L * .3), None))
+            ev.append((max(1.15, v + .35), g, min(1.1, L * .25)))
+            if sc.get("tone") == "up": ev.append((v + L * .55, "rub", min(1.6, L * .3)))
         elif sc["shot"] == "chart":
             if words: continue   # the body is a blurred circle behind the card (roadmap finding 5)
             g = "rub" if (sc.get("tone") == "up" and i % 2 == 0) else "point"
-            ev.append((t0 + .35, g, min(2.4, max(.9, L * .5)), None))
+            ev.append((t0 + .35, g, min(2.4, max(.9, L * .5))))
         elif sc["shot"] == "cta":
             # The coin flip is framed for the close-up: in the live show it waits for the cut from the team shot (sc["cut"]).
             cut = sc.get("cut", 0); left = L - cut
-            if cut >= 1.5: ev.append((t0 + .1, "open", max(.1, cut - IN - OUT - .3), None))
-            if left >= .25 + IN + 1.25: ev.append((t0 + cut + (.02 if cut else .25), "flip", 1.25, None))
-            if not cut or left < .25 + IN + 1.25: ev.append((t0 + cut + (1.9 if not cut else .1), "open", min(1.0, max(.4, left - 2.6)), None))
+            if cut >= 1.5: ev.append((t0 + .1, "open", max(.1, cut - IN - OUT - .3)))
+            if left >= .25 + IN + 1.25: ev.append((t0 + cut + (.02 if cut else .25), "flip", 1.25))
+            if not cut or left < .25 + IN + 1.25: ev.append((t0 + cut + (1.9 if not cut else .1), "open", min(1.0, max(.4, left - 2.6))))
     # keep events apart and inside the episode; a gesture on a word is dropped rather than moved off its word
     out, last = [], -9
-    flip = next((t for t, g, _, _ in ev if g == "flip"), None)
-    for t, g, h, lands in sorted(ev, key=lambda e: e[0]):
+    flip = next((e[0] for e in ev if e[1] == "flip"), None)
+    for e in sorted(ev, key=lambda e: e[0]):
+        t, g, h = e[:3]; lands = e[3] if len(e) > 3 else None
         reach = (lands - t) if lands is not None else IN
         if lands is not None and t < last + .1: continue
         t = max(t, last + .25)
         if flip is not None and g != "flip" and t < flip < t + reach + h + OUT + .27: continue   # the coin flip keeps its moment
         if t + reach + OUT + .02 > total or t < 0: continue
-        out.append((t, g, h, lands)); last = t + reach + h + OUT + .02
+        out.append((t, g, h) if lands is None else (t, g, h, lands)); last = t + reach + h + OUT + .02
     return out
 
 
@@ -274,7 +275,8 @@ def animate(scene, rig, timeline, total, fps=30, seed=7, coin_material=None, mas
     arm_chain = {b for b in arm_bones if b.startswith(("upperarm", "lowerarm01", "clavicle"))}
     _key(rig, lib["rest"], 1)
     busy = []
-    for t, g, hold, lands in events:
+    for e in events:
+        t, g, hold = e[:3]; lands = e[3] if len(e) > 3 else None
         a, b = fr(t), fr(t + IN)
         if lands is not None and g not in ("rub", "flip"):
             # wind-up, then the stroke lands on the word: rest -> arm lifted part of the way (hand as it rests, so no
@@ -327,8 +329,8 @@ def animate(scene, rig, timeline, total, fps=30, seed=7, coin_material=None, mas
         t += rnd.uniform(2.2, 4.0)
     _key(rig, lib["rest"], end)
     _breathe(scene, rig, timeline, total, fps, rnd)
-    print("MOTION gestures", [(round(t, 2), g, round(h, 2)) + ((round(l, 2),) if l is not None else ()) for t, g, h, l in events], flush=True)
-    return [(t, g, h) for t, g, h, _ in events]
+    print("MOTION gestures", [tuple(round(x, 2) if isinstance(x, float) else x for x in e) for e in events], flush=True)
+    return [e[:3] for e in events]
 
 
 def _mix(p, q, w):
