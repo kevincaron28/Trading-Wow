@@ -196,11 +196,16 @@ def cooldown_pick(cooldowns,catalog):
     if not number(best):return None
     return next((x for x in cd.get("rows") or [] if isinstance(x,list) and len(x)>=9 and x[0]==best and x[8]==1 and
                  name(catalog,x[1]) and positive(x[4]) and positive(x[5]) and positive(x[6]) and x[6]>x[4]),None)
+def per_day(profit,secs):
+    """Gold a day (Kevin, Dec 21): profit per cooldown spread over the cooldown, as src/lib/cooldowns.ts computes it."""
+    return round(profit*86400/secs)
 def cooldown_note(row,catalog,hours):
-    """The card's small print: each material with its unit price, then the cooldown: '2× Felcloth at 53s • every 95 h'."""
+    """The card's small print: gold a day, each material with its unit price, then the cooldown:
+    '≈ 9g 99s a day • 2× Felcloth at 53s • every 95 h'."""
     mats=row[9] if len(row)>9 and isinstance(row[9],list) else []
     parts=[f"{q}× {name(catalog,i) or 'item'} at {gold(u)}" for i,q,u in (m for m in mats if isinstance(m,list) and len(m)>=3 and positive(m[2]))]
-    return " + ".join(parts[:2])+(" + more" if len(parts)>2 else "")+f"{' • ' if parts else ''}every {hours} h • after the AH cut"
+    day=per_day(row[4],row[2])
+    return (f"≈ {short_gold(day)} a day • " if positive(day) else "")+" + ".join(parts[:2])+(" + more" if len(parts)>2 else "")+f"{' • ' if parts else ''}every {hours} h, after the AH cut"
 def trim(ep,kind,optional):
     """Fit the narration to the episode's word budget: the core scenes stay, then the optional scenes are kept in
     priority order (`optional` lists the lowest priority first) while they still fit."""
@@ -303,7 +308,7 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None):
             craft_scene.update(details);craft_scene["voice"]+=" It is also today's best cooldown."
         else:
             sc=dict(label="COOLDOWN PICK",title=cd_title,metric=f"+{short_gold(profit)}",tone="up",icon_item=cd_item,**details,
-                    voice=[f"Cooldown pick: {cd_title}, about {speech_gold(profit)} per cooldown.",
+                    voice=[f"Cooldown pick: {cd_title}, about {speech_gold(profit)} per cooldown, or {speech_gold(per_day(profit,secs))} a day.",
                            f"Best cooldown today: {cd_title}. Materials cost {speech_gold(cost)}, it sells for {speech_gold(after)} after the cut."][shape(key,"cooldown",2)])
             ep["scenes"].append(sc);optional.append(sc)
     # 5b. Daily only: one item on every US ruleset, Horde side (Kevin, Dec 21: yes to the cross-ruleset card).

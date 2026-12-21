@@ -140,7 +140,7 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual((card['title'],card['metric']),('Mooncloth','+85g'))
         self.assertEqual((card['before'],card['after'],card['before_label'],card['after_label']),(2000000,2850000,'200g','285g'))
         self.assertEqual((card['before_key'],card['after_key']),('MATERIALS','SELLS FOR'))
-        self.assertEqual(card['note'],'2× Test Herb at 100g • every 95 h • after the AH cut')
+        self.assertEqual(card['note'],'≈ 21g 47s a day • 2× Test Herb at 100g • every 95 h, after the AH cut')   # 850,000 × 24 / 95
         self.assertEqual(card['spark'],[2e6,2.5e6,None,3e6])
         self.assertIn('Mooncloth',card['voice'])
         self.assertEqual(e['ticker'][0],('COOLDOWN MOONCLOTH +85g','up'))
