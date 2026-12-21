@@ -40,6 +40,20 @@ describe("recap periods", () => {
     expect([iso(m![0]), iso(m![1]), m![2]]).toEqual(["2026-10-01T13:00:00.000Z", "2026-11-01T13:00:00.000Z", "2026-10"]);
   });
 
+  it("ends the day at 12:00 UTC from 22 Dec 2026 on, the month from January 2027 on (Kevin: start the daily sooner)", () => {
+    const at = (y: number, mo: number, d: number, h: number) => Date.UTC(y, mo, d, h) / 1000 / H;
+    expect(periods("daily", at(2026, 11, 22, 11), 1)[0]![2]).toBe("2026-12-21"); // 6 AM Toronto: the 22nd isn't over
+    const [d22, d21, d20] = periods("daily", at(2026, 11, 22, 12), 3);
+    expect([iso(d22![0]), iso(d22![1]), d22![2]]).toEqual(["2026-12-21T13:00:00.000Z", "2026-12-22T12:00:00.000Z", "2026-12-22"]);
+    expect([iso(d21![0]), iso(d21![1]), d21![2]]).toEqual(["2026-12-20T13:00:00.000Z", "2026-12-21T13:00:00.000Z", "2026-12-21"]);
+    expect(d20![2]).toBe("2026-12-20");
+    const [d23] = periods("daily", at(2026, 11, 23, 12), 1);
+    expect([iso(d23![0]), iso(d23![1])]).toEqual(["2026-12-22T12:00:00.000Z", "2026-12-23T12:00:00.000Z"]);
+    expect(periods("monthly", at(2027, 0, 1, 11), 1)[0]![2]).toBe("2026-11");
+    const [dec] = periods("monthly", at(2027, 0, 1, 12), 1);
+    expect([iso(dec![0]), iso(dec![1]), dec![2]]).toEqual(["2026-12-01T13:00:00.000Z", "2027-01-01T12:00:00.000Z", "2026-12"]);
+  });
+
   it("waits for 13:00 UTC before a day is over", () => {
     const before = Date.UTC(2026, 10, 26, 12) / 1000 / H;
     expect(periods("daily", before, 1)[0]![2]).toBe("2026-11-25");

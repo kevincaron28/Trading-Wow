@@ -150,6 +150,17 @@ class PickOrderTests(unittest.TestCase):
         import show_pick
         return dict(show_pick.candidates(dt.datetime(*when, tzinfo=UTC)))
 
+    def test_daily_is_due_at_7_30_am_toronto_from_dec_22(self):
+        # Kevin, Dec 21: the day now ends at 12:00 UTC (7 AM Toronto), so the daily starts an hour sooner.
+        self.assertEqual(self.kinds(2026, 12, 22, 12, 29)["daily"], "2026-12-21")
+        self.assertEqual(self.kinds(2026, 12, 22, 12, 30)["daily"], "2026-12-22")
+        self.assertEqual(self.kinds(2026, 12, 21, 12, 30)["daily"], "2026-12-20")   # the old 13:00 day before the switch
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "media"))
+        import produce
+        self.assertEqual((produce.day_hour("2026-12-21"), produce.day_hour("2026-12-22")), (13, 12))
+        self.assertEqual(produce.key_for("daily", dt.datetime(2026, 12, 22, 12, 40, tzinfo=UTC)), "2026-12-22")
+        self.assertEqual(produce.key_for("daily", dt.datetime(2026, 12, 22, 12, 10, tzinfo=UTC)), "2026-12-21")
+
     def test_shows_come_due_at_their_own_times(self):
         # Kevin, Dec 19: space the releases out. Friday Dec 18: daily 13:30 UTC, raid prep four hours later.
         self.assertNotIn("raid", self.kinds(2026, 12, 18, 13, 30))

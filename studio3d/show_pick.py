@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 
 # Tie-break order when two episodes' data would go stale at the same time (the most urgent one renders first).
 ORDER = ("alert", "raid", "weekly", "daily", "news", "gap")
-# Earliest start in UTC (Toronto winter time is 5 hours behind): daily 8:30 AM, weekly Tuesday 10:30 AM (both set by when
+# Earliest start in UTC (Toronto winter time is 5 hours behind): daily 7:30 AM, weekly Tuesday 10:30 AM (both set by when
 # their data is ready, in candidates), raid prep Tuesday and Friday 12:30 PM, faction show Sunday 12:30 PM.
 START = {"raid": (17, 30), "gap": (17, 30)}
 # Alerts go by the Eastern day and start 4 PM to 8 PM Eastern (Kevin, Dec 20; the rule is in media/produce.py).
@@ -27,7 +27,10 @@ SAME_DAY = ("alert", "raid", "weekly", "news", "gap")
 
 
 def candidates(now, only=None):
-    day = now.date() if (now.hour, now.minute) >= (13, 30) else now.date() - d.timedelta(days=1)
+    # The day's recap is ready half an hour after the day ends: 12:00 UTC from 22 Dec 2026 on, 13:00 UTC before (7 AM
+    # Toronto, Kevin, Dec 21; collector/recaps.ts dayEnd).
+    end_h = 12 if now.date() >= d.date(2026, 12, 22) else 13
+    day = now.date() if (now.hour, now.minute) >= (end_h, 30) else now.date() - d.timedelta(days=1)
     # Weekly: the last US weekly reset (Tuesday 15:00 UTC) whose reset-to-reset recap is ready (from 15:30 UTC).
     wday = now.date() if (now.hour, now.minute) >= (15, 30) else now.date() - d.timedelta(days=1)
     wkey = (wday - d.timedelta(days=(wday.weekday() - 1) % 7)).isoformat()
