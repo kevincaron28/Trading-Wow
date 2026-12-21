@@ -124,7 +124,7 @@ def relaxed_rest(H):
 # its tip touches the top without going into it. Gestures start from and come back to this pose.
 GAP = .003        # metres between skin and the desk top (world units, so it holds at any rig scale)
 FINGER_TOUCH = .008  # a fingertip higher than this over the top is curled down to it
-PALM_GROUPS = ("wrist", "metacarpal")
+PALM_TILT_MAX = .45  # most the fingers may point down toward the desk (slope of the hand), so the palm can rest too
 
 
 def _desk():
@@ -141,7 +141,7 @@ _KIND = {}
 
 
 def _kinds(o, s):
-    """Per-vertex part of one side's arm on mesh o: 'palm', 'forearm', 'f1'..'f5' or None (cached)."""
+    """Per-vertex part of one side's arm on mesh o: 'heel' (wrist), 'palm' (metacarpals), 'forearm', 'f1'..'f5'."""
     key = (o.name, s)
     if key in _KIND:
         return _KIND[key]
@@ -150,7 +150,8 @@ def _kinds(o, s):
     for g in o.vertex_groups:
         n = g.name
         if not n.endswith(sfx): continue
-        if n.startswith(PALM_GROUPS): names[g.index] = "palm"
+        if n.startswith("wrist"): names[g.index] = "heel"
+        elif n.startswith("metacarpal"): names[g.index] = "palm"
         elif n.startswith("lowerarm"): names[g.index] = "forearm"
         elif n.startswith("finger") and len(n) > 6 and n[6].isdigit(): names[g.index] = "f" + n[6]
     out = []
@@ -211,18 +212,30 @@ def _rest_on_desk(H, desk):
         along, _, _ = H.hand_frame(s)
         heading = Vector((along.x, along.y, 0))
         heading = heading.normalized() if heading.length > 1e-4 else Vector((0, -1, 0))
-        flat = (heading + Vector((0, 0, -.10))).normalized()   # palm flat, knuckles a touch under the wrist joint
-        H.orient_hand(s, flat, Vector((0, 0, -1)))              # palm faces the desk
-        low = {}
-        for _ in range(5):
+        slope = .10
+        flat = lambda: (heading + Vector((0, 0, -slope))).normalized()   # knuckles a touch under the wrist joint
+        H.orient_hand(s, flat(), Vector((0, 0, -1)))              # palm faces the desk
+
+        def settle():
+            """Lower the wrist (arm solved from the shoulder) until the lowest of heel, palm and forearm is on the top."""
+            for _ in range(5):
+                low = _arm_low(H, s, desk)
+                parts = [low[k] for k in ("heel", "palm", "forearm") if k in low]
+                if not parts: return
+                drop = min(parts) - (top + GAP)
+                if abs(drop) < .0015: return
+                w = bones[f"wrist.{s}"].head.copy(); e = bones[f"lowerarm01.{s}"].head.copy()
+                pole = e - (H.shoulder[s] + w) / 2           # keep the elbow where it is, out and back
+                H.solve_arm(s, w - Vector((0, 0, drop / sc)), pole)
+                H.orient_hand(s, flat(), Vector((0, 0, -1)))
+        settle()
+        # The sleeve cuff is thick: with the forearm resting on the top the palm can still float, so the hand bends
+        # down at the wrist (as a resting hand does) until the palm under the knuckles rests on the top as well.
+        for _ in range(8):
             low = _arm_low(H, s, desk)
-            if "palm" not in low: break
-            drop = min(low["palm"], low.get("forearm", 9e9)) - (top + GAP)
-            if abs(drop) < .0015: break
-            w = bones[f"wrist.{s}"].head.copy(); e = bones[f"lowerarm01.{s}"].head.copy()
-            pole = e - (H.shoulder[s] + w) / 2           # keep the elbow where it is, out and back
-            H.solve_arm(s, w - Vector((0, 0, drop / sc)), pole)
-            H.orient_hand(s, flat, Vector((0, 0, -1)))
+            if "palm" not in low or low["palm"] - top <= GAP + .002 or slope >= PALM_TILT_MAX: break
+            slope = min(PALM_TILT_MAX, slope + .06); H.orient_hand(s, flat(), Vector((0, 0, -1)))
+        settle()
         added = {i: 0.0 for i in range(1, 6)}
         for _ in range(8):
             low = _arm_low(H, s, desk); moved = False
@@ -240,7 +253,7 @@ def _rest_on_desk(H, desk):
         low = _arm_low(H, s, desk)
         print("HANDS rest on desk %s: desk top %.3f, gaps before %s, after %s, finger curl added %s" % (
             s, top, {k: round(v - top, 4) for k, v in sorted(before.items())},
-            {k: round(v - top, 4) for k, v in sorted(low.items())}, {k: round(v, 2) for k, v in added.items() if v}), flush=True)
+            {k: round(v - top, 4) for k, v in sorted(low.items())}, {k: round(v, 2) for k, v in added.items() if v}), "hand slope %.2f" % slope, flush=True)
 
 
 def library(H):
