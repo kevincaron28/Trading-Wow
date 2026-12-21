@@ -77,9 +77,17 @@ class WatchTests(unittest.TestCase):
         jobs = [job("render (stage, 3, 8, 3)", "completed", "failure", started=NOW), job("compose", "completed", "skipped")]
         d = rw.decide(run("completed", "failure", attempt=1), jobs, NOW)
         self.assertTrue(d["rerun"]); self.assertEqual(d["problems"][0][0], "failed:1")
-        d2 = rw.decide(run("completed", "failure", attempt=2), jobs, NOW)
-        self.assertFalse(d2["rerun"]); self.assertEqual(d2["problems"][0][0], "failed:2")
-        self.assertIn("retry failed too", rw.issue_text(run("completed", "failure", 2), "goldcandle-studio3d-show.yml", d2, "kevincaron28"))
+        d3 = rw.decide(run("completed", "failure", attempt=3), jobs, NOW)
+        self.assertFalse(d3["rerun"]); self.assertEqual(d3["problems"][0][0], "failed:3")
+        self.assertIn("retry failed too", rw.issue_text(run("completed", "failure", 3), "goldcandle-studio3d-show.yml", d3, "kevincaron28"))
+
+    def test_lost_render_machine_gets_a_second_retry(self):
+        # Dec 21: part 9 of the daily lost its GitHub machine; only render parts failed, so a second retry is worth it.
+        parts = [job("render (stage, 9, 45, github, -1)", "completed", "failure", started=NOW), job("compose", "completed", "skipped")]
+        self.assertTrue(rw.decide(run("completed", "failure", attempt=2), parts, NOW)["rerun"])
+        other = [job("compose", "completed", "failure", started=NOW)]
+        self.assertTrue(rw.decide(run("completed", "failure", attempt=1), other, NOW)["rerun"])
+        self.assertFalse(rw.decide(run("completed", "failure", attempt=2), other, NOW)["rerun"])
 
     def test_failed_publish_is_never_rerun(self):
         # Dec 19: YouTube posted, TikTok's sign-in failed, the re-run posted the Blizzard news episode on YouTube again.
