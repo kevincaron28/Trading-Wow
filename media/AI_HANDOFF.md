@@ -182,6 +182,8 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-21 (Claude): plans only, nothing built. `media/ROADMAP.md` Phase 5 adds item 28 (weekly podcast on Spotify, audio from the weekly recap,
+  -16 LUFS) and item 29 (Grix and the show inside the GoldCandle app). Each lists the open questions Kevin decides before work starts.
 - 2026-12-20 (Claude): Instagram suspended the new grix.goldcandle account; Kevin appealed. Until he says it is back: no browser sign-ins or
   scripted edits there, and INSTAGRAM_TOKEN stays unset. After that, connect only through Meta's official API with his own consent. Catch-up
   now gives Instagram one missed video at a time, in two windows a day (16 and 23 UTC), at least 6 hours after its last Reel, looking back 14 days.

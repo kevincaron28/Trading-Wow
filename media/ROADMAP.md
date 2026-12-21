@@ -74,6 +74,120 @@ Size: **S** under half a day, **M** about a day, **L** several days, as rough gu
 - [ ] **26. Faster renders.** First measure the half-size chart frames on GitHub (merged Dec 20). Then render the still room once and only the goblins per frame, if shadows and lantern light still match. Who: Claude. Size: L. Status: waiting for the first measured show
 - [ ] **27. Render machine.** Before Kevin buys used PCs, time `render_bench.py` on a candidate graphics card, so the choice rests on seconds per frame. Who: Kevin and Claude. Status: open
 
+### Phase 5: future updates (planned, not started)
+Kevin asked for these on Dec 20 as plans for a future update. Nothing here is built, and nothing goes public until Kevin
+has seen or heard a first private sample. The hard rules in `media/AI_HANDOFF.md` apply as for every other item.
+
+- [ ] **28. Weekly GoldCandle podcast on Spotify.** An 8 to 12 minute audio version of the weekly reset: Grix hosts, Zip reacts, made from the same weekly recap file as the Tuesday Short, with no video render. Free tools and free hosting only. Who: Claude builds; Kevin answers the questions below and owns the Spotify account. Size: L. Status: planned (Kevin, Dec 20: "plan the podcast and add to roadmap for a future update")
+- [ ] **29. Grix and the show inside the GoldCandle app.** The latest episode, Grix's weekly take and Grix as the app's guide, inside the app (this repo: `src/`, Android through Capacitor, version 1.7.0). Who: Claude builds; Kevin picks the pieces and approves screenshots. Size: M for the first app update, L for everything. Status: planned (Kevin, Dec 20: "a way to integrate grix and this project in the goldcandle app")
+
+#### Plan for item 28: the weekly podcast
+**What it is.** An audio show each week, after the US reset recap is ready. Grix reads the week's verified figures and
+Zip reacts between them. Fenwick can guest for the week's Blizzard news. It lives on Spotify (and, if Kevin wants, Apple
+Podcasts and other apps), so it adds nothing to the YouTube feed.
+
+**Length, honestly.** The weekly recap file (`recap/113/weekly-<key>.json`) keeps at most 5 risers, 5 fallers, 5 record
+highs and 5 crafts (`LIMIT = 5` in `collector/weekly.ts`), plus the GoldCandle 100, the sectors, the flip scorecard, gold
+traded and raid consumables. Read at about 150 words a minute with short reactions, that is roughly 6 to 8 minutes. Two
+segments the pipeline already verifies each week bring it to about 8 to 12 minutes: the week's Blizzard posts (`news.py`)
+and the Sunday faction gap (`faction_gap.py`). A full 15 minutes would need talk without figures, which is where shows
+start to sound padded, so 8 to 12 is the suggested target.
+
+**Running order.**
+1. Cold open, about 15 s: the week's biggest verified move, payoff first, as in the Short.
+2. Short music sting and "This is GoldCandle Weekly" (name to be decided).
+3. The whole market: GoldCandle 100 and the sector that moved most.
+4. Risers: up to 5, each with price, change and estimated sales a day. Zip reacts after each.
+5. Fallers: up to 5, same shape.
+6. Record highs, then the flip scorecard and the best crafts.
+7. Gold traded and raid consumables.
+8. From the newsroom: the week's Blizzard posts (Fenwick) and the latest faction gap, when they exist.
+9. Sign-off with "Search GoldCandle, free on Google Play."
+
+**Script.** A new `media/podcast.py` builds the script from the weekly recap with the same helpers the Shorts use
+(`speech_gold`, `speech_pct`, `move_phrase`, the mover checks in `produce.recap_episode`), but without the Short's word
+budget (`WORD_BUDGET["weekly"] = 92`). Each line is tagged with who says it. The banter between figures comes from fixed
+line lists that hold no numbers, prices, causes or advice (the same lists as item 18 and brief C), so the talk varies from
+week to week but no line can carry an unchecked figure. No AI model writes any figure. Tests compare every spoken number
+with the recap file, as `test_script_polish.py` does for the Shorts.
+
+**Voices.** `voices.say(text, wav, anchor)` per line: Kokoro first, then Piper, with each anchor's effects, exactly as
+today. Lines are joined with short pauses (about 0.3 s inside a segment, about 0.8 s between segments). Audio has no lip
+sync to keep in step, so pauses can be natural.
+
+**Mix and loudness.** Reuse the original synthesized music and sounds in `goblin_audio.py` (`opening`, `closing`, `bed`,
+`coins`), but play music only at the open, between segments and at the close. A music bed under 10 minutes of talk tires
+the ear. Loudness for podcast is **-16 LUFS integrated, true peak no higher than -1 dBTP** (Apple's podcast spec, which
+Spotify does not contradict); the Shorts stay at -14. Export MP3, 44.1 kHz, mono 128 kbps (Spotify takes MP3 from 96 to
+320 kbps). A 12 minute episode is about 12 MB. Episode notes list each figure with its data time, the source link and the
+AI-voices disclosure.
+
+**Render time.** Audio only, so minutes rather than hours on GitHub's free runners (a guess, to be measured on the first
+sample). It never competes with the video render queue.
+
+**Getting it to Spotify.** Two free ways:
+- **A. Spotify for Creators hosting.** Kevin makes the show on Spotify for Creators. Each week the workflow builds the MP3
+  and notes as a private artifact, and the episode is uploaded on the Spotify for Creators site (it takes MP3, M4A or WAV
+  and can schedule). I found no upload API for it, so this is a weekly upload by hand or by a browser session. Its RSS feed
+  can be turned on to reach Apple and others, but turning it on shows the account's email address in the feed.
+- **B. Our own feed, hands-off.** The workflow puts the MP3 and a podcast RSS file in the Cloudflare R2 storage that already
+  serves `data.kcaron.top`, and the feed is submitted once to Spotify (and Apple, Pocket Casts and others if wanted). After
+  that each new episode appears by itself. A year of episodes is about 0.6 GB, so check R2's free limit when building.
+  Spotify confirms ownership once with a code sent to the email in the feed. A switch file like `GOLDCANDLE_YT_AUTOPOST`
+  keeps new episodes private until Kevin turns posting on.
+- Suggested: B, because the goal is a show that runs without Kevin, and it matches how YouTube posting already works.
+
+**Cover art.** A square cover with original Grix art from the channel kit (`media/channel-kit/`). 3000 x 3000 px is the
+common size; check Spotify's and Apple's current cover rules when building.
+
+**Steps when it starts.**
+1. `podcast.py`, the line lists and tests; one private sample episode as a GitHub artifact for Kevin to hear.
+2. Kevin answers the questions below and, for A, makes the Spotify for Creators show.
+3. The publishing step, behind the switch file.
+4. First public episode after Kevin's yes.
+
+**Open questions for Kevin.**
+1. Length: 8 to 12 minutes (what the data fills), or 15 with more talk?
+2. Voices: Grix and Zip only, or Fenwick on the news and Mags on raid weeks too?
+3. Hosting: A (Spotify for Creators, a weekly upload) or B (our own feed, posts by itself)?
+4. Day and time: Tuesday at noon Toronto like the weekly Short, or another slot?
+5. Spotify only, or also Apple Podcasts and the other podcast apps?
+6. Show name: "GoldCandle Weekly", or another?
+7. Account: kcaronprojects@gmail.com, like the YouTube channel?
+
+#### Plan for item 29: Grix and the show in the GoldCandle app
+**Pieces, smallest first.**
+1. **Latest episode card.** On the Overview tab and the weekly recap screen (`src/ui/WeeklyRecap.tsx`), a card with the
+   newest Short: thumbnail, title, date and its verified headline. Tapping it opens YouTube (or TikTok) outside the app.
+   The media workflow writes a small `episodes.json` (kind, date, title, headline, video links, thumbnail) next to the
+   market data the app already reads, so new episodes show without an app update. Size: M.
+2. **Grix's weekly take.** The weekly recap screen opens with Grix's picture and the same headline line as that week's
+   verified episode, as text. Size: S once piece 1 exists.
+3. **Grix as the app's guide.** His original art on the welcome tour (`Onboarding.tsx`), empty screens (no alerts or
+   watchlist yet) and the alerts screen. Art from the existing stills, or from ChatGPT with brief A. Size: S to M.
+4. **Flip of the week with Grix.** The flip scorecard the weekly recap already carries, shown as a Grix card. Size: S.
+5. **Podcast player.** After item 28, play the weekly episode inside the app from the feed's MP3, no Spotify sign-in.
+   Size: M.
+6. **Alerts in Grix's style.** Later and opt-in: price alert notifications worded in Grix's voice, text only. Size: S.
+
+**Rules to keep.**
+- The privacy policy says the developer collects nothing. Opening YouTube outside the app keeps that true. A YouTube
+  player inside the app brings Google's tracking into it, which would need a privacy policy update and a new answer on the
+  Play data safety form, so the plan links out.
+- The app is in 8 languages and Grix speaks English. Text from Grix needs translations, or stays English with a note.
+- No numbers in the app from the show that the app doesn't already verify: the episode card shows the same headline the
+  episode was checked against.
+- An app release goes through the usual signed update and Play release, with screenshots for Kevin first.
+
+**Suggested first update:** pieces 1, 2 and 3 together, then 4. Pieces 5 and 6 wait for item 28 and for Kevin's call.
+
+**Open questions for Kevin.**
+1. Which pieces, and in what order? (Suggested: 1, 2 and 3 first.)
+2. Link out to YouTube (privacy policy unchanged), or play videos inside the app (policy and Play form change)?
+3. Grix in every app language with translated text, or English-only Grix lines?
+4. Grix for everyone, or an extra for people who removed ads?
+5. Also on the web version of GoldCandle, or the Android app only?
+
 ## Suggested order
 Items 2, 3 and 6 first (small and clearly wrong today), then 1, 4, 8 and 10 together as one sample for Kevin, then 7 so everything
 after that is measured. Items 8 to 10 cost no extra render time and should change how alive the show feels the most.
@@ -112,6 +226,7 @@ Used by item 18.
 Attach: the MP4 or the YouTube link. Compare its notes with the table above before adding items: an AI reviewer can describe things that are not there.
 
 ## Waiting on Kevin
+- Answer the open questions for the podcast (item 28) and for Grix in the app (item 29), when those updates start.
 - Verify the GoldCandle YouTube channel's phone number, so thumbnails work (item 21).
 - Say yes to the extra YouTube permission for the results log (item 7).
 - Pick the faction show length once both versions exist (item 5).
