@@ -1,11 +1,11 @@
 """GoldCandle Market News, broadcast template v2 (default since Dec 17 2026).
 
 A motion-graphics news broadcast built for Shorts/TikTok retention research (see AI_HANDOFF.md):
-payoff in the first frame, a visual change every 1-3 seconds (count-up numbers, chart draw, slide-ins,
+payoff in the first frame, a visual change every 1-3 seconds (number pops, chart draw, slide-ins,
 market wire ticker), word-by-word captions in 2-3 word chunks inside the platform safe zone, an original
 synthesized music bed with transition sounds, ducking under the voice and loudness normalised to
 -14 LUFS. Every number drawn comes from the verified episode; nothing animates a fake price move: the
-chart reveals the real recap sparkline left to right and counters land on the published value.
+chart reveals the real recap sparkline left to right and a headline number is only ever the published one.
 
 Presenter (opt-in, GOLDCANDLE_TEMPLATE=broadcast-v2-anchor): the original goblin anchor appears as a
 small picture-in-picture beside the captions, its mouth driven by the voice amplitude, as researched
@@ -336,16 +336,6 @@ def card_static(ep, s) -> tuple[Image.Image, dict]:
         d.text((40, h - 56), s["note"], font=fit(d, s["note"], 26, w - 80, "Medium"), fill=MUTED)
     return im, geo
 
-NUM = re.compile(r"^([+−-]?)([\d,]+(?:\.\d+)?)(%?)$")
-def metric_at(metric: str, p: float) -> str:
-    """Count-up text for a metric at progress p; lands exactly on the published string at p=1."""
-    m = NUM.match(metric)
-    if not m or p >= 1: return metric
-    sign, num, pc = m.groups(); v = float(num.replace(",", "")) * ease(p)
-    dec = len(num.split(".")[1]) if "." in num else 0
-    body = f"{v:,.{dec}f}" if "," in num else f"{v:.{dec}f}"
-    return sign + body + pc
-
 MONEY = re.compile(r"(?:([\d,]+)g)?\s*(?:(\d+)s)?\s*(?:(\d+)c)?")
 def _copper(text):
     """Copper in a card label like '3g 12s 99c', '+46s' or '19g'; None for anything else."""
@@ -408,9 +398,9 @@ def draw_card_dynamic(card, geo, s, t, lead, cues=()):
     """Animated parts on a copy of the static card at scene time t. cues: card_cues(), in the same scene time."""
     im = card.copy(); d = ImageDraw.Draw(im); col = geo["col"]; w, h = im.size
     count = 0.35 if lead else 0.7
-    p = 1.0 if lead and t == 0 else t / count
-    p = (0.7 + 0.3 * p) if lead else p
-    text = metric_at(s["metric"], p)
+    # The headline is the published figure from its first frame (Dec 21): a count-up showed +94% for a spoken 99% and
+    # -28% for a spoken 29% for a few frames, and a paused frame is a wrong number. The motion is the pop when it lands.
+    text = s["metric"]
     pop = 1 + 0.12 * math.exp(-max(0, t - count) * 9) if t >= count else 1
     mf = fit(d, s["metric"], int(geo["metric_size"] * pop), geo.get("metric_w", w - 64), "Black")
     mx = 30
