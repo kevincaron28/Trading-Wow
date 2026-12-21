@@ -34,6 +34,10 @@ SEGMENT_STRAP = {"fenwick": "FENWICK'S LEDGER", "mags": "MAGS'S WORKBENCH"}
 # The daily's ALL RULESETS card (Kevin, Dec 21; media/rulesets.py) is Grix's own chart story: a segment would show the
 # reader full screen with a strap, and the four prices are the point, so the card has to be on screen.
 EARLY = ("ALL RULESETS",)
+# The daily's COOLDOWN PICK card (Kevin, Dec 21: "love both"; media/produce.py) exists only on a day a cooldown craft pays.
+# It airs as Grix's chart story right after the lead, so its bars and price line are on screen: in a short show it takes
+# the second story (the index), in a long one it is one story more.
+PAYDAY = ("COOLDOWN PICK",)
 WPS = 2.75          # spoken words per second (Kokoro anchors at their desk speeds, a little conservative)
 GAP = 0.3           # seconds of air per beat
 BUDGET = 75.0       # target length (Kevin, Dec 18: no 59 s cut-off; Shorts take up to 3 min, so keep it tight at about 75 s)
@@ -345,7 +349,9 @@ def segment_scenes(kind, ep, keep, skip_lead=False):
     order = [i for i in PRIORITY.get(kind, range(len(ep["scenes"]))) if i < len(ep["scenes"]) and not (skip_lead and i == 0)]
     if kind in ("daily", "weekly"):
         early = [i for i, s in enumerate(ep["scenes"]) if s.get("label") in EARLY and not (skip_lead and i == 0)]
-        order = [i for i in order[:2] if i not in early] + early + [i for i in order[2:] if i not in early]
+        pay = [i for i, s in enumerate(ep["scenes"]) if s.get("label") in PAYDAY and not (skip_lead and i == 0)]
+        base = [i for i in order if i not in early and i not in pay]
+        order = base[:1] + pay + base[1:2] + early + base[2:]
     return sorted(order[:keep])
 
 
@@ -376,7 +382,7 @@ def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timin
     # How many scenes each desk keeps: start full, trim until the estimate fits. Reactions are what make it
     # feel like a team, so they outlast a desk's third story; a guest desk is dropped only as the last resort.
     # An EARLY card (the daily's ALL RULESETS) is one story more, not instead of one; the length budget below still trims.
-    early = lambda k: any(s.get("label") in EARLY for s in episodes[k]["scenes"]) and k in ("daily", "weekly")
+    early = lambda k: sum(any(s.get("label") in labels for s in episodes[k]["scenes"]) for labels in (EARLY, PAYDAY)) if k in ("daily", "weekly") else 0
     keep = {k: min(len(PRIORITY.get(k, episodes[k]["scenes"])) + early(k), len(episodes[k]["scenes"]), 1 + max_extra + (k == "gap") + early(k)) for k in [host_kind] * bool(host_kind) + guests}
     flags = dict(react=2, link=True, bridge=True, segments=True)
     if mode == "short":   # one story: no segments, bridge or cross-desk link; one reaction if it fits; straight from toss to story
