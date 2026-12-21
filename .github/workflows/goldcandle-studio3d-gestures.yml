@@ -26,7 +26,7 @@ env:
 jobs:
   stills:
     runs-on: ubuntu-24.04
-    timeout-minutes: 100
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -119,14 +119,11 @@ jobs:
                   for lands, hold, word, why in GP.plan_line(sc, vis[i], names.get(i), *((0.35, 0.3) if a == "grix" else (0.22, 0.22)))[:1]:
                       cands.append((0 if a == "grix" else 1, ("figure", "item", "word").index(why), lands, a, word, why))
           cands.sort(key=lambda c: (c[0], c[1], c[2]))
-          # Grix's best (a figure first), then another anchor's, else Grix again at least 3 s away
+          # Grix's best (a figure first): one gesture, six frames each way (renders are slow on GitHub's runners)
           keep = cands[:1]
-          other = [c for c in cands if keep and c[3] != keep[0][3]]
-          more = other or [c for c in cands if keep and abs(c[2] - keep[0][2]) > 3]
-          keep += more[:1]
           picks = []
           for _, _, lands, a, word, why in keep:
-              frames = [max(0, round((lands + d) * 15)) for d in (-0.8, -0.6, -0.4, -0.2, 0.0, 0.2, 0.47, 0.8)]
+              frames = [max(0, round((lands + d) * 15)) for d in (-0.6, -0.33, -0.13, 0.0, 0.33, 0.8)]
               picks.append(dict(anchor=a, word=word, why=why, lands=round(lands, 2), frames=frames))
           (w / "picks.json").write_text(json.dumps(picks, indent=1))
           os.makedirs(w / "pick", exist_ok=True)
@@ -134,7 +131,7 @@ jobs:
           print("PICKS", picks)
           PY
           for v in before after; do
-            "$BLENDER" -b "$WORK/$v/stage/performed.blend" --python studio3d/render_ranges.py -- --ranges "$WORK/pick/ranges.json" --shard 0 --shards 1 --size 540 --samples 16 --quality preview --out "$WORK/frames/$v" 2>&1 | grep -E "RANGES|rror" | tail -20
+            "$BLENDER" -b "$WORK/$v/stage/performed.blend" --python studio3d/render_ranges.py -- --ranges "$WORK/pick/ranges.json" --shard 0 --shards 1 --size 432 --samples 16 --quality preview --out "$WORK/frames/$v" 2>&1 | grep -E "RANGES|rror" | tail -20
           done
       - name: Contact sheets
         env:
@@ -154,7 +151,7 @@ jobs:
                   if c["start"] <= t + 1e-6: cam = c["camera"]
               u, v = (shots["head_uv"].get(cam) or {}).get(a, (0.5, 0.6))
               x, y = int(u * im.width), int((1 - v) * im.height)
-              wd = 300 if cam and cam.startswith(("CLOSE", "THREEQ")) else 220
+              wd = 240 if cam and cam.startswith(("CLOSE", "THREEQ")) else 176
               x0 = max(0, min(im.width - wd, x - wd // 2)); y0 = max(0, y - int(.28 * wd))
               return (x0, y0, x0 + wd, min(im.height, y0 + int(1.45 * wd)))
           sheets = []
