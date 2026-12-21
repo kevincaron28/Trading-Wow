@@ -120,6 +120,65 @@ jobs:
           for v in before after; do
             "$BLENDER" -b "$WORK/$v/performed.blend" --python studio3d/render_ranges.py -- --ranges "$WORK/pick/ranges.json" --shard 0 --shards 1 --size 540 --samples 16 --quality preview --out "$WORK/frames/$v" 2>&1 | grep -E "RANGES|rror" | tail -20
           done
+      - name: Listener close-ups at a wince, a grin and a raised brow (their own camera, only to judge the face)
+        run: |
+          # Most reactions land while a single shot shows the speaker, so the team shots alone show mostly nods. These
+          # stills put the listener's own close-up camera on at the reaction's peak, before and after, to judge the face.
+          python - <<'PY'
+          import json, os, pathlib, sys
+          sys.path.insert(0, "studio3d"); import show_react as R
+          w = pathlib.Path(os.environ["WORK"]); meta = json.loads((w / "show" / "timeline.json").read_text())
+          present = ["grix"] + sorted(p.name for p in (w / "guests").iterdir() if p.is_dir())
+          ev = R.plan(meta["timeline"], present, meta.get("seed", 7))
+          keep, used = [], set()
+          for want in ("wince", "grin", "brow", "smile", "shake"):
+              for a in sorted(ev, key=lambda x: (x == "grix", x)):
+                  if a == "zip" or want in used or len(keep) >= 3: continue   # Zip stands at the wall: no desk close-up
+                  for s, e, k in ev[a]:
+                      if k == want:
+                          keep.append(dict(tag="%s-%s" % (k, a), anchor=a, frame=int((s + R.ATTACK + 0.25) * 15))); used.add(want); break
+          (w / "close.json").write_text(json.dumps(keep)); print("CLOSE", keep)
+          for a in {p["anchor"] for p in keep}:
+              (w / f"close-{a}.json").write_text(json.dumps(sorted({p["frame"] for p in keep if p["anchor"] == a})))
+          PY
+          cat > "$WORK/one_cam.py" <<'PY'
+          import bpy, sys
+          cam, out = sys.argv[sys.argv.index('--') + 1:]
+          s = bpy.context.scene
+          for m in list(s.timeline_markers): s.timeline_markers.remove(m)
+          s.camera = bpy.data.objects[cam]
+          bpy.ops.wm.save_as_mainfile(filepath=out)
+          PY
+          for f in "$WORK"/close-*.json; do
+            [ -f "$f" ] || continue; a=$(basename "$f" .json); a=${a#close-}
+            for v in before after; do
+              "$BLENDER" -b "$WORK/$v/performed.blend" --python "$WORK/one_cam.py" -- "CLOSE_$a" "$WORK/$v/close-$a.blend" > "$WORK/logs/close-$v-$a.log" 2>&1 || { echo "no close-up camera for $a"; continue; }
+              "$BLENDER" -b "$WORK/$v/close-$a.blend" --python studio3d/render_ranges.py -- --ranges "$f" --shard 0 --shards 1 --size 540 --samples 16 --quality preview --out "$WORK/closeframes/$v-$a" 2>&1 | grep -E "RANGES|rror" | tail -8
+            done
+          done
+          pip install -q Pillow
+          python - <<'PY'
+          import json, os, pathlib
+          from PIL import Image, ImageDraw, ImageFont
+          w = pathlib.Path(os.environ["WORK"]); out = w / "react-stills"; out.mkdir(exist_ok=True)
+          try: f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 24)
+          except Exception: f = ImageFont.load_default()
+          rows = []
+          for p in json.loads((w / "close.json").read_text()):
+              ims = [w / "closeframes" / f"{v}-{p['anchor']}" / f"frame-{p['frame'] + 1:05d}.png" for v in ("before", "after")]
+              if not all(x.exists() for x in ims): print("missing", p); continue
+              a, b = [Image.open(x).convert("RGB") for x in ims]
+              y = int((1 - 0.627) * a.height); half = a.width // 2
+              a, b = [im.crop((0, max(0, y - half), im.width, max(0, y - half) + im.width)) for im in (a, b)]
+              S = Image.new("RGB", (a.width * 2 + 12, a.height + 44), (16, 18, 24)); d = ImageDraw.Draw(S)
+              S.paste(a, (0, 44)); S.paste(b, (a.width + 12, 44))
+              d.text((10, 8), "BEFORE  " + p["tag"], font=f, fill=(230, 230, 230)); d.text((a.width + 22, 8), "AFTER", font=f, fill=(240, 200, 80))
+              S.save(out / f"react-close-{p['tag']}.jpg", quality=85); rows.append(S)
+          if rows:
+              big = Image.new("RGB", (rows[0].width, sum(r.height for r in rows)), (16, 18, 24)); y = 0
+              for r in rows: big.paste(r, (0, y)); y += r.height
+              big.save(out / "react-close-before-after.jpg", quality=82)
+          PY
       - name: Before and after, side by side
         env:
           GH_TOKEN: ${{ github.token }}
