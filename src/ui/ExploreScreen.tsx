@@ -215,7 +215,7 @@ export function ExploreScreen() {
         <ul class="rows">
           {cooldowns.rows.map((c) => (
             <li key={c.recipe.id} class={`row${c.bestInGroup ? "" : " muted-row"}${openCd === c.recipe.id ? " cd-open" : ""}`}>
-              <button type="button" class="row-main" aria-expanded={openCd === c.recipe.id} onClick={() => setOpenCd(openCd === c.recipe.id ? null : c.recipe.id)}>
+              <button type="button" class="row-main no-pill" aria-expanded={openCd === c.recipe.id} onClick={() => setOpenCd(openCd === c.recipe.id ? null : c.recipe.id)}>
                 <ItemIcon item={catalog.data!.get(c.item)} meta={meta.data} />
                 <span class="row-name">
                   <span class={`name q${catalog.data!.get(c.item)?.quality ?? 1}`}>{name(c.item)}</span>
@@ -223,8 +223,7 @@ export function ExploreScreen() {
                   <span class="sub"><Money copper={c.profit} lang={s.lang} short /> {t(s.lang, "perCooldown")} · {t(s.lang, "cooldownEvery").replace("{n}", String(cooldownHours(c.seconds)))}{c.group ? ` · ${t(s.lang, "cooldownShared")}` : ""}</span>
                   {cooldowns.best === c && <span class="sub up">{t(s.lang, "cooldownWorth")}</span>}
                 </span>
-                <span class={`row-price ${c.perDay == null ? "" : c.perDay >= 0 ? "up" : "down"}`}><Money copper={c.perDay} lang={s.lang} short /><small class="per">{t(s.lang, "perDayShort")}</small></span>
-                <span class={`pill ${c.pct == null ? "" : c.pct >= 0 ? "up" : "down"}`}>{formatPct(c.pct, s.lang)}</span>
+                <span class={`row-price ${c.perDay == null ? "" : c.perDay >= 0 ? "up" : "down"}`}><Money copper={c.perDay == null ? null : Math.round(c.perDay / 100) * 100} lang={s.lang} short /><small class="per">{t(s.lang, "perDayShort")}</small></span>
               </button>
               {openCd === c.recipe.id && <CooldownDetail row={c} cut={houseCut(s.faction)} />}
             </li>
