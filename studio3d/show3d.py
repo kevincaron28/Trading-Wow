@@ -29,9 +29,9 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "media")); sys.path.insert(0, str(HERE))
 import broadcast_v2 as v2, goblin_audio, shows  # noqa: E402
 import episode3d as e3  # noqa: E402
+import show_delivery as D  # noqa: E402
 import show_script as S  # noqa: E402
 import title_frame as TF  # noqa: E402
-import show_delivery as D  # noqa: E402
 
 W, H, FPS, SR = v2.W, v2.H, v2.FPS, v2.SR
 ANCHOR_FPS = 15
