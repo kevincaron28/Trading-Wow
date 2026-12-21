@@ -182,6 +182,8 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-21 (Claude): plans only, nothing built. `media/ROADMAP.md` Phase 5 adds item 28 (weekly podcast on Spotify, audio from the weekly recap,
+  -16 LUFS) and item 29 (Grix and the show inside the GoldCandle app). Each lists the open questions Kevin decides before work starts.
 - 2026-12-20 (Claude, roadmap items 2, 3, 4, 6): the Play card is a small lower-third card (`episode3d.play_card`), captions sit higher, the coin
   flip waits for the close-up (`cut` in the anchor timeline), the part of a chart card being spoken lights up (`broadcast_v2.card_cues`, equal
   figures only), and YouTube titles use the Eastern day the numbers are from. Checks: `studio3d/test_faces.py`.
