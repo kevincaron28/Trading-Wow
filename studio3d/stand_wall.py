@@ -509,9 +509,9 @@ def gestures():
         elif sc['shot'] == 'cta':
             ev.append((t0 + .3, ['both'], min(1.4, max(.5, L - 1.0))))
     IN, OUT, SETTLE = .44, .52, HP.SETTLE   # were .34 and .38 with no settle
-    key('rest', 1); last_t = -9; n = 0
+    key('rest', 1); until = -9; n = 0   # not `last`: that is the keys' sign memory above
     for t, seq, hold in sorted(ev):
-        t = max(t, last_t + .3)
+        t = max(t, until + .3)
         if t + IN + hold + OUT > total: continue
         key('rest', fr(t))
         step = hold / max(1, len(seq))
@@ -521,7 +521,7 @@ def gestures():
             else:
                 key(g, fr(t + IN + j * step))
             key(g, fr(t + IN + (j + 1) * step - .08))
-        key('rest', fr(t + IN + hold + OUT)); last_t = t + IN + hold + OUT; n += 1
+        key('rest', fr(t + IN + hold + OUT)); until = t + IN + hold + OUT; n += 1
     key('rest', fr(total))
     log('gestures keyed', n, 'events over %.1fs' % total)
     bpy.ops.wm.save_as_mainfile(filepath=str(a.save.resolve()))
