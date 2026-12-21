@@ -12,11 +12,11 @@ else
   # failed a daily render part. Try the update three times, then go on: Ubuntu's own lists are what the install needs,
   # and the install itself still fails the job if a package can't be had.
   for try in 1 2 3; do
-    sudo apt-get -o DPkg::Lock::Timeout=300 update -qq && break
+    sudo timeout 240 apt-get -o DPkg::Lock::Timeout=300 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update -qq && break
     echo "apt-get update failed (try $try of 3)"; [[ $try -lt 3 ]] && sleep $((try * 15))
   done
   for try in 1 2; do
-    sudo apt-get -o DPkg::Lock::Timeout=300 install -y -qq $PKGS >/dev/null && break
+    sudo timeout 420 apt-get -o DPkg::Lock::Timeout=300 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install -y -qq $PKGS >/dev/null && break
     [[ $try -eq 2 ]] && { echo "apt-get install failed twice"; exit 1; }
     echo "apt-get install failed, trying again"; sleep 20
   done

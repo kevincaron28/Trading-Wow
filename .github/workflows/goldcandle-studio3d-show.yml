@@ -457,6 +457,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/render-setup
+        # Setup takes 1 to 2 minutes. On Dec 21 it hung twice on a GitHub machine (parts 9 and 35 of the daily) and held
+        # the whole show for about an hour each time; a hang now fails the part fast, and the render watch re-runs it.
+        timeout-minutes: 10
         with:
           anchor: ${{ matrix.job.anchor }}
           grix_ref: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
@@ -521,6 +524,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/render-setup
+        # Setup takes 1 to 2 minutes. On Dec 21 it hung twice on a GitHub machine (parts 9 and 35 of the daily) and held
+        # the whole show for about an hour each time; a hang now fails the part fast, and the render watch re-runs it.
+        timeout-minutes: 10
         with:
           anchor: ${{ matrix.job.anchor }}
           grix_ref: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
