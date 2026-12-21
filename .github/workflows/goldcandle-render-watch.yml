@@ -8,6 +8,11 @@ on:
     - cron: '*/15 * * * *'
   repository_dispatch:
     types: [collector-check]
+  # The moment a show or episode run ends: a failed render is re-run within a minute instead of at the next watch
+  # (Dec 21: the daily's run failed at 10:46 AM and the late schedule left it there until Kevin saw it).
+  workflow_run:
+    workflows: ["GoldCandle Live show (3D news team, R&D)", "GoldCandle 3D broadcast episode (R&D)"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:

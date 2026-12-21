@@ -4,7 +4,8 @@ Every 15 minutes (.github/workflows/goldcandle-render-watch.yml) it looks at the
 of the live show and the 3D episode workflow on main:
   - a render part running longer than PART_LIMIT_MIN, or any job waiting for a runner longer than QUEUE_LIMIT_MIN:
     behind pace or stuck -> alert issue for Kevin;
-  - a run that failed (not cancelled) on its first attempt: re-run its failed jobs once, and tell Kevin. A failed
+  - a run that failed (not cancelled) on its first attempt: re-run its failed jobs, and tell Kevin; when only render
+    parts failed (a GitHub machine that dropped out, Dec 21), a second time if the first retry fails too. A failed
     publish job is never re-run (Dec 19: a TikTok sign-in failure re-ran publish and the Blizzard news episode went up
     on YouTube twice); it gets an alert instead, and media/publish.py also refuses a second upload of an episode;
   - a run whose retry failed too: alert issue (nothing posts).
@@ -72,7 +73,12 @@ def problems(run, jobs, now):
 def decide(run, jobs, now):
     """{'problems': [...], 'rerun': bool} for one run."""
     p = problems(run, jobs, now)
-    rerun = run["status"] == "completed" and run.get("conclusion") == "failure" and int(run.get("run_attempt", 1)) == 1 and bool(p)
+    attempt = int(run.get("run_attempt", 1))
+    failed = [j["name"] for j in jobs if j.get("conclusion") == "failure"]
+    # A second retry only when nothing but render parts failed: on Dec 21 one GitHub machine dropped out mid-part
+    # ("lost communication with the server"), which says nothing about the show itself.
+    parts_only = bool(failed) and all(n.startswith("render") for n in failed)
+    rerun = run["status"] == "completed" and run.get("conclusion") == "failure" and bool(p) and (attempt == 1 or (attempt == 2 and parts_only))
     # Never re-run a publish job: it may already have posted on one platform before another one failed.
     if any(j.get("conclusion") == "failure" and j["name"].startswith("publish") for j in jobs):
         rerun = False
@@ -126,7 +132,7 @@ def issue_text(run, wf, decision, owner):
     lines = [f"@{owner} the GoldCandle {name} render needs attention: {run['html_url']}", ""]
     lines += [f"- {s}" for _, s in decision["problems"]]
     if decision["rerun"]:
-        lines += ["", "I re-ran the failed jobs once. If the retry fails too, this issue gets another note."]
+        lines += ["", "I re-ran the failed jobs. If the retry fails too, this issue gets another note."]
     elif any(c == "publish-failed" for c, _ in decision["problems"]):
         lines += ["", "Whatever already posted stays up, and nothing is uploaded a second time. The catch-up job (goldcandle-catch-up.yml) tries the missing platform again twice an hour."]
     elif any(c.startswith("failed:") for c, _ in decision["problems"]):
