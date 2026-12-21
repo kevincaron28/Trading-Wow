@@ -51,7 +51,7 @@ class BufferTests(unittest.TestCase):
 
     def test_no_tiktok_channel_in_buffer_is_a_clear_failure(self):
         r = self.go(FakeBuffer(channels=[{"id": "x", "name": "n", "service": "instagram"}]))
-        self.assertIn("no TikTok channel", r["failed"]["tiktok"])
+        self.assertIn("no TikTok (grix.goldcandle) channel", r["failed"]["tiktok"])
 
     def test_buffer_refusing_the_post_says_why(self):
         r = self.go(FakeBuffer(post_error="Queue limit reached"))
@@ -80,6 +80,30 @@ class BufferTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"GOLDCANDLE_PUBLISH": "dry-run", "GOLDCANDLE_TIKTOK_MODE": "inbox"}, clear=True):
             r = publish.run(self.folder, platforms=("tiktok",), now=NOW)
         self.assertEqual(r["plan"]["platforms"]["tiktok"]["url"], publish.TT_INBOX)
+
+    def test_instagram_and_facebook_reels_through_buffer(self):
+        net = FakeBuffer(channels=[{"id": "ch-tt", "name": "grix.goldcandle", "service": "tiktok"},
+                                   {"id": "ch-fb", "name": "GoldCandle", "service": "facebook"},
+                                   {"id": "ch-ig", "name": "grix.goldcandle", "service": "instagram"}])
+        env = {**ENV, "GOLDCANDLE_INSTAGRAM_ROUTE": "buffer"}
+        with mock.patch.dict(os.environ, env, clear=True):
+            r = publish.run(self.folder, platforms=("tiktok", "instagram", "facebook"), now=NOW, send=net)
+        self.assertEqual(set(r["posted"]), {"tiktok", "instagram", "facebook"})
+        by = {p["channelId"]: p for p in net.posts}
+        self.assertEqual(by["ch-ig"]["metadata"], {"instagram": {"type": "reel", "shouldShareToFeed": True, "isAiGenerated": True}})
+        self.assertEqual(by["ch-fb"]["metadata"], {"facebook": {"type": "reel"}})
+        self.assertEqual(by["ch-tt"]["mode"], "shareNow")
+
+    def test_instagram_stays_direct_unless_switched(self):
+        with mock.patch.dict(os.environ, {"GOLDCANDLE_PUBLISH": "dry-run"}, clear=True):
+            r = publish.run(self.folder, platforms=("instagram",), now=NOW)
+        self.assertNotIn("buffer", r["plan"]["platforms"]["instagram"])
+
+    def test_facebook_without_a_page_in_buffer_says_so(self):
+        r = self.go(FakeBuffer(), env=ENV) if False else None
+        with mock.patch.dict(os.environ, ENV, clear=True):
+            r = publish.run(self.folder, platforms=("facebook",), now=NOW, send=FakeBuffer())
+        self.assertIn("no Facebook (the GoldCandle Page) channel", r["failed"]["facebook"])
 
     def test_check_lists_channels_and_posts_nothing(self):
         import buffer_check
