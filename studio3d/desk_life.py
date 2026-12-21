@@ -273,7 +273,7 @@ def front_light(arc):
     ph, r_off, z, elev, spread = 0.0, -1.25, .10, math.radians(14), math.radians(46)
     p = at(arc, ph, r_off, z).translation
     bpy.ops.object.light_add(type="AREA", location=p); L = bpy.context.object; L.name = "Desk life front light"; L[TAG] = True
-    d = L.data; d.shape = "RECTANGLE"; d.size = 2.6; d.size_y = .25; d.energy = 70; d.color = (1.0, .64, .34)
+    d = L.data; d.shape = "RECTANGLE"; d.size = 2.6; d.size_y = .25; d.energy = 60; d.color = (1.0, .64, .34)
     if hasattr(d, "spread"): d.spread = spread
     for attr in ("visible_camera", "visible_glossy"):
         if hasattr(L, attr): setattr(L, attr, False)
@@ -307,6 +307,13 @@ def apply(scene=None):
             if o.type == "MESH": props.objects.link(o)
         L.light_linking.blocker_collection = props
         for co in props.collection_objects: co.light_linking.link_state = "EXCLUDE"
+        # The press stands right in the beam and read as a blown-out copper block (Dec 21 stills): it is lit by the room
+        # and its own furnace only.
+        press = bpy.data.collections.new("Desk life: press not lit by the front light")
+        for o in _made:
+            if o.type == "MESH" and o.name.startswith("Coin press"): press.objects.link(o)
+        L.light_linking.receiver_collection = press
+        for co in press.collection_objects: co.light_linking.link_state = "EXCLUDE"
     except Exception as e:
         report["shadow link"] = "skipped " + repr(e)
     report["objects"] = sum(1 for o in _made if o.type == "MESH")
