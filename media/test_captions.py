@@ -39,6 +39,10 @@ class Cues(unittest.TestCase):
             self.assertIsNone(captions.for_episode(d))
             pathlib.Path(d, "timeline.json").write_text(json.dumps({"timeline": [{"words": []}]}))
             self.assertIsNone(captions.for_episode(d))
+            # the solo 3D episode's timeline.json has another shape: no captions, no error
+            for other in ([1, 2], {"timeline": ["scene"]}, {"timeline": [{"words": [[0.1, "x"]]}]}):
+                pathlib.Path(d, "timeline.json").write_text(json.dumps(other))
+                self.assertIsNone(captions.for_episode(d))
 
 
 class CapHttp(FakeHttp):

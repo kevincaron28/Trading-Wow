@@ -90,7 +90,7 @@ def for_episode(folder) -> str | None:
     if not p.is_file(): return None
     try:
         cs = cues(json.loads(p.read_text(encoding="utf-8")))
-    except (ValueError, TypeError, KeyError):
+    except Exception:  # a timeline of another shape (the solo 3D episode) or a broken file: post without captions
         return None
     return srt(cs) if cs else None
 
