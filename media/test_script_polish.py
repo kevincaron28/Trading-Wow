@@ -51,6 +51,31 @@ class ScriptPolish(unittest.TestCase):
         for kind in ('daily','raid'):
             text=' '.join(s['voice'] for s in recap_episode(full(),CAT,kind,KEY,NOW)['scenes']).lower()
             for w in ('buy now','sell now','you should','invest','guaranteed'):self.assertNotIn(w,text)
+    def test_story_lines_change_shape_but_not_figures(self):
+        # media/ROADMAP.md item 38 (Kevin, Dec 21: shows "always original and not repetitive"): a card says its verified
+        # figures in a different sentence shape from one day to the next; the figures themselves never change.
+        import produce as P, re
+        keep=P.check_recap; P.check_recap=lambda *a,**k:None
+        try:
+            for kind in ('daily','weekly'):
+                said={};cards={}
+                for i in range(14):
+                    key=(dt.date(2026,12,17)+dt.timedelta(days=i)).isoformat()
+                    r=full()
+                    if kind=='weekly':r.update(kind='weekly',start=END-7*86400)
+                    e=recap_episode(r,CAT,kind,key,NOW)
+                    self.assertLessEqual(words(e),WORD_BUDGET[kind])
+                    for s in e['scenes']:said.setdefault(s['label'],[]).append((i,s['voice']));cards[s['label']]=s
+                for label,lines in said.items():
+                    card=cards[label]; corpus=" ".join(str(v) for v in card.values() if isinstance(v,(str,int,float)))+" 24"
+                    for _,v in lines:   # every figure a shape says is on the card (or the 24 of "in 24 hours")
+                        for n in re.findall(r"\d+(?:\.\d+)?",v):self.assertIn(n,re.findall(r"\d+(?:\.\d+)?",corpus),(kind,label,v))
+                    for (i,a),(j,b) in zip(lines,lines[1:]):
+                        if j==i+1 and label not in ('ALL RULESETS',):self.assertNotEqual(a,b,(kind,label,i))
+                    for _,v in lines:
+                        for w in ('buy now','sell now','you should','invest','guaranteed'):self.assertNotIn(w,v.lower())
+        finally:
+            P.check_recap=keep
     def test_alert_detail(self):
         data={'t':NOW.timestamp(),'items':{'1':[10,40000,50,4,35000,20000,300]}}
         e=alert_episode(data,CAT,KEY,NOW)
