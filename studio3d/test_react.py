@@ -127,7 +127,7 @@ class React(unittest.TestCase):
             self.assertEqual(len(arr), n); self.assertEqual(arr[-1], 0.0, k)
         s, e, k = next(x for x in self.ev["fenwick"] if x[2] == "wince")
         mid = round((s + R.ATTACK + 0.2) * R.FPS)
-        self.assertGreater(c["face"]["eyeSquintRight"][mid], 0.4)
+        self.assertGreater(c["face"]["eyeSquintRight"][mid], 0.7)   # strong enough to read on a phone
         self.assertGreater(c["pitch"][mid], 1.0)                 # the head pulls back on a wince
         self.assertLessEqual(max(abs(v) for v in c["pitch"]), 6.0)
         self.assertLessEqual(max(abs(v) for v in c["yaw"]), 4.0)

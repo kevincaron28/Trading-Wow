@@ -54,6 +54,9 @@ FACE = {
     "nod":   {"browInnerUp": .06},
     "shake": {"browDownLeft": .12, "browDownRight": .12, "mouthPressLeft": .15, "mouthPressRight": .15},
 }
+# The first preview (Dec 21, listeners' own close-ups) showed these too faint to read on a phone: each kind is scaled up
+# by this much on top of the values above (shape keys still stop at their slider limits).
+STRENGTH = {"grin": 1.7, "smile": 1.5, "wince": 1.7, "brow": 1.7, "nod": 1.0, "shake": 1.4}
 # Head: (seconds after the reaction starts, yaw, pitch) waypoints in degrees, pitch < 0 dips the chin (show_gaze's
 # convention: about the anchor's left-right axis, positive raises the gaze). Each eases between waypoints.
 HEAD = {
@@ -268,7 +271,7 @@ def curves(events, total, rnd=None, fps=FPS):
             w = envelope(s, e, kind, t) * gain
             if w > 0:
                 for k, v in FACE[kind].items():
-                    arr = face.setdefault(k, [0.0] * n); arr[i] += v * w
+                    arr = face.setdefault(k, [0.0] * n); arr[i] += v * w * STRENGTH[kind]
             y, p = head_at(s, e, kind, t)
             yaw[i] += y * gain; pitch[i] += p * gain
     return dict(face={k: [round(v, 4) for v in arr] for k, arr in face.items()},
