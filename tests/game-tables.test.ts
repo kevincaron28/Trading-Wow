@@ -13,7 +13,7 @@ import {
   type GameItems,
 } from "../collector/game-tables.ts";
 import { applyGameItems } from "../collector/game-apply.ts";
-import { recipesFromTables } from "../collector/build-recipes-wago.ts";
+import { cooldownsFromTables, recipesFromTables } from "../collector/build-recipes-wago.ts";
 import type { TipShard } from "../collector/tooltips.ts";
 
 const subs = { "4:2": ["Leather", "Cuir"], "2:7": ["Sword", "Epée"], "4:1": ["Cloth", "Tissu"] } as Record<string, [string, string]>;
@@ -155,5 +155,38 @@ describe("recipes from the game tables", () => {
     const { recipes, vendor } = recipesFromTables(t, [[1353, 165, 2302, 1, 3, [[2320, 1], [2318, 3]]]]);
     expect(recipes).toEqual([[1353, 165, 2302, 1, 3, [[2320, 1], [2318, 2]]], [57129, 164, 266145, 2, 2, [[11371, 8]]]]);
     expect(vendor).toEqual({ "2320": 10 });
+  });
+
+  it("reads recipe cooldowns: own, shared by category, from category charges; skips short ones and other difficulties", () => {
+    const abilities = [
+      { ID: "1", Spell: "11" }, // own 4-day cooldown
+      { ID: "2", Spell: "12" }, // shared 1-day category cooldown (transmute-like)
+      { ID: "3", Spell: "13" }, // same category
+      { ID: "4", Spell: "14" }, // 1.5 s: a global cooldown, not a craft cooldown
+      { ID: "5", Spell: "15" }, // cooldown from its charge category
+      { ID: "6", Spell: "16" }, // only a heroic-difficulty row
+      { ID: "7", Spell: "17" }, // not a recipe we keep
+    ];
+    const cooldowns = [
+      { SpellID: "11", DifficultyID: "0", RecoveryTime: "345600000", CategoryRecoveryTime: "0" },
+      { SpellID: "12", DifficultyID: "0", RecoveryTime: "0", CategoryRecoveryTime: "86400000" },
+      { SpellID: "13", DifficultyID: "0", RecoveryTime: "0", CategoryRecoveryTime: "86400000" },
+      { SpellID: "14", DifficultyID: "0", RecoveryTime: "1500", CategoryRecoveryTime: "0" },
+      { SpellID: "16", DifficultyID: "2", RecoveryTime: "86400000", CategoryRecoveryTime: "0" },
+      { SpellID: "17", DifficultyID: "0", RecoveryTime: "86400000", CategoryRecoveryTime: "0" },
+    ];
+    const categories = [
+      { SpellID: "12", DifficultyID: "0", Category: "1205", ChargeCategory: "0" },
+      { SpellID: "13", DifficultyID: "0", Category: "1205", ChargeCategory: "0" },
+      { SpellID: "15", DifficultyID: "0", Category: "0", ChargeCategory: "900" },
+    ];
+    const categoryInfo = [{ ID: "900", ChargeRecoveryTime: "259200000" }];
+    expect(cooldownsFromTables({ abilities, cooldowns, categories, categoryInfo }, new Set([1, 2, 3, 4, 5, 6]))).toEqual({
+      "1": [345_600, 0],
+      "2": [86_400, 1205],
+      "3": [86_400, 1205],
+      "5": [259_200, 900],
+    });
+    expect(cooldownsFromTables({ abilities }, new Set([1]))).toEqual({});
   });
 });
