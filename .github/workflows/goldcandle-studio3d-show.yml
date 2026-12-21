@@ -92,6 +92,9 @@ jobs:
       est_minutes: ${{ steps.plan.outputs.est_minutes }}
       frames: ${{ steps.plan.outputs.frames }}
       per: ${{ steps.plan.outputs.per }}
+      # Resume (studio3d/render_resume.py): the earlier run whose scene and finished frames this show picks up, or ''.
+      resume: ${{ steps.resume.outputs.root }}
+      frames_from: ${{ steps.resume.outputs.frames_from }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -116,7 +119,8 @@ jobs:
           python - <<'PY'
           import datetime as d, os, subprocess, pathlib, zoneinfo
           now = d.datetime.now(d.timezone.utc); aday = now.astimezone(zoneinfo.ZoneInfo("America/Toronto")).date()
-          day = now.date() if (now.hour, now.minute) >= (13, 30) else now.date() - d.timedelta(days=1)
+          end_h = 12 if now.date() >= d.date(2026, 12, 22) else 13   # the day ends at 12:00 UTC from Dec 22 (PR 247)
+          day = now.date() if (now.hour, now.minute) >= (end_h, 30) else now.date() - d.timedelta(days=1)
           key = os.environ.get("INPUT_KEY") or day.isoformat()
           wday = now.date() if (now.hour, now.minute) >= (15, 30) else now.date() - d.timedelta(days=1)
           wkey = (wday - d.timedelta(days=(wday.weekday() - 1) % 7)).isoformat()
@@ -133,16 +137,38 @@ jobs:
           with open(os.environ["GITHUB_ENV"], "a") as f: f.write(f"SHOW_KEY={key}\n")
           PY
           if [[ -z "$INPUT_KIND" || "$INPUT_KIND" == all ]]; then test -f eps/daily/episode.json; else test -f "eps/$INPUT_KIND/episode.json"; fi
+      - id: resume
+        # A failed show is picked up where it stopped, never rendered again from the start (Kevin, Dec 21): an earlier run
+        # of the last 20 hours that planned and staged this same episode lends its plan, scene and finished frames.
+        if: steps.pick.outputs.go == 'true' && env.AUTO == 'true' && steps.pick.outputs.kind != ''
+        name: Pick up an earlier run of this show that stopped part-way
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ steps.pick.outputs.kind }}
+        run: |
+          ep=$(python -c "import json,os;print(json.load(open(f\"eps/{os.environ['KIND']}/publication.json\"))['episode_id'])")
+          python studio3d/render_resume.py find --episode "$ep" --run "$GITHUB_RUN_ID" --out "$RUNNER_TEMP/resume.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          root=$(python -c "import json,os;print(json.load(open(os.environ['RUNNER_TEMP']+'/resume.json')).get('root',''))")
+          if [[ -n "$root" ]] && gh run download "$root" -R "$GITHUB_REPOSITORY" -n show-plan -D "$WORK/show"; then
+            cp "$RUNNER_TEMP/resume.json" "$WORK/show/resume.json"   # so a later run can follow the chain back to the scene
+            echo "root=$root" >> "$GITHUB_OUTPUT"
+            echo "frames_from=$(python -c "import json,os;print(','.join(map(str,json.load(open(os.environ['RUNNER_TEMP']+'/resume.json'))['frames_from'])))")" >> "$GITHUB_OUTPUT"
+          else
+            rm -rf "$WORK/show"
+          fi
       - id: plan
         if: steps.pick.outputs.go == 'true'
         name: Script, voices, master mix and one plan per anchor
         env:
           KIND: ${{ steps.pick.outputs.kind }}
+          RESUME: ${{ steps.resume.outputs.root }}
         run: |
+          if [[ -z "$RESUME" ]]; then
           python studio3d/test_show_script.py
           python studio3d/test_faces.py
           python -m unittest discover -s studio3d -p "test_render_guard.py"
           python -m unittest discover -s studio3d -p "test_render_split.py"
+          python -m unittest discover -s studio3d -p "test_render_resume.py"
           python -m unittest discover -s studio3d -p "test_show_card.py"
           python -m unittest discover -s studio3d -p "test_gaze.py"
           python studio3d/show3d.py plan --episodes eps --out "$WORK/show" ${KIND:+--kinds "$KIND"}
@@ -150,6 +176,9 @@ jobs:
           [[ -z "$KIND" ]] || cp "eps/$KIND/publication.json" "$WORK/show/publication.json"
           cat "$WORK/show/script.txt" | tee -a "$GITHUB_STEP_SUMMARY"
           rm -rf "$WORK/show/lines"
+          else
+          echo "Resuming run $RESUME: its plan and scene, so the frames already rendered fit." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           python - <<'PY'
           import json, math, os, pathlib, sys
           sys.path.insert(0, "studio3d"); import render_budget as rb, render_split as rs
@@ -194,7 +223,7 @@ jobs:
 
   prepare:
     needs: plan
-    if: ${{ needs.plan.outputs.go == 'true' && !inputs.reuse_run }}
+    if: ${{ needs.plan.outputs.go == 'true' && !inputs.reuse_run && needs.plan.outputs.resume == '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -330,19 +359,40 @@ jobs:
     # it never holds one of the render slots here. PC off, GOLDCANDLE_PC_RENDER=off, GOLDCANDLE_SHOW_PC_JOBS=0 or a
     # start that fails: every frame stays on GitHub.
     needs: [plan, prepare, stage]
-    if: ${{ always() && needs.prepare.result == 'success' && needs.stage.result != 'failure' && needs.stage.result != 'cancelled' }}
+    if: ${{ always() && (needs.prepare.result == 'success' || (needs.plan.result == 'success' && needs.plan.outputs.resume != '')) && needs.stage.result != 'failure' && needs.stage.result != 'cancelled' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       contents: read
       actions: write  # starts the PC's run
     env:
       FRAMES: ${{ needs.plan.outputs.frames }}
+      RESUME: ${{ needs.plan.outputs.resume }}
     outputs:
       pc: ${{ steps.split.outputs.pc }}
       jobs: ${{ steps.split.outputs.jobs }}
+      render: ${{ steps.split.outputs.render }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        if: env.RESUME != ''
+        with:
+          name: show-plan
+          path: /home/runner/studio-work/show
+      - name: Frames the earlier runs already rendered (resume only)
+        if: env.RESUME != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM: ${{ needs.plan.outputs.frames_from }}
+        run: |
+          python3 studio3d/render_resume.py fetch --runs "$FROM" --out "$WORK/have"
+          python3 studio3d/render_resume.py missing --ranges "$WORK/show/stage-ranges.json" --have "$WORK/have" --out "$WORK/missing/missing.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: env.RESUME != ''
+        with:
+          name: show-missing
+          path: /home/runner/studio-work/missing
+          retention-days: 3
       - id: pick
         env:
           BEAT: ${{ vars.GOLDCANDLE_PC_HEARTBEAT }}
@@ -362,7 +412,8 @@ jobs:
           elif [[ -n "$BEAT" ]]; then why="PC heartbeat is $(( (now - BEAT) / 60 )) min old"; fi
           if [[ "$WANT" == 0 ]]; then pc=false; why="GOLDCANDLE_SHOW_PC_JOBS is 0"
           elif [[ "$LAYOUT" != newsroom ]]; then pc=false; why="only the shared newsroom is split with the PC"
-          elif (( FRAMES < 120 )); then pc=false; why="a short sample"; fi
+          elif (( FRAMES < 120 )); then pc=false; why="a short sample"
+          elif [[ -n "$RESUME" ]]; then pc=false; why="a resumed show renders only its missing frames, all on GitHub"; fi
           echo "pc=$pc" >> "$GITHUB_OUTPUT"
           echo "Render on Kevin's PC: $pc ($why)" | tee -a "$GITHUB_STEP_SUMMARY"
       - id: split
@@ -374,6 +425,7 @@ jobs:
           PER: ${{ needs.plan.outputs.per }}
         run: |
           jobs="$ALL"
+          if [[ -n "$RESUME" ]]; then jobs=$(python3 studio3d/render_resume.py jobs --missing "$WORK/missing/missing.json" --per "$PER"); fi
           if [[ "$PC" == true ]]; then
             split=$(python3 studio3d/render_split.py jobs --frames "$FRAMES" --per "$PER" --pc)
             if gh workflow run goldcandle-pc-frames.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f show_run="$GITHUB_RUN_ID" -f size="$SIZE" -f quality="$GOLDCANDLE_RENDER_QUALITY" -f samples="$RSAMPLES"; then
@@ -383,6 +435,7 @@ jobs:
             fi
           fi
           echo "pc=$PC" >> "$GITHUB_OUTPUT"; echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
+          [[ "$jobs" == "[]" ]] && echo "render=false" >> "$GITHUB_OUTPUT" || echo "render=true" >> "$GITHUB_OUTPUT"
 
   stills:
     # A first look within minutes: four frames of the shared newsroom at quick settings, copied to the
@@ -442,7 +495,7 @@ jobs:
 
   render:
     needs: [plan, prepare, stage, where]
-    if: ${{ always() && needs.where.result == 'success' }}
+    if: ${{ always() && needs.where.result == 'success' && needs.where.outputs.render != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     strategy:
@@ -463,12 +516,19 @@ jobs:
         with:
           anchor: ${{ matrix.job.anchor }}
           grix_ref: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
-          run_id: ${{ github.run_id }}
+          run_id: ${{ needs.plan.outputs.resume || github.run_id }}   # a resumed show renders from the run that staged it
           token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        if: matrix.job.ranges == 'missing'
+        with:
+          name: show-missing
+          path: /home/runner/studio-work/missing
       - name: Render ${{ matrix.job.anchor }} part ${{ matrix.job.shard }}
         timeout-minutes: 150   # parts are planned at 2 hours at most (render_budget.PART_LIMIT_MIN): past this the part is stuck
+        env:
+          RANGES: ${{ matrix.job.ranges == 'missing' && '/home/runner/studio-work/missing/missing.json' || '/home/runner/studio-work/a/ranges.json' }}
         run: |
-          args=(--ranges "$WORK/a/ranges.json" --share ${{ matrix.job.share }} --slice ${{ matrix.job.piece }} --shard ${{ matrix.job.shard }} --shards ${{ matrix.job.shards }})
+          args=(--ranges "$RANGES" --share ${{ matrix.job.share }} --slice ${{ matrix.job.piece }} --shard ${{ matrix.job.shard }} --shards ${{ matrix.job.shards }})
           bash studio3d/ci/render_part.sh "$WORK/frames" "${args[@]}"
       - uses: actions/upload-artifact@v4
         with:
@@ -547,7 +607,8 @@ jobs:
   compose:
     needs: [plan, where, render, pc-watch, render-back]
     # pc-watch and render-back are skipped when the PC isn't used or delivered everything.
-    if: ${{ !cancelled() && needs.render.result == 'success' && (needs.where.outputs.pc != 'true' || needs.pc-watch.result == 'success') && (needs.render-back.result == 'success' || needs.render-back.result == 'skipped') }}
+    # A resumed show with every frame already rendered skips render.
+    if: ${{ !cancelled() && (needs.render.result == 'success' || (needs.render.result == 'skipped' && needs.where.result == 'success' && needs.where.outputs.render == 'false')) && (needs.where.outputs.pc != 'true' || needs.pc-watch.result == 'success') && (needs.render-back.result == 'success' || needs.render-back.result == 'skipped') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
@@ -556,6 +617,7 @@ jobs:
     env:
       KEY: ${{ needs.plan.outputs.key }}
       KIND: ${{ needs.plan.outputs.kind }}
+      RESUME: ${{ needs.plan.outputs.resume }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -569,13 +631,23 @@ jobs:
           name: show-plan
           path: /home/runner/studio-work/show
       - uses: actions/download-artifact@v4
+        # a resumed show whose frames were all rendered before has none of its own
+        continue-on-error: ${{ needs.plan.outputs.resume != '' }}
         with:
           pattern: show-frames-*
           path: /home/runner/studio-work/dl
+      - name: The frames earlier runs of this show already rendered (resume only)
+        if: env.RESUME != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM: ${{ needs.plan.outputs.frames_from }}
+        run: python3 studio3d/render_resume.py fetch --runs "$FROM" --out "$WORK/dl/show-frames-stage-resumed"
       - uses: actions/download-artifact@v4
         with:
           pattern: show-anchor-*
           path: /home/runner/studio-work/meta
+          run-id: ${{ needs.plan.outputs.resume || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Frames per anchor
         env:
           ANCHORS: ${{ needs.plan.outputs.render_anchors }}
