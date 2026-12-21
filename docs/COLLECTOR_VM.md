@@ -86,7 +86,7 @@ nothing: no prices from 1 December 18:01 to 2 December. Since then `collector/pu
 2. stops when Blizzard has nothing new (Blizzard refreshes every few hours, not hourly);
 3. publishes the prices (GitHub, then R2) before anything else;
 4. then runs the indexes (10-minute limit) and the recaps only for houses where one is due (12-minute limit, about
-   every 6 hours, after 13:00 UTC and after each weekly reset), and publishes again.
+   every 6 hours, after the day ends at 12:00 UTC (13:00 UTC until 21 Dec 2026) and after each weekly reset), and publishes again.
 
 ## Sales state and the filled-hours rescale (3 December 2026)
 
@@ -180,7 +180,7 @@ nothing else is named):
   10:30 in Québec in winter, 11:30 in summer; collector/regions.ts WEEKLY_RESET has every region);
 - the monthly recap on the 1st.
 
-**How it runs.** After the hourly run that first covers the period's end (13:00 UTC, or the weekly reset) has published the new recap to R2, the VM starts
+**How it runs.** After the hourly run that first covers the period's end (12:00 UTC, 13:00 UTC until 21 Dec 2026, or the weekly reset) has published the new recap to R2, the VM starts
 GitHub's **Post recap** workflow (`.github/workflows/recap-post.yml`) with a `repository_dispatch` event
 (`collector/discord-recap.ts dispatch`). It is an event, not a schedule: GitHub skipped scheduled runs for hours on 19
 November. The workflow then:

@@ -61,7 +61,7 @@ important broadcasts when market events happen. Vertical 1080x1920 for YouTube S
 | `assets/` | Original goblin portrait + speaking pose + mouth rig. The rig names him "Grix Goldwick"; the README says "Grix GoldCandle". Kevin to pick one name. |
 | Draft PR #128 + branch `studio3d-continue` | ChatGPT's 3D studio R&D (Blender/MPFB), continued by Claude on Dec 17 (see "3D studio" below). Not approved, not merged, not used by production. |
 
-Episodes: `daily` (after the 13:00 UTC recap), `weekly` (Tuesdays after the 15:00 UTC US weekly reset, the week from reset to reset), `raid` (Tue/Fri, from the daily recap's
+Episodes: `daily` (after the 12:00 UTC recap, 7 AM Toronto; 13:00 UTC until 21 Dec 2026), `weekly` (Tuesdays after the 15:00 UTC US weekly reset, the week from reset to reset), `raid` (Tue/Fri, from the daily recap's
 raid consumables), `alert` (price watch, rule of Dec 20: at most one per Eastern day, started 4 to 8 PM Eastern, ±50% off its
 7-day average for 3 hours, 100 sold and 1,000 gold traded in 24 h, same item once in 7 days; `ALERT_*` in `produce.py`).
 Triggers: `repository_dispatch recap-published` from the collector; an hourly cron at minute 47 that checks the

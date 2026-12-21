@@ -119,7 +119,7 @@ function Logo({ size }: { size: number }) {
   );
 }
 
-/** "26 nov. 2026" or "15 – 22 déc. 2026": the period as days (the recap ends on the last one: 13:00 UTC, or a week at the weekly reset). */
+/** "26 nov. 2026" or "15 – 22 déc. 2026": the period as days (the recap ends on the last one: 12:00 UTC, or a week at the weekly reset). */
 export function periodText(r: Pick<RecapFile, "kind" | "start" | "end">, lang: Lang): string {
   const fmt = (sec: number, o: Intl.DateTimeFormatOptions) => new Date(sec * 1000).toLocaleDateString(lang === "fr" ? "fr-CA" : "en-US", { timeZone: "UTC", ...o });
   if (r.kind === "daily") return fmt(r.end, { day: "numeric", month: "long", year: "numeric" });
