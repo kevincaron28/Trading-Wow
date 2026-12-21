@@ -94,6 +94,14 @@ class React(unittest.TestCase):
         react = self.beats[5]
         self.assertEqual([k for s, e, k in self.ev["zip"] if react["start"] <= s < react["start"] + react["length"]][:1], ["wince"])
 
+    def test_team_shot_reactions_peak_before_the_cut(self):
+        for k, b in enumerate(self.beats):
+            if b["shot"] not in ("two", "quad"): continue
+            for a in ANCHORS:
+                for s, e, kind in self.ev[a]:
+                    if b["start"] <= s < b["start"] + b["length"]:
+                        self.assertLessEqual(s + R.ATTACK, b["start"] + b["length"] - 0.15 + 1e-6, (b["voice"], a, kind))
+
     def test_never_while_talking_and_gone_before_the_next_line(self):
         for a in ANCHORS:
             for s, e, k in self.ev[a]:

@@ -112,6 +112,8 @@ jobs:
           (w / "picks.json").write_text(json.dumps(keep))
           os.makedirs(w / "pick", exist_ok=True); (w / "pick" / "ranges.json").write_text(json.dumps(sorted({i for _, i, _ in keep})))
           print("PICKS", keep); print("PLAN", {a: R.summary(e) for a, e in ev.items()})
+          for b in beats: print("%5.1f %-7s %-5s %-7s %s" % (b["start"], b["speaker"], b["shot"], b["role"], b["voice"][:70]))
+          for a, es in ev.items(): print(a, [(round(s, 1), k) for s, _, k in es])
           PY
       - name: Stills (540 wide, preview quality)
         run: |

@@ -189,6 +189,11 @@ def triggers(b, anchors):
         kind = by_mood.get(m, "nod")
         if role == "hook" and kind == "smile": kind = "brow"
         for a in listeners: out.append((t, a, kind))
+    if b.get("shot") in ("two", "quad"):
+        # A team shot cuts away when its short line ends ("Big one, Grix!" is about a second): the reaction peaks on
+        # screen, while the line is still on air, even if the word that causes it comes at the very end.
+        end = float(b["start"]) + float(b["length"]) - ATTACK - DELAY[1] - 0.15
+        out = [(max(vs, min(t, end)), a, k) for t, a, k in out]
     return out
 
 
