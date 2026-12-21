@@ -22,6 +22,8 @@ env:
   TOOLS: ${{ github.workspace }}/../studio-tools
   WORK: /home/runner/studio-work
   BLENDER_USER_RESOURCES: ${{ github.workspace }}/../studio-tools/blender-user
+  # a commit message with [wall only] stages and renders only Zip at the wall (saves a desk re-render)
+  SOURCES: ${{ contains(github.event.head_commit.message, '[wall only]') && 'wall' || 'desk wall' }}
 
 jobs:
   stills:
@@ -40,7 +42,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           desk=""; wall=""; best=0
-          for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/goldcandle-studio3d-show.yml/runs?per_page=100" --jq '.workflow_runs[].id'); do
+          # finished runs only (many runs stop early with nothing to render), two pages: anchors are kept 3 days
+          ids=$(for pg in 1 2; do gh api "repos/$GITHUB_REPOSITORY/actions/workflows/goldcandle-studio3d-show.yml/runs?status=success&per_page=100&page=$pg" --jq '.workflow_runs[].id'; done)
+          for id in $ids; do
             names=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts?per_page=100" --jq '[.artifacts[] | select(.expired == false) | .name] | join(" ")')
             [[ " $names " == *" show-plan "* && " $names " == *" show-anchor-grix "* ]] || continue
             n=$(tr ' ' '\n' <<< "$names" | grep -cE '^show-anchor-(fenwick|mags)$' || true)
@@ -91,11 +95,11 @@ jobs:
       - name: The shared newsroom, without and with the habits
         run: |
           mkdir -p "$WORK/logs"
-          for src in desk wall; do
+          for src in $SOURCES; do
             S="$WORK/$src"; [ -d "$S/show" ] || continue
             mkdir -p "$S/guests"
             for d in "$S"/meta/show-anchor-*; do a=${d##*show-anchor-}; [ "$a" = grix ] || [ "$a" = stage ] || mv "$d" "$S/guests/$a"; done
-            force=$([ "$src" = desk ] && echo mags,fenwick || echo zip)
+            force=$([ "$src" = desk ] && echo "${HABIT_DESK:-mags,fenwick}" || echo zip)
             for v in before after; do
               mkdir -p "$S/$v"
               h=1; [ "$v" = before ] && h=0
@@ -112,7 +116,7 @@ jobs:
           PEAK = {"thump": H.THUMP_UP, "monocle": .6, "bounce": .12}
           for src, who in (("desk", ("mags", "fenwick")), ("wall", ("zip",))):
               f = w / src / "show" / "timeline.json"
-              if not f.exists(): continue
+              if not f.exists() or not (w / src / "after" / "performed.blend").exists(): continue
               meta = json.loads(f.read_text())
               present = ["grix"] + sorted(p.name for p in (w / src / "guests").iterdir() if p.is_dir())
               for a in who:
@@ -130,7 +134,7 @@ jobs:
                   (w / src).mkdir(exist_ok=True)
                   (w / src / f"ranges-{v}.json").write_text(json.dumps(sorted({i for p in picks if p["src"] == src for i in ([p["peak"]] if v == "before" else p["frames"])})))
           PY
-          for src in desk wall; do
+          for src in $SOURCES; do
             S="$WORK/$src"; [ -f "$S/after/performed.blend" ] || continue
             for v in before after; do
               [ "$(cat "$S/ranges-$v.json")" = "[]" ] && continue
