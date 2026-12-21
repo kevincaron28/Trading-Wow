@@ -54,21 +54,24 @@ def layout(box, rows, lo_hi_extra, span):
 
 def _line_layer(g, rows, col):
     """The area, the glow and the line, at full reveal, as an RGBA picture of the plot (cached by the caller)."""
-    from PIL import Image, ImageDraw, ImageFilter, ImageChops
+    from PIL import Image, ImageDraw, ImageFilter
     px0, py0, px1, py1 = g["plot"]; m = 24
     ox, oy = px0 - m, py0 - m; w, h = int(px1 - px0 + 2 * m), int(py1 - py0 + 2 * m)
     S = lambda x, y: ((x - ox) * SS, (y - oy) * SS)
     segs = [[S(g["x"](p[0]), g["y"](p[1])) for p in seg] for seg in segments(rows)]
     big = (w * SS, h * SS)
-    # Area: the shape under each piece of line, filled with a fade from the line's highest point down to the plot's floor.
-    shape = Image.new("L", big, 0); sd = ImageDraw.Draw(shape); floor = (py1 - oy) * SS
+    # Area: under each piece of line, fading from the line itself down to the plot's floor (so a low stretch keeps its fill).
+    import numpy as np
+    floor = (py1 - oy) * SS; top = np.full(big[0], np.inf)
     for xy in segs:
-        if len(xy) > 1: sd.polygon(xy + [(xy[-1][0], floor), (xy[0][0], floor)], fill=255)
-    top = min(y for xy in segs for _, y in xy); fade = Image.new("L", (1, big[1]), 0)
-    for yy in range(big[1]):
-        u = (yy - top) / max(1, floor - top)
-        fade.putpixel((0, yy), int(118 * max(0.0, 1 - u) ** 1.35) if yy >= top else 118)
-    area = Image.new("RGBA", big, col + (0,)); area.putalpha(ImageChops.multiply(shape, fade.resize(big)))
+        for (ax, ay), (bx, by) in zip(xy, xy[1:]):
+            xs = np.arange(int(math.ceil(min(ax, bx))), int(math.floor(max(ax, bx))) + 1)
+            xs = xs[(xs >= 0) & (xs < big[0])]
+            if bx != ax: top[xs] = np.minimum(top[xs], ay + (by - ay) * (xs - ax) / (bx - ax))
+    yy = np.arange(big[1])[:, None]; depth = np.clip((floor - top)[None, :], 1, None)
+    u = np.where(np.isfinite(top)[None, :] & (yy >= top[None, :]) & (yy <= floor), (yy - top[None, :]) / depth, np.nan)
+    alpha = np.nan_to_num(110 * (1 - np.clip(u, 0, 1)) ** 1.5, nan=0).astype(np.uint8)
+    area = Image.new("RGBA", big, col + (0,)); area.putalpha(Image.fromarray(alpha, "L"))
     # Glow: the line, wide and blurred.
     glow = Image.new("RGBA", big, col + (0,)); gd = ImageDraw.Draw(glow)
     for xy in segs:
@@ -145,7 +148,7 @@ def draw(im, box, c, reveal, font, pulse=0.0):
     if start is not None:
         nf = font(TEXT, "SemiBold"); name = c.get("start_name") or "START"
         at = clear_spot(d, name, nf, ys, px0, px1, py0, py1, marks); tw = d.textlength(name, font=nf)
-        _blend(im, lambda ld: ld.rounded_rectangle((at[0] - 8, at[1] - 3, at[0] + tw + 8, at[1] + nf.size + 7), radius=8, fill=NAVY + (215,)))
+        _blend(im, lambda ld: ld.rounded_rectangle((at[0] - 8, at[1] - 3, at[0] + tw + 8, at[1] + nf.size + 7), radius=8, fill=NAVY + (180,)))
         d = ImageDraw.Draw(im); d.text(at, name, font=nf, fill=AXIS)
         boxes["start"] = (at[0] - 10, at[1] - 6, at[0] + tw + 10, at[1] + nf.size + 10)
     if reveal < .985: return boxes
@@ -159,9 +162,19 @@ def draw(im, box, c, reveal, font, pulse=0.0):
         a, b = (g["x"](hh) for hh in c["end_hours"])
         _blend(im, lambda ld: ld.rounded_rectangle((a - 4, ye - 6, b + 4, ye + 6), radius=6, fill=LEVEL + (70,)))
         d = ImageDraw.Draw(im); d.line((a, ye, b, ye), fill=LEVEL, width=4)
-        nf = font(TEXT, "Bold"); name = c.get("end_name") or "END PRICE"
-        at = clear_spot(d, name, nf, ye, px0, px1, py0, py1, marks); tw = d.textlength(name, font=nf)
-        _blend(im, lambda ld: ld.rounded_rectangle((at[0] - 8, at[1] - 3, at[0] + tw + 8, at[1] + nf.size + 7), radius=8, fill=NAVY + (215,)))
+        nf = font(TEXT, "Bold"); name = c.get("end_name") or "END PRICE"; tw = d.textlength(name, font=nf)
+        # Its name beside its bar: above or below it, or just left of it, wherever the line and the dot stay furthest away.
+        spots = [(b - tw, ye - nf.size - 14), (b - tw, ye + 12), (a - 18 - tw, ye - nf.size / 2 - 2), (a - tw / 2, ye + 12),
+                 (a - tw / 2, ye - nf.size - 14), (b - tw, ye - 2 * nf.size - 26), (b - tw, ye + nf.size + 24)]
+        def room(x, y):
+            if x < px0 + 4 or y < py0 + 2 or y + nf.size > py1 - 2: return -1
+            near = [max(ta - (y + nf.size), y - tb, 0) for mx, ta, tb in marks if x - 8 <= mx <= x + tw + 8]
+            dot = 0 if x - 20 <= ex <= x + tw + 20 and y - 20 <= ey <= y + nf.size + 20 else 999
+            sb = boxes.get("start")
+            if sb and x - 8 < sb[2] and sb[0] < x + tw + 8 and y - 4 < sb[3] and sb[1] < y + nf.size + 6: return -1
+            return min(near + [dot, 24])   # clear by 24 px is enough: then the nearest spot to the bar (listed first) wins
+        at = max(spots, key=lambda p: room(*p))
+        _blend(im, lambda ld: ld.rounded_rectangle((at[0] - 8, at[1] - 3, at[0] + tw + 8, at[1] + nf.size + 7), radius=8, fill=NAVY + (180,)))
         d = ImageDraw.Draw(im); d.text(at, name, font=nf, fill=LEVEL); from_x = b
     else: from_x = ex
     for xx in range(int(from_x) + 14, int(px1), 10): d.line((xx, ye, xx + 4, ye), fill=col, width=2)   # dotted to the scale
