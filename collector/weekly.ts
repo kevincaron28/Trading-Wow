@@ -93,9 +93,10 @@ export interface WeeklyFile {
   salesKnown?: boolean;
   /** Cooldown Crafts index (since 1.6): every craft with a cooldown at the end of the period, most profit per cooldown
    * first: [recipe, crafted item, cooldown seconds, shared group (0 = its own), profit per cooldown, material cost,
-   * output price, output sold per day | null, worth a cooldown 0/1]. `best`: the recipe most worth a cooldown, or null
-   * (src/lib/cooldowns.ts WORTH). Only crafts whose output and materials are priced. */
-  cooldowns?: { best: number | null; rows: [number, number, number, number, number, number, number, number | null, number][] } | null;
+   * output price, output sold per day | null, worth a cooldown 0/1, materials [[item, quantity, unit price]]]. `best`: the
+   * recipe most worth a cooldown, or null (src/lib/cooldowns.ts WORTH). Only crafts whose output and materials are
+   * priced. The best one's output also gets a sparkline (`sparks`), for the daily show's cooldown card. */
+  cooldowns?: { best: number | null; rows: [number, number, number, number, number, number, number, number | null, number, [number, number, number][]][] } | null;
 }
 
 /** Points per sparkline. */
@@ -515,12 +516,14 @@ export function buildRecap(input: WeeklyInput, startH: number, endH: number): We
     const rows = cooldownCrafts(input.book, now, "market", cut).filter((r) => r.profit != null && r.sell != null && r.cost.perCraft != null);
     cooldowns = {
       best: bestCooldown(rows, now)?.recipe.id ?? null,
-      rows: rows.map((r) => [r.recipe.id, r.item, r.seconds, r.group, r.profit!, r.cost.perCraft!, r.sell!, r.soldPerDay, worthDoing(r, now) ? 1 : 0]),
+      rows: rows.map((r) => [r.recipe.id, r.item, r.seconds, r.group, r.profit!, r.cost.perCraft!, r.sell!, r.soldPerDay, worthDoing(r, now) ? 1 : 0, r.cost.reagents.map((g) => [g.id, g.qty, g.unit!])]),
     };
   }
 
   const sparkIds = new Set<number>();
   for (const rows of [risers, fallers, tradedRows, raid?.rows, recordHighs, recordLows, flips?.rows, crafts?.rows]) for (const r of rows ?? []) sparkIds.add(r[0]);
+  const bestCd = cooldowns?.rows.find((r) => r[0] === cooldowns!.best);
+  if (bestCd) sparkIds.add(bestCd[1]);
   const sparks: Record<string, (number | null)[]> = {};
   for (const id of sparkIds) {
     const h = input.histories.get(id);

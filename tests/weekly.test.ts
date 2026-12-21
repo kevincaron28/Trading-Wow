@@ -122,6 +122,8 @@ describe("weekly recap (collector)", () => {
     expect(w.cooldowns!.best).toBe(10487);
     const [recipe, item, seconds, group, profit, cost, sell, , worth] = w.cooldowns!.rows[0]!;
     expect([recipe, item, seconds, group, profit, cost, sell, worth]).toEqual([10487, 14342, 342_000, 0, Math.round(300_000 * 0.95 - 200_000), 200_000, 300_000, 1]);
+    expect(w.cooldowns!.rows[0]![9]).toEqual([[14256, 2, 100_000]]);
+    expect(w.sparks![14342]).toHaveLength(24); // the best one's sparkline, for the show's card
     expect(w.cooldowns!.rows).toHaveLength(1); // recipe 1 has no cooldown
     expect(buildWeekly(input([[14342, { h: hours(from, () => 300_000, 10), d: [] }]], { book: parseRecipes({ recipes: [], vendor: {} }) }))!.cooldowns).toBeNull();
   });
