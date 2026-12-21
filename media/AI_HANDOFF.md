@@ -190,6 +190,14 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-21 (Claude; Kevin: "Build the title frame"): every GoldCandle Live Short opens on a 1 s still title frame
+  (`studio3d/title_frame.py`, `TITLE_SECONDS`), frame 0 included, so the Shorts feed (which shows a frame, never a custom cover)
+  shows the show's name, the hook's item or post, the hook card's own figure (the strap's `metric`, same string) and the data day,
+  then cuts to the hook. Words stay in x 64..880, y 230..1390. Art: `media/title-art/` (README there), else the desk partner's
+  card (`SHARE`), else `media/thumb-art`, else a gradient. `show3d.plan` plans the show in 35 s minus the title (short mode),
+  `mix.wav` runs on the video clock (opening bell and horn alone under the title, voice from the cut), `timeline.json` keeps the
+  show clock (`total`) and adds `title` and `video`. The PR 221 show card on the first 2.2 s is gone (the title frame does its job).
+  Checks: `studio3d/test_show_card.py`. Look check: `media/card_preview.py` also draws `title-frame-<kind>.png`.
 - 2026-12-21 (Claude; Kevin: "we can include trading advice", ROADMAP item 35): GoldCandle Live gives Grix's trader verdict after an
   item story, one per desk at most (role `verdict`, Grix on camera, `single` shot). Rule 1 above now allows it. The rule table is
   `studio3d/show_verdicts.py` (docstring = the table: gainers and record highs sell, fallers never sell (buy at their low, else hold),

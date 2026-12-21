@@ -3,12 +3,12 @@ they are, and the new thumbnails don't show on them; he wants the show named cle
 
 One place for each show's name, the fixed lines that open its description, its tags and its hashtags. Used by the
 YouTube title (thumbnail.title), the description (produce.metadata), the upload (publish.youtube_request) and the
-show card on the video's first frames (studio3d/show3d.show_card), so the title, the description and the picture
-never name a show differently.
+title frame that opens the video (studio3d/title_frame.py), so the title, the description and the picture never name a
+show differently.
 
-Why the first frames: the YouTube Shorts feed shows a frame of the video, not the custom thumbnail, and custom
-thumbnails need a verified channel (set_thumbnail.py got 403 "forbidden" on Dec 20). The show card makes the frame the
-feed picks say which show it is.
+Why the first frames: the YouTube Shorts feed shows a frame of the video, not the custom thumbnail, and a Short takes no
+custom cover at all (set_thumbnail.py got 403 "forbidden" on Dec 20). The title frame makes the frame the feed picks say
+which show it is.
 
 Rule 1 of AI_HANDOFF.md holds: these lines say what each show is, never a number or a claim about the market.
 """

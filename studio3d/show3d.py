@@ -30,6 +30,7 @@ sys.path.insert(0, str(ROOT / "media")); sys.path.insert(0, str(HERE))
 import broadcast_v2 as v2, goblin_audio, shows  # noqa: E402
 import episode3d as e3  # noqa: E402
 import show_script as S  # noqa: E402
+import title_frame as TF  # noqa: E402
 
 W, H, FPS, SR = v2.W, v2.H, v2.FPS, v2.SR
 ANCHOR_FPS = 15
@@ -171,8 +172,10 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
         e3.check_episode(ep); episodes[k] = ep
     out.mkdir(parents=True, exist_ok=True)
     # Length (show_script.length(): GOLDCANDLE_LENGTH, short by default): a short show aims for its budget and plans again with
-    # the real line lengths, a little tighter each time, until it is within its hard maximum (35 s).
-    mode = S.length(); budget, cap = S.target(S.short_pick(episodes) if mode == "short" else episodes, mode), S.hard_max(mode)
+    # the real line lengths, a little tighter each time, until it is within its hard maximum (35 s). The title frame
+    # (title_frame.TITLE_SECONDS, before the hook) counts inside both, so the posted video never runs past the maximum.
+    title = TF.TITLE_SECONDS
+    mode = S.length(); budget, cap = S.target(S.short_pick(episodes) if mode == "short" else episodes, mode) - title, S.hard_max(mode) - title
     cache, engines = {}, set()
 
     def timing(b):  # real spoken length once a line has been voiced, plus its air; the word estimate before that
@@ -182,16 +185,16 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
         return max(MIN_LEN.get(b["role"], 0.9), (e - a) + (0.72 if b["role"] == "story" else 0.4))
 
     for attempt in range(5):
-        aim = (budget - 1.5 * attempt) if mode == "short" else budget if attempt == 0 else min(CAP - 0.6, S.BUDGET + 4)
+        aim = (budget - 1.5 * attempt) if mode == "short" else budget if attempt == 0 else min(CAP - title - 0.6, S.BUDGET + 4 - title)
         show = S.build(episodes, budget=aim, timing=timing, mode=mode); S.check(show, episodes)
         beats = show["beats"]; engines |= _speak_all(beats, out, cache)
         total = _time(beats)
-        print(f"PLAN try {attempt + 1} ({mode}): budget {aim:.1f}s, estimate {show['estimate']}s, real {total:.2f}s, {len(beats)} beats", flush=True)
+        print(f"PLAN try {attempt + 1} ({mode}): budget {aim:.1f}s, estimate {show['estimate']}s, real {total:.2f}s + {title:.1f}s title, {len(beats)} beats", flush=True)
         if total <= cap: break
-        if mode == "short" and attempt == 4 and total <= CAP:   # one story can't be cut further: post it rather than nothing
-            print(f"PLAN warning: short show runs {total:.1f}s, over {cap:.0f}s", flush=True); break
+        if mode == "short" and attempt == 4 and total + title <= CAP:   # one story can't be cut further: post it rather than nothing
+            print(f"PLAN warning: short show runs {total + title:.1f}s, over {cap + title:.0f}s", flush=True); break
     else:
-        raise ValueError(f"show too long: {total:.1f}s (limit {cap:.0f}s)")
+        raise ValueError(f"show too long: {total + title:.1f}s (limit {cap + title:.0f}s)")
     seed = int(hashlib.sha1(show["key"].encode()).hexdigest()[:8], 16)
     anchors = [a for a in ("grix", "zip", "fenwick", "mags") if any(b["speaker"] == a for b in beats)]
 
@@ -209,7 +212,11 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
         events += beat_sounds(b, beats[k - 1] if k else None, lead_split(b, firsts.get((b["kind"], b["speaker"])) == k))
     g = 0.9 / max(1e-6, np.abs(voice).max()); voice *= g
     e3.write_wav(out / "voice.wav", voice[: int(total * SR)])
-    e3.write_wav(out / "mix.wav", goblin_audio.mix(voice, events, total, seed))
+    # mix.wav runs on the video's clock: the title frame first, under the opening bell and horn call alone (no voice: the
+    # card has to read, and the hook figure is said with the strap showing it), a steam whoosh into the cut, then the show.
+    lead = np.zeros(int(round(title * SR)), np.float32)
+    shifted = [(name, at + title) for name, at in events] + ([("turn", title - 0.18)] if title else [])
+    e3.write_wav(out / "mix.wav", goblin_audio.mix(np.concatenate([lead, voice]), shifted, total + title, seed)[: int((total + title) * SR)])
 
     # ---- one plan folder per anchor, in the shape perform_grix.py reads (master times, own voice only)
     for a in anchors:
@@ -241,13 +248,14 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
         print(f"ANCHOR {a}: {sum(1 for b in beats if b['speaker'] == a)} lines, {len(frames)} frames on screen", flush=True)
 
     for b in beats: b.pop("wav", None)
-    meta = dict(total=total, fps=FPS, anchor_fps=ANCHOR_FPS, seed=seed, anchors=anchors, voice_engine=",".join(sorted(engines)),
+    # total: the show's own clock (anchors, frames, timeline); title: seconds of title frame before it; video: the posted length
+    meta = dict(total=total, title=title, video=round(total + title, 3), fps=FPS, anchor_fps=ANCHOR_FPS, seed=seed, anchors=anchors, voice_engine=",".join(sorted(engines)),
                 frames_30=math.ceil(total * FPS), show={k: v for k, v in show.items() if k != "beats"}, timeline=beats)
     (out / "timeline.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False))
     (out / "light.json").write_text(json.dumps(chart_frames(beats, total)))
     (out / "episodes.json").write_text(json.dumps(episodes, indent=1, ensure_ascii=False))
     (out / "script.txt").write_text("\n".join(f"{b['start']:5.1f}  {b['speaker']:8s} {b['shot']:6s} {b['voice']}" for b in beats), encoding="utf-8")
-    print(f"PLAN {len(beats)} beats, {total:.2f}s, anchors {anchors}, voice {meta['voice_engine']}", flush=True)
+    print(f"PLAN {len(beats)} beats, {total:.2f}s + {title:.1f}s title = {total + title:.2f}s video, anchors {anchors}, voice {meta['voice_engine']}", flush=True)
     return meta
 
 # ----------------------------------------------------------------------------- compose: graphics
@@ -307,26 +315,10 @@ def header(show) -> Image.Image:
     return im
 
 
-CARD_HOLD, CARD_FADE = 2.2, 0.4   # seconds the show card stays, then fades
-CARD_Y = 1408                     # under the ticker, above the Shorts caption overlay at the bottom
-
-
-def show_card(show, t) -> Image.Image | None:
-    """Big show title on the first frames (Kevin, Dec 21: say clearly which show it is). The Shorts feed shows a frame
-    of the video, not the custom thumbnail, so frame 0 carries it in full. Fades out after CARD_HOLD seconds."""
-    name = show_name(show)
-    if not name or not 0 <= t < CARD_HOLD + CARD_FADE: return None
-    a = 1.0 if t < CARD_HOLD else 1 - v2.ease((t - CARD_HOLD) / CARD_FADE)
-    x0, x1, h = v2.SAFE_L, v2.SAFE_R, 236
-    im = Image.new("RGBA", (W, h + 20), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    d.rounded_rectangle((x0, 0, x1, h), 26, fill=(*v2.INK, int(235 * a)), outline=(*v2.GOLD, int(255 * a)), width=5)
-    kick = "GOLDCANDLE  •  TODAY'S SHOW"; fk = v2.font(28, "Black")
-    d.text(((x0 + x1) / 2, 34), kick, font=fk, fill=(*v2.GOLD, int(255 * a)), anchor="mm")
-    fn = v2.fit(d, name, 124, x1 - x0 - 60, "Black", 60)
-    d.text(((x0 + x1) / 2, 118), name, font=fn, fill=(*v2.WHITE, int(255 * a)), anchor="mm", stroke_width=4, stroke_fill=(*v2.INK, int(255 * a)))
-    sub = f"WOW FOREVER  •  {header_date(show)}"
-    d.text(((x0 + x1) / 2, 200), sub, font=v2.fit(d, sub, 30, x1 - x0 - 60, "SemiBold"), fill=(*v2.MUTED, int(255 * a)), anchor="mm")
-    return im
+def title_card(show, beats=None):
+    """The title frame (title_frame.py) for a planned show: its host show, its hook beat's story and figure, and the day
+    the numbers are from. (picture, report). It replaced the show card of PR 221 on the first frames (Kevin, Dec 21)."""
+    return TF.draw(TF.facts(dict(show, beats=beats if beats is not None else show["beats"]), header_date(show)))
 
 
 def on_air_bug(now, clock) -> Image.Image:
@@ -555,14 +547,20 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
              if lead_split(b, first_story.get((b["kind"], b["speaker"])) == k) is not None]
     cuts += [b["start"] + sign_split(b) for b in beats if b["role"] == "sign"]
     end = total if end is None else min(total, end)
+    # The title frame opens the video (frame 0, held meta["title"] seconds, then the hook). mix.wav runs on the video's
+    # clock. A plan from before the title frame has no "title" and composes as it did. A part starting later has no title.
+    title = float(meta.get("title", 0.0)); lead = title if start <= 0 else 0.0
+    card = title_card(show, beats)[0].tobytes() if lead else b""
     args = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", f"{W}x{H}", "-framerate", str(FPS), "-i", "-",
-            "-ss", f"{start:.3f}", "-i", str(plan_dir / "mix.wav"), "-af", e3.loud_filter(plan_dir / "mix.wav"), "-ac", "2", "-t", f"{end - start:.3f}",
+            "-ss", f"{start + title - lead:.3f}", "-i", str(plan_dir / "mix.wav"), "-af", e3.loud_filter(plan_dir / "mix.wav"), "-ac", "2", "-t", f"{lead + end - start:.3f}",
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-threads", "2",
             "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-movflags", "+faststart", str(out)]
     proc = sp.Popen(args, stdin=sp.PIPE)
     try:
-        for f in range(int(start * FPS), math.ceil(end * FPS)):
-            now = f / FPS
+        for f in range(math.ceil((lead + end - start) * FPS - 1e-6)):
+            if f < round(lead * FPS):
+                proc.stdin.write(card); continue
+            now = start + (f - round(lead * FPS)) / FPS
             k, shot, ls = shot_at(beats, first_story, now)
             b = beats[k]; t = now - b["start"]; spk = b["speaker"]
             main = fr.get(spk, now)
@@ -597,8 +595,6 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                 bb = breaking_banner(now - alert_start)
                 if bb: im.paste(bb, (0, 960), bb)
             im.paste(v2.ticker_strip(show.get("ticker") or [], now), (0, v2.TICKER[1]))
-            sc = show_card(show, now)
-            if sc: im.paste(sc, (0, CARD_Y), sc)
             group = next((g for g in b["groups"] if g[0][0] - 0.05 <= now < g[-1][1] + 0.25), None)
             if group and shot == "chart": v2.caption(im, group, now, True)
             elif b["role"] == "hook": pass   # the strap already shows what he says
@@ -611,7 +607,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
     finally:
         proc.stdin.close(); rc = proc.wait()
     if rc: raise sp.CalledProcessError(rc, args)
-    print("COMPOSED", out, f"{end - start:.2f}s of {total:.2f}s", flush=True)
+    print("COMPOSED", out, f"{lead + end - start:.2f}s ({lead:.1f}s title + {end - start:.2f}s of {total:.2f}s)", flush=True)
 
 
 if __name__ == "__main__":

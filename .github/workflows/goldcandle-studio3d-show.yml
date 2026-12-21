@@ -587,7 +587,7 @@ jobs:
           python studio3d/show3d.py compose --plan "$WORK/show" --frames "$WORK/frames" --out "$WORK/pub/goldcandle-live-$KEY.mp4" "${END[@]}"
           ffprobe -v error -show_entries format=duration:stream=width,height,codec_name -of compact "$WORK/pub/goldcandle-live-$KEY.mp4"
           cp "$WORK/show/script.txt" "$WORK/show/timeline.json" "$WORK/pub/"
-          TS="1 6 12 20 30 40 50 60"; [ -n "$SAMPLE" ] && TS="1 3 6 9 12 15 18"
+          TS="0 1.2 6 12 20 30 40 50 60"; [ -n "$SAMPLE" ] && TS="0 1.2 3 6 9 12 15 18"   # 0: the title frame (studio3d/title_frame.py)
           for t in $TS; do ffmpeg -v error -y -ss "$t" -i "$WORK/pub/goldcandle-live-$KEY.mp4" -frames:v 1 -vf scale=540:-1 "$WORK/pub/still-$t.png" || true; done
           echo "Review artifact goldcandle-live-$KEY (not posted anywhere)." >> "$GITHUB_STEP_SUMMARY"
       - name: Package for posting (video + publication.json with its sha256), scheduled shows only
