@@ -61,8 +61,9 @@ def sample_cards():
     end = 1797598800; h0, h1 = (end - 86400) // 3600, end // 3600
     series = [[h, round(27.6 - (h - h0) * .1, 2)] for h in range(h0, h1 + 1)]
     i = dict(label="MARKET INDEX", title="GoldCandle 100", metric="−9.3%", tone="down", before=series[0][1], after=series[-1][1],
-             before_label=f"{series[0][1]:.2f}", after_label=f"{series[-1][1]:.2f}", note="100 most-traded items • Herbs −39%", voice="x")
-    assert ic.attach(i, "daily", series, end - 86400, end); yield {"kind": "daily"}, i
+             before_label=f"{series[0][1]:.2f} pts", after_label=f"{series[-1][1]:.2f} pts", note="100 most-traded items • Herbs −39%", voice="x")
+    assert ic.attach(i, "daily", series, end - 86400, end); yield {"kind": "daily"}, i   # labelled as produce.py writes them
+    old = dict(i, before_label=f"{series[0][1]:.2f}", after_label=f"{series[-1][1]:.2f}"); yield {"kind": "daily"}, old   # older plans
 
 class PhoneTests(unittest.TestCase):
     """Roadmap item 34 (Dec 21): a card is read on a phone, about a third of its 1080 px size, at a glance."""
@@ -101,7 +102,9 @@ class PhoneTests(unittest.TestCase):
             texts = [t for t, _, _ in self.texts(ep, s)[0]]
             kind = (s.get("candles") or s.get("index_chart"))["kind"]
             self.assertIn(b.period_words(kind), texts)
-            if s.get("index_chart"): self.assertIn(s["after_label"] + " pts", texts)   # an index is in points, not gold
+            if s.get("index_chart"):   # an index is in points, not gold, said once
+                self.assertIn(b.with_unit(s["after_label"], " pts"), texts)
+                self.assertFalse(any("pts pts" in t for t in texts), texts)
 
     def test_every_lit_part_has_its_place_on_the_card(self):
         for ep, s in sample_cards():

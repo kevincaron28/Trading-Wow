@@ -74,6 +74,20 @@ def segments(rows):
     return out
 
 
+def clear_spot(d, text, f, y, x0, x1, top, bottom, marks):
+    """Where a line's name reads best: at the left or right end of the line, above or below it, wherever the chart's own
+    marks ((x, top y, bottom y): a point, or a candle from wick to wick) stay furthest from the words. Returns the text's
+    top-left corner."""
+    tw = d.textlength(text, font=f); best = None
+    for x in (x0 + 8, x1 - 8 - tw):
+        for ty in (y - f.size - 10, y + 8):
+            if ty < top + 2 or ty + f.size > bottom - 2: continue
+            near = [max(a - (ty + f.size), ty - b, 0) for mx, a, b in marks if x - 6 <= mx <= x + tw + 6]
+            score = min(near) if near else 999
+            if best is None or score > best[0]: best = (score, x, ty)
+    return (best[1], best[2]) if best else (x0 + 8, max(top + 2, y - f.size - 10))
+
+
 def draw(im, box, c, reveal, font, pulse=0.0):
     """The chart onto an RGBA card, `reveal` (0..1) of it drawn from the left."""
     from PIL import Image, ImageDraw
@@ -101,9 +115,8 @@ def draw(im, box, c, reveal, font, pulse=0.0):
     name = "START OF WEEK" if c["kind"] == "weekly" else "START OF DAY"
     nf = font(TEXT, "Bold")
     # Its name sits at the right end, on the side of the dashed line the index left at the end (the line starts on it).
-    above, below = ys0 - 36 > py0 + 4, ys0 + 40 < py1 - 4
-    up_side = (ys[1] > ys0 and above) or not below
-    d.text((px1 - 8, ys0 - 8 if up_side else ys0 + 8), name, font=nf, fill=LEVEL, stroke_width=4, stroke_fill=BG, anchor="rd" if up_side else "ra")
+    marks = [(g["x"](h), g["y"](v), g["y"](v)) for h, v in rows]
+    d.text(clear_spot(d, name, nf, ys0, px0, px1, py0, py1, marks), name, font=nf, fill=LEVEL, stroke_width=4, stroke_fill=BG)
     upto = px0 + (px1 - px0) * reveal
     shown = [[p for p in seg if g["x"](p[0]) <= upto] for seg in segments(rows)]
     shown = [seg for seg in shown if seg]

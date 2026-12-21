@@ -304,6 +304,11 @@ def item_head(im, s, w, size, two_lines):
         y = draw_lines(d, ax, y + 2, lines_for(d, s["about"], SMALL, w - 34 - ax, "SemiBold"), MUTED)[3] + 2
     return y, box, len(lines)
 
+def with_unit(label, unit):
+    """'27.60' -> '27.60 pts'; a label that already names its unit (produce.py writes '27.60 pts' since Dec 19) stays as it is."""
+    label = str(label)
+    return label if not unit or label.endswith(unit.strip()) else label + unit
+
 def period_words(kind):
     """What the big percent covers, in a few big words."""
     return "VS 7-DAY AVERAGE" if kind == "alert" else "IN 7 DAYS" if kind == "weekly" else "IN 24 HOURS"
@@ -318,8 +323,8 @@ def chart_card(im, d, s, w, h, right, c, unit=""):
     # A recap airs hours after its period ended, so only an alert says "now".
     keys = ("7-day avg", "now") if c["kind"] == "alert" else ("start", "end")
     kf, vf, af = font(SMALL, "SemiBold"), font(38, "ExtraBold"), font(34, "Bold")
-    parts = [(keys[0].capitalize() + " ", kf, MUTED), (s["before_label"] + unit, vf, MUTED), ("   →   ", af, MUTED),
-             (keys[1].capitalize() + " ", kf, MUTED), (s["after_label"] + unit, vf, WHITE)]
+    parts = [(keys[0].capitalize() + " ", kf, MUTED), (with_unit(s["before_label"], unit), vf, MUTED), ("   →   ", af, MUTED),
+             (keys[1].capitalize() + " ", kf, MUTED), (with_unit(s["after_label"], unit), vf, WHITE)]
     for size_v, gap in ((38, "   →   "), (38, "  →  "), (36, "  →  "), (34, "  →  "), (32, " → ")):
         vf, parts[2] = font(size_v, "ExtraBold"), (gap, af, MUTED)
         parts[1], parts[4] = (parts[1][0], vf, MUTED), (parts[4][0], vf, WHITE)
@@ -497,7 +502,7 @@ def draw_card_dynamic(card, geo, s, t, lead, cues=()):
         for i, v in enumerate(vals):
             yy = y + i * step
             key = geo.get("bar_keys", (s.get("before_key", "BEFORE"), s.get("after_key", "NOW")))[i]
-            val = [s["before_label"], s["after_label"]][i] + geo.get("unit", "")
+            val = with_unit([s["before_label"], s["after_label"]][i], geo.get("unit", ""))
             vf = font(42, "ExtraBold"); d.text((x1 - d.textlength(val, font=vf), yy - 6), val, font=vf, fill=WHITE)
             d.text((x0, yy), key, font=fit(d, key, SMALL, x1 - x0 - d.textlength(val, font=vf) - 24, "SemiBold", MIN_TEXT), fill=MUTED)
             d.rounded_rectangle((x0, yy + 46, x1, yy + 76), radius=14, fill=(41, 57, 75))

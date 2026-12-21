@@ -93,6 +93,20 @@ def layout(c, box):
                 y=lambda p: plot[1] + (hi - p) / (hi - lo) * (bottom - plot[1]))
 
 
+def clear_spot(d, text, f, y, x0, x1, top, bottom, marks):
+    """Where a line's name reads best: at the left or right end of the line, above or below it, wherever the chart's own
+    marks ((x, top y, bottom y): a point, or a candle from wick to wick) stay furthest from the words. Returns the text's
+    top-left corner."""
+    tw = d.textlength(text, font=f); best = None
+    for x in (x0 + 8, x1 - 8 - tw):
+        for ty in (y - f.size - 10, y + 8):
+            if ty < top + 2 or ty + f.size > bottom - 2: continue
+            near = [max(a - (ty + f.size), ty - b, 0) for mx, a, b in marks if x - 6 <= mx <= x + tw + 6]
+            score = min(near) if near else 999
+            if best is None or score > best[0]: best = (score, x, ty)
+    return (best[1], best[2]) if best else (x0 + 8, max(top + 2, y - f.size - 10))
+
+
 def draw(im, box, c, reveal, font, pulse=0.0):
     """The chart onto an RGBA card, `reveal` (0..1) of it drawn from the left."""
     from PIL import Image, ImageDraw
@@ -122,7 +136,9 @@ def draw(im, box, c, reveal, font, pulse=0.0):
     if c.get("level"):
         y = g["y"](c["level"])
         for x in range(int(px0), int(px1), 22): d.line((x, y, min(x + 12, px1), y), fill=(242, 198, 92), width=3)
-        d.text((px0 + 6, y - 38 if y > py0 + 60 else y + 6), c["level_name"], font=font(TEXT, "Bold"), fill=(242, 198, 92), stroke_width=4, stroke_fill=BG)
+        marks = [(g["x"](r[0]), g["y"](r[2]), g["y"](r[3])) for r in rows]
+        nf = font(TEXT, "Bold"); at = clear_spot(d, c["level_name"], nf, y, px0, px1, py0, py1, marks)
+        d.text(at, c["level_name"], font=nf, fill=(242, 198, 92), stroke_width=4, stroke_fill=BG)
         tags.append((y, c["level"], (242, 198, 92), (15, 18, 24)))
     if shown and (c["kind"] == "alert" or not c.get("level")):   # one price tag per recap, the spoken one. The last price: dotted line and the filled tag on the scale
         r = shown[-1]; y = g["y"](r[4]); col = UP if r[4] >= r[1] else DOWN
