@@ -51,7 +51,12 @@ async function phone(lang = "en") {
   page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
   return { ctx, page };
 }
-const shot = (page, name) => page.screenshot({ path: join(o.out, `${name}.png`) });
+const shots = [];
+const shot = async (page, name) => {
+  const path = join(o.out, `${name}.jpg`);
+  await page.screenshot({ path, type: "jpeg", quality: 82 });
+  shots.push(path);
+};
 const openShows = async (page) => {
   await page.locator("nav.tabbar button").nth(4).click();
   await page.waitForSelector(".shows, .state-msg.error", { timeout: 30_000 });
@@ -119,6 +124,15 @@ const openShows = async (page) => {
 
 await browser.close();
 server.close();
+// --log: every picture as base64 lines in the run log too (reviewers whose network can't download artifacts).
+if (o.log === "1") {
+  for (const path of shots) {
+    const b64 = readFileSync(path).toString("base64");
+    console.log(`SHOT-BEGIN ${path}`);
+    for (let i = 0; i < b64.length; i += 4000) console.log(`SHOT ${b64.slice(i, i + 4000)}`);
+    console.log(`SHOT-END ${path}`);
+  }
+}
 if (problems.length) {
   console.log("PROBLEMS:\n" + problems.join("\n"));
   process.exit(1);

@@ -111,7 +111,7 @@ jobs:
         run: npx vite build && cp feed/shows.json dist/shows.json
       - name: Chromium
         run: npx playwright install --with-deps chromium
-      - run: node scripts/shows-screens.mjs --out shows-screens
+      - run: node scripts/shows-screens.mjs --out shows-screens --log 1
       - uses: actions/upload-artifact@v4
         if: always()
         with:

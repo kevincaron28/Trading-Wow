@@ -57,11 +57,14 @@ def channel_id_from_page(html):
 
 
 def kind_of(title):
-    """The show a title names first ("Gold News | ..." → daily), or "other"."""
+    """The show a title names: its first part ("Gold News | ..." → daily), else the show name found earliest anywhere in
+    it (titles before Dec 21 ended "| WoW Forever Gold News, Dec 20"), else "other"."""
     head = title.split("|", 1)[0].strip().lower()
     for kind, s in shows.SHOWS.items():
         if head == s["name"].lower(): return kind
-    return "other"
+    found = [(m.start(), kind) for kind, s in shows.SHOWS.items()
+             for m in [re.search(r"\b" + re.escape(s["name"]) + r"\b", title, re.I)] if m]
+    return min(found)[1] if found else "other"
 
 
 def parse_feed(xml_text):
@@ -116,7 +119,8 @@ def main(argv=None):
     episodes = parse_feed(get(FEED_URL.format(cid)))
     text = json.dumps(build(episodes), ensure_ascii=False, separators=(",", ":"))
     with open(a.out, "w", encoding="utf-8") as f: f.write(text)
-    print(f"channel {cid}: {len(episodes)} episodes; latest: {episodes[0]['title'] if episodes else 'none'}")
+    print(f"channel {cid}: {len(episodes)} episodes")
+    for e in episodes: print(f"  {e['kind']:<7} {e['id']} {e['title']}")
     if a.r2:
         if all(os.environ.get(k) for k in ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET")):
             r2_put(text); print("uploaded to R2")
