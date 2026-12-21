@@ -140,6 +140,7 @@ jobs:
           KIND: ${{ steps.pick.outputs.kind }}
         run: |
           python studio3d/test_show_script.py
+          python studio3d/test_wall_gestures.py
           python studio3d/test_faces.py
           python -m unittest discover -s studio3d -p "test_render_guard.py"
           python -m unittest discover -s studio3d -p "test_render_split.py"
