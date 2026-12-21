@@ -47,6 +47,10 @@ describe("shows list", () => {
     expect(headline(daily!)).toBe("Death Lotus plunges 41% in a day | WoW Forever, Dec 20");
     expect(headline(alert!)).toBe("Black Lotus far above its week");
     expect(headline(other!)).toBe("Something new");
+    const older = (title: string, show: string) => headline({ id: "aaaaaaaaaaa", title, kind: "daily", show, published: 0 });
+    expect(older("Truesilver Transformer jumps 99% in a day | WoW Forever Gold News, Dec 20", "Gold News")).toBe("Truesilver Transformer jumps 99% in a day");
+    expect(older("WoW Forever: Death Lotus −41% | GoldCandle Daily 2026-12-19", "Gold News")).toBe("Death Lotus −41%");
+    expect(older("Gold News", "Gold News")).toBe("Gold News");
   });
 
   it("plays in YouTube's own embedded player", () => {

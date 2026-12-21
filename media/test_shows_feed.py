@@ -36,6 +36,8 @@ class ShowsFeed(unittest.TestCase):
         # Titles before Dec 21 named the show at the end.
         self.assertEqual(sf.kind_of("Truesilver Transformer jumps 99% in a day | WoW Forever Gold News, Dec 20"), "daily")
         self.assertEqual(sf.kind_of("Flasks before raid night | WoW Forever Raid Prep"), "raid")
+        self.assertEqual(sf.kind_of("WoW Forever: Death Lotus -41% | GoldCandle Daily 2026-12-19"), "daily")
+        self.assertEqual(sf.kind_of("WoW Forever Blue Post: A Letter | GoldCandle News 2026-12-19"), "news")
 
     def test_empty_feed(self):
         doc = sf.build(sf.parse_feed('<feed xmlns="http://www.w3.org/2005/Atom"><title>x</title></feed>'), now=5)

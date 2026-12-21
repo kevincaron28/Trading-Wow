@@ -62,6 +62,8 @@ def kind_of(title):
     head = title.split("|", 1)[0].strip().lower()
     for kind, s in shows.SHOWS.items():
         if head == s["name"].lower(): return kind
+    legacy = re.search(r"\bGoldCandle (Daily|Weekly|Raid|Alert|News|Gap)\b", title, re.I)   # titles before Dec 20
+    if legacy: return legacy.group(1).lower()
     found = [(m.start(), kind) for kind, s in shows.SHOWS.items()
              for m in [re.search(r"\b" + re.escape(s["name"]) + r"\b", title, re.I)] if m]
     return min(found)[1] if found else "other"

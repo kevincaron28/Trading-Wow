@@ -504,3 +504,4 @@ body.fresh-data .row-price, body.fresh-data .symbol-price .money { animation: fr
 .show-player-actions { display: flex; gap: 20px; }
 .shows-offline { margin: 0; }
 .shows-channel { margin: 12px 16px 24px; text-align: center; }
+.shows-channel a { color: var(--accent); font-weight: 600; }

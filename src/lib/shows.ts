@@ -61,11 +61,19 @@ export function isFresh(e: Episode, nowSeconds: number): boolean {
   return nowSeconds - e.published < DAY;
 }
 
-/** The title without its leading show name ("Gold News | Death Lotus plunges" → "Death Lotus plunges"). */
+/**
+ * The title without the parts the screen already shows: the show's name ("Gold News | Death Lotus plunges"), an older
+ * title's tail ("Truesilver jumps 99% | WoW Forever Gold News, Dec 20", "WoW Forever: Death Lotus −41% | GoldCandle
+ * Daily 2026-12-19") and its "WoW Forever:" opening. Falls back to the whole title.
+ */
 export function headline(e: Episode): string {
-  if (!e.show) return e.title;
-  const prefix = `${e.show} |`;
-  return e.title.toLowerCase().startsWith(prefix.toLowerCase()) ? e.title.slice(prefix.length).trim() || e.title : e.title;
+  const show = e.show.toLowerCase();
+  const parts = e.title.split(/\s+\|\s+/).filter((p) => {
+    const low = p.toLowerCase();
+    return !(show && (low === show || (low.startsWith("wow forever") && low.includes(show)))) && !/^goldcandle (daily|weekly|raid|alert|news|gap)\b/i.test(p);
+  });
+  const text = parts.join(" | ").replace(/^WoW Forever:\s*/i, "").trim();
+  return text || e.title;
 }
 
 /**
