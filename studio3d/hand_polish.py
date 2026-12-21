@@ -159,8 +159,9 @@ def key(rig, pose, frame, bones=None, lag=True):
     """Key a pose with the right hand a beat behind the left and the fingers behind their hand."""
     for b, q in pose.items():
         if bones and b not in bones: continue
-        pb = rig.pose.bones[b]; pb.rotation_quaternion = q
+        pb = rig.pose.bones[b]
         late = (LAG_R if b.endswith(".R") else 0) + (LAG_FINGERS if _is_finger(b) else 0) if lag else 0
+        pb.rotation_quaternion = same_sign(rig, b, frame + late, q)
         pb.keyframe_insert("rotation_quaternion", frame=frame + late)
 
 
@@ -173,3 +174,45 @@ def overshoot(rest, pose, w=OVER):
         axis, angle = delta.to_axis_angle()
         out[b] = rest[b] @ Quaternion(axis, angle * w) if angle > 1e-5 else q
     return out
+
+
+# ------------------------------------------------------------------ keys that never flip
+# Kevin, Dec 20: "his arms have a weird bend with animations". q and -q are the same rotation, but Blender blends a
+# quaternion key number by number, so two neighbouring keys with opposite signs swing the bone the long way round
+# (through a folded, twisted arm) between them. Every key takes the sign closest to the bone's curve just before it.
+_LAST, _CURVES = {}, {}
+
+
+def _curves(rig):
+    ad = rig.animation_data
+    if not ad or not ad.action: return {}
+    try:
+        fcs = ad.action.fcurves
+    except AttributeError:   # layered actions (Blender 4.4+) without the legacy proxy
+        try:
+            from bpy_extras import anim_utils
+            fcs = anim_utils.action_get_channelbag_for_slot(ad.action, ad.action_slot).fcurves
+        except Exception:
+            return {}
+    key = (rig.name, ad.action.name)
+    n = len(fcs)
+    if key not in _CURVES or _CURVES[key][0] != n:
+        _CURVES[key] = (n, {(fc.data_path, fc.array_index): fc for fc in fcs})
+    return _CURVES[key][1]
+
+
+def same_sign(rig, bone, frame, q):
+    """q, or -q when that is closer to the bone's keyed rotation just before `frame`."""
+    q = Quaternion(q)
+    path = f'pose.bones["{bone}"].rotation_quaternion'
+    ref = None
+    try:
+        m = _curves(rig); fcs = [m.get((path, i)) for i in range(4)]
+        if all(fc is not None and len(fc.keyframe_points) for fc in fcs):
+            ref = Quaternion([fc.evaluate(frame - 1) for fc in fcs])
+    except Exception:
+        ref = None
+    if ref is None: ref = _LAST.get((rig.name, bone))
+    if ref is not None and q.dot(ref) < 0: q.negate()
+    _LAST[(rig.name, bone)] = q
+    return q

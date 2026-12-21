@@ -51,6 +51,11 @@ TRACE_UP = Vector((0.70, WALL_Y, 2.78))
 TRACE_DOWN = Vector((0.70, WALL_Y, 2.08))
 LEGS_IN = 4.5                    # degrees each thigh swings in from MPFB's A-pose
 WALL_GAP = 0.07                  # nearest any part of him may come to the wall
+# Kevin, Dec 20: "his arms have a weird bend with animations". The "present" pose lifted the elbow above the shoulder,
+# where MPFB's skinning folds the sleeve and upper arm like a rubber tube. Every standing pose now keeps the elbow below
+# the shoulder (the forearm does the lifting): elbow height minus shoulder height, over the upper arm's length, must be
+# at most ELBOW_MAX (-0.12 is about 7 degrees below level), or the pose is nudged (more bend, elbow pulled down).
+ELBOW_MAX = -0.12
 LIB_KEY = 'gc_wall_library'
 
 
@@ -131,6 +136,12 @@ def check(label):
             polys = [list(pl.vertices) for pl in me.polygons if all(tm[i] for i in pl.vertices)]
             if polys: obstacles.append((o.name, BVHTree.FromPolygons(vs, polys)))
     free(res)
+    elbow = {}
+    for s in ('L', 'R'):
+        ua, la = rig.pose.bones.get(f'upperarm01.{s}'), rig.pose.bones.get(f'lowerarm01.{s}')
+        if ua is None or la is None: continue
+        S, E = rig.matrix_world @ ua.head, rig.matrix_world @ la.head
+        elbow[s] = round((E.z - S.z) / max((E - S).length, 1e-6), 3)
     inside, closest = 0, 9.0
     for v in hand_pts[::2]:
         for name, bvh in obstacles:
@@ -140,7 +151,8 @@ def check(label):
             closest = min(closest, d)
             if d < .04 and (v - loc).dot(n) < -1e-4: inside += 1
     r = dict(pose=label, floor_z=round(floor, 4), wall_gap=round(wall, 3), hand_inside=inside, hand_nearest=round(closest, 3),
-             ok=bool(-0.012 <= floor <= 0.03 and wall >= WALL_GAP - 1e-3 and inside == 0))
+             elbow_rise=elbow, ok=bool(-0.012 <= floor <= 0.03 and wall >= WALL_GAP - 1e-3 and inside == 0
+                                       and max(elbow.values(), default=-1) <= ELBOW_MAX))
     log('CHECK', json.dumps(r))
     return r
 
@@ -197,27 +209,36 @@ def place():
         return dict(target=S + Vector((x * (.16 + out) * sw, -.05 * A, -.93 * A)), pole=Vector((x * .5, 1, -.3)),
                     along=Vector((x * .06, -.12, -1)), normal=Vector((-x, .2, 0)), curl=(.28, .34, .4, .46), thumb=.25)
 
-    def arm_to(s, point_w, frac, palm_w, curl, thumb, out=0.0):
+    def arm_to(s, point_w, frac, palm_w, curl, thumb, out=0.0, down=0.0):
+        """Hand toward point_w at frac of the arm's reach, fingers along that line. down pulls the elbow lower."""
         S_w = M @ H.shoulder[s]; d = (Vector(point_w) - S_w).normalized()
         tgt_w = S_w + d * (frac * A_world)
         x = side_x(s)
-        return dict(target=to_arm(tgt_w) + Vector((x * out * sw, 0, 0)), pole=dir_arm((0, .4, -1)) + Vector((x * .6, 0, 0)),
+        return dict(target=to_arm(tgt_w) + Vector((x * out * sw, 0, 0)),
+                    pole=dir_arm((0, .4, -1 - down)) + Vector((x * .6 / (1 + down), 0, 0)),
                     along=dir_arm(d), normal=dir_arm(palm_w), curl=curl, thumb=thumb)
+
+    def level(s, point_w, below=.10):
+        """A point 1 m from the shoulder toward point_w, at shoulder height less `below` (m): a presenting hand
+        reaches out to the chart at chest level, not up at it."""
+        S_w = M @ H.shoulder[s]; d = Vector(point_w) - S_w; d.z = 0
+        return S_w + d.normalized() + Vector((0, 0, -below))
 
     cam_dir = Vector((-.42, -.91, 0))  # toward the cameras (front left of him)
     POINT = ((0, .95, 1.05, 1.1), .55)
     OPEN = ((.08, .1, .14, .18), .05)
 
     def build(name, fn):
-        """Solve a pose, then nudge it until it passes the clipping check (up to 6 tries)."""
-        extra = dict(out=0.0, frac=0.0)
-        for tries in range(7):
+        """Solve a pose, then nudge it until it passes the clipping and elbow checks (up to 9 nudges)."""
+        extra = dict(out=0.0, frac=0.0, bend=0.0)
+        for tries in range(10):
             spec = fn(extra)
             q = H.pose(spec)
             H.apply(q); r = check(name)
             if r['ok']: return q, r
             if r['wall_gap'] < WALL_GAP: extra['frac'] += .06
             if r['hand_inside']: extra['out'] += .06
+            if max(r['elbow_rise'].values(), default=-1) > ELBOW_MAX: extra['bend'] += .06   # bend more, elbow down
             if not (-0.012 <= r['floor_z'] <= 0.03):  # only the ground can fix this
                 lo2, _ = bbox(anchor_meshes()); rig.location.z -= lo2.z - .004; upd()
         log('still failing after nudges:', name)
@@ -230,20 +251,21 @@ def place():
     for nm, pt in (('point', CHART_POINT), ('trace_up', TRACE_UP), ('trace_down', TRACE_DOWN)):
         def fn(e, pt=pt):
             spec = {'L': hang('L', e['out'])}
-            spec['R'] = arm_to('R', pt, .90 - e['frac'], (0, 0, -1), POINT[0], POINT[1], e['out'])
+            spec['R'] = arm_to('R', pt, .90 - e['frac'] - e['bend'], (0, 0, -1), POINT[0], POINT[1], e['out'], 3 * e['bend'])
             return spec
         lib[nm], checks[nm] = build(nm, fn)
 
     def present(e):
-        mid = (CHART_POINT + Vector((0, 0, -.12)))
-        return {'L': hang('L', e['out']), 'R': arm_to('R', mid, .74 - e['frac'], cam_dir + Vector((0, 0, .9)), OPEN[0], OPEN[1], e['out'])}
+        mid = level('R', CHART_POINT, .10 + .5 * e['bend'])
+        return {'L': hang('L', e['out']), 'R': arm_to('R', mid, .66 - e['frac'] - e['bend'], cam_dir + Vector((0, 0, .9)),
+                                                    OPEN[0], OPEN[1], e['out'], .6 + 3 * e['bend'])}
     lib['present'], checks['present'] = build('present', present)
 
     def both(e):
-        mid = (CHART_POINT + Vector((0, 0, -.2)))
-        L_pt = (M @ H.shoulder['L']) + Vector((.25, -.9, -.35)) * A_world
-        return {'R': arm_to('R', mid, .70 - e['frac'], cam_dir + Vector((0, 0, .9)), OPEN[0], OPEN[1], e['out']),
-                'L': arm_to('L', L_pt, .66, Vector((0, 0, 1)) + cam_dir * .3, OPEN[0], OPEN[1], e['out'])}
+        mid = level('R', CHART_POINT, .16 + .5 * e['bend'])
+        L_pt = (M @ H.shoulder['L']) + Vector((.25, -.9, -.35 - .5 * e['bend'])) * A_world
+        return {'R': arm_to('R', mid, .64 - e['frac'] - e['bend'], cam_dir + Vector((0, 0, .9)), OPEN[0], OPEN[1], e['out'], .6 + 3 * e['bend']),
+                'L': arm_to('L', L_pt, .66 - e['bend'], Vector((0, 0, 1)) + cam_dir * .3, OPEN[0], OPEN[1], e['out'], .6 + 3 * e['bend'])}
     lib['both'], checks['both'] = build('both', both)
 
     H.apply(lib['rest'])
@@ -368,6 +390,13 @@ def render_stills(lib, H, cams):
 # ------------------------------------------------------------------ gestures
 def gestures():
     lib = {nm: {b: Quaternion(q) for b, q in pose.items()} for nm, pose in json.loads(scene[LIB_KEY]).items()}
+    # q and -q are the same rotation, but keys are blended number by number: a pose stored with the other sign swings
+    # the arm the long way round between keys. Every pose takes the sign closest to the resting pose, and each key
+    # the sign closest to the bone's previous key.
+    for nm, pose in lib.items():
+        for b, q in pose.items():
+            if b in lib['rest'] and q.dot(lib['rest'][b]) < 0: q.negate()
+    last = {}
     bones = set(next(iter(lib.values())).keys())
     meta = json.loads((a.plan / 'timeline.json').read_text())
     timeline, total = meta['timeline'], meta['total']
@@ -390,6 +419,9 @@ def gestures():
         for b, q in lib[pose].items():
             pb = rig.pose.bones.get(b)
             if pb is None: continue
+            q = q.copy()
+            if b in last and q.dot(last[b]) < 0: q.negate()
+            last[b] = q
             pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = q; pb.keyframe_insert('rotation_quaternion', frame=f)
 
     ev = []
