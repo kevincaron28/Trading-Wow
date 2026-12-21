@@ -22,39 +22,51 @@ FEED = ("<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>Wowhead New
         + item("Paladin Fixed in Yesterday's WoW: Forever Hotfixes", "The latest Forever hotfixes have been announced.", "Sun, 20 Dec 2026 12:00:00 -0600", n=12)
         + "</channel></rss>").encode()
 
-def make(tracker=None, loader=lambda pid: None, feed=FEED, now=NOW, key="2026-12-21", cat=None, prices=None):
-    return news.news_episode(tracker, loader, cat or {"1": ["Arcane Powder"]}, prices or {}, key, now, base_episode, gold, speech_gold,
-                             wowhead_items=wowhead.parse(feed))
+ITEMS = wowhead.parse(FEED)
+DAY = dt.date(2026, 12, 21)
+
+def make(k="2026-12-21-w384317", now=NOW, forum_post=False, cat=None, prices=None):
+    story = wowhead.find(ITEMS, k, now, forum_post)
+    return story and news.wowhead_episode(story, cat or {"1": ["Arcane Powder"]}, prices or {}, k, base_episode, speech_gold)
 
 class WowheadTests(unittest.TestCase):
-    def test_todays_two_announcements_make_the_show(self):
-        e = make()
-        self.assertEqual([s["title"] for s in e["scenes"]], ["Mage buffs at tomorrow's reset", "Still no WoW Token in Forever"])
-        self.assertEqual(e["scenes"][0]["label"], "WOWHEAD REPORTS")
-        self.assertEqual(e["kind"], "news"); self.assertEqual(e["key"], "2026-12-21")
-        self.assertIn("Reported by Wowhead", e["scenes"][0]["note"])
+    def test_todays_two_announcements_each_get_a_short(self):
+        self.assertEqual(wowhead.due(ITEMS, NOW), ["2026-12-21-w384316", "2026-12-21-w384317"])
+        mage, token = make(), make("2026-12-21-w384316")
+        self.assertEqual(mage["scenes"][0]["title"], "Mage buffs at tomorrow's reset")
+        self.assertEqual(token["scenes"][0]["title"], "Still no WoW Token in Forever")
+        self.assertEqual((mage["kind"], mage["key"], mage["filename"]), ("news", "2026-12-21-w384317", "goldcandle-113-news-2026-12-21-w384317"))
+        self.assertEqual(mage["scenes"][0]["label"], "WOWHEAD REPORTS")
+        self.assertIn("Reported by Wowhead • 18:59 UTC", mage["scenes"][0]["note"])
 
     def test_own_words_never_wowhead_text(self):
-        e = make(); said = " ".join(s["voice"] + " " + s["title"] for s in e["scenes"]).lower()
+        said = " ".join(s["voice"] + " " + s["title"] for k in ("2026-12-21-w384317", "2026-12-21-w384316") for s in make(k)["scenes"]).lower()
         for copied in ("addressed the rumors", "getting buffs with the weekly maintenance", "once again confirms", "coming tomorrow with weekly reset"):
             self.assertNotIn(copied, said)
         self.assertIn("mage players, buffs are on the way with tomorrow's weekly reset", said)
         self.assertIn("blizzard says it again", said)
 
-    def test_only_forever_announcements_today_and_capped(self):
-        e = make(); titles = " ".join(s["title"] for s in e["scenes"])
-        for skipped in ("Tier", "Television", "Quest", "hotfixes"):
+    def test_only_forever_announcements_and_capped(self):
+        titles = " ".join(s["title"] for s in wowhead.day_stories(ITEMS, DAY, cap=9))
+        for skipped in ("Tier", "Television", "Quest"):
             self.assertNotIn(skipped, titles)
-        self.assertLessEqual(len(e["scenes"]), wowhead.CAP)
+        extra = wowhead.parse(FEED.replace(b"Sun, 20 Dec", b"Mon, 21 Dec"))
+        self.assertEqual(len(wowhead.day_stories(extra, DAY)), wowhead.CAP)
+        # oldest first: the day's first two get Shorts, the later one doesn't, however the feed is ordered
+        self.assertEqual([wowhead.key(s) for s in wowhead.day_stories(extra, DAY)], ["2026-12-21-w384312", "2026-12-21-w384316"])
+        self.assertIsNone(wowhead.find(extra, "2026-12-21-w384317", NOW))
 
-    def test_hotfix_write_up_dropped_when_blizzard_post_is_read(self):
-        items = wowhead.parse(FEED.replace(b"Sun, 20 Dec", b"Mon, 21 Dec"))
-        self.assertIn("hotfix", [s["kind"] for s in wowhead.stories(items, NOW.replace(hour=0, minute=0), NOW, cap=9)])
-        self.assertNotIn("hotfix", [s["kind"] for s in wowhead.stories(items, NOW.replace(hour=0, minute=0), NOW, covered_forum=True, cap=9)])
+    def test_hotfix_write_up_dropped_when_blizzard_posted(self):
+        extra = wowhead.parse(FEED.replace(b"Sun, 20 Dec", b"Mon, 21 Dec"))
+        self.assertIn("hotfix", [s["kind"] for s in wowhead.day_stories(extra, DAY, cap=9)])
+        self.assertNotIn("hotfix", [s["kind"] for s in wowhead.day_stories(extra, DAY, forum_post=True, cap=9)])
 
-    def test_nothing_when_no_source_has_news(self):
-        self.assertIsNone(make(feed=b"<rss><channel></channel></rss>"))
-        self.assertIsNone(make(now=dt.datetime(2026, 12, 22, 7, 0, tzinfo=UTC), key="2026-12-22"))
+    def test_a_day_to_make_it_then_gone(self):
+        self.assertIsNotNone(make(now=dt.datetime(2026, 12, 22, 18, 0, tzinfo=UTC)))
+        self.assertIsNone(make(now=dt.datetime(2026, 12, 22, 19, 30, tzinfo=UTC)))
+        self.assertEqual(wowhead.due(ITEMS, dt.datetime(2026, 12, 23, 0, 0, tzinfo=UTC)), [])
+        self.assertIsNone(make("2026-12-21-w999999"))
+        with self.assertRaises(ValueError): wowhead.find(ITEMS, "2026-12-21", NOW)
 
     def test_description_credits_wowhead_and_ticker(self):
         e = make(); md = metadata(e); d = md["youtube"]["description"]
@@ -62,11 +74,17 @@ class WowheadTests(unittest.TestCase):
         self.assertIn("https://www.wowhead.com/news=384317/story-17", d)
         self.assertNotIn("Full official post from Blizzard", d)
         self.assertTrue(news_ticker(e, None, {}, "2026-12-20", NOW)[0][0].startswith("WOWHEAD: "))
+        self.assertTrue(md["episode_id"].endswith("-w384317"))
 
     def test_topics_say_nothing_they_cannot(self):
         self.assertIsNone(wowhead.topic(dict(text="A fun look at the best transmog sets. Blizzard fans love them.")))
         t = wowhead.topic(dict(text="Warlock Nerfs Coming Today in WoW: Forever. Blizzard announced warlock nerfs."))
         self.assertEqual((t["title"], t["metric"]), ("Warlock nerfs today", "NERF"))
+
+    def test_artifact_names_accept_story_keys(self):
+        import ready_post
+        self.assertTrue(ready_post.ARTIFACT_RE.match("goldcandle-live-news-2026-12-21-w384317"))
+        self.assertFalse(ready_post.ARTIFACT_RE.match("goldcandle-live-news-2026-12-21-x1"))
 
 if __name__ == "__main__":
     unittest.main()

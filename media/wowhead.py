@@ -11,9 +11,10 @@ Rules (Kevin's and the coordinator's, Dec 21):
 - Grix's own words: nothing from Wowhead's text or pictures is read out or shown. Each story is matched to a topic
   (class changes, no token, hotfixes, raid changes, crafting, auction house...) and told with GoldCandle's own lines;
   a story that fits no topic is skipped instead of copied.
-- A cap: at most CAP Wowhead stories in a day's news show (one news show a day), so the channel isn't flooded.
-- No repeats: when the day's show already reads Blizzard's own forum post, Wowhead's write-ups of hotfixes and patch
-  notes are dropped (they report the same post).
+- One Short per story (key YYYY-MM-DD-w<news id>), at most CAP a UTC day, made within a day of Wowhead's post, so the
+  channel isn't flooded and a story late in the day still gets its Short.
+- No repeats: when Blizzard staff posted on the forum that day (that post has its own news show), Wowhead's write-ups
+  of hotfixes and patch notes are dropped (they report the same post).
 - Credit: the video description names Wowhead and links each story (media/produce.py metadata).
 - Free: one plain HTTP GET of a public feed, no key.
 """
@@ -65,7 +66,7 @@ def parse(data: bytes) -> list[dict]:
         title = plain(it.findtext("title") or ""); link = (it.findtext("link") or "").strip()
         try: at = email.utils.parsedate_to_datetime(it.findtext("pubDate") or "").astimezone(UTC)
         except (TypeError, ValueError): continue
-        if not title or not re.match(r"^https://www\.wowhead\.com/", link): continue
+        if not title or not re.match(r"^https://www\.wowhead\.com/news=\d+/[\w-]+$", link): continue
         cats = [(c.text or "").strip() for c in it.findall("category")]
         out.append(dict(title=title, link=link, text=title + ". " + plain(it.findtext("description") or ""), cats=cats, at=at))
     return out
@@ -125,19 +126,62 @@ def topic(story: dict) -> dict | None:
     return None
 
 
-def stories(items: list[dict], start: dt.datetime, now: dt.datetime, covered_forum: bool = False, cap: int = CAP) -> list[dict]:
-    """Today's WoW Forever announcements Wowhead reported, told in our words: newest first, at most `cap`, one per topic.
+WINDOW = dt.timedelta(hours=24)   # a story can still get its Short for a day after Wowhead posts it
+KEY = re.compile(r"^(\d{4}-\d{2}-\d{2})-w(\d{1,9})$")
 
-    covered_forum: the day's show already reads Blizzard's own forum post, so hotfix and patch note write-ups repeat it."""
-    out, kinds = [], set()
-    for s in sorted(items, key=lambda s: s["at"], reverse=True):
-        if not start <= s["at"] <= now: continue
-        if "Forever" not in s.get("cats", []): continue
+
+def news_id(story: dict) -> str:
+    return re.match(r"^https://www\.wowhead\.com/news=(\d+)/", story["link"]).group(1)
+
+
+def key(story: dict) -> str:
+    """Episode key of a Wowhead story: its UTC day and Wowhead's news id, e.g. 2026-12-21-w384317 (one Short each)."""
+    return f"{story['at']:%Y-%m-%d}-w{news_id(story)}"
+
+
+def day_stories(items: list[dict], day: dt.date, forum_post: bool = False, cap: int = CAP) -> list[dict]:
+    """The UTC day's WoW Forever announcements Wowhead reported, in our words: oldest first, one per topic (each class
+    its own), at most `cap`. Oldest first keeps the pick stable while later stories arrive: the first `cap` of the day
+    get a Short and later ones don't, so the channel isn't flooded.
+
+    forum_post: Blizzard staff posted on the forum that day, so that post's own show covers hotfixes and patch notes and
+    Wowhead's write-ups of them would repeat it."""
+    out, seen = [], set()
+    for s in sorted(items, key=lambda s: s["at"]):
+        if s["at"].date() != day or "Forever" not in s.get("cats", []): continue
         if NOT_NEWS.search(s["title"]) or not OFFICIAL.search(s["text"]): continue
         tp = topic(s)
         if not tp: print("wowhead: no topic of ours for", s["title"]); continue
-        if covered_forum and tp["kind"] in ("hotfix", "patch"): continue
-        if tp["kind"] in kinds and tp["kind"] not in ("class",): continue
-        kinds.add(tp["kind"]); out.append({**s, "headline": s["title"], **tp})   # title: ours; headline: Wowhead's, for logs only
+        if forum_post and tp["kind"] in ("hotfix", "patch"): continue
+        tag = tp["title"] if tp["kind"] == "class" else tp["kind"]
+        if tag in seen: continue
+        seen.add(tag); out.append({**s, "headline": s["title"], **tp})   # title: ours; headline: Wowhead's, for logs only
         if len(out) == cap: break
     return out
+
+
+def due(items: list[dict], now: dt.datetime, forum_post=lambda day: False) -> list[str]:
+    """Keys of the stories that may get a Short now: within their day's cap and posted in the last WINDOW."""
+    days = sorted({s["at"].date() for s in items if now - WINDOW <= s["at"] <= now})
+    return [key(s) for d in days for s in day_stories(items, d, forum_post(d)) if now - WINDOW <= s["at"] <= now]
+
+
+def find(items: list[dict], k: str, now: dt.datetime, forum_post: bool = False) -> dict | None:
+    """The story keyed k, when it still qualifies (its day's cap, the window); else None."""
+    m = KEY.match(k)
+    if not m: raise ValueError("not a Wowhead story key")
+    day = dt.date.fromisoformat(m.group(1))
+    s = next((s for s in day_stories(items, day, forum_post) if news_id(s) == m.group(2)), None)
+    return s if s and now - WINDOW <= s["at"] <= now else None
+
+
+if __name__ == "__main__":
+    # python media/wowhead.py due  ->  JSON list of story keys due now (studio3d/show_pick.py). Exits non-zero when the
+    # feed can't be read, so the picker can tell Kevin.
+    import json, sys
+    import news
+    now = dt.datetime.now(UTC)
+    items = parse(fetch())
+    try: tracker = news.fetch(news.TRACKER)
+    except (OSError, ValueError) as e: tracker = None; print("SOURCE DOWN: blizzard-forum", e, file=sys.stderr)
+    print(json.dumps(due(items, now, lambda d: news.forum_has_post(tracker, d))))

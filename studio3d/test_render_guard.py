@@ -137,6 +137,8 @@ class PickOrderTests(unittest.TestCase):
         made = {"raid": "2026-12-18T13:00:00+00:00", "daily": "2026-12-18T13:00:00+00:00", "news": "2026-12-18T12:00:00+00:00"}
 
         def fake_run(cmd, **kw):
+            if "media/wowhead.py" in cmd:   # a Wowhead story due a Short (Dec 21); its Post by is a day after it
+                return mock.Mock(stdout='["2026-12-18-w5"]', stderr="", returncode=0)
             kind, out = cmd[cmd.index("--kind") + 1], pathlib.Path(cmd[cmd.index("--out") + 1])
             if kind in made:
                 out.mkdir(parents=True, exist_ok=True)
@@ -154,6 +156,26 @@ class PickOrderTests(unittest.TestCase):
             out = pathlib.Path(f"{t}/out").read_text()
         # raid prep can only be made until 00:00 UTC tonight; the daily until 13:00 UTC tomorrow
         self.assertIn("kind=raid", out)
+
+    def test_wowhead_story_short_is_planned_from_eps_news(self):
+        import show_pick
+        def fake_run(cmd, **kw):
+            if "media/wowhead.py" in cmd: return mock.Mock(stdout='["2026-12-21-w384317"]', stderr="", returncode=0)
+            key, out = cmd[cmd.index("--key") + 1], pathlib.Path(cmd[cmd.index("--out") + 1])
+            if key.endswith("-w384317"):
+                out.mkdir(parents=True, exist_ok=True); (out / "episode.json").write_text(json.dumps({"key": key}))
+                (out / "publication.json").write_text(json.dumps({"episode_id": f"goldcandle-113-news-{key}", "data_timestamp_utc": "2026-12-21T18:59:00+00:00"}))
+            return mock.Mock(stdout="", stderr="", returncode=0)
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(show_pick, "already_made", return_value=False), \
+                mock.patch.object(show_pick.subprocess, "run", side_effect=fake_run), \
+                mock.patch.object(show_pick, "candidates", return_value=[("news", "2026-12-21")]), \
+                mock.patch.dict("os.environ", {"GITHUB_OUTPUT": f"{t}/out", "GITHUB_ENV": f"{t}/env"}), \
+                mock.patch.object(sys, "argv", ["show_pick.py", "--out", f"{t}/eps"]):
+            show_pick.main()
+            self.assertIn("kind=news", pathlib.Path(f"{t}/out").read_text())
+            self.assertIn("SHOW_KEY=2026-12-21-w384317", pathlib.Path(f"{t}/env").read_text())
+            self.assertEqual(sorted(x.name for x in pathlib.Path(f"{t}/eps").iterdir()), ["news"])
+            self.assertEqual(json.loads((pathlib.Path(f"{t}/eps") / "news" / "episode.json").read_text())["key"], "2026-12-21-w384317")
 
     def kinds(self, *when):
         import show_pick

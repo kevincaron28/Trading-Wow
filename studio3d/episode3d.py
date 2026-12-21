@@ -27,8 +27,10 @@ CTA_TEXT = "Free on Google Play. Search GoldCandle."
 
 def check_episode(ep):
     # Same guard as ChatGPT's pilot.py: only verified GoldCandle recaps for the US PvP Horde house.
-    # News episodes read Blizzard's own WoW Forever forum posts (media/news.py); everything else is GoldCandle data.
-    ok = ("https://data.kcaron.top/", "https://us.forums.blizzard.com/en/wow/t/") if ep.get("kind") == "news" else ("https://data.kcaron.top/",)
+    # News episodes read Blizzard's own WoW Forever forum posts (media/news.py) or, since Dec 21, a Forever announcement
+    # Wowhead reported (media/wowhead.py, its www.wowhead.com/news= page); everything else is GoldCandle data.
+    ok = (("https://data.kcaron.top/", "https://us.forums.blizzard.com/en/wow/t/", "https://www.wowhead.com/news=")
+          if ep.get("kind") == "news" else ("https://data.kcaron.top/",))
     assert ep["source"].startswith(ok), "unverified source"
     assert ep["house"] == ("US • PVP • HORDE, ALLIANCE, BLACKWATER" if ep.get("kind") == "gap" else "US • PVP HORDE") and ep["scenes"] and all(s.get("voice") for s in ep["scenes"])
 

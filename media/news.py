@@ -237,29 +237,25 @@ def pick_changes(posts: list[dict], names: dict, limit: int = 3):
     return out, total
 
 def news_episode(tracker: dict, post_loader, catalog: dict, prices: dict, key: str, now: dt.datetime,
-                 base_episode, gold, speech_gold, wowhead_items=None):
-    """The day's news episode: Blizzard's own forum posts first, then up to wowhead.CAP WoW Forever announcements Wowhead
-    reported (media/wowhead.py, told in our own words). None when neither source has anything this UTC day.
-    tracker is None when the forum couldn't be read (the Wowhead stories can still make the show)."""
-    import wowhead
-    day = dt.date.fromisoformat(key)
+                 base_episode, gold, speech_gold):
+    """The day's Blizzard forum news episode (key YYYY-MM-DD), or None when staff posted nothing in WoW: Forever."""
+    return blizzard_episode(tracker, post_loader, catalog, prices, key, now, base_episode, gold, speech_gold)
+
+def forum_has_post(tracker, day: dt.date) -> bool:
+    """Blizzard staff posted in WoW: Forever on the forum that UTC day (its own news show reads it)."""
     start = dt.datetime.combine(day, dt.time(0), UTC)
-    if not start <= now < start + dt.timedelta(days=1, hours=6): return None
-    ep = blizzard_episode(tracker, post_loader, catalog, prices, key, now, base_episode, gold, speech_gold) if tracker is not None else None
-    found = wowhead.stories(wowhead_items or [], start, now, covered_forum=ep is not None)
-    if not found: return ep
-    names = catalog_names(catalog)
-    if ep is None:
-        ep = base_episode("news", key, found[0]["at"].timestamp())
-        ep["source"] = found[0]["link"]; ep["post_ids"] = []
-    ep["wowhead"] = [s["link"] for s in found]   # credited and linked in the video description (produce.metadata)
-    for s in found:
-        lead = not ep["scenes"]
-        scene = dict(label="WOWHEAD REPORTS" if lead else "ALSO TODAY", title=s["title"],
-                     metric=s["metric"], tone="gold", note=f"Reported by Wowhead • {s['at']:%H:%M} UTC", voice=s["voice"])
-        hit = item_in(s["text"], names)
-        if hit: add_price(scene, hit, prices, speech_gold)
-        ep["scenes"].append(scene)
+    return bool(forever_posts(tracker, start, start + dt.timedelta(days=1))) if isinstance(tracker, dict) else False
+
+def wowhead_episode(story: dict, catalog: dict, prices: dict, key: str, base_episode, speech_gold):
+    """One Short for one WoW Forever announcement Wowhead reported (Kevin, Dec 21), told in our words (media/wowhead.py).
+    key is YYYY-MM-DD-w<Wowhead news id>; the video description credits and links Wowhead (produce.metadata)."""
+    ep = base_episode("news", key, story["at"].timestamp())
+    ep["source"] = story["link"]; ep["post_ids"] = []; ep["wowhead"] = [story["link"]]
+    scene = dict(label="WOWHEAD REPORTS", title=story["title"], metric=story["metric"], tone="gold",
+                 note=f"Reported by Wowhead • {story['at']:%H:%M} UTC", voice=story["voice"])
+    hit = item_in(story["text"], catalog_names(catalog))
+    if hit: add_price(scene, hit, prices, speech_gold)
+    ep["scenes"] = [scene]
     return ep
 
 def catalog_names(catalog: dict) -> dict:

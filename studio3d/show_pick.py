@@ -11,7 +11,7 @@ Writes eps/<kind>/episode.json + publication.json, and to $GITHUB_OUTPUT go=true
 SHOW_KEY=<key> to $GITHUB_ENV.
 Usage: python studio3d/show_pick.py --out eps
 """
-import argparse, datetime as d, json, os, pathlib, subprocess, sys
+import argparse, datetime as d, json, os, pathlib, shutil, subprocess, sys
 from zoneinfo import ZoneInfo
 
 # Tie-break order when two episodes' data would go stale at the same time (the most urgent one renders first).
@@ -24,6 +24,21 @@ ET = ZoneInfo("America/Toronto")
 ALERT_HOURS = (16, 20)
 # These can only be made on their own UTC day, so that day's end is their real limit. The daily has until the next one.
 SAME_DAY = ("alert", "raid", "weekly", "news", "gap")
+
+
+def wowhead_keys():
+    """Keys of the Wowhead WoW Forever stories due a Short now (media/wowhead.py due; Kevin, Dec 21). The feed being
+    unreadable is reported to Kevin (source_alert) and just leaves them out this hour."""
+    r = subprocess.run([sys.executable, "media/wowhead.py", "due"], capture_output=True, text=True)
+    print("wowhead due:", r.stdout.strip()[-400:], r.stderr.strip()[-400:])
+    day = d.datetime.now(d.timezone.utc).date().isoformat()
+    source_alert("news", day, r.stderr, r.stderr, False)   # a SOURCE DOWN line for the forum, if any
+    if r.returncode != 0:
+        source_alert("news", day, "SOURCE DOWN: wowhead " + (r.stderr.strip().splitlines() or ["no message"])[-1][:300], "", False)
+        return []
+    try: keys = json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError): return []
+    return [k for k in keys if isinstance(k, str) and len(k) <= 22]
 
 
 def candidates(now, only=None):
@@ -41,9 +56,10 @@ def candidates(now, only=None):
     return [(k, keys[k]) for k in kinds]
 
 
-def make_by(now, kind, post_by):
-    """When this show has to have started: its Post by time, or the end of the UTC day if it can't be made after that."""
-    if kind not in SAME_DAY: return post_by
+def make_by(now, kind, post_by, key=""):
+    """When this show has to have started: its Post by time, or the end of the UTC day if it can't be made after that.
+    A Wowhead story's Short (key ...-w<id>) can be made for a day after the story, so its Post by time is its limit."""
+    if kind not in SAME_DAY or "-w" in key: return post_by
     if kind == "alert":
         return min(post_by, d.datetime.combine(now.astimezone(ET).date(), d.time(ALERT_HOURS[1]), ET).astimezone(d.timezone.utc))
     return min(post_by, d.datetime.combine(now.date() + d.timedelta(days=1), d.time(0), d.timezone.utc))
@@ -118,21 +134,29 @@ def main():
         print("Automatic episodes are paused (GOLDCANDLE_EPISODES_PAUSED on main); nothing scheduled.")
     else:
         due = []; now = d.datetime.now(d.timezone.utc)
-        for kind, key in candidates(now, a.only):
+        todo = candidates(now, a.only)
+        if any(k == "news" for k, _ in todo): todo += [("news", k) for k in wowhead_keys()]
+        for kind, key in todo:
             if already_made(kind, key): print("already made", kind, key); continue
-            out = a.out / kind
+            out = a.out / (kind if "-w" not in key else f"{kind}-{key}")   # each Wowhead story plans in its own folder
             r = subprocess.run([sys.executable, "media/produce.py", "--kind", kind, "--key", key, "--out", str(out), "--plan-only"],
                                capture_output=True, text=True)
             print(kind, key, r.stdout[-800:], r.stderr[-800:])
             source_alert(kind, key, r.stdout, r.stderr, r.returncode != 0)
             if (out / "episode.json").exists() and (out / "publication.json").exists():
-                due.append((make_by(now, kind, post_by(out / "publication.json", kind)), ORDER.index(kind), kind, key))
+                due.append((make_by(now, kind, post_by(out / "publication.json", kind), key), ORDER.index(kind), kind, key))
             else:
                 print("no verified story for", kind, key)
         if due:
             # The one whose time runs out first renders first (shows render one at a time); ties keep ORDER.
             # Nothing is skipped for being late (Kevin, Dec 19).
             due.sort(); pick = (due[0][2], due[0][3])
+            # The plan step reads eps/<kind> (show3d.py plan keeps one episode per kind), so the picked Wowhead story
+            # moves there and the news stories not picked this hour are cleared away.
+            for f in sorted(a.out.glob("news-*")):
+                if pick[0] == "news" and f.name == f"news-{pick[1]}":
+                    shutil.rmtree(a.out / "news", ignore_errors=True); f.rename(a.out / "news")
+                else: shutil.rmtree(f)
             print("due, most urgent first:", [(k, y, t.isoformat()) for t, _, k, y in due])
     with open(out_file, "a") as f:
         f.write(f"go={'true' if pick else 'false'}\n"); f.write(f"kind={pick[0] if pick else ''}\n")

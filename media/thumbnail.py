@@ -88,7 +88,7 @@ def data_day(ep):
     if isinstance(snap, (int, float)) and not isinstance(snap, bool) and snap > 0:
         from zoneinfo import ZoneInfo
         return dt.datetime.fromtimestamp(snap, ZoneInfo("America/New_York")).date()
-    return dt.date.fromisoformat(ep["key"])
+    return dt.date.fromisoformat(ep["key"][:10])
 
 
 def title(ep):
