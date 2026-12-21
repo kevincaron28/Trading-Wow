@@ -22,6 +22,6 @@ for i, (f, im) in enumerate(ims):
     pose, cam = f.stem.split('-wall-')[1].rsplit('-', 1)
     c = checks.get(pose, {}); ok = c.get('ok')
     d.text((x + 8, y + im.height + 6), f'{pose} / {cam}', fill=(240, 220, 160), font=font)
-    d.text((x + 8, y + im.height + 28), (f"{'OK' if ok else 'CHECK'}  floor {c.get('floor_z')}  wall {c.get('wall_gap')}  hands in {c.get('hand_inside')}  elbow {max((c.get('elbow_rise') or {}).values(), default='-')}") if c else '',
+    d.text((x + 8, y + im.height + 28), (f"{'OK' if ok else 'CHECK'} fl {c.get('floor_z')} wall {c.get('wall_gap')} in {c.get('hand_inside')} elb {max((c.get('elbow_rise') or {}).values(), default='-')}") if c else '',
            fill=(120, 230, 140) if ok else (255, 120, 110), font=font)
 sheet.save(a.out, quality=88); print('sheet', a.out, len(ims))
