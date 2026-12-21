@@ -170,9 +170,9 @@ jobs:
           python -m unittest discover -s studio3d -p "test_render_guard.py"
           python -m unittest discover -s studio3d -p "test_render_split.py"
           python -m unittest discover -s studio3d -p "test_render_resume.py"
+          python -m unittest discover -s studio3d -p "test_gesture_plan.py"
           python -m unittest discover -s studio3d -p "test_show_card.py"
           python -m unittest discover -s studio3d -p "test_gaze.py"
-          python -m unittest discover -s studio3d -p "test_gesture_plan.py"
           python studio3d/show3d.py plan --episodes eps --out "$WORK/show" ${KIND:+--kinds "$KIND"}
           # the posting metadata (title, caption, data time) of the episode this show is
           [[ -z "$KIND" ]] || cp "eps/$KIND/publication.json" "$WORK/show/publication.json"
