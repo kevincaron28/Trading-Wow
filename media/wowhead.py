@@ -81,12 +81,13 @@ def topic(story: dict) -> dict | None:
             "tomorrow" if "tomorrow" in low else
             "with the weekly reset" if re.search(r"weekly (reset|maintenance)|next reset", low) else
             "today" if "today" in low else "soon")
-    short_when = {"with tomorrow's weekly reset": "at tomorrow's reset", "with the weekly reset": "at the weekly reset"}.get(when, when)
+    # Short: the title card fits two lines of about 13 letters (Dec 21 still cut "Mage buffs at tomorrow's…").
+    short_when = {"with tomorrow's weekly reset": "tomorrow", "with the weekly reset": "next reset"}.get(when, when)
     buff = bool(re.search(r"\bbuff", low)); nerf = bool(re.search(r"\bnerf", low))
     way = "buffs" if buff and not nerf else "nerfs" if nerf and not buff else "changes"
 
     if re.search(r"\b(wow )?token\b|\bboosts?\b", low) and re.search(r"\bno plans?\b|\bnot\b|\bwon'?t\b|\bnever\b", low):
-        return dict(kind="policy", title="Still no WoW Token in Forever", metric="NO TOKEN",
+        return dict(kind="policy", title="No WoW Token for Forever", metric="NO TOKEN",
                     voice=("Blizzard says it again" if re.search(r"\bagain\b", low) else "Blizzard confirms it") +
                           ": no WoW Token and no paid boosts are planned for Forever. "
                           "Nobody can buy gold from Blizzard, so the gold you make on the auction house keeps its value.")

@@ -33,8 +33,8 @@ class WowheadTests(unittest.TestCase):
     def test_todays_two_announcements_each_get_a_short(self):
         self.assertEqual(wowhead.due(ITEMS, NOW), ["2026-12-21-w384316", "2026-12-21-w384317"])
         mage, token = make(), make("2026-12-21-w384316")
-        self.assertEqual(mage["scenes"][0]["title"], "Mage buffs at tomorrow's reset")
-        self.assertEqual(token["scenes"][0]["title"], "Still no WoW Token in Forever")
+        self.assertEqual(mage["scenes"][0]["title"], "Mage buffs tomorrow")
+        self.assertEqual(token["scenes"][0]["title"], "No WoW Token for Forever")
         self.assertEqual((mage["kind"], mage["key"], mage["filename"]), ("news", "2026-12-21-w384317", "goldcandle-113-news-2026-12-21-w384317"))
         self.assertEqual(mage["scenes"][0]["label"], "WOWHEAD REPORTS")
         self.assertIn("Reported by Wowhead • 18:59 UTC", mage["scenes"][0]["note"])
