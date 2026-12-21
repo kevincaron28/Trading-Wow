@@ -1,0 +1,162 @@
+name: GoldCandle 3D listeners react (R&D stills)
+# Private R&D for GoldCandle Live (media/ROADMAP.md item 9, studio3d/show_react.py): the shared newsroom staged twice from
+# the anchors of a recent show run, both with the looks (show_gaze.py), once without the listeners' reactions (before)
+# and once with them (after), and a few team-shot stills at each reaction's peak at quick settings (540 wide, preview
+# quality). Side-by-side pictures go to branch studio3d-episodes, folder branches/<branch>/react-stills. Never renders a
+# show, never publishes.
+on:
+  push:
+    branches: ['claude/goldcandle-react**']
+    paths: ['studio3d/show_react.py', 'studio3d/show_stage.py', 'studio3d/test_react.py', '.github/workflows/goldcandle-studio3d-react.yml']
+
+permissions:
+  contents: write   # the stills folder on studio3d-episodes
+  actions: read     # the anchors of an earlier show run
+
+concurrency:
+  group: studio3d-react-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TOOLS: ${{ github.workspace }}/../studio-tools
+  WORK: /home/runner/studio-work
+  BLENDER_USER_RESOURCES: ${{ github.workspace }}/../studio-tools/blender-user
+
+jobs:
+  stills:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Reaction plan tests
+        run: python -m unittest discover -s studio3d -p "test_react.py" -v
+      - name: Newest show run whose anchors are still kept
+        id: src
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANT: ${{ vars.GOLDCANDLE_REACT_SOURCE_RUN }}
+        run: |
+          # Reactions read best with the most listeners in the room: the kept run with the most anchors comes first.
+          pick=""; best=0
+          for id in ${WANT:-} $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/goldcandle-studio3d-show.yml/runs?per_page=100" --jq '.workflow_runs[].id'); do
+            names=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts?per_page=100" --jq '[.artifacts[] | select(.expired == false) | .name] | join(" ")')
+            if [[ " $names " == *" show-plan "* && " $names " == *" show-anchor-grix "* ]]; then
+              n=$(tr ' ' '\n' <<< "$names" | grep -cE '^show-anchor-(zip|fenwick|mags)$' || true)
+              if [[ -n "$WANT" && "$id" == "$WANT" ]]; then pick=$id; break; fi
+              if (( n > best )); then best=$n; pick=$id; fi
+            fi
+          done
+          [ -n "$pick" ] || { echo "No show run with kept anchors (they are kept 3 days)."; exit 1; }
+          echo "run=$pick" >> "$GITHUB_OUTPUT"
+          echo "Anchors from show run $pick" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../studio-tools/dl
+          key: studio-tools-blender-4.5.18-v1
+      - name: Latest Grix look (Grix's own branch, as the live show renders it)
+        env:
+          GRIX_REF: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
+        run: |
+          git fetch -q --depth 1 origin "$GRIX_REF"
+          git checkout FETCH_HEAD -- $(git ls-tree --name-only FETCH_HEAD studio3d/ | grep -E '^studio3d/(grix_[a-z_]+|newsroom_grix|create_grix_mpfb|cycles_gpu)\.py$')
+      - run: bash studio3d/ci/setup.sh --no-mpfb
+      - uses: actions/download-artifact@v4
+        with:
+          name: show-plan
+          path: /home/runner/studio-work/show
+          run-id: ${{ steps.src.outputs.run }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: show-anchor-*
+          path: /home/runner/studio-work/meta
+          run-id: ${{ steps.src.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: The shared newsroom, without and with the reactions (looks on in both)
+        run: |
+          mkdir -p "$WORK/guests" "$WORK/logs" "$WORK/before" "$WORK/after"
+          for d in "$WORK"/meta/show-anchor-*; do a=${d##*show-anchor-}; [ "$a" = grix ] || [ "$a" = stage ] || mv "$d" "$WORK/guests/$a"; done
+          for v in before after; do
+            r=1; [ "$v" = before ] && r=0
+            GOLDCANDLE_REACT=$r "$BLENDER" -b "$WORK/meta/show-anchor-grix/performed.blend" --python studio3d/show_stage.py -- --guests "$WORK/guests" --plan "$WORK/show" --out "$WORK/$v/performed.blend" --shots "$WORK/$v/shots.json" > "$WORK/logs/stage-$v.log" 2>&1 || { tail -80 "$WORK/logs/stage-$v.log"; exit 1; }
+            grep -E "STAGE react|STAGE gaze|Traceback|rror" "$WORK/logs/stage-$v.log" | cut -c1-500 || true
+          done
+      - name: Team-shot moments at a reaction's peak (one of each kind, a listener in the shot)
+        run: |
+          python - <<'PY'
+          import json, os, pathlib, sys
+          sys.path.insert(0, "studio3d"); import show_react as R
+          w = pathlib.Path(os.environ["WORK"]); meta = json.loads((w / "show" / "timeline.json").read_text())
+          beats = meta["timeline"]
+          present = ["grix"] + sorted(p.name for p in (w / "guests").iterdir() if p.is_dir())
+          ev = R.plan(beats, present, meta.get("seed", 7))
+          peak = {"nod": 0.18, "shake": 0.16}
+          def beat_at(t): return next((b for b in beats if b["start"] <= t < b["start"] + b["length"]), beats[-1])
+          cands = []
+          for a, es in ev.items():
+              for s, e, k in es:
+                  t = s + peak.get(k, R.ATTACK + 0.2)
+                  b = beat_at(t); seen = present if b["shot"] == "quad" else [b["speaker"], b.get("partner")] if b["shot"] == "two" else []
+                  if a in seen: cands.append((k, a, b["role"], t))
+          keep, used = [], set()
+          for want in ("wince", "grin", "brow", "nod", "smile", "shake"):
+              for k, a, role, t in cands:
+                  if k == want and (k, a) not in used and len(keep) < 6:
+                      keep.append(("%s-%s-%s" % (k, a, role), int(t * 15), a)); used.add((k, a)); break
+          for k, a, role, t in cands:   # fill up with other listeners
+              if len(keep) >= 6: break
+              if (k, a) not in used: keep.append(("%s-%s-%s" % (k, a, role), int(t * 15), a)); used.add((k, a))
+          (w / "picks.json").write_text(json.dumps(keep))
+          os.makedirs(w / "pick", exist_ok=True); (w / "pick" / "ranges.json").write_text(json.dumps(sorted({i for _, i, _ in keep})))
+          print("PICKS", keep); print("PLAN", {a: R.summary(e) for a, e in ev.items()})
+          PY
+      - name: Stills (540 wide, preview quality)
+        run: |
+          for v in before after; do
+            "$BLENDER" -b "$WORK/$v/performed.blend" --python studio3d/render_ranges.py -- --ranges "$WORK/pick/ranges.json" --shard 0 --shards 1 --size 540 --samples 16 --quality preview --out "$WORK/frames/$v" 2>&1 | grep -E "RANGES|rror" | tail -20
+          done
+      - name: Before and after, side by side
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pip install -q Pillow
+          python - <<'PY'
+          import json, os, pathlib
+          from PIL import Image, ImageDraw, ImageFont
+          w = pathlib.Path(os.environ["WORK"]); out = w / "react-stills"; out.mkdir(exist_ok=True)
+          try: f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 26)
+          except Exception: f = ImageFont.load_default()
+          rows = []
+          shots = json.loads((w / "after" / "shots.json").read_text())
+          def head_box(a, i, im, half=95):
+              t = i / 15; cam = None
+              for c in shots["cameras"]:
+                  if c["start"] <= t + 1e-6: cam = c["camera"]
+              u, v = (shots["head_uv"].get(cam) or {}).get(a, (0.5, 0.6))
+              x, y = int(u * im.width), int((1 - v) * im.height)
+              return (x - half, y - half - 10, x + half, y + half - 10)
+          for tag, i, who in json.loads((w / "picks.json").read_text()):
+              ims = [w / "frames" / v / f"frame-{i + 1:05d}.png" for v in ("before", "after")]
+              if not all(p.exists() for p in ims): print("missing", tag, i); continue
+              a, b = [Image.open(p).convert("RGB") for p in ims]
+              box = head_box(who, i, a)
+              ca, cb = [im.crop(box).resize((a.width, a.width)) for im in (a, b)]   # the listener's face, 2.8x
+              sheet = Image.new("RGB", (a.width + b.width + 12, a.height + a.width + 56), (16, 18, 24)); d = ImageDraw.Draw(sheet)
+              sheet.paste(a, (0, 44)); sheet.paste(b, (a.width + 12, 44))
+              sheet.paste(ca, (0, 56 + a.height)); sheet.paste(cb, (a.width + 12, 56 + a.height))
+              d.text((10, 8), "BEFORE  " + tag, font=f, fill=(230, 230, 230)); d.text((a.width + 22, 8), "AFTER", font=f, fill=(240, 200, 80))
+              sheet.save(out / f"react-{tag}.jpg", quality=85); rows.append(sheet)
+          if rows:
+              W = rows[0].width; H = sum(r.height for r in rows); big = Image.new("RGB", (W, H), (16, 18, 24)); y = 0
+              for r in rows: big.paste(r, (0, y)); y += r.height
+              big.save(out / "react-before-after.jpg", quality=82)
+          PY
+          grep -hE "STAGE react|STAGE gaze|STAGE check" "$WORK/logs/stage-after.log" | cut -c1-600 > "$WORK/react-stills/react-report.txt" || true
+          cp "$WORK/picks.json" "$WORK/react-stills/" || true
+          bash studio3d/ci/push_review.sh "$WORK/react-stills" "branches/${GITHUB_REF_NAME//\//-}/react-stills" "Reaction stills (run ${GITHUB_RUN_NUMBER})"
+      - name: Logs when something failed
+        if: failure()
+        run: for f in "$WORK"/logs/*.log; do [ -f "$f" ] && { echo "== $f"; grep -nE "rror|Traceback|STAGE" "$f" | cut -c1-300 | tail -40; }; done; true
