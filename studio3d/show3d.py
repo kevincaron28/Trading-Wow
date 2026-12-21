@@ -414,6 +414,64 @@ def wipe(im, t):
     d.polygon([(x + 70, 0), (x + 110, 0), (x - 190, H), (x - 230, H)], fill=(*v2.INK, 200))
     im.paste(ov, (0, 0), ov)
 
+# ----------------------------------------------------------------------------- compose: camera life
+
+# ROADMAP item 14: the camera is never quite still. A 2D move on the rendered picture, so it costs no render time:
+# a slow push in on the anchor when the story's big figure is said, and a slight drift on the team shots. Captions,
+# straps, cards and the ticker stay where they are. GOLDCANDLE_CAMERA_LIFE=off turns it off.
+PUSH_MAX = 1.07        # at most 7 percent closer, about the head, so the mouth stays above the strap (test_camera_life.py)
+PUSH_SECONDS = 1.6     # the push takes this long, starting a little before the figure is said, then holds
+CREEP = 1.02           # a single with no figure creeps this much over its length
+DRIFT_ZOOM, DRIFT_X, DRIFT_Y, DRIFT_PERIOD = 1.035, 0.012, 0.005, 9.0   # team shots: a slow sway of about 13 px
+
+
+def camera_life_on():
+    import os
+    return os.environ.get("GOLDCANDLE_CAMERA_LIFE", "on").strip().lower() not in ("off", "0", "false", "no")
+
+
+def figure_time(b):
+    """Show second when the beat's big figure (the card's headline, else its first price) is first said, or None."""
+    if not b.get("scene") or not b.get("words"): return None
+    cues = v2.card_cues(b["scene"], [tuple(w) for w in b["words"]])
+    for want in ("metric", "after", "before"):
+        at = next((t for t, p in cues if p == want), None)
+        if at is not None: return at
+    return None
+
+
+def camera_move(shot, b, now, fig_at=None, seed=0):
+    """(zoom, dx, dy) for the full-frame picture at show second now: dx and dy are fractions of the frame."""
+    if b["role"] == "sign": return (1.0, 0.0, 0.0)     # the sign-off card sits under the chin: keep the face where it was
+    if shot == "single":
+        if fig_at is not None:
+            p = v2.ease(min(1.0, max(0.0, (now - fig_at + 0.3) / PUSH_SECONDS)))
+            return (1 + (PUSH_MAX - 1) * p, 0.0, 0.0)
+        p = min(1.0, max(0.0, (now - b["start"]) / max(1.0, b["length"])))
+        return (1 + (CREEP - 1) * p, 0.0, 0.0)
+    if shot in ("quad", "two"):
+        ph = (seed % 628) / 100
+        return (DRIFT_ZOOM, DRIFT_X * math.sin(2 * math.pi * now / DRIFT_PERIOD + ph),
+                DRIFT_Y * math.sin(2 * math.pi * now / (DRIFT_PERIOD * 1.37) + ph))
+    return (1.0, 0.0, 0.0)
+
+
+def camera_box(size, zoom, cx, cy, dx=0.0, dy=0.0):
+    """Source box (x0, y0, x1, y1) shown full frame: the point (cx, cy) lands (dx, dy) of the frame from where it was."""
+    w, h = size; zw, zh = w / zoom, h / zoom
+    x0 = min(max(0.0, cx - (cx + dx * w) / zoom), w - zw); y0 = min(max(0.0, cy - (cy + dy * h) / zoom), h - zh)
+    return (x0, y0, x0 + zw, y0 + zh)
+
+
+def camera_apply(img, move, head=None):
+    """The picture with the move applied. head: (u, v) of the speaker in this camera; the push is about the head."""
+    zoom, dx, dy = move
+    if zoom <= 1.0005 and not dx and not dy: return img
+    w, h = img.size
+    cx, cy = (head[0] * w, (1 - head[1]) * h) if head and zoom > 1 and not (dx or dy) else (w / 2, h / 2)
+    x0, y0, x1, y1 = camera_box((w, h), zoom, cx, cy, dx, dy)
+    return img.transform((w, h), Image.Transform.AFFINE, ((x1 - x0) / w, 0, x0, 0, (y1 - y0) / h, y0), resample=Image.Resampling.BICUBIC)
+
 # ----------------------------------------------------------------------------- compose: pictures
 
 class Frames:
@@ -537,6 +595,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
         b["cues"] = v2.card_cues(b["scene"], words) if b["role"] == "story" and b["scene"] else []
     hdr = header(show); clock = data_clock(show)
     first_story = first_stories(beats)
+    life = camera_life_on(); figs = [figure_time(b) for b in beats]
     statics = {}
     for k, b in enumerate(beats):
         if b["shot"] == "chart" or lead_split(b, first_story.get((b["kind"], b["speaker"])) == k) is not None:
@@ -567,9 +626,11 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
             if fr.stage and shot in ("quad", "two") and main is not None:
                 # Shared newsroom: the room and two-shots are real camera shots, no boxes.
                 im = e3.full_anchor(main)
+                if life: im = camera_apply(im, camera_move(shot, b, now, None, meta["seed"]))
                 im.paste(e3.SHADE_RGB, (0, 0, W, H), e3.SHADE); im.paste(hdr, (0, 0), hdr)
             elif shot == "single" and main is not None:
                 im = e3.full_anchor(main)
+                if life: im = camera_apply(im, camera_move(shot, b, now, figs[k]), fr.pip_uv(spk, now) if fr.stage else fr.uv[spk][fr.cam(spk, now)])
                 im.paste(e3.SHADE_RGB, (0, 0, W, H), e3.SHADE); im.paste(hdr, (0, 0), hdr)
                 if b["role"] == "hook":   # the lead figure from the very first frame, under his face
                     st = strap(b, t, False); im.paste(st, (0, 1070), st)
