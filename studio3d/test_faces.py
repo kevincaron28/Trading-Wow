@@ -1,0 +1,64 @@
+"""Where graphics, gestures and card lights land (media/ROADMAP.md items 2 to 4). Run: python3 studio3d/test_faces.py"""
+import ast, json, pathlib, random, sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / "media")]
+import broadcast_v2 as v2, episode3d as e3, show3d as D, show_script as S  # noqa: E402
+
+# Eyes to mouth in a close-up, as (head point, first row, last row) of the 1920 high frame. The head point is show_stage.py's
+# head_uv; the rows were read off finished frames (seated anchors Dec 19 and 20, Zip at the wall Dec 20).
+FACES = {"seated close": (0.6277, 745, 1040), "seated three-quarter": (0.6696, 665, 960), "zip close": (0.7052, 590, 760)}
+
+
+def test_graphics_stay_off_eyes_and_mouth():
+    for name, (_, eyes, mouth) in FACES.items():
+        assert e3.CAPTION_TOP + 20 + 152 <= eyes, name          # two caption lines, 20 px into their area
+        assert e3.PLAY_BOX[1] >= mouth and 1070 >= mouth, name  # the Play card, and the strap at 1070
+    assert e3.PLAY_BOX[0] >= 300 and e3.PLAY_BOX[2] <= v2.SAFE_R and e3.PLAY_BOX[3] <= v2.TICKER[1]  # right of the coin hand
+
+
+def plan_fn():
+    tree = ast.parse((HERE / "grix_motion.py").read_text()); ns = {}   # the module needs Blender; this function doesn't
+    exec(ast.unparse(next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_plan")), ns); return ns["_plan"]
+
+
+def test_coin_flip_waits_for_the_close_up():
+    plan = plan_fn()
+    for L in (3.2, 4.0, 5.3, 6.4, 8.0):
+        cut = D.sign_split(dict(length=L)); total = 20 + L
+        beats = [dict(start=17.0, length=3.0, vstart=17.2, shot="anchor", tone="up"), dict(start=20.0, length=L, vstart=20.2, shot="cta", tone="gold", cut=cut)]
+        ev = plan(beats, total, random.Random(1), .5, .6)
+        for t, g, hold in ev:
+            if g == "flip": assert t >= 20 + cut and t + .5 + hold <= total, (L, ev)
+        assert any(g == "flip" for _, g, _ in ev) or L < 5, (L, ev)   # real sign-offs run 5 seconds or more
+
+
+def lines():
+    for k in ("daily", "weekly", "alert", "raid", "news", "gap"):
+        for s in json.loads((HERE.parent / f"media/ci/voice-samples/{k}.json").read_text())["scenes"]:
+            yield k, s, v2.word_times(s["voice"], 0, S.seconds(s["voice"]))
+
+
+def test_lights_follow_the_spoken_figures():
+    got = {}
+    for k, s, words in lines(): got[(k, s["title"])] = [p for _, p in v2.card_cues(s, words)]
+    assert got[("gap", "Dark Iron Bar")] == ["title", "before", "after", "metric"]
+    assert got[("gap", "Vulture Gizzard")] == ["title", "before", "note", "note", "metric"] or got[("gap", "Vulture Gizzard")] == ["title", "before", "note", "metric"]
+    assert got[("daily", "EZ-Thro Shell")] == ["title", "metric", "after"]
+    assert got[("gap", "Items selling well on both sides")][-2:] == ["before", "after"]
+
+
+def test_no_card_is_still_for_three_seconds():
+    for k, s, words in lines():
+        card, geo = v2.card_static(dict(kind=k), s); cues = v2.card_cues(s, words)
+        pics = [v2.draw_card_dynamic(card, geo, s, 2 + i * .5, False, cues).tobytes() for i in range(7)]
+        assert all(a != b for a, b in zip(pics, pics[1:])), (k, s["title"])
+
+
+if __name__ == "__main__":
+    fails = 0
+    for name, fn in list(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            try: fn(); print("ok  ", name)
+            except Exception as e: fails += 1; print("FAIL", name, repr(e)[:400])  # noqa: BLE001
+    sys.exit(1 if fails else 0)

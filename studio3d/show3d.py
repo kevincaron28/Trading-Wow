@@ -37,13 +37,13 @@ CAP = 90.0            # hard limit. The old 59 s cut-off was YouTube's former 60
                       # minutes, so the show aims for show_script.BUDGET (about 75 s) and never runs past 90 s.
 SEGMENT_SHOTS = ("single", "chart")
 TAIL = {"story": 0.42, "sign": 0.7}
-MIN_LEN = {"story": 2.2, "sign": 3.2, "open": 2.4}
+MIN_LEN = {"story": 2.2, "sign": 3.2, "open": 1.6, "hook": 1.8}
 
 # ----------------------------------------------------------------------------- plan
 
 def _gap(prev, b):
     """Air before a beat: tight between the two voices of a handoff, more before a new story."""
-    if prev is None: return 0.55          # under the opening sting
+    if prev is None: return 0.12          # the news first: no name card to wait for
     if b["role"] in ("reply", "react", "link"): return 0.12
     if b["role"] == "story" and prev["role"] == "story": return 0.3
     return 0.2
@@ -88,7 +88,7 @@ def _cams(beats, who):
     out, seen, k = [], False, 0
     for b in beats:
         cam = "CAM_02"
-        if b["shot"] == "single" and b["speaker"] == who:
+        if b["shot"] == "single" and b["speaker"] == who and b["role"] != "hook":   # the hook is a plain close-up
             if not seen:
                 out.append((b["start"], "CAM_01")); out.append((b["start"] + min(1.0, b["length"] * 0.3), "CAM_02"))
                 seen = True; k += 1; continue
@@ -211,7 +211,7 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
         for b in beats:
             own = b["speaker"] == a
             tl.append(dict(index=b["index"], shot=_anchor_shot(b, a), start=b["start"], length=b["length"],
-                           vstart=b["vstart"], tone=b["tone"], voice=b["voice"] if own else "", words=b["words"] if own else []))
+                           vstart=b["vstart"], cut=sign_split(b) if b["role"] == "sign" else 0.0, tone=b["tone"], voice=b["voice"] if own else "", words=b["words"] if own else []))
         a_seed = int(hashlib.sha1((show["key"] + a).encode()).hexdigest()[:8], 16)
         (d / "timeline.json").write_text(json.dumps(dict(total=total, fps=FPS, anchor_fps=ANCHOR_FPS, seed=a_seed,
                                                         frames_30=math.ceil(total * FPS), timeline=tl), indent=1))
@@ -307,7 +307,7 @@ def strap(b, t, first) -> Image.Image:
     s = b["scene"]; kind = b["kind"]
     tag = b.get("strap") or S.STRAP.get(kind, "TOP STORY")
     # In a segment of Grix's show (Fenwick's Ledger, Mags's Workbench) the story's own label stands in for the desk's.
-    desk = s["label"] if b.get("strap") in S.SEGMENT_STRAP.values() else S.KIND_LABEL.get(kind) or S.DESK_LABEL[b["speaker"]]
+    desk = S.DESK_LABEL[b["speaker"]] if b["role"] == "hook" else s["label"] if b.get("strap") in S.SEGMENT_STRAP.values() else S.KIND_LABEL.get(kind) or S.DESK_LABEL[b["speaker"]]
     who = f"{S.NAMES[b['speaker']].upper()}  •  {desk}"
     im = Image.new("RGBA", (W, 330), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     e = v2.ease(min(1, t / 0.35)) if first else 1.0; x0 = int(-W * (1 - e)) + v2.SAFE_L
@@ -348,20 +348,6 @@ def breaking_banner(t) -> Image.Image | None:
     d.rectangle((0, 8, x1, 13), fill=(*v2.GOLD, int(255 * a))); d.rectangle((0, 83, x1, 88), fill=(*v2.GOLD, int(255 * a)))
     f = v2.font(52, "Black"); txt = "BREAKING NEWS"
     if x1 > 200: d.text((v2.SAFE_L, 18), txt, font=f, fill=(255, 255, 255, int(255 * a)))
-    return im
-
-
-def sting(now) -> Image.Image | None:
-    if now >= e3.STING: return None
-    a = min(1, now / 0.18) * min(1, (e3.STING - now) / 0.25)
-    im = Image.new("RGBA", (W, 360), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    d.rectangle((0, 40, W, 320), fill=(*v2.INK, int(210 * a)))
-    sweep = v2.ease(min(1, now / 0.45))
-    d.rectangle((0, 40, int(W * sweep), 44), fill=(*v2.GOLD, int(255 * a)))
-    d.rectangle((W - int(W * sweep), 316, W, 320), fill=(*v2.GOLD, int(255 * a)))
-    rise = int(26 * (1 - v2.ease(min(1, now / 0.35))))
-    for txt, f, y, col in (("GOLDCANDLE", v2.font(108), 92, v2.GOLD), ("THE TRADING FLOOR", v2.font(40), 232, v2.WHITE)):
-        w = d.textlength(txt, font=f); d.text(((W - w) / 2, y + rise), txt, font=f, fill=(*col, int(255 * a)))
     return im
 
 
@@ -492,7 +478,9 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
     meta = json.loads((plan_dir / "timeline.json").read_text()); episodes = json.loads((plan_dir / "episodes.json").read_text())
     beats, total, anchors, show = meta["timeline"], meta["total"], meta["anchors"], meta["show"]
     fr = Frames(frames, stills); fr.set_cams(plan_dir)
-    for b in beats: b["groups"] = v2.chunks(v2.display_words([tuple(w) for w in b["words"]]))
+    for b in beats:
+        words = [tuple(w) for w in b["words"]]; b["groups"] = v2.chunks(v2.display_words(words))
+        b["cues"] = v2.card_cues(b["scene"], words) if b["role"] == "story" and b["scene"] else []
     hdr = header(show); clock = data_clock(show)
     first_story = first_stories(beats)
     statics = {}
@@ -523,16 +511,17 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
             elif shot == "single" and main is not None:
                 im = e3.full_anchor(main)
                 im.paste(e3.SHADE_RGB, (0, 0, W, H), e3.SHADE); im.paste(hdr, (0, 0), hdr)
-                if b["role"] == "story":
+                if b["role"] == "hook":   # the lead figure from the very first frame, under his face
+                    st = strap(b, t, False); im.paste(st, (0, 1070), st)
+                elif b["role"] == "story":
                     k0 = first_story.get((b["kind"], spk), k)
                     st = strap(b, now - beats[k0]["start"], k == k0); im.paste(st, (0, 1070), st)
                 elif b["role"] == "sign":
-                    c = v2.cta_card(t); c = c.resize((int(c.width * .62), int(c.height * .62)), Image.Resampling.LANCZOS)
-                    im.paste(c, ((W - c.width) // 2, v2.TICKER[1] - c.height - 14), c)
+                    c = e3.play_card(t - sign_split(b)); im.paste(c, e3.PLAY_BOX[:2], c)
             elif shot == "chart" and main is not None:
                 im = e3.set_backdrop(main, int(now * ANCHOR_FPS), hdr)
                 tc = t - (ls or 0.0)
-                card = v2.draw_card_dynamic(statics[k][0], statics[k][1], b["scene"], tc, False)
+                card = v2.draw_card_dynamic(statics[k][0], statics[k][1], b["scene"], tc, False, [(at - b["start"] - (ls or 0.0), p) for at, p in b["cues"]])
                 e = v2.ease(tc / 0.32); slide = int(90 * (1 - e))
                 if e < 1: card.putalpha(card.getchannel("A").point(lambda q: int(q * e)))
                 im.paste(card, (v2.CARD[0] + slide, v2.CARD[1]), card)
@@ -545,14 +534,13 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
             if alert_start is not None:
                 bb = breaking_banner(now - alert_start)
                 if bb: im.paste(bb, (0, 960), bb)
-            sg = sting(now)
-            if sg: im.paste(sg, (0, 640), sg)
             im.paste(v2.ticker_strip(show.get("ticker") or [], now), (0, v2.TICKER[1]))
             group = next((g for g in b["groups"] if g[0][0] - 0.05 <= now < g[-1][1] + 0.25), None)
             if group and shot == "chart": v2.caption(im, group, now, True)
+            elif b["role"] == "hook": pass   # the strap already shows what he says
             elif group and shot == "single":
                 ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); v2.caption(ov, group, now, False)
-                ov = ov.crop((0, v2.CAPTION_Y - 20, W, v2.CAPTION_Y + 200)); im.paste(ov, (0, 432), ov)
+                ov = ov.crop((0, v2.CAPTION_Y - 20, W, v2.CAPTION_Y + 200)); im.paste(ov, (0, e3.CAPTION_TOP), ov)
             elif group: v2.caption(im, group, now, False)
             for c in cuts: wipe(im, now - c)
             proc.stdin.write(im.convert("RGB").tobytes())

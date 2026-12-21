@@ -112,6 +112,26 @@ def lower_third(ep, sc, t) -> Image.Image:
         d.text((mx, y0 + 11), s["metric"], font=f_m, fill=(*tone, int(255 * a)))
     return im
 
+# Where things sit over an anchor alone on screen (media/ROADMAP.md item 2): captions between the header and the eyes, the
+# Play card in the lower third, right of the hand that flips the coin. test_faces.py holds these against the head positions.
+CAPTION_TOP = 400                        # top of the caption area in singles; text is at most 152 px high from 20 px below it
+PLAY_BOX = (330, 1074, v2.SAFE_R, 1322)
+
+
+def play_card(t) -> Image.Image:
+    """The sign-off card: where to get the app, under Grix's chin instead of over his mouth. Slides up in 0.35 s."""
+    w, h = PLAY_BOX[2] - PLAY_BOX[0], PLAY_BOX[3] - PLAY_BOX[1]
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im); e = v2.ease(min(1, max(0, t) / 0.35)); dy = int(60 * (1 - e))
+    d.rounded_rectangle((0, dy, w - 1, h - 1), 18, fill=(*v2.INK, 240), outline=v2.GOLD, width=4)
+    for i, (txt, col) in enumerate((("Know the market", v2.WHITE), ("before you trade.", v2.GOLD))):
+        d.text((28, dy + 22 + i * 56), txt, font=v2.font(48, "Black"), fill=col)
+    txt = "FREE ON GOOGLE PLAY"; f = v2.font(36, "Black"); pulse = int(3 * math.sin(t * 6))
+    d.rounded_rectangle((24 - pulse, dy + 156 - pulse, w - 24 + pulse, dy + 222 + pulse), 14, fill=v2.GOLD)
+    d.text(((w - d.textlength(txt, font=f)) / 2, dy + 167), txt, font=f, fill=v2.INK)
+    if e < 1: im.putalpha(im.getchannel("A").point(lambda q: int(q * e)))
+    return im
+
+
 STING = 1.0  # seconds: opening ident over the wide shot
 
 def sting(ep, now) -> Image.Image | None:
@@ -231,8 +251,7 @@ def compose(plan_dir: pathlib.Path, frames: pathlib.Path, out: pathlib.Path):
                 if sc["shot"] == "anchor":
                     if now >= STING: lt = lower_third(ep, sc, now - STING); im.paste(lt, (0, 1070), lt)  # strap after the sting
                 else:
-                    cta = v2.cta_card(t); cta = cta.resize((int(cta.width * .62), int(cta.height * .62)), Image.Resampling.LANCZOS)
-                    im.paste(cta, ((W - cta.width) // 2, v2.TICKER[1] - cta.height - 14), cta)
+                    cta = play_card(t); im.paste(cta, PLAY_BOX[:2], cta)
             st = sting(ep, now)
             if st: im.paste(st, (0, 640), st)
             im.paste(v2.ticker_strip(ep.get("ticker") or [], now), (0, v2.TICKER[1]))

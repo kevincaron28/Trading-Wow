@@ -79,9 +79,19 @@ def hook(ep):
     return dict(headline=f"{name} {metric}".strip(), kicker=label, big=metric, name=name, art=f"daily-{way}")
 
 
+def data_day(ep):
+    """The day the numbers are from, in Eastern time, like the date in the video (show3d.header_date). The Dec 20 faction
+    show said "Dec 20" in its title and DEC 19 on screen. An episode without a snapshot time keeps its key day."""
+    snap = ep.get("snapshot")
+    if isinstance(snap, (int, float)) and not isinstance(snap, bool) and snap > 0:
+        from zoneinfo import ZoneInfo
+        return dt.datetime.fromtimestamp(snap, ZoneInfo("America/New_York")).date()
+    return dt.date.fromisoformat(ep["key"])
+
+
 def title(ep):
     """Payoff first, then the game (what people search for), the show and the day."""
-    day = dt.date.fromisoformat(ep["key"]); head = hook(ep)["headline"]
+    day = data_day(ep); head = hook(ep)["headline"]
     head = head[:1].upper() + head[1:]
     game = "" if "wow forever" in head.lower() else "WoW Forever "
     show = SHOW.get(ep["kind"], ep["kind"].title())

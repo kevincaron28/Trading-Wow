@@ -33,9 +33,10 @@ BIG = 30.0          # a move this size (percent) gets the bigger reaction
 # Scene priority per desk (indices into that episode's scenes): the lead story is always kept.
 PRIORITY = {"daily": [0, 1, 3, 2], "weekly": [0, 1, 3, 2, 4], "alert": [0, 1], "raid": [0, 2, 1, 3, 4, 5], "news": [0, 1, 2, 3, 4], "gap": [0, 2, 1, 3, 4]}
 
-COLD_OPEN = ["Live from the GoldCandle trading floor, I'm Grix{with}.",
-             "This is GoldCandle, live from the trading floor. I'm Grix{with}.",
-             "You're on the GoldCandle floor, live. I'm Grix{with}."]
+# The show opens on the news (media/ROADMAP.md item 1): hook() says the lead figure first, then one short hello.
+COLD_OPEN = ["I'm Grix{with}. This is GoldCandle, live.",
+             "This is GoldCandle, live. I'm Grix{with}.",
+             "GoldCandle, live. I'm Grix{with}."]
 TOSS = {"alert": ["Breaking news first. Zip, what's moving?", "First, a price alert. Zip?", "Zip's waving at me. Breaking news, Zip?"],
         "raid": ["Raid night shopping. Mags, what's on the list?", "Mags, you've got the raid list?", "Raiders, this one's for you. Mags?"],
         "news": ["Fenwick, anything from Blizzard?", "Blizzard posted again. Fenwick?", "Fenwick, you read the fine print?"],
@@ -110,6 +111,31 @@ def lead_mood(scene):
     if tone in ("up", "down"):
         return tone + ("_big" if p is not None and abs(p) >= BIG else "")
     return "gold"
+
+
+def hook(ep):
+    """(spoken line, card scene) for the first seconds: the lead story's own figure, said first and shown from frame one.
+    The figure is copied from the scene's metric, the name from its title; nothing is rounded or added."""
+    s, kind = ep["scenes"][0], ep["kind"]; metric, label = str(s.get("metric", "")), str(s.get("label", ""))
+    name = str(s.get("title", "")).rstrip("….").strip(); p = pct(metric); card = dict(s, strap_title=s.get("strap_title") or name)
+    if kind == "news":
+        n = news_count(ep); what = {"HOTFIXES": "hotfixes", "PATCH NOTES": "patch notes"}.get(label)
+        card.update(metric=(f"{n} CHANGE" + ("S" if n != 1 else "")) if n else "JUST POSTED", strap_title=f"Blizzard {what}" if what else name)
+        if n: return f"{n} change{'s' if n != 1 else ''} from Blizzard: {'the ' + what + ' are out' if what else name}.", card
+        return f"New from Blizzard: {what or name}.", card
+    if p:
+        size = PCT.search(metric).group(1).lstrip("+-−"); way = "Up" if p > 0 else "Down"
+        if kind == "alert":
+            card["strap_title"] = f"{name}, vs its 7-day average"
+            return f"{size} percent {'above' if p > 0 else 'below'} its seven day average: {name}.", card
+        if label.startswith("CHEAPER ON "):
+            return f"{size} percent less on {label[len('CHEAPER ON '):].title()}: {name}.", card
+        if kind in ("daily", "weekly") or label == "RAID PREP INDEX":
+            span = "this week" if kind == "weekly" else "in a day"; card["strap_title"] = f"{name}, {span}"
+            return f"{way} {size} percent {span}: {name}.", card
+    if kind == "raid":
+        return "Raid night prices are in.", card
+    return f"{name}: {metric}.", card
 
 
 def raid_price_mood(ep):
@@ -215,6 +241,9 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
                           scene=scene, tone=(scene or {}).get("tone", "gold"), strap=strap))
 
     others = [p for p in present if p != "grix"]
+    lead_kind = "alert" if "alert" in guests else meta_kind
+    line, card = hook(episodes[lead_kind])
+    beat("grix", line, "single", "hook", kind=lead_kind, scene=card, strap=STRAP[lead_kind])
     beat("grix", pick("open", COLD_OPEN).format(**{"with": (", with " + team_phrase(others)) if others else ""}),
          "quad", "open", kind=meta_kind, scene=host["scenes"][0])
     chosen_items = {}; reacted = [0]
@@ -261,7 +290,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     back = ""
     for j, i in enumerate(idx):
         s = host["scenes"][i]; v = s["voice"]; a = reader.get(i)
-        if j == 0 and beats and flags["bridge"] and len(beats) > 1:
+        if j == 0 and flags["bridge"] and len(beats) > 2:   # more than the hook and the hello came first
             v = pick("bridge", BRIDGE) + " " + v
         if a:
             beat("grix", (back + " " + pick("segment-" + a, SEGMENT_TOSS[a])).strip(), "two", "toss", kind=host_kind, partner=a)

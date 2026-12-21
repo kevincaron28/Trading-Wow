@@ -219,11 +219,17 @@ def _plan(timeline, total, rnd, IN=.32, OUT=.36):
             g = "rub" if (sc.get("tone") == "up" and i % 2 == 0) else "point"
             ev.append((t0 + .35, g, min(2.4, max(.9, L * .5))))
         elif sc["shot"] == "cta":
-            ev.append((t0 + .25, "flip", 1.25)); ev.append((t0 + 1.9, "open", min(1.0, max(.4, L - 2.6))))
+            # The coin flip is framed for the close-up: in the live show it waits for the cut from the team shot (sc["cut"]).
+            cut = sc.get("cut", 0); left = L - cut
+            if cut >= 1.5: ev.append((t0 + .1, "open", max(.1, cut - IN - OUT - .3)))
+            if left >= .25 + IN + 1.25: ev.append((t0 + cut + (.02 if cut else .25), "flip", 1.25))
+            if not cut or left < .25 + IN + 1.25: ev.append((t0 + cut + (1.9 if not cut else .1), "open", min(1.0, max(.4, left - 2.6))))
     # keep events apart and inside the episode
     out, last = [], -9
+    flip = next((t for t, g, _ in ev if g == "flip"), None)
     for t, g, h in sorted(ev):
         t = max(t, last + .25)
+        if flip is not None and g != "flip" and t < flip < t + h + IN + OUT + .27: continue   # the coin flip keeps its moment
         if t + IN + OUT + .02 > total: continue
         out.append((t, g, h)); last = t + h + IN + OUT + .02
     return out

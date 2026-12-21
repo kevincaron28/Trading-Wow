@@ -28,6 +28,10 @@ class Titles(unittest.TestCase):
     def test_titles(self):
         for want, e in CASES.items(): self.assertEqual(T.title(e), want)
 
+    def test_title_day_is_the_day_on_screen(self):
+        e = dict(ep("gap", "CHEAPER ON ALLIANCE", "Pristine Scale", "20% LESS", "gold"), key="2026-12-20", snapshot=1797721200)   # 6 PM ET on Dec 19
+        self.assertIn("Dec 19", T.title(e)); self.assertIn("Dec 18", T.title(dict(e, snapshot=1797643585.028)))                  # 8:26 PM ET on Dec 18
+
     def test_never_too_long(self):
         for kind in T.SHOW:
             t = T.title(ep(kind, "TOP GAINER", "The Very Long Name of Something " * 5, "+41%", "up"))

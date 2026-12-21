@@ -282,8 +282,8 @@ def mix(voice, events, total, seed=0):
     fit = lambda x: np.pad(x[:n], (0, max(0, n - len(x))))
     music = fit(bed(total, seed)); t = np.arange(n) / SR
     music *= np.interp(t, [0, .5, 1.3, max(1.31, total - 1.6), max(1.32, total - .7)], [0, 0, 1, 1, 0]).astype(np.float32)   # opening and closing play alone
-    fx = np.zeros(n, np.float32); place(fx, opening(key, seed), 0, .95)
     said = np.flatnonzero(np.abs(speech) > .03); last = said[-1] / SR if len(said) else 0.0
+    fx = np.zeros(n, np.float32); place(fx, opening(key, seed), 0, .95 if not len(said) or said[0] / SR > .4 else .4)     # under the voice when the news opens the show
     place(fx, closing(key, seed), max(0, min(last + .05, total - 1.0) - .32), .6)     # its chord lands as the last word ends
     for k, (name, at) in enumerate(events): place(fx, FXS[name](seed % 9973 + k), at, dict(turn=.5, tick=.5, flat=.6, alarm=.9).get(name, .75))
     out = speech + BED * music * duck(voice, DUCK_BED) + HALL * fit(hall(total, seed)) * duck(voice, DUCK_HALL) + FX * fx * duck(voice, DUCK_FX)
