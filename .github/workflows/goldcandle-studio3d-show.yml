@@ -71,6 +71,9 @@ env:
   GOLDCANDLE_LENGTH: ${{ vars.GOLDCANDLE_LENGTH || 'short' }}
   # Cycles samples per frame: quick samples look rough but come back fast; full shows keep full quality.
   RSAMPLES: '20'
+  # Goblin beside the chart (media/ROADMAP.md item 13, studio3d/show3d.py side_window): repository variable GOLDCANDLE_SIDE_CHART=on
+  # shows the lead story's chart with the anchor sharp beside a narrower card. Off by default; those frames render full size.
+  GOLDCANDLE_SIDE_CHART: ${{ vars.GOLDCANDLE_SIDE_CHART || 'off' }}
   # samples and push runs use the fast preview look (render_quality.py, PR 166); posted shows stay final
   GOLDCANDLE_RENDER_QUALITY: ${{ (github.event_name == 'push' || inputs.seconds != '') && 'preview' || 'final' }}
   PER_JOB: ${{ (github.event_name == 'push' || inputs.seconds != '') && '20' || '8' }}   # frames per GitHub render part: short parts, so a free runner always takes the next one (render_split.py)
@@ -145,6 +148,7 @@ jobs:
           python -m unittest discover -s studio3d -p "test_render_split.py"
           python -m unittest discover -s studio3d -p "test_show_card.py"
           python -m unittest discover -s studio3d -p "test_gaze.py"
+          python studio3d/test_side_chart.py
           python studio3d/show3d.py plan --episodes eps --out "$WORK/show" ${KIND:+--kinds "$KIND"}
           # the posting metadata (title, caption, data time) of the episode this show is
           [[ -z "$KIND" ]] || cp "eps/$KIND/publication.json" "$WORK/show/publication.json"
