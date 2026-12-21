@@ -85,7 +85,8 @@ class ScriptPolish(unittest.TestCase):
         bases={tuple(p['kokoro']) for p in voices.PROFILES.values()}
         self.assertEqual(len(bases),4)
         for k in ('daily','weekly','alert','raid','news'):self.assertIn(voices.anchor_for(k),voices.SIGN_OFF)
-        for line in voices.SIGN_OFF.values():self.assertIn('Search GoldCandle',line)
+        # Dec 21 (ROADMAP item 36): a 2 s subscribe close; the app link is in the video description
+        for line in voices.SIGN_OFF.values():self.assertIn('ubscribe for',line);self.assertIn('WoW Forever deals',line);self.assertLessEqual(len(line.split()),7)
         for p in voices.PROFILES.values():
             self.assertAlmostEqual(sum(w for _,w in p['kokoro']),1.0)   # a blend, not a louder voice
             self.assertLessEqual(p['pitch'],2**(3/12))                   # small lift only (v1 sounded processed)

@@ -433,7 +433,7 @@ for b in beats:
         cuts = [t0] + [t for t, _ in own.get(spk, []) if t0 < t < t1]
         for t in cuts: plan.append((t, own_cam(spk, t) if spk in heads else 'STAGE_WIDE', spk))
     if b['role'] == 'sign':
-        plan.append((t0 + min(2.4, 0.45 * b['length']), 'CLOSE_grix', 'grix'))
+        plan.append((t0 + min(0.6, 0.25 * b['length']), 'CLOSE_grix', 'grix'))   # show3d.sign_split (2 s close, ROADMAP item 36)
 plan.sort(key=lambda x: x[0])
 merged = []
 for t, c, s in plan:

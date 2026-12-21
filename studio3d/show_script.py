@@ -159,30 +159,19 @@ LINK = {"mags": ["{item}? That's on my raid list, Fenwick.", "That's on my raid 
         "grix": ["Heh. {item} was on my board today too.", "{item} again. It was on my board too.",
                  "{item}? That was on my board.", "Heh. I had {item} on my board too.",
                  "{item} keeps turning up today.", "Funny, {item} was on my board."]}
-CTA = "Search GoldCandle, free on Google Play."
-SIGN = [s + " " + CTA for s in (
-    "That's the floor, live. For {team}, I'm Grix.", "That's GoldCandle Live. For {team}, Grix out.",
-    "That's the market. For {team}, I'm Grix.", "Lanterns down. For {team}, Grix out.",
-    "That's today on the floor. For {team}, I'm Grix.", "Coins counted. For {team}, I'm Grix.",
-    "That's all from the floor. For {team}, Grix out.", "That's the board. For {team}, I'm Grix.",
-    "Till next time. For {team}, I'm Grix.", "That's GoldCandle. For {team}, Grix signing off.",
-    "That's the news. For {team}, I'm Grix.", "That's it for now. For {team}, Grix out.",
-    "That's the floor for today. For {team}, I'm Grix.", "Keep your coins close. For {team}, I'm Grix.")]
-SIGN_SOLO = [s + " " + CTA for s in (
-    "That's the floor, live. Grix out.", "That's GoldCandle Live. I'm Grix.", "That's the market. Grix out.",
-    "Lanterns down. I'm Grix.", "That's today on the floor. Grix out.", "Coins counted. I'm Grix.",
-    "That's all from the floor. Grix out.", "That's the board. I'm Grix.", "Till next time. I'm Grix.",
-    "That's GoldCandle. Grix signing off.", "That's the news. I'm Grix.", "That's it for now. Grix out.",
-    "Keep your coins close. I'm Grix.", "Back next time. Grix out.")]
-# One guest (an alert, raid or news episode on its own): "For Zip, Grix out" read oddly (Dec 19 alert sample).
-SIGN_ONE = [s + " " + CTA for s in (
-    "From {team} and me, that's the floor, live.", "That's GoldCandle Live, from {team} and me.",
-    "That's the market, from {team} and me.", "From {team} and me, lanterns down.",
-    "That's today, from {team} and me.", "From {team} and me, that's the board.",
-    "That's all from {team} and me.", "From {team} and me, till next time.",
-    "That's GoldCandle, from {team} and me.", "From {team} and me, that's the news.",
-    "That's it for now, from {team} and me.", "From {team} and me, keep your coins close.",
-    "That's the floor, from {team} and me.", "From {team} and me, back next time.")]
+# The close (Kevin, Dec 21: "can we do the 5 fixes other ai recommend"; media/ROADMAP.md item 36): about 2 seconds, 5 to 7
+# words, always "subscribe" and "WoW Forever deals". The app plug moved to the YouTube description (media/produce.py metadata),
+# so nothing here names the app or the store. No team names either: everyone on air was named in the hello. Every show kind
+# walks the same 14 closers with its own Picker place, so two shows on one day still close differently.
+CTA = "Subscribe for daily WoW Forever deals."
+CLOSE = [CTA, "Grix out. Subscribe for WoW Forever deals.", "Want daily WoW Forever deals? Subscribe.",
+         "Subscribe, goblins: daily WoW Forever deals.", "Daily WoW Forever deals? Hit subscribe.",
+         "Subscribe for more WoW Forever deals.", "Hit subscribe for daily WoW Forever deals.",
+         "Subscribe for WoW Forever deals. Grix out.", "Subscribe now for daily WoW Forever deals.",
+         "Subscribe, traders, for daily WoW Forever deals.", "More WoW Forever deals daily: subscribe.",
+         "Lanterns down. Subscribe for WoW Forever deals.", "Coins counted. Subscribe for WoW Forever deals.",
+         "Gold awaits. Subscribe for WoW Forever deals."]
+SIGN = SIGN_SOLO = SIGN_ONE = CLOSE   # one closer list for a team show, a solo show and a show with one guest
 
 PCT = re.compile(r"([+\-−]?\d+(?:\.\d+)?)\s*%")
 
