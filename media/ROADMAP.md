@@ -49,7 +49,7 @@ Size: **S** under half a day, **M** about a day, **L** several days, as rough gu
 - [ ] **7. Results log.** A daily job that saves views, average percentage watched and engaged views per Short, so later choices rest on numbers. `averageViewPercentage` and `engagedViews` exist in the [YouTube Analytics API](https://developers.google.com/youtube/analytics/metrics); "viewed or swiped away" is not listed there, so Kevin would read that in YouTube Studio. Needs one more YouTube permission from Kevin. Who: Claude, plus Kevin's click. Size: M. Status: open
 
 ### Phase 2: goblins that feel alive
-- [ ] **8. Look at each other.** In team shots the listener looks at the speaker most of the time, with glances away; the speaker looks at the person they name, then back to the camera. Eyes move first, the head follows. Who: Claude. Size: M. Render cost: none. Done when: "Thanks, Zip" is said to Zip. Status: open
+- [ ] **8. Look at each other.** In team shots the listener looks at the speaker most of the time, with glances away; the speaker looks at the person they name, then back to the camera. Eyes move first, the head follows. Who: Claude. Size: M. Render cost: none. Done when: "Thanks, Zip" is said to Zip. Status: built Dec 21 (Claude, PR 229): listeners watch the speaker most of a line, "Thanks, Zip" goes to Zip, eyes lead the head, and the head sways less while listening. Waiting for Kevin's OK on the stills.
 - [ ] **9. Listeners react.** Nods, a raised brow, a grin or a wince from Zip, Mags and Fenwick that follow what is being said, not just the scene's mood. Who: Claude. Size: M. Render cost: none. Status: open
 - [ ] **10. Gestures on the word that matters.** The hand lands on the stressed word (a figure or an item name), with a short wind-up before it. Plan gestures only where the body is visible. Who: Claude. Size: M. Render cost: none. Status: open
 - [ ] **11. Better hands for the team.** Give Mags and Fenwick the polished hands Grix already has (`hand_polish.py`); check Zip's separately (`stand_wall.py`). Who: Claude. Size: M. Status: open. Dec 21: every key now keeps one quaternion sign, so no arm bone swings the long way round between keys (PR 224); Mags's and Fenwick's seated poses still have no elbow check.
@@ -246,7 +246,7 @@ Attach: the MP4 or the YouTube link. Compare its notes with the table above befo
 - Say yes to the extra YouTube permission for the results log (item 7).
 - Pick the faction show length once both versions exist (item 5).
 - Decide items 35 (a factual verdict instead of advice), 36 (shorter app plug) and 37 (25 to 35 s shows).
-- Look at the Dec 21 overnight pull requests: 222, 223, 224, 225, 226 and 227.
+- Look at the Dec 21 overnight pull requests: 222 to 227 and 229.
 
 ## Sources
 - YouTube monetization rules, "Generic or Repetitive Content": https://support.google.com/youtube/answer/1311392?hl=en . The same page bars AI hosts posing as human experts who give financial guidance. Game gold is not that, but keep the "AI anchors & AI voices" label and keep advice out of the script.
