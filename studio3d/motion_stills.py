@@ -35,29 +35,42 @@ def desk_check():
     top = max(v.z for v in bb); x0, x1 = min(v.x for v in bb), max(v.x for v in bb); y0, y1 = min(v.y for v in bb), max(v.y for v in bb)
     meshes = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render and any(m.type == 'ARMATURE' for m in o.modifiers)]
     groups = ('lowerarm', 'wrist', 'hand', 'finger', 'thumb', 'metacarpal', 'palm')
-    arm_idx = {}
+    arm_idx, palm_idx = {}, {}
     for o in meshes:
         gi = {g.index for g in o.vertex_groups if any(k in g.name.lower() for k in groups)}
         arm_idx[o.name] = np.array([v.index for v in o.data.vertices if sum(g.weight for g in v.groups if g.group in gi) > .5], int)
-    rows = []
+        # the palm alone (wrist and metacarpal weights): Dec 20, the fingertips touched the desk but the palms floated
+        pi = {g.index for g in o.vertex_groups if g.name.lower().startswith(('wrist', 'metacarpal'))}
+        palm_idx[o.name] = np.array([v.index for v in o.data.vertices if sum(g.weight for g in v.groups if g.group in pi) > .5], int)
+    rows, palms = [], []
     for f in range(1, 1 + round(total * FPS) + 1, 6):
-        scene.frame_set(f); dg = bpy.context.evaluated_depsgraph_get(); low = None
+        scene.frame_set(f); dg = bpy.context.evaluated_depsgraph_get(); low = None; plow = None
         for o in meshes:
             idx = arm_idx[o.name]
             if not len(idx): continue
             ev = o.evaluated_get(dg); me = ev.to_mesh()
             if len(me.vertices) == len(o.data.vertices):
-                co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)[idx]
-                M = np.array(ev.matrix_world); w = co @ M[:3, :3].T + M[:3, 3]
-                on = (w[:, 0] > x0) & (w[:, 0] < x1) & (w[:, 1] > y0) & (w[:, 1] < y1)
-                if on.any(): z = float(w[on, 2].min()); low = z if low is None else min(low, z)
+                co_all = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co_all); co_all = co_all.reshape(-1, 3)
+                M = np.array(ev.matrix_world)
+                for which, ix in (('arm', idx), ('palm', palm_idx[o.name])):
+                    if not len(ix): continue
+                    w = co_all[ix] @ M[:3, :3].T + M[:3, 3]
+                    on = (w[:, 0] > x0) & (w[:, 0] < x1) & (w[:, 1] > y0) & (w[:, 1] < y1)
+                    if not on.any(): continue
+                    z = float(w[on, 2].min())
+                    if which == 'arm': low = z if low is None else min(low, z)
+                    else: plow = z if plow is None else min(plow, z)
             ev.to_mesh_clear()
         if low is not None: rows.append((f, round(low - top, 4)))
+        if plow is not None: palms.append((f, round(plow - top, 4)))
     dips = [r for r in rows if r[1] < -.004]
     print('MOTION desk check: %d frames with hands on the desk, %d dip in more than 4 mm, deepest %s, lowest gaps %s' % (
         len(rows), len(dips), min((r[1] for r in rows), default=None), sorted(r[1] for r in rows)[:8]), flush=True)
+    rest_palm = [g for f, g in palms if not events or f < fr(events[0][0])]
+    print('MOTION palm check: palm heel over the desk top before the first gesture %s (median %s m)' % (
+        rest_palm[:6], round(float(np.median(rest_palm)), 4) if rest_palm else None), flush=True)
     scene.frame_set(1)
-    return dict(frames=len(rows), dips=dips, rows=rows)
+    return dict(frames=len(rows), dips=dips, rows=rows, palm_rows=palms)
 
 
 
@@ -116,10 +129,28 @@ def hand_check():
 
 
 PART, PARTS = map(int, a.part.split('/'))
+fr = lambda t: 1 + round(t * FPS)
 desk = desk_check() if PART == 0 else None
 cams = {o.name.split(' / ')[0]: o for o in bpy.data.objects if o.type == 'CAMERA'}
-fr = lambda t: 1 + round(t * FPS)
-shots = [(0.6, 'idle', 'CAM_02')]
+
+
+def desk_side_camera():
+    """A review camera at desk height beside his left hand (screen right), looking across the counter top, so the
+    gap between palm and desk can be seen (review stills only; never in an episode)."""
+    from mathutils import Vector
+    wr = rig.pose.bones.get('wrist.L'); desk_o = bpy.data.objects.get('Desk counter')
+    if wr is None or desk_o is None: return None
+    scene.frame_set(1)
+    W = rig.matrix_world @ wr.head; top = max((desk_o.matrix_world @ Vector(c)).z for c in desk_o.bound_box)
+    c = bpy.data.objects.new('CAM_DESKSIDE', bpy.data.cameras.new('CAM_DESKSIDE')); scene.collection.objects.link(c)
+    c.location = W + Vector((1.15, -.55, top + .07 - W.z)); T = Vector((W.x - .25, W.y, top + .02))
+    c.rotation_euler = (T - c.location).to_track_quat('-Z', 'Y').to_euler(); c.data.lens = 50; c.data.clip_start = .02
+    return c
+
+
+side = desk_side_camera()
+if side is not None: cams['CAM_DESKSIDE'] = side
+shots = [(0.6, 'idle', 'CAM_02'), (0.6, 'idle', 'CAM_DESKSIDE')]
 for t0, g, hold in events:
     peak = t0 + .32 + min(hold, .9) * .5
     if g == 'flip': peak = t0 + .32 + .45   # coin in the air
