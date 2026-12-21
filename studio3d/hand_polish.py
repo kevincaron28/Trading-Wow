@@ -154,12 +154,13 @@ def _kinds(o, s):
         elif n.startswith("lowerarm"): names[g.index] = "forearm"
         elif n.startswith("finger") and len(n) > 6 and n[6].isdigit(): names[g.index] = "f" + n[6]
     out = []
-    for v in o.data.vertices:
-        best, bw = None, .5
+    for v in o.data.vertices:   # weights summed per part: the palm heel is shared by the wrist and metacarpal bones
+        tot = {}
         for g in v.groups:
             k = names.get(g.group)
-            if k and g.weight > bw: best, bw = k, g.weight
-        out.append(best)
+            if k: tot[k] = tot.get(k, 0.0) + g.weight
+        best = max(tot, key=tot.get) if tot else None
+        out.append(best if best and tot[best] > .5 else None)
     _KIND[key] = out
     return out
 
