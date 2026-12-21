@@ -268,6 +268,14 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   labels are plain words ("Average price", "How many for sale"), with an arrow, a colour key and one sentence. No trading jargon here. A recap speaks a 7-hour middle price, which the last candle can miss, so that price has its own gold line; a
   story whose hourly rows don't give the spoken price keeps the old card. In the app each timeframe opens on a range that shows
   candles (`OPENING_RANGE`), there is a 3-day range, and the long view keeps its last-price tag.
+- 2026-12-21 (Claude; Kevin: "the candle charts are not the best representation i think even though we want to have the premium trader
+  feel"): the video cards' candles are replaced by one line-chart look (`media/line_chart.py`) shared by item cards
+  (`market_chart.py`) and index cards (`index_chart.py`): the period's real hourly prices joined by straight segments only (a gap
+  over 3 hours breaks the line), a soft fading area and glow in the card's colour, the start figure (an alert's 7-day average) as a
+  faint dashed line, a dot on the last real point and a tag with the price as the voice says it (`spoken_price` = `speech_gold`),
+  and a bracket from the start line to the tag with the headline. A recap's 7-hour middle price, when the last hour differs, is a
+  gold bar over those 7 hours. Daily, raid and gap lines cover 24 hours, weekly and alert 7 days. Older plans with `candles` draw a
+  line of their closes. Checks: `media/test_market_chart.py` (points are exactly the source rows, tag equals the spoken price).
 - 2026-12-19 (Claude; Kevin: "do all 3", thumbnails and sharper titles): `media/thumbnail.py` makes one headline from the lead scene
   and uses it for the YouTube title and for a 1080x1920 picture of Grix. The eight portraits in `media/thumb-art/` hold no live
   figures and come from `studio3d/thumb_art.py`. `media/set_thumbnail.py` sets the picture after YouTube has processed the Short and
