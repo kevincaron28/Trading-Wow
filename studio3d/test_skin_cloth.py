@@ -16,7 +16,8 @@ def _consts():
 def test_stays_matte_and_painted():
     c = _consts()
     lo, hi = c["CLOTH"]["rough"]; assert .8 <= lo < 1 < hi <= 1.2          # roughness only varies around the painted value
-    lo, hi = c["SKIN"]["rough"]; assert .8 <= lo < 1 < hi <= 1.2
+    lo, hi = c["SKIN"]["rough"]; assert .8 <= lo < 1 < hi <= 1.25
+    _, lo, hi = c["SKIN"]["tone"]; assert .9 <= lo < 1 < hi <= 1.08          # a mottle, never a new colour
     for w, r in c["SHEEN"].values(): assert 0 < w <= .6 and r >= .4         # soft sheen, not a shine
     assert '("Coat Weight", 0.0)' in SRC and "Metallic" not in SRC         # no clear coat, nothing metallic
     assert c["SKIN"]["sss_max"] >= .012                                     # still soft skin, only less waxy
@@ -25,7 +26,8 @@ def test_stays_matte_and_painted():
 def test_bumps_stay_subtle():
     # Dec 18 review: strong fine bump read as "corrugated rubber" on the team's skin. Keep every added layer gentle.
     c = _consts()
-    for key in ("crumple", "twill", "fibre"): assert c["CLOTH"][key][1] <= .12, key
+    for key in ("twill", "fibre"): assert c["CLOTH"][key][1] <= .12, key
+    assert c["CLOTH"]["crumple"][1] <= .2                                    # soft folds, not wrinkled foil
     for key in ("pores", "micro"): assert c["SKIN"][key][1] <= .35, key
     assert c["SHEEN"]["grix"][0] > c["SHEEN"]["default"][0]                 # Grix's velvet catches the most light
 

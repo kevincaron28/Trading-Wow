@@ -7,8 +7,8 @@ files (Grix's own look files come from the studio3d-continue branch and are not 
 * cloth: a soft fabric hand instead of one smooth surface: gentle crumple in the normal, a fine diagonal twill and
   fibre noise, roughness that varies across the cloth, a little colour heather, and more sheen (the soft light wool and
   velvet catch at grazing angles). Grix's suit is velvet, so it gets the most sheen;
-* skin: a finer pore layer under wow_look's weathering, roughness and highlight broken up by the pores, and a slightly
-  shorter subsurface scatter so the detail is not blurred to wax.
+* skin: a pore layer and a soft grain under wow_look's weathering, a faint mottle in the colour, the highlight broken up
+  by the pores, and a slightly shorter subsurface scatter so the detail is not blurred to wax.
 Everything stays matte and painted (the WoW look): no clear coat, no gloss. Texture coordinates are rest-space (the
 cloth's sewn coordinates, the skin's head units), so nothing crawls when an arm or the face moves. GOLDCANDLE_SKIN_CLOTH=0
 turns it off. Render cost: shader nodes only, no lights or geometry.
@@ -23,9 +23,12 @@ DONE = "GC skin cloth v1"
 
 # Per anchor: Grix wears velvet (news_team.py: "purple velvet suit"); the team wears wool.
 SHEEN = {"grix": (.55, .45), "default": (.40, .55)}          # (weight, roughness)
-CLOTH = dict(crumple=(18.0, .10, .004), twill=(420.0, .08, .00035), fibre=(160.0, .06, .0006),
-             rough=(.86, 1.14), heather=(.93, 1.05))       # (scale, strength, distance) / multiplier ranges
-SKIN = dict(pores=(240.0, .30, .0016), micro=(520.0, .18, .0006), rough=(.88, 1.16), sss_max=.018)
+# Sizes, Dec 21 stills: at the show's 1080 width a pixel is about 1 mm of a seated anchor (2 mm in a 540 preview), so the
+# first pass's 0.7 mm pores vanished. Detail now sits at 3 to 10 mm (skin grain, soft folds), with colour and roughness
+# carrying it too, since the denoiser keeps colour detail better than bump detail.
+CLOTH = dict(crumple=(18.0, .16, .006), twill=(420.0, .08, .00035), fibre=(160.0, .06, .0006),
+             rough=(.84, 1.16), heather=(.92, 1.06))       # (scale, strength, distance) / multiplier ranges
+SKIN = dict(pores=(120.0, .32, .0025), micro=(30.0, .22, .004), rough=(.80, 1.25), tone=(45.0, .94, 1.05), sss_max=.018)
 
 
 class G:
@@ -144,6 +147,13 @@ def skin(m):
     sc, st, di = SKIN["pores"]; pores = g.rng(g.voronoi(v, sc), 0.0, .45, 0.0, 1.0)
     msc, mst, mdi = SKIN["micro"]; micro = g.noise(v, msc, 2.0, .6)
     g.add_normal(b, pores, st, di); g.add_normal(b, micro, mst, mdi)
+    tsc, tlo, thi = SKIN["tone"]; col = b.inputs["Base Color"]   # a faint mottle in the colour itself
+    if col.is_linked:
+        t = g.rng(g.noise(v, tsc, 3.0, .6), .3, .7, tlo, thi)
+        mix = g.node("ShaderNodeMixRGB", blend_type="MULTIPLY"); mix.inputs[0].default_value = 1.0
+        g.l.new(col.links[0].from_socket, mix.inputs[1]); cx = g.node("ShaderNodeCombineXYZ")
+        for i in range(3): g.l.new(t, cx.inputs[i])
+        g.l.new(cx.outputs[0], mix.inputs[2]); g.l.new(mix.outputs[0], col)
     # pores and fine grain break up the highlight: a little rougher in the pores, varied across the face
     g.scale_input(b, "Roughness", *SKIN["rough"], g.math("MULTIPLY", g.math("ADD", g.math("SUBTRACT", 1.0, pores), micro), .5))
     s = b.inputs.get("Subsurface Scale")
