@@ -132,7 +132,7 @@ describe("runner custom rules", () => {
     const items = Object.fromEntries(samples.map((x) => [String(x.id), row(x)]));
     const ids = samples.map((x) => x.id);
     for (const dir of ["below", "above", "both"] as const) {
-      for (const reported of [{}, { "1": NOW - 24 * HOUR, "2": NOW - 24 * HOUR }]) {
+      for (const reported of [{}, { "1": NOW - 24 * HOUR, "2": NOW - 24 * HOUR }] as Record<string, number>[]) {
         const app = evaluateDealWatch({ id: "w", listId: "l", house: 1, dir, pct: 30, reported, createdAt: 0 }, ids, new Map(samples.map((x) => [x.id, x])), NOW);
         const sent = { ...runnerWatch({ id: "w", listId: "l", house: 1, dir, pct: 30, reported: { ...reported }, createdAt: 0 }), items: ids };
         const hits = checkDeals(sent, items, NOW);
