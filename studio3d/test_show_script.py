@@ -97,6 +97,129 @@ def test_banter_has_no_numbers_of_its_own():
                 assert not re.search(r"\d", b["voice"]), b
 
 
+# ---- Grix's trader verdicts (studio3d/show_verdicts.py; Kevin, Dec 21: "we can include trading advice")
+import show_verdicts as V  # noqa: E402
+
+
+def _mover(label, pct, sold, extra="", spark=None, after=50000):
+    sign = "+" if pct > 0 else "−"
+    return dict(label=label, title="Test Item", metric=f"{sign}{abs(pct)}%", tone="up" if pct > 0 else "down", after=after, spark=spark,
+                note=f"Estimated sales/day: {sold:,}", voice=f"Test Item {'rose' if pct > 0 else 'fell'} {abs(pct)} percent, to 5 gold.{extra}")
+
+
+def test_verdict_follows_the_rule_table():
+    W = lambda r: r and r[0]
+    cases = [
+        (_mover("TOP GAINER", 40, 40, " That is its daily high."), "sell_high_thin"),
+        (_mover("TOP GAINER", 40, 900, " That is its weekly high."), "sell_high"),
+        (_mover("TOP GAINER", 40, 40), "sell_thin"),
+        (_mover("TOP GAINER", 40, 900), "sell_up"),
+        (_mover("TOP FALLER", -40, 900, " That is its daily low."), "buy_low"),
+        (_mover("TOP FALLER", -40, 20, " That is its daily low."), "buy_low_thin"),
+        (_mover("TOP FALLER", -40, 900), "wait_down"),
+        (_mover("TOP FALLER", -40, 900, spark=[9, 8, 7, 6, 5], after=5), "buy_low"),         # its own chart ends on its lowest point
+        (_mover("TOP GAINER", 40, 900, spark=[5, 6, 7, 9, 8], after=8), "sell_up"),          # off its high
+        (dict(label="RECORD HIGH", metric="9g", note="Highest daily close in 30 days of data", voice="x"), "sell_record"),
+        (dict(label="CHEAPER ON HORDE", metric="17% LESS", voice="17 percent less on Horde."), "gap_buy"),
+        (dict(label="THROUGH BLACKWATER", metric="+46s", before_key="ALLIANCE PRICE", note="Sells at 1g • about 30 a day",
+              voice="After the cut, that leaves 46 silver each, if it sells."), "bw_skip"),
+        (dict(label="THROUGH BLACKWATER", metric="+46s", before_key="HORDE PRICE", note="Sells at 1g • about 110 a day",
+              voice="After the cut, that leaves 46 silver each, if it sells."), "bw_flip"),
+        (dict(label="FLIP OF THE DAY", metric="+5s", before=10000, after=11000, voice="Flip of the day: X. Spotted at 1 gold, it hit its 1 gold, 10 silver target."), "flip_skip"),
+        (dict(label="TOP CRAFT", metric="+2g", note="Profit per craft at today's prices, after the AH cut • 6% margin", voice="x"), "craft_skip"),
+        (dict(label="TOP CRAFT", metric="+2g", note="Profit per craft at today's prices, after the AH cut • 45% margin", voice="x"), "craft_go"),
+        (dict(label="SHOPPING LIST", metric="19g", note="708 sold/day • −46% in 24h", voice="X: 19 gold, down 46 percent."), "raid_down"),
+        (dict(label="SHOPPING LIST", metric="19g", note="708 sold/day • +22% in 24h", voice="X: 19 gold, up 22 percent."), "raid_up"),
+        (dict(label="SHOPPING LIST", metric="19g", note="708 sold/day • +3% in 24h", voice="X: 19 gold."), "raid_steady"),
+        (dict(label="SHOPPING LIST", metric="19g", price=5, spark=[9, 8, 7, 6, 5], note="708 sold/day • −4% in 24h", voice="X: 19 gold."), "raid_low"),
+    ]
+    for shape in ("Flip of the day: X. Spotted at 1 gold, 11 silver, it hit its 1 gold, 87 silver target.",
+                  "Today's flip: X. Spotted at 1 gold, 11 silver, it reached its 1 gold, 87 silver target.",
+                  "Flip of the day: X, spotted at 1 gold, 11 silver. It hit the 1 gold, 87 silver target."):
+        cases.append((dict(label="FLIP OF THE DAY", metric="+66s", before=11108, after=18667, voice=shape), "flip_go"))
+    for scene, want in cases:
+        assert W(V.rule("daily", scene)) == want, (scene, V.rule("daily", scene), want)
+        v = V.verdict("daily", scene)
+        assert v and v.rule == want and v.action == V.ACTION[want], (scene, v)
+    watch = dict(label="PRICE WATCH", metric="+379%", voice="x"); act = dict(label="MARKET ACTIVITY", metric="30 sold", note="Estimated sales in the last 24 hours • 23 listed now", voice="x")
+    assert V.rule("alert", watch, [act]) is None                                             # the call waits for the activity scene
+    assert W(V.rule("alert", act, [watch])) == "alert_scarce" and W(V.rule("alert", watch)) == "alert_sell"
+    assert W(V.rule("alert", dict(act, note="Estimated sales in the last 24 hours • 230 listed now"), [watch])) == "alert_sell"
+    assert W(V.rule("alert", act, [dict(watch, metric="−55%")])) == "alert_buy"
+    assert V.verdict("daily", _mover("TOP FALLER", -40, 900, " That is its daily low."), pick=lambda slot, o: o[0]).line.endswith("stock up now.")
+    for kind in KINDS:   # index cards, totals, rulesets and Blizzard news get no call
+        for s in load([kind])[kind]["scenes"]:
+            if s["label"] in ("MARKET INDEX", "RAID PREP INDEX", "ALCHEMY MATS", "GOLD TRADED", "RAID CONSUMABLES", "RAID MARKET",
+                              "ALL RULESETS", "FLIP SCORECARD", "WHO'S CHEAPER", "HOTFIXES", "PATCH NOTES", "ITEMS", "BLUE POST"):
+                assert V.rule(kind, s) is None, (kind, s["label"])
+
+
+def test_verdict_never_runs_against_the_data():
+    import random
+    rnd = random.Random(21)
+    sells = re.compile(r"\b(sell now|list now|sell yours|sell what you have|sellers, list)\b", re.I)
+    buys = re.compile(r"\b(buy now|stock up|buyers, stock)\b", re.I)
+    for n in range(400):
+        pct = rnd.choice([1, 5, 12, 30, 84, 150]) * rnd.choice([1, -1]); sold = rnd.choice([3, 40, 99, 100, 900, 6480])
+        ext = rnd.choice(["", " That is its daily high.", " That is its daily low.", " That is its weekly low.", " That is its weekly high."])
+        if (pct > 0) != ("high" in ext) and ext: ext = ""      # produce.py only says "high" on a rise and "low" on a fall
+        scene = _mover("TOP GAINER" if pct > 0 else "TOP FALLER", pct, sold, ext)
+        for day in range(6):
+            v = V.verdict("daily", scene, pick=S.Picker(f"2026-12-{10 + day}", "daily"))
+            if pct < 0:
+                assert v.action != "sell" and not sells.search(v.line), (scene, v.line)
+            else:
+                assert v.action != "buy" and not buys.search(v.line), (scene, v.line)
+        raid = dict(label="SHOPPING LIST", metric="19g", note=f"{sold} sold/day • {'+' if pct > 0 else '−'}{abs(pct)}% in 24h", voice="X: 19 gold.")
+        v = V.verdict("raid", raid, pick=S.Picker("2026-12-18", "raid"))
+        assert v.action in ("buy", "wait") and not sells.search(v.line), v.line          # raiders buy
+        if pct >= V.RAID_MOVE: assert v.action == "wait" and not buys.search(v.line), v.line
+
+
+def test_verdict_numbers_trace_to_their_scene_and_fit():
+    import datetime as dt
+    for kind in KINDS:
+        scenes = load([kind])[kind]["scenes"]
+        for i in range(21):
+            pick = S.Picker((dt.date(2026, 12, 21) + dt.timedelta(days=i)).isoformat(), kind)
+            for s in scenes:
+                for nth in range(3):
+                    v = V.verdict(kind, s, scenes, pick, nth)
+                    if not v: continue
+                    src = set(S.numbers(" ".join(f"{x.get('voice', '')} {x.get('metric', '')} {x.get('title', '')} {x.get('note', '')}" for x in scenes)))
+                    assert set(S.numbers(v.line)) <= src, (kind, v.line)
+                    assert len(v.line.split()) <= V.MAX_WORDS, (kind, v.line)
+    for name, lines in V.PHRASES.items():
+        assert len(lines) >= 3 and len(set(lines)) == len(lines), name
+        for line in lines:
+            assert not re.search(r"\d", line) and not re.search(r"\$|dollar|real money|invest|stock market|crypto", line, re.I), line
+        assert set(V.ACTION) >= {name}
+    assert not any(re.search(r"\d", p) for p in V.PREFIX)
+
+
+def test_item_stories_end_with_grix_call():
+    for kind in ("daily", "weekly", "alert", "raid", "gap"):
+        for key in ("2026-12-21", "2026-12-22", "2026-12-23"):
+            ep = load([kind])[kind]; ep["key"] = key
+            beats = S.build({kind: ep})["beats"]
+            calls = [b for b in beats if b["role"] == "verdict"]
+            assert calls and all(b["speaker"] == "grix" for b in calls), (kind, key)
+            first = calls[0]; told = beats[beats.index(first) - 1]
+            assert told["role"] == "story" and told["scene"] is first["scene"], (kind, told, first)
+            assert first["scene"].get("label") not in ("MARKET INDEX", "RAID PREP INDEX", "ALCHEMY MATS"), kind
+    assert not [b for b in S.build(load(["news"]))["beats"] if b["role"] == "verdict"]
+
+
+def test_verdicts_vary_from_day_to_day():
+    import datetime as dt
+    for kind in ("daily", "alert", "raid", "gap", "weekly"):
+        said, step = set(), 7 if kind in S.WEEKLY_KINDS else 1     # the weekly and faction shows move one step a week
+        for i in range(14):
+            ep = load([kind])[kind]; ep["key"] = (dt.date(2026, 12, 21) + dt.timedelta(days=i * step)).isoformat()
+            said |= {b["voice"] for b in S.build({kind: ep})["beats"] if b["role"] == "verdict"}
+        assert len(said) >= 6, (kind, said)
+
+
 def test_raid_reaction_matches_the_raider_side():
     # Dec 18 raid prep (posted): Mags "Good news for raiders" then Grix "Oof. That's a big drop." Falling raid prices are
     # good for raiders, so the host's reaction has to agree with his guest.

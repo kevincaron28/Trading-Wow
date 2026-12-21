@@ -11,6 +11,10 @@ and reactions whose direction comes from the scene's own tone and percentage. Th
 one copied from a scene (the count of Blizzard changes). test_show_script.py checks every number in the show
 against its sources.
 
+Grix's trader verdicts (Kevin, Dec 21: "we can include trading advice"): after an item story Grix gives his call, sell,
+buy, wait or skip, with its reason. They come from the rule table in show_verdicts.py, over the same verified scene, and
+any number they say is copied from that scene (check() traces it). In-game auction house gold only, never real money.
+
   build(episodes, budget) -> show dict with "beats" (who speaks, what, which shot), consumed by show3d.py.
 """
 from __future__ import annotations
@@ -253,6 +257,9 @@ def lead_mood(scene):
     return "gold"
 
 
+import show_verdicts as V   # noqa: E402  (Grix's calls: the rule table and its phrasings live there)
+
+
 def hook(ep):
     """(spoken line, card scene) for the first seconds: the lead story's own figure, said first and shown from frame one.
     The figure is copied from the scene's metric, the name from its title; nothing is rounded or added."""
@@ -351,6 +358,8 @@ def build(episodes: dict, budget: float = BUDGET, max_extra: int = 3, timing=Non
             flags["link"] = False; continue
         if flags["segments"] and len(order_kinds) > 1:  # a full house already: the tosses go before anyone's stories
             flags["segments"] = False; continue
+        if flags.get("verdicts", 9) > 1:  # Grix keeps his call on the show's first item story; the others go before stories do
+            flags["verdicts"] = 1; continue
         if over(2):
             k = max(over(2), key=lambda k: (keep[k], k == host_kind)); keep[k] -= 1; continue
         if flags["react"] > 1:
@@ -391,7 +400,17 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     beat("grix", line, "single", "hook", kind=lead_kind, scene=card, strap=STRAP[lead_kind])
     beat("grix", pick("open", COLD_OPEN).format(**{"with": (", with " + team_phrase(others)) if others else ""}),
          "quad", "open", kind=meta_kind, scene=host["scenes"][0])
-    chosen_items = {}; reacted = [0]
+    chosen_items = {}; reacted = [0]; called = set()
+
+    def verdict(desk, scene, aired, lead=""):
+        """Grix's call right after the scene it is about (show_verdicts.py): at most one per desk and reader, and no more in
+        the show than flags["verdicts"]. Returns True when he said one."""
+        if desk in called or len(called) >= flags.get("verdicts", 9): return False
+        v = V.verdict(desk[0], scene, aired, pick, nth=len(called))
+        if not v: return False
+        called.add(desk)
+        beat("grix", (lead + " " + v.line).strip(), "single", "verdict", kind=desk[0], scene=scene)
+        return True
 
     def guest(kind):
         ep = episodes[kind]; a = DESK[kind]
@@ -412,6 +431,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         for j, i in enumerate(idx):
             s = ep["scenes"][i]
             beat(a, s["voice"], "single" if j == 0 else "chart", "story", kind=kind, scene=s, strap=STRAP[kind] if j == 0 else None)
+            verdict((kind, a), s, [ep["scenes"][x] for x in idx if x != i])
         chosen_items[kind] = items_named(ep, idx)
         story = ep["scenes"][idx[0]]
         if kind == "news" and flags["link"]:
@@ -444,6 +464,8 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         else:
             beat("grix", (back + " " + v).strip(), "single" if j == 0 else "chart", "story", kind=host_kind, scene=s, strap=STRAP[host_kind] if j == 0 else None)
             back = ""
+        if verdict((host_kind, a or "grix"), s, [], back):
+            back = ""
     for k in later:
         if k in guests:
             guest(k)
@@ -472,8 +494,9 @@ def numbers(text):
 
 
 def check(show, episodes):
-    """Rule 1 guard: every number spoken in the show appears in its verified source scenes."""
-    corpus = " ".join(f"{s.get('voice', '')} {s.get('metric', '')} {s.get('title', '')}" for ep in episodes.values() for s in ep["scenes"])
+    """Rule 1 guard: every number spoken in the show appears in its verified source scenes (the note counts: it is the card's
+    own verified small print, where Grix's calls take a sales-a-day figure from)."""
+    corpus = " ".join(f"{s.get('voice', '')} {s.get('metric', '')} {s.get('title', '')} {s.get('note', '')}" for ep in episodes.values() for s in ep["scenes"])
     have = set(numbers(corpus))
     bad = [(b["speaker"], n, b["voice"]) for b in show["beats"] for n in numbers(b["voice"]) if n not in have]
     if bad:

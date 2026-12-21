@@ -31,7 +31,12 @@ important broadcasts when market events happen. Vertical 1080x1920 for YouTube S
 ## Hard rules (do not break)
 1. Every number on screen or in narration comes from the live GoldCandle public JSON (`https://data.kcaron.top/`).
    No invented prices, causes, profits or predictions. Wording may be lively ("jumped", "more than doubled")
-   only when the number says so. No "buy now" advice: the presenter reports data, it does not advise.
+   only when the number says so. Trader verdicts are allowed (Kevin, Dec 21: "we can include trading advice"), for in-game
+   WoW Forever auction house items only: Grix's call ("sell now", "wait", "skip", "buy on Alliance") comes from the fixed rule
+   table in `studio3d/show_verdicts.py` over verified data only, every reason in it is a verified fact from that story's
+   scene (its move, its period high or low, sales a day, listed vs sold, the cheaper side, the flip's spotted price), never
+   invented, and never about real money, real-world investing or buying gold for money. Index cards, totals and Blizzard
+   news get no verdict.
 2. Synthetic voice and any AI presenter are disclosed (on screen, in the description, TikTok AI label on).
 3. Voice: one goblin voice per anchor (`media/voices.py`): Kokoro-82M (Apache-2.0) through kokoro-onnx (MIT),
    pinned files from the kokoro-onnx GitHub release checked by SHA-256 (`media/ci/install_anchor_voices.sh`), plus
@@ -185,6 +190,16 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-21 (Claude; Kevin: "we can include trading advice", ROADMAP item 35): GoldCandle Live gives Grix's trader verdict after an
+  item story, one per desk at most (role `verdict`, Grix on camera, `single` shot). Rule 1 above now allows it. The rule table is
+  `studio3d/show_verdicts.py` (docstring = the table: gainers and record highs sell, fallers never sell (buy at their low, else hold),
+  alerts sell above / buy below the 7-day average (sell now when fewer are listed than sold), faction gap buys on the cheaper side,
+  Blackwater flips unless under 50 a day, flip of the day again near its spotted price unless the target is under 15% above it,
+  crafts unless under 10% margin, raid shopping list from the raider's side (buy at a daily low or 10%+ down, buy only what tonight
+  needs 10%+ up)). Three phrasings per rule plus a lead-in, walked by `show_script.Picker`, no figures of their own; a number in a
+  verdict is copied from that scene (voice, metric or note) and `show_script.check()` now also reads each scene's note. A long show
+  that runs over keeps only the first verdict before it cuts a story. Checks: `test_verdict_*` and `test_item_stories_end_with_grix_call`
+  in `studio3d/test_show_script.py`.
 - 2026-12-21 (Claude, Kevin: the Shorts don't say which show they are and the new thumbnails don't show): YouTube refuses the custom
   thumbnail on every upload (`set_thumbnail.py` gets 403 "forbidden": custom thumbnails need a phone-verified channel, which only Kevin can
   do), and the Shorts feed shows a frame of the video anyway. So `media/shows.py` now names each show in one place (Gold News, Week in Gold,
