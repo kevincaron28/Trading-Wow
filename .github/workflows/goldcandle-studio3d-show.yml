@@ -683,13 +683,14 @@ jobs:
           GOLDCANDLE_AUTOPUBLISH: ${{ vars.GOLDCANDLE_PUBLISH == 'auto' && 'on' || '' }}
           GOLDCANDLE_YT_PRIVACY: ${{ vars.GOLDCANDLE_YT_PRIVACY || 'private' }}
           GOLDCANDLE_TIKTOK_PRIVACY: ${{ vars.GOLDCANDLE_TIKTOK_PRIVACY || 'SELF_ONLY' }}
-          GOLDCANDLE_TIKTOK_MODE: ${{ vars.GOLDCANDLE_TIKTOK_MODE || 'direct' }}
+          GOLDCANDLE_TIKTOK_MODE: ${{ hashFiles('GOLDCANDLE_TIKTOK_BUFFER') != '' && 'buffer' || vars.GOLDCANDLE_TIKTOK_MODE || 'direct' }}  # file GOLDCANDLE_TIKTOK_BUFFER on main = public posts through Buffer
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}  # TikTok through Buffer when GOLDCANDLE_TIKTOK_MODE is buffer
           GOLDCANDLE_SECRETS_PAT: ${{ secrets.GOLDCANDLE_SECRETS_PAT }}  # saves TikTok's new sign-in after each use
           INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}  # Reels on Grix's account (media/instagram.py)
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -701,7 +702,7 @@ jobs:
           [[ "$MODE" == auto ]] || export GOLDCANDLE_APPROVED_SHA=$(python -c "import json;print(json.load(open('episode/publication.json'))['sha256'])")
           args=()
           [[ -n "$YOUTUBE_REFRESH_TOKEN" && "$GOLDCANDLE_YT_MODE" != tap ]] && args+=(--platform youtube)
-          [[ -n "$TIKTOK_REFRESH_TOKEN" ]] && args+=(--platform tiktok)
+          [[ -n "$TIKTOK_REFRESH_TOKEN" || ( "$GOLDCANDLE_TIKTOK_MODE" == buffer && -n "$BUFFER_API_KEY" ) ]] && args+=(--platform tiktok)
           [[ -n "$INSTAGRAM_TOKEN" ]] && args+=(--platform instagram)
           if (( ${#args[@]} == 0 )); then
             [[ "$GOLDCANDLE_YT_MODE" == tap ]] && { echo "Nothing to send now; YouTube waits for Kevin's tap."; exit 0; }

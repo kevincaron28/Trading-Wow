@@ -243,13 +243,14 @@ jobs:
           GOLDCANDLE_AUTOPUBLISH: 'on'
           GOLDCANDLE_YT_PRIVACY: ${{ vars.GOLDCANDLE_YT_PRIVACY || 'private' }}
           GOLDCANDLE_TIKTOK_PRIVACY: ${{ vars.GOLDCANDLE_TIKTOK_PRIVACY || 'SELF_ONLY' }}
-          GOLDCANDLE_TIKTOK_MODE: ${{ vars.GOLDCANDLE_TIKTOK_MODE || 'direct' }}
+          GOLDCANDLE_TIKTOK_MODE: ${{ hashFiles('GOLDCANDLE_TIKTOK_BUFFER') != '' && 'buffer' || vars.GOLDCANDLE_TIKTOK_MODE || 'direct' }}  # file GOLDCANDLE_TIKTOK_BUFFER on main = public posts through Buffer
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}  # TikTok through Buffer when GOLDCANDLE_TIKTOK_MODE is buffer
           GOLDCANDLE_SECRETS_PAT: ${{ secrets.GOLDCANDLE_SECRETS_PAT }}  # saves TikTok's new sign-in after each use
           PLATFORMS: ${{ vars.GOLDCANDLE_PLATFORMS || 'youtube tiktok' }}
           # tap: YouTube waits for Kevin's tap on the ready-to-post issue (next step); TikTok still gets its inbox draft.

@@ -23,7 +23,7 @@ can only post SELF_ONLY), AI-generated label always on.
 Instagram: a Reel on Grix's own account, AI-generated label on (media/instagram.py).
 Usage: python media/publish.py <episode dir> [--platform youtube] [--platform tiktok] [--platform instagram]
 """
-import argparse, datetime as dt, hashlib, json, os, pathlib, subprocess, sys, urllib.error, urllib.parse, urllib.request
+import argparse, base64, datetime as dt, hashlib, json, os, pathlib, subprocess, sys, urllib.error, urllib.parse, urllib.request
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -45,6 +45,10 @@ YT_UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resu
 TT_TOKEN = "https://open.tiktokapis.com/v2/oauth/token/"
 TT_INIT = "https://open.tiktokapis.com/v2/post/publish/video/init/"
 TT_INBOX = "https://open.tiktokapis.com/v2/post/publish/inbox/video/init/"
+BUFFER_API = "https://api.buffer.com"
+BUFFER_UPLOAD = "https://uploads.buffer.com/uploads"
+BUFFER_ONE_REQUEST = 95 * 1024 * 1024   # Buffer takes up to 100 MB in one upload request; bigger files go in parts
+BUFFER_PART = 50 * 1024 * 1024
 
 class Refused(Exception):
     """A guard stopped the upload. Nothing was sent."""
@@ -111,12 +115,18 @@ def youtube_request(md):
 
 def tiktok_mode():
     m = os.environ.get("GOLDCANDLE_TIKTOK_MODE", "direct")
-    if m not in ("direct", "inbox"): raise Refused(f"Bad GOLDCANDLE_TIKTOK_MODE={m!r}")
+    if m not in ("direct", "inbox", "buffer"): raise Refused(f"Bad GOLDCANDLE_TIKTOK_MODE={m!r}")
     return m
 
 def tiktok_request(md, size):
     t = md["tiktok"]
     source = {"source": "FILE_UPLOAD", "video_size": size, "chunk_size": size, "total_chunk_count": 1}
+    if tiktok_mode() == "buffer":
+        # Dec 21: public TikTok posts with no tap, free. TikTok only lets audited apps post publicly, and it doesn't
+        # audit tools that post to their owner's own account, so the post goes through Buffer (free plan: 3 channels,
+        # automatic publishing to a TikTok business account, free API). Labeled as AI-generated, like everything here.
+        return {"url": BUFFER_API, "buffer": True, "caption": t["caption"][:2200],
+                "metadata": {"tiktok": {"isAiGenerated": True, "isBrandOrganic": bool(t.get("own_brand", True))}}}
     if tiktok_mode() == "inbox":
         # Upload to the creator's TikTok inbox (scope video.upload). TikTok notifies the account owner,
         # who adds the caption, picks who can see it and posts it with one tap. No app audit needed.
@@ -208,7 +218,68 @@ def tiktok_access(send):
     save_tiktok_refresh(tok.get("refresh_token"), refresh)
     return tok
 
+def buffer_call(send, key, query, variables=None):
+    s, _, b = send("POST", BUFFER_API, {"Authorization": "Bearer " + key, "Content-Type": "application/json"},
+                   json.dumps({"query": query, "variables": variables or {}}).encode())
+    try: d = json.loads(b) if b else {}
+    except ValueError: d = {}
+    if s != 200 or d.get("errors"):
+        why = "; ".join(e.get("message", "?") for e in d.get("errors", [])) or f"HTTP {s}"
+        raise NotSent(f"Buffer refused the request ({why[:200]})")
+    return d.get("data") or {}
+
+def buffer_tiktok_channel(send, key):
+    """(organization id, TikTok channel id). BUFFER_CHANNEL_ID picks one when the account has several."""
+    orgs = buffer_call(send, key, "query { account { organizations { id name } } }").get("account", {}).get("organizations") or []
+    want = os.environ.get("BUFFER_CHANNEL_ID", "")
+    for org in orgs:
+        chans = buffer_call(send, key, "query($i: ChannelsInput!) { channels(input: $i) { id name service isQueuePaused } }",
+                            {"i": {"organizationId": org["id"]}}).get("channels") or []
+        for c in chans:
+            if c.get("service") == "tiktok" and (not want or c["id"] == want):
+                return org["id"], c["id"]
+    raise NotSent("Buffer has no TikTok channel connected (connect grix.goldcandle in Buffer)")
+
+def buffer_upload(send, key, org, data, name):
+    """Sends the video to Buffer's upload server (tus) and returns its asset id."""
+    b64 = lambda v: base64.b64encode(v.encode()).decode()
+    head = {"Authorization": "Bearer " + key, "Tus-Resumable": "1.0.0", "Upload-Length": str(len(data)),
+            "Upload-Metadata": f"filename {b64(name)},organizationId {b64(org)}"}
+    if len(data) <= BUFFER_ONE_REQUEST:
+        s, h, b = send("POST", BUFFER_UPLOAD, {**head, "Content-Type": "application/offset+octet-stream"}, data)
+        if s not in (200, 201): raise NotSent(f"Buffer upload failed ({s})")
+        loc = {k.lower(): v for k, v in h.items()}.get("location", "")
+    else:
+        s, h, b = send("POST", BUFFER_UPLOAD, head, b"")
+        if s != 201: raise NotSent(f"Buffer upload could not start ({s})")
+        loc = {k.lower(): v for k, v in h.items()}.get("location", "")
+        url = urllib.parse.urljoin(BUFFER_UPLOAD + "/", loc)
+        for at in range(0, len(data), BUFFER_PART):
+            s, h, b = send("PATCH", url, {"Authorization": "Bearer " + key, "Tus-Resumable": "1.0.0", "Upload-Offset": str(at),
+                                          "Content-Type": "application/offset+octet-stream"}, data[at:at + BUFFER_PART])
+            if s not in (200, 204): raise NotSent(f"Buffer upload stopped at {at // (1024 * 1024)} MB ({s})")
+    try: asset = json.loads(b) if b else {}
+    except ValueError: asset = {}
+    aid = asset.get("id") or loc.rstrip("/").rsplit("/", 1)[-1]
+    if not aid: raise NotSent("Buffer took the video but gave no asset id")
+    return aid
+
+POST_NOW = """mutation($input: CreatePostInput!) { createPost(input: $input) {
+  ... on PostActionSuccess { post { id dueAt } }
+  ... on MutationError { message } } }"""
+
+def upload_buffer(req, data, send):
+    key = need("BUFFER_API_KEY")[0]
+    org, channel = buffer_tiktok_channel(send, key)
+    asset = buffer_upload(send, key, org, data, "goldcandle.mp4")
+    out = buffer_call(send, key, POST_NOW, {"input": {"channelId": channel, "text": req["caption"], "schedulingType": "automatic",
+                      "mode": "shareNow", "assets": [{"video": {"id": asset, "metadata": {"thumbnailOffset": 500}}}],
+                      "metadata": req["metadata"]}}).get("createPost") or {}
+    if "post" not in out: raise NotSent(f"Buffer did not take the post ({(out.get('message') or 'no answer')[:200]})")
+    return {"buffer_post_id": out["post"]["id"], "via": "buffer"}
+
 def upload_tiktok(req, data, send):
+    if req.get("buffer"): return upload_buffer(req, data, send)
     auth = {"Authorization": "Bearer " + tiktok_access(send)["access_token"]}
     s, _, b = send("POST", req["url"], {**auth, "Content-Type": "application/json; charset=UTF-8"}, json.dumps(req["body"]).encode())
     d = json.loads(b) if b else {}
