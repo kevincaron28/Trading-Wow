@@ -133,7 +133,7 @@ PHRASES = {
                     "No big move: buy what tonight needs."],
 }
 # Lead-ins, said only when the whole line still fits MAX_WORDS.
-PREFIX = ["My call.", "My take.", "Here's my call.", "The play?", "Grix's tip.", "Trader's tip.", "Straight talk.", "Here's the play."]
+PREFIX = ["My call.", "My take.", "Here's my call.", "Grix's call.", "Grix's tip.", "Trader's tip.", "Straight talk.", "Here's the play."]
 
 PCT = re.compile(r"([+\-−]?\d+(?:\.\d+)?)\s*%")
 NUM = re.compile(r"\d+(?:[.,]\d+)*")
