@@ -31,7 +31,7 @@ import instagram
 
 MODES = ("off", "dry-run", "live")
 PLATFORMS = ("youtube", "tiktok")            # posted when no platform is named
-KNOWN = PLATFORMS + ("instagram",)           # media/instagram.py: named by the workflows once INSTAGRAM_TOKEN exists
+KNOWN = PLATFORMS + ("instagram", "facebook") # Instagram: media/instagram.py, or Buffer; Facebook Page: Buffer only
 # Oldest data each kind may carry when it goes out. A weekly's data ends at the US weekly reset (media/produce.py), so
 # it can go out until the next reset (10:00 Toronto time in winter, 11:00 in summer), when the next week's recap is due.
 # A daily covers one day, so it may go out until the next daily's data (24 h). Raid prep is about tonight's raid, so it
@@ -146,8 +146,23 @@ def plan(md, video, platforms):
     out = {"episode_id": md["episode_id"], "sha256": md.get("sha256"), "platforms": {}}
     if "youtube" in platforms: out["platforms"]["youtube"] = youtube_request(md)
     if "tiktok" in platforms: out["platforms"]["tiktok"] = tiktok_request(md, size)
-    if "instagram" in platforms: out["platforms"]["instagram"] = instagram.request(md)
+    if "instagram" in platforms:
+        out["platforms"]["instagram"] = buffer_request("instagram", md) if instagram_route() == "buffer" else instagram.request(md)
+    if "facebook" in platforms: out["platforms"]["facebook"] = buffer_request("facebook", md)
     return out
+
+def instagram_route():
+    r = os.environ.get("GOLDCANDLE_INSTAGRAM_ROUTE", "direct")
+    if r not in ("direct", "buffer"): raise Refused(f"Bad GOLDCANDLE_INSTAGRAM_ROUTE={r!r}")
+    return r
+
+def buffer_request(service, md):
+    """A Reel on Grix's Instagram or on the GoldCandle Facebook Page through Buffer (Kevin, Dec 21: "Add both").
+    Same caption as TikTok; Instagram carries the AI-generated label."""
+    caption = md["tiktok"]["caption"][:2200]
+    meta = {"instagram": {"instagram": {"type": "reel", "shouldShareToFeed": True, "isAiGenerated": True}},
+            "facebook": {"facebook": {"type": "reel"}}}[service]
+    return {"url": BUFFER_API, "buffer": True, "service": service, "caption": caption, "metadata": meta}
 
 # ---- network (only reached in live mode) ----
 def http(method, url, headers=None, body=None):
@@ -228,17 +243,19 @@ def buffer_call(send, key, query, variables=None):
         raise NotSent(f"Buffer refused the request ({why[:200]})")
     return d.get("data") or {}
 
-def buffer_tiktok_channel(send, key):
-    """(organization id, TikTok channel id). BUFFER_CHANNEL_ID picks one when the account has several."""
+NAMES = {"tiktok": "TikTok (grix.goldcandle)", "instagram": "Instagram (grix.goldcandle)", "facebook": "Facebook (the GoldCandle Page)"}
+
+def buffer_channel(send, key, service="tiktok"):
+    """(organization id, channel id) of the first Buffer channel on that network. BUFFER_CHANNEL_ID picks a TikTok one."""
     orgs = buffer_call(send, key, "query { account { organizations { id name } } }").get("account", {}).get("organizations") or []
-    want = os.environ.get("BUFFER_CHANNEL_ID", "")
+    want = os.environ.get("BUFFER_CHANNEL_ID", "") if service == "tiktok" else ""
     for org in orgs:
         chans = buffer_call(send, key, "query($i: ChannelsInput!) { channels(input: $i) { id name service isQueuePaused } }",
                             {"i": {"organizationId": org["id"]}}).get("channels") or []
         for c in chans:
-            if c.get("service") == "tiktok" and (not want or c["id"] == want):
+            if c.get("service") == service and (not want or c["id"] == want):
                 return org["id"], c["id"]
-    raise NotSent("Buffer has no TikTok channel connected (connect grix.goldcandle in Buffer)")
+    raise NotSent(f"Buffer has no {NAMES[service]} channel connected (connect it in Buffer)")
 
 def buffer_upload(send, key, org, data, name):
     """Sends the video to Buffer's upload server (tus) and returns its asset id."""
@@ -270,7 +287,7 @@ POST_NOW = """mutation($input: CreatePostInput!) { createPost(input: $input) {
 
 def upload_buffer(req, data, send):
     key = need("BUFFER_API_KEY")[0]
-    org, channel = buffer_tiktok_channel(send, key)
+    org, channel = buffer_channel(send, key, req.get("service", "tiktok"))
     asset = buffer_upload(send, key, org, data, "goldcandle.mp4")
     out = buffer_call(send, key, POST_NOW, {"input": {"channelId": channel, "text": req["caption"], "schedulingType": "automatic",
                       "mode": "shareNow", "assets": [{"video": {"id": asset, "metadata": {"thumbnailOffset": 500}}}],
@@ -380,7 +397,8 @@ def run(folder, platforms=PLATFORMS, now=None, send=http):
         if held:
             skipped[name] = f"already posted ({held}); not uploaded again"; continue
         try:
-            done[name] = {"youtube": upload_youtube, "tiktok": upload_tiktok, "instagram": instagram.upload}[name](req, data, send)
+            done[name] = (upload_buffer if req.get("buffer") else
+                          {"youtube": upload_youtube, "tiktok": upload_tiktok, "instagram": instagram.upload}[name])(req, data, send)
         except Refused:
             rec.release(name, eid); raise
         except NotSent as e:
@@ -410,6 +428,7 @@ def main():
     if yt.get("video_id"): print(f"YouTube: https://youtu.be/{yt['video_id']}")
     ig = r.get("posted", {}).get("instagram", {})
     if ig: print(f"Instagram: {ig.get('link') or 'posted'}")
+    if r.get("posted", {}).get("facebook"): print("Facebook: posted on the GoldCandle Page through Buffer")
     tt = r.get("posted", {}).get("tiktok", {})
     if tt.get("inbox"):
         note = ("### TikTok draft waiting in your TikTok inbox\nOpen TikTok, tap the notification, paste this caption and post:\n\n"

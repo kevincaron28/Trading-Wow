@@ -465,6 +465,7 @@ jobs:
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}  # TikTok through Buffer when GOLDCANDLE_TIKTOK_MODE is buffer
+          GOLDCANDLE_INSTAGRAM_ROUTE: ${{ hashFiles('GOLDCANDLE_SOCIAL_BUFFER') != '' && 'buffer' || 'direct' }}  # file on main = Instagram and Facebook Reels through Buffer
           GOLDCANDLE_SECRETS_PAT: ${{ secrets.GOLDCANDLE_SECRETS_PAT }}  # saves TikTok's new sign-in after each use
           INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}  # Reels on Grix's account (media/instagram.py)
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -477,7 +478,8 @@ jobs:
           args=()
           [[ -n "$YOUTUBE_REFRESH_TOKEN" && "$GOLDCANDLE_YT_MODE" != tap ]] && args+=(--platform youtube)
           [[ -n "$TIKTOK_REFRESH_TOKEN" || ( "$GOLDCANDLE_TIKTOK_MODE" == buffer && -n "$BUFFER_API_KEY" ) ]] && args+=(--platform tiktok)
-          [[ -n "$INSTAGRAM_TOKEN" ]] && args+=(--platform instagram)
+          [[ -n "$INSTAGRAM_TOKEN" || ( "$GOLDCANDLE_INSTAGRAM_ROUTE" == buffer && -n "$BUFFER_API_KEY" ) ]] && args+=(--platform instagram)
+          [[ "$GOLDCANDLE_INSTAGRAM_ROUTE" == buffer && -n "$BUFFER_API_KEY" ]] && args+=(--platform facebook)
           if (( ${#args[@]} == 0 )); then
             [[ "$GOLDCANDLE_YT_MODE" == tap ]] && { echo "Nothing to send now; YouTube waits for Kevin's tap."; exit 0; }
             echo "No YouTube, TikTok or Instagram keys in the goldcandle-publish environment yet; nothing posted."; exit 1
