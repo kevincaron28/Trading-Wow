@@ -93,12 +93,15 @@ def check_approval(digest):
     if os.environ.get("GOLDCANDLE_APPROVED_SHA", "").strip().lower() == digest: return "approved this episode"
     raise Refused("No approval: set GOLDCANDLE_APPROVED_SHA to this episode's sha256, or turn on auto-publish")
 
+# Tags for an episode made before publication.json carried its own (media/shows.py writes them since Dec 21).
+DEFAULT_TAGS = ["WoW Forever", "World of Warcraft", "Auction House", "GoldCandle", "WoW Gold"]
+
 def youtube_request(md):
     y = md["youtube"]
     privacy = os.environ.get("GOLDCANDLE_YT_PRIVACY", "private")
     if privacy not in ("private", "unlisted", "public"): raise Refused(f"Bad GOLDCANDLE_YT_PRIVACY={privacy!r}")
     body = {"snippet": {"title": y["title"][:100], "description": y["description"][:5000],
-                        "tags": ["WoW Forever", "World of Warcraft", "Auction House", "GoldCandle", "WoW Gold"],
+                        "tags": y.get("tags") or DEFAULT_TAGS,
                         "categoryId": "20", "defaultLanguage": y.get("language", "en"),
                         "defaultAudioLanguage": y.get("language", "en")},
             "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": bool(y.get("made_for_kids", False)),

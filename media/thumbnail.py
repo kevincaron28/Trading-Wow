@@ -15,7 +15,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 ART = HERE / "thumb-art"
 BIG, HUGE = 30.0, 100.0      # percent: a big move, and more than double
 TITLE_MAX = 100              # YouTube's limit
-SHOW = {"daily": "Gold News", "weekly": "Week in Gold", "raid": "Raid Prep", "alert": "Price Alert", "news": "Blizzard News", "gap": "Faction Gap"}
+sys.path.insert(0, str(HERE))
+import shows                 # noqa: E402  one name per show (media/shows.py)
+SHOW = {k: v["name"] for k, v in shows.SHOWS.items()}
 
 
 def pct(text):
@@ -90,15 +92,18 @@ def data_day(ep):
 
 
 def title(ep):
-    """Payoff first, then the game (what people search for), the show and the day."""
+    """The show first, so a viewer sees which show it is (Kevin, Dec 21), then the payoff, then the game (what people
+    search for) and the day: "Gold News | Death Lotus plunges 41% in a day | WoW Forever, Dec 19"."""
     day = data_day(ep); head = hook(ep)["headline"]
     head = head[:1].upper() + head[1:]
-    game = "" if "wow forever" in head.lower() else "WoW Forever "
-    show = SHOW.get(ep["kind"], ep["kind"].title())
-    for tail in (f" | {game}{show}, {day:%b} {day.day}", f" | {game}{show}", f" | {game.strip() or show}"):
-        if len(head) + len(tail) <= TITLE_MAX: return head + tail
-    cut = head[:TITLE_MAX - len(tail) - 1]
-    return cut[:cut.rfind(" ")].rstrip(" ,:;-") + "…" + tail
+    show = shows.name(ep["kind"]) + " | "
+    game = "" if "wow forever" in head.lower() else "WoW Forever"
+    tails = ([f" | {game}, {day:%b} {day.day}", f" | {game}"] if game else [f" | {day:%b} {day.day}"]) + [""]
+    for tail in tails:
+        if len(show) + len(head) + len(tail) <= TITLE_MAX: return show + head + tail
+    tail = f" | {game}" if game else ""
+    cut = head[:TITLE_MAX - len(show) - len(tail) - 1]
+    return show + cut[:cut.rfind(" ")].rstrip(" ,:;-") + "…" + tail
 
 
 # ---------------------------------------------------------------- the picture

@@ -182,6 +182,13 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-21 (Claude, Kevin: the Shorts don't say which show they are and the new thumbnails don't show): YouTube refuses the custom
+  thumbnail on every upload (`set_thumbnail.py` gets 403 "forbidden": custom thumbnails need a phone-verified channel, which only Kevin can
+  do), and the Shorts feed shows a frame of the video anyway. So `media/shows.py` now names each show in one place (Gold News, Week in Gold,
+  Raid Prep, Price Alert, Blizzard News, Faction Gap) with its fixed description lines, tags and hashtags. Titles open with the show
+  ("Raid Prep | ..."), descriptions open with the show and the hook, `publication.json` carries per-show tags (plus the lead item) that
+  `publish.py` sends, and `studio3d/show3d.py` puts a big show card on the first 2.2 s and the show's name in the header
+  (`show["host"]` from `show_script`). Already posted videos are unchanged. Checks: `studio3d/test_show_card.py`, `media/test_thumbnail.py`.
 - 2026-12-21 (Claude): plans only, nothing built. `media/ROADMAP.md` Phase 5 adds item 28 (weekly podcast on Spotify, audio from the weekly recap,
   -16 LUFS) and item 29 (Grix and the show inside the GoldCandle app). Each lists the open questions Kevin decides before work starts.
 - 2026-12-20 (Claude, roadmap items 2, 3, 4, 6): the Play card is a small lower-third card (`episode3d.play_card`), captions sit higher, the coin

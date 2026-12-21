@@ -104,6 +104,12 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(tt["source_info"]["total_chunk_count"], 1)
         self.assertTrue((self.folder / "publish-plan.json").exists())
 
+    def test_youtube_uses_the_episodes_own_tags(self):
+        md = {"youtube": {"title": "T", "description": "D", "tags": ["Raid Prep", "WoW Forever"]}}
+        self.assertEqual(publish.youtube_request(md)["body"]["snippet"]["tags"], ["Raid Prep", "WoW Forever"])
+        md["youtube"].pop("tags")   # an episode made before Dec 21 keeps the old fixed tags
+        self.assertEqual(publish.youtube_request(md)["body"]["snippet"]["tags"], publish.DEFAULT_TAGS)
+
     def test_live_needs_approval(self):
         episode(self.folder)
         with self.assertRaisesRegex(publish.Refused, "No approval"):

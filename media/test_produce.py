@@ -24,6 +24,10 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(len(e['scenes']),3)
         self.assertTrue(metadata(e)['approval_required'])
         self.assertIn('play.google.com',metadata(e)['youtube']['description'])
+        y=metadata(e)['youtube']   # Dec 21: the show and its hook first, its own tags and hashtags
+        self.assertTrue(y['description'].startswith('Gold News | Test Potion jumps 100% in a day.\nGold News is'),y['description'][:80])
+        self.assertIn('#Shorts',y['description']);self.assertIn('Gold News',y['tags']);self.assertIn('Test Potion',y['tags'])
+        self.assertTrue(y['title'].startswith('Gold News | '))
     def test_wrong_house_or_period(self):
         for k,v in [('house',110),('end',END-1),('start',END-1),('key','2026-12-16')]:
             r=recap();r[k]=v
