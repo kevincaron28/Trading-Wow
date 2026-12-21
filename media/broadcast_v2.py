@@ -212,13 +212,31 @@ def range_gold(copper, up):
     if not g: return f"{s}s"
     return f"{g}g {s}s" if s else f"{g}g"
 
-def candle_static(d, s, w, h, right):
+def item_icon(im, s, x, y, size):
+    """The item's in-game icon in a thin gold frame (media/item_info.py); returns the width it took, 0 without one."""
+    if not s.get("icon"): return 0
+    import item_info
+    pic = item_info.icon(s["icon"], size)
+    if pic is None: return 0
+    d = ImageDraw.Draw(im); d.rounded_rectangle((x - 3, y - 3, x + size + 2, y + size + 2), radius=8, fill=INK, outline=GOLD, width=2)
+    mask = Image.new("L", (size, size), 0); ImageDraw.Draw(mask).rounded_rectangle((0, 0, size - 1, size - 1), radius=6, fill=255)
+    im.paste(pic, (x, y), mask)
+    return size + 18
+
+def item_about(d, s, x, right):
+    """The item's one short line (kind, and what a consumable does) beside the label, in the muted colour."""
+    if not s.get("about") or right - x < 120: return
+    d.text((x, 64), s["about"], font=fit(d, s["about"], 25, right - x, "SemiBold"), fill=MUTED, anchor="lm")
+
+def candle_static(d, s, w, h, right, im=None):
     """A price card that gives its room to the chart (market_chart.py). Written for players who never traded: what the
     item cost, what it costs now, what the colours mean, and one plain sentence. Every figure of the old card stays."""
     import market_chart as mc
     c = s["candles"]; f = font(25, "Bold"); up = s["after"] >= s["before"]
-    d.text((w - 36, 64), "1 bar = 1 hour" if c["size"] == 1 else f"1 bar = {c['size']} hours", font=f, fill=MUTED, anchor="rm")
-    d.text((32, 94), s["title"], font=fit(d, s["title"], 54, w - 64, "ExtraBold"), fill=WHITE)
+    bars = "1 bar = 1 hour" if c["size"] == 1 else f"1 bar = {c['size']} hours"
+    d.text((w - 36, 64), bars, font=f, fill=MUTED, anchor="rm"); item_about(d, s, right + 16, w - 60 - d.textlength(bars, font=f))
+    tx = 32 + (item_icon(im, s, 32, 98, 56) if im is not None else 0)
+    d.text((tx, 94), s["title"], font=fit(d, s["title"], 54, w - 32 - tx, "ExtraBold"), fill=WHITE)
     # A recap airs hours after its period ended, so only an alert says "now".
     span = "week" if c["kind"] == "weekly" else "day"
     was, now = ("7-day average", "Price now") if c["kind"] == "alert" else (f"Start of {span}", f"End of {span}")
@@ -248,19 +266,21 @@ def card_static(ep, s) -> tuple[Image.Image, dict]:
     f = font(28, "Black"); lw = d.textlength(s["label"], font=f)
     d.rounded_rectangle((32, 40, 32 + lw + 32, 88), radius=10, fill=col + (40,), outline=col, width=2)
     d.text((48, 47), s["label"], font=f, fill=col)
-    if s.get("candles"): return im, candle_static(d, s, w, h, 48 + lw + 32)
+    if s.get("candles"): return im, candle_static(d, s, w, h, 48 + lw + 32, im)
+    item_about(d, s, 48 + lw + 32 + 16, w - 32)
+    tx = 32 + item_icon(im, s, 32, 114, 64); d = ImageDraw.Draw(im)
     # title: up to two lines
     words, lines, cur = s["title"].split(), [], ""
     tf = font(66, "ExtraBold")
     for word in words:
         t = (cur + " " + word).strip()
-        if d.textlength(t, font=tf) > w - 64 and cur: lines.append(cur); cur = word
+        if d.textlength(t, font=tf) > w - 32 - tx and cur: lines.append(cur); cur = word
         else: cur = t
     if cur: lines.append(cur)
     if len(lines) > 2: lines = [lines[0], " ".join(lines[1:])]
     y = 108
     for line in lines:
-        d.text((32, y), line, font=fit(d, line, 66, w - 64, "ExtraBold"), fill=WHITE); y += 76
+        d.text((tx, y), line, font=fit(d, line, 66, w - 32 - tx, "ExtraBold"), fill=WHITE); y += 76
     geo = {"metric_y": y + 4, "col": col, "metric_size": 176 if len(lines) == 1 else 140}
     if s.get("rows"): geo["metric_size"] = 120 if len(lines) == 1 else 100   # room for one line per ruleset
     spark = [v for v in (s.get("spark") or []) if isinstance(v, (int, float)) and math.isfinite(v) and v > 0]

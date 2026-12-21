@@ -237,7 +237,7 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None):
         ep["scenes"].append(sc);optional.append(sc)
     elif flip:
         item,_,buy,target,profit=flip[:5];title=name(catalog,item)
-        sc=dict(label="FLIP OF THE DAY",title=title,metric=f"+{short_gold(profit)}",tone="up",before=buy,after=target,
+        sc=dict(label="FLIP OF THE DAY",title=title,metric=f"+{short_gold(profit)}",tone="up",before=buy,after=target,icon_item=item,
                 before_label=gold(buy),after_label=gold(target),before_key="SPOTTED AT",after_key="TARGET",
                 # No price-history line here (Dec 19 polish): the item's period chart could fall while the flip itself went
                 # from spotted to target, which read as a crash under "+66s". The two bars show the flip as it happened.
@@ -248,7 +248,7 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None):
     craft=best_craft(r.get("crafts"),catalog)
     if craft:
         title=name(catalog,craft[0])
-        sc=dict(label="TOP CRAFT",title=title,metric=f"+{short_gold(craft[4])}",tone="up",note=f"Profit per craft at today's prices, after the AH cut • {pct(craft[5],False)} margin",
+        sc=dict(label="TOP CRAFT",title=title,metric=f"+{short_gold(craft[4])}",tone="up",icon_item=craft[0],note=f"Profit per craft at today's prices, after the AH cut • {pct(craft[5],False)} margin",
                 voice=f"Best craft now: {title}, about {speech_gold(craft[4])} profit each.")
         ep["scenes"].append(sc);optional.append(sc)
     # 5b. Daily only: one item on every US ruleset, Horde side (Kevin, Dec 21: yes to the cross-ruleset card).
@@ -314,7 +314,7 @@ def raid_episode(r,catalog,key,ep,sparks):
     for item,sold,price,c in rows[:3]:
         nm=name(catalog,item)
         move=f", {'up' if c>0 else 'down'} {speech_pct(c)}{'' if idx else ' in 24 hours'}" if number(c) and abs(c)>=1 else ""
-        ep["scenes"].append(dict(label="SHOPPING LIST",title=nm,metric=short_gold(price),price=price,tone=tone(c) if number(c) else "gold",
+        ep["scenes"].append(dict(label="SHOPPING LIST",title=nm,metric=short_gold(price),price=price,tone=tone(c) if number(c) else "gold",icon_item=item,
             note=f"{sold:,.0f} sold/day"+(f" • {pct(c)} in 24h" if number(c) else ""),spark=sparks.get(str(item)),
             voice=f"{nm}: {speech_gold(price)}{move}."))
     herbs=index_row(r,"herbs")
@@ -445,7 +445,9 @@ def main():
             if at not in shards:shards[at]=get(f"h64/{at[0]}/{at[1]}.json")
             hours=(shards[at].get("items",{}).get(str(item)) or {}).get("h",[])
             return bool(hours) and hours[-1][0]==int(snaps[side]["t"])//3600 and hours[-1][2]==row[1]
-        ep=fg.episode(snaps,get("items.json"),key,now,base_episode,dict(name=name,gold=gold,short_gold=short_gold,speech_gold=speech_gold),in_snapshot=in_snapshot)
+        catalog=get("items.json")
+        ep=fg.episode(snaps,catalog,key,now,base_episode,dict(name=name,gold=gold,short_gold=short_gold,speech_gold=speech_gold),in_snapshot=in_snapshot)
+        add_item_info(ep,catalog,get)
         return finish(ep and sign_off(ep),args)
     recent=()
     if args.kind=="alert" and not args.fixtures:
@@ -455,6 +457,7 @@ def main():
     data=get(source); catalog=get("items.json")
     ep=alert_episode(data,catalog,key,now,lambda shard:get(f"h64/{HOUSE}/{shard}.json"),recent) if args.kind=="alert" else recap_episode(data,catalog,args.kind,key,now,args.manual,rulesets=ruleset_card(get,catalog,now) if args.kind=="daily" else None)
     add_candles(ep,lambda shard:get(f"h64/{HOUSE}/{shard}.json"))
+    add_item_info(ep,catalog,get)
     return finish(ep,args)
 def ruleset_card(get,catalog,now):
     """The daily's ALL RULESETS scene from the four US Horde houses (media/rulesets.py), re-read from the hourly history."""
@@ -468,6 +471,11 @@ def ruleset_card(get,catalog,now):
             return bool(hours) and hours[-1][0]==int(snaps[k]["t"])//3600 and hours[-1][2]==row[1]
         return rs.scene(snaps,catalog,now,dict(name=name,gold=gold,speech_gold=speech_gold),in_snapshot=in_snapshot,skip=skip)
     return card
+def add_item_info(ep,catalog,get):
+    """Icon and one short line per item card (media/item_info.py). Any trouble leaves the cards as they were."""
+    import item_info
+    try:item_info.attach(ep,catalog,lambda shard:get(f"tip/{shard}.json"))
+    except (OSError,ValueError,KeyError,TypeError) as e:print("no item info:",e)
 def add_candles(ep,load):
     """Real hourly candles for the price stories (market_chart.py). Any trouble leaves the card as it was."""
     import market_chart
