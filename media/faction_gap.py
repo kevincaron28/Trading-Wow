@@ -92,7 +92,7 @@ def episode(snaps, catalog, key, now, base, fmt, ruleset="pvp", in_snapshot=None
     def gap_scene(r, opener):
         _, item, side, lo, hi = r; nm = name(catalog, item); far = other[side]
         less = round((1 - lo[1] / hi[1]) * 100)
-        return dict(label=f"CHEAPER ON {side.upper()}", title=nm, metric=f"{less}% LESS", tone="gold", strap_title=f"{nm}, on {SIDE[side]}",
+        return dict(label=f"CHEAPER ON {side.upper()}", title=nm, metric=f"{less}% LESS", tone="gold", strap_title=f"{nm}, on {SIDE[side]}", icon_item=item,
                     before=lo[1], after=hi[1], before_label=gold(lo[1]), after_label=gold(hi[1]), before_key=side.upper(), after_key=far.upper(),
                     note=f"Estimated sales a day: {lo[6]:,.0f} {SIDE[side]}, {hi[6]:,.0f} {SIDE[far]}",
                     voice=f"{opener}{nm}: {speech_gold(lo[1])} on {SIDE[side]}, {speech_gold(hi[1])} on {SIDE[far]}. That's {less} percent less on {SIDE[side]}.")
@@ -107,7 +107,7 @@ def episode(snaps, catalog, key, now, base, fmt, ruleset="pvp", in_snapshot=None
         net = round(rb[1] * (1 - CUT)); left = net - row[1]; sold += 1
         left = round(left / 100) * 100   # to the silver, so the voice and the card say the same
         cut = "After the 15 percent cut, that leaves" if sold == 1 else "After the cut, that leaves"
-        ep["scenes"].append(dict(label="THROUGH BLACKWATER", title=nm, metric=f"+{short_gold(left)}", tone="up",
+        ep["scenes"].append(dict(label="THROUGH BLACKWATER", title=nm, metric=f"+{short_gold(left)}", tone="up", icon_item=item,
             before=row[1], after=net, before_label=gold(row[1]), after_label=gold(net),
             before_key=f"{side.upper()} PRICE", after_key="BLACKWATER, AFTER 15% CUT",
             note=f"Sells at {gold(rb[1])} • about {rb[6]:,.0f} a day • deposit not included",

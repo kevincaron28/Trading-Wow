@@ -136,7 +136,9 @@ SECTORS={"herbs":"Herbs","ores":"Ore","cloth":"Cloth","leather":"Leather","encha
 # Spoken words per episode (the closing line not counted). Measured with the anchor voices (about 2.5 words a
 # second with prices read out, plus the scene pauses) this keeps daily, raid and alert near 30-35 s and the weekly
 # near 45 s (Shorts research in AI_HANDOFF.md). The lowest-priority scenes drop first when a day runs long.
-WORD_BUDGET={"daily":70,"weekly":92,"raid":70,"alert":45,"news":80}
+# Daily 70 -> 85 on Dec 21 for the ruleset card (media/rulesets.py); the live show (studio3d/show_script.py) still trims
+# to its own length, so this only keeps the flip and craft as candidates next to it.
+WORD_BUDGET={"daily":85,"weekly":92,"raid":70,"alert":45,"news":80}
 def words(text):return len(str(text).split())
 def speech_amount(g):
     """A large gold amount, spoken: 'about 770 thousand', 'about 1.05 million'."""
@@ -186,7 +188,8 @@ def sign_off(ep):
     ep["anchor"]=voices.anchor_for(ep["kind"]);ep["cta"]=voices.SIGN_OFF[ep["anchor"]]
     return ep
 
-def recap_episode(r,catalog,kind,key,now,manual=False):
+def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None):
+    """rulesets(skip) -> the daily's ALL RULESETS scene or None (media/rulesets.py); skip: item ids already on air."""
     check_recap(r,"weekly" if kind=="weekly" else "daily",key,now,manual)
     ep=base_episode(kind,key,r["end"])
     weekly=kind=="weekly"
@@ -234,7 +237,7 @@ def recap_episode(r,catalog,kind,key,now,manual=False):
         ep["scenes"].append(sc);optional.append(sc)
     elif flip:
         item,_,buy,target,profit=flip[:5];title=name(catalog,item)
-        sc=dict(label="FLIP OF THE DAY",title=title,metric=f"+{short_gold(profit)}",tone="up",before=buy,after=target,
+        sc=dict(label="FLIP OF THE DAY",title=title,metric=f"+{short_gold(profit)}",tone="up",before=buy,after=target,icon_item=item,
                 before_label=gold(buy),after_label=gold(target),before_key="SPOTTED AT",after_key="TARGET",
                 # No price-history line here (Dec 19 polish): the item's period chart could fall while the flip itself went
                 # from spotted to target, which read as a crash under "+66s". The two bars show the flip as it happened.
@@ -245,9 +248,15 @@ def recap_episode(r,catalog,kind,key,now,manual=False):
     craft=best_craft(r.get("crafts"),catalog)
     if craft:
         title=name(catalog,craft[0])
-        sc=dict(label="TOP CRAFT",title=title,metric=f"+{short_gold(craft[4])}",tone="up",note=f"Profit per craft at today's prices, after the AH cut • {pct(craft[5],False)} margin",
+        sc=dict(label="TOP CRAFT",title=title,metric=f"+{short_gold(craft[4])}",tone="up",icon_item=craft[0],note=f"Profit per craft at today's prices, after the AH cut • {pct(craft[5],False)} margin",
                 voice=f"Best craft now: {title}, about {speech_gold(craft[4])} profit each.")
         ep["scenes"].append(sc);optional.append(sc)
+    # 5b. Daily only: one item on every US ruleset, Horde side (Kevin, Dec 21: yes to the cross-ruleset card).
+    if not weekly and rulesets:
+        skip={str(s["item"]) for s in ep["scenes"] if s.get("item")}|{str(x[0]) for x in (flip,craft) if x}
+        try:sc=rulesets(skip)
+        except (OSError,ValueError,KeyError,TypeError,IndexError) as e:print("no ruleset card:",e);sc=None
+        if sc:ep["scenes"].append(sc);optional.append(sc)
     # 6. Gold traded across the market.
     vol=r.get("volume") or {}
     if sales and positive(vol.get("perDay")):
@@ -277,7 +286,7 @@ def recap_episode(r,catalog,kind,key,now,manual=False):
         ep["scenes"].append(sc);optional.append(sc)
     # Priority when the narration runs long (highest first): the daily favours today's flip and craft, the weekly
     # the flip scorecard and the whole market's gold traded. The other side of the market always stays.
-    rank=["FLIP SCORECARD","GOLD TRADED","RECORD HIGH","TOP CRAFT","RAID MARKET"] if weekly else ["FLIP OF THE DAY","TOP CRAFT","GOLD TRADED","RAID MARKET"]
+    rank=["FLIP SCORECARD","GOLD TRADED","RECORD HIGH","TOP CRAFT","RAID MARKET"] if weekly else ["ALL RULESETS","FLIP OF THE DAY","TOP CRAFT","GOLD TRADED","RAID MARKET"]
     order=[s for label in reversed(rank) for s in optional if s["label"]==label]
     trim(ep,kind,order)
     ticker=ticker_rows(risers[1:],catalog,4)+ticker_rows(fallers[1:],catalog,4)
@@ -305,7 +314,7 @@ def raid_episode(r,catalog,key,ep,sparks):
     for item,sold,price,c in rows[:3]:
         nm=name(catalog,item)
         move=f", {'up' if c>0 else 'down'} {speech_pct(c)}{'' if idx else ' in 24 hours'}" if number(c) and abs(c)>=1 else ""
-        ep["scenes"].append(dict(label="SHOPPING LIST",title=nm,metric=short_gold(price),price=price,tone=tone(c) if number(c) else "gold",
+        ep["scenes"].append(dict(label="SHOPPING LIST",title=nm,metric=short_gold(price),price=price,tone=tone(c) if number(c) else "gold",icon_item=item,
             note=f"{sold:,.0f} sold/day"+(f" • {pct(c)} in 24h" if number(c) else ""),spark=sparks.get(str(item)),
             voice=f"{nm}: {speech_gold(price)}{move}."))
     herbs=index_row(r,"herbs")
@@ -444,7 +453,9 @@ def main():
             if at not in shards:shards[at]=get(f"h64/{at[0]}/{at[1]}.json")
             hours=(shards[at].get("items",{}).get(str(item)) or {}).get("h",[])
             return bool(hours) and hours[-1][0]==int(snaps[side]["t"])//3600 and hours[-1][2]==row[1]
-        ep=fg.episode(snaps,get("items.json"),key,now,base_episode,dict(name=name,gold=gold,short_gold=short_gold,speech_gold=speech_gold),in_snapshot=in_snapshot)
+        catalog=get("items.json")
+        ep=fg.episode(snaps,catalog,key,now,base_episode,dict(name=name,gold=gold,short_gold=short_gold,speech_gold=speech_gold),in_snapshot=in_snapshot)
+        add_item_info(ep,catalog,get)
         return finish(ep and sign_off(ep),args)
     recent=()
     if args.kind=="alert" and not args.fixtures:
@@ -452,9 +463,27 @@ def main():
         recent=alert_history.items(key,ALERT_REPEAT_DAYS)
         if recent is None:print("Could not check the last alerts; trying again next time");return
     data=get(source); catalog=get("items.json")
-    ep=alert_episode(data,catalog,key,now,lambda shard:get(f"h64/{HOUSE}/{shard}.json"),recent) if args.kind=="alert" else recap_episode(data,catalog,args.kind,key,now,args.manual)
+    ep=alert_episode(data,catalog,key,now,lambda shard:get(f"h64/{HOUSE}/{shard}.json"),recent) if args.kind=="alert" else recap_episode(data,catalog,args.kind,key,now,args.manual,rulesets=ruleset_card(get,catalog,now) if args.kind=="daily" else None)
     add_candles(ep,lambda shard:get(f"h64/{HOUSE}/{shard}.json"))
+    add_item_info(ep,catalog,get)
     return finish(ep,args)
+def ruleset_card(get,catalog,now):
+    """The daily's ALL RULESETS scene from the four US Horde houses (media/rulesets.py), re-read from the hourly history."""
+    import rulesets as rs
+    def card(skip):
+        snaps={k:get(f"latest/{h}.json") for k,_,h in rs.RULESETS};house={k:h for k,_,h in rs.RULESETS};shards={}
+        def in_snapshot(k,item,row):
+            at=(house[k],int(item)%64)
+            if at not in shards:shards[at]=get(f"h64/{at[0]}/{at[1]}.json")
+            hours=(shards[at].get("items",{}).get(str(item)) or {}).get("h",[])
+            return bool(hours) and hours[-1][0]==int(snaps[k]["t"])//3600 and hours[-1][2]==row[1]
+        return rs.scene(snaps,catalog,now,dict(name=name,gold=gold,speech_gold=speech_gold),in_snapshot=in_snapshot,skip=skip)
+    return card
+def add_item_info(ep,catalog,get):
+    """Icon and one short line per item card (media/item_info.py). Any trouble leaves the cards as they were."""
+    import item_info
+    try:item_info.attach(ep,catalog,lambda shard:get(f"tip/{shard}.json"))
+    except (OSError,ValueError,KeyError,TypeError) as e:print("no item info:",e)
 def add_candles(ep,load):
     """Real hourly candles for the price stories (market_chart.py). Any trouble leaves the card as it was."""
     import market_chart

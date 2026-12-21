@@ -212,13 +212,31 @@ def range_gold(copper, up):
     if not g: return f"{s}s"
     return f"{g}g {s}s" if s else f"{g}g"
 
-def candle_static(d, s, w, h, right):
+def item_icon(im, s, x, y, size):
+    """The item's in-game icon in a thin gold frame (media/item_info.py); returns the width it took, 0 without one."""
+    if not s.get("icon"): return 0
+    import item_info
+    pic = item_info.icon(s["icon"], size)
+    if pic is None: return 0
+    d = ImageDraw.Draw(im); d.rounded_rectangle((x - 3, y - 3, x + size + 2, y + size + 2), radius=8, fill=INK, outline=GOLD, width=2)
+    mask = Image.new("L", (size, size), 0); ImageDraw.Draw(mask).rounded_rectangle((0, 0, size - 1, size - 1), radius=6, fill=255)
+    im.paste(pic, (x, y), mask)
+    return size + 18
+
+def item_about(d, s, x, right):
+    """The item's one short line (kind, and what a consumable does) beside the label, in the muted colour."""
+    if not s.get("about") or right - x < 120: return
+    d.text((x, 64), s["about"], font=fit(d, s["about"], 25, right - x, "SemiBold"), fill=MUTED, anchor="lm")
+
+def candle_static(d, s, w, h, right, im=None):
     """A price card that gives its room to the chart (market_chart.py). Written for players who never traded: what the
     item cost, what it costs now, what the colours mean, and one plain sentence. Every figure of the old card stays."""
     import market_chart as mc
     c = s["candles"]; f = font(25, "Bold"); up = s["after"] >= s["before"]
-    d.text((w - 36, 64), "1 bar = 1 hour" if c["size"] == 1 else f"1 bar = {c['size']} hours", font=f, fill=MUTED, anchor="rm")
-    d.text((32, 94), s["title"], font=fit(d, s["title"], 54, w - 64, "ExtraBold"), fill=WHITE)
+    bars = "1 bar = 1 hour" if c["size"] == 1 else f"1 bar = {c['size']} hours"
+    d.text((w - 36, 64), bars, font=f, fill=MUTED, anchor="rm"); item_about(d, s, right + 16, w - 60 - d.textlength(bars, font=f))
+    tx = 32 + (item_icon(im, s, 32, 98, 56) if im is not None else 0)
+    d.text((tx, 94), s["title"], font=fit(d, s["title"], 54, w - 32 - tx, "ExtraBold"), fill=WHITE)
     # A recap airs hours after its period ended, so only an alert says "now".
     span = "week" if c["kind"] == "weekly" else "day"
     was, now = ("7-day average", "Price now") if c["kind"] == "alert" else (f"Start of {span}", f"End of {span}")
@@ -248,20 +266,23 @@ def card_static(ep, s) -> tuple[Image.Image, dict]:
     f = font(28, "Black"); lw = d.textlength(s["label"], font=f)
     d.rounded_rectangle((32, 40, 32 + lw + 32, 88), radius=10, fill=col + (40,), outline=col, width=2)
     d.text((48, 47), s["label"], font=f, fill=col)
-    if s.get("candles"): return im, candle_static(d, s, w, h, 48 + lw + 32)
+    if s.get("candles"): return im, candle_static(d, s, w, h, 48 + lw + 32, im)
+    item_about(d, s, 48 + lw + 32 + 16, w - 32)
+    tx = 32 + item_icon(im, s, 32, 114, 64); d = ImageDraw.Draw(im)
     # title: up to two lines
     words, lines, cur = s["title"].split(), [], ""
     tf = font(66, "ExtraBold")
     for word in words:
         t = (cur + " " + word).strip()
-        if d.textlength(t, font=tf) > w - 64 and cur: lines.append(cur); cur = word
+        if d.textlength(t, font=tf) > w - 32 - tx and cur: lines.append(cur); cur = word
         else: cur = t
     if cur: lines.append(cur)
     if len(lines) > 2: lines = [lines[0], " ".join(lines[1:])]
     y = 108
     for line in lines:
-        d.text((32, y), line, font=fit(d, line, 66, w - 64, "ExtraBold"), fill=WHITE); y += 76
+        d.text((tx, y), line, font=fit(d, line, 66, w - 32 - tx, "ExtraBold"), fill=WHITE); y += 76
     geo = {"metric_y": y + 4, "col": col, "metric_size": 176 if len(lines) == 1 else 140}
+    if s.get("rows"): geo["metric_size"] = 120 if len(lines) == 1 else 100   # room for one line per ruleset
     spark = [v for v in (s.get("spark") or []) if isinstance(v, (int, float)) and math.isfinite(v) and v > 0]
     geo["chart"] = len(spark) >= 4 and max(spark) > min(spark)
     cy = geo["metric_y"] + int(geo["metric_size"] * 1.13)
@@ -274,6 +295,9 @@ def card_static(ep, s) -> tuple[Image.Image, dict]:
         d.text((40, cy), f"PERIOD RANGE  {range_gold(lo, False)} – {range_gold(hi, True)}", font=font(24, "SemiBold"), fill=MUTED)
         x0, y0, x1, y1 = geo["chart_box"]
         for yy in (y0, (y0 + y1) // 2, y1): d.line((x0, yy, x1, yy), fill=(46, 64, 84), width=2)
+    elif s.get("rows"):
+        # One line per ruleset (media/rulesets.py): name, a bar, the price. The cheapest is in the card's colour.
+        top = cy + 14; geo["rows"] = (40, top, w - 40, min(70, (h - 76 - top) // len(s["rows"])))
     elif "before" in s:
         geo["bars"] = (40, cy + 20, w - 40, min(118, (h - 90 - (cy + 20)) // 2))
     else:
@@ -282,7 +306,7 @@ def card_static(ep, s) -> tuple[Image.Image, dict]:
     if "before" in s and geo["chart"]:
         txt = f"{s.get('before_key', 'BEFORE').title()}  {s['before_label']}   →   {s.get('after_key', 'NOW').title()}  {s['after_label']}" if s.get("before_key") else f"{s['before_label']}   →   {s['after_label']}"
         d.text((40, h - 108), txt, font=fit(d, txt, 40, w - 80, "Bold"), fill=WHITE)
-    if "before" in s or geo["chart"]:
+    if "before" in s or geo["chart"] or geo.get("rows"):
         d.text((40, h - 56), s["note"], font=fit(d, s["note"], 26, w - 80, "Medium"), fill=MUTED)
     return im, geo
 
@@ -325,6 +349,7 @@ def card_cues(s, words):
     hit = next((a for a, _, w in words if first and re.sub(r"\W", "", w).lower() == first), None)
     if hit is not None: cues.append((hit, "title"))
     parts = [("before", s.get("before_label")), ("after", s.get("after_label")), ("metric", s.get("metric"))]
+    parts += [(f"row{i}", r.get("label")) for i, r in enumerate(s.get("rows") or [])]
     parts += [("note", x) for x in re.findall(r"(?:[\d,]+g)?(?: ?\d+s)(?: \d+c)?|[\d,]+g(?![a-z])|[\d.,]*\d%", str(s.get("note", "")))]
     for at, kind, v in spoken_figures(words):
         for part, label in parts:
@@ -401,6 +426,17 @@ def draw_card_dynamic(card, geo, s, t, lead, cues=()):
             grow = 1 if i == 0 else ease((t - 0.3) / 0.9)
             ww = (x1 - x0) * v / m * grow
             if ww > 6: d.rounded_rectangle((x0, yy + 38, x0 + ww, yy + 68), radius=14, fill=col if i else (104, 127, 152))
+    elif geo.get("rows"):
+        x0, y, x1, step = geo["rows"]; m = max(r["value"] for r in s["rows"]) * 1.05
+        kf, vf = font(28, "Bold"), font(34, "ExtraBold"); bx0, bx1 = x0 + 160, x1 - 200
+        for i, r in enumerate(s["rows"]):
+            yy = y + i * step; cy = yy + step // 2 - 4; hue = col if r.get("best") else WHITE
+            d.text((x0, cy), r["key"], font=kf, fill=col if r.get("best") else MUTED, anchor="lm")
+            d.text((x1, cy), r["label"], font=vf, fill=hue, anchor="rm")
+            d.rounded_rectangle((bx0, cy - 13, bx1, cy + 13), radius=13, fill=(41, 57, 75))
+            grow = 1 if lead else ease((t - 0.25 - 0.22 * i) / 0.7)
+            ww = (bx1 - bx0) * r["value"] / m * grow
+            if ww > 6: d.rounded_rectangle((bx0, cy - 13, bx0 + ww, cy + 13), radius=13, fill=col if r.get("best") else (104, 127, 152))
     if lead: return im
     _sheen(im, (14, 0, w - 14, 13), t)
     tall = geo["metric_y"] + int(geo["metric_size"] * 1.02); box = {"title": (22, 92 if geo.get("candles") else 104, w - 22, geo["metric_y"] - 4)}
@@ -409,8 +445,10 @@ def draw_card_dynamic(card, geo, s, t, lead, cues=()):
     else:
         if geo.get("bars"):
             x0, y, x1, step = geo["bars"]; box.update(before=(x0 - 14, y - 10, x1 + 14, y + 76), after=(x0 - 14, y + step - 10, x1 + 14, y + step + 76))
+        elif geo.get("rows"):
+            x0, y, x1, step = geo["rows"]; box.update({f"row{i}": (x0 - 14, y + i * step + 2, x1 + 14, y + (i + 1) * step - 6) for i in range(len(s["rows"]))})
         elif "before" in s: box.update(before=(26, h - 114, w - 26, h - 62), after=(26, h - 114, w - 26, h - 62))
-        if "before" in s or geo.get("chart"): box["note"] = (26, h - 62, w - 26, h - 14)
+        if "before" in s or geo.get("chart") or geo.get("rows"): box["note"] = (26, h - 62, w - 26, h - 14)
         else: cy = geo["metric_y"] + int(geo["metric_size"] * 1.13); box["note"] = (26, cy + 62, w - 26, cy + 128)
     for at, part in cues:
         a = light_at(t - at)

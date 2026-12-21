@@ -70,7 +70,7 @@ Size: **S** under half a day, **M** about a day, **L** several days, as rough gu
 - [ ] **22. One test at a time.** Change one thing (opening, length, title) for a week and compare in the results log. Needs item 7. Who: Claude reports, Kevin decides. Size: S each. Status: open
 - [ ] **23. Lean into what gets watched.** If Blizzard news keeps leading after about 10 more Shorts, give Fenwick's news more slots. Who: Kevin decides. Status: waiting for data
 - [ ] **24. Captions file on YouTube.** Upload the spoken text with each Short, for accessibility and search. The live show does not write a captions file yet. Who: Claude. Size: S. Status: open
-- [ ] **25. Other realm types** for the faction show: Normal, RP and RP-PvP. Each is another full render. Who: Claude. Size: M. Status: open
+- [ ] **25. Other realm types** for the faction show: Normal, RP and RP-PvP. Each is another full render. Who: Claude. Size: M. Status: open. Dec 21: the daily gained an ALL RULESETS card (one item on all four US rulesets, `media/rulesets.py`), which covers the other rulesets with no extra render.
 - [ ] **26. Faster renders.** First measure the half-size chart frames on GitHub (merged Dec 20). Then render the still room once and only the goblins per frame, if shadows and lantern light still match. Who: Claude. Size: L. Status: waiting for the first measured show
 - [ ] **27. Render machine.** Before Kevin buys used PCs, time `render_bench.py` on a candidate graphics card, so the choice rests on seconds per frame. Who: Kevin and Claude. Status: open
 

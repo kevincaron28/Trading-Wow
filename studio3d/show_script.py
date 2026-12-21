@@ -25,6 +25,10 @@ STRAP = {"daily": "TOP STORY", "weekly": "WEEK IN GOLD", "alert": "BREAKING", "r
 # host episode's verified scenes, word for word: Fenwick reads the index, Mags the flip, craft or flip scorecard.
 SEGMENT = {"MARKET INDEX": "fenwick", "FLIP OF THE DAY": "mags", "TOP CRAFT": "mags", "FLIP SCORECARD": "mags"}
 SEGMENT_STRAP = {"fenwick": "FENWICK'S LEDGER", "mags": "MAGS'S WORKBENCH"}
+# Host cards kept right after the lead and the index whenever the host has them (they come late in produce.py's list).
+# The daily's ALL RULESETS card (Kevin, Dec 21; media/rulesets.py) is Grix's own chart story: a segment would show the
+# reader full screen with a strap, and the four prices are the point, so the card has to be on screen.
+EARLY = ("ALL RULESETS",)
 WPS = 2.75          # spoken words per second (Kokoro anchors at their desk speeds, a little conservative)
 GAP = 0.3           # seconds of air per beat
 BUDGET = 75.0       # target length (Kevin, Dec 18: no 59 s cut-off; Shorts take up to 3 min, so keep it tight at about 75 s)
@@ -166,6 +170,9 @@ def items_named(ep, idx):
 
 def segment_scenes(kind, ep, keep, skip_lead=False):
     order = [i for i in PRIORITY.get(kind, range(len(ep["scenes"]))) if i < len(ep["scenes"]) and not (skip_lead and i == 0)]
+    if kind in ("daily", "weekly"):
+        early = [i for i, s in enumerate(ep["scenes"]) if s.get("label") in EARLY and not (skip_lead and i == 0)]
+        order = [i for i in order[:2] if i not in early] + early + [i for i in order[2:] if i not in early]
     return sorted(order[:keep])
 
 
@@ -190,7 +197,9 @@ def build(episodes: dict, budget: float = BUDGET, max_extra: int = 3, timing=Non
 
     # How many scenes each desk keeps: start full, trim until the estimate fits. Reactions are what make it
     # feel like a team, so they outlast a desk's third story; a guest desk is dropped only as the last resort.
-    keep = {k: min(len(PRIORITY.get(k, episodes[k]["scenes"])), len(episodes[k]["scenes"]), 1 + max_extra + (k == "gap")) for k in [host_kind] * bool(host_kind) + guests}
+    # An EARLY card (the daily's ALL RULESETS) is one story more, not instead of one; the length budget below still trims.
+    early = lambda k: any(s.get("label") in EARLY for s in episodes[k]["scenes"]) and k in ("daily", "weekly")
+    keep = {k: min(len(PRIORITY.get(k, episodes[k]["scenes"])) + early(k), len(episodes[k]["scenes"]), 1 + max_extra + (k == "gap") + early(k)) for k in [host_kind] * bool(host_kind) + guests}
     flags = dict(react=2, link=True, bridge=True, segments=True)
     order_kinds = list(guests)
     show = None

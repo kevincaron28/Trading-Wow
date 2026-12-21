@@ -46,6 +46,7 @@ def test_lights_follow_the_spoken_figures():
     assert got[("gap", "Vulture Gizzard")] == ["title", "before", "note", "note", "metric"] or got[("gap", "Vulture Gizzard")] == ["title", "before", "note", "metric"]
     assert got[("daily", "EZ-Thro Shell")] == ["title", "metric", "after"]
     assert got[("gap", "Items selling well on both sides")][-2:] == ["before", "after"]
+    assert got[("daily", "Living Essence")] == ["title", "row2", "row1", "metric"]   # RP, then Normal, then the gap
 
 
 def test_no_card_is_still_for_three_seconds():
