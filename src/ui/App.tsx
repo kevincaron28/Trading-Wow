@@ -5,8 +5,8 @@ import { houseUpdated, isOffline, loadCatalog, loadMeta, loadQuotes, onOfflineCh
 import { nextUpdate, staleHours } from "../lib/live";
 import { checkForUpdates, markAppReady } from "../app/updates";
 import { UpdateBanner } from "./UpdateBanner";
-import { evaluateAlerts, type PriceAlert } from "../lib/alerts";
-import { evaluateDealWatch, mergeReported, type DealHit, type DealWatch } from "../lib/dealAlerts";
+import { evaluateAlerts, isPctAlert, runnerAlert, type PriceAlert } from "../lib/alerts";
+import { dirOf, evaluateDealWatch, mergeReported, runnerWatch, type DealHit, type DealWatch } from "../lib/dealAlerts";
 import { systemNotify } from "../app/notify";
 import { t, type MessageKey, loc, colon, percentSign } from "../lib/i18n";
 import { formatMoney } from "../lib/money";
@@ -77,7 +77,11 @@ async function checkAlerts(): Promise<void> {
   });
   if (fired.length || dealsChanged) setState({ alerts, dealWatches });
   if (fired.length) await notify("alertFired", await alertLines(fired));
-  if (found.length) await notify("dealFired", await dealLines(found));
+  // Deals (under the average) and price moves (jumps, or either way) are told apart in the title.
+  const deals = found.filter((f) => dirOf(f.watch) === "below");
+  const moves = found.filter((f) => dirOf(f.watch) !== "below");
+  if (deals.length) await notify("dealFired", await dealLines(deals));
+  if (moves.length) await notify("moveFired", await dealLines(moves));
 }
 
 /** "Prices are N hours old" under the top of every screen while the selected house's snapshot is stale. */
@@ -129,6 +133,7 @@ async function alertLines(fired: PriceAlert[]): Promise<string[]> {
   const catalog = await loadCatalog().catch(() => null);
   return fired.map((a) => {
     const name = catalog?.get(a.itemId)?.name[lang] ?? `#${a.itemId}`;
+    if (isPctAlert(a)) return `${name} ${t(lang, a.op === "above" ? "alertPctAbove" : "alertPctBelow").replace("{n}", String(a.pct))}`;
     return `${name} ${t(lang, a.op === "above" ? "alertAbove" : "alertBelow")} ${formatMoney(a.price, lang)}`;
   });
 }
@@ -139,13 +144,13 @@ async function dealLines(found: { watch: DealWatch; hits: DealHit[] }[]): Promis
   const catalog = await loadCatalog().catch(() => null);
   return found.map(({ watch, hits }) => {
     const list = ((n) => (n ? loc(n, lang) : ""))(watchlists.find((l) => l.id === watch.listId)?.name);
-    const best = hits.slice(0, 3).map((h) => `${catalog?.get(h.itemId)?.name[lang] ?? `#${h.itemId}`} ${formatMoney(h.price, lang)} (-${Math.floor(h.discount)}${percentSign(lang)})`);
+    const best = hits.slice(0, 3).map((h) => `${catalog?.get(h.itemId)?.name[lang] ?? `#${h.itemId}`} ${formatMoney(h.price, lang)} (${h.up ? "+" : "-"}${Math.floor(h.discount)}${percentSign(lang)})`);
     const more = hits.length > 3 ? ` ${t(lang, "andMore").replace("{n}", String(hits.length - 3))}` : "";
     return `${list}${colon(lang)}${best.join(", ")}${more}`;
   });
 }
 
-async function notify(title: "alertFired" | "dealFired", lines: string[]): Promise<void> {
+async function notify(title: "alertFired" | "dealFired" | "moveFired", lines: string[]): Promise<void> {
   const { lang } = getState();
   const shown = await systemNotify(t(lang, title), lines);
   // On the website the banner shows too: the browser may hide its notification (do not disturb).
@@ -218,7 +223,7 @@ export function App() {
     void loadCatalog()
       .then((catalog) => Object.fromEntries(ids.map((id) => [id, catalog.get(id)?.name[s.lang] ?? `#${id}`])))
       .catch(() => ({}))
-      .then((names) => syncBackgroundAlerts(s.alerts, s.lang, names, deals));
+      .then((names) => syncBackgroundAlerts(s.alerts.map(runnerAlert), s.lang, names, deals.map(runnerWatch)));
   }, [s.alerts, s.dealWatches, s.watchlists, s.lang]);
 
   // The home-screen widget (Android): the active watchlist's first items in the selected house.
@@ -257,7 +262,7 @@ export function App() {
   // A new or changed deal watch is checked right away.
   useEffect(() => {
     if (s.dealWatches.length > 0) runAlertCheck();
-  }, [s.dealWatches.map((w) => `${w.id}:${w.pct}`).join()]);
+  }, [s.dealWatches.map((w) => `${w.id}:${w.pct}:${dirOf(w)}`).join()]);
 
   useEffect(() => {
     document.documentElement.lang = s.lang;

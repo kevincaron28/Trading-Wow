@@ -1,5 +1,6 @@
 import { t, type Lang } from "../lib/i18n";
-import { DealAlerts } from "./DealAlerts";
+import { DealAlerts, QuickAlerts } from "./DealAlerts";
+import { isPctAlert } from "../lib/alerts";
 import { REALM_GROUPS, houseSetting, openChart, setState, useStore } from "../app/store";
 import { useCatalog, useMeta } from "./data";
 import { Icon, ItemIcon, Money, EmptyState } from "./parts";
@@ -20,6 +21,8 @@ export function AlertsScreen() {
   return (
     <section class="screen">
       <header class="topbar"><h1 class="title">{t(s.lang, "alerts")}</h1></header>
+      <QuickAlerts />
+      {alerts.length > 0 && <p class="section-label">{t(s.lang, "itemAlerts")}</p>}
       {alerts.length === 0 ? (
         s.dealWatches.length === 0 && <EmptyState art="bell" text={t(s.lang, "alertsEmpty")} />
       ) : (
@@ -28,12 +31,13 @@ export function AlertsScreen() {
             const item = catalog.data?.get(a.itemId);
             return (
               <li key={a.id} class={`row ${a.active ? "" : "inactive"}`}>
-                <button type="button" class="row-main" onClick={() => openChart(a.itemId)}>
+                <button type="button" class="row-main alert-row" onClick={() => openChart(a.itemId)}>
                   <ItemIcon item={item} meta={meta.data} />
                   <span class="row-name">
                     <span class={`name q${item?.quality ?? 1}`}>{item?.name[s.lang] ?? `#${a.itemId}`}</span>
                     <span class="sub">
-                      {t(s.lang, a.field === "market" ? "market" : "minBuyout")} {t(s.lang, a.op === "above" ? "alertAbove" : "alertBelow")} <Money copper={a.price} lang={s.lang} short /> · {houseLabel(a.house, s.lang)}
+                      {t(s.lang, a.field === "market" ? "market" : "minBuyout")}{" "}
+                      {isPctAlert(a) ? t(s.lang, a.op === "above" ? "alertPctAbove" : "alertPctBelow").replace("{n}", String(a.pct)) : <>{t(s.lang, a.op === "above" ? "alertAbove" : "alertBelow")} <Money copper={a.price} lang={s.lang} short /></>} · {houseLabel(a.house, s.lang)}
                     </span>
                   </span>
                   <span class={`pill ${a.active ? "flat" : "up"}`}>{t(s.lang, a.active ? "alertActive" : "alertTriggered")}</span>

@@ -75,6 +75,28 @@ describe("background alert runner", () => {
     expect(await r.fire("popFired")).toEqual({ fired: [], deals: {} });
   });
 
+  it("fires percent alerts against the 7-day average, in English and French", async () => {
+    // Market 13g 20s against a 7-day average of 11g: 20% above.
+    const r = loadRunner({ "113": { items: { "13468": [120_000, 132_000, 40, 8, 0, 110_000, 3, 0, 4] } } });
+    const pct = [alert({ id: "p1", op: "above", pct: 20, price: Number.MAX_SAFE_INTEGER }), alert({ id: "p2", op: "above", pct: 25, price: Number.MAX_SAFE_INTEGER }), alert({ id: "p3", op: "below", pct: 10, price: -1 })];
+    await r.fire("syncAlerts", { alerts: pct, lang: "en", names: { 13468: "Black Lotus" } });
+    await r.fire("checkAlerts");
+    expect(r.notifications.map((n) => n.body)).toEqual(["Black Lotus is 20% above its 7-day average (13g 20s)"]);
+    expect(await r.fire("popFired")).toEqual({ fired: ["p1"], deals: {} });
+    const fr = loadRunner({ "113": { items: { "13468": [90_000, 95_000, 40, 8, 0, 110_000, 3, 0, 4] } } });
+    await fr.fire("syncAlerts", { alerts: [alert({ id: "p3", field: "min", op: "below", pct: 15, price: -1 })], lang: "fr", names: { 13468: "Lotus noir" } });
+    await fr.fire("checkAlerts");
+    expect(fr.notifications.map((n) => n.body)).toEqual(["Lotus noir est à 15 % sous sa moyenne sur 7 jours (9g)"]);
+  });
+
+  it("reports jumps on a watched list as price moves", async () => {
+    const r = loadRunner({ "113": { items: { "13468": [150_000, 140_000, 40, 8, 0, 100_000, 3, 0, 4] } } });
+    const deals = [{ id: "w2", listId: "mine", listName: "Herbs", house: 113, dir: "above", pct: 101, movePct: 30, reported: {}, createdAt: 0, items: [13468] }];
+    await r.fire("syncAlerts", { alerts: [], deals, lang: "en", names: { 13468: "Black Lotus" } });
+    await r.fire("checkAlerts");
+    expect(r.notifications).toEqual([expect.objectContaining({ title: "GoldCandle price moves", body: "Herbs: Black Lotus 15g (+50%)" })]);
+  });
+
   it("does nothing without active alerts", async () => {
     const r = loadRunner({});
     await r.fire("checkAlerts");
