@@ -75,6 +75,13 @@ export const BUILT_IN_WATCHLISTS: readonly WatchlistDef[] = [
     name: term("Camp & stations", "Camp et ateliers"),
     items: [279981, 279978, 279979, 279967, 279941, 279956, 279965, 279982, 279968, 279944, 279970, 279960, 279976, 279943, 279962, 279950, 279940, 279966, 279972, 279973, 279961, 279945, 279985, 279964, 279949, 279948, 279952, 279957, 279969, 279988, 279990, 279938, 279959, 279955],
   },
+  {
+    // Cooldown crafts (21 Dec 2026): what the recipes with a cooldown make and use, from the game's own tables
+    // (src/lib/cooldowns.ts cooldownItems; tests/cooldowns.test.ts keeps this list equal to it).
+    id: "cooldowns",
+    name: term("Cooldown crafts", "Créations à recharge"),
+    items: [3577, 3575, 6037, 3860, 12360, 12359, 12363, 7078, 7082, 7080, 7076, 12803, 12808, 14342, 14256, 17967, 15410, 251290, 251291, 248819],
+  },
 ].map((list) => ({ ...list, builtIn: true }));
 
 /** Items added to built-in lists by list version (2 = 0.12, 3 = 0.13.1): appended once to lists people already have (store.ts, listsVersion). */

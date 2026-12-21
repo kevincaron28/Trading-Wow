@@ -8,6 +8,7 @@ import { clearCache } from "../data/live";
 import { PullToRefresh } from "./PullToRefresh";
 import { bumpRefresh, useCatalog, useMeta, useQuotes, useRecipes } from "./data";
 import { PROFESSIONS, craftGoldPerDay, profitableCrafts, type CraftSort } from "../lib/crafting";
+import { bestCooldown, cooldownCrafts, cooldownHours } from "../lib/cooldowns";
 import { ChangePill, ErrorMsg, ItemIcon, Loading, Money, formatPct } from "./parts";
 import { HouseBadge } from "./WatchlistScreen";
 import { BrowseView } from "./BrowseView";
@@ -15,8 +16,8 @@ import { lazyScreen } from "./lazy";
 
 const IndexesView = lazyScreen(() => import("./IndexesView").then((m) => m.IndexesView));
 
-type View = "gainers" | "losers" | "topSellers" | "mostListed" | "deals" | "flips" | "crafts";
-const VIEWS: View[] = ["gainers", "losers", "topSellers", "mostListed", "deals", "flips", "crafts"];
+type View = "gainers" | "losers" | "topSellers" | "mostListed" | "deals" | "flips" | "crafts" | "cooldowns";
+const VIEWS: View[] = ["gainers", "losers", "topSellers", "mostListed", "deals", "flips", "crafts", "cooldowns"];
 /** Professions offered as filters on Profitable crafts (the ones whose recipes make tradable items). */
 const CRAFT_PROFESSIONS = [171, 164, 185, 333, 202, 129, 165, 186, 197];
 /** Item class of recipes, patterns, plans, formulas and schematics. */
@@ -100,6 +101,13 @@ export function ExploreScreen() {
     return profitableCrafts(recipes.data, quotes.data, s.priceField, houseCut(s.faction), { profession, minAuctions: 2, maxPct: 1000, limit: 100, minSales: filters.minSales, sort: craftSort });
   }, [view, recipes.data, quotes.data, s.priceField, s.faction, profession, filters.minSales, craftSort]);
 
+  // Cooldown Crafts index (21 Dec 2026): every craft with a cooldown, most profit per cooldown first.
+  const cooldowns = useMemo(() => {
+    if (view !== "cooldowns" || !recipes.data || !quotes.data) return { rows: [], best: null };
+    const rows = cooldownCrafts(recipes.data, quotes.data, s.priceField, houseCut(s.faction));
+    return { rows, best: bestCooldown(rows, quotes.data) };
+  }, [view, recipes.data, quotes.data, s.priceField, s.faction]);
+
   const factionName = (f: Faction) => t(s.lang, f === "blackwater" ? "blackwaterShort" : f);
   const name = (id: number) => catalog.data?.get(id)?.name[s.lang] ?? `#${id}`;
   const num = (n: number) => n.toLocaleString(localeOf(s.lang));
@@ -153,6 +161,7 @@ export function ExploreScreen() {
           </div>
         </div>
       )}
+      {view === "cooldowns" && <p class="hint">{t(s.lang, "cooldownsHint")}</p>}
       {view === "flips" && (
         <div class="hint">
           <p>{t(s.lang, "flipsHint")}</p>
@@ -199,6 +208,25 @@ export function ExploreScreen() {
             </li>
           ))}
           {crafts.length === 0 && <p class="state-msg">{recipes.data ? emptyMoney : t(s.lang, "loading")}</p>}
+        </ul>
+      ) : view === "cooldowns" ? (
+        <ul class="rows">
+          {cooldowns.rows.map((c) => (
+            <li key={c.recipe.id} class={c.bestInGroup ? "row" : "row muted-row"}>
+              <button type="button" class="row-main" onClick={() => openChart(c.item)}>
+                <ItemIcon item={catalog.data!.get(c.item)} meta={meta.data} />
+                <span class="row-name">
+                  <span class={`name q${catalog.data!.get(c.item)?.quality ?? 1}`}>{name(c.item)}</span>
+                  <span class="sub"><Money copper={c.cost.perCraft} lang={s.lang} short /> → <Money copper={c.sell} lang={s.lang} short /></span>
+                  <span class="sub">{t(s.lang, "cooldownEvery").replace("{n}", String(cooldownHours(c.seconds)))}{c.group ? ` · ${t(s.lang, "cooldownShared")}` : ""}{c.soldPerDay == null ? "" : ` · ~${num(c.soldPerDay)}${t(s.lang, "perDayShort")}`}</span>
+                  {cooldowns.best === c && <span class="sub up">{t(s.lang, "cooldownWorth")}</span>}
+                </span>
+                <span class={`row-price ${c.profit == null ? "" : c.profit >= 0 ? "up" : "down"}`}><Money copper={c.profit} lang={s.lang} short /></span>
+                <span class={`pill ${c.pct == null ? "" : c.pct >= 0 ? "up" : "down"}`}>{formatPct(c.pct, s.lang)}</span>
+              </button>
+            </li>
+          ))}
+          {cooldowns.rows.length === 0 && <p class="state-msg">{recipes.data ? t(s.lang, "noResults") : t(s.lang, "loading")}</p>}
         </ul>
       ) : view === "flips" ? (
         <ul class="rows">

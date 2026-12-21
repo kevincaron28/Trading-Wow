@@ -133,6 +133,20 @@ before 18 Nov; monthly and quarterly rules as above, no launch reviews. Since 26
 at the changeover: with the window median, used before, the first rebalance would have moved every index by the gap
 between that day's prices and the week's median.
 
+### Cooldown Crafts index
+
+Some crafts can be made only once per cooldown. Which ones, and for how long, comes from the game's own spell tables
+(`collector/build-recipes-wago.ts`, written into `src/data/recipes.json`; 14 recipes on build 1.60.1.71427). Unlike the
+price indexes above, this one is a table, not a level: for every cooldown craft, what one cooldown earns at the house's
+current prices (`src/lib/cooldowns.ts`).
+
+| Part | Rule |
+|---|---|
+| **Profit per cooldown** | The output of one craft at its price (market value or lowest buyout, as picked in the app) after the house cut, minus its materials, priced as on the Crafts list (merchant goods at the merchant price unless the auction house is cheaper). |
+| **Shared cooldowns** | Ten transmutes share one cooldown (Arcanite and Legionite lock it for 47 hours, the others for 23); only the best of them counts on a given day, and the app dims the rest. Iron to Gold, Mithril to Truesilver and Mooncloth have their own. |
+| **Worth doing** | At least 1 gold and 10% over the materials, the output listed in at least 2 auctions and selling at least once a day. The daily recap stores the table (`cooldowns`, recap format 1.6) and the daily show mentions the best one only on a day one is worth doing. |
+| **Watchlist** | The ready-made "Cooldown crafts" list holds every cooldown craft's output and materials (20 items). |
+
 ## Français
 
 Goblin Ledger publie des indices du marché pour chaque hôtel des ventes, à la manière des indices boursiers et de
@@ -179,3 +193,13 @@ anciennes séries sont conservées dans `index/legacy/`.
 [cf]: https://www.cfbenchmarks.com/blog/suitability-analysis-of-the-cme-cf-bitcoin-reference-rate-new-york-variant-as-a-basis-for-regulated-financial-products
 [eve]: https://www.eveonline.com/news/view/monthly-economic-report-february-2026
 [ftse]: https://www.lseg.com/content/dam/ftse-russell/en_us/documents/statement/iosco-statement.pdf
+
+### Indice des créations à recharge
+
+Certaines créations ne se font qu’une fois par temps de recharge. Lesquelles, et pour combien de temps, vient des tables
+de sorts du jeu (`collector/build-recipes-wago.ts`, 14 recettes). Ce n’est pas un niveau mais un tableau : pour chaque
+création, ce que rapporte une recharge aux prix actuels de l’hôtel des ventes, soit la production après commission moins
+les matériaux. Dix transmutations partagent une même recharge (47 heures pour l’arcanite et la légionite, 23 pour les
+autres) : seule la meilleure compte un jour donné. Une création « vaut la peine » à partir de 1 pièce d’or et 10 % au-dessus
+des matériaux, si elle se vend chaque jour ; l’émission quotidienne n’en parle que ces jours-là. La liste toute prête
+« Créations à recharge » regroupe leurs productions et matériaux (20 objets).

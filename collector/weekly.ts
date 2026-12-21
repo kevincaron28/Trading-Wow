@@ -19,7 +19,8 @@ import { join } from "node:path";
 import { SOLD_GAP_HOURS, filledHours, latestRow, type ItemHistory } from "./store.ts";
 import { toQuote, houseCut, type Quote } from "../src/lib/quotes.ts";
 import { NOISY_CLASSES, isGear, isLiquid, overviewClass, quickFlips, topCrafts, type ClassOf } from "../src/lib/overview.ts";
-import { bestCost, craftProfit, parseRecipes, type RecipeBook, type RecipeRow } from "../src/lib/crafting.ts";
+import { bestCost, craftProfit, parseRecipes, type RecipeBook, type RecipeFile } from "../src/lib/crafting.ts";
+import { bestCooldown, cooldownCrafts, worthDoing } from "../src/lib/cooldowns.ts";
 import { categoryOf } from "../src/lib/categories.ts";
 import { PackedHistory, clearPackedCache, latestRowPacked } from "./packed.ts";
 
@@ -90,6 +91,11 @@ export interface WeeklyFile {
   /** Whether sales were counted over enough of the period (since 1.5): false = traded, raid and volume are null
    * because Blizzard did not refresh the auction house often enough, not for lack of history. */
   salesKnown?: boolean;
+  /** Cooldown Crafts index (since 1.6): every craft with a cooldown at the end of the period, most profit per cooldown
+   * first: [recipe, crafted item, cooldown seconds, shared group (0 = its own), profit per cooldown, material cost,
+   * output price, output sold per day | null, worth a cooldown 0/1]. `best`: the recipe most worth a cooldown, or null
+   * (src/lib/cooldowns.ts WORTH). Only crafts whose output and materials are priced. */
+  cooldowns?: { best: number | null; rows: [number, number, number, number, number, number, number, number | null, number][] } | null;
 }
 
 /** Points per sparkline. */
@@ -503,6 +509,16 @@ export function buildRecap(input: WeeklyInput, startH: number, endH: number): We
     crafts = { found: rows.length, stillProfitable: rows.filter((r) => r[4] != null && r[4] > 0).length, rows: rows.slice(0, LIMIT) };
   }
 
+  // Cooldown crafts at the end of the period (the app's Cooldowns list, as the daily show reads it).
+  let cooldowns: WeeklyFile["cooldowns"] = null;
+  if (input.book?.cooldowns.size) {
+    const rows = cooldownCrafts(input.book, now, "market", cut).filter((r) => r.profit != null && r.sell != null && r.cost.perCraft != null);
+    cooldowns = {
+      best: bestCooldown(rows, now)?.recipe.id ?? null,
+      rows: rows.map((r) => [r.recipe.id, r.item, r.seconds, r.group, r.profit!, r.cost.perCraft!, r.sell!, r.soldPerDay, worthDoing(r, now) ? 1 : 0]),
+    };
+  }
+
   const sparkIds = new Set<number>();
   for (const rows of [risers, fallers, tradedRows, raid?.rows, recordHighs, recordLows, flips?.rows, crafts?.rows]) for (const r of rows ?? []) sparkIds.add(r[0]);
   const sparks: Record<string, (number | null)[]> = {};
@@ -524,6 +540,7 @@ export function buildRecap(input: WeeklyInput, startH: number, endH: number): We
     lows: recordLows,
     flips,
     crafts,
+    cooldowns,
     traded: tradedRows,
     sparks,
     raid,
@@ -581,7 +598,7 @@ export function loadContext(dataDir: string): RecapContext {
     return c === "consumable" && RAID_SUBS.includes(sub);
   };
   const recipeFile = new URL("../src/data/recipes.json", import.meta.url);
-  const book = existsSync(recipeFile) ? parseRecipes(JSON.parse(readFileSync(recipeFile, "utf8")) as { recipes: RecipeRow[]; vendor: Record<string, number> }) : null;
+  const book = existsSync(recipeFile) ? parseRecipes(JSON.parse(readFileSync(recipeFile, "utf8")) as RecipeFile) : null;
   const names = new Map(Object.entries(rows).map(([id, r]) => [Number(id), { en: r[0], fr: r[1] || r[0] }]));
   return { houses: meta.houses, classOf, raidItem, book, names };
 }

@@ -123,6 +123,9 @@ button { cursor: pointer; }
 .row-name { min-width: 0; display: flex; flex-direction: column; }
 .row-name .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row-name .sub { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-name .sub.up { color: var(--up); font-weight: 600; }
+/* Cooldown crafts: a transmute that shares its cooldown with a better one today. */
+.muted-row { opacity: 0.6; }
 .row-price { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 .pill { justify-self: end; min-width: 76px; text-align: center; padding: 5px 8px; border-radius: 6px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--surface-2); color: var(--muted); }
 .pill.up { background: var(--up); color: #fff; }
