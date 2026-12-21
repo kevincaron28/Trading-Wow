@@ -58,6 +58,7 @@ jobs:
           GOLDCANDLE_PUBLISH: live
           GOLDCANDLE_APPROVED_SHA: ${{ inputs.sha256 }}
           GOLDCANDLE_YT_PRIVACY: ${{ vars.GOLDCANDLE_YT_PRIVACY || 'private' }}
+          GOLDCANDLE_YT_CAPTIONS: ${{ vars.GOLDCANDLE_YT_CAPTIONS || 'on' }}  # captions file with each YouTube upload (media/captions.py)
           GOLDCANDLE_TIKTOK_PRIVACY: ${{ vars.GOLDCANDLE_TIKTOK_PRIVACY || 'SELF_ONLY' }}
           GOLDCANDLE_TIKTOK_MODE: ${{ hashFiles('GOLDCANDLE_TIKTOK_BUFFER') != '' && 'buffer' || vars.GOLDCANDLE_TIKTOK_MODE || 'direct' }}  # file GOLDCANDLE_TIKTOK_BUFFER on main = public posts through Buffer
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
