@@ -143,8 +143,9 @@ current prices (`src/lib/cooldowns.ts`).
 | Part | Rule |
 |---|---|
 | **Profit per cooldown** | The output of one craft at its price (market value or lowest buyout, as picked in the app) after the house cut, minus its materials, priced as on the Crafts list (merchant goods at the merchant price unless the auction house is cheaper). |
+| **Gold a day** | Profit per cooldown × 24 ÷ the cooldown's hours (Kevin, Dec 21): what the craft earns a day if it is made each time the cooldown is ready, so a 95-hour Mooncloth and a 23-hour transmute compare fairly. The list and the daily pick rank by it; the profit per cooldown stays shown. |
 | **Shared cooldowns** | Ten transmutes share one cooldown (Arcanite and Legionite lock it for 47 hours, the others for 23); only the best of them counts on a given day, and the app dims the rest. Iron to Gold, Mithril to Truesilver and Mooncloth have their own. |
-| **Worth doing** | At least 1 gold and 10% over the materials, the output listed in at least 2 auctions and selling at least once a day. The daily recap stores the table (`cooldowns`, recap format 1.6) and the daily show mentions the best one only on a day one is worth doing. |
+| **Worth doing** | The first craft by gold a day with at least 1 gold and 10% over the materials, the output listed in at least 2 auctions and selling at least once a day. The daily recap stores the table (`cooldowns`, recap format 1.6) and the daily show mentions the best one only on a day one is worth doing. |
 | **Watchlist** | The ready-made "Cooldown crafts" list holds every cooldown craft's output and materials (20 items). |
 
 ## Français
@@ -200,6 +201,6 @@ Certaines créations ne se font qu’une fois par temps de recharge. Lesquelles,
 de sorts du jeu (`collector/build-recipes-wago.ts`, 14 recettes). Ce n’est pas un niveau mais un tableau : pour chaque
 création, ce que rapporte une recharge aux prix actuels de l’hôtel des ventes, soit la production après commission moins
 les matériaux. Dix transmutations partagent une même recharge (47 heures pour l’arcanite et la légionite, 23 pour les
-autres) : seule la meilleure compte un jour donné. Une création « vaut la peine » à partir de 1 pièce d’or et 10 % au-dessus
+autres) : seule la meilleure compte un jour donné. La liste est classée par or par jour (profit par recharge × 24 ÷ les heures de la recharge), le profit par recharge reste affiché. Une création « vaut la peine » à partir de 1 pièce d’or et 10 % au-dessus
 des matériaux, si elle se vend chaque jour ; l’émission quotidienne n’en parle que ces jours-là. La liste toute prête
 « Créations à recharge » regroupe leurs productions et matériaux (20 objets).

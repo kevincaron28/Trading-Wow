@@ -26,23 +26,23 @@ describe("cooldown crafts", () => {
     expect(cooldownItems(book)).toEqual([12360, 12359, 12363, 7082, 7080, 14342, 14256, 3577, 3575]);
   });
 
-  it("ranks by profit per cooldown after the house cut and marks the best of a shared group", () => {
+  it("ranks by gold a day (profit per cooldown over the cooldown's length) and marks the best of a shared group", () => {
     const quotes = new Map([
-      [12360, q(12360, 500_000)], [12359, q(12359, 50_000)], [12363, q(12363, 300_000)], // Arcanite: 475,000 - 350,000
-      [7082, q(7082, 100_000)], [7080, q(7080, 20_000)], // Water to Air: 95,000 - 20,000
-      [14342, q(14342, 300_000)], [14256, q(14256, 100_000)], // Mooncloth: 285,000 - 200,000
+      [12360, q(12360, 500_000)], [12359, q(12359, 50_000)], [12363, q(12363, 300_000)], // Arcanite: 475,000 - 350,000 every 47 h
+      [7082, q(7082, 100_000)], [7080, q(7080, 20_000)], // Water to Air: 95,000 - 20,000 every 23 h
+      [14342, q(14342, 300_000)], [14256, q(14256, 100_000)], // Mooncloth: 285,000 - 200,000 every 95 h
       [3577, q(3577, 1_000)], // Iron to Gold: iron unpriced
     ]);
     const rows = cooldownCrafts(book, quotes, "market", 0.05);
-    expect(rows.map((r) => [r.recipe.id, r.profit, r.bestInGroup])).toEqual([
-      [9840, 125_000, true],
-      [10487, 85_000, true],
-      [9948, 75_000, false], // shares Arcanite's cooldown, which pays more today
-      [6020, null, true],
+    expect(rows.map((r) => [r.recipe.id, r.profit, r.perDay, r.bestInGroup])).toEqual([
+      [9948, 75_000, Math.round((75_000 * 24) / 23), true], // 78,261 a day: beats Arcanite, which pays more per cooldown
+      [9840, 125_000, Math.round((125_000 * 24) / 47), false], // 63,830 a day, and it shares Water to Air's cooldown
+      [10487, 85_000, Math.round((85_000 * 24) / 95), true], // 21,474 a day
+      [6020, null, null, true],
     ]);
-    expect(rows[0]!.pct).toBeCloseTo((125_000 / 350_000) * 100);
+    expect(rows[1]!.pct).toBeCloseTo((125_000 / 350_000) * 100);
     expect(rows[0]!.soldPerDay).toBe(10);
-    expect(bestCooldown(rows, quotes)?.recipe.id).toBe(9840);
+    expect(bestCooldown(rows, quotes)?.recipe.id).toBe(9948);
   });
 
   it("says no craft is worth a cooldown when the margin, the gold or the sales are too small", () => {

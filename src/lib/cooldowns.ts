@@ -9,6 +9,9 @@
  *
  * Profit per cooldown = what the craft's output sells for after the auction house cut, minus its materials (the same
  * material prices as the Crafts list: merchant goods at the merchant price unless the auction house is cheaper).
+ * Gold a day (Kevin, Dec 21) = profit per cooldown × 24 h ÷ the cooldown's hours: what the craft earns a day when it is
+ * made each time the cooldown is ready. The list and the daily pick rank by it, so a 95-hour Mooncloth and a 23-hour
+ * transmute compare fairly.
  */
 import { craftCost, type CraftCost, type Recipe, type RecipeBook } from "./crafting.ts";
 import { salesPerDay, sellsAtLeast, type Quote } from "./quotes.ts";
@@ -28,6 +31,8 @@ export interface CooldownRow {
   profit: number | null;
   /** Profit as a percent of the material cost. */
   pct: number | null;
+  /** Gold a day: profit per cooldown × 86,400 ÷ the cooldown in seconds, or null. */
+  perDay: number | null;
   soldPerDay: number | null;
   /** The best of its shared group by profit (always true for a recipe with its own cooldown). */
   bestInGroup: boolean;
@@ -48,7 +53,8 @@ export function cooldownItems(book: RecipeBook): number[] {
   return out;
 }
 
-/** Every cooldown craft at the given prices, most profit per cooldown first (unpriced ones last). */
+/** Every cooldown craft at the given prices, most gold a day first (unpriced ones last). The best of a shared group is
+ * its first by gold a day: Arcanite locks the transmute cooldown for 47 hours, an elemental transmute for 23. */
 export function cooldownCrafts(book: RecipeBook, quotes: ReadonlyMap<number, Quote>, field: "market" | "min", cut: number): CooldownRow[] {
   const price = (id: number) => quotes.get(id)?.[field];
   const rows: CooldownRow[] = [];
@@ -60,9 +66,10 @@ export function cooldownCrafts(book: RecipeBook, quotes: ReadonlyMap<number, Quo
     const cost = craftCost(r, price, book.vendor);
     const profit = sell == null || cost.perCraft == null ? null : Math.round(sell * r.makes * (1 - cut) - cost.perCraft);
     const pct = profit != null && cost.perCraft! > 0 ? (profit / cost.perCraft!) * 100 : null;
-    rows.push({ recipe: r, item: r.item, seconds: cd.seconds, group: cd.group, cost, sell, profit, pct, soldPerDay: q ? salesPerDay(q) : null, bestInGroup: false });
+    const perDay = profit == null ? null : Math.round((profit * 86_400) / cd.seconds);
+    rows.push({ recipe: r, item: r.item, seconds: cd.seconds, group: cd.group, cost, sell, profit, pct, perDay, soldPerDay: q ? salesPerDay(q) : null, bestInGroup: false });
   }
-  rows.sort((a, b) => (b.profit ?? -Infinity) - (a.profit ?? -Infinity) || a.recipe.id - b.recipe.id);
+  rows.sort((a, b) => (b.perDay ?? -Infinity) - (a.perDay ?? -Infinity) || (b.profit ?? -Infinity) - (a.profit ?? -Infinity) || a.recipe.id - b.recipe.id);
   const seen = new Set<number>();
   for (const row of rows) {
     if (row.group === 0) row.bestInGroup = true;

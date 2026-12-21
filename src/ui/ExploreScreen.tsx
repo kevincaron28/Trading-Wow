@@ -220,10 +220,10 @@ export function ExploreScreen() {
                 <span class="row-name">
                   <span class={`name q${catalog.data!.get(c.item)?.quality ?? 1}`}>{name(c.item)}</span>
                   <span class="sub"><Money copper={c.cost.perCraft} lang={s.lang} short /> → <Money copper={c.sell} lang={s.lang} short /></span>
-                  <span class="sub">{t(s.lang, "cooldownEvery").replace("{n}", String(cooldownHours(c.seconds)))}{c.group ? ` · ${t(s.lang, "cooldownShared")}` : ""}{c.soldPerDay == null ? "" : ` · ~${num(c.soldPerDay)}${t(s.lang, "perDayShort")}`}</span>
+                  <span class="sub"><Money copper={c.profit} lang={s.lang} short /> {t(s.lang, "perCooldown")} · {t(s.lang, "cooldownEvery").replace("{n}", String(cooldownHours(c.seconds)))}{c.group ? ` · ${t(s.lang, "cooldownShared")}` : ""}</span>
                   {cooldowns.best === c && <span class="sub up">{t(s.lang, "cooldownWorth")}</span>}
                 </span>
-                <span class={`row-price ${c.profit == null ? "" : c.profit >= 0 ? "up" : "down"}`}><Money copper={c.profit} lang={s.lang} short /></span>
+                <span class={`row-price ${c.perDay == null ? "" : c.perDay >= 0 ? "up" : "down"}`}><Money copper={c.perDay} lang={s.lang} short /><small class="per">{t(s.lang, "perDayShort")}</small></span>
                 <span class={`pill ${c.pct == null ? "" : c.pct >= 0 ? "up" : "down"}`}>{formatPct(c.pct, s.lang)}</span>
               </button>
               {openCd === c.recipe.id && <CooldownDetail row={c} cut={houseCut(s.faction)} />}
@@ -317,7 +317,9 @@ function CooldownDetail({ row, cut }: { row: CooldownRow; cut: number }) {
       </div>
       <dl class="stats">
         <div><dt>{t(s.lang, "cooldownSells")}</dt><dd><Money copper={row.sell} lang={s.lang} /></dd></div>
-        <div><dt>{t(s.lang, "craftProfit")}</dt><dd class={row.profit == null ? "" : row.profit >= 0 ? "up" : "down"}><Money copper={row.profit} lang={s.lang} short />{row.pct != null ? ` (${formatPct(row.pct, s.lang)})` : ""}</dd></div>
+        <div><dt>{t(s.lang, "craftProfit")} ({t(s.lang, "perCooldown")})</dt><dd class={row.profit == null ? "" : row.profit >= 0 ? "up" : "down"}><Money copper={row.profit} lang={s.lang} short />{row.pct != null ? ` (${formatPct(row.pct, s.lang)})` : ""}</dd></div>
+        <div><dt>{t(s.lang, "craftSortPerDay")}</dt><dd class={row.perDay == null ? "" : row.perDay >= 0 ? "up" : "down"}><Money copper={row.perDay} lang={s.lang} short /></dd></div>
+        <div><dt>{t(s.lang, "soldDay")}</dt><dd>{row.soldPerDay == null ? "–" : `~${Math.round(row.soldPerDay).toLocaleString(localeOf(s.lang))}`}</dd></div>
       </dl>
       <button type="button" class="btn ghost" onClick={() => openChart(row.item)}>{t(s.lang, "cooldownChart")}</button>
     </div>
