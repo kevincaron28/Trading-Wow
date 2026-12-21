@@ -167,6 +167,71 @@ def test_ruleset_card_is_grix_chart_story_and_adds_a_story():
     stories = [(b["scene"] or {}).get("label") for b in beats if b["role"] == "story"]
     assert "TOP FALLER" in stories and "FLIP OF THE DAY" in stories, stories
 
+
+# ---- varied banter (media/ROADMAP.md item 18; Kevin, Dec 21: "always be original and not repetitive")
+BANKS = {"COLD_OPEN": S.COLD_OPEN, "SIGN": S.SIGN, "SIGN_SOLO": S.SIGN_SOLO, "SIGN_ONE": S.SIGN_ONE, "BRIDGE": S.BRIDGE,
+         **{f"TOSS.{k}": v for k, v in S.TOSS.items()}, **{f"REPLY.{k}": v for k, v in S.REPLY.items()},
+         **{f"SEGMENT_TOSS.{k}": v for k, v in S.SEGMENT_TOSS.items()}, **{f"SEGMENT_BACK.{k}": v for k, v in S.SEGMENT_BACK.items()},
+         **{f"REACT.{k}": v for k, v in S.REACT.items()}, **{f"LINK.{k}": v for k, v in S.LINK.items()}}
+EVERY_SHOW = ["COLD_OPEN", "SIGN", "SIGN_SOLO", "SIGN_ONE", "BRIDGE"] + [f"TOSS.{k}" for k in S.TOSS] + \
+             [f"SEGMENT_TOSS.{k}" for k in S.SEGMENT_TOSS] + ["REPLY.alert"]
+ADVICE = re.compile(r"\b(buy|sell|sold|invest|should|predict|tomorrow|guarantee|profit|because|due to)\b", re.I)
+
+
+def test_banks_are_big_and_clean():
+    for name, lines in BANKS.items():
+        assert len(set(lines)) == len(lines), (name, "duplicate line")
+        want = 14 if name in EVERY_SHOW else 6 if name.startswith("LINK") else 8
+        assert len(lines) >= want, (name, len(lines))
+        for line in lines:
+            assert not re.search(r"\d", line), (name, line)            # figures only ever come from the verified scenes
+            assert not ADVICE.search(line), (name, line)              # no advice, causes or predictions
+            spoken = line.replace(" " + S.CTA, "")
+            assert len(spoken.split()) <= 12, (name, line)            # short enough to say in a breath
+    for line in S.SIGN + S.SIGN_SOLO + S.SIGN_ONE:
+        assert line.endswith(S.CTA), line
+    for line in S.COLD_OPEN:
+        assert "Grix{with}" in line or "Grix here{with}" in line, line
+
+
+def test_a_show_kind_never_repeats_a_line_within_its_list():
+    import datetime as dt
+    day0 = dt.date(2026, 12, 21)
+    for kind in KINDS:
+        span = 14
+        step = 7 if kind in S.WEEKLY_KINDS else 1
+        for name in EVERY_SHOW:
+            lines = BANKS[name]
+            said = [S.Picker((day0 + dt.timedelta(days=i * step)).isoformat(), kind)(name, lines) for i in range(span)]
+            assert len(set(said)) == span, (kind, name, said)
+
+
+def test_same_day_shows_open_and_close_differently():
+    for day in ("2026-12-21", "2026-12-22", "2026-12-27", "2027-01-05"):
+        for name in ("COLD_OPEN", "SIGN", "SIGN_ONE", "BRIDGE", "TOSS.alert"):
+            said = [S.Picker(day, k)(name, BANKS[name]) for k in S.KIND_ORDER]
+            assert len(set(said)) == len(said), (day, name, said)
+
+
+def test_two_weeks_of_shows_fit_and_keep_their_numbers():
+    import datetime as dt
+    for i in range(14):
+        key = (dt.date(2026, 12, 21) + dt.timedelta(days=i)).isoformat()
+        for kinds in combos():
+            eps = load(kinds)
+            for e in eps.values():
+                e["key"] = key
+            show = S.build(eps)
+            S.check(show, eps)
+            assert show["estimate"] <= S.BUDGET, (key, kinds, show["estimate"])
+            for b in show["beats"]:
+                if b["role"] in ("open", "toss", "react", "sign", "link"):
+                    assert not re.search(r"\d", b["voice"]), b
+
+
+def test_one_change_is_singular():
+    assert S.changes(1) == "1 change" and S.changes(3) == "3 changes"
+
 if __name__ == "__main__":
     fails = 0
     for name, fn in list(globals().items()):

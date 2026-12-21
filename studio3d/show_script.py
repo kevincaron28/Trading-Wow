@@ -15,6 +15,7 @@ against its sources.
 """
 from __future__ import annotations
 import hashlib, re
+from datetime import date as _date
 
 NAMES = {"grix": "Grix", "zip": "Zip", "mags": "Mags", "fenwick": "Fenwick"}
 DESK_LABEL = {"grix": "LEAD ANCHOR", "zip": "ALERTS DESK", "mags": "RAID PREP", "fenwick": "BLIZZARD NEWS"}
@@ -37,47 +38,147 @@ BIG = 30.0          # a move this size (percent) gets the bigger reaction
 # Scene priority per desk (indices into that episode's scenes): the lead story is always kept.
 PRIORITY = {"daily": [0, 1, 3, 2], "weekly": [0, 1, 3, 2, 4], "alert": [0, 1], "raid": [0, 2, 1, 3, 4, 5], "news": [0, 1, 2, 3, 4], "gap": [0, 2, 1, 3, 4]}
 
+# Banter banks (media/ROADMAP.md item 18; Kevin, Dec 21: "more varied dialogue ... always be original and not repetitive").
+# Every list holds names, handoffs and reactions only: no figures, prices, causes, predictions or advice (rule 1 of
+# media/AI_HANDOFF.md). Picker below walks each list in a fixed shuffled order, one step per day (per week for the weekly
+# and faction shows), so a show kind never repeats a line until it has used the whole list (14 lines = two weeks), and two
+# shows on the same day start at different places in the list. test_show_script.py checks both, and the word limits.
 # The show opens on the news (media/ROADMAP.md item 1): hook() says the lead figure first, then one short hello.
 COLD_OPEN = ["I'm Grix{with}. This is GoldCandle, live.",
              "This is GoldCandle, live. I'm Grix{with}.",
-             "GoldCandle, live. I'm Grix{with}."]
-TOSS = {"alert": ["Breaking news first. Zip, what's moving?", "First, a price alert. Zip?", "Zip's waving at me. Breaking news, Zip?"],
-        "raid": ["Raid night shopping. Mags, what's on the list?", "Mags, you've got the raid list?", "Raiders, this one's for you. Mags?"],
-        "news": ["Fenwick, anything from Blizzard?", "Blizzard posted again. Fenwick?", "Fenwick, you read the fine print?"],
+             "GoldCandle, live. I'm Grix{with}.",
+             "Welcome to the trading floor. I'm Grix{with}.",
+             "Live from the floor, it's GoldCandle. I'm Grix{with}.",
+             "Greetings, goblins. Grix here{with}. This is GoldCandle.",
+             "Pull up a stool. I'm Grix{with}, and this is GoldCandle.",
+             "The boards are lit. I'm Grix{with}, live on GoldCandle.",
+             "Gold never sleeps, and neither do we. I'm Grix{with}.",
+             "Welcome back to GoldCandle. Grix here{with}.",
+             "Coins counted, lanterns lit. I'm Grix{with}. This is GoldCandle.",
+             "Another day on the floor. I'm Grix{with}, on GoldCandle.",
+             "Hello, traders. I'm Grix{with}, live on GoldCandle.",
+             "The market's open and so are we. I'm Grix{with}."]
+TOSS = {"alert": ["Breaking news first. Zip, what's moving?", "First, a price alert. Zip?", "Zip's waving at me. Breaking news, Zip?",
+                  "Something's jumping on the wall. Zip?", "Zip, you've got that look. What is it?", "An alert just lit up. Zip, talk to me.",
+                  "Hold everything. Zip, what's on the wall?", "Zip's been bouncing all day. Go ahead, Zip.",
+                  "First, the wire. Zip, what caught your eye?", "Zip, the alarm bell's ringing. What've we got?",
+                  "Before anything else, Zip has an alert.", "Zip, you're up. What's the alert?",
+                  "The wall is blinking. Zip, what's going on?", "Quick one first. Zip, what's breaking?"],
+        "raid": ["Raid night shopping. Mags, what's on the list?", "Mags, you've got the raid list?", "Raiders, this one's for you. Mags?",
+                 "Mags, how's the raid shopping looking?", "Over to the raid desk. Mags?", "Mags, what are raiders paying tonight?",
+                 "Flasks and potions next. Mags, take it.", "Mags has the raid list. Go ahead, Mags.",
+                 "Raiders, gather round. Mags, what's the word?", "Mags, what does raid night cost this time?",
+                 "Time for the raid desk. Mags?", "Mags, read us the shopping list.",
+                 "Guild bank check. Mags, what's on the shelf?", "Mags, how are the raid supplies looking?"],
+        "news": ["Fenwick, anything from Blizzard?", "Blizzard posted again. Fenwick?", "Fenwick, you read the fine print?",
+                 "Fenwick, what did Blizzard say?", "News from Blizzard. Fenwick, take it away.", "Fenwick, you've got the post?",
+                 "Over to the news desk. Fenwick?", "Fenwick, what's in today's post?", "Fenwick's been reading again. Fenwick?",
+                 "Blizzard had something to say. Fenwick?", "Fenwick, give us the news.", "Fenwick, dust off the spectacles. What's new?",
+                 "Time for the news. Fenwick?", "Fenwick, anything worth knowing from Blizzard?"],
         "gap": ["Horde, Alliance, Blackwater. Zip, who's paying too much?", "Three auction houses, one wall. Zip, where's the gap?",
-                "Same goods, three prices. Zip, show me the gold."]}
-REPLY = {"alert": ["Big one, Grix!", "Hot off the wire, Grix!", "On it, Grix!"],
-         "gap": ["All three boards are up, Grix.", "Got all three houses right here, Grix."],
-         "raid_down": ["Good news for raiders, Grix.", "Cheaper night, Grix."],
-         "raid_up": ["Bring gold, Grix.", "Pricier night, Grix."],
-         "raid": ["Right here, Grix.", "Sure do, Grix."],
-         "news_count": ["Fresh from Blizzard, Grix: {n} changes.", "{n} changes today, Grix."],
-         "news": ["Fresh from Blizzard, Grix.", "Right here, Grix."]}
-SEGMENT_TOSS = {"fenwick": ["Fenwick, open the ledger.", "How's the whole market, Fenwick?", "Fenwick, what does the ledger say?"],
-                "mags": ["Mags, what's on the workbench?", "Over to the workbench. Mags?", "Mags, what have you got?"]}
-SEGMENT_BACK = {"fenwick": ["Thanks, Fenwick.", "Good old ledger. Thanks, Fenwick."], "mags": ["Nice work, Mags.", "Thanks, Mags."]}
-BRIDGE = ["Now, the big board.", "Back to the big board.", "On the big board today:"]
-REACT = {"up_big": ["Heh. Somebody's having a good day.", "Now that's a jump.", "Heh. That one's running."],
-         "up": ["Nice.", "Heh. Not bad."],
-         "down_big": ["Ouch.", "Oof. That's a big drop.", "Cheaper for buyers, then."],
-         "down": ["A little cheaper, then.", "Noted."],
-         "gold": ["Good to know.", "Noted."],
+                "Same goods, three prices. Zip, show me the gold.", "Zip, which side is paying more?",
+                "Horde or Alliance, Zip. Where's the bargain?", "Zip, show me where prices split.",
+                "Over to the wall. Zip, who's cheaper?", "Zip, line up the auction houses.", "Faction check. Zip, take it.",
+                "Zip, where does it pay to shop?", "Let's compare the houses. Zip?", "Zip, who's getting the better deal?",
+                "Zip, put the factions side by side.", "Same item, different houses. Zip?"]}
+REPLY = {"alert": ["Big one, Grix!", "Hot off the wire, Grix!", "On it, Grix!", "You'll want to see this, Grix.", "Right here, Grix!",
+                   "Look at this one, Grix!", "Fresh on the wall, Grix.", "Here it comes, Grix!", "Got it right here, Grix.",
+                   "Just came in, Grix!", "Hang on to your coins, Grix.", "This one's lively, Grix.", "All set, Grix!", "Ready, Grix!"],
+         "gap": ["All three boards are up, Grix.", "Got all three houses right here, Grix.", "Boards are up, Grix.",
+                 "Side by side, Grix.", "Got the houses lined up, Grix.", "Right here on the wall, Grix.",
+                 "Comparing now, Grix.", "Wall's ready, Grix.", "Here's the split, Grix.", "Let's look, Grix."],
+         "raid_down": ["Good news for raiders, Grix.", "Cheaper night, Grix.", "Easier on the guild bank, Grix.",
+                       "Raiders will like this, Grix.", "A kinder bill tonight, Grix.", "Lighter shopping bag, Grix.",
+                       "Happy raiders tonight, Grix.", "Good night to shop, Grix."],
+         "raid_up": ["Bring gold, Grix.", "Pricier night, Grix.", "Heavier bill tonight, Grix.", "Raiders will feel this one, Grix.",
+                     "The guild bank won't like this, Grix.", "Costly night, Grix.", "Deep pockets tonight, Grix.", "A pricey list, Grix."],
+         "raid": ["Right here, Grix.", "Sure do, Grix.", "Got it, Grix.", "List's ready, Grix.", "Here we go, Grix.",
+                  "All written down, Grix.", "Right in front of me, Grix.", "Ready when you are, Grix.", "Coming up, Grix.", "On it, Grix."],
+         "news_count": ["Fresh from Blizzard, Grix: {changes}.", "{changes} today, Grix.", "Blizzard listed {changes}, Grix.",
+                        "I count {changes}, Grix.", "{changes} in the post, Grix.", "Just posted, Grix: {changes}.",
+                        "Grix, there are {changes}.", "{changes} from Blizzard, Grix.", "Here's the count, Grix: {changes}.",
+                        "Right here, Grix: {changes}."],
+         "news": ["Fresh from Blizzard, Grix.", "Right here, Grix.", "Just read it, Grix.", "Got the post here, Grix.",
+                  "Hot off the scroll, Grix.", "Here's the word, Grix.", "Blizzard spoke, Grix.", "Read it twice, Grix.",
+                  "I have it, Grix.", "In front of me, Grix."]}
+SEGMENT_TOSS = {"fenwick": ["Fenwick, open the ledger.", "How's the whole market, Fenwick?", "Fenwick, what does the ledger say?",
+                            "Fenwick, how's the big picture?", "Ledger time. Fenwick?", "Fenwick, read us the ledger.",
+                            "Fenwick, how did the whole market do?", "Over to the ledger. Fenwick?", "Fenwick, what's the market saying?",
+                            "Fenwick, give us the wide view.", "Fenwick, turn the page for us.", "The ledger, please, Fenwick.",
+                            "Fenwick, how's the market overall?", "Fenwick, what's in the book today?"],
+                "mags": ["Mags, what's on the workbench?", "Over to the workbench. Mags?", "Mags, what have you got?",
+                         "Workbench time. Mags?", "Mags, what are you working on?", "Mags, show us the bench.",
+                         "Mags, what's worth a look today?", "Mags, what's on your table?", "Over to you, Mags.",
+                         "Mags, what did you find?", "Mags, tools out. What've we got?", "Mags, take the bench.",
+                         "Mags, anything on the bench?", "Mags, what's the workbench say?"]}
+SEGMENT_BACK = {"fenwick": ["Thanks, Fenwick.", "Good old ledger. Thanks, Fenwick.", "Thank you, Fenwick.", "Cheers, Fenwick.",
+                            "Nicely read, Fenwick.", "Good, thanks, Fenwick.", "Noted, Fenwick, thanks.", "Thanks for that, Fenwick.",
+                            "Much obliged, Fenwick.", "Right, thanks, Fenwick.", "Very good, Fenwick.", "Thanks, old friend."],
+                "mags": ["Nice work, Mags.", "Thanks, Mags.", "Good stuff, Mags.", "Cheers, Mags.", "Thank you, Mags.",
+                         "Nicely done, Mags.", "Good find, Mags.", "Thanks for that, Mags.", "Solid, Mags, thanks.",
+                         "Right, thanks, Mags.", "Good bench work, Mags.", "Much obliged, Mags."]}
+BRIDGE = ["Now, the big board.", "Back to the big board.", "On the big board today:", "Now to my board.", "Over on the big board:",
+          "Here's what's on my board.", "Now, the rest of the market.", "Let's look at the board.", "Back to the floor.",
+          "Now, my side of the floor.", "To the big board.", "On to the board.", "Next, the big board.", "Here's the board."]
+REACT = {"up_big": ["Heh. Somebody's having a good day.", "Now that's a jump.", "Heh. That one's running.", "Look at it go.",
+                    "Whoa. That's a climb.", "Heh. Somebody's smiling tonight.", "That's a big leap.", "Now that's lively.",
+                    "Heh. That one took off.", "Well, that's a jump."],
+         "up": ["Nice.", "Heh. Not bad.", "Up it goes.", "A little climb.", "Heh. Going up.", "Not bad at all.",
+                "Small step up.", "Heh. Nice one.", "Moving up, then.", "A bit higher, then."],
+         "down_big": ["Ouch.", "Oof. That's a big drop.", "Cheaper for buyers, then.", "That's a tumble.", "Oof. Down it went.",
+                      "Big slide, that.", "Ouch, that's steep.", "Buyers will notice that.", "That one fell hard.", "Oof."],
+         "down": ["A little cheaper, then.", "Noted.", "A small dip.", "Slipping a bit.", "Down a touch.", "A bit lower, then.",
+                  "Easing off.", "Slightly cheaper, then.", "A small slide.", "Down a little."],
+         "gold": ["Good to know.", "Noted.", "Interesting.", "Worth knowing.", "Heh. Good stuff.", "Useful.",
+                  "Glad we checked.", "Good to have.", "Handy.", "Duly noted."],
          # Raid prep is told from the raider's side: they buy, so falling prices are good news (Dec 19 accuracy review:
          # Mags said "Good news for raiders" and Grix answered "Oof. That's a big drop.").
-         "raid_down_big": ["Cheaper raid night, then.", "Easier on the raid budget, then."],
-         "raid_down": ["A little cheaper for raiders, then.", "Noted."],
-         "raid_up_big": ["Pricier raid night, then.", "Ouch for the raid budget."],
-         "raid_up": ["A bit pricier for raiders, then.", "Noted."],
-         "raid_gold": ["Good to know.", "Noted."],
-         "gap": ["Heh. Same goods, different prices. My kind of market.", "Heh. And the neutral house takes its cut. Respect."]}
-LINK = {"mags": ["{item}? That's on my raid list, Fenwick.", "That's on my raid list too, Fenwick."],
-        "grix": ["Heh. {item} was on my board today too.", "{item} again. It was on my board too."]}
-SIGN = ["That's the floor, live. For {team}, I'm Grix. Search GoldCandle, free on Google Play.",
-        "That's GoldCandle Live. For {team}, Grix out. Search GoldCandle, free on Google Play."]
-SIGN_SOLO = ["That's the floor, live. Grix out. Search GoldCandle, free on Google Play."]
+         "raid_down_big": ["Cheaper raid night, then.", "Easier on the raid budget, then.", "Raiders keep more gold tonight.",
+                           "A kind night for the guild bank.", "Happy raiders, then.", "Lighter raid bill, then.",
+                           "Good night to be a raider.", "The guild bank can breathe."],
+         "raid_down": ["A little cheaper for raiders, then.", "Noted.", "A bit easier on raiders.", "Slightly kinder to raiders.",
+                       "Raiders save a little.", "A touch easier, then.", "Small relief for raiders.", "A little lighter, then."],
+         "raid_up_big": ["Pricier raid night, then.", "Ouch for the raid budget.", "Heavy night for the guild bank.",
+                         "Raiders pay up tonight.", "Costly raid night, then.", "The guild bank groans.", "Big bill for raiders.",
+                         "Deep pockets tonight, raiders."],
+         "raid_up": ["A bit pricier for raiders, then.", "Noted.", "A touch pricier, then.", "Slightly heavier bill.",
+                     "Raiders pay a little more.", "A bit more for the guild bank.", "Small bump for raiders.", "A little dearer, then."],
+         "raid_gold": ["Good to know.", "Noted.", "Worth knowing.", "Handy for raiders.", "Useful.", "Good to have.",
+                       "Raiders, take note.", "Duly noted."],
+         "gap": ["Heh. Same goods, different prices. My kind of market.", "Heh. And the neutral house takes its cut. Respect.",
+                 "Heh. Two houses, two prices.", "Pays to check both sides.", "Heh. A goblin loves a gap.",
+                 "Same item, different story.", "Heh. Shop around, they say.", "The houses never agree.",
+                 "Heh. That's why we check.", "Funny old market."]}
+LINK = {"mags": ["{item}? That's on my raid list, Fenwick.", "That's on my raid list too, Fenwick.",
+                 "Hey, {item} is on my list, Fenwick.", "{item}? Raiders use that, Fenwick.",
+                 "My raiders know {item}, Fenwick.", "{item} again? It's on my list, Fenwick."],
+        "grix": ["Heh. {item} was on my board today too.", "{item} again. It was on my board too.",
+                 "{item}? That was on my board.", "Heh. I had {item} on my board too.",
+                 "{item} keeps turning up today.", "Funny, {item} was on my board."]}
+CTA = "Search GoldCandle, free on Google Play."
+SIGN = [s + " " + CTA for s in (
+    "That's the floor, live. For {team}, I'm Grix.", "That's GoldCandle Live. For {team}, Grix out.",
+    "That's the market. For {team}, I'm Grix.", "Lanterns down. For {team}, Grix out.",
+    "That's today on the floor. For {team}, I'm Grix.", "Coins counted. For {team}, I'm Grix.",
+    "That's all from the floor. For {team}, Grix out.", "That's the board. For {team}, I'm Grix.",
+    "Till next time. For {team}, I'm Grix.", "That's GoldCandle. For {team}, Grix signing off.",
+    "That's the news. For {team}, I'm Grix.", "That's it for now. For {team}, Grix out.",
+    "That's the floor for today. For {team}, I'm Grix.", "Keep your coins close. For {team}, I'm Grix.")]
+SIGN_SOLO = [s + " " + CTA for s in (
+    "That's the floor, live. Grix out.", "That's GoldCandle Live. I'm Grix.", "That's the market. Grix out.",
+    "Lanterns down. I'm Grix.", "That's today on the floor. Grix out.", "Coins counted. I'm Grix.",
+    "That's all from the floor. Grix out.", "That's the board. I'm Grix.", "Till next time. I'm Grix.",
+    "That's GoldCandle. Grix signing off.", "That's the news. I'm Grix.", "That's it for now. Grix out.",
+    "Keep your coins close. I'm Grix.", "Back next time. Grix out.")]
 # One guest (an alert, raid or news episode on its own): "For Zip, Grix out" read oddly (Dec 19 alert sample).
-SIGN_ONE = ["From {team} and me, that's the floor, live. Search GoldCandle, free on Google Play.",
-            "That's GoldCandle Live, from {team} and me. Search GoldCandle, free on Google Play."]
+SIGN_ONE = [s + " " + CTA for s in (
+    "From {team} and me, that's the floor, live.", "That's GoldCandle Live, from {team} and me.",
+    "That's the market, from {team} and me.", "From {team} and me, lanterns down.",
+    "That's today, from {team} and me.", "From {team} and me, that's the board.",
+    "That's all from {team} and me.", "From {team} and me, till next time.",
+    "That's GoldCandle, from {team} and me.", "From {team} and me, that's the news.",
+    "That's it for now, from {team} and me.", "From {team} and me, keep your coins close.",
+    "That's the floor, from {team} and me.", "From {team} and me, back next time.")]
 
 PCT = re.compile(r"([+\-−]?\d+(?:\.\d+)?)\s*%")
 
@@ -100,14 +201,49 @@ def team_phrase(ids):
     return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
 
 
+EPOCH = _date(2026, 1, 1)
+WEEKLY_KINDS = ("weekly", "gap")       # one show a week: the list moves one step per week, not per day
+KIND_ORDER = ("daily", "alert", "news", "raid", "weekly", "gap")
+
+
 class Picker:
-    """Deterministic choice per episode key, so a re-render says the same thing and two days differ."""
-    def __init__(self, key):
-        self.key = str(key)
+    """Deterministic choice per episode key, so a re-render says the same thing and two days differ.
+
+    With a dated key, each list is walked in a fixed shuffled order (shuffled by the line text, so adding a line keeps the
+    others' places), one step per day, or per week for the weekly and faction shows. A show kind therefore says every line
+    of a list once before any line comes back, and each show kind starts at its own place in the list, so two shows on the
+    same day don't open or sign off the same way. Without a dated key it falls back to a hash of the key."""
+    def __init__(self, key, kind=None):
+        self.key, self.kind = str(key), kind
+        try:
+            self.day = (_date.fromisoformat(self.key[:10]) - EPOCH).days
+        except ValueError:
+            self.day = None
+
+    def _place(self, kind, n_options):
+        step = max(1, n_options // len(KIND_ORDER))
+        k = KIND_ORDER.index(kind) if kind in KIND_ORDER else 0
+        if kind not in WEEKLY_KINDS:
+            return (self.day + k * step) % n_options
+        # A weekly show moves one step a week. The daily-cadence shows sit on places of the day's parity (the step is even), so
+        # the weekly show takes a place of the other parity: two weeks share a step but differ in parity, which walks a
+        # list of 14 through all 14 places in 14 weeks and never lands on a place a same-day show uses.
+        week = self.day // 7
+        if n_options % 2 == 0 and step % 2 == 0:
+            half = n_options // 2
+            return (1 - self.day % 2) + 2 * ((week // 2 + k) % half)
+        return (week + k * step) % n_options
 
     def __call__(self, slot, options):
-        h = int(hashlib.sha256(f"{self.key}/{slot}".encode()).hexdigest()[:8], 16)
-        return options[h % len(options)]
+        if self.day is None or len(options) < 2:
+            h = int(hashlib.sha256(f"{self.key}/{slot}".encode()).hexdigest()[:8], 16)
+            return options[h % len(options)]
+        order = sorted(options, key=lambda o: hashlib.sha256(f"{slot}/{o}".encode()).hexdigest())
+        return order[self._place(self.kind, len(order))]
+
+
+def changes(n):
+    return f"{n} change" + ("s" if n != 1 else "")
 
 
 def lead_mood(scene):
@@ -186,7 +322,7 @@ def build(episodes: dict, budget: float = BUDGET, max_extra: int = 3, timing=Non
     if host_kind is None and not guests:
         raise ValueError("a show needs Grix's daily or weekly episode, or a desk episode for him to toss to")
     host = episodes[host_kind or guests[0]]
-    pick = Picker(host.get("key", host.get("date", "")))
+    pick = Picker(host.get("key", host.get("date", "")), host_kind or guests[0])
     # Breaking alerts go first; the others follow by how much they matter today.
     def score(k):
         ep = episodes[k]
@@ -265,7 +401,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         lead = ep["scenes"][0]
         if kind == "news":
             if n is not None:  # "3 changes" is copied from the post's own scene (metric and voice agree)
-                beat(a, pick("reply-news", REPLY["news_count"]).format(n=n), "two", "reply", kind=kind, partner="grix", scene=lead)
+                beat(a, pick("reply-news", REPLY["news_count"]).format(changes=changes(n)), "two", "reply", kind=kind, partner="grix", scene=lead)
             else:
                 beat(a, pick("reply-news0", REPLY["news"]), "two", "reply", kind=kind, partner="grix")
         elif kind == "raid":
