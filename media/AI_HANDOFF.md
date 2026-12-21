@@ -182,6 +182,11 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-20 (Claude, roadmap items 2, 3, 4, 6): the Play card is a small lower-third card (`episode3d.play_card`), captions sit higher, the coin
+  flip waits for the close-up (`cut` in the anchor timeline), the part of a chart card being spoken lights up (`broadcast_v2.card_cues`, equal
+  figures only), and YouTube titles use the Eastern day the numbers are from. Checks: `studio3d/test_faces.py`.
+- 2026-12-20 (Claude, roadmap item 1): every live show opens with Grix saying the lead figure (`show_script.hook`, role `hook`), shown on the
+  strap from frame one, then one short hello. The GOLDCANDLE name card (`show3d.sting`) is gone; the opening bell is quieter under speech.
 - 2026-12-20 (Claude): Instagram suspended the new grix.goldcandle account; Kevin appealed. Until he says it is back: no browser sign-ins or
   scripted edits there, and INSTAGRAM_TOKEN stays unset. After that, connect only through Meta's official API with his own consent. Catch-up
   now gives Instagram one missed video at a time, in two windows a day (16 and 23 UTC), at least 6 hours after its last Reel, looking back 14 days.
