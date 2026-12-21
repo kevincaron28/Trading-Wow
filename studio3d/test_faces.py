@@ -18,8 +18,13 @@ def test_graphics_stay_off_eyes_and_mouth():
 
 
 def plan_fn():
-    tree = ast.parse((HERE / "grix_motion.py").read_text()); ns = {}   # the module needs Blender; this function doesn't
-    exec(ast.unparse(next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_plan")), ns); return ns["_plan"]
+    tree = ast.parse((HERE / "grix_motion.py").read_text())   # the module needs Blender; this function doesn't
+    import gesture_plan; ns = {"GP": gesture_plan}             # nor its wind-up constants (ROADMAP item 10)
+    for n in tree.body:
+        if isinstance(n, ast.Assign) and {x.id for t in n.targets for x in ast.walk(t) if isinstance(x, ast.Name)} <= {"PREP", "STROKE", "PREP_SHARE"}:
+            exec(ast.unparse(n), ns)
+    exec(ast.unparse(next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_plan")), ns)
+    return lambda *a, **k: [e[:3] for e in ns["_plan"](*a, **k)]   # (start, gesture, hold): the landing time is not checked here
 
 
 def test_coin_flip_waits_for_the_close_up():
