@@ -104,9 +104,142 @@ def relaxed_rest(H):
             m = turn.to_matrix().to_4x4(); m.translation = pivot - turn.to_matrix() @ pivot
             b.matrix = m @ b.matrix
             bpy.context.view_layer.update()
+    desk = _desk()
+    if desk is not None:
+        try:
+            _rest_on_desk(H, desk)
+        except Exception as e:   # never stop an episode over the resting pose: keep the old one
+            print("HANDS rest on desk skipped:", repr(e), flush=True)
     out = H.capture()
     H.apply(H.rest)
     return out
+
+
+# ------------------------------------------------------------------ hands resting on the desk
+# Kevin, Dec 20: "the hands are also above the desk and not resting on the desk". newsroom_grix.desk_contact lowers
+# the whole of Grix until the lowest point of his arms touches the counter, but in his resting pose that point was
+# a fingertip: the wrists stood up off the desk and the palms floated a few centimetres over it. The resting pose is
+# now measured against the desk itself: palms turned flat to the top, the wrists lowered (arm solved from the
+# shoulder) until the heel of the palm or the forearm rests on the counter, then each finger curled or lifted until
+# its tip touches the top without going into it. Gestures start from and come back to this pose.
+GAP = .003        # metres between skin and the desk top (world units, so it holds at any rig scale)
+FINGER_TOUCH = .008  # a fingertip higher than this over the top is curled down to it
+PALM_GROUPS = ("wrist", "metacarpal")
+
+
+def _desk():
+    """World top and footprint of the newsroom counter Grix is seated at, or None."""
+    o = bpy.data.objects.get("Desk counter")
+    if o is None or o.type != "MESH":
+        return None
+    bb = [o.matrix_world @ Vector(c) for c in o.bound_box]
+    return dict(top=max(v.z for v in bb), x0=min(v.x for v in bb), x1=max(v.x for v in bb),
+                y0=min(v.y for v in bb), y1=max(v.y for v in bb))
+
+
+_KIND = {}
+
+
+def _kinds(o, s):
+    """Per-vertex part of one side's arm on mesh o: 'palm', 'forearm', 'f1'..'f5' or None (cached)."""
+    key = (o.name, s)
+    if key in _KIND:
+        return _KIND[key]
+    sfx = "." + s
+    names = {}
+    for g in o.vertex_groups:
+        n = g.name
+        if not n.endswith(sfx): continue
+        if n.startswith(PALM_GROUPS): names[g.index] = "palm"
+        elif n.startswith("lowerarm"): names[g.index] = "forearm"
+        elif n.startswith("finger") and len(n) > 6 and n[6].isdigit(): names[g.index] = "f" + n[6]
+    out = []
+    for v in o.data.vertices:
+        best, bw = None, .5
+        for g in v.groups:
+            k = names.get(g.group)
+            if k and g.weight > bw: best, bw = k, g.weight
+        out.append(best)
+    _KIND[key] = out
+    return out
+
+
+def _arm_low(H, s, desk):
+    """Lowest world height over the counter of this side's palm, forearm (sleeve included) and each finger."""
+    import numpy as np
+    rig = H.rig
+    meshes = [o for o in bpy.data.objects if o.type == "MESH" and not o.hide_render and
+              (o.parent == rig or any(m.type == "ARMATURE" and m.object == rig for m in o.modifiers))]
+    off = []
+    for o in meshes:   # measure the skinned surface only (masks and subdivision change the vertex count)
+        for m in o.modifiers:
+            if m.type != "ARMATURE" and m.show_viewport: m.show_viewport = False; off.append(m)
+    bpy.context.view_layer.update()
+    low = {}
+    try:
+        dg = bpy.context.evaluated_depsgraph_get()
+        for o in meshes:
+            kinds = _kinds(o, s)
+            if not any(kinds): continue
+            ev = o.evaluated_get(dg); me = ev.to_mesh()
+            try:
+                n = len(me.vertices)
+                if n != len(kinds): continue
+                co = np.empty(n * 3); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+                M = np.array(ev.matrix_world); w = co @ M[:3, :3].T + M[:3, 3]
+                over = (w[:, 0] > desk["x0"]) & (w[:, 0] < desk["x1"]) & (w[:, 1] > desk["y0"]) & (w[:, 1] < desk["y1"])
+                k = np.array([x or "" for x in kinds])
+                for name in set(kinds) - {None}:
+                    sel = over & (k == name)
+                    if sel.any(): low[name] = min(low.get(name, 9e9), float(w[sel, 2].min()))
+            finally:
+                ev.to_mesh_clear()
+    finally:
+        for m in off: m.show_viewport = True
+        bpy.context.view_layer.update()
+    return low
+
+
+def _rest_on_desk(H, desk):
+    bones = H.rig.pose.bones
+    sc = H.rig.matrix_world.to_scale().z
+    top = desk["top"]
+    for s in H.shoulder:
+        if not bones.get(f"lowerarm01.{s}"): continue
+        before = _arm_low(H, s, desk)
+        along, _, _ = H.hand_frame(s)
+        heading = Vector((along.x, along.y, 0))
+        heading = heading.normalized() if heading.length > 1e-4 else Vector((0, -1, 0))
+        flat = (heading + Vector((0, 0, -.10))).normalized()   # palm flat, knuckles a touch under the wrist joint
+        H.orient_hand(s, flat, Vector((0, 0, -1)))              # palm faces the desk
+        low = {}
+        for _ in range(5):
+            low = _arm_low(H, s, desk)
+            if "palm" not in low: break
+            drop = min(low["palm"], low.get("forearm", 9e9)) - (top + GAP)
+            if abs(drop) < .0015: break
+            w = bones[f"wrist.{s}"].head.copy(); e = bones[f"lowerarm01.{s}"].head.copy()
+            pole = e - (H.shoulder[s] + w) / 2           # keep the elbow where it is, out and back
+            H.solve_arm(s, w - Vector((0, 0, drop / sc)), pole)
+            H.orient_hand(s, flat, Vector((0, 0, -1)))
+        added = {i: 0.0 for i in range(1, 6)}
+        for _ in range(8):
+            low = _arm_low(H, s, desk); moved = False
+            for i in range(1, 6):
+                z = low.get(f"f{i}")
+                if z is None: continue
+                gap = z - top
+                if gap < GAP * .5: c = -.04                       # in the desk: lift the finger
+                elif gap > FINGER_TOUCH and i > 1 and added[i] < .3: c = .04   # floating: let it rest on the top
+                else: continue
+                added[i] += c
+                H.curl(s, [c if j == i else 0 for j in range(2, 6)], c if i == 1 else 0)
+                moved = True
+            if not moved: break
+        low = _arm_low(H, s, desk)
+        print("HANDS rest on desk %s: desk top %.3f, gaps before %s, after %s, finger curl added %s" % (
+            s, top, {k: round(v - top, 4) for k, v in sorted(before.items())},
+            {k: round(v - top, 4) for k, v in sorted(low.items())}, {k: round(v, 2) for k, v in added.items() if v}), flush=True)
 
 
 def library(H):
