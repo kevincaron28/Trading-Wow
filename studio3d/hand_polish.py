@@ -1,6 +1,7 @@
 """Grix's polished hand poses and timing (Dec 19: "hand animations are still very sloppy").
 
-Called from grix_motion.py for Grix only; the news team keeps its own gestures. What was wrong in the posted
+Called from grix_motion.py for Grix and, since Dec 21 (media/ROADMAP.md item 11), for Mags and Fenwick at the desk too;
+Zip at the screen wall keeps his standing gestures (stand_wall.py). What was wrong in the posted
 shows, and what this does about it:
 * open palms flew off the sides of the close-up, seen end-on as two blobs: hands stay inside the frame (measured
   through the camera), fingers point out to the side so their shape reads, elbows stay down.
@@ -14,11 +15,12 @@ Targets are measured from the rig, as in grix_motion, so a changed body or camer
 import bpy
 from mathutils import Vector, Quaternion
 from bpy_extras.object_utils import world_to_camera_view
+import arm_checks as AC
 
 IN, OUT = .5, .6          # seconds to reach a pose and to come home (were .32 and .36)
 SETTLE = .16              # after arriving, ease back from a slight overshoot
 OVER = 1.06
-LAG_R, LAG_FINGERS = 2, 2  # frames
+LAG_R, LAG_FINGERS = AC.LAG_R, AC.LAG_FINGERS  # frames
 
 
 def _is_finger(b):
@@ -64,24 +66,47 @@ def _outside(H, spec, cam, margin):
     return worst
 
 
+def elbow_rises(H, sides=None):
+    """Elbow height over the shoulder per side, for the pose applied now (arm_checks.elbow_rise)."""
+    bones = H.rig.pose.bones; out = {}
+    for s in (sides or H.shoulder):
+        ua, la = bones.get(f"upperarm01.{s}"), bones.get(f"lowerarm01.{s}")
+        if ua is not None and la is not None:
+            out[s] = round(AC.elbow_rise(tuple(ua.head), tuple(la.head)), 3)
+    return out
+
+
 def _fit(H, name, spec, cam, margin=.05, gap=0.0):
-    """Solve a pose, then pull the hands in until they are inside the frame and push them apart until they clear."""
+    """Solve a pose, then pull the hands in until they are inside the frame, push them apart until they clear, and
+    bring any elbow back below its shoulder (a raised elbow folds the sleeve like a rubber tube; ROADMAP item 30)."""
     for attempt in range(8):
         pose = H.pose(spec)
         H.apply(pose)
         out = _outside(H, spec, cam, margin)
         close = gap and len(spec) == 2 and _gap(H) < gap
-        print("HANDS fit %s #%d: outside %.3f, hand gap %s, wrists %s" % (
-            name, attempt, out, "%.3f" % _gap(H) if len(spec) == 2 else "-",
+        rise = elbow_rises(H, list(spec))
+        print("HANDS fit %s #%d: outside %.3f, hand gap %s, elbow rise %s, wrists %s" % (
+            name, attempt, out, "%.3f" % _gap(H) if len(spec) == 2 else "-", rise,
             {s: tuple(round(v, 3) for v in H.rig.pose.bones[f"wrist.{s}"].head) for s in spec}), flush=True)
         H.apply(H.rest)
-        if out <= 0 and not close: break
+        high = {s: r for s, r in rise.items() if r > AC.ELBOW_MAX}
+        if out <= 0 and not close and not high: break
         for s, h in spec.items():
-            t = h["target"].copy()
+            t = h["target"].copy(); pole = h["pole"]
             if close: t.x += (1 if s == "L" else -1) * .035 * H.sw
             elif out > 0: t.x *= .92; t.y += .01 * H.arm[s]   # in toward the middle, a touch back from the camera
-            spec[s] = dict(h, target=t)
+            if s in high:
+                p2, t2 = AC.lower_elbow(tuple(pole), tuple(t), high[s], H.arm[s])
+                pole, t = Vector(p2), Vector(t2)
+            spec[s] = dict(h, target=t, pole=pole)
     return pose
+
+
+def safe_overshoot(H, rest, pose, w=OVER):
+    """overshoot(), unless carrying the pose past itself lifts an elbow over the shoulder: then the pose itself."""
+    over = overshoot(rest, pose, w)
+    H.apply(over); rise = elbow_rises(H); H.apply(rest)
+    return over if AC.elbows_ok(rise) else pose
 
 
 def relaxed_rest(H):

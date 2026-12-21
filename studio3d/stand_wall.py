@@ -25,6 +25,7 @@ from mathutils.bvhtree import BVHTree
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import grix_motion as GM
+import arm_checks as AC
 
 p = argparse.ArgumentParser()
 p.add_argument('mode', choices=('place', 'gestures'))
@@ -55,7 +56,7 @@ WALL_GAP = 0.07                  # nearest any part of him may come to the wall
 # where MPFB's skinning folds the sleeve and upper arm like a rubber tube. Every standing pose now keeps the elbow below
 # the shoulder (the forearm does the lifting): elbow height minus shoulder height, over the upper arm's length, must be
 # at most ELBOW_MAX (-0.12 is about 7 degrees below level), or the pose is nudged (more bend, elbow pulled down).
-ELBOW_MAX = -0.12
+ELBOW_MAX = AC.ELBOW_MAX
 LIB_KEY = 'gc_wall_library'
 
 
@@ -462,14 +463,39 @@ def gestures():
     for o in [o for o in bpy.data.objects if o.name.startswith('GoldCandle flip coin')]:
         bpy.data.objects.remove(o, do_unlink=True)
 
+    # Polished timing (ROADMAP item 11, as Grix's hand_polish.py): a slower ease, a small overshoot that settles, the
+    # right hand a beat behind the left and the fingers behind their hand. An overshoot that would lift an elbow over
+    # the shoulder (the rubber-tube sleeve, item 30) is dropped for that pose.
+    import hand_polish as HP
+
+    def rises(pose):
+        for b, q in pose.items():
+            pb = rig.pose.bones.get(b)
+            if pb is not None: pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = q
+        upd(); out = {}
+        for s_ in ('L', 'R'):
+            ua, la = rig.pose.bones.get(f'upperarm01.{s_}'), rig.pose.bones.get(f'lowerarm01.{s_}')
+            if ua is not None and la is not None:
+                out[s_] = round(AC.elbow_rise(tuple(rig.matrix_world @ ua.head), tuple(rig.matrix_world @ la.head)), 3)
+        return out
+
+    over = {}
+    for nm in lib:
+        if nm == 'rest': continue
+        cand = HP.overshoot(lib['rest'], lib[nm])
+        r = rises(cand); over[nm] = cand if AC.elbows_ok(r) else lib[nm]
+        log('overshoot', nm, 'elbow rise', r, 'kept' if over[nm] is cand else 'dropped')
+    rises(lib['rest'])
+
     def key(pose, f):
-        for b, q in lib[pose].items():
+        P = lib[pose] if isinstance(pose, str) else pose
+        for b, q in P.items():
             pb = rig.pose.bones.get(b)
             if pb is None: continue
             q = q.copy()
             if b in last and q.dot(last[b]) < 0: q.negate()
             last[b] = q
-            pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = q; pb.keyframe_insert('rotation_quaternion', frame=f)
+            pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = q; pb.keyframe_insert('rotation_quaternion', frame=f + AC.lag(b))
 
     ev = []
     for i, sc in enumerate(timeline):
@@ -482,16 +508,20 @@ def gestures():
             if L > 4.0: ev.append((v + L * .58, ['both'], min(1.2, L * .22)))
         elif sc['shot'] == 'cta':
             ev.append((t0 + .3, ['both'], min(1.4, max(.5, L - 1.0))))
-    IN, OUT = .34, .38
-    key('rest', 1); last = -9; n = 0
+    IN, OUT, SETTLE = .44, .52, HP.SETTLE   # were .34 and .38 with no settle
+    key('rest', 1); last_t = -9; n = 0
     for t, seq, hold in sorted(ev):
-        t = max(t, last + .3)
+        t = max(t, last_t + .3)
         if t + IN + hold + OUT > total: continue
         key('rest', fr(t))
         step = hold / max(1, len(seq))
         for j, g in enumerate(seq):
-            key(g, fr(t + IN + j * step)); key(g, fr(t + IN + (j + 1) * step - .08))
-        key('rest', fr(t + IN + hold + OUT)); last = t + IN + hold + OUT; n += 1
+            if j == 0 and step > SETTLE + .1:   # arrive a touch past the pose and settle into it
+                key(over[g], fr(t + IN)); key(g, fr(t + IN + SETTLE))
+            else:
+                key(g, fr(t + IN + j * step))
+            key(g, fr(t + IN + (j + 1) * step - .08))
+        key('rest', fr(t + IN + hold + OUT)); last_t = t + IN + hold + OUT; n += 1
     key('rest', fr(total))
     log('gestures keyed', n, 'events over %.1fs' % total)
     bpy.ops.wm.save_as_mainfile(filepath=str(a.save.resolve()))
