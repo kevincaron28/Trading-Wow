@@ -3,7 +3,7 @@ from produce import *
 UTC=dt.timezone.utc
 NOW=dt.datetime(2026,12,17,15,tzinfo=UTC)
 KEY='2026-12-17'; END=dt.datetime(2026,12,17,13,tzinfo=UTC).timestamp()
-CAT={'1':['Test Potion','Potion test'], '2':['Test Herb','Herbe test']}
+CAT={'1':['Test Potion','Potion test'], '2':['Test Herb','Herbe test'], '3':['Mooncloth','Étoffe lunaire'], '4':['Arcanite Bar','Barre d’arcanite']}
 def recap():
     return dict(v=1,house=113,kind='daily',key=KEY,start=END-86400,end=END,indexes=[['gl100',100,95,-5]],
                 risers=[[1,20000,40000,100,200]],fallers=[[2,40000,20000,-50,350]],sparks={'1':[20000,22000,None,40000]},salesKnown=False)
@@ -131,6 +131,27 @@ class PipelineTests(unittest.TestCase):
         r=recap();r['risers'].append([2,30000,36000,20,200]);r['risers'].append([1,30000,36000,99,100])
         e=recap_episode(r,CAT,'daily',KEY,NOW)
         self.assertEqual(e['ticker'],[('TEST HERB +20%','up')])
+    def test_cooldown_line_only_on_a_day_it_pays(self):
+        # [recipe, item, seconds, group, profit, cost, sell, sold/day, worth]
+        cd=dict(best=10487,rows=[[10487,3,342000,0,850000,2000000,3000000,12,1],[9840,4,169200,310,-5000,400000,400000,30,0]])
+        r=recap();r['crafts']=dict(found=1,stillProfitable=1,rows=[[1,END,90000,30,90000,30]]);r['cooldowns']=cd
+        e=recap_episode(r,CAT,'daily',KEY,NOW)
+        craft=next(s for s in e['scenes'] if s['label']=='TOP CRAFT')
+        self.assertIn('Mooncloth, about 85 gold',craft['voice'])
+        self.assertNotIn('COOLDOWN',[s['label'] for s in e['scenes']])   # a line, never its own scene
+        self.assertEqual(e['ticker'][0],('COOLDOWN MOONCLOTH +85g','up'))
+        # Not worth it (the collector said so), or no best: no line and no ticker entry.
+        for best,worth in [(10487,0),(None,1)]:
+            r2=recap();r2['crafts']=r['crafts'];r2['cooldowns']=dict(best=best,rows=[[10487,3,342000,0,850000,2000000,3000000,12,worth]])
+            e2=recap_episode(r2,CAT,'daily',KEY,NOW)
+            self.assertNotIn('cooldown',' '.join(s['voice'] for s in e2['scenes']).lower())
+            self.assertFalse(any(t[0].startswith('COOLDOWN') for t in e2['ticker']))
+        # Weekly: never.
+        self.assertIsNone(cooldown_pick(None,CAT))
+        # The best cooldown is the top craft itself: one short clause.
+        r3=recap();r3['crafts']=dict(found=1,stillProfitable=1,rows=[[3,END,850000,42,850000,42]]);r3['cooldowns']=cd
+        c3=next(s for s in recap_episode(r3,CAT,'daily',KEY,NOW)['scenes'] if s['label']=='TOP CRAFT')
+        self.assertTrue(c3['voice'].endswith("It is also today's best cooldown."))
     def test_news_ticker_has_headline_and_verified_market(self):
         # Dec 19: the news wire only repeated "GOLDCANDLE MARKET NEWS".
         ep={'scenes':[{'title':'A Letter From the WoW Forever Team'}]}

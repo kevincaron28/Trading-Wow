@@ -188,6 +188,14 @@ def best_craft(crafts,catalog):
     """The craft with the biggest profit per craft at today's prices (after the auction house cut)."""
     rows=[x for x in (crafts or {}).get("rows") or [] if isinstance(x,list) and len(x)>=6 and name(catalog,x[0]) and positive(x[4]) and number(x[5]) and x[5]>0]
     return max(rows,key=lambda x:x[4],default=None)
+def cooldown_pick(cooldowns,catalog):
+    """The craft most worth a cooldown today (the collector's Cooldown Crafts rows, src/lib/cooldowns.ts WORTH), or None:
+    [recipe, item, seconds, group, profit, cost, sell, sold/day, worth]. Only a row the collector itself marked worth it."""
+    cd=cooldowns or {}
+    best=cd.get("best")
+    if not number(best):return None
+    return next((x for x in cd.get("rows") or [] if isinstance(x,list) and len(x)>=9 and x[0]==best and x[8]==1 and
+                 name(catalog,x[1]) and positive(x[4]) and positive(x[5]) and positive(x[6]) and x[6]>x[4]),None)
 def trim(ep,kind,optional):
     """Fit the narration to the episode's word budget: the core scenes stay, then the optional scenes are kept in
     priority order (`optional` lists the lowest priority first) while they still fit."""
@@ -276,6 +284,17 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None):
                        f"Today's best craft: {title}, about {speech_gold(craft[4])} profit each.",
                        f"Top craft today: {title}, about {speech_gold(craft[4])} profit each."][shape(key,"craft",3)])
         ep["scenes"].append(sc);optional.append(sc)
+    # 5a. Daily only, and only on a day a cooldown craft pays (Kevin, Dec 21): one short spoken line on the craft card and
+    # one ticker line, never a segment of its own. No craft card that day: the ticker line alone.
+    cooldown=None if weekly else cooldown_pick(r.get("cooldowns"),catalog)
+    if cooldown:
+        cd_title=name(catalog,cooldown[1])
+        craft_scene=next((s for s in ep["scenes"] if s.get("label")=="TOP CRAFT"),None)
+        if craft_scene:
+            same=craft and craft[0]==cooldown[1]
+            craft_scene["voice"]+=(f" It is also today's best cooldown." if same else
+                                   [f" Cooldown pick: {cd_title}, about {speech_gold(cooldown[4])} per cooldown.",
+                                    f" Best cooldown today: {cd_title}, about {speech_gold(cooldown[4])}."][shape(key,"cooldown",2)])
     # 5b. Daily only: one item on every US ruleset, Horde side (Kevin, Dec 21: yes to the cross-ruleset card).
     if not weekly and rulesets:
         skip={str(s["item"]) for s in ep["scenes"] if s.get("item")}|{str(x[0]) for x in (flip,craft) if x}
@@ -319,6 +338,7 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None):
     order=[s for label in reversed(rank) for s in optional if s["label"]==label]
     trim(ep,kind,order)
     ticker=ticker_rows(risers[1:],catalog,4)+ticker_rows(fallers[1:],catalog,4)
+    if cooldown:ticker.insert(0,(f"COOLDOWN {name(catalog,cooldown[1]).upper()} +{short_gold(cooldown[4])}","up"))
     if not weekly and highs:ticker.insert(0,(f"RECORD HIGH {name(catalog,highs[0][0]).upper()} {gold(highs[0][1])}","up"))
     ep["ticker"]=ticker[:8]
     if len(ep["scenes"])<2:return None
