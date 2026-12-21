@@ -203,7 +203,7 @@ def _library(H):
 def _key(rig, pose, frame, bones=None):
     for b, q in pose.items():
         if bones and b not in bones: continue
-        pb = rig.pose.bones[b]; pb.rotation_quaternion = q; pb.keyframe_insert("rotation_quaternion", frame=frame)
+        pb = rig.pose.bones[b]; pb.rotation_quaternion = HP.same_sign(rig, b, frame, q); pb.keyframe_insert("rotation_quaternion", frame=frame)
 
 
 def _plan(timeline, total, rnd, IN=.32, OUT=.36):
