@@ -1,0 +1,84 @@
+{
+  "anchor": "zip",
+  "scale": 1.664,
+  "head_world": [
+    1.263,
+    1.642,
+    2.483
+  ],
+  "checks": {
+    "rest": {
+      "pose": "rest",
+      "floor_z": 0.004,
+      "wall_gap": 0.693,
+      "hand_inside": 0,
+      "hand_nearest": 0.011,
+      "elbow_rise": {
+        "L": -0.916,
+        "R": -0.916
+      },
+      "ok": true
+    },
+    "point": {
+      "pose": "point",
+      "floor_z": 0.004,
+      "wall_gap": 0.245,
+      "hand_inside": 0,
+      "hand_nearest": 0.002,
+      "elbow_rise": {
+        "L": -0.915,
+        "R": -0.231
+      },
+      "ok": true
+    },
+    "trace_up": {
+      "pose": "trace_up",
+      "floor_z": 0.004,
+      "wall_gap": 0.22,
+      "hand_inside": 0,
+      "hand_nearest": 0.002,
+      "elbow_rise": {
+        "L": -0.915,
+        "R": -0.161
+      },
+      "ok": true
+    },
+    "trace_down": {
+      "pose": "trace_down",
+      "floor_z": 0.004,
+      "wall_gap": 0.073,
+      "hand_inside": 0,
+      "hand_nearest": 0.002,
+      "elbow_rise": {
+        "L": -0.915,
+        "R": -0.404
+      },
+      "ok": true
+    },
+    "present": {
+      "pose": "present",
+      "floor_z": 0.004,
+      "wall_gap": 0.276,
+      "hand_inside": 0,
+      "hand_nearest": 0.002,
+      "elbow_rise": {
+        "L": -0.915,
+        "R": -0.657
+      },
+      "ok": true
+    },
+    "both": {
+      "pose": "both",
+      "floor_z": 0.004,
+      "wall_gap": 0.329,
+      "hand_inside": 0,
+      "hand_nearest": 0.255,
+      "elbow_rise": {
+        "L": -0.894,
+        "R": -0.873
+      },
+      "ok": true
+    }
+  },
+  "all_ok": true
+}
