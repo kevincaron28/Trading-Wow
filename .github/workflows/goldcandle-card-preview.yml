@@ -37,19 +37,36 @@ jobs:
         run: |
           set -e
           KEY=$(date -u -d yesterday +%F); [ "$(date -u +%H)" -ge 14 ] && KEY=$(date -u +%F)
+          mkdir -p "$RUNNER_TEMP/prev/latest" "$RUNNER_TEMP/prev/main"
           git fetch -q --depth 1 origin main && git worktree add -q "$RUNNER_TEMP/main" FETCH_HEAD
+          plan() {   # plan(side, kind, key args...): plans with that side's code and draws its cards; fails when there is no episode
+            side=$1; kind=$2; shift 2; root=.; [ "$side" = main ] && root="$RUNNER_TEMP/main"; out="$PWD/plan-$side-$kind"; rm -rf "$out"
+            (cd "$root" && python media/produce.py --kind "$kind" "$@" --plan-only --manual --out "$out") && [ -f "$out/episode.json" ] || return 1
+            (cd "$root" && python media/card_preview.py --episode "$out/episode.json" --out "$RUNNER_TEMP/prev/$side")
+            cp "$out/episode.json" "$RUNNER_TEMP/prev/$side/$kind-episode.json"
+          }
           for kind in ${{ github.event.inputs.kinds || 'daily raid weekly alert' }}; do
-            # A weekly recap is keyed by its reset day and an alert by today's Eastern date: produce.py picks those itself.
-            case "$kind" in gap) KEYARG="--key $(date -u +%F)";; weekly|alert) KEYARG="";; *) KEYARG="--key $KEY";; esac
             for side in latest main; do
-              root=.; [ "$side" = main ] && root="$RUNNER_TEMP/main"
-              out="$PWD/plan-$side-$kind"
-              if (cd "$root" && python media/produce.py --kind "$kind" $KEYARG --plan-only --manual --out "$out") && [ -f "$out/episode.json" ]; then
-                (cd "$root" && python media/card_preview.py --episode "$out/episode.json" --out "$RUNNER_TEMP/prev/$side")
-                cp "$out/episode.json" "$RUNNER_TEMP/prev/$side/$kind-episode.json"
-              else echo "no $kind episode ($side)"; fi
+              case "$kind" in
+                gap) plan $side gap --key "$(date -u +%F)" || echo "no gap episode ($side)";;
+                alert) plan $side alert || echo "no alert episode ($side): none qualifies right now";;
+                # The newest weekly recap: keyed by its reset day (Tuesday), or a Monday for the older ones.
+                weekly) ok=; for b in 0 1 2 3 4 5 6 7 8; do plan $side weekly --key "$(date -u -d "-$b day" +%F)" && { ok=1; break; }; done; [ -n "$ok" ] || echo "no weekly episode ($side)";;
+                *) plan $side "$kind" --key "$KEY" || echo "no $kind episode ($side)";;
+              esac
             done
           done
+          # The real hourly rows behind the item cards, so a look check can redraw them (public data, as the app reads it).
+          python - <<'PY'
+          import glob, json, os, sys
+          sys.path.insert(0, "media"); import produce
+          out = {}
+          for f in glob.glob(os.environ["RUNNER_TEMP"] + "/prev/latest/*-episode.json"):
+              for s in json.load(open(f))["scenes"]:
+                  if s.get("item") and str(s["item"]) not in out:
+                      out[str(s["item"])] = (produce.fetch(f"h64/{produce.HOUSE}/{int(s['item']) % 64}.json").get("items", {}).get(str(s["item"])) or {}).get("h", [])
+          json.dump(out, open(os.environ["RUNNER_TEMP"] + "/prev/latest/item-hours.json", "w"))
+          PY
       - name: Publish to the card-previews branch (look check, not social media)
         run: |
           set -e
