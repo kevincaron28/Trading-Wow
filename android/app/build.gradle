@@ -49,8 +49,8 @@ android {
         release {
             manifestPlaceholders = [admobAppId: "ca-app-pub-6948243189424271~9066489032"]
             resValue "string", "admob_banner_unit", "ca-app-pub-6948243189424271/7834344594"
-            // Rewarded "No ads for 24 hours" unit: empty until the owner creates it in AdMob (docs/play/ads-release.md).
-            resValue "string", "admob_rewarded_unit", ""
+            // Rewarded "No ads for 24 hours" unit (AdMob > GoldCandle > "No ads for 24 hours (rewarded)").
+            resValue "string", "admob_rewarded_unit", "ca-app-pub-6948243189424271/3119694640"
             if (keystorePath) signingConfig signingConfigs.release
             // R8 code shrinking and renaming (Play Console's DEX code optimization check), rules in proguard-rules.pro.
             // The mapping file goes inside the .aab, so Play shows readable crash stacks. Resources are not shrunk: plugins

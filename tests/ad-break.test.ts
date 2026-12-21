@@ -61,10 +61,11 @@ describe("no ads for 24 hours", () => {
     expect(native).not.toContain("showInterstitial");
   });
 
-  it("uses Google's sample rewarded unit in debug and none in release until the owner creates one", () => {
+  it("uses Google's sample rewarded unit in debug and GoldCandle's own only in release", () => {
     const gradle = read("android/app/build.gradle");
     expect(gradle).toContain('resValue "string", "admob_rewarded_unit", "ca-app-pub-3940256099942544/5224354917"');
-    expect(gradle).toContain('resValue "string", "admob_rewarded_unit", ""');
+    expect(gradle.match(/ca-app-pub-6948243189424271\/3119694640/g)).toHaveLength(1);
+    expect(gradle.indexOf("ca-app-pub-6948243189424271/3119694640")).toBeGreaterThan(gradle.indexOf("        release {\n            manifestPlaceholders"));
     expect(read("android/app/src/main/java/top/kcaron/goldline/AdConfigPlugin.java")).toContain('ret.put("rewardedUnit"');
   });
 
