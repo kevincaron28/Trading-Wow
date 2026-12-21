@@ -108,6 +108,8 @@ export const ko: Record<MessageKey, string> = {
   cooldownEvery: "{n}시간마다",
   cooldownShared: "공유",
   cooldownWorth: "오늘 이득",
+  cooldownSells: "판매가",
+  cooldownChart: "재료 선이 있는 가격 차트",
   crafting: "제작",
   materialCost: "재료비",
   materialsShort: "재료",

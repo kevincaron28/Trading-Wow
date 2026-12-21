@@ -8,7 +8,7 @@ import { clearCache } from "../data/live";
 import { PullToRefresh } from "./PullToRefresh";
 import { bumpRefresh, useCatalog, useMeta, useQuotes, useRecipes } from "./data";
 import { PROFESSIONS, craftGoldPerDay, profitableCrafts, type CraftSort } from "../lib/crafting";
-import { bestCooldown, cooldownCrafts, cooldownHours } from "../lib/cooldowns";
+import { bestCooldown, cooldownCrafts, cooldownHours, type CooldownRow } from "../lib/cooldowns";
 import { ChangePill, ErrorMsg, ItemIcon, Loading, Money, formatPct } from "./parts";
 import { HouseBadge } from "./WatchlistScreen";
 import { BrowseView } from "./BrowseView";
@@ -101,7 +101,9 @@ export function ExploreScreen() {
     return profitableCrafts(recipes.data, quotes.data, s.priceField, houseCut(s.faction), { profession, minAuctions: 2, maxPct: 1000, limit: 100, minSales: filters.minSales, sort: craftSort });
   }, [view, recipes.data, quotes.data, s.priceField, s.faction, profession, filters.minSales, craftSort]);
 
-  // Cooldown Crafts index (21 Dec 2026): every craft with a cooldown, most profit per cooldown first.
+  // Cooldown Crafts index (21 Dec 2026): every craft with a cooldown, most profit per cooldown first. Tapping a row opens its
+  // materials, prices and a bar graph of materials against the sale (Kevin, Dec 21: "more details ... mats prices and sell price").
+  const [openCd, setOpenCd] = useState<number | null>(null);
   const cooldowns = useMemo(() => {
     if (view !== "cooldowns" || !recipes.data || !quotes.data) return { rows: [], best: null };
     const rows = cooldownCrafts(recipes.data, quotes.data, s.priceField, houseCut(s.faction));
@@ -213,7 +215,7 @@ export function ExploreScreen() {
         <ul class="rows">
           {cooldowns.rows.map((c) => (
             <li key={c.recipe.id} class={c.bestInGroup ? "row" : "row muted-row"}>
-              <button type="button" class="row-main" onClick={() => openChart(c.item)}>
+              <button type="button" class="row-main" aria-expanded={openCd === c.recipe.id} onClick={() => setOpenCd(openCd === c.recipe.id ? null : c.recipe.id)}>
                 <ItemIcon item={catalog.data!.get(c.item)} meta={meta.data} />
                 <span class="row-name">
                   <span class={`name q${catalog.data!.get(c.item)?.quality ?? 1}`}>{name(c.item)}</span>
@@ -224,6 +226,7 @@ export function ExploreScreen() {
                 <span class={`row-price ${c.profit == null ? "" : c.profit >= 0 ? "up" : "down"}`}><Money copper={c.profit} lang={s.lang} short /></span>
                 <span class={`pill ${c.pct == null ? "" : c.pct >= 0 ? "up" : "down"}`}>{formatPct(c.pct, s.lang)}</span>
               </button>
+              {openCd === c.recipe.id && <CooldownDetail row={c} cut={houseCut(s.faction)} />}
             </li>
           ))}
           {cooldowns.rows.length === 0 && <p class="state-msg">{recipes.data ? t(s.lang, "noResults") : t(s.lang, "loading")}</p>}
@@ -272,5 +275,51 @@ export function ExploreScreen() {
       </PullToRefresh>
       </>)}
     </section>
+  );
+}
+
+/**
+ * One cooldown craft opened in the Cooldowns list: each material with its unit price and total, a bar graph of the
+ * material cost against what the output sells for after the house cut, the profit, and a link to the price chart (which
+ * draws the material cost as its dashed Mats line).
+ */
+function CooldownDetail({ row, cut }: { row: CooldownRow; cut: number }) {
+  const s = useStore();
+  const catalog = useCatalog();
+  const meta = useMeta();
+  const cost = row.cost.perCraft;
+  const out = row.sell == null ? null : Math.round(row.sell * row.recipe.makes * (1 - cut));
+  const top = Math.max(cost ?? 0, out ?? 0, 1);
+  const bar = (v: number | null, cls: string, label: string) => (
+    <div class="cd-bar">
+      <span class="cd-bar-label">{label}</span>
+      <span class="cd-bar-track"><span class={`cd-bar-fill ${cls}`} style={{ width: `${v == null ? 0 : Math.max(2, (v / top) * 100)}%` }} /></span>
+      <span class="cd-bar-value"><Money copper={v} lang={s.lang} short /></span>
+    </div>
+  );
+  return (
+    <div class="craft-card cd-detail">
+      <p class="sheet-label">{t(s.lang, "cooldownEvery").replace("{n}", String(cooldownHours(row.seconds)))}{row.group ? ` · ${t(s.lang, "cooldownShared")}` : ""}</p>
+      <ul class="reagents">
+        {row.cost.reagents.map((r) => (
+          <li key={r.id}>
+            <button type="button" class="reagent" onClick={() => openChart(r.id)}>
+              <ItemIcon item={catalog.data?.get(r.id)} meta={meta.data} size={20} />
+              <span class="reagent-name">{r.qty} × {catalog.data?.get(r.id)?.name[s.lang] ?? `#${r.id}`}{r.source === "vendor" ? <span class="tag">{t(s.lang, "vendorTag")}</span> : null}</span>
+              <span class="reagent-price">{r.unit == null ? <span class="muted">{t(s.lang, "noPrice")}</span> : <>{r.qty > 1 ? <span class="muted"><Money copper={r.unit} lang={s.lang} short /> · </span> : null}<Money copper={r.total} lang={s.lang} short /></>}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div class="cd-bars" role="img" aria-label={`${t(s.lang, "materialCost")} / ${t(s.lang, "sellAfterCut")}`}>
+        {bar(cost, "mats", t(s.lang, "materialCost"))}
+        {bar(out, "sell", t(s.lang, "sellAfterCut"))}
+      </div>
+      <dl class="stats">
+        <div><dt>{t(s.lang, "cooldownSells")}</dt><dd><Money copper={row.sell} lang={s.lang} /></dd></div>
+        <div><dt>{t(s.lang, "craftProfit")}</dt><dd class={row.profit == null ? "" : row.profit >= 0 ? "up" : "down"}><Money copper={row.profit} lang={s.lang} short />{row.pct != null ? ` (${formatPct(row.pct, s.lang)})` : ""}</dd></div>
+      </dl>
+      <button type="button" class="btn ghost" onClick={() => openChart(row.item)}>{t(s.lang, "cooldownChart")}</button>
+    </div>
   );
 }

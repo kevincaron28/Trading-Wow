@@ -108,6 +108,8 @@ export const it: Record<MessageKey, string> = {
   cooldownEvery: "ogni {n} h",
   cooldownShared: "condivisa",
   cooldownWorth: "Conviene oggi",
+  cooldownSells: "Si vende a",
+  cooldownChart: "Grafico dei prezzi con la linea dei materiali",
   crafting: "Creazione",
   materialCost: "Costo dei materiali",
   materialsShort: "Mat",

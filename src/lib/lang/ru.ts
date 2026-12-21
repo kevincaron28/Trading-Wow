@@ -108,6 +108,8 @@ export const ru: Record<MessageKey, string> = {
   cooldownEvery: "раз в {n} ч",
   cooldownShared: "общая",
   cooldownWorth: "Выгодно сегодня",
+  cooldownSells: "Продаётся за",
+  cooldownChart: "График цен с линией материалов",
   crafting: "Изготовление",
   materialCost: "Стоимость материалов",
   materialsShort: "Мат.",

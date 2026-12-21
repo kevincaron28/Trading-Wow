@@ -108,6 +108,8 @@ export const zh: Record<MessageKey, string> = {
   cooldownEvery: "每 {n} 小時",
   cooldownShared: "共用",
   cooldownWorth: "今天划算",
+  cooldownSells: "售價",
+  cooldownChart: "含材料線的價格圖",
   crafting: "製作",
   materialCost: "材料成本",
   materialsShort: "材料",

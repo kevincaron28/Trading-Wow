@@ -126,6 +126,16 @@ button { cursor: pointer; }
 .row-name .sub.up { color: var(--up); font-weight: 600; }
 /* Cooldown crafts: a transmute that shares its cooldown with a better one today. */
 .muted-row { opacity: 0.6; }
+.muted-row:has(.cd-detail) { opacity: 1; }
+.cd-detail { margin: 0 12px 12px; }
+.cd-bars { display: grid; gap: 6px; margin: 4px 0 10px; }
+.cd-bar { display: grid; grid-template-columns: 7.5em 1fr auto; align-items: center; gap: 8px; font-size: 12px; }
+.cd-bar-label { color: var(--muted); }
+.cd-bar-track { height: 10px; border-radius: 5px; background: var(--surface); overflow: hidden; }
+.cd-bar-fill { display: block; height: 100%; border-radius: 5px; }
+.cd-bar-fill.mats { background: #2dd4bf; }
+.cd-bar-fill.sell { background: var(--up); }
+.cd-bar-value { font-variant-numeric: tabular-nums; }
 .row-price { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 .pill { justify-self: end; min-width: 76px; text-align: center; padding: 5px 8px; border-radius: 6px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--surface-2); color: var(--muted); }
 .pill.up { background: var(--up); color: #fff; }
