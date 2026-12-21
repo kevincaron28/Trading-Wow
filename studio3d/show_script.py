@@ -404,6 +404,8 @@ def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timin
             k = max(over(2), key=lambda k: (keep[k], k == host_kind)); keep[k] -= 1; continue
         if flags["react"] > 1:
             flags["react"] -= 1; continue
+        if mode == "short" and flags["react"]:  # a short show keeps its story's figures before Grix's "Thanks, Zip"
+            flags["react"] = 0; continue
         if over(1):
             k = max(over(1), key=lambda k: (keep[k], k != host_kind)); keep[k] -= 1; continue
         if flags["link"]:
