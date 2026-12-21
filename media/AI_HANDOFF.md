@@ -194,6 +194,19 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   (`show["host"]` from `show_script`). Already posted videos are unchanged. Checks: `studio3d/test_show_card.py`, `media/test_thumbnail.py`.
 - 2026-12-21 (Claude): plans only, nothing built. `media/ROADMAP.md` Phase 5 adds item 28 (weekly podcast on Spotify, audio from the weekly recap,
   -16 LUFS) and item 29 (Grix and the show inside the GoldCandle app). Each lists the open questions Kevin decides before work starts.
+- 2026-12-21 (Claude; Kevin: "can we do the 5 fixes other ai recommend", ROADMAP item 37): GoldCandle Live is a 25 to 35 s Short
+  by default, one story per Short. `show_script.length()` reads `GOLDCANDLE_LENGTH` (repository variable, passed by
+  `goldcandle-studio3d-show.yml`; `short` when unset, `long` = the Dec 18 news-team show, anything else fails loudly). Short:
+  the most urgent episode only (`short_pick`: alert, weekly, daily, news, raid, gap), Grix's hook figure, hello, the story
+  (`SHORT_KEEP`: the alert's move and its sales, the raid index and its busiest item, the daily or weekly item plus the GoldCandle
+  100 line as context when it fits, the faction gap's top item, Blizzard's first change), read by its own desk after one quick
+  toss (no reply line, except Fenwick's count of changes), at most one reaction, the close. No segments, bridge or cross-desk
+  link. Aims for `SHORT_BUDGET` 32 s, never past `SHORT_MAX` 35 s: `show3d.plan` plans again with the real line lengths, 1.5 s
+  tighter each try (a story that still runs over posts with a warning rather than nothing, up to 90 s). Long mode keeps
+  `BUDGET` 75 s and folds in PR 215 (faction and weekly on their own aim for 45 s, `LONG_TARGET`), so PR 215 can be closed.
+  The YouTube description still lists every scene of the episode (`produce.metadata`, not changed here). Checks:
+  `test_short_*` and `test_long_mode_keeps_the_45_second_faction_and_weekly_shows` in `studio3d/test_show_script.py` (the older
+  checks there run in long mode).
 - 2026-12-20 (Claude, roadmap items 2, 3, 4, 6): the Play card is a small lower-third card (`episode3d.play_card`), captions sit higher, the coin
   flip waits for the close-up (`cut` in the anchor timeline), the part of a chart card being spoken lights up (`broadcast_v2.card_cues`, equal
   figures only), and YouTube titles use the Eastern day the numbers are from. Checks: `studio3d/test_faces.py`.

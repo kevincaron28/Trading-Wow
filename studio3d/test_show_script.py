@@ -1,9 +1,13 @@
 """Checks for the GoldCandle Live show script (run: python3 studio3d/test_show_script.py)."""
-import itertools, json, pathlib, re, sys
+import itertools, json, os, pathlib, re, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import show_script as S  # noqa: E402
+
+# The checks below are about the full news-team show (GOLDCANDLE_LENGTH=long). Short shows, the default since Dec 21, are
+# checked at the end of this file with mode="short".
+os.environ["GOLDCANDLE_LENGTH"] = "long"
 
 SAMPLES = HERE.parent / "media" / "ci" / "voice-samples"
 KINDS = ["daily", "weekly", "alert", "raid", "news", "gap"]
@@ -231,6 +235,65 @@ def test_two_weeks_of_shows_fit_and_keep_their_numbers():
 
 def test_one_change_is_singular():
     assert S.changes(1) == "1 change" and S.changes(3) == "3 changes"
+
+
+# ---- short episodes (media/ROADMAP.md item 37; Kevin, Dec 21: 25 to 35 s, one item or one flip per Short)
+def test_short_is_the_default_and_one_switch_changes_it():
+    was = os.environ.pop("GOLDCANDLE_LENGTH", None)
+    try:
+        assert S.length() == "short" and S.target(["daily"]) == S.SHORT_BUDGET and S.hard_max() == S.SHORT_MAX
+        os.environ["GOLDCANDLE_LENGTH"] = "long"
+        assert S.length() == "long" and S.target(["daily"]) == S.BUDGET and S.length("short") == "short"
+        os.environ["GOLDCANDLE_LENGTH"] = "medium"
+        try:
+            S.length(); raise AssertionError("a wrong value must not pass silently")
+        except ValueError:
+            pass
+    finally:
+        os.environ["GOLDCANDLE_LENGTH"] = was or "long"
+
+
+def test_short_show_is_one_story_in_35_seconds():
+    import datetime as dt
+    for i in range(7):
+        key = (dt.date(2026, 12, 21) + dt.timedelta(days=i)).isoformat()
+        for kinds in combos():
+            eps = load(kinds)
+            for e in eps.values():
+                e["key"] = key
+            show = S.build(eps, mode="short"); S.check(show, eps); beats = show["beats"]
+            kind = next(k for k in ("alert", "weekly", "daily", "news", "raid", "gap") if k in kinds)   # the most urgent one
+            assert show["desks"] == [kind] and show["host"] == kind and show["length"] == "short", (kinds, show["desks"])
+            assert show["estimate"] <= S.SHORT_MAX, (key, kinds, show["estimate"])
+            stories = [b for b in beats if b["role"] == "story"]
+            assert 1 <= len(stories) <= S.SHORT_KEEP[kind] and all(b["kind"] == kind for b in stories), (kinds, stories)
+            assert beats[0]["role"] == "hook" and beats[1]["role"] == "open" and beats[-1]["role"] == "sign", kinds
+            assert not {b["role"] for b in beats} & {"link"} and not any(b["strap"] in S.SEGMENT_STRAP.values() for b in beats), kinds
+            assert sum(b["role"] == "toss" for b in beats) <= 1 and sum(b["role"] == "react" for b in beats) <= 1, kinds
+            items = {b["scene"].get("title") for b in stories if b["scene"].get("label") not in ("MARKET INDEX", "RAID PREP INDEX", "HOTFIXES")}
+            assert len(items) <= 1, (kinds, items)                                    # one item per Short
+            if kind in ("alert", "raid", "news", "gap"):   # the story is read by its own desk, after one quick toss
+                toss = next(b for b in beats if b["role"] == "toss")
+                assert toss["partner"] == S.DESK[kind] and stories[0]["speaker"] == S.DESK[kind], kinds
+            else:
+                assert all(b["speaker"] == "grix" for b in beats), kinds
+
+
+def test_short_show_opens_on_the_story_it_tells():
+    for kind in KINDS:
+        beats = S.build(load([kind]), mode="short")["beats"]
+        story = next(b for b in beats if b["role"] == "story")
+        lead = load([kind])[kind]["scenes"][0]
+        told = story["scene"] if kind != "news" else lead
+        assert told["title"] == lead["title"] or kind == "news", (kind, story["scene"]["title"])
+
+
+def test_long_mode_keeps_the_45_second_faction_and_weekly_shows():
+    # PR 215 (Kevin's 45 s pick, Dec 20), folded in: the long show keeps it for these two shows on their own.
+    assert S.target(["gap"], "long") == S.target(["weekly"], "long") == 45 and S.target(["daily"], "long") == S.target(["gap", "daily"], "long") == S.BUDGET
+    for kind in ("gap", "weekly"):
+        show = S.build(load([kind]), mode="long"); stories = [b for b in show["beats"] if b["role"] == "story"]
+        assert show["estimate"] <= 45 and len(stories) >= 2 and any(b["speaker"] != "grix" for b in stories), (kind, show["estimate"])
 
 if __name__ == "__main__":
     fails = 0
