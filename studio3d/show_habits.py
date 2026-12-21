@@ -5,7 +5,8 @@ small move that is theirs, and a show gets one of them at most, so it stays a tr
 
 * Grix flips his coin at the sign-off (the flip grix_motion.py already keys, kept in frame by roadmap item 3);
 * Zip bounces on his toes twice at the screen wall, eager, as his line starts (heels up, toes stay on the floor);
-* Mags thumps the desk with her fist, landing on her biggest figure ("41 percent"), the arm winding up first;
+* Mags thumps the desk with her fist as she takes the floor in a two-shot (on her figure if that line says one), the
+  arm winding up first (her close-up shows only head and chest, so it never lands there);
 * Fenwick adjusts his monocle as he starts his news: hand up, thumb and finger on the rim, a small turn, hand down.
 
 pick() chooses from the goblins in the show who have a moment where their body is on screen (their own line in a
@@ -85,20 +86,17 @@ def moment(beats, anchor):
                 if s + BOUNCE <= t1 - 0.1: return (round(s, 3), round(s + BOUNCE, 3), k, b.get("role"))
         return None
     if anchor == "mags":
-        best = None
+        # Her close-up is head and chest: the desk and her fist only show in a two-shot or the room shot, so the thump
+        # comes as she takes the floor there ("Bring gold!"), on a figure if that line says one.
         for k, b in own:
+            if b.get("shot") not in ("two", "quad"): continue
             t0, t1 = vis[k]
+            fits = lambda land: land - THUMP_UP >= t0 - 0.2 and land + THUMP_DOWN <= t1 + 0.4
             for w0, w1, w in b.get("words") or []:
-                land = float(w0) - LEAD
-                if not FIGURE.search(str(w)): continue
-                if land - THUMP_UP >= t0 - 0.2 and land + THUMP_DOWN <= t1 + 0.4:
-                    score = _pct((b.get("scene") or {}).get("metric")) or _pct(b.get("voice"))
-                    if best is None or score > best[0]: best = (score, land, k, "figure %s" % w)
-                    break
-        if best: return (round(best[1] - THUMP_UP, 3), round(best[1] + THUMP_DOWN, 3), best[2], best[3])
-        for k, b in own:   # no figure on screen: on the line's first stressed beat
-            t0, t1 = vis[k]; land = max(t0 + THUMP_UP, float(b.get("vstart", b["start"])) + 0.6)
-            if land + THUMP_DOWN <= t1 + 0.4: return (round(land - THUMP_UP, 3), round(land + THUMP_DOWN, 3), k, "line")
+                if FIGURE.search(str(w)) and fits(float(w0) - LEAD):
+                    land = float(w0) - LEAD; return (round(land - THUMP_UP, 3), round(land + THUMP_DOWN, 3), k, "figure %s" % w)
+            land = max(t0 + THUMP_UP - 0.2, float(b.get("vstart", b["start"])) + 0.3)
+            if fits(land): return (round(land - THUMP_UP, 3), round(land + THUMP_DOWN, 3), k, b.get("role"))
         return None
     if anchor == "fenwick":
         # as he starts his news (the hand is up before the first word and down while he reads on)

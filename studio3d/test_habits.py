@@ -28,6 +28,7 @@ def show(key="2026-12-21", lines=None):
             ("zip", "Linen Cloth fell 41 percent in six hours on the Horde side, the biggest drop on the wall today.",
              "single", "story", 6.5, "alert", dict(metric="-41%")),
             ("grix", "Mags, the raid table?", "two", "toss", 2.0, "raid", None),
+            ("mags", "Bring gold, Grix!", "two", "reply", 1.6, "raid", None),
             ("mags", "Flask of Power is 18 percent cheaper tonight, and Phial of Truth is down 6 percent.", "single", "story", 5.6, "raid", dict(metric="-18%")),
             ("grix", "Fenwick, news from Blizzard?", "two", "toss", 2.0, "news", None),
             ("fenwick", "Blizzard posted two hotfixes overnight, both for the auction house.", "single", "story", 4.8, "news", None),
@@ -62,11 +63,18 @@ class Moments(unittest.TestCase):
         self.assertEqual(self.beats[k]["role"], "reply")
         self.assertAlmostEqual(e - s, H.BOUNCE, places=3)
 
-    def test_mags_thumps_on_her_biggest_figure(self):
+    def test_mags_thumps_where_her_fist_shows(self):
         s, e, k, why = H.moment(self.beats, "mags")
-        b = self.beats[k]; w0 = next(w[0] for w in b["words"] if w[2] == "18")
+        self.assertEqual((self.beats[k]["role"], self.beats[k]["shot"]), ("reply", "two"))   # not her close-up story
+        lines = [("grix", "Mags, the raid table?", "two", "toss", 2.0, "raid", None),
+                 ("mags", "Cheaper by 18 percent, Grix!", "two", "reply", 2.4, "raid", None)]
+        b = show(lines=lines)["timeline"]
+        s, e, k, why = H.moment(b, "mags")
+        w0 = next(w[0] for w in b[1]["words"] if w[2] == "18")
         self.assertEqual(why, "figure 18")
         self.assertAlmostEqual(s + H.THUMP_UP, w0 - H.LEAD, places=3)    # the fist lands on "18"
+        only_close = [("mags", "Flask of Power is 18 percent cheaper tonight.", "single", "story", 4.0, "raid", None)]
+        self.assertIsNone(H.moment(show(lines=only_close)["timeline"], "mags"))
 
     def test_no_moment_while_a_lead_story_shows_its_chart(self):
         # Zip's only line is a lead story; it cuts to the chart after min(2.6, 0.4 x length)
