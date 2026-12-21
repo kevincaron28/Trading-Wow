@@ -1,6 +1,6 @@
 # GoldCandle privacy policy
 
-*Last updated: 6 December 2026* · [Version française plus bas](#politique-de-confidentialité-de-goldcandle)
+*Last updated: 21 December 2026* · [Version française plus bas](#politique-de-confidentialité-de-goldcandle)
 
 GoldCandle (listed on Google Play as "GoldCandle: Forever AH Tracker") is a free app that shows World of Warcraft Forever auction house prices. It is made by Kevin Caron, an
 independent developer in Québec, Canada. From version 1.3.0, the Android app shows a small banner advertisement.
@@ -66,6 +66,9 @@ To show prices, the app downloads public files over HTTPS:
   `raw.githubusercontent.com` (GitHub). GoldCandle's collector publishes these files from Blizzard's public auction
   house data;
 - item icons from `render.worldofwarcraft.com` (Blizzard Entertainment);
+- the Shows tab's episode list from the same two places, built from the GoldCandle YouTube channel's public feed.
+  Episode pictures come from `i.ytimg.com` (YouTube) on the Shows tab and the market overview's show card. A show plays
+  in YouTube's own player from `youtube.com` only when you tap it; YouTube's privacy policy applies to what you watch;
 - app update information from `github.com` (GitHub releases): a small file saying whether a newer version exists and, when
   there is one, the new app code (a web bundle or the app file itself), checked on launch and every few hours. The
   Google Play version gets new app versions through Google Play.
@@ -109,7 +112,7 @@ World of Warcraft is a trademark of Blizzard Entertainment, Inc.
 
 # Politique de confidentialité de GoldCandle
 
-*Dernière mise à jour : 6 décembre 2026*
+*Dernière mise à jour : 21 décembre 2026*
 
 GoldCandle (sur Google Play : « GoldCandle: Forever AH Tracker ») est une application gratuite qui affiche les prix de l'hôtel des ventes de World of Warcraft Forever.
 Elle est conçue par Kevin Caron, développeur indépendant au Québec (Canada). À partir de la version 1.3.0, l'application
@@ -185,6 +188,10 @@ Pour afficher les prix, l'application télécharge des fichiers publics en HTTPS
   en secours, depuis `raw.githubusercontent.com` (GitHub). Le collecteur de GoldCandle publie ces fichiers à partir
   des données publiques de l'hôtel des ventes de Blizzard;
 - les icônes d'objets depuis `render.worldofwarcraft.com` (Blizzard Entertainment);
+- la liste des épisodes de l'onglet Émissions depuis les deux mêmes endroits, tirée du fil public de la chaîne YouTube
+  GoldCandle. Les images des épisodes viennent de `i.ytimg.com` (YouTube) dans l'onglet Émissions et sur la carte de
+  l'émission de l'aperçu du marché. Une émission joue dans le lecteur de YouTube, depuis `youtube.com`, seulement quand
+  vous la touchez; la politique de confidentialité de YouTube s'applique à ce que vous y regardez;
 - les informations de mise à jour depuis `github.com` (versions GitHub) : un petit fichier indiquant si une version plus récente
   existe et, le cas échéant, le nouveau code de l'application (un paquet web ou le fichier de l'application), vérifié au
   lancement et toutes les quelques heures. La version Google Play reçoit les nouvelles versions de l'application par

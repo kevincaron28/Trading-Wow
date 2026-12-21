@@ -9,7 +9,7 @@ import { DEVICE_TZ, setActiveZone } from "../lib/time";
 import { REGIONS, REGION_BASE, houseKey, regionOfHouse, setCatalogRegion, type Region } from "../data/live";
 
 export type Faction = "alliance" | "horde" | "blackwater";
-export type Tab = "overview" | "watchlist" | "chart" | "explore" | "alerts" | "menu";
+export type Tab = "overview" | "watchlist" | "chart" | "explore" | "shows" | "alerts" | "menu";
 export type Timeframe = "1h" | "4h" | "1d" | "1w";
 export type ChartType = "candles" | "bars" | "line" | "area" | "heikin";
 export type IndicatorKey = "volume" | "sma20" | "ema50" | "bb" | "rsi" | "macd";
@@ -79,6 +79,8 @@ export interface State {
   ledgerKey: string | null;
   /** Open the "My trading" page (a ?ledger= link). Not saved. */
   ledgerOpen: boolean;
+  /** The show episode playing on the Shows tab (a YouTube video ID), or null. Not saved. */
+  showVideo: string | null;
 }
 
 const KEY = "goldline:v2";
@@ -121,6 +123,7 @@ function initial(): State {
     showMaterials: true,
     ledgerKey: null,
     ledgerOpen: false,
+    showVideo: null,
   };
   const merged = { ...base, ...pick(saved) };
   merged.range = OPENING_RANGE[merged.timeframe] ?? "all";
@@ -193,6 +196,11 @@ export function houseSetting(key: number): { region: Region; realm: string; fact
   const id = key - REGION_BASE[region];
   for (const g of realmGroupsOf(region)) for (const [f, h] of Object.entries(g.houses)) if (h === id) return { region, realm: g.id, faction: f as Faction };
   return null;
+}
+
+/** Open the Shows tab with one episode playing (the home screen's "Today's show" card). */
+export function openShow(videoId: string): void {
+  setState({ tab: "shows", showVideo: videoId });
 }
 
 export function openChart(itemId: number): void {

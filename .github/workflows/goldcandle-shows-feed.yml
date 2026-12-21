@@ -1,0 +1,120 @@
+name: GoldCandle shows feed (app Shows tab)
+# The GoldCandle app's Shows tab (Kevin, Dec 21) lists the channel's episodes from shows.json. This reads YouTube's free
+# public channel feed (media/shows_feed.py: no API key, no quota, nothing is posted) and publishes shows.json to
+# Cloudflare R2 (data.kcaron.top/shows.json, what the app reads first; repository R2_* secrets, as collect.yml) and to
+# the `shows` branch (the app's fallback, raw.githubusercontent.com). The branch holds one commit, replaced only when the
+# episode list changed.
+# On a pull request it only builds the file and takes phone screenshots of the tab (scripts/shows-screens.mjs) as an
+# artifact; it publishes nothing.
+# Optional repository variable GOLDCANDLE_YT_CHANNEL_ID (UC…): skips reading the channel page for its ID.
+on:
+  schedule:
+    - cron: '7,27,47 * * * *'
+  repository_dispatch:
+    types: [collector-check]   # GitHub's schedule can lag by hours; the collector's signal also refreshes the list
+  workflow_run:
+    workflows: ["GoldCandle publish one episode", "GoldCandle catch-up posting", "GoldCandle tap to post", "GoldCandle 3D broadcast episode (R&D)", "GoldCandle Live show (3D news team, R&D)"]
+    types: [completed]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'media/shows_feed.py'
+      - 'media/test_shows_feed.py'
+      - 'src/ui/ShowsScreen.tsx'
+      - 'src/lib/shows.ts'
+      - 'scripts/shows-screens.mjs'
+      - '.github/workflows/goldcandle-shows-feed.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shows-feed-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: true
+
+jobs:
+  feed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write   # the `shows` branch (not used on pull requests)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s media -p 'test_shows_feed.py' -v
+      - name: Read the channel feed
+        env:
+          GOLDCANDLE_YT_CHANNEL_ID: ${{ vars.GOLDCANDLE_YT_CHANNEL_ID }}
+        run: python media/shows_feed.py --out "$RUNNER_TEMP/shows.json"
+      - name: Publish to R2
+        if: github.event_name != 'pull_request'
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          python - "$RUNNER_TEMP/shows.json" <<'PY'
+          import os, sys
+          sys.path.insert(0, "media")
+          import shows_feed
+          if not all(os.environ.get(k) for k in ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET")):
+              print("R2 is not configured: skipped"); sys.exit(0)
+          shows_feed.r2_put(open(sys.argv[1], encoding="utf-8").read()); print("uploaded shows.json to R2")
+          PY
+      - name: Publish to the shows branch (only when the episodes changed)
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          new="$RUNNER_TEMP/shows.json"
+          old=$(git fetch -q --depth 1 origin shows 2>/dev/null && git show FETCH_HEAD:shows.json 2>/dev/null || echo '{}')
+          if [[ "$(jq -c .episodes "$new")" == "$(jq -c .episodes <<<"$old" 2>/dev/null || echo null)" ]]; then
+            echo "episodes unchanged"; exit 0
+          fi
+          dir="$RUNNER_TEMP/shows-branch"; mkdir -p "$dir"; cp "$new" "$dir/shows.json"
+          cd "$dir"
+          git init -q -b shows
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          printf '# shows\n\nshows.json for the GoldCandle app Shows tab, written by .github/workflows/goldcandle-shows-feed.yml. Do not edit.\n' > README.md
+          git add shows.json README.md
+          git commit -q -m "shows.json: $(jq '.episodes | length' shows.json) episodes"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" shows
+          echo "published $(jq '.episodes | length' shows.json) episodes"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: shows-json
+          path: ${{ runner.temp }}/shows.json
+
+  screens:
+    if: github.event_name == 'pull_request'
+    needs: feed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: shows-json
+          path: feed
+      - name: Build the web app reading the feed's file
+        env:
+          VITE_SHOWS_URL: ./shows.json
+        run: npx vite build && cp feed/shows.json dist/shows.json
+      - name: Chromium
+        run: npx playwright install --with-deps chromium
+      - run: node scripts/shows-screens.mjs --out shows-screens
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shows-screens
+          path: shows-screens
+          if-no-files-found: warn
