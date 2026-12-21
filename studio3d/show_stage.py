@@ -198,6 +198,38 @@ for gdir in sorted(d for d in a.guests.iterdir() if (d / 'performed.blend').exis
     print('STAGE guest', gid, 'objects', len(keep), 'head', tuple(round(v, 2) for v in heads[gid]), flush=True)
 bpy.ops.outliner.orphans_purge(do_recursive=True)
 
+
+# Zip at the wall (Kevin, Dec 20: his face "seems off"): the desk's Key and Fill are aimed at Grix from the camera side
+# and lit the standing anchor flat and bright. They now skip him; he keeps the warm side key and dim fill that
+# stand_wall.py parented to his rig ('Wall anchor ...'), which light only him.
+def light_standing(gid):
+    me = [o for o in keeps[gid] if o.type == 'MESH']
+    if not me: return
+    away = bpy.data.collections.new(f'GC {gid}: not lit by the desk lights')
+    only = bpy.data.collections.new(f'GC {gid}: face lights')
+    for o in me: away.objects.link(o); only.objects.link(o)
+    for co in away.collection_objects: co.light_linking.link_state = 'EXCLUDE'
+    cut, own = [], []
+    for o in scene.objects:
+        if o.type != 'LIGHT': continue
+        if o in keeps[gid] and o.name.startswith('Wall anchor'):
+            o.light_linking.receiver_collection = only; own.append(o.name)
+        elif o not in keeps[gid] and o.name.startswith(('Key', 'Fill', 'Screen spill')):
+            rc = o.light_linking.receiver_collection
+            if rc is None:
+                o.light_linking.receiver_collection = away; cut.append(o.name)
+            elif all(co.light_linking.link_state == 'EXCLUDE' for co in rc.collection_objects):
+                for m in me:   # a second standing anchor joins the same exclusion
+                    if m.name not in rc.objects: rc.objects.link(m)
+                for co in rc.collection_objects: co.light_linking.link_state = 'EXCLUDE'
+                cut.append(o.name)
+    print('STAGE light %s: own face lights %s, desk lights kept off him %s' % (gid, own, cut), flush=True)
+
+
+for gid in sorted(standing):
+    try: light_standing(gid)
+    except Exception as e: print('STAGE light %s skipped: %r' % (gid, e), flush=True)
+
 ARM_GROUPS = ('lowerarm', 'wrist', 'hand', 'finger', 'thumb', 'metacarpal', 'palm')
 _pts_cache = {}
 
@@ -363,6 +395,16 @@ for gid in standing:
 for gid, ph in seated.items():
     if gid == 'grix': continue
     h = heads[gid]; aim(f'CLOSE_{gid}', h + Matrix.Rotation(-ph, 3, 'Z') @ off2, h - Vector((0, 0, 0.27)), lens2, 2.4)
+
+# Everyone in their place: listeners look at whoever talks, a speaker looks at the person they name ("Thanks, Zip"),
+# eyes first and the head after (show_gaze.py, media/ROADMAP.md item 8). Before the checks below, so they see the turns.
+try:
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); import show_gaze
+    show_gaze.apply(scene, json.loads((a.plan / 'timeline.json').read_text()), rigs, heads,
+                    {g: bpy.data.objects.get(f'CLOSE_{g}') for g in heads})
+except Exception as e:   # never lose a show over where the eyes point
+    import traceback; traceback.print_exc(); print('STAGE gaze skipped: %r' % e, flush=True)
+_pts_cache.clear(); scene.frame_set(1)
 
 # Camera plan from the show: the room for quad beats, Grix with the guest for two-shots, the speaker alone for
 # singles and charts (the anchor's own cams.json alternates close-up and three-quarter).

@@ -4,7 +4,7 @@ name: GoldCandle card preview (look check)
 # never posts anything, never touches production.
 on:
   pull_request:
-    paths: ['media/broadcast_v2.py', 'media/item_info.py', 'media/rulesets.py', 'media/card_preview.py', '.github/workflows/goldcandle-card-preview.yml']
+    paths: ['media/broadcast_v2.py', 'media/item_info.py', 'media/rulesets.py', 'media/index_chart.py', 'media/card_preview.py', '.github/workflows/goldcandle-card-preview.yml']
   workflow_dispatch:
     inputs:
       kinds:

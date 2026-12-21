@@ -81,6 +81,17 @@ beats = []
 for sc in timeline:
     for w0, w1, word in sc.get('words', []):
         if re.search(r"\d|percent|gold|record|doubled|tripled|biggest|alert", word, re.I) and (not beats or w0 - beats[-1] > 0.9): beats.append(w0 - 0.04)
+# A listener's head moves less than a talker's (Dec 21, media/ROADMAP.md finding 4: the sway was the same either way).
+# In a show, other anchors' lines come as "listen" scenes; an episode with one anchor has none, so nothing changes there.
+own = [(sc['start'], sc['start'] + sc['length']) for sc in timeline if sc['shot'] != 'listen']
+
+
+def calm(tt, quiet=0.6, ease=0.4):
+    if not own or len(own) == len(timeline): return 1.0
+    d = min(0.0 if s <= tt <= e else min(abs(tt - s), abs(tt - e)) for s, e in own)
+    return 1.0 - (1.0 - quiet) * min(1.0, d / ease)
+
+
 if rig:
     for name, amp in (('head', 1.0), ('neck01', 0.5)):
         pb = rig.pose.bones.get(name)
@@ -102,6 +113,7 @@ if rig:
             for b in beats:      # a short beat on numbers and key words
                 d = tt - b
                 if 0 <= d < 0.36: pitch += amp * 1.7 * math.sin(math.pi * d / 0.36)
+            k = calm(tt); yaw, pitch, roll = yaw * k, pitch * k, roll * k
             dq = Euler((math.radians(pitch), math.radians(roll), math.radians(yaw)), 'XYZ').to_quaternion()
             pb.rotation_quaternion = q0 @ dq; pb.keyframe_insert('rotation_quaternion', frame=f)
 

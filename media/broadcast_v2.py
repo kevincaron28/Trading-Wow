@@ -1,11 +1,11 @@
 """GoldCandle Market News, broadcast template v2 (default since Dec 17 2026).
 
 A motion-graphics news broadcast built for Shorts/TikTok retention research (see AI_HANDOFF.md):
-payoff in the first frame, a visual change every 1-3 seconds (count-up numbers, chart draw, slide-ins,
+payoff in the first frame, a visual change every 1-3 seconds (number pops, chart draw, slide-ins,
 market wire ticker), word-by-word captions in 2-3 word chunks inside the platform safe zone, an original
 synthesized music bed with transition sounds, ducking under the voice and loudness normalised to
 -14 LUFS. Every number drawn comes from the verified episode; nothing animates a fake price move: the
-chart reveals the real recap sparkline left to right and counters land on the published value.
+chart reveals the real recap sparkline left to right and a headline number is only ever the published one.
 
 Presenter (opt-in, GOLDCANDLE_TEMPLATE=broadcast-v2-anchor): the original goblin anchor appears as a
 small picture-in-picture beside the captions, its mouth driven by the voice amplitude, as researched
@@ -256,6 +256,31 @@ def candle_static(d, s, w, h, right, im=None):
     d.text((40, h - 42), foot, font=fit(d, foot, 25, w - 80, "Medium"), fill=MUTED)
     return {"metric_y": 160, "col": TONE[s["tone"]], "metric_size": 88, "metric_w": 262, "arrow": 1 if up else -1, "chart": False, "candles": (44, 306, w - 44, h - 106)}
 
+def index_static(d, s, w, h, right):
+    """An index card that gives its room to the line chart of the index over the period (index_chart.py), laid out like a
+    candle card: the start and end levels on the right, a colour key in words and one plain sentence. Every figure of the
+    old card stays."""
+    c = s["index_chart"]; f = font(25, "Bold"); up = s["after"] >= s["before"]
+    span = "week" if c["kind"] == "weekly" else "day"
+    hint = "1 point = 1 hour"
+    d.text((w - 36, 64), hint, font=f, fill=MUTED, anchor="rm"); item_about(d, s, right + 16, w - 60 - d.textlength(hint, font=f))
+    d.text((32, 94), s["title"], font=fit(d, s["title"], 54, w - 64, "ExtraBold"), fill=WHITE)
+    for y, key, val, col in ((178, f"Start of {span}", s["before_label"], MUTED), (222, f"End of {span}", s["after_label"], WHITE)):
+        vf = font(34, "ExtraBold"); d.text((w - 36, y), val, font=vf, fill=col, anchor="rm")
+        d.text((w - 52 - d.textlength(val, font=vf), y), key, font=f, fill=MUTED, anchor="rm")
+    import index_chart as ic
+    x = 40   # the colour key, in words
+    for word, col, dashed in (("Index level", ic.UP if up else ic.DOWN, False), (f"Where the {span} started", ic.LEVEL, True)):
+        if dashed:
+            for k in range(0, 30, 14): d.line((x + k, 270, x + k + 8, 270), fill=col, width=4)
+        else: d.line((x, 270, x + 30, 270), fill=col, width=6)
+        x += 40; d.text((x, 270), word, font=f, fill=WHITE, anchor="lm"); x += d.textlength(word, font=f) + 30
+    say = f"Prices in this index went {'up' if up else 'down'} over the {span}"
+    d.text((40, h - 84), say, font=fit(d, say, 32, w - 80, "ExtraBold"), fill=TONE[s["tone"]])
+    d.text((40, h - 42), s["note"], font=fit(d, s["note"], 25, w - 80, "Medium"), fill=MUTED)
+    return {"metric_y": 160, "col": TONE[s["tone"]], "metric_size": 88, "metric_w": 262, "arrow": 1 if up else -1, "chart": False,
+            "candles": (44, 306, w - 44, h - 106), "index": True}
+
 def card_static(ep, s) -> tuple[Image.Image, dict]:
     """The scene's card without its animated parts. Returns the card image and geometry for animation."""
     w, h = CARD[2] - CARD[0], CARD[3] - CARD[1]
@@ -267,6 +292,7 @@ def card_static(ep, s) -> tuple[Image.Image, dict]:
     d.rounded_rectangle((32, 40, 32 + lw + 32, 88), radius=10, fill=col + (40,), outline=col, width=2)
     d.text((48, 47), s["label"], font=f, fill=col)
     if s.get("candles"): return im, candle_static(d, s, w, h, 48 + lw + 32, im)
+    if s.get("index_chart"): return im, index_static(d, s, w, h, 48 + lw + 32)
     item_about(d, s, 48 + lw + 32 + 16, w - 32)
     tx = 32 + item_icon(im, s, 32, 114, 64); d = ImageDraw.Draw(im)
     # title: up to two lines
@@ -309,16 +335,6 @@ def card_static(ep, s) -> tuple[Image.Image, dict]:
     if "before" in s or geo["chart"] or geo.get("rows"):
         d.text((40, h - 56), s["note"], font=fit(d, s["note"], 26, w - 80, "Medium"), fill=MUTED)
     return im, geo
-
-NUM = re.compile(r"^([+−-]?)([\d,]+(?:\.\d+)?)(%?)$")
-def metric_at(metric: str, p: float) -> str:
-    """Count-up text for a metric at progress p; lands exactly on the published string at p=1."""
-    m = NUM.match(metric)
-    if not m or p >= 1: return metric
-    sign, num, pc = m.groups(); v = float(num.replace(",", "")) * ease(p)
-    dec = len(num.split(".")[1]) if "." in num else 0
-    body = f"{v:,.{dec}f}" if "," in num else f"{v:.{dec}f}"
-    return sign + body + pc
 
 MONEY = re.compile(r"(?:([\d,]+)g)?\s*(?:(\d+)s)?\s*(?:(\d+)c)?")
 def _copper(text):
@@ -382,9 +398,9 @@ def draw_card_dynamic(card, geo, s, t, lead, cues=()):
     """Animated parts on a copy of the static card at scene time t. cues: card_cues(), in the same scene time."""
     im = card.copy(); d = ImageDraw.Draw(im); col = geo["col"]; w, h = im.size
     count = 0.35 if lead else 0.7
-    p = 1.0 if lead and t == 0 else t / count
-    p = (0.7 + 0.3 * p) if lead else p
-    text = metric_at(s["metric"], p)
+    # The headline is the published figure from its first frame (Dec 21): a count-up showed +94% for a spoken 99% and
+    # -28% for a spoken 29% for a few frames, and a paused frame is a wrong number. The motion is the pop when it lands.
+    text = s["metric"]
     pop = 1 + 0.12 * math.exp(-max(0, t - count) * 9) if t >= count else 1
     mf = fit(d, s["metric"], int(geo["metric_size"] * pop), geo.get("metric_w", w - 64), "Black")
     mx = 30
@@ -393,9 +409,10 @@ def draw_card_dynamic(card, geo, s, t, lead, cues=()):
     d.text((mx, geo["metric_y"] - 8), text, font=mf, fill=col)
     spark = s.get("spark") or []
     if geo.get("candles"):
-        import market_chart
+        import market_chart, index_chart
         done = (0.35 + 0.65 * ease(t / 0.9)) if lead else ease((t - 0.2) / 1.5)
-        market_chart.draw(im, geo["candles"], s["candles"], done, font, 7 + 4 * math.sin(t * 7))
+        if geo.get("index"): index_chart.draw(im, geo["candles"], s["index_chart"], done, font, 4 + 4 * math.sin(t * 7))
+        else: market_chart.draw(im, geo["candles"], s["candles"], done, font, 7 + 4 * math.sin(t * 7))
     elif geo.get("chart"):
         x0, y0, x1, y1 = geo["chart_box"]; vals = [v for v in spark if isinstance(v, (int, float)) and math.isfinite(v) and v > 0]
         lo, hi = min(vals), max(vals); reveal = (0.35 + 0.65 * ease(t / 0.9)) if lead else ease((t - 0.25) / 1.3)

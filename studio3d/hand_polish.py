@@ -104,9 +104,156 @@ def relaxed_rest(H):
             m = turn.to_matrix().to_4x4(); m.translation = pivot - turn.to_matrix() @ pivot
             b.matrix = m @ b.matrix
             bpy.context.view_layer.update()
+    desk = _desk()
+    if desk is not None:
+        try:
+            _rest_on_desk(H, desk)
+        except Exception as e:   # never stop an episode over the resting pose: keep the old one
+            print("HANDS rest on desk skipped:", repr(e), flush=True)
     out = H.capture()
     H.apply(H.rest)
     return out
+
+
+# ------------------------------------------------------------------ hands resting on the desk
+# Kevin, Dec 20: "the hands are also above the desk and not resting on the desk". newsroom_grix.desk_contact lowers
+# the whole of Grix until the lowest point of his arms touches the counter, but in his resting pose that point was
+# a fingertip: the wrists stood up off the desk and the palms floated a few centimetres over it. The resting pose is
+# now measured against the desk itself: palms turned flat to the top, the wrists lowered (arm solved from the
+# shoulder) until the heel of the palm or the forearm rests on the counter, then each finger curled or lifted until
+# its tip touches the top without going into it. Gestures start from and come back to this pose.
+GAP = .003        # metres between skin and the desk top (world units, so it holds at any rig scale)
+FINGER_TOUCH = .008  # a fingertip higher than this over the top is curled down to it
+PALM_TILT_MAX = .45  # most the fingers may point down toward the desk (slope of the hand), so the palm can rest too
+
+
+def _desk():
+    """World top and footprint of the newsroom counter Grix is seated at, or None."""
+    o = bpy.data.objects.get("Desk counter")
+    if o is None or o.type != "MESH":
+        return None
+    bb = [o.matrix_world @ Vector(c) for c in o.bound_box]
+    return dict(top=max(v.z for v in bb), x0=min(v.x for v in bb), x1=max(v.x for v in bb),
+                y0=min(v.y for v in bb), y1=max(v.y for v in bb))
+
+
+_KIND = {}
+
+
+def _kinds(o, s):
+    """Per-vertex part of one side's arm on mesh o: 'heel' (wrist), 'palm' (metacarpals), 'forearm', 'f1'..'f5'."""
+    key = (o.name, s)
+    if key in _KIND:
+        return _KIND[key]
+    sfx = "." + s
+    names = {}
+    for g in o.vertex_groups:
+        n = g.name
+        if not n.endswith(sfx): continue
+        if n.startswith("wrist"): names[g.index] = "heel"
+        elif n.startswith("metacarpal"): names[g.index] = "palm"
+        elif n.startswith("lowerarm"): names[g.index] = "forearm"
+        elif n.startswith("finger") and len(n) > 6 and n[6].isdigit(): names[g.index] = "f" + n[6]
+    out = []
+    for v in o.data.vertices:   # weights summed per part: the palm heel is shared by the wrist and metacarpal bones
+        tot = {}
+        for g in v.groups:
+            k = names.get(g.group)
+            if k: tot[k] = tot.get(k, 0.0) + g.weight
+        best = max(tot, key=tot.get) if tot else None
+        out.append(best if best and tot[best] > .5 else None)
+    _KIND[key] = out
+    return out
+
+
+def _arm_low(H, s, desk):
+    """Lowest world height over the counter of this side's palm, forearm (sleeve included) and each finger."""
+    import numpy as np
+    rig = H.rig
+    meshes = [o for o in bpy.data.objects if o.type == "MESH" and not o.hide_render and
+              (o.parent == rig or any(m.type == "ARMATURE" and m.object == rig for m in o.modifiers))]
+    off = []
+    for o in meshes:   # measure the skinned surface only (masks and subdivision change the vertex count)
+        for m in o.modifiers:
+            if m.type != "ARMATURE" and m.show_viewport: m.show_viewport = False; off.append(m)
+    bpy.context.view_layer.update()
+    low = {}
+    try:
+        dg = bpy.context.evaluated_depsgraph_get()
+        for o in meshes:
+            kinds = _kinds(o, s)
+            if not any(kinds): continue
+            ev = o.evaluated_get(dg); me = ev.to_mesh()
+            try:
+                n = len(me.vertices)
+                if n != len(kinds): continue
+                co = np.empty(n * 3); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+                M = np.array(ev.matrix_world); w = co @ M[:3, :3].T + M[:3, 3]
+                over = (w[:, 0] > desk["x0"]) & (w[:, 0] < desk["x1"]) & (w[:, 1] > desk["y0"]) & (w[:, 1] < desk["y1"])
+                k = np.array([x or "" for x in kinds])
+                for name in set(kinds) - {None}:
+                    sel = over & (k == name)
+                    if sel.any(): low[name] = min(low.get(name, 9e9), float(w[sel, 2].min()))
+            finally:
+                ev.to_mesh_clear()
+    finally:
+        for m in off: m.show_viewport = True
+        bpy.context.view_layer.update()
+    return low
+
+
+def _rest_on_desk(H, desk):
+    bones = H.rig.pose.bones
+    sc = H.rig.matrix_world.to_scale().z
+    top = desk["top"]
+    for s in H.shoulder:
+        if not bones.get(f"lowerarm01.{s}"): continue
+        before = _arm_low(H, s, desk)
+        along, _, _ = H.hand_frame(s)
+        heading = Vector((along.x, along.y, 0))
+        heading = heading.normalized() if heading.length > 1e-4 else Vector((0, -1, 0))
+        slope = .10
+        flat = lambda: (heading + Vector((0, 0, -slope))).normalized()   # knuckles a touch under the wrist joint
+        H.orient_hand(s, flat(), Vector((0, 0, -1)))              # palm faces the desk
+
+        def settle():
+            """Lower the wrist (arm solved from the shoulder) until the lowest of heel, palm and forearm is on the top."""
+            for _ in range(5):
+                low = _arm_low(H, s, desk)
+                parts = [low[k] for k in ("heel", "palm", "forearm") if k in low]
+                if not parts: return
+                drop = min(parts) - (top + GAP)
+                if abs(drop) < .0015: return
+                w = bones[f"wrist.{s}"].head.copy(); e = bones[f"lowerarm01.{s}"].head.copy()
+                pole = e - (H.shoulder[s] + w) / 2           # keep the elbow where it is, out and back
+                H.solve_arm(s, w - Vector((0, 0, drop / sc)), pole)
+                H.orient_hand(s, flat(), Vector((0, 0, -1)))
+        settle()
+        # The sleeve cuff is thick: with the forearm resting on the top the palm can still float, so the hand bends
+        # down at the wrist (as a resting hand does) until the palm under the knuckles rests on the top as well.
+        for _ in range(8):
+            low = _arm_low(H, s, desk)
+            if "palm" not in low or low["palm"] - top <= GAP + .002 or slope >= PALM_TILT_MAX: break
+            slope = min(PALM_TILT_MAX, slope + .06); H.orient_hand(s, flat(), Vector((0, 0, -1)))
+        settle()
+        added = {i: 0.0 for i in range(1, 6)}
+        for _ in range(8):
+            low = _arm_low(H, s, desk); moved = False
+            for i in range(1, 6):
+                z = low.get(f"f{i}")
+                if z is None: continue
+                gap = z - top
+                if gap < GAP * .5: c = -.04                       # in the desk: lift the finger
+                elif gap > FINGER_TOUCH and i > 1 and added[i] < .3: c = .04   # floating: let it rest on the top
+                else: continue
+                added[i] += c
+                H.curl(s, [c if j == i else 0 for j in range(2, 6)], c if i == 1 else 0)
+                moved = True
+            if not moved: break
+        low = _arm_low(H, s, desk)
+        print("HANDS rest on desk %s: desk top %.3f, gaps before %s, after %s, finger curl added %s" % (
+            s, top, {k: round(v - top, 4) for k, v in sorted(before.items())},
+            {k: round(v - top, 4) for k, v in sorted(low.items())}, {k: round(v, 2) for k, v in added.items() if v}), "hand slope %.2f" % slope, flush=True)
 
 
 def library(H):
@@ -159,8 +306,9 @@ def key(rig, pose, frame, bones=None, lag=True):
     """Key a pose with the right hand a beat behind the left and the fingers behind their hand."""
     for b, q in pose.items():
         if bones and b not in bones: continue
-        pb = rig.pose.bones[b]; pb.rotation_quaternion = q
+        pb = rig.pose.bones[b]
         late = (LAG_R if b.endswith(".R") else 0) + (LAG_FINGERS if _is_finger(b) else 0) if lag else 0
+        pb.rotation_quaternion = same_sign(rig, b, frame + late, q)
         pb.keyframe_insert("rotation_quaternion", frame=frame + late)
 
 
@@ -173,3 +321,45 @@ def overshoot(rest, pose, w=OVER):
         axis, angle = delta.to_axis_angle()
         out[b] = rest[b] @ Quaternion(axis, angle * w) if angle > 1e-5 else q
     return out
+
+
+# ------------------------------------------------------------------ keys that never flip
+# Kevin, Dec 20: "his arms have a weird bend with animations". q and -q are the same rotation, but Blender blends a
+# quaternion key number by number, so two neighbouring keys with opposite signs swing the bone the long way round
+# (through a folded, twisted arm) between them. Every key takes the sign closest to the bone's curve just before it.
+_LAST, _CURVES = {}, {}
+
+
+def _curves(rig):
+    ad = rig.animation_data
+    if not ad or not ad.action: return {}
+    try:
+        fcs = ad.action.fcurves
+    except AttributeError:   # layered actions (Blender 4.4+) without the legacy proxy
+        try:
+            from bpy_extras import anim_utils
+            fcs = anim_utils.action_get_channelbag_for_slot(ad.action, ad.action_slot).fcurves
+        except Exception:
+            return {}
+    key = (rig.name, ad.action.name)
+    n = len(fcs)
+    if key not in _CURVES or _CURVES[key][0] != n:
+        _CURVES[key] = (n, {(fc.data_path, fc.array_index): fc for fc in fcs})
+    return _CURVES[key][1]
+
+
+def same_sign(rig, bone, frame, q):
+    """q, or -q when that is closer to the bone's keyed rotation just before `frame`."""
+    q = Quaternion(q)
+    path = f'pose.bones["{bone}"].rotation_quaternion'
+    ref = None
+    try:
+        m = _curves(rig); fcs = [m.get((path, i)) for i in range(4)]
+        if all(fc is not None and len(fc.keyframe_points) for fc in fcs):
+            ref = Quaternion([fc.evaluate(frame - 1) for fc in fcs])
+    except Exception:
+        ref = None
+    if ref is None: ref = _LAST.get((rig.name, bone))
+    if ref is not None and q.dot(ref) < 0: q.negate()
+    _LAST[(rig.name, bone)] = q
+    return q

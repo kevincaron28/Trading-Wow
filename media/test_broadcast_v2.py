@@ -1,4 +1,4 @@
-import pathlib, shutil, subprocess as sp, tempfile, unittest
+import pathlib, re, shutil, subprocess as sp, tempfile, unittest
 from unittest.mock import patch
 import numpy as np
 from PIL import Image
@@ -11,12 +11,38 @@ EP = {"kind": "daily", "key": "2026-12-16", "type": "DAILY MARKET", "date": "DEC
       "ticker": [("BLACK LOTUS −12%", "down")]}
 
 class MetricTests(unittest.TestCase):
-    def test_count_up_lands_on_published_value(self):
-        for m in ("+116%", "−3.4%", "1,840", "4g 29s 98c"):
-            self.assertEqual(b.metric_at(m, 1.0), m)
-        self.assertEqual(b.metric_at("+116%", 0), "+0%")
-        self.assertEqual(b.metric_at("4g 29s 98c", 0.3), "4g 29s 98c")  # prices never count through invented values
-        self.assertEqual(b.metric_at("1,840", 0.0), "0")
+    def drawn(self, card, geo, s, t, lead):
+        """Every text with a digit that the animated card draws at scene time t."""
+        from PIL import ImageDraw
+        seen = []; real = ImageDraw.ImageDraw.text
+        def spy(d, xy, text, *a, **k):
+            seen.append(str(text)); return real(d, xy, text, *a, **k)
+        with patch.object(ImageDraw.ImageDraw, "text", spy): b.draw_card_dynamic(card, geo, s, t, lead)
+        return [x for x in seen if any(c.isdigit() for c in x)]
+
+    def assert_only_published(self, card, geo, s, lead):
+        # Dec 20 daily: the card counted up through +94% (voice: 99 percent) and -28% (voice: 29 percent)
+        bare = lambda x: re.fullmatch(r"[+−-]?[\d,.]+%?", x)   # a count-up only ever drew plain numbers and percents
+        for t in (0, 0.05, 0.2, 0.35, 0.45, 0.6, 0.7, 1.0, 3.0):
+            figures = self.drawn(card, geo, s, t, lead)
+            self.assertEqual(figures[0], s["metric"], (s["metric"], lead, t))   # the headline, drawn first
+            labels = (s.get("before_label"), s.get("after_label"))
+            self.assertEqual([x for x in figures if bare(x) and x not in labels], [s["metric"]] if bare(s["metric"]) else [], (figures, lead, t))
+
+    def test_headline_is_the_spoken_figure_on_every_frame(self):
+        for s in (STORY, EP["scenes"][1], dict(STORY, metric="1,840"), dict(STORY, metric="+3g 20s")):
+            card, geo = b.card_static(EP, s)
+            for lead in (True, False): self.assert_only_published(card, geo, s, lead)
+
+    def test_candle_card_headline_is_the_spoken_figure(self):
+        import market_chart as mc
+        H = 500_000; prices = [39097] * 20 + [60000, 39000, 80000, 70000] + [77777] * 16
+        rows = [[H - len(prices) + 1 + i, p - 5, p, 100 + i, 9, 3, p + 20] for i, p in enumerate(prices)]
+        s = dict(label="TOP GAINER", title="Truesilver Transformer", metric="+99%", tone="up", before=39097, after=77777,
+                 before_label="3g 90s 97c", after_label="7g 77s 77c", note="Estimated sales/day: 167", voice="x", before_key=None, after_key=None)
+        self.assertTrue(mc.attach(s, "daily", rows, H * 3600))
+        card, geo = b.card_static({}, s)
+        self.assert_only_published(card, geo, s, False)
 
 class RangeTests(unittest.TestCase):
     def test_range_in_gold_and_silver_contains_the_prices_shown(self):
