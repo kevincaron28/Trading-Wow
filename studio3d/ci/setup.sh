@@ -8,8 +8,18 @@ PKGS="ffmpeg fonts-inter fonts-dejavu-core libxi6 libxxf86vm1 libxfixes3 libxren
 if ! dpkg-query -W -f='${Status}\n' $PKGS 2>/dev/null | grep -vq 'install ok installed' && [[ $(dpkg-query -W $PKGS 2>/dev/null | wc -l) -eq $(wc -w <<<"$PKGS") ]]; then
   echo "System packages already installed"
 else
-  sudo apt-get -o DPkg::Lock::Timeout=300 update -qq
-  sudo apt-get -o DPkg::Lock::Timeout=300 install -y -qq $PKGS >/dev/null
+  # A list GitHub's runner image adds that we don't use (packages.microsoft.com) can refuse a fetch: on Dec 21 its 403
+  # failed a daily render part. Try the update three times, then go on: Ubuntu's own lists are what the install needs,
+  # and the install itself still fails the job if a package can't be had.
+  for try in 1 2 3; do
+    sudo apt-get -o DPkg::Lock::Timeout=300 update -qq && break
+    echo "apt-get update failed (try $try of 3)"; [[ $try -lt 3 ]] && sleep $((try * 15))
+  done
+  for try in 1 2; do
+    sudo apt-get -o DPkg::Lock::Timeout=300 install -y -qq $PKGS >/dev/null && break
+    [[ $try -eq 2 ]] && { echo "apt-get install failed twice"; exit 1; }
+    echo "apt-get install failed, trying again"; sleep 20
+  done
 fi
 EXTRA=""; [[ "${1:-}" == "--no-mpfb" ]] && EXTRA="--render-only"
 python studio3d/ci/fetch_tools.py --dest "$TOOLS" $EXTRA > "$RUNNER_TEMP/fetch.log" 2>&1 || { tail -40 "$RUNNER_TEMP/fetch.log"; exit 1; }
