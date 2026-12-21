@@ -212,6 +212,56 @@ def range_gold(copper, up):
     if not g: return f"{s}s"
     return f"{g}g {s}s" if s else f"{g}g"
 
+# Phone legibility (Dec 21 2026, roadmap item 34): a 1080 wide frame is about 360 px wide on a phone, so card text is never
+# drawn below SMALL px (about 10 px on the phone). Small print that can't fit at that size is wrapped or cut at a " • ", never
+# shrunk. Every card: the item (icon + name), one big number, and a chart or bars that read at a glance.
+SMALL = 30
+MIN_TEXT = 28
+INDEX_LABELS = ("MARKET INDEX", "RAID PREP INDEX", "ALCHEMY MATS")
+
+def lines_for(d, text, size, maxw, weight="SemiBold", max_lines=1):
+    """[(line, font)] of `text` at `size` (down to MIN_TEXT), wrapped onto at most `max_lines` lines. When it still doesn't
+    fit, whole " • " parts are left off the end first, then the last words, with an ellipsis."""
+    text = str(text or "").strip()
+    if not text: return []
+    def wrap(t, f):
+        out, cur = [], ""
+        tokens = []
+        for word in t.split(" "):   # a price ('4g 57s 8c') never breaks across lines
+            if tokens and re.fullmatch(r"\d+[sc][.,;:]?", word) and re.search(r"\d[gs]$", tokens[-1]): tokens[-1] += " " + word
+            else: tokens.append(word)
+        if " • " in t and d.textlength(t, font=f) > maxw and all(d.textlength(x, font=f) <= maxw for x in t.split(" • ")):
+            whole = []   # break between whole parts, rather than inside one or after a dot
+            for part in t.split(" • "):
+                if whole and d.textlength(whole[-1] + " • " + part, font=f) <= maxw: whole[-1] += " • " + part
+                else: whole.append(part)
+            if len(whole) <= max_lines: return whole
+        for word in tokens:
+            test = (cur + " " + word).strip()
+            if cur and d.textlength(test, font=f) > maxw:
+                out.append(cur); cur = word
+            else: cur = test
+        if cur: out.append(cur)
+        return out
+    parts = text.split(" • ")
+    for keep in range(len(parts), 0, -1):
+        t = " • ".join(parts[:keep])
+        for sz in range(size, MIN_TEXT - 1, -2):
+            f = font(sz, weight); ls = wrap(t, f)
+            if len(ls) <= max_lines and all(d.textlength(x, font=f) <= maxw for x in ls): return [(x, f) for x in ls]
+    f = font(MIN_TEXT, weight); ls = wrap(parts[0], f)[:max_lines]
+    while ls and d.textlength(ls[-1] + "…", font=f) > maxw and " " in ls[-1]: ls[-1] = ls[-1].rsplit(" ", 1)[0]
+    if ls: ls[-1] += "…"
+    return [(x, f) for x in ls]
+
+def draw_lines(d, x, y, lines, fill, gap=6):
+    """Draws lines_for() output from top y; returns the box (x0, y0, x1, y1) it took."""
+    if not lines: return (x, y, x, y)
+    top, right = y, x
+    for text, f in lines:
+        d.text((x, y), text, font=f, fill=fill); right = max(right, x + d.textlength(text, font=f)); y += f.size + gap
+    return (x, top, right, y - gap + 8)
+
 def item_icon(im, s, x, y, size):
     """The item's in-game icon in a thin gold frame (media/item_info.py); returns the width it took, 0 without one."""
     if not s.get("icon"): return 0
@@ -223,63 +273,83 @@ def item_icon(im, s, x, y, size):
     im.paste(pic, (x, y), mask)
     return size + 18
 
-def item_about(d, s, x, right):
-    """The item's one short line (kind, and what a consumable does) beside the label, in the muted colour."""
-    if not s.get("about") or right - x < 120: return
-    d.text((x, 64), s["about"], font=fit(d, s["about"], 25, right - x, "SemiBold"), fill=MUTED, anchor="lm")
+def label_pill(d, s, col):
+    """The card's label (TOP GAINER, MARKET INDEX...) top left; returns its right edge."""
+    f = font(SMALL, "Black"); lw = d.textlength(s["label"], font=f)
+    d.rounded_rectangle((32, 36, 32 + lw + 32, 90), radius=10, fill=col + (40,), outline=col, width=2)
+    d.text((48, 63), s["label"], font=f, fill=col, anchor="lm")
+    return 32 + lw + 32
+
+def item_head(im, s, w, size, two_lines):
+    """Icon, name and the item's one short line (kind, and what a consumable does) under the name. Returns (bottom y, title
+    box, number of title lines)."""
+    tx = 32 + item_icon(im, s, 32, 114, 64); d = ImageDraw.Draw(im)
+    words, lines, cur = s["title"].split(), [], ""
+    tf = font(size, "ExtraBold")
+    for word in words:
+        t = (cur + " " + word).strip()
+        if d.textlength(t, font=tf) > w - 32 - tx and cur: lines.append(cur); cur = word
+        else: cur = t
+    if cur: lines.append(cur)
+    if not two_lines: lines = [" ".join(lines)]
+    elif len(lines) > 2: lines = [lines[0], " ".join(lines[1:])]
+    y = 104
+    for line in lines:
+        f = fit(d, line, size, w - 32 - tx, "ExtraBold", minsize=40)
+        while d.textlength(line, font=f) > w - 32 - tx and " " in line: line = line.rsplit(" ", 1)[0].rstrip(",.;:…") + "…"
+        d.text((tx, y), line, font=f, fill=WHITE); y += int(size * 1.17)
+    box = (22, 100, w - 22, y + 4)
+    if s.get("about"):
+        ax = tx
+        y = draw_lines(d, ax, y + 2, lines_for(d, s["about"], SMALL, w - 34 - ax, "SemiBold"), MUTED)[3] + 2
+    return y, box, len(lines)
+
+def with_unit(label, unit):
+    """'27.60' -> '27.60 pts'; a label that already names its unit (produce.py writes '27.60 pts' since Dec 19) stays as it is."""
+    label = str(label)
+    return label if not unit or label.endswith(unit.strip()) else label + unit
+
+def period_words(kind):
+    """What the big percent covers, in a few big words."""
+    return "VS 7-DAY AVERAGE" if kind == "alert" else "IN 7 DAYS" if kind == "weekly" else "IN 24 HOURS"
+
+def chart_card(im, d, s, w, h, right, c, unit=""):
+    """Shared layout of the candle and index cards: the item, the big number with an arrow, the two figures it is made of
+    in one line under it, the chart, and one line of small print. The chart needs no key: its colours are the number's."""
+    up = s["after"] >= s["before"]; col = TONE[s["tone"]]
+    d.text((w - 34, 63), period_words(c["kind"]), font=font(SMALL, "Bold"), fill=WHITE, anchor="rm")
+    y, title_box, _ = item_head(im, s, w, 56, False); d = ImageDraw.Draw(im)
+    size = 124; my = y + 2; ly = my + int(size * 1.02) + 4
+    # A recap airs hours after its period ended, so only an alert says "now".
+    keys = ("7-day avg", "now") if c["kind"] == "alert" else ("start", "end")
+    kf, vf, af = font(SMALL, "SemiBold"), font(38, "ExtraBold"), font(34, "Bold")
+    parts = [(keys[0].capitalize() + " ", kf, MUTED), (with_unit(s["before_label"], unit), vf, MUTED), ("   →   ", af, MUTED),
+             (keys[1].capitalize() + " ", kf, MUTED), (with_unit(s["after_label"], unit), vf, WHITE)]
+    for size_v, gap in ((38, "   →   "), (38, "  →  "), (36, "  →  "), (34, "  →  "), (32, " → ")):
+        vf, parts[2] = font(size_v, "ExtraBold"), (gap, af, MUTED)
+        parts[1], parts[4] = (parts[1][0], vf, MUTED), (parts[4][0], vf, WHITE)
+        if sum(d.textlength(t, font=f) for t, f, _ in parts) <= w - 72: break
+    x = 40; boxes = {"title": title_box}; spans = []
+    for t, f, fill in parts:
+        d.text((x, ly + 21), t, font=f, fill=fill, anchor="lm"); spans.append((x, x + d.textlength(t, font=f))); x += d.textlength(t, font=f)
+    arrow_at = next(k for k, p in enumerate(parts) if "→" in p[0])
+    boxes["before"] = (26, ly - 6, spans[arrow_at][0] + 10, ly + 48)
+    boxes["after"] = (spans[arrow_at][1] - 10, ly - 6, min(w - 20, x + 14), ly + 48)
+    note = lines_for(d, s.get("note"), SMALL, w - 80, "Medium")
+    b = draw_lines(d, 40, h - 50, note, MUTED); boxes["note"] = (26, b[1] - 8, w - 26, h - 10)
+    return {"metric_y": my, "col": col, "metric_size": size, "metric_w": w - 64 - int(36 + size * .5 + 14), "arrow": 1 if up else -1,
+            "chart": False, "candles": (44, ly + 72, w - 44, h - 72), "boxes": boxes}
 
 def candle_static(d, s, w, h, right, im=None):
-    """A price card that gives its room to the chart (market_chart.py). Written for players who never traded: what the
-    item cost, what it costs now, what the colours mean, and one plain sentence. Every figure of the old card stays."""
-    import market_chart as mc
-    c = s["candles"]; f = font(25, "Bold"); up = s["after"] >= s["before"]
-    bars = "1 bar = 1 hour" if c["size"] == 1 else f"1 bar = {c['size']} hours"
-    d.text((w - 36, 64), bars, font=f, fill=MUTED, anchor="rm"); item_about(d, s, right + 16, w - 60 - d.textlength(bars, font=f))
-    tx = 32 + (item_icon(im, s, 32, 98, 56) if im is not None else 0)
-    d.text((tx, 94), s["title"], font=fit(d, s["title"], 54, w - 32 - tx, "ExtraBold"), fill=WHITE)
-    # A recap airs hours after its period ended, so only an alert says "now".
-    span = "week" if c["kind"] == "weekly" else "day"
-    was, now = ("7-day average", "Price now") if c["kind"] == "alert" else (f"Start of {span}", f"End of {span}")
-    for y, key, val, col in ((178, was, s["before_label"], MUTED), (222, now, s["after_label"], WHITE)):
-        vf = font(34, "ExtraBold"); d.text((w - 36, y), val, font=vf, fill=col, anchor="rm")
-        d.text((w - 52 - d.textlength(val, font=vf), y), key, font=f, fill=MUTED, anchor="rm")
-    x = 40   # the colour key, in words
-    for word, col, line in (("Price went up", mc.UP, 0), ("Price went down", mc.DOWN, 0)) + ((("Average price", mc.MA_COL, 1),) if c["ma"][-1] else ()):
-        if line: d.line((x, 270, x + 30, 270), fill=col, width=5); x += 40
-        else: d.rectangle((x, 259, x + 20, 281), fill=col); x += 30
-        d.text((x, 270), word, font=f, fill=WHITE, anchor="lm"); x += d.textlength(word, font=f) + 30
-    say = f"Costs {'more' if up else 'less'} now than its 7-day average" if c["kind"] == "alert" else f"The price went {'up' if up else 'down'} over the {span}"
-    d.text((40, h - 84), say, font=fit(d, say, 32, w - 80, "ExtraBold"), fill=TONE[s["tone"]])
-    foot = s["note"]; spark = [v for v in s.get("spark") or [] if v]
-    if spark:
-        lo, hi = range_bounds(spark, s.get("price")); foot = f"Period range {range_gold(lo, False)} – {range_gold(hi, True)}  •  {foot}"
-    d.text((40, h - 42), foot, font=fit(d, foot, 25, w - 80, "Medium"), fill=MUTED)
-    return {"metric_y": 160, "col": TONE[s["tone"]], "metric_size": 88, "metric_w": 262, "arrow": 1 if up else -1, "chart": False, "candles": (44, 306, w - 44, h - 106)}
+    """A price card that gives its room to the chart (market_chart.py). Item, big number, the two prices behind it and the
+    candles; the chart's only words are its dates and the spoken price on the scale."""
+    return chart_card(im, d, s, w, h, right, s["candles"])
 
-def index_static(d, s, w, h, right):
-    """An index card that gives its room to the line chart of the index over the period (index_chart.py), laid out like a
-    candle card: the start and end levels on the right, a colour key in words and one plain sentence. Every figure of the
-    old card stays."""
-    c = s["index_chart"]; f = font(25, "Bold"); up = s["after"] >= s["before"]
-    span = "week" if c["kind"] == "weekly" else "day"
-    hint = "1 point = 1 hour"
-    d.text((w - 36, 64), hint, font=f, fill=MUTED, anchor="rm"); item_about(d, s, right + 16, w - 60 - d.textlength(hint, font=f))
-    d.text((32, 94), s["title"], font=fit(d, s["title"], 54, w - 64, "ExtraBold"), fill=WHITE)
-    for y, key, val, col in ((178, f"Start of {span}", s["before_label"], MUTED), (222, f"End of {span}", s["after_label"], WHITE)):
-        vf = font(34, "ExtraBold"); d.text((w - 36, y), val, font=vf, fill=col, anchor="rm")
-        d.text((w - 52 - d.textlength(val, font=vf), y), key, font=f, fill=MUTED, anchor="rm")
-    import index_chart as ic
-    x = 40   # the colour key, in words
-    for word, col, dashed in (("Index level", ic.UP if up else ic.DOWN, False), (f"Where the {span} started", ic.LEVEL, True)):
-        if dashed:
-            for k in range(0, 30, 14): d.line((x + k, 270, x + k + 8, 270), fill=col, width=4)
-        else: d.line((x, 270, x + 30, 270), fill=col, width=6)
-        x += 40; d.text((x, 270), word, font=f, fill=WHITE, anchor="lm"); x += d.textlength(word, font=f) + 30
-    say = f"Prices in this index went {'up' if up else 'down'} over the {span}"
-    d.text((40, h - 84), say, font=fit(d, say, 32, w - 80, "ExtraBold"), fill=TONE[s["tone"]])
-    d.text((40, h - 42), s["note"], font=fit(d, s["note"], 25, w - 80, "Medium"), fill=MUTED)
-    return {"metric_y": 160, "col": TONE[s["tone"]], "metric_size": 88, "metric_w": 262, "arrow": 1 if up else -1, "chart": False,
-            "candles": (44, 306, w - 44, h - 106), "index": True}
+def index_static(d, s, w, h, right, im=None):
+    """An index card with the line chart of the index over the period (index_chart.py), laid out like a candle card. Index
+    levels are points, not gold, and say so."""
+    geo = chart_card(im, d, s, w, h, right, s["index_chart"], " pts"); geo["index"] = True
+    return geo
 
 def card_static(ep, s) -> tuple[Image.Image, dict]:
     """The scene's card without its animated parts. Returns the card image and geometry for animation."""
@@ -288,52 +358,47 @@ def card_static(ep, s) -> tuple[Image.Image, dict]:
     col = TONE[s["tone"]]
     d.rounded_rectangle((0, 0, w - 1, h - 1), radius=28, fill=PANEL + (246,), outline=LINE, width=2)
     d.rounded_rectangle((0, 0, w - 1, 14), radius=7, fill=col)
-    f = font(28, "Black"); lw = d.textlength(s["label"], font=f)
-    d.rounded_rectangle((32, 40, 32 + lw + 32, 88), radius=10, fill=col + (40,), outline=col, width=2)
-    d.text((48, 47), s["label"], font=f, fill=col)
-    if s.get("candles"): return im, candle_static(d, s, w, h, 48 + lw + 32, im)
-    if s.get("index_chart"): return im, index_static(d, s, w, h, 48 + lw + 32)
-    item_about(d, s, 48 + lw + 32 + 16, w - 32)
-    tx = 32 + item_icon(im, s, 32, 114, 64); d = ImageDraw.Draw(im)
-    # title: up to two lines
-    words, lines, cur = s["title"].split(), [], ""
-    tf = font(66, "ExtraBold")
-    for word in words:
-        t = (cur + " " + word).strip()
-        if d.textlength(t, font=tf) > w - 32 - tx and cur: lines.append(cur); cur = word
-        else: cur = t
-    if cur: lines.append(cur)
-    if len(lines) > 2: lines = [lines[0], " ".join(lines[1:])]
-    y = 108
-    for line in lines:
-        d.text((tx, y), line, font=fit(d, line, 66, w - 32 - tx, "ExtraBold"), fill=WHITE); y += 76
-    geo = {"metric_y": y + 4, "col": col, "metric_size": 176 if len(lines) == 1 else 140}
-    if s.get("rows"): geo["metric_size"] = 120 if len(lines) == 1 else 100   # room for one line per ruleset
+    right = label_pill(d, s, col)
+    if s.get("candles"): return im, candle_static(d, s, w, h, right, im)
+    if s.get("index_chart"): return im, index_static(d, s, w, h, right, im)
+    y, title_box, nlines = item_head(im, s, w, 66, True); d = ImageDraw.Draw(im)
+    boxes = {"title": title_box}
+    geo = {"metric_y": y + 2, "col": col, "metric_size": 176 if nlines == 1 else 140, "boxes": boxes}
+    if s.get("about"): geo["metric_size"] -= 30
+    if s.get("rows"): geo["metric_size"] = 112 if nlines == 1 else 96   # room for one line per ruleset
     spark = [v for v in (s.get("spark") or []) if isinstance(v, (int, float)) and math.isfinite(v) and v > 0]
     geo["chart"] = len(spark) >= 4 and max(spark) > min(spark)
-    cy = geo["metric_y"] + int(geo["metric_size"] * 1.13)
+    cy = geo["metric_y"] + int(geo["metric_size"] * 1.1)
+    note = lines_for(d, s.get("note"), SMALL, w - 80, "Medium", 2)
+    note_h = len(note) * (SMALL + 6) + 6
     if geo["chart"]:
-        geo["chart_box"] = (40, cy + 34, w - 40, h - 120)
-        # The range covers the chart and the card's own headline price (a shopping-list price is the market price at
-        # the end, which can sit just outside the hourly closes the line is drawn from: "19g 75s" under a "20.40g -
-        # 38.74g" range read as wrong, Dec 19 accuracy review). Written in gold and silver like every other price.
-        lo, hi = range_bounds(spark, s.get("price"))
-        d.text((40, cy), f"PERIOD RANGE  {range_gold(lo, False)} – {range_gold(hi, True)}", font=font(24, "SemiBold"), fill=MUTED)
+        bottom = h - 24 - note_h - (62 if "before" in s else 0)
+        geo["chart_box"] = (40, cy + 20, w - 40, bottom)
         x0, y0, x1, y1 = geo["chart_box"]
         for yy in (y0, (y0 + y1) // 2, y1): d.line((x0, yy, x1, yy), fill=(46, 64, 84), width=2)
     elif s.get("rows"):
         # One line per ruleset (media/rulesets.py): name, a bar, the price. The cheapest is in the card's colour.
-        top = cy + 14; geo["rows"] = (40, top, w - 40, min(70, (h - 76 - top) // len(s["rows"])))
+        top = cy + 6; geo["rows"] = (40, top, w - 40, min(70, (h - 24 - note_h - top) // len(s["rows"])))
+        x0, top, x1, step = geo["rows"]
+        boxes.update({f"row{i}": (x0 - 14, top + i * step + 2, x1 + 14, top + (i + 1) * step - 6) for i in range(len(s["rows"]))})
     elif "before" in s:
-        geo["bars"] = (40, cy + 20, w - 40, min(118, (h - 90 - (cy + 20)) // 2))
+        top = cy + 14; step = min(124, (h - 24 - note_h - top) // 2)
+        geo["bars"] = (40, top, w - 40, step)
+        if s["label"] in INDEX_LABELS and not s.get("before_key"):   # an index card without its line: points, from start to end
+            span = "WEEK" if ep.get("kind") == "weekly" else "DAY"
+            geo["bar_keys"], geo["unit"] = (f"START OF {span}", f"END OF {span}"), " pts"
+        boxes.update(before=(26, top - 10, w - 26, top + 84), after=(26, top + step - 10, w - 26, top + step + 84))
     else:
-        d.line((40, cy + 40, w - 40, cy + 40), fill=LINE, width=2)
-        d.text((40, cy + 70), s["note"], font=fit(d, s["note"], 40, w - 80, "SemiBold"), fill=WHITE)
+        d.line((40, cy + 30, w - 40, cy + 30), fill=LINE, width=2)
+        big = lines_for(d, s.get("note"), 40, w - 80, "SemiBold", 3)
+        b = draw_lines(d, 40, cy + 54, big, WHITE, 10); boxes["note"] = (26, b[1] - 10, w - 26, b[3] + 6)
+        return im, geo
     if "before" in s and geo["chart"]:
         txt = f"{s.get('before_key', 'BEFORE').title()}  {s['before_label']}   →   {s.get('after_key', 'NOW').title()}  {s['after_label']}" if s.get("before_key") else f"{s['before_label']}   →   {s['after_label']}"
-        d.text((40, h - 108), txt, font=fit(d, txt, 40, w - 80, "Bold"), fill=WHITE)
-    if "before" in s or geo["chart"] or geo.get("rows"):
-        d.text((40, h - 56), s["note"], font=fit(d, s["note"], 26, w - 80, "Medium"), fill=MUTED)
+        ty = h - 24 - note_h - 52
+        d.text((40, ty), txt, font=fit(d, txt, 40, w - 80, "Bold", minsize=MIN_TEXT), fill=WHITE)
+        boxes["before"] = boxes["after"] = (26, ty - 8, w - 26, ty + 54)
+    b = draw_lines(d, 40, h - 24 - note_h + 6, note, MUTED); boxes["note"] = (26, b[1] - 8, w - 26, h - 12)
     return im, geo
 
 MONEY = re.compile(r"(?:([\d,]+)g)?\s*(?:(\d+)s)?\s*(?:(\d+)c)?")
@@ -405,7 +470,8 @@ def draw_card_dynamic(card, geo, s, t, lead, cues=()):
     mf = fit(d, s["metric"], int(geo["metric_size"] * pop), geo.get("metric_w", w - 64), "Black")
     mx = 30
     if geo.get("arrow"):   # an up or down arrow, for anyone who doesn't read colours or signs
-        a, cy = geo["arrow"], geo["metric_y"] + 46; mx = 88; d.polygon(((36, cy + 18 * a), (80, cy + 18 * a), (58, cy - 20 * a)), fill=col)
+        a, z = geo["arrow"], geo["metric_size"]; cy = geo["metric_y"] + z * .56; half = z * .25
+        d.polygon(((36, cy + half * .9 * a), (36 + 2 * half, cy + half * .9 * a), (36 + half, cy - half * a)), fill=col); mx = int(36 + 2 * half + 14)
     d.text((mx, geo["metric_y"] - 8), text, font=mf, fill=col)
     spark = s.get("spark") or []
     if geo.get("candles"):
@@ -435,17 +501,17 @@ def draw_card_dynamic(card, geo, s, t, lead, cues=()):
         x0, y, x1, step = geo["bars"]; vals = [s["before"], s["after"]]; m = max(vals) * 1.05
         for i, v in enumerate(vals):
             yy = y + i * step
-            key = [s.get("before_key", "BEFORE"), s.get("after_key", "NOW")][i]
-            val = [s["before_label"], s["after_label"]][i]
-            d.text((x0, yy), key, font=font(26, "SemiBold"), fill=MUTED)
-            vf = font(34, "ExtraBold"); d.text((x1 - d.textlength(val, font=vf), yy - 6), val, font=vf, fill=WHITE)
-            d.rounded_rectangle((x0, yy + 38, x1, yy + 68), radius=14, fill=(41, 57, 75))
+            key = geo.get("bar_keys", (s.get("before_key", "BEFORE"), s.get("after_key", "NOW")))[i]
+            val = with_unit([s["before_label"], s["after_label"]][i], geo.get("unit", ""))
+            vf = font(42, "ExtraBold"); d.text((x1 - d.textlength(val, font=vf), yy - 6), val, font=vf, fill=WHITE)
+            d.text((x0, yy), key, font=fit(d, key, SMALL, x1 - x0 - d.textlength(val, font=vf) - 24, "SemiBold", MIN_TEXT), fill=MUTED)
+            d.rounded_rectangle((x0, yy + 46, x1, yy + 76), radius=14, fill=(41, 57, 75))
             grow = 1 if i == 0 else ease((t - 0.3) / 0.9)
             ww = (x1 - x0) * v / m * grow
-            if ww > 6: d.rounded_rectangle((x0, yy + 38, x0 + ww, yy + 68), radius=14, fill=col if i else (104, 127, 152))
+            if ww > 6: d.rounded_rectangle((x0, yy + 46, x0 + ww, yy + 76), radius=14, fill=col if i else (104, 127, 152))
     elif geo.get("rows"):
         x0, y, x1, step = geo["rows"]; m = max(r["value"] for r in s["rows"]) * 1.05
-        kf, vf = font(28, "Bold"), font(34, "ExtraBold"); bx0, bx1 = x0 + 160, x1 - 200
+        kf, vf = font(SMALL, "Bold"), font(38, "ExtraBold"); bx0, bx1 = x0 + 160, x1 - 220
         for i, r in enumerate(s["rows"]):
             yy = y + i * step; cy = yy + step // 2 - 4; hue = col if r.get("best") else WHITE
             d.text((x0, cy), r["key"], font=kf, fill=col if r.get("best") else MUTED, anchor="lm")
@@ -456,20 +522,11 @@ def draw_card_dynamic(card, geo, s, t, lead, cues=()):
             if ww > 6: d.rounded_rectangle((bx0, cy - 13, bx0 + ww, cy + 13), radius=13, fill=col if r.get("best") else (104, 127, 152))
     if lead: return im
     _sheen(im, (14, 0, w - 14, 13), t)
-    tall = geo["metric_y"] + int(geo["metric_size"] * 1.02); box = {"title": (22, 92 if geo.get("candles") else 104, w - 22, geo["metric_y"] - 4)}
-    box["metric"] = (22, geo["metric_y"] + (0 if geo.get("candles") else 8), min(w - 22, mx + d.textlength(s["metric"], font=mf) + 18), tall)
-    if geo.get("candles"): box.update(before=(w - 400, 157, w - 22, 199), after=(w - 400, 201, w - 22, 243), note=(26, h - 60, w - 26, h - 14))
-    else:
-        if geo.get("bars"):
-            x0, y, x1, step = geo["bars"]; box.update(before=(x0 - 14, y - 10, x1 + 14, y + 76), after=(x0 - 14, y + step - 10, x1 + 14, y + step + 76))
-        elif geo.get("rows"):
-            x0, y, x1, step = geo["rows"]; box.update({f"row{i}": (x0 - 14, y + i * step + 2, x1 + 14, y + (i + 1) * step - 6) for i in range(len(s["rows"]))})
-        elif "before" in s: box.update(before=(26, h - 114, w - 26, h - 62), after=(26, h - 114, w - 26, h - 62))
-        if "before" in s or geo.get("chart") or geo.get("rows"): box["note"] = (26, h - 62, w - 26, h - 14)
-        else: cy = geo["metric_y"] + int(geo["metric_size"] * 1.13); box["note"] = (26, cy + 62, w - 26, cy + 128)
+    box = dict(geo["boxes"])   # where each part of the card sits (card_static), plus the headline as drawn now
+    box["metric"] = (22, geo["metric_y"] + 4, min(w - 22, mx + d.textlength(s["metric"], font=mf) + 18), geo["metric_y"] + int(geo["metric_size"] * 1.02))
     for at, part in cues:
         a = light_at(t - at)
-        if a > 0: _light(im, box[part], a)
+        if a > 0 and part in box: _light(im, box[part], a)
     return im
 
 def cta_card(t) -> Image.Image:
