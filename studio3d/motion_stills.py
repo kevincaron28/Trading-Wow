@@ -135,17 +135,18 @@ cams = {o.name.split(' / ')[0]: o for o in bpy.data.objects if o.type == 'CAMERA
 
 
 def desk_side_camera():
-    """A review camera low over the front of the counter, just above its top, looking along it at his left hand
-    (screen right), so the gap between palm and desk can be seen (review stills only; never in an episode)."""
+    """A review camera beside his left hand (screen right), level with the counter top, so the gap between palm and
+    desk can be seen (review stills only; never in an episode)."""
     from mathutils import Vector
     wr = rig.pose.bones.get('wrist.L'); desk_o = bpy.data.objects.get('Desk counter')
     if wr is None or desk_o is None: return None
     scene.frame_set(1)
     W = rig.matrix_world @ wr.head; top = max((desk_o.matrix_world @ Vector(c)).z for c in desk_o.bound_box)
     c = bpy.data.objects.new('CAM_DESKSIDE', bpy.data.cameras.new('CAM_DESKSIDE')); scene.collection.objects.link(c)
-    y0 = min((desk_o.matrix_world @ Vector(cc)).y for cc in desk_o.bound_box)
-    c.location = Vector((W.x * .3, y0 - .45, top + .045)); T = Vector((W.x, W.y, top + .03))
-    c.rotation_euler = (T - c.location).to_track_quat('-Z', 'Y').to_euler(); c.data.lens = 85; c.data.clip_start = .02
+    # from the side, level with the top, looking across the back of the hand (coins and desk monitors are hidden for
+    # this still only, see SIDE_HIDE)
+    c.location = Vector((W.x + .85, W.y - .12, top + .03)); T = Vector((W.x - .02, W.y - .06, top + .025))
+    c.rotation_euler = (T - c.location).to_track_quat('-Z', 'Y').to_euler(); c.data.lens = 40; c.data.clip_start = .02
     return c
 
 
@@ -167,7 +168,15 @@ for i, (t, g, cam) in enumerate(shots):
     if cam not in cams or i % PARTS != PART: continue
     scene.camera = cams[cam]; scene.frame_set(fr(t))
     name = f'motion-{i:02d}-{g}-{cam.lower().replace("_", "")}-{t:05.2f}s.jpg'
+    hid = []
+    if cam == 'CAM_DESKSIDE':
+        def _top(o):
+            while o.parent is not None: o = o.parent
+            return o
+        hid = [o for o in bpy.data.objects if not o.hide_render and _top(o).name.startswith(('Gold coin', 'Desk monitor'))]
+        for o in hid: o.hide_render = True
     scene.render.filepath = str(a.out / name); bpy.ops.render.render(write_still=True); done.append(name)
+    for o in hid: o.hide_render = False
     print('MOTION still', name, flush=True)
 (a.out / 'motion-plan.json').write_text(json.dumps(dict(events=events, stills=done, desk_check=desk, hand_check=hands), indent=1))
 
