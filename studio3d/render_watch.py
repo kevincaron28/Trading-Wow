@@ -4,7 +4,9 @@ Every 15 minutes (.github/workflows/goldcandle-render-watch.yml) it looks at the
 of the live show and the 3D episode workflow on main:
   - a render part running longer than PART_LIMIT_MIN, or any job waiting for a runner longer than QUEUE_LIMIT_MIN:
     behind pace or stuck -> alert issue for Kevin;
-  - a run that failed (not cancelled) on its first attempt: re-run its failed jobs, and tell Kevin; when only render
+  - a live show that failed: a new run is started (collector-check), which picks up the finished parts and renders only
+    the missing ones (render_resume.py), at most MAX_SHOW_TRIES times in TRIES_WINDOW_H hours;
+  - a 3D episode run that failed (not cancelled) on its first attempt: re-run its failed jobs, and tell Kevin; when only render
     parts failed (a GitHub machine that dropped out, Dec 21), a second time if the first retry fails too. A failed
     publish job is never re-run (Dec 19: a TikTok sign-in failure re-ran publish and the Blizzard news episode went up
     on YouTube twice); it gets an alert instead, and media/publish.py also refuses a second upload of an episode;
@@ -113,6 +115,18 @@ def due_shows(now):
     return out
 
 
+SHOW = "goldcandle-studio3d-show.yml"
+MAX_SHOW_TRIES = 4       # failed live-show runs in TRIES_WINDOW_H before the watch stops starting it again
+TRIES_WINDOW_H = 6
+
+
+def too_many_tries(runs, now):
+    """True when the live show keeps failing, so a new run would only fail again (each one resumes the last)."""
+    failed = [r for r in runs if r.get("conclusion") == "failure" and r.get("event") in ("schedule", "repository_dispatch")
+              and ts(r.get("created_at")) and mins(ts(r["created_at"]), now) < TRIES_WINDOW_H * 60]
+    return len(failed) >= MAX_SHOW_TRIES
+
+
 def in_the_way(failed, runs, now):
     """Newer runs of the same workflow that would hold up the re-run (Dec 21: a re-run waited behind a newer show run in
     the one-at-a-time queue and was then dropped for a still newer one). Only runs still waiting, or started in the last
@@ -148,7 +162,9 @@ def issue_text(run, wf, decision, owner):
     name = NAMES.get(wf, wf)
     lines = [f"@{owner} the GoldCandle {name} render needs attention: {run['html_url']}", ""]
     lines += [f"- {s}" for _, s in decision["problems"]]
-    if decision["rerun"]:
+    if decision["rerun"] and wf == SHOW:
+        lines += ["", "I started the show again. It picks up the parts already rendered and renders only the missing ones."]
+    elif decision["rerun"]:
         lines += ["", "I re-ran the failed jobs. If the retry fails too, this issue gets another note."]
     elif any(c == "publish-failed" for c, _ in decision["problems"]):
         lines += ["", "Whatever already posted stays up, and nothing is uploaded a second time. The catch-up job (goldcandle-catch-up.yml) tries the missing platform again twice an hour."]
@@ -188,7 +204,8 @@ def alert(repo, owner, run, wf, decision):
     new = [(c, s) for c, s in decision["problems"] if f"<!-- code={c} -->" not in seen]
     if not new:
         return "already told"
-    text = "\n".join(f"- {s}" for _, s in new) + ("\n\nI re-ran the failed jobs once." if decision["rerun"] else "")
+    again = "I started the show again from the parts already rendered." if wf == SHOW else "I re-ran the failed jobs."
+    text = "\n".join(f"- {s}" for _, s in new) + ("\n\n" + again if decision["rerun"] else "")
     gh(f"repos/{repo}/issues/{issue['number']}/comments", "-f", "body=" + text + "\n" + "".join(f"<!-- code={c} -->" for c, _ in new))
     if issue["state"] == "closed":
         gh("-X", "PATCH", f"repos/{repo}/issues/{issue['number']}", "-f", "state=open")
@@ -209,6 +226,18 @@ def scan(repo, owner, now=None, dry=False):
                 continue
             if dry:
                 report.append((wf, run["id"], [c for c, _ in d["problems"]], "dry run: would " + ("re-run and " if d["rerun"] else "") + "alert"))
+                continue
+            if d["rerun"] and wf == SHOW and too_many_tries(runs, now):
+                d = {**d, "rerun": False}
+                d["problems"] = d["problems"] + [("tries", f"The live show has failed {MAX_SHOW_TRIES} times in {TRIES_WINDOW_H} hours, so it isn't started again until someone looks.")]
+            if d["rerun"] and wf == SHOW:
+                told = alert(repo, owner, run, wf, d)
+                # A new run picks the show up where this one stopped (studio3d/render_resume.py): only the missing frames
+                # are rendered. GitHub's "re-run failed jobs" refused on Dec 21 and had to wait in the shows' queue.
+                # Once per failed run: the run stays failed, so later checks find it "already told".
+                if told != "already told":
+                    gh("-X", "POST", f"repos/{repo}/dispatches", "-f", "event_type=collector-check")
+                report.append((wf, run["id"], [c for c, _ in d["problems"]], told))
                 continue
             if d["rerun"]:
                 for other in in_the_way(run, runs, now):
