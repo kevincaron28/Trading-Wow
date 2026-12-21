@@ -105,7 +105,9 @@ Owner steps, in Play Console, after the trader switch:
 
 Built 16 December 2026 at the owner's request. Settings offers one opt-in rewarded video beside Remove ads; a video
 watched to the end hides the banner for 24 hours (`src/app/adBreak.ts`). Nothing prompts for it anywhere else. Debug
-builds use Google's sample rewarded unit; release builds hide the button until a real unit is set:
+builds use Google's sample rewarded unit. 21 December 2026: the unit exists ("No ads for 24 hours (rewarded)",
+`ca-app-pub-6948243189424271/3119694640`) and release builds use it, so the button ships with the next app release.
+How it was set up:
 
 1. **AdMob > Apps > GoldCandle > Ad units > Add ad unit > Rewarded**: name it "No ads 24h", reward amount 1, item
    "no ads 24h". Leave server-side verification off.
