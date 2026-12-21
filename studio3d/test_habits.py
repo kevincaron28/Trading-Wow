@@ -75,6 +75,12 @@ class Moments(unittest.TestCase):
         self.assertAlmostEqual(s + H.THUMP_UP, w0 - H.LEAD, places=3)    # the fist lands on "18"
         only_close = [("mags", "Flask of Power is 18 percent cheaper tonight.", "single", "story", 4.0, "raid", None)]
         self.assertIsNone(H.moment(show(lines=only_close)["timeline"], "mags"))
+        # no line of her own in a two-shot: as Grix hands her the floor
+        toss = [("grix", "Over to the workbench. Mags?", "two", "toss", 2.4, "raid", None)] + only_close
+        b = show(lines=toss)["timeline"]; b[0]["partner"] = "mags"
+        s, e, k, why = H.moment(b, "mags")
+        self.assertEqual((k, why), (0, "toss"))
+        self.assertLessEqual(e, b[0]["start"] + b[0]["length"] + 0.4 + 1e-6)
 
     def test_no_moment_while_a_lead_story_shows_its_chart(self):
         # Zip's only line is a lead story; it cuts to the chart after min(2.6, 0.4 x length)

@@ -5,8 +5,8 @@ small move that is theirs, and a show gets one of them at most, so it stays a tr
 
 * Grix flips his coin at the sign-off (the flip grix_motion.py already keys, kept in frame by roadmap item 3);
 * Zip bounces on his toes twice at the screen wall, eager, as his line starts (heels up, toes stay on the floor);
-* Mags thumps the desk with her fist as she takes the floor in a two-shot (on her figure if that line says one), the
-  arm winding up first (her close-up shows only head and chest, so it never lands there);
+* Mags thumps the desk with her fist as she takes the floor in a two-shot (on her figure if that line says one) or as
+  Grix hands it to her ("Mags?"), the arm winding up first (her close-up shows only head and chest, so never there);
 * Fenwick adjusts his monocle as he starts his news: hand up, thumb and finger on the rim, a small turn, hand down.
 
 pick() chooses from the goblins in the show who have a moment where their body is on screen (their own line in a
@@ -97,6 +97,13 @@ def moment(beats, anchor):
                     land = float(w0) - LEAD; return (round(land - THUMP_UP, 3), round(land + THUMP_DOWN, 3), k, "figure %s" % w)
             land = max(t0 + THUMP_UP - 0.2, float(b.get("vstart", b["start"])) + 0.3)
             if fits(land): return (round(land - THUMP_UP, 3), round(land + THUMP_DOWN, 3), k, b.get("role"))
+        # or as Grix hands her the floor in a two-shot ("Over to the workbench. Mags?"): she is ready for it
+        for k, b in enumerate(beats):
+            if b.get("role") != "toss" or b.get("partner") != "mags" or b.get("shot") not in ("two", "quad"): continue
+            t0, t1 = float(b["start"]), float(b["start"]) + float(b["length"])
+            name = next((float(w0) for w0, w1, w in b.get("words") or [] if re.sub(r"[^a-z]", "", str(w).lower()) == "mags"), None)
+            land = min(name - LEAD, t1 - 0.4) if name is not None else t1 - 0.4
+            if land - THUMP_UP >= t0 - 0.2: return (round(land - THUMP_UP, 3), round(land + THUMP_DOWN, 3), k, "toss")
         return None
     if anchor == "fenwick":
         # as he starts his news (the hand is up before the first word and down while he reads on)
