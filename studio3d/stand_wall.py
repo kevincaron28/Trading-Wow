@@ -358,8 +358,8 @@ def place():
 # (his left, screen right, where the room's lanterns hang), a dim warm-green fill from the camera side, and the
 # front Key/Fill and the cool screen spill no longer reach him (light linking: the rest of the room keeps them).
 # The two lights are parented to his rig, so show_stage.py brings them into the shared newsroom with him.
-FACE_KEY = dict(name='Wall anchor key', off=(1.15, -.85, .95), energy=90.0, size=.6, color=(1.0, .68, .40))
-FACE_FILL = dict(name='Wall anchor fill', off=(-1.5, -2.4, -.10), energy=50.0, size=1.6, color=(.78, .86, .60))
+FACE_KEY = dict(name='Wall anchor key', off=(1.35, -.50, .90), energy=85.0, size=.5, color=(1.0, .66, .38))
+FACE_FILL = dict(name='Wall anchor fill', off=(-1.5, -2.4, -.10), energy=26.0, size=1.6, color=(.80, .84, .62))
 NOT_ON_FACE = ('Key', 'Fill', 'Screen spill')
 
 
