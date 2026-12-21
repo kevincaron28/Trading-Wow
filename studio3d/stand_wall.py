@@ -276,6 +276,7 @@ def place():
         elif o.name.startswith(('Screen spill', 'Desk top light')):
             o.location += (Hw - old); o.location.y = min(o.location.y, WALL_Y - .12)
             o.rotation_euler = (Hw - o.location).to_track_quat('-Z', 'Y').to_euler()
+    face_lights(Hw)
     # every pose's extent, so the framing holds the pointing arm
     ext = []
     for nm in lib:
@@ -347,6 +348,52 @@ def place():
     a.save.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(a.save.resolve()))
     log('SAVED', a.save)
+
+
+# ------------------------------------------------------------------ face light
+# Kevin, Dec 20: "the lighting on Zip's face in the background seems off" (roadmap: "washed out by the wall screens").
+# In the posted shows his face was one even, bright green: the desk's big Key and Fill are aimed at Grix from the
+# camera side, so at the wall they hit Zip square on with nothing to shape the face, and this file's own Key, Fill
+# and wall spill did the same in the wall stills. He now has his own small warm lantern key from the side and above
+# (his left, screen right, where the room's lanterns hang), a dim warm-green fill from the camera side, and the
+# front Key/Fill and the cool screen spill no longer reach him (light linking: the rest of the room keeps them).
+# The two lights are parented to his rig, so show_stage.py brings them into the shared newsroom with him.
+FACE_KEY = dict(name='Wall anchor key', off=(1.35, -.50, .90), energy=85.0, size=.5, color=(1.0, .66, .38))
+FACE_FILL = dict(name='Wall anchor fill', off=(-1.5, -2.4, -.10), energy=26.0, size=1.6, color=(.80, .84, .62))
+NOT_ON_FACE = ('Key', 'Fill', 'Screen spill')
+
+
+def link_set(name, objs, state):
+    """A collection used only for light linking (never in the scene, so nothing renders twice)."""
+    c = bpy.data.collections.new(name)
+    for o in objs: c.objects.link(o)
+    for co in c.collection_objects: co.light_linking.link_state = state
+    return c
+
+
+def face_lights(Hw):
+    try:
+        me = [o for o in anchor_meshes()]
+        away = link_set('GC wall anchor: not lit by the desk lights', me, 'EXCLUDE')
+        cut = []
+        for o in bpy.data.objects:
+            if o.type == 'LIGHT' and o.name.startswith(NOT_ON_FACE) and o.light_linking.receiver_collection is None:
+                o.light_linking.receiver_collection = away; cut.append(o.name)
+        only = link_set('GC wall anchor: face lights', me, 'INCLUDE')
+        made = []
+        for spec in (FACE_KEY, FACE_FILL):
+            L = bpy.data.objects.get(spec['name'])
+            if L is None:
+                L = bpy.data.objects.new(spec['name'], bpy.data.lights.new(spec['name'], 'AREA')); scene.collection.objects.link(L)
+            L.data.energy = spec['energy']; L.data.size = spec['size']; L.data.shape = 'DISK'; L.data.color = spec['color']
+            L.location = Hw + Vector(spec['off'])
+            L.rotation_euler = (Hw - L.location).to_track_quat('-Z', 'Y').to_euler()
+            L.light_linking.receiver_collection = only
+            upd(); w = L.matrix_world.copy(); L.parent = rig; L.matrix_world = w   # travels with him into the shared newsroom
+            made.append(L.name)
+        log('face lights', made, 'room lights kept off his face', cut)
+    except Exception as e:   # never stop the show over a light
+        log('face lights skipped', repr(e))
 
 
 def render_stills(lib, H, cams):
