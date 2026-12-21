@@ -27,14 +27,15 @@ class MetricTests(unittest.TestCase):
             figures = self.drawn(card, geo, s, t, lead)
             self.assertEqual(figures[0], s["metric"], (s["metric"], lead, t))   # the headline, drawn first
             labels = (s.get("before_label"), s.get("after_label"))
-            self.assertEqual([x for x in figures if bare(x) and x not in labels], [s["metric"]] if bare(s["metric"]) else [], (figures, lead, t))
+            # The chart's change bracket repeats the headline (Dec 21); nothing else bare may be drawn.
+            self.assertEqual(sorted(set(x for x in figures if bare(x) and x not in labels)), [s["metric"]] if bare(s["metric"]) else [], (figures, lead, t))
 
     def test_headline_is_the_spoken_figure_on_every_frame(self):
         for s in (STORY, EP["scenes"][1], dict(STORY, metric="1,840"), dict(STORY, metric="+3g 20s")):
             card, geo = b.card_static(EP, s)
             for lead in (True, False): self.assert_only_published(card, geo, s, lead)
 
-    def test_candle_card_headline_is_the_spoken_figure(self):
+    def test_price_line_card_headline_is_the_spoken_figure(self):
         import market_chart as mc
         H = 500_000; prices = [39097] * 20 + [60000, 39000, 80000, 70000] + [77777] * 16
         rows = [[H - len(prices) + 1 + i, p - 5, p, 100 + i, 9, 3, p + 20] for i, p in enumerate(prices)]
@@ -45,7 +46,7 @@ class MetricTests(unittest.TestCase):
         self.assert_only_published(card, geo, s, False)
 
 def sample_cards():
-    """Every card of the CI sample episodes, plus a candle card, an alert candle card and an index line card."""
+    """Every card of the CI sample episodes, plus a price-line card, an alert price-line card and an index line card."""
     import json, market_chart as mc, index_chart as ic
     here = pathlib.Path(__file__).parent / "ci" / "voice-samples"
     for f in sorted(here.glob("*.json")):
@@ -98,9 +99,9 @@ class PhoneTests(unittest.TestCase):
 
     def test_chart_cards_say_what_the_number_covers(self):
         for ep, s in sample_cards():
-            if not (s.get("candles") or s.get("index_chart")): continue
+            if not (s.get("price_line") or s.get("index_chart")): continue
             texts = [t for t, _, _ in self.texts(ep, s)[0]]
-            kind = (s.get("candles") or s.get("index_chart"))["kind"]
+            kind = (s.get("price_line") or s.get("index_chart"))["kind"]
             self.assertIn(b.period_words(kind), texts)
             if s.get("index_chart"):   # an index is in points, not gold, said once
                 self.assertIn(b.with_unit(s["after_label"], " pts"), texts)

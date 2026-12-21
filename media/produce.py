@@ -506,12 +506,12 @@ def add_item_info(ep,catalog,get):
     try:item_info.attach(ep,catalog,lambda shard:get(f"tip/{shard}.json"))
     except (OSError,ValueError,KeyError,TypeError) as e:print("no item info:",e)
 def add_candles(ep,load):
-    """Real hourly candles for the price stories (market_chart.py). Any trouble leaves the card as it was."""
+    """The real hourly price line for the price stories (market_chart.py). Any trouble leaves the card as it was."""
     import market_chart
     for s in (ep or {}).get("scenes",[]):
         if not s.get("item"):continue
-        try:print("candles",s["title"],market_chart.attach(s,ep["kind"],(load(int(s["item"])%64).get("items",{}).get(str(s["item"])) or {}).get("h",[]),ep["snapshot"]))
-        except (OSError,ValueError,TypeError,KeyError,IndexError) as e:print("no candles for",s["title"],e)
+        try:print("price line",s["title"],market_chart.attach(s,ep["kind"],(load(int(s["item"])%64).get("items",{}).get(str(s["item"])) or {}).get("h",[]),ep["snapshot"]))
+        except (OSError,ValueError,TypeError,KeyError,IndexError) as e:print("no price line for",s["title"],e)
 def add_index_charts(ep,load):
     """The index's hourly line over the recap's period for each index card (index_chart.py), read once from the same file
     the recap took its two figures from. Any trouble, or a series that no longer gives those figures, leaves the card as it was."""

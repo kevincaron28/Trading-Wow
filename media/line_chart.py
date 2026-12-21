@@ -1,0 +1,189 @@
+"""The one price-line look of the video cards (Kevin, Dec 21: "the candle charts are not the best representation i think
+even though we want to have the premium trader feel"): an item's real hourly prices (market_chart.py) and an index's
+published hourly values (index_chart.py) drawn the same way, like a trading app's line chart on a phone.
+
+What it draws, and only that:
+* the real points joined by straight segments, nothing between them: no curve fitting, no smoothing, no added values. A gap
+  of more than GAP hours without a point breaks the line instead of drawing across it;
+* a soft area under the line fading to the bottom, and a soft glow around it, in the card's colour (green up, red down);
+* where the period started (or the alert's 7-day average) as a faint dashed line with its name;
+* the latest price: a dot on the last point and a tag on the scale with the spoken figure. When a recap speaks the middle
+  price of its last 7 hours, that price is a short bar over those hours and the tag stands beside it;
+* the change as a bracket from the start line to the tag, with the card's own headline figure beside it.
+The line draws in from the left; the dot keeps a slow pulse so the card is never a still picture.
+
+Lines and the area are drawn at twice the size and scaled down, so they are smooth on a phone, and kept for the scene's
+later frames (only the reveal, the pulse and the lights change from frame to frame)."""
+from __future__ import annotations
+import datetime as dt, math
+from zoneinfo import ZoneInfo
+
+GAP = 3                                                     # hours: a longer gap breaks the line
+TEXT = 28                                                   # smallest chart text at 1080 wide (about 10 px on a phone)
+AXIS_W = 142                                                # the scale: room for the tag
+FOOT = 48                                                   # the time scale
+NAVY, RIM, GRID = (9, 15, 27), (44, 58, 82), (27, 38, 58)
+AXIS, MUTE = (164, 176, 196), (128, 142, 164)
+UP, DOWN, LEVEL = (70, 226, 163), (255, 107, 112), (242, 198, 92)   # broadcast_v2's GREEN / RED: the chart is the number's colour
+INK = (8, 14, 24)
+SS = 2                                                      # supersampling of the line and area
+_cache: dict = {}
+
+
+def segments(rows, gap=GAP):
+    """The line's pieces: consecutive points, broken where more than `gap` hours have no point."""
+    out = [[rows[0]]] if rows else []
+    for a, b in zip(rows, rows[1:]):
+        if b[0] - a[0] > gap: out.append([b])
+        else: out[-1].append(b)
+    return out
+
+
+def layout(box, rows, lo_hi_extra, span):
+    """Plot box, scales and the x and y of an (hour, value)."""
+    x0, y0, x1, y1 = box
+    vals = [v for _, v in rows] + [v for v in lo_hi_extra if v is not None]
+    lo, hi = min(vals), max(vals)
+    pad = (hi - lo) * .16 or hi * .03; lo -= pad; hi += pad * 1.15
+    plot = (x0, y0, x1 - AXIS_W, y1 - FOOT)
+    first, last = span; first = min(first, rows[0][0]); last = max(last, rows[-1][0]); width = max(1, last - first)
+    return dict(plot=plot, lo=lo, hi=hi, first=first, last=last,
+                x=lambda h: plot[0] + 14 + (h - first) / width * (plot[2] - plot[0] - 28),
+                y=lambda v: plot[1] + (hi - v) / (hi - lo) * (plot[3] - plot[1]))
+
+
+def _line_layer(g, rows, col):
+    """The area, the glow and the line, at full reveal, as an RGBA picture of the plot (cached by the caller)."""
+    from PIL import Image, ImageDraw, ImageFilter, ImageChops
+    px0, py0, px1, py1 = g["plot"]; m = 24
+    ox, oy = px0 - m, py0 - m; w, h = int(px1 - px0 + 2 * m), int(py1 - py0 + 2 * m)
+    S = lambda x, y: ((x - ox) * SS, (y - oy) * SS)
+    segs = [[S(g["x"](p[0]), g["y"](p[1])) for p in seg] for seg in segments(rows)]
+    big = (w * SS, h * SS)
+    # Area: the shape under each piece of line, filled with a fade from the line's highest point down to the plot's floor.
+    shape = Image.new("L", big, 0); sd = ImageDraw.Draw(shape); floor = (py1 - oy) * SS
+    for xy in segs:
+        if len(xy) > 1: sd.polygon(xy + [(xy[-1][0], floor), (xy[0][0], floor)], fill=255)
+    top = min(y for xy in segs for _, y in xy); fade = Image.new("L", (1, big[1]), 0)
+    for yy in range(big[1]):
+        u = (yy - top) / max(1, floor - top)
+        fade.putpixel((0, yy), int(118 * max(0.0, 1 - u) ** 1.35) if yy >= top else 118)
+    area = Image.new("RGBA", big, col + (0,)); area.putalpha(ImageChops.multiply(shape, fade.resize(big)))
+    # Glow: the line, wide and blurred.
+    glow = Image.new("RGBA", big, col + (0,)); gd = ImageDraw.Draw(glow)
+    for xy in segs:
+        if len(xy) > 1: gd.line(xy, fill=col + (150,), width=12 * SS, joint="curve")
+    glow = glow.filter(ImageFilter.GaussianBlur(9 * SS))
+    line = Image.new("RGBA", big, (0, 0, 0, 0)); ld = ImageDraw.Draw(line)
+    for xy in segs:
+        if len(xy) > 1: ld.line(xy, fill=col + (255,), width=5 * SS, joint="curve")
+        else: ld.ellipse((xy[0][0] - 4 * SS, xy[0][1] - 4 * SS, xy[0][0] + 4 * SS, xy[0][1] + 4 * SS), fill=col + (255,))
+    out = Image.alpha_composite(Image.alpha_composite(area, glow), line).resize((w, h), Image.Resampling.LANCZOS)
+    return out, (ox, oy)
+
+
+def _blend(im, draw_fn):
+    """Draws translucent shapes on their own layer and lays it over the card (drawing alpha straight onto the card would cut
+    holes in it)."""
+    from PIL import Image, ImageDraw
+    layer = Image.new("RGBA", im.size, (0, 0, 0, 0)); draw_fn(ImageDraw.Draw(layer)); im.alpha_composite(layer)
+
+
+def clear_spot(d, text, f, y, x0, x1, top, bottom, marks):
+    """Where a line's name reads best: at the left or right end of the line, above or below it, wherever the chart's own
+    marks ((x, top y, bottom y)) stay furthest from the words. Returns the text's top-left corner."""
+    tw = d.textlength(text, font=f); best = None
+    for x in (x0 + 12, x1 - 12 - tw):
+        for ty in (y - f.size - 12, y + 10):
+            if ty < top + 2 or ty + f.size > bottom - 2: continue
+            near = [max(a - (ty + f.size), ty - b, 0) for mx, a, b in marks if x - 8 <= mx <= x + tw + 8]
+            score = min(near) if near else 999
+            if best is None or score > best[0]: best = (score, x, ty)
+    return (best[1], best[2]) if best else (x0 + 12, max(top + 2, y - f.size - 12))
+
+
+def time_scale(d, g, kind, font):
+    """Eastern time: a faint line at each midnight with the date; on a one-day chart 6 AM, noon and 6 PM as well."""
+    et = ZoneInfo("America/New_York"); px0, py0, px1, py1 = g["plot"]; f = font(TEXT, "SemiBold"); lastx = -999
+    every = 24 if kind in ("weekly", "alert") else 6
+    for h in range(int(g["first"]) + 1, int(g["last"]) + 1):
+        t = dt.datetime.fromtimestamp(h * 3600, et)
+        if t.minute or t.hour % every: continue
+        x = g["x"](h)
+        for yy in range(int(py0), int(py1), 12): d.line((x, yy, x, yy + 4), fill=GRID, width=2)
+        word = f"{t:%b} {t.day}" if t.hour == 0 else f"{t.hour % 12 or 12} {'AM' if t.hour < 12 else 'PM'}"
+        if x - lastx > 112 and px0 + 50 < x < px1 - 56: d.text((x, py1 + 10), word, font=f, fill=AXIS, anchor="ma"); lastx = x
+
+
+def draw(im, box, c, reveal, font, pulse=0.0):
+    """The chart onto an RGBA card. `c`: kind, rows ([[hour, value]], the real points), span ((first, last) hour of the
+    period), start, start_name, end (the spoken figure), end_text (it as the voice says it), end_hours (the hours a middle
+    price covers, or None when the last point is the spoken figure), change (the card's headline). `reveal` 0..1 of the line
+    is shown from the left; `pulse` 0..1 is the dot's breathing. Returns the boxes the voice can light: tag, start, change."""
+    from PIL import ImageDraw
+    rows = c["rows"]; x0, y0, x1, y1 = box; d = ImageDraw.Draw(im)
+    end = c["end"]; start = c.get("start"); col = UP if start is None or end >= start else DOWN
+    g = layout(box, rows, (start, end), c.get("span") or (rows[0][0], rows[-1][0])); px0, py0, px1, py1 = g["plot"]
+    d.rounded_rectangle((x0 - 14, y0 - 14, x1 + 14, y1 + 10), radius=18, fill=NAVY, outline=RIM, width=2)
+    for k in range(1, 5):   # four faint level lines, no numbers: the tag carries the figure that is spoken
+        y = py0 + (py1 - py0) * k / 5
+        for xx in range(int(px0), int(px1), 10): d.line((xx, y, xx + 3, y), fill=GRID, width=2)
+    time_scale(d, g, c["kind"], font)
+    boxes = {}
+    marks = [(g["x"](h), g["y"](v), g["y"](v)) for h, v in rows]
+    if start is not None:   # the faint dashed start line
+        ys = g["y"](start)
+        for xx in range(int(px0), int(px1), 20): d.line((xx, ys, min(xx + 10, px1), ys), fill=MUTE, width=2)
+    key = (tuple(box), c["kind"], tuple(map(tuple, rows)), start, end, col)
+    if key not in _cache:
+        if len(_cache) > 24: _cache.clear()
+        _cache[key] = _line_layer(g, rows, col)
+    layer, (ox, oy) = _cache[key]
+    cut = int(min(layer.width, max(0, (px0 + (px1 - px0) * reveal) - ox)))
+    if cut > 0: im.alpha_composite(layer.crop((0, 0, cut, layer.height)), dest=(int(ox), int(oy)))
+    d = ImageDraw.Draw(im)
+    if start is not None:
+        nf = font(TEXT, "SemiBold"); name = c.get("start_name") or "START"
+        at = clear_spot(d, name, nf, ys, px0, px1, py0, py1, marks); tw = d.textlength(name, font=nf)
+        _blend(im, lambda ld: ld.rounded_rectangle((at[0] - 8, at[1] - 3, at[0] + tw + 8, at[1] + nf.size + 7), radius=8, fill=NAVY + (215,)))
+        d = ImageDraw.Draw(im); d.text(at, name, font=nf, fill=AXIS)
+        boxes["start"] = (at[0] - 10, at[1] - 6, at[0] + tw + 10, at[1] + nf.size + 10)
+    if reveal < .985: return boxes
+    # The latest price: a dot on the last real point; the spoken figure on the scale.
+    lh, lv = rows[-1]; ex, ey = g["x"](lh), g["y"](lv); ye = g["y"](end)
+    p = 9 + 9 * pulse
+    _blend(im, lambda ld: (ld.ellipse((ex - p - 6, ey - p - 6, ex + p + 6, ey + p + 6), fill=col + (int(70 * (1 - .6 * pulse)),)),
+                           ld.ellipse((ex - 15, ey - 15, ex + 15, ey + 15), fill=col + (90,))))
+    d = ImageDraw.Draw(im); d.ellipse((ex - 9, ey - 9, ex + 9, ey + 9), fill=col, outline=(255, 255, 255), width=3)
+    if c.get("end_hours"):   # a middle price: a bar over the hours it is the middle of, and its name
+        a, b = (g["x"](hh) for hh in c["end_hours"])
+        _blend(im, lambda ld: ld.rounded_rectangle((a - 4, ye - 6, b + 4, ye + 6), radius=6, fill=LEVEL + (70,)))
+        d = ImageDraw.Draw(im); d.line((a, ye, b, ye), fill=LEVEL, width=4)
+        nf = font(TEXT, "Bold"); name = c.get("end_name") or "END PRICE"
+        at = clear_spot(d, name, nf, ye, px0, px1, py0, py1, marks); tw = d.textlength(name, font=nf)
+        _blend(im, lambda ld: ld.rounded_rectangle((at[0] - 8, at[1] - 3, at[0] + tw + 8, at[1] + nf.size + 7), radius=8, fill=NAVY + (215,)))
+        d = ImageDraw.Draw(im); d.text(at, name, font=nf, fill=LEVEL); from_x = b
+    else: from_x = ex
+    for xx in range(int(from_x) + 14, int(px1), 10): d.line((xx, ye, xx + 4, ye), fill=col, width=2)   # dotted to the scale
+    # The change: a bracket from the start line to the tag, with the headline beside it when there is room.
+    if start is not None:
+        bx = px1 + 16; top, bot = sorted((ys, ye))
+        if bot - top > 30:
+            _blend(im, lambda ld: ld.line((bx, top, bx, bot), fill=col + (170,), width=3))
+            d = ImageDraw.Draw(im); d.line((bx - 7, ys, bx + 7, ys), fill=MUTE, width=3)
+        cf = font(TEXT, "Black"); text = c.get("change") or ""; tw = d.textlength(text, font=cf)
+        if bot - top >= 126 and text and bx + 10 + tw + 22 <= x1 + 8:
+            cy = (top + bot) / 2
+            r = (bx + 10, cy - 21, min(x1 + 8, bx + 10 + tw + 22), cy + 21)
+            _blend(im, lambda ld: ld.rounded_rectangle(r, radius=10, fill=col + (46,), outline=col + (220,), width=2))
+            d = ImageDraw.Draw(im); d.text(((r[0] + r[2]) / 2, cy), text, font=cf, fill=col, anchor="mm")
+            boxes["change"] = (r[0] - 6, r[1] - 6, min(im.width - 18, r[2] + 6), r[3] + 6)
+    # The tag: the spoken figure, filled in the card's colour, pointing at its level.
+    text = c["end_text"]; tf = font(30, "Black")
+    while tf.size > TEXT and d.textlength(text, font=tf) > AXIS_W - 18: tf = font(tf.size - 1, "Black")
+    tx0, tx1 = px1 + 6, x1 + 8; ty = min(max(ye, py0 + 4), py1 + 20)
+    d.polygon(((tx0 - 11, ty), (tx0 + 2, ty - 12), (tx0 + 2, ty + 12)), fill=col)
+    d.rounded_rectangle((tx0, ty - 25, tx1, ty + 25), radius=8, fill=col)
+    d.text(((tx0 + tx1) / 2, ty), text, font=tf, fill=INK, anchor="mm")
+    boxes["tag"] = (tx0 - 14, ty - 31, min(im.width - 18, tx1 + 6), ty + 31)
+    return boxes

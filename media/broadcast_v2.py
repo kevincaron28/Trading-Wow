@@ -314,7 +314,7 @@ def period_words(kind):
     return "VS 7-DAY AVERAGE" if kind == "alert" else "IN 7 DAYS" if kind == "weekly" else "IN 24 HOURS"
 
 def chart_card(im, d, s, w, h, right, c, unit=""):
-    """Shared layout of the candle and index cards: the item, the big number with an arrow, the two figures it is made of
+    """Shared layout of the item price-line and index cards: the item, the big number with an arrow, the two figures it is made of
     in one line under it, the chart, and one line of small print. The chart needs no key: its colours are the number's."""
     up = s["after"] >= s["before"]; col = TONE[s["tone"]]
     d.text((w - 34, 63), period_words(c["kind"]), font=font(SMALL, "Bold"), fill=WHITE, anchor="rm")
@@ -338,15 +338,17 @@ def chart_card(im, d, s, w, h, right, c, unit=""):
     note = lines_for(d, s.get("note"), SMALL, w - 80, "Medium")
     b = draw_lines(d, 40, h - 50, note, MUTED); boxes["note"] = (26, b[1] - 8, w - 26, h - 10)
     return {"metric_y": my, "col": col, "metric_size": size, "metric_w": w - 64 - int(36 + size * .5 + 14), "arrow": 1 if up else -1,
-            "chart": False, "candles": (44, ly + 72, w - 44, h - 72), "boxes": boxes}
+            "chart": False, "line_box": (44, ly + 76, w - 44, h - 72), "boxes": boxes}
 
-def candle_static(d, s, w, h, right, im=None):
-    """A price card that gives its room to the chart (market_chart.py). Item, big number, the two prices behind it and the
-    candles; the chart's only words are its dates and the spoken price on the scale."""
-    return chart_card(im, d, s, w, h, right, s["candles"])
+def price_line_static(d, s, w, h, right, im=None):
+    """A price card that gives its room to the chart (market_chart.py, drawn by line_chart.py). Item, big number, the two
+    prices behind it and the real hourly price line; the chart's only words are its times, the start line's name and the
+    spoken price on the scale."""
+    import market_chart
+    return chart_card(im, d, s, w, h, right, market_chart.chart(s))
 
 def index_static(d, s, w, h, right, im=None):
-    """An index card with the line chart of the index over the period (index_chart.py), laid out like a candle card. Index
+    """An index card with the line chart of the index over the period (index_chart.py), laid out like a price card. Index
     levels are points, not gold, and say so."""
     geo = chart_card(im, d, s, w, h, right, s["index_chart"], " pts"); geo["index"] = True
     return geo
@@ -359,7 +361,8 @@ def card_static(ep, s) -> tuple[Image.Image, dict]:
     d.rounded_rectangle((0, 0, w - 1, h - 1), radius=28, fill=PANEL + (246,), outline=LINE, width=2)
     d.rounded_rectangle((0, 0, w - 1, 14), radius=7, fill=col)
     right = label_pill(d, s, col)
-    if s.get("candles"): return im, candle_static(d, s, w, h, right, im)
+    import market_chart
+    if market_chart.chart(s): return im, price_line_static(d, s, w, h, right, im)
     if s.get("index_chart"): return im, index_static(d, s, w, h, right, im)
     y, title_box, nlines = item_head(im, s, w, 66, True); d = ImageDraw.Draw(im)
     boxes = {"title": title_box}
@@ -474,11 +477,15 @@ def draw_card_dynamic(card, geo, s, t, lead, cues=()):
         d.polygon(((36, cy + half * .9 * a), (36 + 2 * half, cy + half * .9 * a), (36 + half, cy - half * a)), fill=col); mx = int(36 + 2 * half + 14)
     d.text((mx, geo["metric_y"] - 8), text, font=mf, fill=col)
     spark = s.get("spark") or []
-    if geo.get("candles"):
+    chart_lights = {}
+    if geo.get("line_box"):
+        # The line draws in from the left, then its latest-price dot breathes (never a still card).
         import market_chart, index_chart
-        done = (0.35 + 0.65 * ease(t / 0.9)) if lead else ease((t - 0.2) / 1.5)
-        if geo.get("index"): index_chart.draw(im, geo["candles"], s["index_chart"], done, font, 4 + 4 * math.sin(t * 7))
-        else: market_chart.draw(im, geo["candles"], s["candles"], done, font, 7 + 4 * math.sin(t * 7))
+        done = 1.0 if lead else ease((t - 0.2) / 1.5)
+        pulse = .5 + .5 * math.sin(t * 2.8)
+        if geo.get("index"): chart_lights = index_chart.draw(im, geo["line_box"], s["index_chart"], done, font, pulse, s["metric"])
+        else: chart_lights = market_chart.draw(im, geo["line_box"], market_chart.chart(s), done, font, pulse, s["metric"])
+        d = ImageDraw.Draw(im)
     elif geo.get("chart"):
         x0, y0, x1, y1 = geo["chart_box"]; vals = [v for v in spark if isinstance(v, (int, float)) and math.isfinite(v) and v > 0]
         lo, hi = min(vals), max(vals); reveal = (0.35 + 0.65 * ease(t / 0.9)) if lead else ease((t - 0.25) / 1.3)
@@ -524,9 +531,11 @@ def draw_card_dynamic(card, geo, s, t, lead, cues=()):
     _sheen(im, (14, 0, w - 14, 13), t)
     box = dict(geo["boxes"])   # where each part of the card sits (card_static), plus the headline as drawn now
     box["metric"] = (22, geo["metric_y"] + 4, min(w - 22, mx + d.textlength(s["metric"], font=mf) + 18), geo["metric_y"] + int(geo["metric_size"] * 1.02))
+    also = {"after": "tag", "before": "start", "metric": "change"}   # a figure said lights its place on the chart too
     for at, part in cues:
         a = light_at(t - at)
         if a > 0 and part in box: _light(im, box[part], a)
+        if a > 0 and also.get(part) in chart_lights: _light(im, chart_lights[also[part]], a, 10)
     return im
 
 def cta_card(t) -> Image.Image:
