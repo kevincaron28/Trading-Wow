@@ -1,0 +1,32 @@
+name: Wowhead feed probe (temporary)
+on:
+  push:
+    branches: [claude/wowhead-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q Pillow numpy
+      - run: |
+          cd media
+          python wowhead.py due || true
+          python - <<'PY'
+          import wowhead, datetime as dt
+          items = wowhead.parse(wowhead.fetch())
+          for s in items[:12]:
+              print(s["at"].isoformat(), s["cats"], s["title"], "|", s["text"][len(s["title"]):][:200], "| topic:", (wowhead.topic(s) or {}).get("title"))
+          PY
+          python - <<'PY'
+          import news, datetime as dt
+          t = news.fetch(news.TRACKER)
+          now = dt.datetime.now(dt.timezone.utc)
+          for p in t.get("posts", [])[:15]:
+              print(p.get("created_at"), p.get("category_id"), p.get("topic_id"), p.get("topic_title"), p.get("username"))
+          PY
+          python produce.py --kind news --key $(date -u +%F) --plan-only --out /tmp/o --manual | tail -c 600 || true
