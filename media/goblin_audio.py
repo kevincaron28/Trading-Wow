@@ -396,7 +396,7 @@ FXS = dict(turn=turn, up=lambda s: coins(s, 5), down=slump, flat=tick, gold=purs
 FXS_SOFT = dict(turn=turn_soft, up=lambda s: soft_coins(s, 4), down=slump, flat=tick_soft, gold=purse_soft, alarm=alarm_soft, tick=tick_soft)
 # GOLDCANDLE_SOUND=classic brings back the Dec 19 set (bright horn call, drums with slap, six-strike alarm).
 # GOLDCANDLE_INTRO picks the opening from OPENINGS.
-DEFAULT_INTRO = "counting_house"
+DEFAULT_INTRO = "counting_house"   # Kevin, Dec 22: "A: Counting house"
 
 
 def style(name=None): return (name or os.environ.get("GOLDCANDLE_SOUND") or "soft").strip().lower()

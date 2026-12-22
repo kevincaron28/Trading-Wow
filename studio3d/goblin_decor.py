@@ -428,7 +428,7 @@ def apply(scene=None):
     ships_wheel(m, 0.0, 6.05)
     palm_fronds(m, (-4.0, 2.25, 7.15), -.25, 7, seed=3)
     palm_fronds(m, (4.0, 2.25, 7.15), math.pi + .25, 7, seed=8)
-    for k, x in enumerate((-.42, .50)): valve(m, x, k)
+    for k, x in enumerate((-.42, .36)): valve(m, x, k)   # .36 clears the wow_look lantern in Zip's shot
     notice(m, -2.70, 4.62, [(0, .36, .17, "WANTED"), (0, .20, .075, "SHINY THINGS"), (0, .05, .075, "OF ANY KIND"),
                             (0, -.13, .060, "PAID IN GOLD"), (0, -.25, .060, "NO QUESTIONS"), (0, -.40, .042, "ASK AT THE DESK")], 0, .04)
     notice(m, 2.62, 4.62, [(0, .36, .15, "NOTICE"), (0, .17, .068, "NO CREDIT"), (0, .04, .068, "NO REFUNDS"),
