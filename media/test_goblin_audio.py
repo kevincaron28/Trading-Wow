@@ -35,6 +35,31 @@ class GoblinAudio(unittest.TestCase):
         rest = bare[ga.SR:7 * ga.SR] - g * voice[ga.SR:7 * ga.SR]
         self.assertGreater(20 * np.log10(rms(g * voice) / rms(rest)), 10)
 
+    def test_soft_set_is_the_default_and_counting_house_opens(self):
+        self.assertEqual(ga.style(), "soft"); self.assertEqual(ga.intro_name(), "counting_house")
+        self.assertEqual(ga.intro_name("no_such_intro"), "counting_house"); self.assertEqual(ga.style("classic"), "classic")
+
+    def test_soft_sounds_keep_out_of_the_biting_band(self):
+        """Kevin, Dec 22: the intro was aggressive. Every soft cue keeps most of its energy under 2 kHz and little over 3 kHz."""
+        def share(x, lo, hi=24000):
+            X = np.abs(np.fft.rfft(x)) ** 2; f = np.fft.rfftfreq(len(x), 1 / ga.SR); return float(X[(f > lo) & (f < hi)].sum() / X.sum())
+        clips = {n: f(50, 0) for n, f in ga.OPENINGS.items()}
+        clips.update(closing=ga.closing_soft(50, 0), alarm=ga.alarm_soft(0), turn=ga.turn_soft(0))
+        for n, x in clips.items():
+            self.assertLess(share(x, 3000), 0.05, n)
+        self.assertLess(share(ga.opening_counting_house(50, 0), 2000, 5000), share(ga.opening(50, 0), 2000, 5000), "softer than Dec 19")
+
+    def test_every_soft_effect_is_finite_bounded_and_short(self):
+        for name, fn in ga.FXS_SOFT.items():
+            x = np.asarray(fn(3)); self.assertTrue(np.isfinite(x).all(), name)
+            self.assertGreater(np.abs(x).max(), 0.05, name); self.assertLessEqual(np.abs(x).max(), 1.2, name); self.assertLess(len(x) / ga.SR, 4.0, name)
+
+    def test_the_opening_is_much_quieter_than_dec_19(self):
+        """The title second (opening alone) at about half the Dec 19 level: measured after the -14 LUFS master step, the
+        old opening played 3.6 LU over the voice and the counting house plays about 2.5 LU under it."""
+        t = np.arange(9 * ga.SR) / ga.SR; voice = .5 * np.sin(2 * np.pi * 180 * t) * (t > 1.0) * (np.sin(2 * np.pi * 1.5 * t) > -.3)
+        lvl = {s: rms(np.asarray(ga.mix(voice.copy(), [], 9.0, 0, sound=s))[: int(.9 * ga.SR)]) for s in ("soft", "classic")}
+        self.assertLess(lvl["soft"], 0.65 * lvl["classic"])
 
 if __name__ == "__main__":
     unittest.main()
