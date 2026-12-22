@@ -56,6 +56,10 @@ android {
             // The mapping file goes inside the .aab, so Play shows readable crash stacks. Resources are not shrunk: plugins
             // look some up by name from the web config (notification icons), which the shrinker cannot see.
             minifyEnabled true
+            // Native debug symbols (Play Console's "no debug symbols" warning): the symbol table of every native library
+            // (the background runner's JavaScript engine and the Google libraries) goes inside the .aab, so Play shows
+            // readable native crash and ANR stacks. Needs the NDK, which Gradle finds or installs on the build machine.
+            ndk { debugSymbolLevel 'SYMBOL_TABLE' }
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

@@ -68,6 +68,13 @@ jobs:
           # Upload key certificate, or Play refuses the upload.
           keytool -printcert -jarfile "$GITHUB_WORKSPACE/goldcandle-${GOLDLINE_VERSION_NAME}.aab" | grep -E "Owner|SHA256:" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "Play bundle: goldcandle-${GOLDLINE_VERSION_NAME}.aab, version code ${GOLDLINE_VERSION_CODE}" >> "$GITHUB_STEP_SUMMARY"
+          # Native debug symbols travel inside the bundle (android/app/build.gradle, debugSymbolLevel): Play reads them from
+          # BUNDLE-METADATA, so Play Console shows no "no debug symbols" warning. Fail the build if they are missing.
+          if unzip -l "$GITHUB_WORKSPACE/goldcandle-${GOLDLINE_VERSION_NAME}.aab" | grep -q "BUNDLE-METADATA/com.android.tools.build.debugsymbols/"; then
+            echo "Native debug symbols: included" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::The Play bundle has no native debug symbols"; exit 1
+          fi
 
       - name: Remove the key file
         if: always()
