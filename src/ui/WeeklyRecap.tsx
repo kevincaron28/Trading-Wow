@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { openChart, useStore } from "../app/store";
-import { t, type Lang, localeOf } from "../lib/i18n";
+import { t, type Lang, localeOf, keepPercent } from "../lib/i18n";
 import { formatPoints } from "../lib/money";
 import { activeZone, formatDate } from "../lib/time";
 import { pctText, recapSummary, weeklyEmpty, weeklySummary, type RecapFile, type RecapKind, type WeeklyRecap } from "../lib/weekly";
@@ -41,14 +41,14 @@ export function WeeklyCard({ recap, onOpen }: { recap: WeeklyRecap | null; onOpe
   return (
     <button type="button" class="ov-card ov-week" onClick={onOpen}>
       <span class="ov-week-range">{weekRange(w, s.lang)}</span>
-      {lines.slice(0, 3).map((l) => <span class="ov-week-line">{l}</span>)}
+      {lines.slice(0, 3).map((l) => <span class="ov-week-line">{keepPercent(l)}</span>)}
       <span class="link-btn">{t(s.lang, "seeFullRecap")} ›</span>
     </button>
   );
 }
 
 function Pill({ value, lang }: { value: number | null; lang: Lang }) {
-  return <span class={`pill ${value == null ? "" : value >= 0 ? "up" : "down"}`}>{value == null ? "–" : pctText(value, lang, true)}</span>;
+  return <span class={`pill ${value == null ? "" : value >= 0 ? "up" : "down"}`}>{value == null ? "–" : keepPercent(pctText(value, lang, true))}</span>;
 }
 
 /** The full weekly recap (replaces the Market tab's content until Back). */
@@ -162,7 +162,7 @@ export function RecapBody({ recap, kind, rolling = false }: { recap: (WeeklyReca
     : { idx: "periodIndexes", up: "periodRisers", down: "periodFallers", flips: "periodFlips", crafts: "periodCrafts", ago: "atStart" } as const;
   return (<>
     <div class="ov-card ov-week static">
-      {recapSummary(w!, kind, lang, names.item, names.index).map((l) => <span class="ov-week-line">{l}</span>)}
+      {recapSummary(w!, kind, lang, names.item, names.index).map((l) => <span class="ov-week-line">{keepPercent(l)}</span>)}
     </div>
 
     {/* Indexes are built for the US houses only (collector/publish-region.sh): no empty section elsewhere. */}

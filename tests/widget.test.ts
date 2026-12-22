@@ -20,7 +20,7 @@ describe("home-screen widget rows", () => {
       { name: "Item 3", price: "8s", change: "–", dir: 0 },
       { name: "Item 4", price: "–", change: "–", dir: 0 },
     ]);
-    expect(formatChange(2.25, "fr")).toBe("+2,3 %");
+    expect(formatChange(2.25, "fr")).toBe("+2,3\u00a0%");
   });
 
   it("the background runner builds the same rows from the latest prices", async () => {
