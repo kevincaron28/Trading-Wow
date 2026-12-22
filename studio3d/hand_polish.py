@@ -109,6 +109,12 @@ def safe_overshoot(H, rest, pose, w=OVER):
     return over if AC.elbows_ok(rise) else pose
 
 
+# How far each resting finger turns toward the middle finger (0 = as built, 1 = along it). Kevin, Dec 22: Mags's big
+# hands looked spread out, so his fingers close more.
+FAN_CLOSE = {"grix": ((2, .4), (4, .4), (5, .5)),
+             "mags": ((2, .65), (4, .65), (5, .75))}
+
+
 def relaxed_rest(H):
     """Resting hands with the fingers drawn together a little (they were splayed like starfish)."""
     H.apply(H.rest)
@@ -118,7 +124,8 @@ def relaxed_rest(H):
         if not mid: continue
         lead = (mid.tail - mid.head).normalized()
         _, _, normal = H.hand_frame(s)
-        for i, share in ((2, .4), (4, .4), (5, .5)):
+        who = bpy.context.scene.get("anchor_id") or "grix"
+        for i, share in FAN_CLOSE.get(who, FAN_CLOSE["grix"]):
             b = bones.get(f"finger{i}-1.{s}")
             if not b: continue
             d = (b.tail - b.head).normalized()
