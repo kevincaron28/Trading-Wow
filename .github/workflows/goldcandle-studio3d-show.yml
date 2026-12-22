@@ -185,6 +185,7 @@ jobs:
           python -m unittest discover -s studio3d -p "test_react.py"
           python -m unittest discover -s studio3d -p "test_render_split.py"
           python -m unittest discover -s studio3d -p "test_render_resume.py"
+          python -m unittest discover -s studio3d -p "test_gesture_plan.py"
           python -m unittest discover -s studio3d -p "test_show_card.py"
           python -m unittest discover -s studio3d -p "test_habits.py"
           python -m unittest discover -s studio3d -p "test_gaze.py"

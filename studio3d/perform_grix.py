@@ -122,7 +122,10 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import grix_motion
 import show_habits; show_habits.perform(grix_motion, a.plan, scene)   # his coin flip only when it is the show's habit (ROADMAP item 12)
 try:
-    gestures = grix_motion.animate(scene, rig, timeline, total, FPS, meta.get('seed', 7), bpy.data.materials.get('Coin gold'))
+    # the show's own beats (SHOW/timeline.json) say when the body is on screen and which item a line is about
+    import gesture_plan
+    gestures = grix_motion.animate(scene, rig, timeline, total, FPS, meta.get('seed', 7), bpy.data.materials.get('Coin gold'),
+                                   master=gesture_plan.master_beats(a.plan))
 except Exception as e:  # never lose an episode over body motion
     import traceback; traceback.print_exc(); print('MOTION skipped:', e, flush=True); gestures = []
 

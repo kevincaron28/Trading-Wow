@@ -497,20 +497,57 @@ def gestures():
             last[b] = q
             pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = q; pb.keyframe_insert('rotation_quaternion', frame=f + AC.lag(b))
 
+    def key_mix(pose, w, f):
+        # part of the way from rest to pose, arm bones only (the hand keeps its resting shape)
+        for b, q in lib[pose].items():
+            pb = rig.pose.bones.get(b)
+            if pb is None or not b.startswith(('upperarm', 'lowerarm01', 'clavicle')): continue
+            r = lib['rest'][b]; m = r.slerp(q, w)
+            if b in last and m.dot(last[b]) < 0: m.negate()
+            last[b] = m
+            pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = m; pb.keyframe_insert('rotation_quaternion', frame=f)
+
+    # Gestures on the word that matters (gesture_plan.py, ROADMAP item 10): "present" lands on the line's stressed word
+    # after a short wind-up, a long line adds "both" on a later one, and chart beats (Zip behind the card) get none.
+    # GOLDCANDLE_WORD_GESTURES=0: the fixed offsets below, chart points included.
+    import gesture_plan as GP
+    words = GP.on()
+    IN, OUT = .34, .38
+    PREP, STROKE = .2, .24
+    master = GP.master_beats(a.plan) if words else None
+    vis = GP.visible(timeline, master) if words else {}
+    names = GP.titles(timeline, master) if words else {}
     ev = []
     for i, sc in enumerate(timeline):
         t0, L, v = sc['start'], sc['length'], sc.get('vstart', sc['start'])
         if sc['shot'] == 'chart':
+            if words: continue
             tr = 'trace_down' if sc.get('tone') == 'down' else 'trace_up'
-            ev.append((t0 + .3, ['point', tr], min(2.6, max(1.0, L * .6))))
+            ev.append((t0 + .3, ['point', tr], min(2.6, max(1.0, L * .6)), None))
         elif sc['shot'] == 'anchor':
-            ev.append((max(.9, v + .35), ['present'], min(1.3, L * .3)))
-            if L > 4.0: ev.append((v + L * .58, ['both'], min(1.2, L * .22)))
+            if words and sc.get('words'):
+                for k, (lands, hold, _, _) in enumerate(GP.plan_line(sc, vis.get(i, 0.0), names.get(i), PREP, STROKE,
+                                                                     max_hold=1.3, second=L > 4.0)):
+                    ev.append((lands - PREP - STROKE, ['present' if k == 0 else 'both'], hold, lands))
+                continue
+            ev.append((max(.9, v + .35), ['present'], min(1.3, L * .3), None))
+            if L > 4.0: ev.append((v + L * .58, ['both'], min(1.2, L * .22), None))
         elif sc['shot'] == 'cta':
-            ev.append((t0 + .3, ['both'], min(1.4, max(.5, L - 1.0))))
-    IN, OUT, SETTLE = .44, .52, HP.SETTLE   # were .34 and .38 with no settle
+            ev.append((t0 + .3, ['both'], min(1.4, max(.5, L - 1.0)), None))
+    IN, OUT, SETTLE = .44, .52, HP.SETTLE   # polished timing (were .34 and .38 with no settle)
     key('rest', 1); until = -9; n = 0   # not `last`: that is the keys' sign memory above
-    for t, seq, hold in sorted(ev):
+    for t, seq, hold, lands in sorted(ev, key=lambda e: e[0]):
+        if lands is not None:
+            if t < until + .1 or lands + hold + OUT > total: continue   # stays on its word or is left out
+            # wind-up: the arm lifts part of the way (elbow still below the shoulder: it only moves toward a checked pose)
+            key('rest', fr(t)); key_mix(seq[0], .3, fr(lands - STROKE))
+            if hold > SETTLE + .1:   # land a touch past the pose on the word and settle into it (elbow-checked overshoot)
+                key(over[seq[0]], fr(lands)); key(seq[0], fr(lands + SETTLE))
+            else:
+                key(seq[0], fr(lands))
+            key(seq[0], fr(lands + hold - .08))
+            key('rest', fr(lands + hold + OUT)); until = lands + hold + OUT; n += 1
+            continue
         t = max(t, until + .3)
         if t + IN + hold + OUT > total: continue
         key('rest', fr(t))

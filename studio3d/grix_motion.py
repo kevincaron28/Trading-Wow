@@ -20,6 +20,7 @@ Breathing and sway run the whole time; they get a touch livelier while he talks.
 import bpy, math, random
 from mathutils import Vector, Matrix, Quaternion, Euler
 import hand_polish as HP
+import gesture_plan as GP
 
 SIDES = ("L", "R")  # MPFB default rig: +x is Grix's left (screen right in the front cameras)
 CHAIN = ("upperarm01", "upperarm02", "lowerarm01", "lowerarm02", "wrist")
@@ -206,8 +207,20 @@ def _key(rig, pose, frame, bones=None):
         pb = rig.pose.bones[b]; pb.rotation_quaternion = HP.same_sign(rig, b, frame, q); pb.keyframe_insert("rotation_quaternion", frame=frame)
 
 
-def _plan(timeline, total, rnd, IN=.32, OUT=.36):
-    """Gesture events (start seconds, name, hold seconds) timed to the story beats."""
+# Wind-up and stroke (gesture_plan.py, ROADMAP item 10): the arm lifts part of the way in PREP seconds, then the stroke
+# lands on the stressed word in STROKE seconds. Grix's polished hands move a little slower than the team's.
+PREP, STROKE = {True: .35, False: .22}, {True: .30, False: .22}
+PREP_SHARE = .35   # how far toward the gesture the arm lifts in the wind-up (the hand keeps its resting shape)
+
+
+def _plan(timeline, total, rnd, IN=.32, OUT=.36, master=None, polished=False):
+    """Gesture events (start seconds, name, hold seconds) timed to the story beats. A gesture on a stressed word
+    (gesture_plan.py) carries a fourth value, when it lands: it starts its wind-up at `start` and arrives then; the
+    others reach their pose at start + IN. GOLDCANDLE_WORD_GESTURES=0: the Dec 18 fixed offsets, chart beats included."""
+    words = GP.on()
+    vis = GP.visible(timeline, master) if words else {}
+    names = GP.titles(timeline, master) if words else {}
+    lead = PREP[polished] + STROKE[polished]
     ev = []
     for i, sc in enumerate(timeline):
         t0, L, v = sc["start"], sc["length"], sc.get("vstart", sc["start"])
@@ -219,9 +232,16 @@ def _plan(timeline, total, rnd, IN=.32, OUT=.36):
             continue
         if sc["shot"] == "anchor":
             g = "shrug" if sc.get("tone") == "down" else "open"
+            if words and sc.get("words"):
+                hits = GP.plan_line(sc, vis.get(i, 0.0), names.get(i), PREP[polished], STROKE[polished],
+                                    second=sc.get("tone") == "up")
+                for k, (lands, hold, _, _) in enumerate(hits):
+                    ev.append((lands - lead, g if k == 0 else "rub", hold, lands))
+                continue
             ev.append((max(1.15, v + .35), g, min(1.1, L * .25)))
             if sc.get("tone") == "up": ev.append((v + L * .55, "rub", min(1.6, L * .3)))
         elif sc["shot"] == "chart":
+            if words: continue   # the body is a blurred circle behind the card (roadmap finding 5)
             g = "rub" if (sc.get("tone") == "up" and i % 2 == 0) else "point"
             ev.append((t0 + .35, g, min(2.4, max(.9, L * .5))))
         elif sc["shot"] == "cta":
@@ -230,18 +250,21 @@ def _plan(timeline, total, rnd, IN=.32, OUT=.36):
             if cut >= 1.5: ev.append((t0 + .1, "open", max(.1, cut - IN - OUT - .3)))
             if left >= .25 + IN + 1.25: ev.append((t0 + cut + (.02 if cut else .25), "flip", 1.25))
             if not cut or left < .25 + IN + 1.25: ev.append((t0 + cut + (1.9 if not cut else .1), "open", min(1.0, max(.4, left - 2.6))))
-    # keep events apart and inside the episode
+    # keep events apart and inside the episode; a gesture on a word is dropped rather than moved off its word
     out, last = [], -9
-    flip = next((t for t, g, _ in ev if g == "flip"), None)
-    for t, g, h in sorted(ev):
+    flip = next((e[0] for e in ev if e[1] == "flip"), None)
+    for e in sorted(ev, key=lambda e: e[0]):
+        t, g, h = e[:3]; lands = e[3] if len(e) > 3 else None
+        reach = (lands - t) if lands is not None else IN
+        if lands is not None and t < last + .1: continue
         t = max(t, last + .25)
-        if flip is not None and g != "flip" and t < flip < t + h + IN + OUT + .27: continue   # the coin flip keeps its moment
-        if t + IN + OUT + .02 > total: continue
-        out.append((t, g, h)); last = t + h + IN + OUT + .02
+        if flip is not None and g != "flip" and t < flip < t + reach + h + OUT + .27: continue   # the coin flip keeps its moment
+        if t + reach + OUT + .02 > total or t < 0: continue
+        out.append((t, g, h) if lands is None else (t, g, h, lands)); last = t + reach + h + OUT + .02
     return out
 
 
-def animate(scene, rig, timeline, total, fps=30, seed=7, coin_material=None):
+def animate(scene, rig, timeline, total, fps=30, seed=7, coin_material=None, master=None):
     if rig is None:
         print("MOTION skipped: no rig", flush=True); return []
     rnd = random.Random(seed + 101)
@@ -259,11 +282,30 @@ def animate(scene, rig, timeline, total, fps=30, seed=7, coin_material=None):
     put = HP.key if polished else _key
     arm_bones = set(H.bones)
     IN, OUT = (HP.IN, HP.OUT) if polished else (.32, .36)
-    events = _plan(timeline, total, rnd, IN, OUT)
+    events = _plan(timeline, total, rnd, IN, OUT, master, polished)
+    arm_chain = {b for b in arm_bones if b.startswith(("upperarm", "lowerarm01", "clavicle"))}
     _key(rig, lib["rest"], 1)
     busy = []; over = {}
-    for t, g, hold in events:
+    for e in events:
+        t, g, hold = e[:3]; lands = e[3] if len(e) > 3 else None
         a, b = fr(t), fr(t + IN)
+        if lands is not None and g not in ("rub", "flip"):
+            # wind-up, then the stroke lands on the word: rest -> arm lifted part of the way (hand as it rests, so no
+            # fingertip dips into the desk) -> the pose on the word -> hold -> home
+            prep = {k: (q.slerp(lib[g][k], PREP_SHARE) if k in arm_chain else q) for k, q in lib["rest"].items()}
+            put(rig, lib["rest"], a); put(rig, prep, fr(lands - STROKE[polished])); b = fr(lands)
+            if polished:
+                if g not in over: over[g] = HP.safe_overshoot(H, lib["rest"], lib[g])   # elbow-checked, as below
+                put(rig, over[g], b); put(rig, lib[g], fr(lands + HP.SETTLE))
+                if hold > .7: put(rig, _mix(lib[g], lib["rest"], .09), fr(lands + hold * .6))
+            else:
+                put(rig, lib[g], b)
+                if hold > .7: put(rig, _mix(lib[g], lib["rest"], .12), fr(lands + hold * .5))
+            c = fr(lands + hold); put(rig, lib[g], c)
+            put(rig, lib["rest"], c + round(OUT * fps))
+            busy.append((t - .3, lands + hold + OUT + .3))
+            continue
+        if lands is not None: t = lands - IN; a, b = fr(t), fr(lands)   # a rub on a word: it starts rubbing there
         if g == "rub":
             put(rig, lib["rest"], a); f = b; k = 0
             step = 9 if polished else 5   # frames per half circle
@@ -300,8 +342,8 @@ def animate(scene, rig, timeline, total, fps=30, seed=7, coin_material=None):
         t += rnd.uniform(2.2, 4.0)
     _key(rig, lib["rest"], end)
     _breathe(scene, rig, timeline, total, fps, rnd)
-    print("MOTION gestures", [(round(t, 2), g, round(h, 2)) for t, g, h in events], flush=True)
-    return events
+    print("MOTION gestures", [tuple(round(x, 2) if isinstance(x, float) else x for x in e) for e in events], flush=True)
+    return [e[:3] for e in events]
 
 
 def _mix(p, q, w):
