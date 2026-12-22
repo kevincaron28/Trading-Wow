@@ -6,6 +6,8 @@ media/publish.py. The record is what keeps it to once: publish.py claims it befo
   - A platform that said no (TikTok sign-in, too many drafts) is tried again every time, and Kevin gets one issue about
     it, closed by itself once the video is up.
   - An upload that may have gone through is never repeated; Kevin gets an issue to look at the channel.
+  - Before the first post of a show, Grix's calls are checked against the latest prices (media/fresh_check.py). An out of
+    date call holds the show and opens one issue; it posts once prices come back or Kevin closes the issue as completed.
 Left alone: runs still working, samples and other branches, episodes Kevin skipped ("Close as not planned"), and
 everything while GOLDCANDLE_EPISODES_PAUSED exists or GOLDCANDLE_PUBLISH isn't auto.
 
@@ -14,7 +16,7 @@ Usage:  python media/catch_up.py [--dry]     (env GH_TOKEN, GITHUB_REPOSITORY, O
 import argparse, datetime as dt, io, json, os, pathlib, re, subprocess, sys, tempfile, zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import publish, release
+import fresh_check, publish, release
 
 SINCE = dt.datetime(2026, 12, 18, 11, 29, tzinfo=dt.timezone.utc)   # Kevin turned posting on; older renders were tests
 DAYS = 4                 # episode days looked back (a weekly: its last two resets)
@@ -145,6 +147,38 @@ class GitHub:
                  "body": body, "labels": [MARK], "assignees": [self.owner]}).encode())
         return "told Kevin"
 
+    def _held(self, eid):
+        marker = f"<!-- goldcandle-held {eid} -->"
+        issues = self.api(f"issues?labels={MARK}&state=all&per_page=100") or []
+        return marker, next((i for i in issues if marker in (i.get("body") or "")), None)
+
+    def held(self, eid):
+        """What Kevin's held-show issue says: None (no issue), 'open', 'go' (closed as completed) or 'skip' (not planned)."""
+        _, issue = self._held(eid)
+        if not issue: return None
+        if issue["state"] == "open": return "open"
+        return "skip" if issue.get("state_reason") == "not_planned" else "go"
+
+    def hold(self, eid, lines):
+        marker, issue = self._held(eid)
+        if issue: return "already told"
+        kind, day = eid.split("-", 3)[2:]
+        if not self.api(f"labels/{MARK}", missing_ok=True):
+            self.api("labels", "-f", f"name={MARK}", "-f", "color=d73a4a")
+        body = (f"@{self.owner} the GoldCandle {kind} show for {day} is finished, but a call in it no longer matches today's prices, "
+                "so it is held (media/fresh_check.py).\n\n" + "\n".join("- " + l for l in lines) +
+                "\n\nIt is checked again every half hour and posts by itself if the price comes back.\n"
+                "- To post it anyway: close this issue as completed.\n- To skip it: close it as not planned.\n\n" + marker + "\n")
+        self.api("issues", "--input", "-", body=json.dumps({"title": f"GoldCandle {kind} {day} held: a call is out of date",
+                 "body": body, "labels": [MARK], "assignees": [self.owner]}).encode())
+        return "told Kevin"
+
+    def unhold(self, eid, lines):
+        _, issue = self._held(eid)
+        if issue and issue["state"] == "open":
+            self.api(f"issues/{issue['number']}/comments", "-f", "body=Prices came back, so the calls hold again. Posting now.\n\n" + "\n".join("- " + l for l in lines))
+            self.api(f"issues/{issue['number']}", "-X", "PATCH", "-f", "state=closed", "-f", "state_reason=completed")
+
     def settled(self, eid, platform):
         _, issue = self._alert(eid, platform)
         if issue and issue["state"] == "open":
@@ -152,7 +186,7 @@ class GitHub:
             self.api(f"issues/{issue['number']}", "-X", "PATCH", "-f", "state=closed")
 
 
-def sweep(hub, places, now=None, dry=False, post=publish.run):
+def sweep(hub, places, now=None, dry=False, post=publish.run, fresh=fresh_check.check_folder):
     """Returns report lines. hub is GitHub (or a stand-in in the tests)."""
     now = now or dt.datetime.now(dt.timezone.utc)
     report, handled, skip = [], set(), hub.skipped()
@@ -161,6 +195,7 @@ def sweep(hub, places, now=None, dry=False, post=publish.run):
         if now.hour not in PACED_WINDOWS: return False
         last = hub.last_post(p)
         return last is None or now - last >= dt.timedelta(hours=PACE_HOURS[p])
+    every = tuple(places)
     paced = {p for p in places if p in PACE_HOURS}; places = [p for p in places if due(p)]
     recent = {eid for _, eid in wanted(now)}
     for name, eid in wanted(now, PACED_DAYS if paced & set(places) else DAYS):
@@ -184,6 +219,11 @@ def sweep(hub, places, now=None, dry=False, post=publish.run):
                     eid, p, "The upload was cut off, so it may or may not have gone through.", retry=False) + ")"))
         if not todo:
             continue
+        # The first post of a show is held while one of Grix's calls is out of date (media/fresh_check.py, audit P1).
+        first = all(state(hub.record(p, eid), now) == "missing" for p in every)
+        gate = hub.held(eid) if first else None
+        if gate == "skip":
+            report.append(f"{eid}: held, and Kevin chose to skip it"); continue
         places = [p for p in places if not (p in paced and p in todo)]   # one video, then wait for the next turn
         if dry:
             report.append(f"{eid}: would post on {', '.join(todo)}"); continue
@@ -193,6 +233,12 @@ def sweep(hub, places, now=None, dry=False, post=publish.run):
                 md, _ = publish.load(t)
                 if md["episode_id"] != eid:
                     raise publish.Refused(f"the file is {md['episode_id']}, not {eid}")
+                if first and gate != "go":
+                    stuck, lines = fresh(t, now=now)
+                    if stuck:
+                        report.append(f"{eid}: held, a call is out of date (" + hub.hold(eid, lines) + "): " + "; ".join(lines)); continue
+                    if gate == "open":
+                        hub.unhold(eid, lines)
                 r = post(t, tuple(todo))
         except (publish.Refused, OSError, KeyError, ValueError, RuntimeError, zipfile.BadZipFile) as e:
             r = {"failed": {p: str(e) or type(e).__name__ for p in todo}}
