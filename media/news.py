@@ -14,7 +14,9 @@ import datetime as dt, html, html.parser, json, re, time, urllib.request
 
 FORUM = "https://us.forums.blizzard.com/en/wow/"
 TRACKER = "groups/blizzard-tracker/posts.json"
-FOREVER_CATEGORIES = {346, 352}  # WoW: Forever and its Bug Report subcategory (seen on the hotfix threads)
+# WoW: Forever (346, 347: Kaivax's "Mage Tuning Incoming - December 22" and the Forever team's letter), its Bug Report
+# subcategory (352, the hotfix threads) and its PTR (355). Dec 21: the tracker showed 347 and 355, which were missed.
+FOREVER_CATEGORIES = {346, 347, 352, 355}
 UTC = dt.timezone.utc
 # Known Blizzard community managers on the WoW forums, used when the forum JSON carries no staff flag.
 BLUES = {"kaivax", "linxy", "aggrend", "randiri", "blizzard"}
@@ -253,6 +255,7 @@ def wowhead_episode(story: dict, catalog: dict, prices: dict, key: str, base_epi
     key is YYYY-MM-DD-w<Wowhead news id>; the video description credits and links Wowhead (produce.metadata)."""
     ep = base_episode("news", key, story["at"].timestamp())
     ep["source"] = story["link"]; ep["post_ids"] = []; ep["wowhead"] = [story["link"]]
+    if story.get("urgent"): ep["urgent"] = True   # a nerf, buff or hotfix renders first (studio3d/show_pick.py)
     scene = dict(label="WOWHEAD REPORTS", title=story["title"], metric=story["metric"], tone="gold",
                  note=f"Reported by Wowhead • {story['at']:%H:%M} UTC", voice=story["voice"])
     hit = item_in(story["text"], catalog_names(catalog))

@@ -173,20 +173,25 @@ def main():
             print(kind, key, r.stdout[-800:], r.stderr[-800:])
             source_alert(kind, key, r.stdout, r.stderr, r.returncode != 0)
             if (out / "episode.json").exists() and (out / "publication.json").exists():
-                due.append((make_by(now, kind, post_by(out / "publication.json", kind), key), ORDER.index(kind), kind, key))
+                by = make_by(now, kind, post_by(out / "publication.json", kind), key)
+                # Kevin, Dec 21: a nerf, buff or hotfix ("urgent", media/wowhead.py) renders first, the newest first.
+                ep = json.loads((out / "episode.json").read_text() or "{}")
+                urgent = bool(ep.get("urgent"))
+                if urgent: by = min(by, now)
+                due.append((by, 0 if urgent else 1, ORDER.index(kind), -float(ep.get("snapshot") or 0) if urgent else 0, kind, key))
             else:
                 print("no verified story for", kind, key)
         if due:
             # The one whose time runs out first renders first (shows render one at a time); ties keep ORDER.
             # Nothing is skipped for being late (Kevin, Dec 19).
-            due.sort(); pick = (due[0][2], due[0][3])
+            due.sort(); pick = (due[0][-2], due[0][-1])
             # The plan step reads eps/<kind> (show3d.py plan keeps one episode per kind), so the picked Wowhead story
             # moves there and the news stories not picked this hour are cleared away.
             for f in sorted(a.out.glob("news-*")):
                 if pick[0] == "news" and f.name == f"news-{pick[1]}":
                     shutil.rmtree(a.out / "news", ignore_errors=True); f.rename(a.out / "news")
                 else: shutil.rmtree(f)
-            print("due, most urgent first:", [(k, y, t.isoformat()) for t, _, k, y in due])
+            print("due, most urgent first:", [(x[-2], x[-1], x[0].isoformat()) for x in due])
     with open(out_file, "a") as f:
         f.write(f"go={'true' if pick else 'false'}\n"); f.write(f"kind={pick[0] if pick else ''}\n")
     if pick:

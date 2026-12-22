@@ -50,11 +50,13 @@ class WowheadTests(unittest.TestCase):
         titles = " ".join(s["title"] for s in wowhead.day_stories(ITEMS, DAY, cap=9))
         for skipped in ("Tier", "Television", "Quest"):
             self.assertNotIn(skipped, titles)
-        extra = wowhead.parse(FEED.replace(b"Sun, 20 Dec", b"Mon, 21 Dec"))
-        self.assertEqual(len(wowhead.day_stories(extra, DAY)), wowhead.CAP)
-        # oldest first: the day's first two get Shorts, the later one doesn't, however the feed is ordered
-        self.assertEqual([wowhead.key(s) for s in wowhead.day_stories(extra, DAY)], ["2026-12-21-w384312", "2026-12-21-w384316"])
-        self.assertIsNone(wowhead.find(extra, "2026-12-21-w384317", NOW))
+        # other news (not a nerf, buff or hotfix): oldest first, at most CAP a day, however the feed is ordered
+        ah = lambda n, h: item(f"Auction House Change {n} in WoW: Forever", "Blizzard announced an auction house change.", f"Mon, 21 Dec 2026 {h}:00:00 -0600", n=20 + n)
+        more = wowhead.parse(FEED.replace(b"</channel>", (ah(1, "13") + ah(2, "10")).encode() + b"</channel>"))
+        other = [wowhead.key(s) for s in wowhead.day_stories(more, DAY) if not s["urgent"]]
+        self.assertEqual(other, ["2026-12-21-w384322", "2026-12-21-w384316"])
+        self.assertIsNone(wowhead.find(more, "2026-12-21-w384321", NOW))
+        self.assertIsNotNone(wowhead.find(more, "2026-12-21-w384317", NOW))   # the mage buffs are a balance change: always in
 
     def test_hotfix_write_up_dropped_when_blizzard_posted(self):
         extra = wowhead.parse(FEED.replace(b"Sun, 20 Dec", b"Mon, 21 Dec"))
@@ -85,6 +87,20 @@ class WowheadTests(unittest.TestCase):
         import ready_post
         self.assertTrue(ready_post.ARTIFACT_RE.match("goldcandle-live-news-2026-12-21-w384317"))
         self.assertFalse(ready_post.ARTIFACT_RE.match("goldcandle-live-news-2026-12-21-x1"))
+
+    def test_balance_changes_always_qualify_and_go_first(self):
+        # Dec 21, 22:40 UTC: Wowhead's "Eighth Boss of Barrow Deeps Nerfed" (no "Blizzard" in it) came after the day's 2.
+        nerf = item("Eighth Boss of Barrow Deeps Nerfed in WoW: Forever",
+                    "The raid nerfs continue, as the eighth boss of Barrow Deeps has just been nerfed!", "Mon, 21 Dec 2026 16:40:30 -0600", n=18)
+        items = wowhead.parse(FEED.replace(b"</channel>", nerf.encode() + b"</channel>"))
+        later = dt.datetime(2026, 12, 22, 1, 10, tzinfo=UTC)
+        self.assertEqual(wowhead.due(items, later), ["2026-12-21-w384316", "2026-12-21-w384317", "2026-12-21-w384318"])
+        s = wowhead.find(items, "2026-12-21-w384318", later)
+        self.assertEqual((s["title"], s["metric"], s["urgent"]), ("Barrow Deeps nerfed", "NERF", True))
+        self.assertIn("just made Barrow Deeps easier", s["voice"])
+        ep = news.wowhead_episode(s, {}, {}, "2026-12-21-w384318", base_episode, speech_gold)
+        self.assertTrue(ep["urgent"])
+        self.assertFalse(wowhead.find(items, "2026-12-21-w384316", later)["urgent"])   # no token: news, not a balance change
 
 if __name__ == "__main__":
     unittest.main()
