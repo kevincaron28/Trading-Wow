@@ -410,7 +410,7 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   the daily show ("new this week"). When the spring patch lands, this is the first place its new items show. Size: M. Free.
 - [ ] **F6. Europe in the shows.** EU, KR and TW prices are already collected but every show reads the US. Start with one EU
   card in the daily (the biggest EU move), then an EU daily if the results log shows it is watched. A full EU show is about
-  35 more render minutes on GitHub's free runners (item 25). Size: S for the card, M for a show. Free.
+  35 more render minutes on GitHub's free runners (item 25). Size: S for the card, M for a show. Free. Status: the card is built Dec 22 (branch `claude/goldcandle-europe-card`, waits for Kevin's yes): `media/europe.py`, an optional EUROPE card in the daily with the busy item that moved most in 24 hours on the EU PvP Horde house (20% or more, the 7-day average agrees, checked against the EU history, which reaches R2 every 3 hours). An EU daily waits for the results log.
 - [ ] **F7. Campfire and Blueprint market.** Blizzard's campfire objects (Sharpening Wheel, Faction Banner, Incense Candle,
   Tanning Rack and others) unlock at skill 20, and advanced ones come from Blueprints that dungeon bosses drop. Add a Camp
   index next to Cooldown Crafts, and show Blueprint prices when they are listed. Whether Blueprints can be sold is not
@@ -479,7 +479,7 @@ are later and stay refused by `show_lines.vet()`; the goblin world is the Steamw
   then. Stills first. Size: M.
 - [ ] **W7. Shark-jaw arch.** An original giant shark jaw around the vault door, a Booty Bay nod. Stills first. Size: M.
 - [ ] **W8. A sound tag per desk.** Steam whistle for the Wire, a far zeppelin horn for Across the Counter, a cash ratchet
-  for the Dockside Flip. Original synths, under 1 s. Size: S.
+  for the Dockside Flip. Original synths, under 1 s. Size: S. Status: built Dec 22 (branch `claude/goldcandle-desk-sound-tags`, waits for Kevin's yes): `goblin_audio.whistle`, `zeppelin_horn` and `till` (each under 1 s), played once as the BREAKING, ACROSS THE COUNTER and DOCKSIDE FLIP straps come up (`show3d.beat_sounds`); Mags's flip segment now carries the DOCKSIDE FLIP strap (W2's leftover). `GOLDCANDLE_DESK_TAGS=off` leaves the tags out. Sample: `goldcandle-roadmap-2026-12-22/w8-desk-sound-tags.wav`.
 - [ ] **W9. Sunday fishing.** If Forever keeps Booty Bay's Sunday fishing contest (check in game), a Sunday fish and cooking
   line or card. Size: M.
 - [ ] **W10. Hardcore Day One.** A special name and hello lines for F1's launch week. Size: S. Status: built Dec 22 (branch `claude/goldcandle-hardcore-week-lines`, waits for Kevin's yes): "Hardcore week" hellos (15) and sign-offs (9) for the Feb 5 to 11, 2027 shows (`line_bank.EVENTS` takes a one-time span with its year), no market claims; "Hardcore" allowed in `show_lines.LORE`.

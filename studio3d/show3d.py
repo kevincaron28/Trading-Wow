@@ -274,6 +274,10 @@ def beat_sounds(b, prev, ls):
         if ls is not None: out.append(("turn", b["start"] + ls - 0.18))
     if b["kind"] == "alert" and b["role"] == "story" and not (prev and prev["kind"] == "alert" and prev["role"] == "story"):
         out.append(("alarm", b["start"] + 0.05))
+    # A desk's own sound tag as its strap comes up (ROADMAP W8; goblin_audio.DESK_TAGS), once per strap, not on the hook.
+    tag = goblin_audio.DESK_TAGS.get(b.get("strap") or "") if goblin_audio.desk_tags_on() and b["role"] != "hook" else None
+    if tag and not (prev and prev.get("strap") == b.get("strap")):
+        out.append((tag, b["start"] - (0.45 if tag == "whistle" else 0.1)))   # the whistle ends before the alarm starts
     return out
 
 
