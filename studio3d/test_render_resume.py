@@ -55,6 +55,35 @@ class FindTests(unittest.TestCase):
         self.assertIsNone(rr.find(EP, 40, [run(32)], a.get, self.read, NOW))
 
 
+class UnfinishedTests(unittest.TestCase):
+    def test_a_started_show_is_finished_first_even_past_its_window(self):
+        # Dec 21: the alert started at 7:14 PM failed after 8 PM, when alerts no longer start.
+        alert = "goldcandle-113-alert-2026-12-21"
+        plans = {30: {"publication.json": json.dumps({"episode_id": alert}).encode()},
+                 20: {"publication.json": json.dumps({"episode_id": EP}).encode()}}
+        a = {30: arts("show-plan", "show-anchor-stage"), 20: arts("show-plan", "show-anchor-stage")}
+        read = lambda rid, _a: plans[rid]
+        got = rr.unfinished([run(30), run(20)], a.get, read, lambda ep: False, NOW)
+        self.assertEqual(json.loads(got["files"]["publication.json"])["episode_id"], alert)
+        got = rr.unfinished([run(30), run(20)], a.get, read, lambda ep: ep == alert, NOW)   # posted already: next one
+        self.assertEqual(json.loads(got["files"]["publication.json"])["episode_id"], EP)
+        self.assertIsNone(rr.unfinished([run(30, "success")], a.get, read, lambda ep: False, NOW))
+        self.assertIsNone(rr.unfinished([run(30)], {30: arts("show-plan")}.get, read, lambda ep: False, NOW))   # no scene yet
+
+
+class PickTests(unittest.TestCase):
+    def test_show_pick_hands_the_unfinished_show_to_the_plan(self):
+        import os, show_pick
+        files = {"publication.json": json.dumps({"episode_id": "goldcandle-113-alert-2026-12-21"}).encode()}
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": "x/y"}), \
+                mock.patch.object(rr, "api", lambda path: {"workflow_runs": []}), \
+                mock.patch.object(rr, "unfinished", lambda *a: {"episode": "goldcandle-113-alert-2026-12-21", "files": files}):
+            self.assertEqual(show_pick.finish_first(NOW, pathlib.Path(d)), ("alert", "2026-12-21"))
+            self.assertTrue((pathlib.Path(d) / "alert" / "publication.json").exists())
+            with mock.patch.object(rr, "unfinished", lambda *a: None):
+                self.assertIsNone(show_pick.finish_first(NOW, pathlib.Path(d)))
+
+
 class MissingTests(unittest.TestCase):
     def test_only_missing_frames_are_rendered_in_short_spread_parts(self):
         idx = list(range(100))

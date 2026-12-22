@@ -125,6 +125,31 @@ def post_by(publication, kind):
     return publish.deadline(json.loads(pathlib.Path(publication).read_text()), kind)
 
 
+def finish_first(now, eps):
+    """A show an earlier run planned and started but never finished goes first, whatever its own start window says: the
+    plan job's resume step then picks it up from its finished parts (studio3d/render_resume.py). (kind, key) or None.
+    Writes eps/<kind>/publication.json from that run's plan, which is all the resume step reads."""
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    if not repo: return None
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); import render_resume as rr, urllib.parse
+    def posted(ep):
+        name = urllib.parse.quote(f"posted youtube {ep}", safe="")
+        return subprocess.run(["gh", "api", f"repos/{repo}/labels/{name}"], capture_output=True).returncode == 0
+    try:
+        runs = rr.api(f"repos/{repo}/actions/workflows/{rr.WORKFLOW}/runs?branch=main&per_page=30")["workflow_runs"]
+        left = rr.unfinished(runs, rr.artifacts_of(repo), rr.read_plan(repo), posted, now)
+    except (RuntimeError, KeyError, ValueError) as e:
+        print("could not look for an unfinished show:", e); return None
+    if not left: return None
+    parts = left["episode"].split("-", 3)          # goldcandle-113-<kind>-<key>
+    if len(parts) != 4 or parts[2] not in ORDER: return None
+    kind, key = parts[2], parts[3]
+    out = eps / kind; out.mkdir(parents=True, exist_ok=True)
+    for n, b in left["files"].items():
+        if n in ("publication.json", "episode.json"): (out / n).write_bytes(b)
+    return kind, key
+
+
 def main():
     p = argparse.ArgumentParser(); p.add_argument("--out", type=pathlib.Path, required=True)
     p.add_argument("--only", choices=ORDER, help="pick only this kind"); a = p.parse_args()
@@ -134,7 +159,11 @@ def main():
         print("Automatic episodes are paused (GOLDCANDLE_EPISODES_PAUSED on main); nothing scheduled.")
     else:
         due = []; now = d.datetime.now(d.timezone.utc)
-        todo = candidates(now, a.only)
+        left = None if a.only else finish_first(now, a.out)
+        if left:
+            kind, key = left
+            pick = (kind, key); print("Finishing a show an earlier run started:", pick)
+        todo = [] if left else candidates(now, a.only)
         if any(k == "news" for k, _ in todo): todo += [("news", k) for k in wowhead_keys()]
         for kind, key in todo:
             if already_made(kind, key): print("already made", kind, key); continue

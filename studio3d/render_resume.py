@@ -71,6 +71,25 @@ def find(episode, current, runs, artifacts_of, read_plan, now):
     return None
 
 
+def unfinished(runs, artifacts_of, read_plan, posted, now):
+    """The newest show a run started and never finished: {"episode", "files"} or None. It is finished first, whatever its
+    own start window says (Dec 21: an alert that failed at 8 PM would otherwise never have been made, because alerts only
+    start before 8 PM). posted(episode) is True once YouTube has it."""
+    for r in candidates(runs, 1 << 62, now):
+        live = {a["name"]: a for a in artifacts_of(r["id"]) if not a.get("expired")}
+        if "show-plan" not in live:
+            continue
+        files = read_plan(r["id"], live["show-plan"])
+        ep = json.loads(files.get("publication.json", b"{}")).get("episode_id")
+        chain = json.loads(files["resume.json"]) if "resume.json" in files else {"frames_from": []}
+        if not ep or posted(ep) or len(chain["frames_from"]) + 1 > MAX_CHAIN:
+            continue
+        if "resume.json" not in files and "show-anchor-stage" not in live:
+            continue
+        return {"episode": ep, "files": files}
+    return None
+
+
 def missing(idx, have_names):
     """Frames of the plan with no finished file yet."""
     return [i for i in idx if f"frame-{i + 1:05d}.png" not in have_names]
@@ -104,7 +123,7 @@ def unzip(repo, artifact):
 def read_plan(repo):
     def read(_run_id, artifact):
         z = unzip(repo, artifact)
-        return {n: z.read(n) for n in z.namelist() if n in ("publication.json", "resume.json")}
+        return {n: z.read(n) for n in z.namelist() if n in ("publication.json", "resume.json", "episode.json")}
     return read
 
 
