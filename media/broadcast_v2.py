@@ -309,6 +309,8 @@ def with_unit(label, unit):
     label = str(label)
     return label if not unit or label.endswith(unit.strip()) else label + unit
 
+SHORT_PERIOD = {"VS 7-DAY AVERAGE": "VS 7-DAY AVG", "IN 24 HOURS": "24 HOURS", "IN 7 DAYS": "7 DAYS"}
+
 def period_words(kind):
     """What the big percent covers, in a few big words."""
     return "VS 7-DAY AVERAGE" if kind == "alert" else "IN 7 DAYS" if kind == "weekly" else "IN 24 HOURS"
@@ -317,7 +319,9 @@ def chart_card(im, d, s, w, h, right, c, unit=""):
     """Shared layout of the item price-line and index cards: the item, the big number with an arrow, the two figures it is made of
     in one line under it, the chart, and one line of small print. The chart needs no key: its colours are the number's."""
     up = s["after"] >= s["before"]; col = TONE[s["tone"]]
-    d.text((w - 34, 63), period_words(c["kind"]), font=font(SMALL, "Bold"), fill=WHITE, anchor="rm")
+    pw = period_words(c["kind"])
+    if d.textlength(pw, font=font(SMALL, "Bold")) > w - 34 - right - 16: pw = SHORT_PERIOD.get(pw, pw)   # a narrow card
+    d.text((w - 34, 63), pw, font=font(SMALL, "Bold"), fill=WHITE, anchor="rm")
     y, title_box, _ = item_head(im, s, w, 56, False); d = ImageDraw.Draw(im)
     size = 124; my = y + 2; ly = my + int(size * 1.02) + 4
     # A recap airs hours after its period ended, so only an alert says "now".
@@ -329,6 +333,11 @@ def chart_card(im, d, s, w, h, right, c, unit=""):
         vf, parts[2] = font(size_v, "ExtraBold"), (gap, af, MUTED)
         parts[1], parts[4] = (parts[1][0], vf, MUTED), (parts[4][0], vf, WHITE)
         if sum(d.textlength(t, font=f) for t, f, _ in parts) <= w - 72: break
+    else:   # a narrow card: the two figures alone, without their key words
+        for size_v in (34, 32, 30, MIN_TEXT):
+            vf = font(size_v, "ExtraBold")
+            parts = [("", kf, MUTED), (parts[1][0], vf, MUTED), (" → ", af, MUTED), ("", kf, MUTED), (parts[4][0], vf, WHITE)]
+            if sum(d.textlength(t, font=f) for t, f, _ in parts) <= w - 72: break
     x = 40; boxes = {"title": title_box}; spans = []
     for t, f, fill in parts:
         d.text((x, ly + 21), t, font=f, fill=fill, anchor="lm"); spans.append((x, x + d.textlength(t, font=f))); x += d.textlength(t, font=f)
@@ -353,9 +362,10 @@ def index_static(d, s, w, h, right, im=None):
     geo = chart_card(im, d, s, w, h, right, s["index_chart"], " pts"); geo["index"] = True
     return geo
 
-def card_static(ep, s) -> tuple[Image.Image, dict]:
-    """The scene's card without its animated parts. Returns the card image and geometry for animation."""
-    w, h = CARD[2] - CARD[0], CARD[3] - CARD[1]
+def card_static(ep, s, size=None) -> tuple[Image.Image, dict]:
+    """The scene's card without its animated parts. Returns the card image and geometry for animation.
+    size: (w, h) for a card of another size, like the narrow card beside a goblin (show3d.py, ROADMAP item 13)."""
+    w, h = size or (CARD[2] - CARD[0], CARD[3] - CARD[1])
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     col = TONE[s["tone"]]
     d.rounded_rectangle((0, 0, w - 1, h - 1), radius=28, fill=PANEL + (246,), outline=LINE, width=2)
@@ -510,8 +520,13 @@ def draw_card_dynamic(card, geo, s, t, lead, cues=()):
             yy = y + i * step
             key = geo.get("bar_keys", (s.get("before_key", "BEFORE"), s.get("after_key", "NOW")))[i]
             val = with_unit([s["before_label"], s["after_label"]][i], geo.get("unit", ""))
-            vf = font(42, "ExtraBold"); d.text((x1 - d.textlength(val, font=vf), yy - 6), val, font=vf, fill=WHITE)
-            d.text((x0, yy), key, font=fit(d, key, SMALL, x1 - x0 - d.textlength(val, font=vf) - 24, "SemiBold", MIN_TEXT), fill=MUTED)
+            for vs in (42, 38, 34, 30):   # a narrow card (beside a goblin) shrinks the figure before the key overlaps it
+                vf = font(vs, "ExtraBold")
+                if d.textlength(key, font=font(MIN_TEXT, "SemiBold")) + d.textlength(val, font=vf) + 24 <= x1 - x0: break
+            d.text((x1 - d.textlength(val, font=vf), yy - 6 + (42 - vs) // 2), val, font=vf, fill=WHITE)
+            kf = fit(d, key, SMALL, x1 - x0 - d.textlength(val, font=vf) - 24, "SemiBold", MIN_TEXT)
+            while d.textlength(key, font=kf) > x1 - x0 - d.textlength(val, font=vf) - 24 and len(key) > 4: key = key[:-2].rstrip() + "…"
+            d.text((x0, yy), key, font=kf, fill=MUTED)
             d.rounded_rectangle((x0, yy + 46, x1, yy + 76), radius=14, fill=(41, 57, 75))
             grow = 1 if i == 0 else ease((t - 0.3) / 0.9)
             ww = (x1 - x0) * v / m * grow

@@ -134,14 +134,103 @@ def shot_at(beats, firsts, now):
     return k, shot, ls
 
 
-def chart_frames(beats, total):
+def chart_frames(beats, total, side=None):
     """Rendered frames only ever seen behind a chart card: blurred from a sixth of the size, plus the face in a 230 px
-    circle cut from 734 px. Half size is still more than the screen shows (render_ranges.py)."""
+    circle cut from 734 px. Half size is still more than the screen shows (render_ranges.py). side: the chart moment shown
+    with the goblin beside the card (side_window()), whose frames are seen sharp and stay full size."""
     firsts = first_stories(beats); chart, full = set(), set()
     for f in range(math.ceil(total * FPS)):
         now = f / FPS
-        (chart if shot_at(beats, firsts, now)[1] == "chart" else full).add(int(now * ANCHOR_FPS))
+        sharp = side is not None and side[1] <= now < side[2]
+        (chart if shot_at(beats, firsts, now)[1] == "chart" and not sharp else full).add(int(now * ANCHOR_FPS))
     return sorted(chart - full)
+
+# ----------------------------------------------------------------------------- goblin beside the chart (ROADMAP item 13)
+# One chart moment per show (the lead story's chart) shows the anchor sharp, waist up, on the left, beside a narrower card,
+# instead of the blurred room and the 230 px face circle. The anchor points at the card as its figure is said (grix_motion.py
+# "point", timed by point_at in the anchor's timeline), and a gold marker on the card's edge points at the part lit by the
+# voice. Those frames render at full size instead of half (chart_frames), so it costs render time: one story per show first.
+# Switch: GOLDCANDLE_SIDE_CHART=on (repository variable in the show workflow), off by default; read when the show is planned.
+SIDE_CARD = (360, v2.CARD[1], v2.SAFE_R, v2.CARD[3])   # the narrow card: text stays inside the phone-safe area (64 to 880)
+SIDE_SCALE = 0.6          # the rendered close-up at 60 percent: head, chest and hands on the desk fit left of the card
+SIDE_HEAD = (185, 640)    # where the speaker's head lands on screen
+SECONDS_FULL, SECONDS_HALF = 112.0, 36.0   # GitHub seconds a final frame (render_quality.py bench); half size is a guess (~a third)
+
+
+def side_chart_on():
+    import os
+    return os.environ.get("GOLDCANDLE_SIDE_CHART", "").strip().lower() in ("on", "1", "true", "lead")
+
+
+def side_window(beats):
+    """(beat index, start, end) of the show's first chart moment: the lead story's chart after its opening on the anchor,
+    else the first chart beat. None when the show has no chart."""
+    firsts = first_stories(beats)
+    for k, b in enumerate(beats):
+        ls = lead_split(b, firsts.get((b["kind"], b["speaker"])) == k)
+        if ls is not None: return (k, round(b["start"] + ls, 3), round(b["start"] + b["length"], 3))
+        if b["shot"] == "chart" and b.get("scene"): return (k, b["start"], round(b["start"] + b["length"], 3))
+    return None
+
+
+def side_points(b, side):
+    """Show seconds inside the side window when the card's figures are said (headline first): where the anchor points."""
+    if not side or not b.get("scene"): return []
+    cues = v2.card_cues(b["scene"], [tuple(w) for w in b["words"]])
+    at = [t for t, p in cues if p in ("metric", "after", "before") and side[1] + 0.3 <= t < side[2] - 0.9]
+    return sorted(set(round(t, 3) for t in at))[:2]
+
+
+def side_cost(beats, side):
+    """(frames that render full size instead of half, estimated extra GitHub runner minutes)."""
+    if not side: return 0, 0.0
+    n = len(set(range(int(side[1] * ANCHOR_FPS), math.ceil(side[2] * ANCHOR_FPS))))
+    return n, round(n * (SECONDS_FULL - SECONDS_HALF) / 60, 1)
+
+
+def _side_mask(cache={}):
+    if "m" not in cache:
+        x0 = SIDE_CARD[0] - 10; x1 = SIDE_CARD[0] + 70
+        xs = Image.new("L", (W, 1)); xs.putdata([255 if x < x0 else 0 if x > x1 else int(255 * (x1 - x) / (x1 - x0)) for x in range(W)])
+        ys = Image.new("L", (1, H)); ys.putdata([0 if y < 330 else 255 if y > 450 else int(255 * (y - 330) / 120) for y in range(H)])
+        from PIL import ImageChops
+        cache["m"] = ImageChops.multiply(xs.resize((W, H)), ys.resize((W, H)))
+    return cache["m"]
+
+
+def side_picture(main, uv, idx, hdr):
+    """The room blurred behind, and the anchor sharp on the left, head at SIDE_HEAD, fading out under the card's edge."""
+    im = e3.set_backdrop(main, idx, hdr)
+    w, h = main.size; sc = SIDE_SCALE * W / w
+    pic = main.resize((round(w * sc), round(h * sc)), Image.Resampling.LANCZOS)
+    ox, oy = round(SIDE_HEAD[0] - uv[0] * w * sc), round(SIDE_HEAD[1] - (1 - uv[1]) * h * sc)
+    mask = _side_mask().crop((ox, oy, ox + pic.width, oy + pic.height))
+    fade = Image.new("L", (1, pic.height)); fade.putdata([min(255, int(255 * (pic.height - y) / 60)) for y in range(pic.height)])
+    from PIL import ImageChops
+    im.paste(pic, (ox, oy), ImageChops.multiply(mask, fade.resize(pic.size)))   # the picture's own bottom edge fades too
+    im.paste(hdr, (0, 0), hdr)
+    return im
+
+
+def side_marker(geo, cues, tc):
+    """(y on screen, strength) of the gold marker on the card's left edge, at the part the voice lights now; None between."""
+    best = None
+    for at, part in cues:
+        a = v2.light_at(tc - at)
+        if a <= 0: continue
+        if part == "metric": box = (0, geo["metric_y"], 0, geo["metric_y"] + int(geo["metric_size"] * 1.02))
+        else: box = geo["boxes"].get(part)
+        if box and (best is None or a >= best[1]): best = (SIDE_CARD[1] + (box[1] + box[3]) / 2, a)
+    return best
+
+
+def draw_marker(im, y, a):
+    """A gold arrow in a dark disc on the card's left edge, pointing at the part being said."""
+    cx, r = SIDE_CARD[0] - 4, 30; y = int(y)
+    layer = Image.new("RGBA", (2 * r + 8, 2 * r + 8), (0, 0, 0, 0)); d = ImageDraw.Draw(layer); c = r + 4
+    d.ellipse((4, 4, 4 + 2 * r, 4 + 2 * r), fill=(*v2.INK, int(240 * a)), outline=(*v2.GOLD, int(255 * a)), width=4)
+    d.polygon([(c - 10, c - 16), (c + 14, c), (c - 10, c + 16)], fill=(*v2.GOLD, int(255 * a)))
+    im.paste(layer, (cx - c, y - c), layer)
 
 
 def _anchor_shot(b, who):
@@ -197,6 +286,10 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
         raise ValueError(f"show too long: {total + title:.1f}s (limit {cap + title:.0f}s)")
     seed = int(hashlib.sha1(show["key"].encode()).hexdigest()[:8], 16)
     anchors = [a for a in ("grix", "zip", "fenwick", "mags") if any(b["speaker"] == a for b in beats)]
+    side = side_window(beats) if side_chart_on() else None
+    if side:
+        n, extra = side_cost(beats, side)
+        print(f"SIDE chart: beat {side[0]} ({beats[side[0]]['speaker']}), {side[1]:.2f}-{side[2]:.2f}s, {n} frames full size instead of half, about +{extra} GitHub runner minutes", flush=True)
 
     # ---- master mix: the voices, then goblin_audio's bell-and-horn opening, steam-and-gear turns on each layout change,
     # coins or a slump on card reveals, the alarm bell on breaking news, a tavern bed and the trading hall behind
@@ -228,6 +321,7 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
             own = b["speaker"] == a
             tl.append(dict(index=b["index"], shot=_anchor_shot(b, a), start=b["start"], length=b["length"],
                            vstart=b["vstart"], cut=sign_split(b) if b["role"] == "sign" else 0.0, tone=b["tone"], voice=b["voice"] if own else "", words=b["words"] if own else []))
+            if own and side and side[0] == b["index"]: tl[-1]["point_at"] = side_points(b, side)
         a_seed = int(hashlib.sha1((show["key"] + a).encode()).hexdigest()[:8], 16)
         (d / "timeline.json").write_text(json.dumps(dict(total=total, fps=FPS, anchor_fps=ANCHOR_FPS, seed=a_seed,
                                                         frames_30=math.ceil(total * FPS), timeline=tl), indent=1))
@@ -249,10 +343,10 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
 
     for b in beats: b.pop("wav", None)
     # total: the show's own clock (anchors, frames, timeline); title: seconds of title frame before it; video: the posted length
-    meta = dict(total=total, title=title, video=round(total + title, 3), fps=FPS, anchor_fps=ANCHOR_FPS, seed=seed, anchors=anchors, voice_engine=",".join(sorted(engines)),
+    meta = dict(total=total, title=title, video=round(total + title, 3), fps=FPS, anchor_fps=ANCHOR_FPS, seed=seed, anchors=anchors, voice_engine=",".join(sorted(engines)), side=list(side) if side else None,
                 frames_30=math.ceil(total * FPS), show={k: v for k, v in show.items() if k != "beats"}, timeline=beats)
     (out / "timeline.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False))
-    (out / "light.json").write_text(json.dumps(chart_frames(beats, total)))
+    (out / "light.json").write_text(json.dumps(chart_frames(beats, total, side)))
     (out / "episodes.json").write_text(json.dumps(episodes, indent=1, ensure_ascii=False))
     (out / "script.txt").write_text("\n".join(f"{b['start']:5.1f}  {b['speaker']:8s} {b['shot']:6s} {b['voice']}" for b in beats), encoding="utf-8")
     print(f"PLAN {len(beats)} beats, {total:.2f}s + {title:.1f}s title = {total + title:.2f}s video, anchors {anchors}, voice {meta['voice_engine']}", flush=True)
@@ -600,6 +694,9 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
     for k, b in enumerate(beats):
         if b["shot"] == "chart" or lead_split(b, first_story.get((b["kind"], b["speaker"])) == k) is not None:
             statics[k] = v2.card_static(episodes[b["kind"]], b["scene"])
+    side = meta.get("side")
+    if side:
+        b = beats[side[0]]; side_card = v2.card_static(episodes[b["kind"]], b["scene"], (SIDE_CARD[2] - SIDE_CARD[0], SIDE_CARD[3] - SIDE_CARD[1]))
     alert_start = next((b["start"] for b in beats if b["kind"] == "alert" and b["role"] == "story"), None)
     cuts = [b["start"] for k, b in enumerate(beats) if k and (b["shot"] != beats[k - 1]["shot"] or b["role"] == "toss")]
     cuts += [b["start"] + lead_split(b, first_story.get((b["kind"], b["speaker"])) == k) for k, b in enumerate(beats)
@@ -639,6 +736,15 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                     st = strap(b, now - beats[k0]["start"], k == k0); im.paste(st, (0, 1070), st)
                 elif b["role"] == "sign":
                     c = subscribe_card(t - sign_split(b)); im.paste(c, e3.PLAY_BOX[:2], c)
+            elif shot == "chart" and main is not None and side and side[0] == k and side[1] <= now < side[2]:
+                im = side_picture(main, fr.pip_uv(spk, now) if fr.stage else fr.uv[spk][fr.cam(spk, now)], int(now * ANCHOR_FPS), hdr)
+                tc = now - side[1]; cues = [(at - side[1], p) for at, p in b["cues"]]
+                card = v2.draw_card_dynamic(side_card[0], side_card[1], b["scene"], tc, False, cues)
+                e = v2.ease(tc / 0.32); slide = int(90 * (1 - e))
+                if e < 1: card.putalpha(card.getchannel("A").point(lambda q: int(q * e)))
+                im.paste(card, (SIDE_CARD[0] + slide, SIDE_CARD[1]), card)
+                mk = side_marker(side_card[1], cues, tc)
+                if mk and e >= 1: draw_marker(im, *mk)
             elif shot == "chart" and main is not None:
                 im = e3.set_backdrop(main, int(now * ANCHOR_FPS), hdr)
                 tc = t - (ls or 0.0)
@@ -657,7 +763,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                 if bb: im.paste(bb, (0, 960), bb)
             im.paste(v2.ticker_strip(show.get("ticker") or [], now), (0, v2.TICKER[1]))
             group = next((g for g in b["groups"] if g[0][0] - 0.05 <= now < g[-1][1] + 0.25), None)
-            if group and shot == "chart": v2.caption(im, group, now, True)
+            if group and shot == "chart": v2.caption(im, group, now, not (side and side[0] == k and side[1] <= now < side[2]))
             elif b["role"] == "hook": pass   # the strap already shows what he says
             elif group and shot == "single":
                 ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); v2.caption(ov, group, now, False)
