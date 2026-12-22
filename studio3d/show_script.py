@@ -36,7 +36,8 @@ SEGMENT_STRAP = {"fenwick": "FENWICK'S LEDGER", "mags": "MAGS'S WORKBENCH"}
 # Host cards kept right after the lead and the index whenever the host has them (they come late in produce.py's list).
 # The daily's ALL RULESETS card (Kevin, Dec 21; media/rulesets.py) is Grix's own chart story: a segment would show the
 # reader full screen with a strap, and the four prices are the point, so the card has to be on screen.
-EARLY = ("ALL RULESETS",)
+# The daily's HARDCORE WEEK card (media/hardcore.py, Hardcore's launch week only) is one more chart story the same way.
+EARLY = ("ALL RULESETS", "HARDCORE WEEK")
 # The daily's COOLDOWN PICK card (Kevin, Dec 21: "love both"; media/produce.py) exists only on a day a cooldown craft pays.
 # It airs as Grix's chart story right after the lead, so its bars and price line are on screen: in a short show it takes
 # the second story (the index), in a long one it is one story more.
