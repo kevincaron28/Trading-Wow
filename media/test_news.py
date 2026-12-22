@@ -102,6 +102,16 @@ class NewsTests(unittest.TestCase):
         self.assertIn("7 changes are listed. Here they all are.",e["scenes"][0]["voice"])
         self.assertEqual(len(e["scenes"]),2); self.assertIn("Arcane Wrath 19 percent.",e["scenes"][1]["voice"])
         for n in ("11","9","13","12","14","19"): self.assertIn(n,e["scenes"][1]["voice"])
+        # the card shows each change as a row, green for a buff, and every figure the voice says lights its own row
+        rows=e["scenes"][1]["rows"]; self.assertEqual([r["label"] for r in rows],["+11%","+9%","+13%","+12%","+13%","+14%","+19%"])
+        self.assertEqual({r["tone"] for r in rows},{"up"}); self.assertEqual(e["scenes"][1]["tone"],"up")
+        import broadcast_v2 as v2
+        ws=e["scenes"][1]["voice"].split(); words=[(i*.3,i*.3+.25,w) for i,w in enumerate(ws)]
+        self.assertEqual([p for _,p in v2.card_cues(e["scenes"][1],words) if p.startswith("row")],[f"row{i}" for i in range(7)])
+        card,geo=v2.card_static(e,e["scenes"][1]); v2.draw_card_dynamic(card,geo,e["scenes"][1],6.0,False)
+        card,geo=v2.card_static(e,e["scenes"][1],(520,700)); v2.draw_card_dynamic(card,geo,e["scenes"][1],6.0,False)   # narrow card
+        nerf=news.step_rows([news.step("Shadow Bolt base damage reduced by 6%.")])
+        self.assertEqual((nerf[0]["label"],nerf[0]["tone"]),("−6%","down"))
         self.assertEqual(news.step("Scorch base damage increased by 12%"),("Scorch","damage",True,"12"))
         self.assertEqual(news.step("Pyroblast (non-periodic) base impact damage increased by 11%."),("Pyroblast impact","damage",True,"11"))
         self.assertEqual(news.step("Fireball (Rank 1) healing reduced by 5%."),("Fireball Rank 1","healing",False,"5"))

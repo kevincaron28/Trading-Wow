@@ -444,13 +444,20 @@ def card_cues(s, words):
     if hit is not None: cues.append((hit, "title"))
     parts = [("before", s.get("before_label")), ("after", s.get("after_label")), ("metric", s.get("metric"))]
     parts += [(f"row{i}", r.get("label")) for i, r in enumerate(s.get("rows") or [])]
+    bare = {f"row{i}" for i, r in enumerate(s.get("rows") or []) if r.get("bare")}   # "Fire Blast 9": a percent said as a plain number
     parts += [("note", x) for x in re.findall(r"(?:[\d,]+g)?(?: ?\d+s)(?: \d+c)?|[\d,]+g(?![a-z])|[\d.,]*\d%", str(s.get("note", "")))]
+    lit = set()   # rows already said: the same figure said again ("Fireball impact 13, ... Arcane Missiles 13") lights the next row
     for at, kind, v in spoken_figures(words):
         for part, label in parts:
+            if part in lit: continue
             text = str(label or ""); c = _copper(text); m = re.fullmatch(r"[+−-]?([\d,.]*\d)(%?)(?: LESS| items)?", text.strip())
             ok = (kind == "money" and c is not None and abs(c - v) < 100) or \
-                 (kind != "money" and m and (m.group(2) == "%") == (kind == "percent") and float(m.group(1).replace(",", "")) == v)
-            if ok: cues.append((at, part)); break
+                 (kind != "money" and m and ((m.group(2) == "%") == (kind == "percent") or (part in bare and kind == "number"))
+                  and float(m.group(1).replace(",", "")) == v)
+            if ok:
+                cues.append((at, part))
+                if part.startswith("row"): lit.add(part)
+                break
     return sorted(cues)
 
 LIGHT = 1.3      # seconds a part of the card stays lit after its word
@@ -533,15 +540,31 @@ def draw_card_dynamic(card, geo, s, t, lead, cues=()):
             if ww > 6: d.rounded_rectangle((x0, yy + 46, x0 + ww, yy + 76), radius=14, fill=col if i else (104, 127, 152))
     elif geo.get("rows"):
         x0, y, x1, step = geo["rows"]; m = max(r["value"] for r in s["rows"]) * 1.05
-        kf, vf = font(SMALL, "Bold"), font(38, "ExtraBold"); bx0, bx1 = x0 + 160, x1 - 220
+        vs = 38 if step >= 60 else 32
+        kf, vf = font(SMALL if step >= 60 else MIN_TEXT, "Bold"), font(vs, "ExtraBold")
+        # the key column fits the longest name (a ruleset, or an ability on a Blizzard change card), at most half the card
+        lab_w = max(d.textlength(r["label"], font=vf) for r in s["rows"]) + 24
+        wide = x1 - x0 > 600   # the full card; the narrow one beside a goblin gives the bars what the figures don't need
+        bx0 = x0 + min(int((x1 - x0) * (.5 if wide else .56)), max(160 if wide else 0, int(max(d.textlength(r["key"], font=kf) for r in s["rows"])) + 20))
+        bx1 = max(bx0 + 40, x1 - max(220 if wide else 0, int(lab_w)))
+        keyw = max(d.textlength(r["key"], font=kf) for r in s["rows"]) + 20
+        bars = wide or (x1 - x0) - keyw - lab_w >= 80   # a narrow card whose names need the room keeps names and figures only
+        if not bars: bx0 = bx1 = int(x1 - lab_w)
+        bar_h = 13 if step >= 60 else 11
         for i, r in enumerate(s["rows"]):
-            yy = y + i * step; cy = yy + step // 2 - 4; hue = col if r.get("best") else WHITE
-            d.text((x0, cy), r["key"], font=kf, fill=col if r.get("best") else MUTED, anchor="lm")
+            yy = y + i * step; cy = yy + step // 2 - 4
+            # a row with its own tone (a buff green, a nerf red) keeps it; else the best row takes the card's colour
+            own = TONE.get(r.get("tone")) if r.get("tone") else None
+            hue = own or (col if r.get("best") else WHITE)
+            key = r["key"]
+            while d.textlength(key, font=kf) > bx0 - x0 - 16 and len(key) > 4: key = key[:-2].rstrip() + "…"
+            d.text((x0, cy), key, font=kf, fill=WHITE if own else col if r.get("best") else MUTED, anchor="lm")
             d.text((x1, cy), r["label"], font=vf, fill=hue, anchor="rm")
-            d.rounded_rectangle((bx0, cy - 13, bx1, cy + 13), radius=13, fill=(41, 57, 75))
+            if not bars: continue
+            d.rounded_rectangle((bx0, cy - bar_h, bx1, cy + bar_h), radius=bar_h, fill=(41, 57, 75))
             grow = 1 if lead else ease((t - 0.25 - 0.22 * i) / 0.7)
             ww = (bx1 - bx0) * r["value"] / m * grow
-            if ww > 6: d.rounded_rectangle((bx0, cy - 13, bx0 + ww, cy + 13), radius=13, fill=col if r.get("best") else (104, 127, 152))
+            if ww > 6: d.rounded_rectangle((bx0, cy - bar_h, bx0 + ww, cy + bar_h), radius=bar_h, fill=own or (col if r.get("best") else (104, 127, 152)))
     if lead: return im
     _sheen(im, (14, 0, w - 14, 13), t)
     box = dict(geo["boxes"])   # where each part of the card sits (card_static), plus the headline as drawn now
