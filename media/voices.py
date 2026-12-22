@@ -162,18 +162,30 @@ def qwen_available(anchor):
     py = os.environ.get("QWEN_PYTHON")
     return anchor in QWEN_ANCHORS and bool(py) and pathlib.Path(py).is_file() and (VOICE_DIR / f"{anchor}.mp3").is_file()
 
-_worker = None
-def qwen_say(text, wav, anchor):
-    """One line through the Qwen worker (media/qwen_voice.py in its own environment, started once and kept open)."""
+_worker, _worker_failed = None, False
+def _answer(w):
+    """The worker's next JSON answer; lines that aren't JSON are skipped."""
     import json
-    global _worker
+    while True:
+        line = w.stdout.readline()
+        if not line: return None
+        try: return json.loads(line)
+        except ValueError: continue
+
+def qwen_say(text, wav, anchor):
+    """One line through the Qwen worker (media/qwen_voice.py in its own environment, started once and kept open). If the
+    worker can't start, it isn't tried again in this run: one model in memory, never two."""
+    import json
+    global _worker, _worker_failed
+    if _worker_failed: raise RuntimeError("Qwen worker unavailable in this run")
     if _worker is None or _worker.poll() is not None:
+        if _worker is not None: _worker_failed = True; raise RuntimeError("Qwen worker stopped")
         _worker = sp.Popen([os.environ["QWEN_PYTHON"], str(pathlib.Path(__file__).with_name("qwen_voice.py"))],
                            stdin=sp.PIPE, stdout=sp.PIPE, text=True, bufsize=1)
-        ready = _worker.stdout.readline()
-        if '"ready"' not in ready: _worker = None; raise RuntimeError("Qwen worker did not start")
+        if not (_answer(_worker) or {}).get("ready"):
+            _worker.kill(); _worker_failed = True; raise RuntimeError("Qwen worker did not start")
     _worker.stdin.write(json.dumps({"text": text, "out": str(wav), "anchor": anchor}) + "\n"); _worker.stdin.flush()
-    ans = json.loads(_worker.stdout.readline() or '{"ok": false, "error": "worker stopped"}')
+    ans = _answer(_worker) or {"ok": False, "error": "worker stopped"}
     if not ans.get("ok"): raise RuntimeError(ans.get("error"))
     # A sampled voice can now and then run on or cut short: a line far from a normal speaking rate falls back to Kokoro.
     n = max(1, len(str(text).split())); secs = float(sp.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration",

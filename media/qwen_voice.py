@@ -11,6 +11,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 
 
 def main():
+    # The protocol gets its own copy of stdout; everything the libraries print goes to stderr, so a stray log line can
+    # never be read as an answer.
+    proto = os.fdopen(os.dup(1), "w", buffering=1); os.dup2(2, 1); sys.stdout = sys.stderr
     import torch, soundfile as sf
     from qwen_tts import Qwen3TTSModel
     sys.path.insert(0, str(HERE))
@@ -18,7 +21,7 @@ def main():
     torch.set_num_threads(os.cpu_count() or 4)
     model = Qwen3TTSModel.from_pretrained(QWEN_MODEL, device_map="cpu", dtype=torch.float32)
     prompts = {}
-    print(json.dumps({"ready": True}), flush=True)
+    print(json.dumps({"ready": True}), file=proto, flush=True)
     for raw in sys.stdin:
         try:
             req = json.loads(raw); a = req["anchor"]
@@ -27,9 +30,9 @@ def main():
             torch.manual_seed(int.from_bytes(a.encode(), "little") % 2**31)
             wavs, sr = model.generate_voice_clone(text=req["text"], language="English", voice_clone_prompt=prompts[a])
             sf.write(req["out"], wavs[0], sr)
-            print(json.dumps({"ok": True}), flush=True)
+            print(json.dumps({"ok": True}), file=proto, flush=True)
         except Exception as e:  # noqa: BLE001 - the caller falls back to Kokoro for this line
-            print(json.dumps({"ok": False, "error": f"{type(e).__name__}: {e}"[:300]}), flush=True)
+            print(json.dumps({"ok": False, "error": f"{type(e).__name__}: {e}"[:300]}), file=proto, flush=True)
 
 
 if __name__ == "__main__":
