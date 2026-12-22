@@ -387,6 +387,8 @@ def aim(name, loc, target, lens, fstop=None):
 
 def frame_pair(name, h1, h2):
     """Both heads in a 9:16 frame: back off until the pair spans about 60 percent of the width."""
+    import show_shots as SH_
+    if not SH_.classic(): return SH_.pair(aim, name, h1, h2, C)
     mid = (h1 + h2) / 2; span = max(0.9, (h1 - h2).length); lens = 34
     half_w = 36 * 9 / 16 / 2 / lens          # tan of half the horizontal view
     d = span / 0.6 / 2 / half_w
@@ -416,7 +418,9 @@ for gid, h in heads.items():
 # Zip at the wall reads best a little wider: knees up, wall charts beside, shot straight through the gap
 # between Grix and the guest on his side of the curved desk (check_cameras() below moves it if anyone is in frame).
 for gid in standing:
-    h = heads[gid]; aim(f'CLOSE_{gid}', h + Vector((-0.15, -4.9, -0.2)), h + Vector((-0.3, 0, -0.6)), 60, 3.5)
+    h = heads[gid]
+    if SH.classic(): aim(f'CLOSE_{gid}', h + Vector((-0.15, -4.9, -0.2)), h + Vector((-0.3, 0, -0.6)), 60, 3.5)
+    else: SH.wall_singles(aim, gid, h)     # inside the desk line, nothing between camera and the wall (ROADMAP item 46)
 # Seated guests turn in toward the centre: their close-ups turn with them.
 for gid, ph in seated.items():
     if gid == 'grix': continue
@@ -528,8 +532,13 @@ scene.camera = bpy.data.objects[merged[0][1]]
 for i, (t, c, s_) in enumerate(merged):
     if c == 'ESTABLISH':
         t_end = merged[i + 1][0] if i + 1 < len(merged) else t + 3.0
-        print('STAGE crane ESTABLISH %.2f-%.2f s: %s m' % (t, t_end, SH.crane(bpy.data.objects['ESTABLISH'], fr(t), fr(t_end))), flush=True)
+        others = [heads[g] for g in seated if g != 'grix']
+        print('STAGE crane ESTABLISH %.2f-%.2f s: %s m' % (t, t_end, SH.crane(bpy.data.objects['ESTABLISH'], fr(t), fr(t_end),
+              host=heads['grix'], others=others)), flush=True)
         break
+# The screen wall runs down behind seated anchors' singles and two-shots, full on the room shots (show_shots.wall_level).
+print('STAGE wall dimmer: %d materials keyed over %d cuts' % (SH.wall_dimmer(scene, [(fr(t), c) for t, c, _ in merged], standing),
+      len(merged)), flush=True)
 
 # ---- Checks before anyone sees a frame (Kevin, Dec 18: "make sure news room is perfect and no elements seem off").
 def in_frame(P, T, lens, pts):
@@ -632,6 +641,15 @@ try:
                                        only=again, accept=_still_clean)
 except Exception as e:
     import traceback; traceback.print_exc(); print('SET SURFACES camera recheck skipped: %r' % e, flush=True)
+
+# Real TV-news camera moves on top of the cut list (show_shots.tv_moves): pushes, punch-ins, the verdict settling in and
+# the sign-off pulling back, keyed after the checks above so they start from each camera's final place.
+def _clear(cam, P):
+    ob = bpy.data.objects[cam]; T = P + (ob.matrix_world.to_3x3() @ Vector((0, 0, -1))) * 4.0
+    return others(P, T, ob.data.lens, cam, cut_frames.get(cam, [])[:3]) == 0
+end_t = max(b['start'] + b['length'] for b in beats)
+for cam_, mv in SH.tv_moves(merged, beats, heads, fr, end_t, _clear).items():
+    print('STAGE moves %s: %s' % (cam_, '; '.join(mv)), flush=True)
 
 # Seated anchors: hands on the counter top (not floating, not through it), body behind the desk; standing anchors:
 # feet on the floor and clear of the desk. Checked on the frames the stills and every cut use.

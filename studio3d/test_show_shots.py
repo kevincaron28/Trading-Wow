@@ -56,6 +56,49 @@ def test_stage_uses_the_grammar():
     assert "'ESTABLISH'" in st and "'OTS_'" in st
 
 
+def test_wall_runs_down_behind_seated_anchors_only():
+    # Dec 22 audit P8: heads sat on the lit charts in team shots
+    for cam in ("TWO_fenwick", "CLOSE_grix", "THREEQ_mags", "TIGHT_grix"):
+        assert SH.wall_level(cam, STANDING) == SH.WALL_LEVEL < 1
+    for cam in ("ESTABLISH", "STAGE_WIDE", "OTS_zip", "CLOSE_zip", "THREEQ_zip", "CAM_01 / Anchor wide"):
+        assert SH.wall_level(cam, STANDING) == 1.0, cam
+    os.environ["GOLDCANDLE_SHOTS"] = "classic"
+    try:
+        assert SH.wall_level("TWO_fenwick", STANDING) == 1.0
+    finally:
+        del os.environ["GOLDCANDLE_SHOTS"]
+
+
+def test_opening_crane_lands_on_the_host():
+    # Dec 22 audit P6: the crane ended with Grix about 8 percent of the frame
+    assert 3.5 <= SH.END_DIST <= 5.0 and SH.END_HEAD_V < 0.5
+    st = (HERE / "show_stage.py").read_text()
+    assert "host=heads['grix']" in st and "SH.wall_dimmer(scene," in st
+
+
+def test_tv_moves():
+    # Kevin, Dec 22: "camera zooms like real tv news broadcasts"
+    k = SH.move_keys("single", 10.0, 16.0, fig=12.0)
+    assert k[0] == (10.0, 1.0) and abs(k[-1][1] - (1 - SH.SLOW_PUSH - SH.PUNCH)) < 1e-9
+    assert [t for t, _ in k] == sorted(t for t, _ in k) and all(b <= a for (_, a), (_, b) in zip(k, k[1:]))
+    assert SH.move_keys("single", 10.0, 16.0)[-1][1] == 1 - SH.SLOW_PUSH        # no number said: the slow push only
+    assert SH.move_keys("tight", 4.0, 7.0) == [(4.0, SH.TIGHT_FROM), (4.0 + SH.TIGHT_SECONDS, 1.0)]
+    assert SH.move_keys("pullback", 30.0, 33.0, pull=.2)[-1] == (33.0, 1.2)
+    assert SH.move_keys("single", 1.0, 1.1) == []
+    assert SH.figure_at({"words": [[1.0, 1.2, "Up"], [1.2, 1.5, "6.4"]]}) == 1.2
+    bs = [{"start": 0.0, "length": 4.0, "words": [[0.1, 0.4, "6.4"], [2.0, 2.3, "17"]]},
+          {"start": 4.0, "length": 4.0, "words": [[4.5, 4.8, "24"]]}]
+    assert SH.figure_in(bs, 0.0, 8.0) == 2.0        # the number said in the first breath is too early to punch on
+    assert SH.figure_in(bs, 3.0, 8.0) == 4.5        # a segment that runs into the next beat finds its number
+    assert SH.figure_in(bs, 0.0, 2.3) is None
+    assert SH.segment_kind("ESTABLISH", "open", False) is None                       # the crane keeps its own move
+    assert SH.segment_kind("OTS_zip", "toss", False) is None
+    assert SH.segment_kind("CLOSE_grix", "sign", True) == "pullback"
+    assert SH.segment_kind("CLOSE_grix", "sign", False) == "single"
+    assert SH.segment_kind("TWO_mags", "toss", False) == "group"
+    assert "SH.tv_moves(merged, beats, heads, fr, end_t, _clear)" in (HERE / "show_stage.py").read_text()
+
+
 if __name__ == "__main__":
     for k, fn in list(globals().items()):
         if k.startswith("test_"):
