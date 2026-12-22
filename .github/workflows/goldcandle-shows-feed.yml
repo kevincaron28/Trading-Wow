@@ -20,6 +20,8 @@ on:
     paths:
       - 'media/shows_feed.py'
       - 'media/test_shows_feed.py'
+      - 'media/show_status.py'
+      - 'media/test_show_status.py'
       - 'src/ui/ShowsScreen.tsx'
       - 'src/ui/OverviewScreen.tsx'
       - 'src/lib/shows.ts'
@@ -39,12 +41,14 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write   # the `shows` branch (not used on pull requests)
+      issues: read      # open render alerts for goldcandle-status.json
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s media -p 'test_shows_feed.py' -v
+      - run: python -m unittest discover -s media -p 'test_show_status.py' -v
       - name: Read the channel feed
         env:
           GOLDCANDLE_YT_CHANNEL_ID: ${{ vars.GOLDCANDLE_YT_CHANNEL_ID }}
@@ -65,6 +69,16 @@ jobs:
               print("R2 is not configured: skipped"); sys.exit(0)
           shows_feed.r2_put(open(sys.argv[1], encoding="utf-8").read()); print("uploaded shows.json to R2")
           PY
+      - name: What posted where, for the owner dashboard (goldcandle-status.json on R2; media/show_status.py)
+        if: github.event_name != 'pull_request'
+        continue-on-error: true   # never holds up the app's episode list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: python media/show_status.py --out "$RUNNER_TEMP/goldcandle-status.json" --r2
       - name: Publish to the shows branch (only when the episodes changed)
         if: github.event_name != 'pull_request'
         run: |
