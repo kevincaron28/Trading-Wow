@@ -42,6 +42,11 @@ on:
         type: choice
         options: ['newsroom', 'boxes']
         default: 'newsroom'
+      side_chart:
+        description: Test only - goblin beside the chart for this hand-started run (default = the repository variable). Never posts.
+        type: choice
+        options: ['default', 'on', 'off']
+        default: 'default'
   push:
     branches: [claude/goldcandle-live-show]
     paths: ['studio3d/show3d.py', 'studio3d/show_script.py', 'studio3d/show_lines.py', 'studio3d/show_cameras.py', 'studio3d/render_ranges.py', 'studio3d/render_split.py', 'studio3d/render_quality.py', 'studio3d/show_stage.py', 'studio3d/show_pick.py', '.github/workflows/goldcandle-studio3d-show.yml']
@@ -76,7 +81,8 @@ env:
   RSAMPLES: '20'
   # Goblin beside the chart (media/ROADMAP.md item 13, studio3d/show3d.py side_window): repository variable GOLDCANDLE_SIDE_CHART=on
   # shows the lead story's chart with the anchor sharp beside a narrower card. Off by default; those frames render full size.
-  GOLDCANDLE_SIDE_CHART: ${{ vars.GOLDCANDLE_SIDE_CHART || 'off' }}
+  # A hand-started run can try it without touching the variable (input side_chart); scheduled runs read only the variable.
+  GOLDCANDLE_SIDE_CHART: ${{ (inputs.side_chart == 'on' || inputs.side_chart == 'off') && inputs.side_chart || vars.GOLDCANDLE_SIDE_CHART || 'off' }}
   # samples and push runs use the fast preview look (render_quality.py, PR 166); posted shows stay final
   GOLDCANDLE_RENDER_QUALITY: ${{ (github.event_name == 'push' || inputs.seconds != '') && 'preview' || 'final' }}
   PER_JOB: ${{ (github.event_name == 'push' || inputs.seconds != '') && '20' || '8' }}   # frames per GitHub render part: short parts, so a free runner always takes the next one (render_split.py)
@@ -452,6 +458,7 @@ jobs:
           SWITCH: ${{ vars.GOLDCANDLE_PC_RENDER }}
           WANT: ${{ vars.GOLDCANDLE_SHOW_PC_JOBS }}
           GH_TOKEN: ${{ github.token }}
+          SIDE_TEST: ${{ inputs.side_chart }}
         run: |
           # GitHub hands a run the variable's value from when the run started, and the set takes about 7 minutes to build
           # before this job. So the heartbeat's age is measured at the start of the run: against the clock here, a PC that
@@ -466,7 +473,8 @@ jobs:
           if [[ "$WANT" == 0 ]]; then pc=false; why="GOLDCANDLE_SHOW_PC_JOBS is 0"
           elif [[ "$LAYOUT" != newsroom ]]; then pc=false; why="only the shared newsroom is split with the PC"
           elif (( FRAMES < 120 )); then pc=false; why="a short sample"
-          elif [[ -n "$RESUME" ]]; then pc=false; why="a resumed show renders only its missing frames, all on GitHub"; fi
+          elif [[ -n "$RESUME" ]]; then pc=false; why="a resumed show renders only its missing frames, all on GitHub"
+          elif [[ "$SIDE_TEST" == on ]]; then pc=false; why="a side-chart test run keeps off Kevin's PC"; fi
           echo "pc=$pc" >> "$GITHUB_OUTPUT"
           echo "Render on Kevin's PC: $pc ($why)" | tee -a "$GITHUB_STEP_SUMMARY"
       - id: split
@@ -557,7 +565,7 @@ jobs:
       # show that held 17 queued CI, the render watch and a TikTok check behind it). With the PC on, pc-watch is the 16th.
       # Hand-started review runs and samples take at most 6 at once, so the scheduled shows, alerts and watchdogs
       # never queue behind them (Dec 19: a daily sample held 7 runners and queued the render watch for 20+ minutes).
-      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && (needs.where.outputs.pc == 'true' && 15 || 16) || 6 }}
+      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && (needs.where.outputs.pc == 'true' && 15 || 16) || (inputs.side_chart == 'on' && 4 || 6) }}
       matrix:
         job: ${{ fromJSON(needs.where.outputs.jobs) }}
     steps:
