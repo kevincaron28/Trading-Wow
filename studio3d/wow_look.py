@@ -220,12 +220,20 @@ def apply(steps="light,set,screens,skin"):
     if "screens" in steps: run("screens", screens)
     if "skin" in steps: run("skin", skin_and_eyes)
     if "set" in steps:
-        run("lanterns", lambda: [lantern(p, k, s) for k, (p, s) in enumerate((((-.70, 1.15, 3.0), 1.0), ((.70, 1.35, 2.96), .9), ((-2.1, 1.0, 3.0), 1.0), ((2.15, 1.0, 3.05), 1.0)))] and 4)
-        run("steam", lambda: [steam(p, k) for k, p in enumerate(((-.42, 2.02, 3.25), (.50, 2.05, 3.15), (-1.9, 2.0, 3.2), (1.8, 2.0, 3.2)))] and 4)
+        run("lanterns", lambda: [lantern(p, k, s) for k, (p, s) in enumerate((((-1.55, 1.75, 3.35), 1.0), ((1.55, 1.85, 3.30), .9), ((-2.88, .90, 3.55), 1.1), ((2.88, .90, 3.60), 1.1)))] and 4)
+        run("steam", lambda: [steam(p, k) for k, p in enumerate(((-1.25, 2.02, 3.25), (1.30, 2.05, 3.15), (-1.9, 2.0, 3.2), (1.8, 2.0, 3.2)))] and 4)
         run("embers", embers); run("gears", turn_gears)
         # the empty bottom of the frame (media/ROADMAP.md item 16): desk front light, coin press, balance, sconces, gauges
         def life():
             import desk_life; return desk_life.apply()
         run("desk life", life)
+        # a goblin broadcast studio, not an office (Kevin, Dec 21-22): goblin_decor.py
+        def decor():
+            import goblin_decor; return goblin_decor.apply()
+        run("goblin decor", decor)
+        # the room as a goblin broadcast studio, every piece placed by its camera (Kevin, Dec 22): goblin_studio.py
+        def studio():
+            import goblin_studio; return goblin_studio.apply()
+        run("goblin studio", studio)
     print("WOW LOOK", log, flush=True)
     return log
