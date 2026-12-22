@@ -108,6 +108,7 @@ jobs:
       # Resume (studio3d/render_resume.py): the earlier run whose scene and finished frames this show picks up, or ''.
       resume: ${{ steps.resume.outputs.root }}
       frames_from: ${{ steps.resume.outputs.frames_from }}
+      title: ${{ steps.title.outputs.title }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -186,6 +187,7 @@ jobs:
           python -m unittest discover -s studio3d -p "test_render_split.py"
           python -m unittest discover -s studio3d -p "test_render_resume.py"
           python -m unittest discover -s studio3d -p "test_gesture_plan.py"
+          python -m unittest discover -s studio3d -p "test_render_redo.py"
           python -m unittest discover -s studio3d -p "test_show_card.py"
           python -m unittest discover -s studio3d -p "test_habits.py"
           python -m unittest discover -s studio3d -p "test_gaze.py"
@@ -233,12 +235,35 @@ jobs:
               f.write(f"Render plan: {frames} frames in GitHub parts of up to {per}, about {est:.0f} min in all with Kevin's PC on\n")
           print(len(shards), "render jobs for", anchors, est)
           PY
+      - id: title
+        if: steps.pick.outputs.go == 'true' && steps.pick.outputs.kind != ''
+        name: The show's title (for the "Show:" line the owner dashboard reads)
+        env:
+          KIND: ${{ steps.pick.outputs.kind }}
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          md = json.load(open(f"eps/{os.environ['KIND']}/publication.json"))
+          t = " ".join(str((md.get("youtube") or {}).get("title") or md.get("title") or "").split())
+          print("title=" + (t[:80] + "…" if len(t) > 80 else t))
+          PY
       - uses: actions/upload-artifact@v4
         if: steps.pick.outputs.go == 'true'
         with:
           name: show-plan
           path: /home/runner/studio-work/show
           retention-days: 3
+
+  show:
+    # The show this run makes, as a job name: "Show: alert 2026-12-21 | <YouTube title>". The owner dashboard reads it from
+    # the public job list (Dec 22: an alert show was labelled "Faction gap show" because the dashboard had to guess).
+    name: "Show: ${{ needs.plan.outputs.kind }} ${{ needs.plan.outputs.key }}${{ needs.plan.outputs.title && format(' | {0}', needs.plan.outputs.title) || '' }}"
+    needs: plan
+    if: ${{ needs.plan.outputs.go == 'true' && needs.plan.outputs.kind != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo "Making the ${{ needs.plan.outputs.kind }} show for ${{ needs.plan.outputs.key }}."
 
   prepare:
     needs: plan
@@ -529,21 +554,101 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/render-setup
-        # Setup takes 1 to 2 minutes. On Dec 21 it hung twice on a GitHub machine (parts 9 and 35 of the daily) and held
-        # the whole show for about an hour each time; a hang now fails the part fast, and the render watch re-runs it.
+        id: setup
+        # Setup takes 1 to 2 minutes. On Dec 21 and Dec 22 it hung on a GitHub machine and failed the whole show. A part
+        # that can't get ready, or can't finish its frames, no longer fails the run: it uploads nothing, and the redo job
+        # below renders it again in this same run (studio3d/render_redo.py, Kevin Dec 22: "make sure shows always go through").
         timeout-minutes: 10
+        continue-on-error: true
         with:
           anchor: ${{ matrix.job.anchor }}
           grix_ref: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
           run_id: ${{ needs.plan.outputs.resume || github.run_id }}   # a resumed show renders from the run that staged it
           token: ${{ github.token }}
       - uses: actions/download-artifact@v4
-        if: matrix.job.ranges == 'missing'
+        id: missing
+        if: steps.setup.outcome == 'success' && matrix.job.ranges == 'missing'
+        continue-on-error: true
         with:
           name: show-missing
           path: /home/runner/studio-work/missing
       - name: Render ${{ matrix.job.anchor }} part ${{ matrix.job.shard }}
+        id: render
+        if: steps.setup.outcome == 'success' && steps.missing.outcome != 'failure'
         timeout-minutes: 150   # parts are planned at 2 hours at most (render_budget.PART_LIMIT_MIN): past this the part is stuck
+        continue-on-error: true
+        env:
+          RANGES: ${{ matrix.job.ranges == 'missing' && '/home/runner/studio-work/missing/missing.json' || '/home/runner/studio-work/a/ranges.json' }}
+        run: |
+          args=(--ranges "$RANGES" --share ${{ matrix.job.share }} --slice ${{ matrix.job.piece }} --shard ${{ matrix.job.shard }} --shards ${{ matrix.job.shards }})
+          bash studio3d/ci/render_part.sh "$WORK/frames" "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        # only a part with every one of its frames: the redo job renders any part that has no artifact
+        if: steps.render.outcome == 'success'
+        with:
+          name: show-frames-${{ matrix.job.anchor }}-${{ matrix.job.shard }}
+          path: /home/runner/studio-work/frames
+          retention-days: 3
+      - name: This part will be rendered again
+        if: steps.render.outcome != 'success'
+        run: echo "Part ${{ matrix.job.shard }} didn't finish (setup ${{ steps.setup.outcome }}, render ${{ steps.render.outcome || 'not started' }}); the redo job renders it again in this run." | tee -a "$GITHUB_STEP_SUMMARY"
+
+  redo:
+    # The parts whose frames never arrived (a machine that hung or dropped out, Dec 21 and Dec 22), listed the moment the
+    # last part ends, so they are rendered again in this run instead of waiting for a whole new run.
+    needs: [plan, where, render]
+    if: ${{ always() && !cancelled() && needs.where.result == 'success' && needs.where.outputs.render != 'false' && needs.render.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      jobs: ${{ steps.list.outputs.jobs }}
+      any: ${{ steps.list.outputs.any }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: studio3d
+      - id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS: ${{ needs.where.outputs.jobs }}
+        run: |
+          for try in 1 2 3; do redo=$(python3 studio3d/render_redo.py --jobs "$JOBS" --run "$GITHUB_RUN_ID") && break; sleep 20; done
+          [[ -n "$redo" ]] || { echo "Couldn't list this run's frames"; exit 1; }
+          echo "jobs=$redo" >> "$GITHUB_OUTPUT"
+          [[ "$redo" == "[]" ]] && echo "any=false" >> "$GITHUB_OUTPUT" || echo "any=true" >> "$GITHUB_OUTPUT"
+          echo "Parts to render again in this run: $(python3 -c "import json,sys;print(len(json.loads(sys.argv[1])))" "$redo")" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  render-again:
+    # Second chance for the parts above, on fresh machines. A part that fails here fails the run, and the render watch's
+    # restart (studio3d/render_resume.py) renders what is still missing.
+    needs: [plan, where, redo]
+    if: ${{ !cancelled() && needs.redo.result == 'success' && needs.redo.outputs.any == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 16 || 6 }}
+      matrix:
+        job: ${{ fromJSON(needs.redo.outputs.jobs) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/render-setup
+        timeout-minutes: 10
+        with:
+          anchor: ${{ matrix.job.anchor }}
+          grix_ref: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
+          run_id: ${{ needs.plan.outputs.resume || github.run_id }}
+          token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        if: matrix.job.ranges == 'missing'
+        with:
+          name: show-missing
+          path: /home/runner/studio-work/missing
+      - name: Render ${{ matrix.job.anchor }} part ${{ matrix.job.shard }} again
+        timeout-minutes: 150
         env:
           RANGES: ${{ matrix.job.ranges == 'missing' && '/home/runner/studio-work/missing/missing.json' || '/home/runner/studio-work/a/ranges.json' }}
         run: |
@@ -553,6 +658,7 @@ jobs:
         with:
           name: show-frames-${{ matrix.job.anchor }}-${{ matrix.job.shard }}
           path: /home/runner/studio-work/frames
+          overwrite: true
           retention-days: 3
 
   pc-watch:
@@ -624,10 +730,12 @@ jobs:
           retention-days: 3
 
   compose:
-    needs: [plan, where, render, pc-watch, render-back]
+    needs: [plan, where, render, redo, render-again, pc-watch, render-back]
     # pc-watch and render-back are skipped when the PC isn't used or delivered everything.
-    # A resumed show with every frame already rendered skips render.
-    if: ${{ !cancelled() && (needs.render.result == 'success' || (needs.render.result == 'skipped' && needs.where.result == 'success' && needs.where.outputs.render == 'false')) && (needs.where.outputs.pc != 'true' || needs.pc-watch.result == 'success') && (needs.render-back.result == 'success' || needs.render-back.result == 'skipped') }}
+    # A resumed show with every frame already rendered skips render (and redo).
+    # The render parts themselves never fail (see render): redo says whether every part delivered, and render-again
+    # rendered the ones that didn't. Compose still refuses a show with a frame missing.
+    if: ${{ !cancelled() && ((needs.redo.result == 'success' && (needs.redo.outputs.any != 'true' || needs.render-again.result == 'success')) || (needs.render.result == 'skipped' && needs.where.result == 'success' && needs.where.outputs.render == 'false')) && (needs.where.outputs.pc != 'true' || needs.pc-watch.result == 'success') && (needs.render-back.result == 'success' || needs.render-back.result == 'skipped') }}
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ vars.GOLDCANDLE_RIFE == 'on' && 120 || 40 }}
     permissions:

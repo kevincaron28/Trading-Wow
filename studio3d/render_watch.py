@@ -24,10 +24,14 @@ an hour later, the issue gets a second note so Kevin knows it needs a look.
 It also answers, before a show renders, whether there is time for one retry before the episode's Post by time
 (deadline subcommand, used by the show's plan job).
 
+It closes alert issues that no longer need Kevin (tidy): the show they were about posted after all, or they are more than
+three days old. Each live-show run names its show in a "Show: <kind> <key> | <title>" job.
+
 Usage:  python studio3d/render_watch.py scan [--dry]    (env GH_TOKEN, GITHUB_REPOSITORY, OWNER)
+        python studio3d/render_watch.py tidy [--dry]
         python studio3d/render_watch.py deadline --publication show/publication.json --kind raid --est-minutes 95
 """
-import argparse, datetime as dt, json, os, pathlib, subprocess, sys, urllib.parse
+import argparse, datetime as dt, json, os, pathlib, re, subprocess, sys, urllib.parse
 
 WATCHED = ("goldcandle-studio3d-show.yml", "goldcandle-studio3d-episode.yml")
 NAMES = {"goldcandle-studio3d-show.yml": "live show", "goldcandle-studio3d-episode.yml": "3D episode"}
@@ -76,6 +80,10 @@ def problems(run, jobs, now):
 
 def decide(run, jobs, now):
     """{'problems': [...], 'rerun': bool} for one run."""
+    # A show that posted is done, whatever else in the run failed (Dec 22: a render machine that dropped out after the
+    # same run had rendered that part again). Restarting it would only make the show a second time.
+    if run["status"] == "completed" and any(j["name"] == "publish" and j.get("conclusion") == "success" for j in jobs):
+        return {"problems": [], "rerun": False}
     p = problems(run, jobs, now)
     attempt = int(run.get("run_attempt", 1))
     failed = [j["name"] for j in jobs if j.get("conclusion") == "failure"]
@@ -302,15 +310,74 @@ def missed(repo, owner, now=None, dry=False):
     return report
 
 
+SHOW_JOB = re.compile(r"^Show: ([a-z]+) (\d{4}-\d{2}-\d{2}(?:-[\w-]+)?)\b")
+STALE_ALERT_H = 72
+
+
+def show_of(jobs):
+    """The episode a live-show run makes, from its "Show: <kind> <key> | <title>" job (goldcandle-studio3d-show.yml)."""
+    for j in jobs:
+        m = SHOW_JOB.match(j.get("name", ""))
+        if m:
+            return f"goldcandle-113-{m.group(1)}-{m.group(2)}"
+    return None
+
+
+def close_reason(issue, episode, posted, now):
+    """Why an open alert issue can be closed now, or None (Dec 22: ten alerts from Dec 18 on were still open, so a new one
+    was hard to spot). episode: the show the issue is about (or None); posted(ep): its YouTube record."""
+    if episode and posted(episode):
+        return f"The show posted after all ({episode}), so I'm closing this."
+    if mins(ts(issue["created_at"]), now) > STALE_ALERT_H * 60:
+        return f"This alert is more than {STALE_ALERT_H // 24} days old and nothing is left to retry, so I'm closing it to keep the list current."
+    return None
+
+
+def tidy(repo, now=None, dry=False):
+    """Closes alert issues that no longer need Kevin: the show posted, or the alert is old."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    def posted(ep):
+        try:
+            gh(f"repos/{repo}/labels/" + urllib.parse.quote(f"posted youtube {ep}", safe="")); return True
+        except RuntimeError:
+            return False
+    out = []
+    for issue in gh(f"repos/{repo}/issues?labels={MARK}&state=open&per_page=50") or []:
+        body = issue.get("body") or ""
+        ep = None
+        m = re.search(r"<!-- " + MARK + r" missed=([a-z]+)-(\d{4}-\d{2}-\d{2}) -->", body)
+        if m:
+            ep = f"goldcandle-113-{m.group(1)}-{m.group(2)}"
+        else:
+            m = re.search(r"<!-- " + MARK + r" run=(\d+) -->", body)
+            if m:
+                try:
+                    ep = show_of((gh(f"repos/{repo}/actions/runs/{m.group(1)}/jobs?per_page=100&filter=all") or {}).get("jobs", []))
+                except RuntimeError:
+                    ep = None
+        why = close_reason(issue, ep, posted, now)
+        out.append((issue["number"], why or "kept open"))
+        if why and not dry:
+            gh(f"repos/{repo}/issues/{issue['number']}/comments", "-f", "body=" + why)
+            gh("-X", "PATCH", f"repos/{repo}/issues/{issue['number']}", "-f", "state=closed", "-f", "state_reason=completed")
+    for r in out:
+        print("alert:", *r)
+    return out
+
+
 def main():
     p = argparse.ArgumentParser(); sub = p.add_subparsers(dest="cmd", required=True)
     ms = sub.add_parser("missed"); ms.add_argument("--dry", action="store_true", help="only print what it would do")
     sc = sub.add_parser("scan"); sc.add_argument("--dry", action="store_true", help="only print what it would do")
+    td = sub.add_parser("tidy"); td.add_argument("--dry", action="store_true", help="only print what it would do")
     d = sub.add_parser("deadline"); d.add_argument("--publication", required=True); d.add_argument("--kind", required=True)
     d.add_argument("--est-minutes", type=float, required=True)
     a = p.parse_args()
     if a.cmd == "scan":
         scan(os.environ["GITHUB_REPOSITORY"], os.environ.get("OWNER", "kevincaron28"), dry=a.dry)
+        return
+    if a.cmd == "tidy":
+        tidy(os.environ["GITHUB_REPOSITORY"], dry=a.dry)
         return
     if a.cmd == "missed":
         missed(os.environ["GITHUB_REPOSITORY"], os.environ.get("OWNER", "kevincaron28"), dry=a.dry)
