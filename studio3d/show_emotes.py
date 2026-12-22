@@ -397,7 +397,8 @@ def _key_seq(scene, rig, H, lib, ev, polished_lib, solved_rest=None, floor=1):
     ref = solved_rest or H.rest   # the rest the poses were solved from: a hand that stays there is not keyed
     sides = {b.rsplit(".", 1)[-1] for p in names if p != "rest" for b, q in pose_of(p).items()
              if b in ref and 1 - abs(q.dot(ref[b])) > 1e-4}
-    bones = [b for b in H.bones if b.rsplit(".", 1)[-1] in sides]
+    # Both arms go quiet for the emote: the other hand rests instead of finishing a word gesture, so the move reads alone.
+    bones = list(H.bones)
     rest = {b: H.rest[b] for b in bones}
     fr = lambda t: 1 + round(t * FPS)
     win = SH._window(rig, bones, rest, fr(ev["start"]), fr(ev["end"]), scene.frame_end)
@@ -405,7 +406,8 @@ def _key_seq(scene, rig, H, lib, ev, polished_lib, solved_rest=None, floor=1):
     f0, f1 = win
     f0 = max(f0, floor)      # never reach back into this goblin's previous emote (its widened window ends there)
     SH._quiet(rig, bones, f0, f1)
-    last = SH._start_signs(rig, bones, f0); sub = lambda p: {b: pose_of(p)[b] for b in bones}
+    last = SH._start_signs(rig, bones, f0)
+    sub = lambda p: {b: (pose_of(p)[b] if b.rsplit(".", 1)[-1] in sides else rest[b]) for b in bones}
     land = ev["land"]; before = SPAN[ev["emote"]][0]
     seq = SEQ[ev["emote"]]
     SH._key_pose(rig, sub("rest"), max(f0, 1, fr(land - before)), last)
