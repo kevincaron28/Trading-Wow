@@ -57,8 +57,6 @@ concurrency:
   group: studio3d-show-${{ github.ref }}-${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 'auto' || (inputs.reuse_run && 'look' || 'review') }}
   cancel-in-progress: ${{ github.event_name != 'schedule' && github.event_name != 'repository_dispatch' }}
 
-# TEMPORARY (goblin polish test show, Kevin Dec 22 "Run the test show"): on branch claude/goblin-polish the Grix look comes
-# from that branch. Remove this override before merging.
 env:
   TOOLS: ${{ github.workspace }}/../studio-tools
   WORK: /home/runner/studio-work
@@ -73,7 +71,7 @@ env:
   GOLDCANDLE_CAMERA_LIFE: ${{ vars.GOLDCANDLE_CAMERA_LIFE || 'on' }}
   # Episode length (Kevin, Dec 21; studio3d/show_script.py): short = one story, about 25 to 35 s (default); long = the full
   # news-team show (about 75 s). Set the repository variable GOLDCANDLE_LENGTH to long to go back.
-  GOLDCANDLE_LENGTH: ${{ (github.ref_name == 'claude/goblin-polish' && 'long') || vars.GOLDCANDLE_LENGTH || 'short' }}  # TEMPORARY: long show (all four goblins) on the goblin polish test branch
+  GOLDCANDLE_LENGTH: ${{ vars.GOLDCANDLE_LENGTH || 'short' }}
   # Cycles samples per frame: quick samples look rough but come back fast; full shows keep full quality.
   RSAMPLES: '20'
   # Goblin beside the chart (media/ROADMAP.md item 13, studio3d/show3d.py side_window): repository variable GOLDCANDLE_SIDE_CHART=on
@@ -292,13 +290,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - id: tools
+        # actions/cache refuses a path with '..' (Dec 22: every part logged "Invalid pattern" and saved nothing), so the
+        # folder is spelled out first. Same folder as $TOOLS.
+        shell: bash
+        run: echo "dir=$(realpath -m "$GITHUB_WORKSPACE/../studio-tools")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
-          path: ${{ github.workspace }}/../studio-tools/dl
+          path: ${{ steps.tools.outputs.dir }}/dl
           key: studio-tools-blender-4.5.18-v1
       - name: Latest Grix look (Grix's own branch, not main)
         env:
-          GRIX_REF: ${{ (github.ref_name == 'claude/goblin-polish' && 'claude/goblin-polish') || vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
+          GRIX_REF: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
         run: |
           git fetch -q --depth 1 origin "$GRIX_REF"
           git checkout FETCH_HEAD -- $(git ls-tree --name-only FETCH_HEAD studio3d/ | grep -E '^studio3d/(grix_[a-z_]+|newsroom_grix|create_grix_mpfb|cycles_gpu)\.py$')
@@ -377,9 +380,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - id: tools
+        # actions/cache refuses a path with '..' (Dec 22: every part logged "Invalid pattern" and saved nothing), so the
+        # folder is spelled out first. Same folder as $TOOLS.
+        shell: bash
+        run: echo "dir=$(realpath -m "$GITHUB_WORKSPACE/../studio-tools")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
-          path: ${{ github.workspace }}/../studio-tools/dl
+          path: ${{ steps.tools.outputs.dir }}/dl
           key: studio-tools-blender-4.5.18-v1
       - run: bash studio3d/ci/setup.sh --no-mpfb
       - uses: actions/download-artifact@v4
@@ -507,13 +515,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - id: tools
+        # actions/cache refuses a path with '..' (Dec 22: every part logged "Invalid pattern" and saved nothing), so the
+        # folder is spelled out first. Same folder as $TOOLS.
+        shell: bash
+        run: echo "dir=$(realpath -m "$GITHUB_WORKSPACE/../studio-tools")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
-          path: ${{ github.workspace }}/../studio-tools/dl
+          path: ${{ steps.tools.outputs.dir }}/dl
           key: studio-tools-blender-4.5.18-v1
       - name: Latest Grix look (Grix's own branch, not main)
         env:
-          GRIX_REF: ${{ (github.ref_name == 'claude/goblin-polish' && 'claude/goblin-polish') || vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
+          GRIX_REF: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
         run: |
           git fetch -q --depth 1 origin "$GRIX_REF"
           git checkout FETCH_HEAD -- $(git ls-tree --name-only FETCH_HEAD studio3d/ | grep -E '^studio3d/(grix_[a-z_]+|newsroom_grix|create_grix_mpfb|cycles_gpu)\.py$')
@@ -573,7 +586,7 @@ jobs:
         continue-on-error: true
         with:
           anchor: ${{ matrix.job.anchor }}
-          grix_ref: ${{ (github.ref_name == 'claude/goblin-polish' && 'claude/goblin-polish') || vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
+          grix_ref: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
           run_id: ${{ needs.plan.outputs.resume || github.run_id }}   # a resumed show renders from the run that staged it
           token: ${{ github.token }}
       - uses: actions/download-artifact@v4
@@ -650,7 +663,7 @@ jobs:
         timeout-minutes: 10
         with:
           anchor: ${{ matrix.job.anchor }}
-          grix_ref: ${{ (github.ref_name == 'claude/goblin-polish' && 'claude/goblin-polish') || vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
+          grix_ref: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
           run_id: ${{ needs.plan.outputs.resume || github.run_id }}
           token: ${{ github.token }}
       - uses: actions/download-artifact@v4
@@ -726,7 +739,7 @@ jobs:
         timeout-minutes: 10
         with:
           anchor: ${{ matrix.job.anchor }}
-          grix_ref: ${{ (github.ref_name == 'claude/goblin-polish' && 'claude/goblin-polish') || vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
+          grix_ref: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
           run_id: ${{ github.run_id }}
           token: ${{ github.token }}
       - name: Render ${{ matrix.job.anchor }} part ${{ matrix.job.shard }}
