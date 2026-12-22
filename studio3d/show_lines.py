@@ -155,7 +155,7 @@ BANNED = [r"\d", r"\b(%s)\b" % "|".join(NUMBER_WORDS), r"\bone\s+(gold|silver|co
           r"time is money",
           # places and things from later expansions, which WoW: Forever (before The Burning Crusade) doesn't have
           r"\b(kezan|bilgewater|outland|northrend|pandaria|draenor|shadowlands|dragon isles|azerite|undermine|kaja'?cola|"
-          r"shattrath|dalaran sewers|argus|zandalar|kul tiras|lost isles)\b", r"\b(thrall|jaina|sylvanas|gallywix|gazlowe|revilgaz|arthas|illidan|ragnaros|onyxia|nefarian|"
+          r"shattrath|dalaran sewers|argus|zandalar|kul tiras|lost isles)\b", r"\b(thrall|jaina|sylvanas|gallywix|gazlowe|revilgaz|arthas|illidan|ragnaros|onyxia(?!'s lair)|nefarian|"
           r"hakkar|c'thun|kel'thuzad|vol'jin|anduin|varian|cairne|baine|garrosh|tyrande|malfurion|khadgar|medivh|chromie|"
           r"rexxar|gelbin|mekkatorque|magni|muradin|bolvar|tirion|uther|kael'thas|deathwing|ysera|alexstrasza|nozdormu)\b"]
 _BAN = [re.compile(p, re.I) for p in BANNED]
@@ -167,7 +167,12 @@ VOCAB = {"Grix", "Zip", "Mags", "Fenwick", "GoldCandle", "Blizzard", "WoW", "For
 LORE = {"Steamwheedle", "Cartel", "Booty", "Bay", "Gadgetzan", "Tanaris", "Ratchet", "Barrens", "Everlook", "Winterspring",
         "Stranglethorn", "Vale", "Orgrimmar", "Undercity", "Ironforge", "Stormwind", "Dalaran", "Azeroth", "Kalimdor", "Hyjal",
         "Merry", "Christmas", "New", "Year", "Valentine's", "Day", "Halloween"}
-VOCAB |= LORE
+# Kevin, Dec 22 ("Build the top four", ROADMAP W1 to W4): the in-game Feast of Winter Veil, the three Forever raids by name
+# (docs/WOW_FOREVER_CONTEXT.md: Barrow Deeps, Hyjal Summit, Onyxia's Lair and its Drakefire Amulet; the raid's name is
+# allowed, the dragon's name alone stays refused above), and the show's own segment names on the straps.
+LORE |= {"Winter", "Veil", "Feast", "Barrow", "Deeps", "Summit", "Onyxia's", "Lair", "Drakefire", "Amulet"}
+SEGMENT_WORDS = {"Wire", "Guild", "Bank", "Hour", "Ledger", "Workbench"}
+VOCAB |= LORE | SEGMENT_WORDS
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
 
 

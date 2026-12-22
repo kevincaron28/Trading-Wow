@@ -220,8 +220,13 @@ class PickOrderTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t, mock.patch.object(show_pick, "already_made", return_value=False), \
                 mock.patch.object(show_pick.subprocess, "run", side_effect=fake_run), \
                 mock.patch.object(show_pick, "candidates", return_value=[("news", "2026-12-22")]), \
+                mock.patch.object(show_pick.d, "datetime", wraps=dt.datetime) as fake_dt, \
                 mock.patch.dict("os.environ", {"GITHUB_OUTPUT": f"{t}/out", "GITHUB_ENV": f"{t}/env"}), \
                 mock.patch.object(sys, "argv", ["show_pick.py", "--out", f"{t}/eps"]):
+            # The stories' times are fixed, so the clock is too (Dec 22: with the real clock, the non-urgent story's
+            # make-by time passed at 18:18 UTC and it sorted first).
+            fake_dt.now.return_value = dt.datetime(2026, 12, 21, 23, 0, tzinfo=UTC); fake_dt.combine = dt.datetime.combine
+            fake_dt.fromisoformat = dt.datetime.fromisoformat
             show_pick.main()
             self.assertIn("SHOW_KEY=2026-12-21-w3", pathlib.Path(f"{t}/env").read_text())
 

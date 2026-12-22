@@ -82,6 +82,14 @@ def test_marker_follows_the_lit_part():
     assert a > 0 and D.SIDE_CARD[1] + geo["metric_y"] <= y <= D.SIDE_CARD[1] + geo["metric_y"] + geo["metric_size"] * 1.02
 
 
+def test_a_short_lead_story_still_gets_its_chart():
+    # Dec 22: the lead story stopped repeating the hook (audit P7) and runs about 4 s; it must still cut to its chart.
+    b = dict(role="story", shot="single", length=4.2)
+    ls = D.lead_split(b, True)
+    assert ls is not None and 4.2 - ls >= 2.5, ls
+    assert D.lead_split(dict(b, length=3.0), True) is None
+
+
 if __name__ == "__main__":
     fails = 0
     for name, fn in list(globals().items()):

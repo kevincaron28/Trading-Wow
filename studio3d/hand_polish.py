@@ -109,6 +109,12 @@ def safe_overshoot(H, rest, pose, w=OVER):
     return over if AC.elbows_ok(rise) else pose
 
 
+# How far each resting finger turns toward the middle finger (0 = as built, 1 = along it). Kevin, Dec 22: Mags's big
+# hands looked spread out, so his fingers close more.
+FAN_CLOSE = {"grix": ((2, .4), (4, .4), (5, .5)),
+             "mags": ((2, .65), (4, .65), (5, .75))}
+
+
 def relaxed_rest(H):
     """Resting hands with the fingers drawn together a little (they were splayed like starfish)."""
     H.apply(H.rest)
@@ -118,7 +124,8 @@ def relaxed_rest(H):
         if not mid: continue
         lead = (mid.tail - mid.head).normalized()
         _, _, normal = H.hand_frame(s)
-        for i, share in ((2, .4), (4, .4), (5, .5)):
+        who = bpy.context.scene.get("anchor_id") or "grix"
+        for i, share in FAN_CLOSE.get(who, FAN_CLOSE["grix"]):
             b = bones.get(f"finger{i}-1.{s}")
             if not b: continue
             d = (b.tail - b.head).normalized()
@@ -150,7 +157,10 @@ def relaxed_rest(H):
 # its tip touches the top without going into it. Gestures start from and come back to this pose.
 GAP = .003        # metres between skin and the desk top (world units, so it holds at any rig scale)
 FINGER_TOUCH = .008  # a fingertip higher than this over the top is curled down to it
-PALM_TILT_MAX = .45  # most the fingers may point down toward the desk (slope of the hand), so the palm can rest too
+SKIN = .004       # the shown skin (after its smoothing modifiers) sits about this much under what _arm_low measures
+                  # (Dec 22 motion desk check: 12 frames 4-8 mm in the desk once the hands rested flatter)
+PALM_TILT_MAX = .32  # most the fingers may point down toward the desk (slope of the hand), so the palm can rest too
+                    # (was .45: Dec 22 stills, the wrist looked broken with the fingers hanging down)
 
 
 def _desk():
@@ -248,7 +258,7 @@ def _rest_on_desk(H, desk):
                 low = _arm_low(H, s, desk)
                 parts = [low[k] for k in ("heel", "palm", "forearm") if k in low]
                 if not parts: return
-                drop = min(parts) - (top + GAP)
+                drop = min(parts) - (top + GAP + SKIN)
                 if abs(drop) < .0015: return
                 w = bones[f"wrist.{s}"].head.copy(); e = bones[f"lowerarm01.{s}"].head.copy()
                 pole = e - (H.shoulder[s] + w) / 2           # keep the elbow where it is, out and back
@@ -269,13 +279,30 @@ def _rest_on_desk(H, desk):
                 z = low.get(f"f{i}")
                 if z is None: continue
                 gap = z - top
-                if gap < GAP * .5: c = -.04                       # in the desk: lift the finger
+                if gap < GAP * .5 and added[i] > AC.FINGER_LIFT_MIN: c = -.03   # in the desk: lift the finger, a little only
                 elif gap > FINGER_TOUCH and i > 1 and added[i] < .3: c = .04   # floating: let it rest on the top
                 else: continue
                 added[i] += c
                 H.curl(s, [c if j == i else 0 for j in range(2, 6)], c if i == 1 else 0)
                 moved = True
             if not moved: break
+        # Fingers still in the desk after their small lift (Dec 22: bending them further up read as broken fingers):
+        # first point the hand less down (flatter), with the palm resting again; only then raise the whole hand.
+        def finger_low():
+            lw = _arm_low(H, s, desk); fz = [lw[f"f{i}"] for i in range(2, 6) if f"f{i}" in lw]
+            return min(fz) if fz else None
+        flat_steps = 0
+        while slope > 0 and (finger_low() or 9) - top < GAP * .5 and flat_steps < 6:
+            slope = max(0.0, slope - .05); flat_steps += 1
+            H.orient_hand(s, flat(), Vector((0, 0, -1))); settle()
+        low = _arm_low(H, s, desk)
+        fz = [low[f"f{i}"] for i in range(2, 6) if f"f{i}" in low]
+        if fz and min(fz) - top < GAP * .5:
+            lift = top + GAP - min(fz)
+            w = bones[f"wrist.{s}"].head.copy(); e = bones[f"lowerarm01.{s}"].head.copy()
+            H.solve_arm(s, w + Vector((0, 0, lift / sc)), e - (H.shoulder[s] + w) / 2)
+            H.orient_hand(s, flat(), Vector((0, 0, -1)))
+            print("HANDS rest on desk %s: hand raised %.4f m so the fingers clear the top without bending up" % (s, lift), flush=True)
         low = _arm_low(H, s, desk)
         print("HANDS rest on desk %s: desk top %.3f, gaps before %s, after %s, finger curl added %s" % (
             s, top, {k: round(v - top, 4) for k, v in sorted(before.items())},
@@ -323,7 +350,7 @@ def library(H):
                                                pole=Vector((-.5, .5, -1)), along=Vector(along), normal=Vector(normal),
                                                curl=curl, thumb=.25)}, three or close)
     for s in H.shoulder:
-        tap = H.pose({s: dict(curl=(-.22, -.14, 0, 0), thumb=0)})
+        tap = H.pose({s: dict(curl=(*AC.TAP_CURL, 0, 0), thumb=0)})
         lib["tap" + s] = {b: (q if b.endswith("." + s) else H.rest[b]) for b, q in tap.items()}
     return lib
 

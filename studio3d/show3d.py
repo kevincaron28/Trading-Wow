@@ -130,7 +130,9 @@ def _cams(beats, who):
 
 def lead_split(b, first):
     """The first story of each desk opens on the anchor (with the strap), then its chart takes the screen."""
-    return min(2.6, 0.4 * b["length"]) if first and b["role"] == "story" and b["shot"] == "single" and b["length"] >= 4.5 else None
+    # 3.5 s (was 4.5): since the lead story no longer repeats the hook's figure (audit P7) it runs about 4 s, and it still
+    # needs its chart, which Grix beside the chart (item 13) also uses.
+    return min(2.6, 0.4 * b["length"]) if first and b["role"] == "story" and b["shot"] == "single" and b["length"] >= 3.5 else None
 
 
 def sign_split(b):
@@ -175,8 +177,8 @@ def chart_frames(beats, total, side=None):
 # voice. Those frames render at full size instead of half (chart_frames), so it costs render time: one story per show first.
 # Switch: GOLDCANDLE_SIDE_CHART=on. The show workflow sets it on since Dec 22 (audit P2); off when unset; read when the show is planned.
 SIDE_CARD = (360, v2.CARD[1], v2.SAFE_R, v2.CARD[3])   # the narrow card: text stays inside the phone-safe area (64 to 880)
-SIDE_SCALE = 0.6          # the rendered close-up at 60 percent: head, chest and hands on the desk fit left of the card
-SIDE_HEAD = (185, 640)    # where the speaker's head lands on screen
+SIDE_SCALE = 0.46         # the rendered close-up at 46 percent: both ears, head, chest and hands fit left of the card (0.6 cut the left ear, Dec 22)
+SIDE_HEAD = (252, 640)    # where the speaker's head lands: ear tips about 518 px from the head centre at full size, so 0.46 x 518 + 14 = 252
 SECONDS_FULL, SECONDS_HALF = 112.0, 36.0   # GitHub seconds a final frame (render_quality.py bench); half size is a guess (~a third)
 
 

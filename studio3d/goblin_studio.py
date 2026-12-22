@@ -20,6 +20,8 @@ places every piece by the camera that sees it:
   go; the portholes and ship's wheel on the upper back wall go (the arch replaces them); the valves move off the middle
   of the pipe (they sat right above Grix's head in his close-up); palm fronds hang in from the ceiling corners.
 
+* light like a studio: warm spots from the rig graze the arch columns, and the harbour window lights the right-hand seat's
+  edge (GOLDCANDLE_STUDIO_LIGHTS=0 leaves them out).
 Every piece is original procedural geometry and shading in a chunky hand-painted goblin style: riveted iron, brass,
 painted timber. No game assets, logos, insignia or names; the only words on the set are ON AIR and the Dec 21 notices.
 Built with bmesh (one object per piece, not one per bolt), so it adds seconds, not minutes, to a show build.
@@ -374,6 +376,31 @@ def wall_lamps(m):
     return p.done(shadows=False), len(spots)
 
 
+def studio_lights(window_at=None):
+    """Light the set like a studio (Dec 22 roadmap item 48): two warm spots from the lighting rig graze the arch columns,
+    so the riveted iron and brass bands read instead of sinking into the wall, and the harbour window behind Mags's seat
+    throws a soft sunset-coloured edge onto the seat, as a real window would. Three lights in all, no shadows on the
+    window light (it lights an edge, it must not draw a second shadow of the anchor on the desk)."""
+    made = []
+    for s in (-1, 1):
+        L = bpy.data.lights.new(f"Studio arch wash {'L' if s < 0 else 'R'}", "SPOT"); L.energy = 600
+        L.color = (1.0, .74, .48); L.spot_size = math.radians(30); L.spot_blend = .7; L.shadow_soft_size = .3
+        o = bpy.data.objects.new(L.name, L); bpy.context.scene.collection.objects.link(o)
+        o.location = (s * 1.7, -2.6, 6.4); tgt = Vector((s * COL_X, COL_Y, 3.1))
+        o.rotation_euler = (tgt - o.location).to_track_quat("-Z", "Y").to_euler(); o[TAG] = True; made.append(o)
+    if window_at is not None:
+        L = bpy.data.lights.new("Studio window glow", "AREA"); L.shape = "DISK"; L.size = 1.4; L.energy = 300
+        L.color = (1.0, .62, .44)
+        try: L.use_shadow = False
+        except Exception: pass
+        o = bpy.data.objects.new(L.name, L); bpy.context.scene.collection.objects.link(o)
+        c, rz, inw = window_at
+        o.location = (c.x + inw.x * .35, c.y + inw.y * .35, 2.65)
+        tgt = Vector((SIDE_C.x * .46, -.48, 2.30))      # the right-hand seat's head, roughly (show_stage SEATS mags 0.5 rad)
+        o.rotation_euler = (tgt - o.location).to_track_quat("-Z", "Y").to_euler(); o[TAG] = True; made.append(o)
+    return len(made)
+
+
 # ------------------------------------------------------------------ studio signs and floor
 def on_air(m):
     """The ON AIR box over the arch, screen right, lit red: every live studio has one."""
@@ -491,6 +518,8 @@ def apply(scene=None):
     shell(m); proscenium(m)
     rep["vault door"] = tuple(round(v, 2) for v in vault_door(m, -1))
     rep["harbour window"] = tuple(round(v, 2) for v in harbour_window(m, 1))
+    if os.environ.get("GOLDCANDLE_STUDIO_LIGHTS", "1") != "0":
+        rep["lights"] = studio_lights(side_wall_frame(1, BACKDROP_AT))
     on_air(m); floor_inlay(m, arc); palms(m)
     rep["wall lamps"] = wall_lamps(m)[1]
     # cargo: back corners beside the desk's wings, below the counter top, clear of the seats' sight lines

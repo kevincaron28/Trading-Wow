@@ -195,6 +195,21 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-22 (Claude; Kevin: "Fix Fenwick next", "mags fingers seem off, alot of animations have weird arm or hand mouvement
+  or bending", "grix fingers also a couple are bending upwards", "Fix Mags's hands too", "Merge the batch"):
+  * Fenwick: his resting hands were 16 cm behind the curved desk's back edge and `show_stage.fit_seat`'s "sit higher" step
+    lifted his belly into the counter (22-25 body points in the desk every frame). `anchor_shape.pose` takes `arm_fwd`
+    (Fenwick .50, elbows forward), his macro weight is .85 (was .95), and `fit_seat` sits an anchor back whenever its body
+    is inside the counter (first in each round and once more after the last). Test show: 0 body points in the desk, hands
+    1.9-3.4 cm over the top (were 8-13 cm).
+  * Fingers bent up: `hand_polish._rest_on_desk` lifted fingers out of the desk by bending them back (curl down to -0.32),
+    and the idle tap bent index and middle -0.25/-0.18. Now a finger lifts at most `arm_checks.FINGER_LIFT_MIN` (-0.06),
+    the hand flattens (then, if needed, rises) instead, `TAP_CURL` is -0.10/-0.06, `PALM_TILT_MAX` .32 (was .45) and the
+    resting hands get `SKIN` 4 mm for the smoothed skin (motion desk check back to 1 dip of 4.2 mm).
+  * Wrists: `Hands.orient_hand` never folds a hand more than `arm_checks.WRIST_MAX_DEG` (60) from its forearm
+    (`arm_checks.limit_bend`), for every seated gesture, emote and Zip's standing poses (Zip not in the test show).
+  * Mags: hands 1.32 (was 1.50, `goblin_polish.SPEC`), fingers drawn closer at rest (`hand_polish.FAN_CLOSE`).
+  Stills: Kevin's project files goblin-polish/ (desk-hands, grix-hands, mags-hands, fenwick-*).
 - 2026-12-22 (Claude; Kevin: "make the news broadcast visually like in game wow goblins", then "Keep polishing first", "Merge it"):
   `studio3d/goblin_polish.py` polishes every anchor on top of the existing MPFB build (no new model, no game assets): one shape
   key `gc-goblin-polish` (broad leaf ears tilted toward the horizontal, heavier brow, eyes 25-30% back off the eye target),

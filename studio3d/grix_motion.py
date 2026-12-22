@@ -21,6 +21,7 @@ import bpy, math, random
 from mathutils import Vector, Matrix, Quaternion, Euler
 import hand_polish as HP
 import gesture_plan as GP
+import arm_checks as AC
 
 SIDES = ("L", "R")  # MPFB default rig: +x is Grix's left (screen right in the front cameras)
 CHAIN = ("upperarm01", "upperarm02", "lowerarm01", "lowerarm02", "wrist")
@@ -117,6 +118,10 @@ class Hands:
 
     def orient_hand(self, s, along, normal):
         r = self.rig; wb, fb = _pb(r, f"wrist.{s}"), _pb(r, f"lowerarm02.{s}")
+        el = _pb(r, f"lowerarm01.{s}")
+        if el is not None:  # Dec 22: never fold the hand more than a wrist can (arm_checks.limit_bend)
+            along, normal, cut = AC.limit_bend(tuple(along), tuple(normal), tuple(wb.head - el.head))
+            along, normal = Vector(along), Vector(normal)
         a_d, n_d, c_d = _ortho(along, normal)
         a, _, n = self.hand_frame(s); a, n, c = _ortho(a, n)
         R = Matrix((a_d, n_d, c_d)).transposed() @ Matrix((a, n, c))  # maps current basis to desired
@@ -209,7 +214,7 @@ def _library(H):
                                          along=Vector((.2, -.8, .55)), normal=Vector((0, .3, 1)), curl=(.15, .2, .25, .3), thumb=.1)})
     # tap: resting hands, index and middle lifted a touch (then back down = a tap)
     for s in H.shoulder:
-        lib["tap" + s] = H.pose({s: dict(curl=(-.25, -.18, 0, 0), thumb=0)})
+        lib["tap" + s] = H.pose({s: dict(curl=(*AC.TAP_CURL, 0, 0), thumb=0)})
     return lib
 
 
