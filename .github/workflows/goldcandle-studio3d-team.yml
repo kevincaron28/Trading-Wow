@@ -12,18 +12,23 @@ on:
       anchors:
         description: 'Anchors to build, JSON list of news_team.py ids'
         default: '["zip","mags","fenwick"]'
+      polish:
+        description: '1 = WoW goblin polish on (goblin_polish.py), 0 = off, for before/after stills'
+        default: '1'
 
 permissions:
   contents: write
 
 concurrency:
-  group: studio3d-team-${{ github.ref }}
+  group: studio3d-team-${{ github.ref }}-p${{ github.event.inputs.polish || '1' }}
   cancel-in-progress: true
 
 env:
   TOOLS: /home/runner/studio-tools
   WORK: /home/runner/studio-work
   BLENDER_USER_RESOURCES: /home/runner/studio-tools/blender-user
+  GOLDCANDLE_GOBLIN_POLISH: ${{ github.event.inputs.polish || '1' }}
+  GOBLIN_BODY_STILLS: /home/runner/studio-work/team/body
 
 jobs:
   anchor:
@@ -91,10 +96,13 @@ jobs:
         run: |
           set -e
           mkdir -p "$RUNNER_TEMP/prev" && cd "$RUNNER_TEMP/prev"
-          git init -q && git checkout -q -b studio3d-team-previews
+          pb=studio3d-team-previews
+          # Runs on other branches (look checks) keep their own previews branch, so main's lineup stays.
+          [[ "$GITHUB_REF_NAME" != main ]] && pb="studio3d-team-previews-$(echo "$GITHUB_REF_NAME" | tr '/' '-')-p$GOLDCANDLE_GOBLIN_POLISH"
+          git init -q && git checkout -q -b "$pb"
           dest="runs/${GITHUB_RUN_NUMBER}"; mkdir -p "$dest" latest
           cp -r "$WORK/team/." "$dest/"; cp -r "$WORK/team/." latest/
           find . -name '*.blend' -delete
           echo "${GITHUB_SHA} run ${GITHUB_RUN_NUMBER}" > "$dest/commit.txt"; cp "$dest/commit.txt" latest/
           git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "News team previews run ${GITHUB_RUN_NUMBER}"
-          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" studio3d-team-previews
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" "$pb"

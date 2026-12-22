@@ -16,12 +16,15 @@ on:
       pc:
         description: "1 = first variant renders on Kevin's PC runner when its heartbeat is fresh (GitHub otherwise), 2 = every variant on the PC, 0 = GitHub only"
         default: '1'
+      polish:
+        description: '1 = WoW goblin polish on (goblin_polish.py), 0 = off, for before/after stills'
+        default: '1'
 
 permissions:
   contents: write
 
 concurrency:
-  group: studio3d-${{ github.ref }}-${{ github.event_name }}
+  group: studio3d-${{ github.ref }}-${{ github.event_name }}-p${{ github.event.inputs.polish || '1' }}
   cancel-in-progress: true
 
 jobs:
@@ -59,6 +62,8 @@ jobs:
     env:
       GRIX_VARIANT: ${{ matrix.variant }}
       QUICK: ${{ github.event.inputs.quick || '0' }}
+      GOLDCANDLE_GOBLIN_POLISH: ${{ github.event.inputs.polish || '1' }}
+      GOBLIN_BODY_STILLS: ${{ github.workspace }}/../studio-work/previews/body
       TOOLS: ${{ github.workspace }}/../studio-tools
       WORK: ${{ github.workspace }}/../studio-work
       BLENDER_USER_RESOURCES: ${{ github.workspace }}/../studio-tools/blender-user
@@ -86,6 +91,7 @@ jobs:
           # Parallel sessions (Dec 18): runs on other branches publish to their own previews branch,
           # so they never overwrite the studio3d-continue look-dev stills.
           [[ "$GITHUB_REF_NAME" != studio3d-continue ]] && pb="studio3d-previews-$(echo "$GITHUB_REF_NAME" | tr '/' '-')"
+          [[ "$GOLDCANDLE_GOBLIN_POLISH" == 0 ]] && pb="$pb-nopolish"
           git init -q && git checkout -q -b "$pb"
           dest="runs/${GITHUB_RUN_NUMBER}"; mkdir -p "$dest"
           cp "$RUNNER_TEMP"/*.log "$dest"/ 2>/dev/null || true
