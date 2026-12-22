@@ -58,6 +58,22 @@ class FaceTrack(unittest.TestCase):
         self.assertGreater(self.ch['Grix_Happy'][good], 0.5); self.assertLess(self.ch['Grix_Happy'][bad], 0.1)
         self.assertGreater(self.ch['Grix_EarDroop'][bad], 0.6); self.assertLess(self.ch['Grix_EarDroop'][good], 0.05)
 
+    def test_the_grin_eases_while_talking_and_returns_in_the_pause(self):
+        # Audit P3 (Kevin, Dec 22): an excited story still grins in the pause, but not through every word.
+        talking = [self.ch['Grix_Happy'][ft.fr(t) - 1] for t in (0.3, 1.2, 1.4)]
+        pause = self.ch['Grix_Happy'][ft.fr(2.6) - 1]
+        self.assertGreater(pause, 0.5)
+        self.assertTrue(all(v < 0.5 * pause for v in talking), talking)
+
+    def test_rounded_vowels_round_the_lips(self):
+        f = ft.fr(0.8) - 1                     # 'E' (AO, ER): viseme_O
+        self.assertGreater(self.ch['viseme_O'][f], 0.6)
+        self.assertGreater(self.ch['mouthFunnel'][f], 0.3)
+        self.assertLess(self.ch['Grix_Happy'][f], 0.15)
+        self.assertLess(self.ch['mouthSmileLeft'][f], 0.15)
+        f = ft.fr(1.0) - 1                     # 'F' (UW, OW, W): viseme_U
+        self.assertGreater(self.ch['mouthPucker'][f], 0.4)
+
     def test_the_grin_lets_the_lips_meet(self):
         for i, v in enumerate(self.ch['viseme_PP']):
             if v >= 0.95: self.assertLess(self.ch['Grix_Happy'][i], 0.3)

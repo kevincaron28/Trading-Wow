@@ -55,11 +55,16 @@ MOODS = {
     'warm':      {'mouthSmileLeft': .5, 'mouthSmileRight': .54, 'cheekSquintLeft': .32, 'cheekSquintRight': .34,
                   'eyeSquintLeft': .16, 'eyeSquintRight': .16, 'browOuterUpLeft': .14, 'browOuterUpRight': .12,
                   'Grix_Happy': .72, 'Grix_EarPerk': .25},
-    'neutral':   {'mouthSmileLeft': .1, 'mouthSmileRight': .12, 'Grix_Happy': .42, 'Grix_Smug': .28},
+    'neutral':   {'mouthSmileLeft': .1, 'mouthSmileRight': .12, 'Grix_Happy': .42, 'Grix_Smug': .28,
+                  # Not a mood: listed at 0 so every grix_face.py (main's and studio3d-continue's) keys them (audit P3).
+                  'mouthFunnel': 0.0, 'mouthPucker': 0.0},
 }
 # Dec 19: Grix_Happy used to rest at .85 for the whole show, so a 41% drop was read with a wide grin. His grin is now a
 # mood like the rest. Grix_Ear* are made by grix_ears.py; a face without one of these keys simply skips it.
 MOUTH_MOOD = ('mouthSmile', 'mouthFrown', 'mouthStretch', 'mouthPress', 'cheekSquint')
+SPEAK_GRIN = 0.45   # share of the mood's grin kept while talking (audit P3)
+ROUND_LET_GO = 0.8  # how much of the grin lets go on a rounded vowel (O, OO, W)
+LIP_KEYS = ('mouthFunnel', 'mouthPucker')   # driven from the rounded visemes (keyed through MOODS['neutral'], below)
 BIG_MOVE = 20.0   # percent: at or above this a move is "big" (excited / worried)
 EMPHASIS = re.compile(r"\d|percent|gold|silver|record|doubled|tripled|biggest|alert", re.I)
 
@@ -217,6 +222,16 @@ def _rest_of_face(ch, cues, timeline, total, metrics, env, rnd, n, times, dt):
     shut = [max(a, b) for a, b in zip(ch['viseme_PP'], ch['viseme_FF'])]
     for k in ('Grix_Happy', 'Grix_Smug'):
         ch[k] = [v * (1 - .75 * s) * (1 - .30 * min(1.0, j / .6)) for v, s, j in zip(ch[k], shut, ch['jaw'])]
+
+    # Talking through a grin (audit P3, Kevin Dec 22): a held grin pulls the corners wide, so O, OO and W never read and
+    # every word looks like the same smile opening and shutting. While he speaks the grin eases to SPEAK_GRIN of the
+    # mood's (it comes back in the pauses, and eyes, brows and ears keep the mood), and it lets go for rounded vowels,
+    # where the lips push forward (mouthFunnel, mouthPucker: ARKit keys a face without them skips).
+    rounded = [max(o, u) for o, u in zip(ch['viseme_O'], ch['viseme_U'])]
+    for k in ('Grix_Happy', 'Grix_Smug', 'mouthSmileLeft', 'mouthSmileRight'):
+        ch[k] = [v * (1 - (1 - SPEAK_GRIN) * sp) * (1 - ROUND_LET_GO * r) for v, sp, r in zip(ch[k], speaking, rounded)]
+    ch['mouthFunnel'] = [min(1.0, .55 * o + .35 * u) for o, u in zip(ch['viseme_O'], ch['viseme_U'])]
+    ch['mouthPucker'] = [min(1.0, .6 * u + .2 * o) for o, u in zip(ch['viseme_O'], ch['viseme_U'])]
 
     # ---- brows: lift on numbers and key words, small movement with the voice
     def add_pulse(name, t0, up, hold, down, value):
