@@ -93,6 +93,21 @@ class Plan(unittest.TestCase):
             del os.environ["GOLDCANDLE_EMOTES"]
 
 
+class Faces(unittest.TestCase):
+    def test_laugh_face_rises_holds_and_returns(self):
+        ev = [dict(anchor="grix", emote="laugh", land=1.0, start=.75, end=2.15)]
+        arr = E.face_arrays(ev, 3.0)
+        laugh = arr[("grix", "Grix_Laughing")]
+        self.assertAlmostEqual(max(laugh), E.FACE["laugh"]["Grix_Laughing"], places=3)
+        self.assertEqual(laugh[0], 0.0); self.assertEqual(laugh[-1], 0.0)
+        self.assertGreater(laugh[45], 0.4)        # 1.5 s: held
+
+    def test_no_mouth_opening_keys(self):
+        for e, keys in E.FACE.items():
+            self.assertIn(e, E.EMOTES)
+            for k in keys: self.assertFalse(k.startswith(("jaw", "viseme")), (e, k))
+
+
 class Layers(unittest.TestCase):
     def test_nod_tips_the_head_forward_then_back_to_zero(self):
         ev = [dict(anchor="grix", emote="nod", land=1.0)]

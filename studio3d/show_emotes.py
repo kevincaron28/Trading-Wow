@@ -320,6 +320,48 @@ LAYER = {
 }
 
 
+# Faces that go with the moves (roadmap A6): shape-key offsets at full strength, eased in just before the landing and out
+# at the end, added on top of the lip sync and the mood like show_react's reactions. No jaw or viseme keys: the mouth
+# keeps talking. Keys a face does not have are skipped.
+FACE = {
+    "cheer": {"mouthSmileLeft": .45, "mouthSmileRight": .45, "cheekSquintLeft": .3, "cheekSquintRight": .3,
+              "Grix_Happy": .4, "Grix_EarPerk": .6},
+    "laugh": {"Grix_Laughing": .55, "eyeSquintLeft": .35, "eyeSquintRight": .35, "cheekSquintLeft": .4,
+              "cheekSquintRight": .4, "Grix_Happy": .3, "Grix_EarPerk": .4},
+    "flex": {"Grix_Smug": .5, "browDownLeft": .15, "browDownRight": .15},
+    "think": {"browDownLeft": .28, "browInnerUp": .2, "eyeSquintLeft": .22, "mouthPressLeft": .15, "mouthPressRight": .15},
+    "clap": {"mouthSmileLeft": .3, "mouthSmileRight": .3, "Grix_Happy": .3},
+    "wave": {"mouthSmileLeft": .3, "mouthSmileRight": .3, "Grix_Happy": .25, "Grix_EarPerk": .4},
+    "salute": {"Grix_Smug": .35, "browOuterUpRight": .15},
+    "bow": {"mouthSmileLeft": .2, "mouthSmileRight": .2},
+    "shrug": {"browInnerUp": .35, "browOuterUpLeft": .25, "browOuterUpRight": .25, "mouthStretchLeft": .12,
+              "mouthStretchRight": .12},
+    "rub": {"Grix_Smug": .45, "eyeSquintLeft": .15, "eyeSquintRight": .15},
+    "point": {"browOuterUpLeft": .2, "mouthSmileLeft": .2, "mouthSmileRight": .2},
+    "nod": {"mouthSmileLeft": .15, "mouthSmileRight": .15},
+}
+FACE_IN, FACE_OUT = .25, .35
+
+
+def face_arrays(events, total, fps=FPS):
+    """{(anchor, shape key): offset per frame} for the events' faces (plain Python, tested)."""
+    n = 1 + round(total * fps); out = {}
+    for ev in events:
+        keys = FACE.get(ev["emote"]) or {}
+        s, e, land = ev["start"], ev["end"], ev["land"]
+        a, b = land - FACE_IN, max(land + .2, e - FACE_OUT)
+        for i in range(max(0, int(a * fps)), min(n, int(math.ceil(e * fps)) + 1)):
+            t = i / fps
+            if t <= a or t >= e: w = 0.0
+            elif t < land: u = (t - a) / FACE_IN; w = u * u * (3 - 2 * u)
+            elif t < b: w = 1.0
+            else: u = (e - t) / max(1e-6, e - b); w = u * u * (3 - 2 * u)
+            if w <= 0: continue
+            for k, v in keys.items():
+                arr = out.setdefault((ev["anchor"], k), [0.0] * n); arr[i] += v * w
+    return out
+
+
 def _layer_curve(points, t):
     """Value of a layer's (time, pitch, lift) points at t, eased between them; 0 outside."""
     if t <= points[0][0] or t >= points[-1][0]: return 0.0, 0.0
@@ -467,6 +509,18 @@ def apply_stage(scene, meta, rigs, cams=None, habits=None):
             H.apply(H.rest)
         except Exception as ex:   # never lose a show over an emote
             import traceback; traceback.print_exc(); print('STAGE emotes %s skipped: %r' % (a, ex), flush=True)
+    # faces (roadmap A6), on top of the lip sync and moods
+    if os.environ.get("GOLDCANDLE_EMOTE_FACES", "1") != "0":
+        import show_react
+        per = {}
+        for (a, k), arr in face_arrays(events, total).items(): per.setdefault(a, {})[k] = arr[:n]
+        for a, offs in per.items():
+            face = rigs[a][1] if a in rigs else None
+            if face is None or not face.data.shape_keys: continue
+            try:
+                rep.setdefault("faces", {})[a] = show_react._add_face(face, offs, n)
+            except Exception as ex:
+                print('STAGE emotes face %s skipped: %r' % (a, ex), flush=True)
     # chest, head and shoulder layers on top of everything else
     arrays = layer_arrays(events, total)
     for (a, bone), (pitch, lift) in arrays.items():

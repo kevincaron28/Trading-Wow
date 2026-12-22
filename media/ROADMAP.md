@@ -250,7 +250,7 @@ stage passes again on a saved scene (emotes, finish) needs no MPFB and no GitHub
   quarter of frames. Seat and desk height belong to the studio set work, so check with that session first; a fix could
   fit to the median frame and lower the resting hands at the stage (`hand_polish._rest_on_desk` against the curved desk
   instead of the build desk). Size: M.
-- [ ] **A6. Emote faces.** The emotes move the body, chest and head; the face keeps the show's mood. A laugh should open
+- [x] **A6. Emote faces.** Done Dec 22 (`show_emotes.FACE`, same pull request; `GOLDCANDLE_EMOTE_FACES=0` off): laugh squints into `Grix_Laughing`, cheer grins, think furrows, shrug lifts the brows; no jaw or viseme keys. Original note: The emotes move the body, chest and head; the face keeps the show's mood. A laugh should open
   the mouth (`Grix_Laughing` for Grix, ARKit `jawOpen`/`mouthSmile` for the team), a cheer should grin, think should
   narrow the eyes. Add them as offsets in `show_emotes`, like `show_react._add_face`, without keying the keys
   `grix_face` owns outside the emote's window. Size: S.
