@@ -146,6 +146,7 @@ class Publish(unittest.TestCase):
         self.assertFalse(PP.SWITCH.exists())                      # merged off: posting needs Kevin's yes
         ok, why = PP.ready({k: 'x' for k in PP.R2_KEYS} | {'PODCAST_EMAIL': 'a@b.c'})
         self.assertFalse(ok); self.assertIn('GOLDCANDLE_PODCAST_AUTOPOST', why)
+        self.assertEqual(PP.email({}), 'kcaronprojects@gmail.com')               # Kevin's pick, public in the feed
 
 
 class PickedVoices(unittest.TestCase):

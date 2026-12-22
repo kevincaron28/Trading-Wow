@@ -1,9 +1,8 @@
 """Publish a GoldCandle Weekly episode to our own podcast feed on R2 (media/ROADMAP.md item 28, hosting B).
 
 Off until Kevin turns it on: nothing is uploaded unless the switch file GOLDCANDLE_PODCAST_AUTOPOST exists at the repository
-root (as GOLDCANDLE_YT_AUTOPOST does for YouTube), the R2_* secrets are set, and the repository variable PODCAST_EMAIL holds
-the public feed email (Spotify, Amazon and YouTube send their one-time ownership code there). Without all three it only
-prints what it would upload. Once on, each run uploads podcast/<episode>.mp3, podcast/cover.jpg, podcast/episodes.json
+root (as GOLDCANDLE_YT_AUTOPOST does for YouTube) and the R2_* secrets are set; otherwise it only prints what it would
+upload. The feed's public email (Spotify, Amazon and YouTube send their one-time ownership code there) is DEFAULT_EMAIL. Once on, each run uploads podcast/<episode>.mp3, podcast/cover.jpg, podcast/episodes.json
 and podcast/feed.xml to data.kcaron.top, and Spotify, Apple, YouTube and the other apps pick the episode up from the feed.
 
 Usage: python podcast_publish.py podcast-out
@@ -18,6 +17,13 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SWITCH = ROOT / "GOLDCANDLE_PODCAST_AUTOPOST"
 PUBLIC = "https://data.kcaron.top/podcast/"
 R2_KEYS = ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET")
+# The feed's public email (Kevin, Dec 22: "Yes, use that one", then "Open the PR now" knowing the repository is public).
+# A PODCAST_EMAIL repository variable, if one is ever set, takes its place.
+DEFAULT_EMAIL = "kcaronprojects@gmail.com"
+
+
+def email(env=None):
+    return (env or os.environ).get("PODCAST_EMAIL") or DEFAULT_EMAIL
 
 
 def ready(env=None):
@@ -25,7 +31,6 @@ def ready(env=None):
     env = env or os.environ
     if not SWITCH.exists(): return False, "switch file GOLDCANDLE_PODCAST_AUTOPOST is not in the repository (Kevin's yes)"
     if not all(env.get(k) for k in R2_KEYS): return False, "R2 is not configured"
-    if not env.get("PODCAST_EMAIL"): return False, "no PODCAST_EMAIL repository variable (the public feed email)"
     return True, ""
 
 
@@ -61,7 +66,7 @@ def main(out, env=None):
     cover = out / "goldcandle-weekly-cover.jpg"
     if cover.exists(): put("cover.jpg", cover.read_bytes(), "image/jpeg", env, cache="public, max-age=86400")
     put("episodes.json", json.dumps(eps).encode(), "application/json", env)
-    put("feed.xml", F.feed(eps, PUBLIC, PUBLIC + "cover.jpg", env["PODCAST_EMAIL"]).encode(), "application/rss+xml; charset=utf-8", env)
+    put("feed.xml", F.feed(eps, PUBLIC, PUBLIC + "cover.jpg", email(env)).encode(), "application/rss+xml; charset=utf-8", env)
     print(f"Published {e['file']}: {len(eps)} episodes in {PUBLIC}feed.xml"); return True
 
 
