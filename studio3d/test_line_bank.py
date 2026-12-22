@@ -140,11 +140,15 @@ class GrowAndKnow(unittest.TestCase):
 
     def test_desks_speak_in_a_short_show_when_it_fits(self):
         import json
-        for kind, who in (("alert", "zip"), ("gap", "zip")):
-            eps = {kind: json.loads((HERE.parent / f"media/ci/voice-samples/{kind}.json").read_text())}
-            show = S.build(eps, mode="short")
-            self.assertTrue(any(b["role"] == "reply" and b["speaker"] == who for b in show["beats"]), kind)
-            self.assertLessEqual(show["estimate"], S.SHORT_BUDGET)
+        for kind, who in (("alert", "zip"), ("gap", "zip"), ("raid", "mags")):
+            spoke = 0
+            for i in range(14):   # the reply fits on the days whose other lines leave room
+                day = (DAY0 + dt.timedelta(days=i)).isoformat()
+                ep = dict(json.loads((HERE.parent / f"media/ci/voice-samples/{kind}.json").read_text()), key=day, date=day)
+                show = S.build({kind: ep}, mode="short")
+                spoke += any(b["role"] == "reply" and b["speaker"] == who for b in show["beats"])
+                self.assertLessEqual(show["estimate"], S.SHORT_BUDGET)
+            self.assertGreater(spoke, 0, kind)
 
 
 if __name__ == "__main__":

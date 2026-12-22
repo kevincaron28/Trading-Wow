@@ -304,8 +304,7 @@ class Picker:
             return ((self.day // per) * K + k) % n
         if n >= K * 60:
             return (self.day * K + k) % n
-        d = self.day // 7 if self.kind in WEEKLY_KINDS else self.day
-        return (d + k * max(1, n // K)) % n
+        return (self.day + k * max(1, n // K)) % n   # weekly shows too: same day, different kinds, different places
 
 
 def changes(n):
