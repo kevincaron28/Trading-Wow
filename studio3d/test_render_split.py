@@ -34,15 +34,17 @@ class SplitTests(unittest.TestCase):
         t = [sum(cost[f] for f in frames_of([j], n)) for j in rs.github_jobs(n, 32, True)]
         self.assertLess(max(t) / min(t), 1.15)
 
-    def test_pc_takes_about_a_quarter_in_whole_stretches(self):
+    def test_pc_takes_about_a_third_in_whole_stretches(self):
         for n in (294, 616, 1171):
             pc = rs.select(range(n), "pc")
-            self.assertTrue(.2 < len(pc) / n < .3, len(pc) / n)
+            self.assertTrue(.28 < len(pc) / n < .38, len(pc) / n)
             self.assertLessEqual(sum(b - a > 1 for a, b in zip(pc, pc[1:])), n / (rs.BLOCK * rs.EVERY))
 
     def test_parts_stay_inside_the_limit(self):
         self.assertLessEqual(len(rs.github_jobs(616, 32, True)), 15)   # one wave
-        self.assertLessEqual(rs.estimate(616, 32), rb.PART_LIMIT_MIN)
+        per = rb.frames_per_job(32)   # cut down so a part fits the target at the Dec 22 pace
+        self.assertLessEqual(rb.part_minutes(per, "github"), rb.PART_LIMIT_MIN)
+        self.assertLessEqual(rb.part_minutes(8, "github"), 45)
 
     def test_short_parts(self):
         for n in (604, 660, 1171, 2600):   # a 40 s daily, a 44 s one, the 78 s cap, and far past it
@@ -50,8 +52,9 @@ class SplitTests(unittest.TestCase):
             self.assertLessEqual(len(jobs), rs.MAX_PARTS)
             self.assertEqual(sorted(frames_of(jobs, n) + rs.select(range(n), "pc")), list(range(n)))
         # a little over 15 big parts took a second full round; short parts don't
-        self.assertGreater(rs.estimate(720, 32), 155)
-        self.assertLess(rs.estimate(720, 8), 120)
+        self.assertLess(rs.estimate(720, 8), 0.8 * rs.estimate(720, 32))
+        # the PC's third never makes the show wait: GitHub takes back what the PC hasn't started
+        self.assertLess(rs.estimate(616, 8), rb.part_minutes(len(rs.select(range(616), "pc")), "pc"))
 
     def test_half_written_frames_do_not_count(self):
         good = b"\x89PNG\r\n\x1a\n" + b"0" * 80 + b"\0\0\0\0IEND\xaeB`\x82"
@@ -71,7 +74,7 @@ class SplitTests(unittest.TestCase):
 
 class WatchTests(unittest.TestCase):
     def test_verdicts(self):
-        v, six = rs.verdict, list(range(6))
+        v, six = rs.verdict, list(range(rs.SLICES))
         self.assertEqual(v("in_progress", six, 70, 1, 35), "done")
         self.assertEqual(v("completed", six, 70, 1, 35), "done")
         self.assertEqual(v("queued", [], 5, 5, 35), "wait")
@@ -80,8 +83,12 @@ class WatchTests(unittest.TestCase):
         self.assertIn("quiet", v("in_progress", [0, 1], 70, 36, 35))
         self.assertIn("ended early", v("completed", [0, 1], 40, 1, 35))
         self.assertIn("too long", v("in_progress", [0, 1], 171, 1, 35))
-
-    def run_watch(self, status, have, good=None):
+        # GitHub done first: the piece the PC is on is waited for, then the rest goes back (Dec 22)
+        self.assertEqual(v("in_progress", [0, 1], 40, 5, 35, True, 2), "wait")
+        self.assertIn("GitHub finished", v("in_progress", [0, 1, 2], 45, 1, 35, True, 2))
+        self.assertIn("GitHub finished", v("in_progress", [0, 1], 45, 1, 35, True, None))
+        self.assertEqual(v("in_progress", [0, 1], 45, 1, 35, False, None), "wait")
+    def run_watch(self, status, have, good=None, done_gh=False, on=None):
         clock, cancelled = [0.0], []
 
         def sleep(s):
@@ -93,25 +100,33 @@ class WatchTests(unittest.TestCase):
                 mock.patch.object(rs, "job_status", return_value=status), \
                 mock.patch.object(rs, "pieces", return_value=have), \
                 mock.patch.object(rs, "cancel", lambda *a: cancelled.append(a)), \
+                mock.patch.object(rs, "github_done", return_value=done_gh), \
+                mock.patch.object(rs, "current_piece", return_value=on), \
                 mock.patch.object(rs, "fetch", lambda repo, run, s, idx, out: s in (have if good is None else good)):
             missing, _ = rs.watch("o/r", "9", list(range(616)), pathlib.Path(t) / "f", 1080, "final", sleep)
         return missing, len(cancelled), clock[0] / 60
 
     def test_all_delivered(self):
-        self.assertEqual(self.run_watch("completed", list(range(6)))[:2], ([], 0))
+        self.assertEqual(self.run_watch("completed", list(range(rs.SLICES)))[:2], ([], 0))
 
     def test_pc_never_starts(self):
         missing, cancels, minutes = self.run_watch("queued", [])
-        self.assertEqual((missing, cancels), (list(range(6)), 1))
+        self.assertEqual((missing, cancels), (list(range(rs.SLICES)), 1))
         self.assertLess(minutes, 20)
 
     def test_pc_goes_off_midway_gives_back_only_the_rest(self):
         missing, cancels, minutes = self.run_watch("in_progress", [0, 1, 2])
-        self.assertEqual((missing, cancels), ([3, 4, 5], 1))
-        self.assertLess(minutes, 45)
+        self.assertEqual((missing, cancels), (list(range(3, rs.SLICES)), 1))
+        self.assertLess(minutes, rs.stall_minutes(616) + 3)
+
+    def test_github_done_first_takes_back_the_unstarted_pieces(self):
+        missing, cancels, minutes = self.run_watch("in_progress", [0, 1, 2, 3], done_gh=True, on=None)
+        self.assertEqual((missing, cancels), (list(range(4, rs.SLICES)), 1))
+        self.assertLess(minutes, 2)
 
     def test_a_broken_piece_is_rendered_again(self):
-        self.assertEqual(self.run_watch("completed", list(range(6)), good=[0, 1, 2, 4, 5])[0], [3])
+        good = [s for s in range(rs.SLICES) if s != 3]
+        self.assertEqual(self.run_watch("completed", list(range(rs.SLICES)), good=good)[0], [3])
 
 
 if __name__ == "__main__":
