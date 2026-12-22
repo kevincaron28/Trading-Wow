@@ -341,15 +341,15 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   (`media/release.py`); raid prep reads at 12:30 PM and airs at 4:30 PM. Grix's call ("sellers, list now") is then up to 10 hours
   old, and nothing checks the price again before posting. Fix: start the daily from afternoon data (renders take 60 to 80 min, so
   a 2:30 PM start still leaves 2 hours for a restart), and at publish time read the lead item's price once more; if it gave back
-  more than half its move, hold the post and raise an alert. Severity: high. Size: S to M. Status: proposal.
+  more than half its move, hold the post and raise an alert. Severity: high. Size: S to M. Status: built Dec 22, PR 295 (waits for Kevin's yes).
 - [ ] **P2. The host is a small circle for about half the show.** In the test daily, chart cards fill about 16 of 34 s with Grix
   in a 230 px circle and only a blur below the ticker (still 1). Item 13 is built and merged behind `GOLDCANDLE_SIDE_CHART`, off.
   Turn it on for the lead story, measure the render time and show Kevin a still. Severity: high. Size: S to try, more render
-  time. Status: built, off (item 13 and V4).
+  time. Status: turned on by PR 309 after a test render (Grix's ear is cut by the left edge; waits for Kevin's yes).
 - [ ] **P3. Talking through a fixed grin.** Over 3 s of speech Grix's mouth opens and closes inside a held grin: no rounded
   shapes for O, OO, W or U, and the smile never relaxes (still 4). Lower the smile while speaking (keep it on pauses and
   reactions), add rounded and F/V shapes to the viseme map, and blend each shape 40 ms into the next (A10). Severity: high.
-  Size: M. Status: proposal (extends A10).
+  Size: M. Status: PR 306 (co-articulation plus the grin easing while he talks); the rest of the grin is in the model's resting mouth, for the Grix look work.
 - [ ] **P4. Graphics that match the goblin world.** Covered by V1 (top band, in progress Dec 22) and V3 (graphics kit, open).
   Add to V3: the yellow diagonal wipe between shots is a flat app-style swipe; replace it with one kit transition (a brass
   shutter or a coin spin) used by every cut that needs one. Severity: high. Size: M with V3. Status: proposal.
@@ -359,15 +359,15 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   new ones. Severity: medium-high. Size: S. Status: proposal, Kevin's choice.
 - [ ] **P6. The opening wide shot makes Grix tiny.** In the studio clip Grix is about 8% of the frame height and the bottom 40%
   is empty floor, while he says "Welcome back to GoldCandle, Grix here" (still 2). End the crane closer (Grix about a quarter of the
-  frame height), or open on Grix and use the room as a 1 s cutaway. Severity: medium. Size: S. Status: proposal (touches item 50).
+  frame height), or open on Grix and use the room as a 1 s cutaway. Severity: medium. Size: S. Status: passed to the studio work (PR 294 owns the camera files).
 - [ ] **P7. The lead figure is said three times in 9 seconds.** Title card "+93%", hook "Up 93 percent in a day: Masterwork
   Target Dummy", then the story "Biggest gainer in 24 hours: Masterwork Target Dummy. It jumped 93 percent". The item name is
   heard or read four times. In a 25 to 35 s Short the story line should add what the hook didn't (the price, sales a day, the
-  week's range), not repeat it. Severity: medium. Size: S, with the number checks kept. Status: proposal.
+  week's range), not repeat it. Severity: medium. Size: S, with the number checks kept. Status: built Dec 22, PR 302.
 - [ ] **P8. Heads on a busy wall in team shots.** In the wide team shot the heads sit on the lit screen wall with no separation,
   and Grix reads small and far behind the curved desk (still 3). V2's shallow focus helps close-ups; for team shots also dim the
   wall screens behind heads (or lower the camera so heads sit on the dark arch) and try item 47's tighter pairs. Severity: medium.
-  Size: S to M. Status: proposal (with V2, item 47).
+  Size: S to M. Status: passed to the studio work (PR 294 owns the camera files).
 - [ ] **P9. Fenwick's hands and Mags.** Fenwick's resting hands float over the curved desk (A5, still 3), and no show since
   Dec 21 has had Mags (A8), so her emotes, lights and close-up are untested. Severity: medium. Size: M. Status: open as A5 and A8.
 - [ ] **P10. Skin and faces.** Grix's skin is one flat lime, his nose reads as a separate beige piece, and Fenwick's head is large
@@ -377,7 +377,7 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   behind a switch; Kevin compares 10 s both ways. Severity: medium. Size: S to decide. Status: waiting on Kevin (item 15).
 - [ ] **P12. Time words that don't fit the posting time.** Banks say "tonight", "Evening, goblins" and "Quite the morning", but
   alerts and news post the moment they are ready, at any hour. Tag such parts with a time of day and pick them only for shows
-  that air then. Severity: low. Size: S. Status: proposal.
+  that air then. Severity: low. Size: S. Status: built Dec 22, PR 305.
 - [ ] **P13. Captions move around.** Captions sit above the head in close-ups, on the desk in room shots and beside the circle in
   chart scenes. One fixed band (V6). Severity: low-medium. Size: S. Status: open as V6, with the captions work.
 - [ ] **P14. Ears cut by the frame.** In most Grix close-ups both ear tips leave the frame. The ears are the goblin silhouette;
