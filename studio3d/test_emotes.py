@@ -1,0 +1,116 @@
+"""WoW-style goblin emotes, one per line (show_emotes.py). No Blender needed:
+python -m unittest discover -s studio3d -p "test_emotes.py" """
+import os, pathlib, sys, unittest
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import show_emotes as E
+from test_habits import show, beat
+
+
+def with_emotes(meta, names):
+    """The script's emote field (scripts PR 279) on every non-story line, in order."""
+    it = iter(names)
+    for b in meta["timeline"]:
+        if b["role"] != "story": b["emote"] = next(it, None) or b.get("emote")
+    return meta
+
+
+class Plan(unittest.TestCase):
+    def test_twelve_emotes_match_the_script_list(self):
+        self.assertEqual(len(E.EMOTES), 12)
+        for e in E.EMOTES:
+            self.assertIn(e, E.SPAN)
+            self.assertTrue(e in E.SEQ or e in E.LAYER, e)
+            for alt in E.ALTERNATES[e]: self.assertIn(alt, E.EMOTES)
+        try:   # the scripts' own list, when that file is here (PR 279)
+            import show_lines
+            self.assertEqual(set(show_lines.EMOTES), set(E.EMOTES))
+        except ImportError:
+            pass
+
+    def test_fallback_without_script_emotes(self):
+        ev = E.plan(show())
+        self.assertTrue(ev)
+        kinds = {(e["anchor"], e["emote"]) for e in ev}
+        self.assertIn(("grix", "wave"), kinds)          # "I'm Grix, with Zip, Fenwick and Mags."
+        self.assertTrue(any(e["emote"] == "salute" and e["anchor"] == "grix" for e in ev))   # sign-off
+        for e in ev: self.assertTrue(e["why"].startswith("role"), e)
+
+    def test_script_emote_is_used(self):
+        meta = with_emotes(show(), ["cheer", "wave", "point", "laugh", "think", "clap", "nod", "bow"])
+        ev = E.plan(meta)
+        hook = [e for e in ev if e["index"] == 0]
+        self.assertEqual(hook[0]["emote"], "cheer")
+        self.assertEqual(hook[0]["why"], "script")
+
+    def test_never_twice_in_a_row_and_at_most_two_per_show(self):
+        meta = with_emotes(show(), ["point"] * 8)
+        ev = E.plan(meta)
+        per = {}
+        for e in ev: per.setdefault(e["anchor"], []).append(e["emote"])
+        for a, seq in per.items():
+            for x, y in zip(seq, seq[1:]): self.assertNotEqual(x, y, (a, seq))
+        counts = {}
+        for e in ev: counts[e["emote"]] = counts.get(e["emote"], 0) + 1
+        self.assertLessEqual(max(counts.values()), E.MOST_PER_SHOW)
+
+    def test_only_seated_goblins_on_screen(self):
+        ev = E.plan(show())
+        self.assertFalse([e for e in ev if e["anchor"] == "zip"])   # Zip stands at the wall: stand_wall.py
+        import show_habits as SH
+        vis = SH.on_screen(show()["timeline"])
+        for e in ev:
+            t0, t1 = vis[e["index"]]
+            self.assertGreaterEqual(e["land"], t0 - 0.01)
+            self.assertLessEqual(e["land"], t1)
+
+    def test_stories_keep_word_gestures(self):
+        ev = E.plan(show())
+        roles = {show()["timeline"][e["index"]]["role"] for e in ev}
+        self.assertNotIn("story", roles)
+
+    def test_lands_on_the_figure(self):
+        meta = with_emotes(show(), ["cheer"])
+        hook = [e for e in E.plan(meta) if e["index"] == 0][0]
+        b = meta["timeline"][0]
+        fig = next(w0 for w0, w1, w in b["words"] if w.startswith("49"))
+        self.assertAlmostEqual(hook["land"], fig - E.LEAD, places=2)
+
+    def test_avoids_the_habit_and_overlaps(self):
+        meta = show()
+        ev = E.plan(meta)
+        sign = [e for e in ev if e["emote"] == "salute"][0]
+        ev2 = E.plan(meta, avoid=[(sign["start"] - .5, sign["end"] + .5, "grix")])
+        self.assertFalse([e for e in ev2 if e["index"] == sign["index"]])
+        for a in {e["anchor"] for e in ev}:
+            mine = sorted([e for e in ev if e["anchor"] == a], key=lambda e: e["start"])
+            for x, y in zip(mine, mine[1:]): self.assertGreater(y["start"], x["end"])
+
+    def test_off_switch(self):
+        os.environ["GOLDCANDLE_EMOTES"] = "0"
+        try:
+            self.assertFalse(E.on())
+        finally:
+            del os.environ["GOLDCANDLE_EMOTES"]
+
+
+class Layers(unittest.TestCase):
+    def test_nod_tips_the_head_forward_then_back_to_zero(self):
+        ev = [dict(anchor="grix", emote="nod", land=1.0)]
+        arr = E.layer_arrays(ev, 3.0)
+        pitch, lift = arr[("grix", "head")]
+        self.assertLess(min(pitch), -5)              # forward (show_react: negative is a nod)
+        self.assertEqual(pitch[0], 0.0); self.assertEqual(pitch[-1], 0.0)
+
+    def test_laugh_rocks_back_and_lifts_the_shoulders(self):
+        arr = E.layer_arrays([dict(anchor="mags", emote="laugh", land=1.0)], 3.0)
+        self.assertGreater(max(arr[("mags", "spine03")][0]), 4)
+        self.assertGreater(max(arr[("mags", "clavicle")][1]), 3)
+
+    def test_bow_keeps_the_chest_small(self):
+        arr = E.layer_arrays([dict(anchor="grix", emote="bow", land=1.0)], 3.0)
+        chest = [a + b for a, b in zip(arr[("grix", "spine02")][0], arr[("grix", "spine03")][0])]
+        self.assertGreaterEqual(min(chest), -8)      # more would carry the hands into the desk
+
+
+if __name__ == "__main__":
+    unittest.main()

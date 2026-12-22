@@ -58,6 +58,10 @@ class Hands:
             pb = _pb(rig, b)
             if pb.rotation_mode != "QUATERNION": pb.rotation_mode = "QUATERNION"
         _upd()
+        # Solving sets bone matrices, which also writes each bone's location and scale; float error from many solves
+        # piled up in the posted shows (Dec 22: Grix's little finger 12% long, Zip's fingers up to 18%). Every solve
+        # starts from, and leaves, the bones' own location and scale (pose()).
+        self.keep = {pb.name: (pb.location.copy(), pb.scale.copy()) for pb in rig.pose.bones}
         self.rest = self.capture()
         self.palm_sign = {}
         for s in SIDES:
@@ -141,15 +145,23 @@ class Hands:
                 if k.length < 1e-6: continue
                 _rotate_about(pb, pb.head.copy(), Matrix.Rotation(c * CURL[i][j - 1], 3, k.normalized())); _upd()
 
+    def reset_scale(self):
+        """Bones back to their own location and scale (see __init__)."""
+        for n, (loc, sc) in self.keep.items():
+            pb = _pb(self.rig, n)
+            if pb is not None: pb.location = loc; pb.scale = sc
+        _upd()
+
     def pose(self, spec):
         """spec: {side: dict(target, pole, along, normal, curl, thumb)}; returns local quaternions."""
+        self.reset_scale()
         self.apply(self.rest)
         for s, h in spec.items():
             if s not in self.shoulder: continue
             if h.get("target") is not None: self.solve_arm(s, h["target"], h["pole"])
             if h.get("along") is not None: self.orient_hand(s, h["along"], h["normal"])
             if h.get("curl"): self.curl(s, h["curl"], h.get("thumb"))
-        out = self.capture(); self.apply(self.rest); return out
+        out = self.capture(); self.reset_scale(); self.apply(self.rest); return out
 
 
 def _library(H):

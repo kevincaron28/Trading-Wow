@@ -416,11 +416,21 @@ except Exception as e:   # never lose a show over a nod
 _pts_cache.clear(); scene.frame_set(1)
 # A signature habit, at most one per show (show_habits.py, media/ROADMAP.md item 12): Zip bounces on his toes at the wall,
 # Mags thumps the desk, Fenwick adjusts his monocle. Grix's is his coin flip (perform_grix.py keys it). Before the checks.
+habits = None
 try:
     import show_habits
-    show_habits.apply_stage(scene, json.loads((a.plan / 'timeline.json').read_text()), rigs)
+    habits = show_habits.apply_stage(scene, json.loads((a.plan / 'timeline.json').read_text()), rigs)
 except Exception as e:   # never lose a show over a habit
     import traceback; traceback.print_exc(); print('STAGE habits skipped: %r' % e, flush=True)
+_pts_cache.clear(); scene.frame_set(1)
+# A WoW-style emote per line (cheer, wave, salute, clap, think...) on its stressed word (show_emotes.py), never over the
+# habit. Before the checks, so they see the new hands. GOLDCANDLE_EMOTES=0 turns it off.
+try:
+    import show_emotes
+    show_emotes.apply_stage(scene, json.loads((a.plan / 'timeline.json').read_text()), rigs,
+                            {g: bpy.data.objects.get(f'CLOSE_{g}') for g in heads}, habits)
+except Exception as e:   # never lose a show over an emote
+    import traceback; traceback.print_exc(); print('STAGE emotes skipped: %r' % e, flush=True)
 _pts_cache.clear(); scene.frame_set(1)
 
 # Camera plan from the show: the room for quad beats, Grix with the guest for two-shots, the speaker alone for
