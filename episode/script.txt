@@ -64,9 +64,9 @@ MAGS: Raid consumable sales fell 4.2 percent from last week.
 [newsroom]
 GRIX: Fenwick, you've had your nose in the forums all week.
 FENWICK: Ah, yes. In my day we waited months for these.
-FENWICK: On Friday: news for WoW Forever, from Blizzard. Please change campfire buffs to not get wiped out by blessing of kings. In their words: With a hotfix that is now live, Camping buffs are no longer lost when a player receives a similar buff. The full post is on the Blizzard forums.
-FENWICK: On Saturday: blizzard has WoW Forever news. A Letter From the WoW Forever Team. In their words: It’s our intention that the magnitude and frequency of changes over the past month will not be the norm going forward. Full post on the Blizzard forums.
-FENWICK: On Monday: new WoW Forever class tuning from Blizzard. Mage Tuning Incoming - December 22. 7 changes are listed. Here they all are.
+FENWICK: From Friday: News for WoW Forever, from Blizzard. Please change campfire buffs to not get wiped out by blessing of kings. In their words: With a hotfix that is now live, Camping buffs are no longer lost when a player receives a similar buff. The full post is on the Blizzard forums.
+FENWICK: From Saturday: Blizzard has WoW Forever news. A Letter From the WoW Forever Team. In their words: It’s our intention that the magnitude and frequency of changes over the past month will not be the norm going forward. Full post on the Blizzard forums.
+FENWICK: From Monday: New WoW Forever class tuning from Blizzard. Mage Tuning Incoming - December 22. 7 changes are listed. Here they all are.
 FENWICK: Mage damage goes up: Pyroblast impact 11 percent, Fire Blast 9, Fireball impact 13, Scorch 12, Arcane Missiles 13, Arcane Blast 14, and Arcane Wrath 19 percent. For the auction house: stronger mages can mean more of them in raids, and more demand for their gear.
 
 [faction gap]
