@@ -410,7 +410,7 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   the daily show ("new this week"). When the spring patch lands, this is the first place its new items show. Size: M. Free.
 - [ ] **F6. Europe in the shows.** EU, KR and TW prices are already collected but every show reads the US. Start with one EU
   card in the daily (the biggest EU move), then an EU daily if the results log shows it is watched. A full EU show is about
-  35 more render minutes on GitHub's free runners (item 25). Size: S for the card, M for a show. Free.
+  35 more render minutes on GitHub's free runners (item 25). Size: S for the card, M for a show. Free. Status: the card is built Dec 22 (branch `claude/goldcandle-europe-card`, waits for Kevin's yes): `media/europe.py`, an optional EUROPE card in the daily with the busy item that moved most in 24 hours on the EU PvP Horde house (20% or more, the 7-day average agrees, checked against the EU history, which reaches R2 every 3 hours). An EU daily waits for the results log.
 - [ ] **F7. Campfire and Blueprint market.** Blizzard's campfire objects (Sharpening Wheel, Faction Banner, Incense Candle,
   Tanning Rack and others) unlock at skill 20, and advanced ones come from Blueprints that dungeon bosses drop. Add a Camp
   index next to Cooldown Crafts, and show Blueprint prices when they are listed. Whether Blueprints can be sold is not
