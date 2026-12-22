@@ -144,6 +144,17 @@ def figure_at(b):
     return None
 
 
+def figure_in(beats, t0, t1):
+    """The first number said inside a camera segment, early and late enough for a punch-in to start and finish there
+    (a segment can hold two beats, and a beat can open on its number), or None."""
+    for b in beats:
+        if b["start"] + b["length"] <= t0 or b["start"] >= t1: continue
+        for w in b.get("words") or []:
+            t = float(w[0])
+            if t0 + .4 <= t <= t1 - PUNCH_SECONDS - .1 and any(ch.isdigit() for ch in str(w[2])): return t
+    return None
+
+
 def move_keys(kind, t0, t1, fig=None, pull=PULL_BACK):
     """[(second, distance factor)] for one camera segment: 1 is where the camera was placed, below 1 is nearer.
     kind: single, tight, group or pullback (plain Python, so the unit tests can read the moves)."""
@@ -196,7 +207,7 @@ def tv_moves(cuts, beats, heads, fr, end_t, clear=None):
         pull = PULL_BACK
         if kind == "pullback" and clear is not None:
             while pull > .05 and not clear(cam, H - u * d0 * (1 + pull)): pull -= .05
-        keys = move_keys(kind, t0, t1, figure_at(b) if kind == "single" else None, pull)
+        keys = move_keys(kind, t0, t1, figure_in(beats, t0, t1) if kind == "single" else None, pull)
         if not keys: continue
         for t, k in keys:
             ob.location = H - u * d0 * k; ob.keyframe_insert("location", frame=fr(t))

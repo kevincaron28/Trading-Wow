@@ -86,6 +86,11 @@ def test_tv_moves():
     assert SH.move_keys("pullback", 30.0, 33.0, pull=.2)[-1] == (33.0, 1.2)
     assert SH.move_keys("single", 1.0, 1.1) == []
     assert SH.figure_at({"words": [[1.0, 1.2, "Up"], [1.2, 1.5, "6.4"]]}) == 1.2
+    bs = [{"start": 0.0, "length": 4.0, "words": [[0.1, 0.4, "6.4"], [2.0, 2.3, "17"]]},
+          {"start": 4.0, "length": 4.0, "words": [[4.5, 4.8, "24"]]}]
+    assert SH.figure_in(bs, 0.0, 8.0) == 2.0        # the number said in the first breath is too early to punch on
+    assert SH.figure_in(bs, 3.0, 8.0) == 4.5        # a segment that runs into the next beat finds its number
+    assert SH.figure_in(bs, 0.0, 2.3) is None
     assert SH.segment_kind("ESTABLISH", "open", False) is None                       # the crane keeps its own move
     assert SH.segment_kind("OTS_zip", "toss", False) is None
     assert SH.segment_kind("CLOSE_grix", "sign", True) == "pullback"
