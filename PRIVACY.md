@@ -1,13 +1,13 @@
-# Goblin Ledger privacy policy
+# GoldCandle privacy policy
 
-*Last updated: 1 December 2026* · [Version française plus bas](#politique-de-confidentialité-de-goblin-ledger)
+*Last updated: 22 December 2026* · [Version française plus bas](#politique-de-confidentialité-de-goldcandle)
 
-Goblin Ledger (listed on Google Play as "Goblin Ledger: WoW Forever AH") is a free app that shows World of Warcraft Forever auction house prices. It is made by Kevin Caron, an
+GoldCandle (listed on Google Play as "GoldCandle: Forever AH Tracker") is a free app that shows World of Warcraft Forever auction house prices. It is made by Kevin Caron, an
 independent developer in Québec, Canada. From version 1.3.0, the Android app shows a small banner advertisement.
 
-## What Goblin Ledger collects
+## What GoldCandle collects
 
-**The developer collects nothing.** Goblin Ledger has no accounts, no sign-in and no analytics of its own, and sends
+**The developer collects nothing.** GoldCandle has no accounts, no sign-in and no analytics of its own, and sends
 the developer no data about you or your device. The developer only receives what you choose to send (see Feedback).
 The advertising in the Android app comes from Google, which does collect data from your phone (see Advertising).
 
@@ -15,7 +15,7 @@ The advertising in the Android app comes from Google, which does collect data fr
 
 From version 1.3.0, the Android app shows one banner above the tab bar on its main screens, served by **Google AdMob**.
 No ad appears on Settings, Help, this policy, the feedback page, the search screen or the welcome tour. The web version
-of Goblin Ledger contains no advertising code.
+of GoldCandle contains no advertising code.
 
 To show the banner, Google's software in the app collects the following and shares it with Google and the advertising
 partners it works with:
@@ -39,6 +39,19 @@ consent, personalise them. Your watchlists, alerts, searches and settings are no
 Google explains what it does with this data in its [privacy policy](https://policies.google.com/privacy) and in
 [how Google uses information from apps that use its services](https://policies.google.com/technologies/partner-sites).
 
+## Remove ads (Android app)
+
+The Android app can offer **Remove ads**, a one-time purchase in Settings. Google Play handles the whole payment:
+GoldCandle never sees your card or bank details, name or e-mail address. At each start the app asks Google Play whether your
+Google account owns Remove ads and remembers the answer on your phone; when it does, no ad is requested and Google's ads
+software is not started. As for any paid app, Google gives the developer a record of the order (order number, product,
+price, date and country), used for accounting and refunds. "Restore purchase" asks Google Play again.
+
+Settings can also offer **No ads for 24 hours**: if you tap it, Google AdMob shows one short video (a "rewarded" ad,
+non-personalised unless you agreed to personalised ads, like the banner). Google tells the app whether it was watched to
+the end; if so, the app hides the banner for 24 hours and keeps only that end time on your phone. Nothing else is
+sent anywhere, and nothing changes if you never tap it.
+
 ## What stays on your phone
 
 Your settings, watchlists, price alerts, deal alerts and recent searches are saved only on your device, in the app's
@@ -50,9 +63,12 @@ them. They are never sent anywhere.
 To show prices, the app downloads public files over HTTPS:
 
 - price data from `data.kcaron.top` (the developer's file storage, hosted on Cloudflare R2) or, as a fallback, from
-  `raw.githubusercontent.com` (GitHub). Goblin Ledger's collector publishes these files from Blizzard's public auction
+  `raw.githubusercontent.com` (GitHub). GoldCandle's collector publishes these files from Blizzard's public auction
   house data;
 - item icons from `render.worldofwarcraft.com` (Blizzard Entertainment);
+- the list of GoldCandle show episodes from the same two places, built from the GoldCandle YouTube channel's public feed.
+  Episode pictures come from `i.ytimg.com` (YouTube) on the market overview's show card and the episode list. A show plays
+  in YouTube's own player from `youtube.com` only when you tap it; YouTube's privacy policy applies to what you watch;
 - app update information from `github.com` (GitHub releases): a small file saying whether a newer version exists and, when
   there is one, the new app code (a web bundle or the app file itself), checked on launch and every few hours. The
   Google Play version gets new app versions through Google Play.
@@ -60,8 +76,16 @@ To show prices, the app downloads public files over HTTPS:
 Like any website, these services receive your IP address and basic request information when the app downloads
 from them; their own privacy policies apply ([Cloudflare](https://www.cloudflare.com/privacypolicy/),
 [GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement),
-[Blizzard](https://www.blizzard.com/legal/privacy), [Google](https://policies.google.com/privacy)). Goblin Ledger sends no personal
+[Blizzard](https://www.blizzard.com/legal/privacy), [Google](https://policies.google.com/privacy)). GoldCandle sends no personal
 information with these downloads.
+
+## Shows (YouTube player)
+
+GoldCandle uses YouTube API Services: the shows play in YouTube's embedded player. By watching a show in the app, you
+agree to the [YouTube Terms of Service](https://www.youtube.com/t/terms), and the
+[Google Privacy Policy](https://policies.google.com/privacy) applies to what the player collects. When the player loads,
+YouTube receives basic information such as your IP address and may place, read or recognize cookies or similar technology
+on your device. GoldCandle does not receive or keep any of this, and the player loads only when you tap a show.
 
 ## Feedback, ratings and sharing
 
@@ -81,7 +105,7 @@ notifications. Alerts are checked on your device; nothing is sent to a server.
 
 ## Children
 
-Goblin Ledger is meant for adults and is not directed at children under 13. The developer collects no information from
+GoldCandle is meant for adults and is not directed at children under 13. The developer collects no information from
 anyone.
 
 ## Changes and contact
@@ -89,22 +113,22 @@ anyone.
 Changes to this policy are published at this address. Questions: open an issue at
 <https://github.com/kevincaron28/Trading-Wow/issues>. Support email: <kevincaron28@gmail.com>.
 
-Goblin Ledger is an independent fan project, not affiliated with or endorsed by Blizzard Entertainment.
+GoldCandle is an independent fan project, not affiliated with or endorsed by Blizzard Entertainment.
 World of Warcraft is a trademark of Blizzard Entertainment, Inc.
 
 ---
 
-# Politique de confidentialité de Goblin Ledger
+# Politique de confidentialité de GoldCandle
 
-*Dernière mise à jour : 1er décembre 2026*
+*Dernière mise à jour : 22 décembre 2026*
 
-Goblin Ledger (sur Google Play : « Goblin Ledger: WoW Forever AH ») est une application gratuite qui affiche les prix de l'hôtel des ventes de World of Warcraft Forever.
+GoldCandle (sur Google Play : « GoldCandle: Forever AH Tracker ») est une application gratuite qui affiche les prix de l'hôtel des ventes de World of Warcraft Forever.
 Elle est conçue par Kevin Caron, développeur indépendant au Québec (Canada). À partir de la version 1.3.0, l'application
 Android affiche une petite bannière publicitaire.
 
-## Ce que Goblin Ledger recueille
+## Ce que GoldCandle recueille
 
-**Le développeur ne recueille rien.** Goblin Ledger n'a ni compte, ni connexion, ni statistiques d'utilisation à lui,
+**Le développeur ne recueille rien.** GoldCandle n'a ni compte, ni connexion, ni statistiques d'utilisation à lui,
 et n'envoie au développeur aucune donnée sur vous ou votre appareil. Le développeur ne reçoit que ce que vous
 choisissez de lui envoyer (voir Commentaires). La publicité de l'application Android vient de Google, qui recueille,
 elle, des données de votre téléphone (voir Publicité).
@@ -113,7 +137,7 @@ elle, des données de votre téléphone (voir Publicité).
 
 À partir de la version 1.3.0, l'application Android affiche une bannière au-dessus de la barre d'onglets sur ses écrans
 principaux, fournie par **Google AdMob**. Aucune publicité dans les Réglages, l'Aide, la présente politique, la page de
-commentaires, l'écran de recherche ou la visite d'accueil. La version Web de Goblin Ledger ne contient aucun code
+commentaires, l'écran de recherche ou la visite d'accueil. La version Web de GoldCandle ne contient aucun code
 publicitaire.
 
 Pour afficher la bannière, le logiciel de Google intégré à l'application recueille les renseignements suivants et les
@@ -143,6 +167,21 @@ Google explique ce qu'elle fait de ces données dans ses
 [règles de confidentialité](https://policies.google.com/privacy?hl=fr) et à la page
 [utilisation des données des applications partenaires](https://policies.google.com/technologies/partner-sites?hl=fr).
 
+## Retirer les publicités (application Android)
+
+L'application Android peut offrir **Retirer les publicités**, un achat unique dans les Réglages. Google Play s'occupe de
+tout le paiement : GoldCandle ne voit jamais vos données de carte ou de banque, votre nom ni votre courriel. À chaque
+lancement, l'application demande à Google Play si votre compte Google possède cet achat et retient la réponse sur votre
+téléphone; si oui, aucune publicité n'est demandée et le logiciel publicitaire de Google n'est pas démarré. Comme pour
+toute application payante, Google remet au développeur un relevé de la commande (numéro, produit, prix, date et pays),
+utilisé pour la comptabilité et les remboursements. « Restaurer l'achat » interroge de nouveau Google Play.
+
+Les Réglages peuvent aussi offrir **Aucune pub 24 h** : si vous touchez ce bouton, Google AdMob montre une courte vidéo
+(une publicité « avec récompense », non personnalisée sauf si vous avez accepté les publicités personnalisées, comme la
+bannière). Google indique à l'application si elle a été regardée jusqu'à la fin; si oui, l'application cache la bannière
+pendant 24 heures et garde seulement cette heure de fin sur votre téléphone. Rien d'autre n'est envoyé, et rien ne change
+si vous ne touchez jamais ce bouton.
+
 ## Ce qui reste sur votre téléphone
 
 Vos réglages, listes de suivi, alertes de prix, alertes d'aubaines et recherches récentes sont enregistrés uniquement
@@ -154,9 +193,13 @@ ligne. Désinstaller l'application ou effacer ses données les supprime. Ils ne 
 Pour afficher les prix, l'application télécharge des fichiers publics en HTTPS :
 
 - les données de prix depuis `data.kcaron.top` (l'espace de fichiers du développeur, hébergé sur Cloudflare R2) ou,
-  en secours, depuis `raw.githubusercontent.com` (GitHub). Le collecteur de Goblin Ledger publie ces fichiers à partir
+  en secours, depuis `raw.githubusercontent.com` (GitHub). Le collecteur de GoldCandle publie ces fichiers à partir
   des données publiques de l'hôtel des ventes de Blizzard;
 - les icônes d'objets depuis `render.worldofwarcraft.com` (Blizzard Entertainment);
+- la liste des épisodes des émissions GoldCandle depuis les deux mêmes endroits, tirée du fil public de la chaîne YouTube
+  GoldCandle. Les images des épisodes viennent de `i.ytimg.com` (YouTube) sur la carte de l'émission de l'aperçu du
+  marché et dans la liste des épisodes. Une émission joue dans le lecteur de YouTube, depuis `youtube.com`, seulement quand
+  vous la touchez; la politique de confidentialité de YouTube s'applique à ce que vous y regardez;
 - les informations de mise à jour depuis `github.com` (versions GitHub) : un petit fichier indiquant si une version plus récente
   existe et, le cas échéant, le nouveau code de l'application (un paquet web ou le fichier de l'application), vérifié au
   lancement et toutes les quelques heures. La version Google Play reçoit les nouvelles versions de l'application par
@@ -165,8 +208,17 @@ Pour afficher les prix, l'application télécharge des fichiers publics en HTTPS
 Comme pour tout site Web, ces services reçoivent votre adresse IP et des informations de base sur la requête;
 leurs propres politiques de confidentialité s'appliquent ([Cloudflare](https://www.cloudflare.com/fr-fr/privacypolicy/),
 [GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement),
-[Blizzard](https://www.blizzard.com/legal/privacy), [Google](https://policies.google.com/privacy?hl=fr)). Goblin Ledger
+[Blizzard](https://www.blizzard.com/legal/privacy), [Google](https://policies.google.com/privacy?hl=fr)). GoldCandle
 n'envoie aucun renseignement personnel avec ces téléchargements.
+
+## Émissions (lecteur YouTube)
+
+GoldCandle utilise les services d'API YouTube : les émissions jouent dans le lecteur intégré de YouTube. En regardant une
+émission dans l'application, vous acceptez les [conditions d'utilisation de YouTube](https://www.youtube.com/t/terms?hl=fr),
+et les [règles de confidentialité de Google](https://policies.google.com/privacy?hl=fr) s'appliquent à ce que le lecteur
+recueille. Quand le lecteur se charge, YouTube reçoit des informations de base comme votre adresse IP et peut placer,
+lire ou reconnaître des témoins (cookies) ou une technologie semblable sur votre appareil. GoldCandle ne reçoit ni ne
+conserve rien de cela, et le lecteur ne se charge que lorsque vous touchez une émission.
 
 ## Commentaires, évaluations et partage
 
@@ -187,7 +239,7 @@ serveur.
 
 ## Enfants
 
-Goblin Ledger s'adresse aux adultes et non aux enfants de moins de 13 ans. Le développeur ne recueille aucune
+GoldCandle s'adresse aux adultes et non aux enfants de moins de 13 ans. Le développeur ne recueille aucune
 information.
 
 ## Modifications et contact
@@ -195,5 +247,5 @@ information.
 Les modifications de cette politique sont publiées à cette adresse. Questions : ouvrez un ticket sur
 <https://github.com/kevincaron28/Trading-Wow/issues>. Courriel de soutien : <kevincaron28@gmail.com>.
 
-Goblin Ledger est un projet de fan indépendant, sans affiliation avec Blizzard Entertainment.
+GoldCandle est un projet de fan indépendant, sans affiliation avec Blizzard Entertainment.
 World of Warcraft est une marque de commerce de Blizzard Entertainment, Inc.
