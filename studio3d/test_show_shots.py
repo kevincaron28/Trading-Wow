@@ -56,6 +56,26 @@ def test_stage_uses_the_grammar():
     assert "'ESTABLISH'" in st and "'OTS_'" in st
 
 
+def test_wall_runs_down_behind_seated_anchors_only():
+    # Dec 22 audit P8: heads sat on the lit charts in team shots
+    for cam in ("TWO_fenwick", "CLOSE_grix", "THREEQ_mags", "TIGHT_grix"):
+        assert SH.wall_level(cam, STANDING) == SH.WALL_LEVEL < 1
+    for cam in ("ESTABLISH", "STAGE_WIDE", "OTS_zip", "CLOSE_zip", "THREEQ_zip", "CAM_01 / Anchor wide"):
+        assert SH.wall_level(cam, STANDING) == 1.0, cam
+    os.environ["GOLDCANDLE_SHOTS"] = "classic"
+    try:
+        assert SH.wall_level("TWO_fenwick", STANDING) == 1.0
+    finally:
+        del os.environ["GOLDCANDLE_SHOTS"]
+
+
+def test_opening_crane_lands_on_the_host():
+    # Dec 22 audit P6: the crane ended with Grix about 8 percent of the frame
+    assert 3.5 <= SH.END_DIST <= 5.0 and SH.END_HEAD_V < 0.5
+    st = (HERE / "show_stage.py").read_text()
+    assert "host=heads['grix']" in st and "SH.wall_dimmer(scene," in st
+
+
 if __name__ == "__main__":
     for k, fn in list(globals().items()):
         if k.startswith("test_"):

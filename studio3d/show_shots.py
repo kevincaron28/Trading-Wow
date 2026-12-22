@@ -80,21 +80,120 @@ def over_shoulder(aim, gid, h_wall, h_host):
     return aim(f'OTS_{gid}', P, T, lens, 2.8)
 
 
-def crane(cam, f0, f1, push=.12, drop=.35):
+END_DIST = 4.4           # metres from Grix's head where the opening crane lands (solo): Grix about a fifth of the frame
+END_HEAD_V = 0.42        # where his head sits on the last frame (0 top, 1 bottom): above the captions (about 0.65)
+
+
+def crane_end(P0, host, others=(), lens=24.0):
+    """Where the opening crane lands (Dec 22 audit P6: it ended on the room with Grix about 8 percent of the frame height
+    while he said hello, and an empty floor in the bottom quarter under the app's buttons). The camera comes in along its
+    own line toward Grix's head and stops END_DIST away, a metre above him, aimed so his head sits at END_HEAD_V: Grix
+    about a fifth of the frame, the desk front in the bottom quarter. With seated guests it stops far enough out to keep
+    every head in frame with half a metre either side."""
+    import math
+    flat = Vector((P0.x - host.x, P0.y - host.y, 0)).normalized()
+    half_w = 36 * 9 / 16 / 2 / lens; dist = END_DIST
+    for h in others:
+        side = abs((h - host).dot(Vector((flat.y, -flat.x, 0)))) + .5
+        dist = max(dist, side / half_w)
+    up = 1.0 + .3 * (dist - END_DIST)
+    P1 = host + flat * dist + Vector((0, 0, up))
+    d = (host - P1).length; tilt = (END_HEAD_V - .5) * 2 * math.atan(18 / lens)
+    return P1, host + Vector((0, 0, math.tan(tilt) * d))
+
+
+def crane(cam, f0, f1, push=.12, drop=.35, host=None, others=()):
     """ESTABLISH moves like a studio crane over its segment: in toward the desk and down, eased in and out (a real move in 3D,
-    so the set's depth shows; show3d.py's 2D camera life still adds its drift on top). Keys only this camera's location."""
+    so the set's depth shows; show3d.py's 2D camera life still adds its drift on top). Keys only this camera's location
+    and rotation. With host (Grix's head) the move lands on crane_end(); without it, the Dec 22 short push."""
     if classic() or cam is None or f1 <= f0 + 2: return None
     P0 = Vector(cam.location); fwd = cam.matrix_world.to_3x3() @ Vector((0, 0, -1))
-    P1 = P0 + fwd * (push * (cam.data.dof.focus_distance or 8.0)) - Vector((0, 0, drop))
-    T = P0 + fwd * (cam.data.dof.focus_distance or 8.0)
+    T0 = P0 + fwd * (cam.data.dof.focus_distance or 8.0)
+    if host is not None:
+        P1, T1 = crane_end(P0, Vector(host), [Vector(h) for h in others], cam.data.lens)
+    else:
+        P1 = P0 + fwd * (push * (cam.data.dof.focus_distance or 8.0)) - Vector((0, 0, drop)); T1 = T0
     cam.animation_data_clear()
-    for f, P in ((f0, P0), (f1, P1)):
+    for f, P, T in ((f0, P0, T0), (f1, P1, T1)):
         cam.location = P; cam.rotation_euler = (T - P).to_track_quat('-Z', 'Y').to_euler()
         cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_euler', frame=f)
+    if host is not None:                       # focus rides the move, so Grix stays sharp as the camera comes in
+        cam.data.dof.focus_distance = (Vector(host) - P0).length; cam.data.dof.keyframe_insert('focus_distance', frame=f0)
+        cam.data.dof.focus_distance = (Vector(host) - P1).length; cam.data.dof.keyframe_insert('focus_distance', frame=f1)
+        for fc in cam.data.animation_data.action.fcurves:
+            for k in fc.keyframe_points: k.interpolation = 'BEZIER'; k.easing = 'AUTO'
     for fc in cam.animation_data.action.fcurves:
         for k in fc.keyframe_points: k.interpolation = 'BEZIER'; k.easing = 'AUTO'
-    cam.location = P0
+    cam.location = P0; cam.rotation_euler = (T0 - P0).to_track_quat('-Z', 'Y').to_euler()
     return round((P1 - P0).length, 2)
+
+
+WALL_LEVEL = 0.30        # the screen wall's brightness on shots of seated anchors in front of it (1 = as built)
+LIT_WALL_CAMS = ("ESTABLISH", "STAGE_WIDE", "OTS_", "CAM_")   # the wall is the picture here: full brightness
+
+
+def wall_level(cam_name, standing=()):
+    """How bright the screen wall plays on this camera (Dec 22 audit P8: seated anchors' heads sat on the busy, lit charts
+    with nothing to separate them). A real studio runs its video wall down for close shots; here the wall drops to
+    WALL_LEVEL on every single, three-quarter, tight and two-shot of a seated anchor, and stays full on the room shots,
+    the over-the-shoulder and on the shots of an anchor standing at the wall (there the charts are the story)."""
+    if classic() or cam_name.startswith(LIT_WALL_CAMS): return 1.0
+    who = cam_name.split("_", 1)[-1]
+    return 1.0 if who in standing else WALL_LEVEL
+
+
+def wall_dimmer(scene, cuts, standing=(), wall_y=2.2, half_x=3.6, z_lo=1.3, z_hi=3.95):
+    """Keys the screen wall's light per cut (wall_level). cuts: [(frame, camera name)]. Every glowing material on the wall's
+    screens, tickers and chart text (objects whose middle is on the wall plane, below the header display), stepped at the
+    cuts (constant keys), so no shot changes brightness while it is on air. A material the wall shares with something
+    else (the desk monitors use the same screen glass) gets a wall-only copy first, so only the wall dims. Returns how
+    many materials it keys."""
+    import bpy
+    if classic() or not cuts: return 0
+    bpy.context.view_layer.update()
+    def mid(o):
+        bb = [o.matrix_world @ Vector(c) for c in o.bound_box]; return sum(bb, Vector()) / 8
+    def glow(m):
+        if not (m and m.use_nodes): return []
+        out = []
+        for n in m.node_tree.nodes:
+            if n.type == 'EMISSION' and n.inputs['Strength'].default_value > 0: out.append(n.inputs['Strength'])
+            elif n.type == 'BSDF_PRINCIPLED' and n.inputs['Emission Strength'].default_value > 0: out.append(n.inputs['Emission Strength'])
+        return out
+    wall = []
+    for o in scene.objects:
+        if o.type not in ('MESH', 'FONT', 'CURVE') or not o.material_slots: continue
+        c = mid(o)
+        if c.y > wall_y and abs(c.x) < half_x and z_lo < c.z < z_hi: wall.append(o)
+    wall_set = set(wall); users = {}
+    for o in scene.objects:
+        for sl in getattr(o, 'material_slots', []):
+            if sl.material: users.setdefault(sl.material.name, set()).add(o in wall_set)
+    copies = {}
+    for o in wall:
+        for sl in o.material_slots:
+            m = sl.material
+            if not glow(m) or m.name.endswith(' (wall)'): continue
+            if users.get(m.name) != {True}:
+                if m.name not in copies:
+                    copies[m.name] = m.copy(); copies[m.name].name = m.name + ' (wall)'
+                sl.link = 'OBJECT'; sl.material = copies[m.name]
+            else:
+                copies.setdefault(m.name, m)
+    mats = list({id(m): m for m in copies.values()}.values())
+    socks = [s for m in mats for s in glow(m)]
+    base = [s.default_value for s in socks]
+    for f, cam in cuts:
+        k = wall_level(cam, standing)
+        for s, b in zip(socks, base):
+            s.default_value = b * k; s.keyframe_insert('default_value', frame=f)
+    for m in mats:
+        ad = m.node_tree.animation_data
+        if ad and ad.action:
+            for fc in ad.action.fcurves:
+                for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
+    for s, b in zip(socks, base): s.default_value = b
+    return len(mats)
 
 
 def pair(aim, name, h1, h2, centre, lens=40, fill=.72, down=.35, up=.25):
@@ -104,7 +203,8 @@ def pair(aim, name, h1, h2, centre, lens=40, fill=.72, down=.35, up=.25):
     on, the other side of the desk out of frame, the two filling about 72 percent of the width on a 40 mm lens."""
     mid = (h1 + h2) / 2; to = Vector((centre.x - mid.x, centre.y - mid.y, 0)).normalized()
     span = max(.9, (h1 - h2).length); half_w = 36 * 9 / 16 / 2 / lens; d = span / fill / 2 / half_w
-    return aim(name, mid + to * d + Vector((0, 0, up)), mid - Vector((0, 0, down)), lens, 4.0)
+    # f/2.2 (was 4.0): the two sharp, the charts behind them soft (Dec 22 audit P8, with wall_level)
+    return aim(name, mid + to * d + Vector((0, 0, up)), mid - Vector((0, 0, down)), lens, 2.2)
 
 
 def wall_singles(aim, gid, h):

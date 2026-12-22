@@ -515,8 +515,13 @@ scene.camera = bpy.data.objects[merged[0][1]]
 for i, (t, c, s_) in enumerate(merged):
     if c == 'ESTABLISH':
         t_end = merged[i + 1][0] if i + 1 < len(merged) else t + 3.0
-        print('STAGE crane ESTABLISH %.2f-%.2f s: %s m' % (t, t_end, SH.crane(bpy.data.objects['ESTABLISH'], fr(t), fr(t_end))), flush=True)
+        others = [heads[g] for g in seated if g != 'grix']
+        print('STAGE crane ESTABLISH %.2f-%.2f s: %s m' % (t, t_end, SH.crane(bpy.data.objects['ESTABLISH'], fr(t), fr(t_end),
+              host=heads['grix'], others=others)), flush=True)
         break
+# The screen wall runs down behind seated anchors' singles and two-shots, full on the room shots (show_shots.wall_level).
+print('STAGE wall dimmer: %d materials keyed over %d cuts' % (SH.wall_dimmer(scene, [(fr(t), c) for t, c, _ in merged], standing),
+      len(merged)), flush=True)
 
 # ---- Checks before anyone sees a frame (Kevin, Dec 18: "make sure news room is perfect and no elements seem off").
 def in_frame(P, T, lens, pts):
