@@ -41,8 +41,8 @@ Google explains what it does with this data in its [privacy policy](https://poli
 
 ## Remove ads (Android app)
 
-The Android app can offer **Remove ads**, a one-time purchase in Settings. Google Play handles the whole payment: Goblin
-Ledger never sees your card or bank details, name or e-mail address. At each start the app asks Google Play whether your
+The Android app can offer **Remove ads**, a one-time purchase in Settings. Google Play handles the whole payment:
+GoldCandle never sees your card or bank details, name or e-mail address. At each start the app asks Google Play whether your
 Google account owns Remove ads and remembers the answer on your phone; when it does, no ad is requested and Google's ads
 software is not started. As for any paid app, Google gives the developer a record of the order (order number, product,
 price, date and country), used for accounting and refunds. "Restore purchase" asks Google Play again.
