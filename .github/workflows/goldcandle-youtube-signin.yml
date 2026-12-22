@@ -1,0 +1,56 @@
+name: GoldCandle YouTube captions sign-in
+# Kevin, Dec 22: captions on the Shorts need the youtube.force-ssl permission. "link" opens an issue with the Google
+# sign-in link; Kevin presses Allow and pastes the OAuth Playground address as a comment; this saves the new sign-in
+# (never printed) and adds captions to the posted Shorts named in BACKFILL. "backfill" adds captions with the saved
+# sign-in. media/youtube_signin.py has the details. Nothing is posted or deleted on YouTube.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [link, backfill]
+        default: link
+      backfill:
+        description: Posted Shorts to caption, KEY=VIDEO_ID separated by spaces
+        type: string
+        default: ''
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: goldcandle-youtube-signin
+  cancel-in-progress: false
+
+jobs:
+  signin:
+    # A comment counts only from the repository owner, on an open sign-in issue.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.comment.user.login == github.repository_owner && contains(github.event.issue.labels.*.name, 'goldcandle-signin') && github.event.issue.state == 'open' && !github.event.issue.pull_request) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: goldcandle-publish
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      GOLDCANDLE_SECRETS_PAT: ${{ secrets.GOLDCANDLE_SECRETS_PAT }}
+      BACKFILL: ${{ inputs.backfill }}
+      COMMENT: ${{ github.event.comment.body }}
+      COMMENT_ID: ${{ github.event.comment.id }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q Pillow numpy
+      - name: Sign-in link, saved sign-in or captions
+        run: |
+          if [[ "${{ github.event_name }}" == issue_comment ]]; then python media/youtube_signin.py code; else python media/youtube_signin.py "${{ inputs.mode }}"; fi
