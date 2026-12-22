@@ -53,8 +53,16 @@ export const decimalComma = (lang: string): boolean => ["fr", "de", "es", "pt", 
 /** "12.5" → "12,5" where the language writes a decimal comma. */
 export const localDecimal = (text: string, lang: string): string => (decimalComma(lang) ? text.replace(".", ",") : text);
 
-/** A percent sign after a number as the language writes it ("12 %" in French, German, Spanish and Russian). */
-export const percentSign = (lang: string): string => (["fr", "de", "es", "ru"].includes(lang) ? " %" : "%");
+const SPACED_PERCENT = ["fr", "de", "es", "ru"];
+/**
+ * A percent sign after a number as the language writes it ("12 %" in French, German, Spanish and Russian), for text
+ * shown in the app. The space is a no-break space, so a narrow screen never puts the "%" alone on the next line.
+ */
+export const percentSign = (lang: string): string => (SPACED_PERCENT.includes(lang) ? "\u00a0%" : "%");
+/** The same with a plain space, for recap text that also leaves the app (Discord, the recap pages, the show). */
+export const percentSignPlain = (lang: string): string => (SPACED_PERCENT.includes(lang) ? " %" : "%");
+/** A text for the app's screens with each "12 %" kept together (no-break space before the sign). */
+export const keepPercent = (text: string): string => text.replace(/(\d) %/g, "$1\u00a0%");
 
 /** "Label: value" separator (French puts a space before the colon, Chinese uses a full-width colon). */
 export const colon = (lang: string): string => (lang === "fr" ? " : " : lang === "zh" ? "：" : ": ");
@@ -770,7 +778,7 @@ const fr: Record<MessageKey, string> = {
   updateError: "vérification impossible (hors ligne?)",
   nextUpdate: "prochain dans ≈",
   checkingPrices: "recherche de nouveaux prix…",
-  wickNote: "Chandeliers : corps = valeur marchande (ouvre à la clôture précédente); mèches = l’écart réel des annonces de la période (du plus bas achat immédiat au prix des 30 % les moins chers, limité entre ½ et 1,5× la valeur marchande).",
+  wickNote: "Chandeliers : corps = valeur marchande (ouvre à la clôture précédente); mèches = l’écart réel des annonces de la période (du plus bas achat immédiat au prix des 30\u00a0% les moins chers, limité entre ½ et 1,5× la valeur marchande).",
   hourlySince: "Prix horaires depuis le",
   seedHint: "Ligne pâle : prix quotidien seulement",
   points: "points",
@@ -791,15 +799,15 @@ const fr: Record<MessageKey, string> = {
   dealList: "Liste de suivi",
   dealThreshold: "Sous la moyenne d’au moins",
   dealWatch: "Surveiller cette liste",
-  dealUnder: "{n} % ou plus sous la moyenne sur 7 jours",
+  dealUnder: "{n}\u00a0% ou plus sous la moyenne sur 7 jours",
   dealRecent: "Trouvées depuis 24 heures",
   dealNone: "Rien trouvé depuis 24 heures.",
   dealFired: "Aubaines trouvées",
   alertByPrice: "Un prix",
   alertByAvg: "% de la moyenne",
   alertPctLabel: "Pourcentage",
-  alertPctAbove: "dépasse de {n} % sa moyenne sur 7 jours",
-  alertPctBelow: "descend de {n} % sous sa moyenne sur 7 jours",
+  alertPctAbove: "dépasse de {n}\u00a0% sa moyenne sur 7 jours",
+  alertPctBelow: "descend de {n}\u00a0% sous sa moyenne sur 7 jours",
   alertPctRange: "Entrez un pourcentage de 1 à {n}.",
   alertAt: "Alerte à",
   alertPctNote: "La moyenne sur 7 jours suit le marché : le prix d’alerte bouge avec elle.",
@@ -807,11 +815,11 @@ const fr: Record<MessageKey, string> = {
   quickAlerts: "Alertes toutes prêtes",
   quickFor: "Pour {list} · {house}",
   quickDrop: "Forte baisse dans ma liste",
-  quickDropHint: "Tout objet à {n} % ou plus sous sa moyenne sur 7 jours",
+  quickDropHint: "Tout objet à {n}\u00a0% ou plus sous sa moyenne sur 7 jours",
   quickJump: "Forte hausse dans ma liste",
-  quickJumpHint: "Tout objet à {n} % ou plus au-dessus de sa moyenne sur 7 jours",
+  quickJumpHint: "Tout objet à {n}\u00a0% ou plus au-dessus de sa moyenne sur 7 jours",
   quickMove: "Gros mouvement dans ma liste",
-  quickMoveHint: "Tout objet à {n} % ou plus de sa moyenne sur 7 jours, à la hausse ou à la baisse",
+  quickMoveHint: "Tout objet à {n}\u00a0% ou plus de sa moyenne sur 7 jours, à la hausse ou à la baisse",
   quickOn: "Activée",
   quickOff: "Désactivée",
   dealDirection: "Par rapport à la moyenne sur 7 jours",
@@ -819,8 +827,8 @@ const fr: Record<MessageKey, string> = {
   dirAbove: "Au-dessus",
   dirBoth: "Les deux",
   dealBy: "D’au moins",
-  dealOver: "{n} % ou plus au-dessus de la moyenne sur 7 jours",
-  dealEither: "{n} % ou plus d’écart avec la moyenne sur 7 jours",
+  dealOver: "{n}\u00a0% ou plus au-dessus de la moyenne sur 7 jours",
+  dealEither: "{n}\u00a0% ou plus d’écart avec la moyenne sur 7 jours",
   moveFired: "Variations de prix",
   andMore: "et {n} autres",
   cancel: "Annuler",
@@ -830,7 +838,7 @@ const fr: Record<MessageKey, string> = {
   mostListed: "Plus en vente",
   deals: "Sous la moyenne",
   flips: "Reventes",
-  dealsHint: "Achat immédiat le plus bas au moins 30 % sous la moyenne sur 7 jours.",
+  dealsHint: "Achat immédiat le plus bas au moins 30\u00a0% sous la moyenne sur 7 jours.",
   flipsHint: "Acheter au plus bas dans un hôtel, revendre au prix du marché dans l’autre, après commission. Dépôts non compris.",
   minSales: "Ventes par jour",
   craftSort: "Classer par",
@@ -952,11 +960,11 @@ const fr: Record<MessageKey, string> = {
   goingUp: "En hausse",
   goingDown: "En baisse",
   bestFlips: "Revente : achète bas, revends",
-  bestFlipsHint: "Achat immédiat le plus bas au moins 15 % sous la moyenne sur 7 jours; revendu au prix du marché (jamais au-dessus de cette moyenne) pour au moins 10 % après commission. Dépôts non compris.",
+  bestFlipsHint: "Achat immédiat le plus bas au moins 15\u00a0% sous la moyenne sur 7 jours; revendu au prix du marché (jamais au-dessus de cette moyenne) pour au moins 10\u00a0% après commission. Dépôts non compris.",
   bestCrafts: "Artisanat rentable",
   bestCraftsHint: "Coût des composants aux prix d’aujourd’hui contre le prix de vente, après commission. Objets vendus au moins une fois par jour.",
   investIdeas: "Faites vos réserves avant les raids",
-  investIdeasHint: "Les premiers raids ouvrent le 9 décembre. Consommables et matériaux de 10 à 40 % sous leur moyenne sur 7 jours, stables depuis 24 heures, qui se vendent encore 10+ par jour.",
+  investIdeasHint: "Les premiers raids ouvrent le 9 décembre. Consommables et matériaux de 10 à 40\u00a0% sous leur moyenne sur 7 jours, stables depuis 24 heures, qui se vendent encore 10+ par jour.",
   avg7dShort: "moy. 7 j",
   perDayShort: "/j",
   thisWeek: "Cette semaine",

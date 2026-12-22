@@ -2,7 +2,7 @@
  * Weekly recap (collector/weekly.ts writes weekly/<house>.json): types and the plain-language summary shown on the
  * Market tab. The summary only restates numbers from the file; it never predicts.
  */
-import { colon, localDecimal, localeOf, percentSign, t, type Lang, type MessageKey } from "./i18n.ts";
+import { colon, localDecimal, localeOf, percentSignPlain, t, type Lang, type MessageKey } from "./i18n.ts";
 
 export interface WeeklyRecap {
   v: 1;
@@ -71,7 +71,7 @@ export function pctText(value: number, lang: Lang, signed = false): string {
   const abs = Math.abs(value);
   const n = abs >= 10 ? Math.round(abs).toString() : abs.toFixed(1);
   const sign = signed ? (value > 0 ? "+" : value < 0 ? "-" : "") : "";
-  return `${sign}${localDecimal(n, lang)}${percentSign(lang)}`;
+  return `${sign}${localDecimal(n, lang)}${percentSignPlain(lang)}`;
 }
 
 /** Below this, an index "held steady". */

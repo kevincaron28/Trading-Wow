@@ -207,19 +207,19 @@ const fr: HelpSection[] = [
       {
         q: "Qu’est-ce qu’une revente dans l’onglet Marché?",
         a: [
-          "Un objet vendu au moins 3 fois par jour dont l’achat immédiat le plus bas est au moins 15 % sous sa moyenne sur 7 jours, et dont la revente rapporte encore au moins 10 % et 10s après la commission. Le prix de revente est le prix du marché, jamais au-dessus de la moyenne sur 7 jours.",
-          "Exemple : achat à 12g 50s, revente à 15g. La commission de 5 % prend 75s, vous recevez donc 14g 25s : un profit de 1g 75s.",
+          "Un objet vendu au moins 3 fois par jour dont l’achat immédiat le plus bas est au moins 15\u00a0% sous sa moyenne sur 7 jours, et dont la revente rapporte encore au moins 10\u00a0% et 10s après la commission. Le prix de revente est le prix du marché, jamais au-dessus de la moyenne sur 7 jours.",
+          "Exemple : achat à 12g 50s, revente à 15g. La commission de 5\u00a0% prend 75s, vous recevez donc 14g 25s : un profit de 1g 75s.",
         ],
       },
       {
         q: "Quelle est la commission de l’hôtel des ventes?",
-        a: ["5 % dans les hôtels de l’Alliance et de la Horde, 15 % à l’hôtel neutre de Bourbe-Noire. Les dépôts ne sont comptés dans aucun profit."],
+        a: ["5\u00a0% dans les hôtels de l’Alliance et de la Horde, 15\u00a0% à l’hôtel neutre de Bourbe-Noire. Les dépôts ne sont comptés dans aucun profit."],
       },
       {
         q: "Comment le profit de fabrication est-il calculé?",
         a: [
           "Le prix de l’objet après commission, moins le coût de ses matériaux : la recette la moins chère, avec chaque composant coté (les composants vendus par les marchands au prix du marchand).",
-          "Exemple : matériaux 3g 20s, objet vendu 4g. Après la commission de 5 %, vous recevez 3g 80s : un profit de 60s.",
+          "Exemple : matériaux 3g 20s, objet vendu 4g. Après la commission de 5\u00a0%, vous recevez 3g 80s : un profit de 60s.",
         ],
       },
       {
@@ -238,7 +238,7 @@ const fr: HelpSection[] = [
       },
       {
         q: "Que sont les alertes d’aubaines?",
-        a: ["Dans l’onglet Alertes, surveillez une liste entière : vous êtes averti quand l’achat immédiat le plus bas d’un objet est 20 %, 30 % ou 50 % sous sa moyenne sur 7 jours, s’il se vend chaque jour et que vous économiseriez au moins 10s. Le même objet n’est signalé de nouveau qu’après le retour de son prix, et jamais deux fois en moins de 12 heures."],
+        a: ["Dans l’onglet Alertes, surveillez une liste entière : vous êtes averti quand l’achat immédiat le plus bas d’un objet est 20\u00a0%, 30\u00a0% ou 50\u00a0% sous sa moyenne sur 7 jours, s’il se vend chaque jour et que vous économiseriez au moins 10s. Le même objet n’est signalé de nouveau qu’après le retour de son prix, et jamais deux fois en moins de 12 heures."],
       },
       {
         q: "Quand les alertes sont-elles vérifiées?",

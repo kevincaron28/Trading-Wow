@@ -114,7 +114,7 @@ function pctTarget(op, pct, avg, market) {
 
 function dealText(watch, hits, names, lang) {
   var one = function (h) {
-    return (names[h.id] || "#" + h.id) + " " + money(h.price, lang) + " (" + (h.up ? "+" : "-") + Math.floor(h.discount) + (lang === "fr" ? " %)" : "%)");
+    return (names[h.id] || "#" + h.id) + " " + money(h.price, lang) + " (" + (h.up ? "+" : "-") + Math.floor(h.discount) + (lang === "fr" ? "\u00a0%)" : "%)");
   };
   var shown = hits.slice(0, 3).map(one).join(", ");
   var rest = hits.length - 3;
@@ -154,7 +154,7 @@ addEventListener("syncWidget", function (resolve, reject, args) {
 function changeText(pct, lang) {
   if (pct == null || !isFinite(pct)) return "–";
   var text = (pct > 0 ? "+" : "") + pct.toFixed(1);
-  return lang === "fr" ? text.replace(".", ",") + " %" : text + "%";
+  return lang === "fr" ? text.replace(".", ",") + "\u00a0%" : text + "%";
 }
 
 function fullMoney(copper, lang) {
@@ -307,7 +307,7 @@ addEventListener("checkAlerts", async function (resolve, reject) {
       var verb = lang === "fr" ? (a.op === "above" ? "dépasse" : "descend sous") : a.op === "above" ? "rose above" : "fell below";
       var body = name + " " + verb + " " + money(a.price, lang) + " (" + money(value, lang) + ")";
       if (a.pct > 0) {
-        var pctText = a.pct + (lang === "fr" ? " %" : "%");
+        var pctText = a.pct + (lang === "fr" ? "\u00a0%" : "%");
         body =
           lang === "fr"
             ? name + " est à " + pctText + (a.op === "above" ? " au-dessus de sa" : " sous sa") + " moyenne sur 7 jours (" + money(value, lang) + ")"
