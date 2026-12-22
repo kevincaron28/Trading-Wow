@@ -1,0 +1,60 @@
+name: GoldCandle voice options (for Kevin to pick)
+# Kevin, Dec 22: "make sure all 4 voices are recognizable only from the voice ... designe a couple for each to propose to me".
+# Three options per goblin, the same line each (media/voice_options.py): today's natural Kokoro voice, a new Kokoro blend and
+# a Qwen3-TTS VoiceDesign voice. Scores naturalness (UTMOS) and how alike the goblins sound (Resemblyzer), and pushes the
+# MP3s to the voice-previews branch (options/). Audio only, never posts anything.
+on:
+  push:
+    branches: ['claude/goldcandle-voices-podcast']
+    paths: ['media/voice_options.py', '.github/workflows/goldcandle-voice-options.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: goldcandle-voice-options
+  cancel-in-progress: true
+jobs:
+  options:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      OUT: ${{ github.workspace }}/voice-options
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install ffmpeg and the Kokoro voices
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q numpy soundfile
+          bash media/ci/install_anchor_voices.sh
+      - name: Kokoro options (A and B)
+        run: python media/voice_options.py "$OUT" --engine kokoro
+      - name: Qwen3-TTS VoiceDesign options (C)
+        continue-on-error: true
+        timeout-minutes: 60
+        run: |
+          python -m venv "$RUNNER_TEMP/qw"
+          "$RUNNER_TEMP/qw/bin/pip" install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/qw/bin/pip" install -q qwen-tts soundfile
+          "$RUNNER_TEMP/qw/bin/python" media/voice_options.py "$OUT" --engine qwen
+      - name: Score and write the MP3s
+        if: always()
+        run: |
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu || true
+          pip install -q librosa resemblyzer || true
+          python media/voice_options.py "$OUT" --report | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish to the voice-previews branch (review only, never posted)
+        if: always()
+        run: |
+          set -e
+          D="$RUNNER_TEMP/pub"; mkdir -p "$D" && cd "$D"
+          git init -q && git checkout -q -b voice-previews
+          git pull -q "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" voice-previews || true
+          rm -rf options && mkdir -p options && cp -r "$OUT"/mp3/. options/ 2>/dev/null || true
+          cp "$OUT"/report.* "$OUT"/make-*.json options/ 2>/dev/null || true
+          echo "${GITHUB_SHA} run ${GITHUB_RUN_NUMBER}" > options/commit.txt
+          git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "voice options run ${GITHUB_RUN_NUMBER}" || true
+          for i in 1 2 3; do git push -q "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" voice-previews && break; git pull -q --rebase "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" voice-previews; done
