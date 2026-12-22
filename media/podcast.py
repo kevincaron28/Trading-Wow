@@ -262,7 +262,16 @@ def main():
     key = a.key or P.key_for("weekly", now)
     if dt.date.fromisoformat(key).isoformat() != key: raise ValueError("invalid key")
     get = (lambda f: json.loads((a.fixtures / f).read_text())) if a.fixtures else P.fetch
-    r = get(f"recap/{P.HOUSE}/weekly-{key}.json"); catalog = get("items.json")
+    try: r = get(f"recap/{P.HOUSE}/weekly-{key}.json")
+    except (OSError, ValueError) as e:
+        if a.key: raise
+        # No week asked for and this week's recap isn't out yet (it follows the US reset): use the newest one out.
+        for back in range(1, 9):
+            key = (dt.date.fromisoformat(key) - dt.timedelta(days=1)).isoformat()
+            try: r = get(f"recap/{P.HOUSE}/weekly-{key}.json"); a.manual = True; print("Latest recap not out yet; using", key, e); break
+            except (OSError, ValueError): continue
+        else: raise
+    catalog = get("items.json")
     segs = build(r, catalog, key, now, a.manual)
     if not segs: print("No verified market this week; no episode"); return
     a.out.mkdir(parents=True, exist_ok=True)

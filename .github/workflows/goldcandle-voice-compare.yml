@@ -8,7 +8,7 @@ on:
     paths: ['media/voice_compare.py', '.github/workflows/goldcandle-voice-compare.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: goldcandle-voice-compare
   cancel-in-progress: true
@@ -67,3 +67,14 @@ jobs:
             voice-compare/report.*
             voice-compare/make-*.json
           retention-days: 14
+      - name: Publish to the voice-previews branch (review only, never posted)
+        if: always()
+        run: |
+          set -e
+          D="$RUNNER_TEMP/pub"; mkdir -p "$D" && cd "$D"
+          git init -q && git checkout -q -b voice-previews
+          git pull -q "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" voice-previews || true
+          rm -rf voices && mkdir -p voices && cp -r $(cd "$GITHUB_WORKSPACE" && for f in voice-compare/mp3 voice-compare/report.txt voice-compare/report.json; do [ -e "$f" ] && echo "$GITHUB_WORKSPACE/$f"; done) voices/ || true
+          echo "${GITHUB_SHA} run ${GITHUB_RUN_NUMBER}" > voices/commit.txt
+          git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "voices preview run ${GITHUB_RUN_NUMBER}" || true
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" voice-previews

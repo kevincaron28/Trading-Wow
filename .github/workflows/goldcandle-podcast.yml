@@ -16,7 +16,7 @@ on:
         required: false
         default: natural
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: goldcandle-podcast
   cancel-in-progress: true
@@ -56,3 +56,14 @@ jobs:
             podcast-out/
             !podcast-out/lines/
           retention-days: 14
+      - name: Publish to the podcast-previews branch (review only, never posted)
+        if: always()
+        run: |
+          set -e
+          D="$RUNNER_TEMP/pub"; mkdir -p "$D" && cd "$D"
+          git init -q && git checkout -q -b podcast-previews
+          git pull -q "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" podcast-previews || true
+          rm -rf episode && mkdir -p episode && cp -r $(cd "$GITHUB_WORKSPACE" && for f in podcast-out/*.mp3 podcast-out/*.txt podcast-out/*.json podcast-out/*.jpg; do [ -e "$f" ] && echo "$GITHUB_WORKSPACE/$f"; done) episode/ || true
+          echo "${GITHUB_SHA} run ${GITHUB_RUN_NUMBER}" > episode/commit.txt
+          git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "episode preview run ${GITHUB_RUN_NUMBER}" || true
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" podcast-previews
