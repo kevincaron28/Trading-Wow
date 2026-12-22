@@ -217,6 +217,53 @@ owner-dashboard PR 11 (real show names, all four socials, no stale cards, no Tik
 - [ ] **41. Dashboard screen tests.** The Playwright UI tests in owner-dashboard (`tests/*-ui.cjs`, `tests/ui-smoke.cjs`) could not run in the cloud session (no browser). Run them on the PC once and fix anything the hidden TikTok card or the new social cards broke. Who: Claude (PC session). Size: S. Status: open.
 - [ ] **42. Check the dashboard shows the next show right.** On the next alert or daily, the "being made" card should show the real name and YouTube title (from the run's `Show:` job), and the posted list should show YouTube, TikTok, Instagram and Facebook. Who: Kevin looks, Claude fixes. Size: S. Status: open.
 
+### Phase 8: the anchors, Dec 22 overnight
+Kevin, Dec 22 (overnight): "a perfect and polished show that looks professionally made ... more animations all in WoW
+reference". Items here are labelled A1, A2 ... so they never clash with the numbers other overnight sessions add.
+Review of the shows of Dec 21 (stills of the posted daily and of the stage scenes, `studio3d-anchor-blends` branch):
+heads melt into the dark wall, eyes are dull in wide shots, Fenwick's white brows read as tubes, the team had five arm
+moves for everything, Grix's and Zip's fingers were stretched, and the guests sit low behind the curved desk with their
+hands floating over it.
+
+**Fast look-dev without the render machines.** `.github/workflows/goldcandle-anchor-blends.yml` copies the finished
+stage scenes of chosen show runs (self-contained, textures packed) to the `studio3d-anchor-blends` branch. On any Linux
+or Windows box with Python 3.11: `pip install bpy==4.5.18` (Blender 4.5 as a Python module, the pinned version), join the
+`.part-NN` files with `cat`, then open a scene and render a 360 px Cycles still in about 10 s on 4 CPUs. Rendering the
+stage passes again on a saved scene (emotes, finish) needs no MPFB and no GitHub runner.
+
+- [x] **A1. Twelve WoW-style emotes.** `studio3d/show_emotes.py`: cheer, laugh, shrug, point, rub, bow, flex, wave,
+  salute, nod, clap and think, one per line on its stressed word, from the script's `emote` field (scripts PR 279) or the
+  line's role. Never twice in a row, at most twice a show, never over the habit or the coin flip. Seated goblins only.
+  Switch: `GOLDCANDLE_EMOTES=0`. Who: Claude. Status: built Dec 22, waits for Kevin's look at the stills and clip.
+- [x] **A2. Stretched fingers.** `grix_motion.Hands.pose()` let each solve write bone scale; posted shows had Grix's
+  little finger 12% long and Zip's fingers up to 18%. Every solve now keeps the bones' own location and scale. Status:
+  built Dec 22, same pull request.
+- [x] **A3. Edge light, eye light, brows.** `studio3d/anchor_finish.py`: a warm kicker behind each goblin's head and a
+  small eye light by its own close-up camera, both light-linked to that goblin only; strand texture on the tube brows.
+  Switch: `GOLDCANDLE_ANCHOR_FINISH=0`. Status: built Dec 22, same pull request.
+- [ ] **A4. Zip's standing emotes.** Zip stands at the screen wall and keeps `stand_wall.py`'s gestures, so A1 skips him.
+  Next: standing versions of cheer, wave, salute, clap, point and shrug in `stand_wall.py`, using `show_emotes.plan()`
+  with Zip added to `seated` and a standing library (feet stay planted; elbows below the shoulder, `arm_checks`). Size: M.
+- [ ] **A5. Hands floating over the curved desk.** In the stage scenes of Dec 22 (run 50947102331) Fenwick's resting
+  hands are 10 to 13 cm over the desk on most checked frames and 25 vertices of his body are inside it
+  (`stage-checks.json`); on Dec 21 (run 50889712242) they were 1 cm. `show_stage.fit_seat` fits the seat to the lowest
+  quarter of frames. Seat and desk height belong to the studio set work, so check with that session first; a fix could
+  fit to the median frame and lower the resting hands at the stage (`hand_polish._rest_on_desk` against the curved desk
+  instead of the build desk). Size: M.
+- [ ] **A6. Emote faces.** The emotes move the body, chest and head; the face keeps the show's mood. A laugh should open
+  the mouth (`Grix_Laughing` for Grix, ARKit `jawOpen`/`mouthSmile` for the team), a cheer should grin, think should
+  narrow the eyes. Add them as offsets in `show_emotes`, like `show_react._add_face`, without keying the keys
+  `grix_face` owns outside the emote's window. Size: S.
+- [ ] **A7. Grix's hair at the ears.** The `short04` hair leaves dark grey smudges where it meets the ear roots, and the
+  glasses' temple arms run through the hair to the ear. Trim the hair's lowest side strands and end the temple arms at
+  the hair line (`grix_look.py`, on the `studio3d-continue` branch that the shows use). Size: S.
+- [ ] **A8. Mags.** No show of Dec 21 or 22 had Mags, so A1 and A3 are untested on her. Her Dec 21 close-up held open
+  palms flat at the lens. Render a show with her (a raid prep day) and check her emotes and close-up. Size: S.
+- [ ] **A9. Idle life.** Between lines the goblins hold still apart from breathing and a finger tap. Add slow weight
+  shifts, a glance at the desk or the wall now and then, and a hand moved from desk to lap, seeded per show. Size: M.
+- [ ] **A10. Lip sync.** Unchanged tonight. Item 20 (Audio2Face on Kevin's PC) is still the path to better mouths;
+  a cheaper step is co-articulation in `face_track.py` (blend each viseme 40 ms into the next). Size: M.
+
 ## Suggested order
 Items 2, 3 and 6 first (small and clearly wrong today), then 1, 4, 8 and 10 together as one sample for Kevin, then 7 so everything
 after that is measured. Items 8 to 10 cost no extra render time and should change how alive the show feels the most.
