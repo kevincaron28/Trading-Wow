@@ -22,7 +22,10 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import publish, captions
 
 REDIRECT = "https://developers.google.com/oauthplayground"   # already an allowed redirect on the GoldCandle client (PUBLISHING_SETUP step 4)
-SCOPES = "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl"
+# yt-analytics.readonly: views and watch time per Short for the results log (media/results_log.py, ROADMAP item 7), in the
+# same one Allow as the captions so Kevin is asked once.
+SCOPES = ("https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl "
+          "https://www.googleapis.com/auth/yt-analytics.readonly")
 CHANNEL_HANDLE = "@grixgoldcandle"
 CODE = re.compile(r"(?:code=)?(4/[0-9A-Za-z_\-]{10,200})")
 
@@ -127,7 +130,7 @@ def main():
         cid, = publish.need("YOUTUBE_CLIENT_ID")
         if not pat: raise SystemExit("GOLDCANDLE_SECRETS_PAT is missing, so the sign-in couldn't be saved; nothing started.")
         before = env_secret_updated(repo, "YOUTUBE_SIGNIN_CODE", pat)
-        body = ("Captions on the GoldCandle Shorts need one more YouTube permission (Kevin approved, Dec 22).\n\n"
+        body = ("Captions on the GoldCandle Shorts, and the views and watch-time log, need one more YouTube permission (Kevin approved, Dec 22).\n\n"
                 f"1. Open this link and sign in with kcaronprojects@gmail.com: [Allow captions for GoldCandle]({auth_link(cid)})\n"
                 "2. Pick the **GoldCandle** channel. Google says the app isn't verified: tap **Advanced**, then **Go to GoldCandle Publisher**, then **Allow**.\n"
                 "3. You land on the OAuth Playground page. Copy the whole address from the address bar.\n"
@@ -177,6 +180,8 @@ def main():
         done = backfill(pairs, repo, access, granted) if pairs else {}
         lines = "\n".join(f"- {k}: {v}" for k, v in done.items())
         print("Captions sign-in saved.", lines, flush=True)
+        if "yt-analytics.readonly" not in granted:
+            say("Note: Google didn't include the watch-time permission, so the results log keeps public views only for now.")
         say(f"Captions are on for GoldCandle ({title}). Every Short from now on gets them." + (f"\n\nPosted Shorts:\n{lines}" if lines else ""))
         if n: gh("-X", "PATCH", f"repos/{repo}/issues/{n}", "-f", "state=closed")
         return

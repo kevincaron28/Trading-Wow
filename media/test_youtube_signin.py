@@ -6,6 +6,7 @@ class SigninTests(unittest.TestCase):
         q = urllib.parse.parse_qs(urllib.parse.urlparse(ys.auth_link("abc.apps.googleusercontent.com")).query)
         self.assertEqual(q["redirect_uri"], ["https://developers.google.com/oauthplayground"])
         self.assertIn("youtube.force-ssl", q["scope"][0]); self.assertIn("youtube.upload", q["scope"][0])
+        self.assertIn("yt-analytics.readonly", q["scope"][0])   # results log, same Allow
         self.assertEqual(q["access_type"], ["offline"]); self.assertIn("consent", q["prompt"][0])
 
     def test_code_from_pasted_address_or_code(self):

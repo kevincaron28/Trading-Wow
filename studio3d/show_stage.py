@@ -683,6 +683,11 @@ try:
     import anchor_finish
     anchor_finish.apply(scene, rigs, heads, {g: bpy.data.objects.get(f'CLOSE_{g}') for g in heads})
 except Exception as e: print('ANCHOR FINISH skipped:', e, flush=True)
+# Hand-painted game finish on the goblin skin (goblin_polish.py, Dec 22): runs last, so it also calms the pores that
+# wow_look and skin_cloth just added. GOLDCANDLE_GOBLIN_POLISH=0 turns it off.
+try:
+    import goblin_polish; goblin_polish.painted_skin()
+except Exception as e: print('GOBLIN PAINTED skipped:', e, flush=True)
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=str(a.out.resolve()))
 print('STAGE saved', a.out, 'anchors', list(heads), 'cuts', len(merged), flush=True)

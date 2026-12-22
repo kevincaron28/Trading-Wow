@@ -304,8 +304,7 @@ class Picker:
             return ((self.day // per) * K + k) % n
         if n >= K * 60:
             return (self.day * K + k) % n
-        d = self.day // 7 if self.kind in WEEKLY_KINDS else self.day
-        return (d + k * max(1, n // K)) % n
+        return (self.day + k * max(1, n // K)) % n   # weekly shows too: same day, different kinds, different places
 
 
 def changes(n):
@@ -350,6 +349,31 @@ def hook(ep):
     return f"{name}: {metric}.", card
 
 
+# The hook already said the lead figure and the item's name (audit P7, Kevin Dec 22: "+93%" on the title card, "Up 93 percent
+# in a day: X" in the hook, then "Biggest gainer in 24 hours: X. It jumped 93 percent" in the story, all within 9 seconds).
+# The story that follows the hook says what the hook didn't: where the price is now, and its high or low when the card has it.
+# Every word is cut from the scene's own verified voice, so nothing new is said and check() still traces every number.
+PRICE = re.compile(r"\b(?:to|now|at) ((?:[\d,]+ gold(?:, \d+ silver)?)|(?:\d+ silver(?:, \d+ copper)?)|(?:\d+ copper))\b")
+
+
+def after_hook(kind, s):
+    """The lead story's line when the hook just said its figure and name; None keeps the scene's own line."""
+    v = str(s.get("voice", "")); label = str(s.get("label", ""))
+    if kind in ("daily", "weekly") and label in ("TOP GAINER", "TOP FALLER"):
+        m = PRICE.search(v)
+        if not m: return None
+        tail = re.search(r"(That is its (?:daily|weekly) (?:high|low)\.)", v)
+        who = f"The {'week' if kind == 'weekly' else 'day'}'s biggest {'gainer' if label == 'TOP GAINER' else 'faller'}"
+        return f"{who}, now {m.group(1)}." + (" " + tail.group(1) if tail else "")
+    if kind == "alert" and label == "PRICE WATCH":
+        m = PRICE.search(v)
+        return f"It's trading at {m.group(1)}." if m else None
+    if kind == "raid" and label == "RAID PREP INDEX":
+        lead = re.match(r"(Raid night shopping check\.|Raid prep report\.|Before raid night, here's your shopping list\.)", v)
+        return lead.group(1) if lead else None
+    return None
+
+
 def raid_price_mood(ep):
     """Direction of raid consumable prices, from the raid prep index scene only. The units-sold scene's tone is about
     sales (more bought is "up"), which said nothing about prices, so without the index the mood stays neutral."""
@@ -386,7 +410,7 @@ def segment_scenes(kind, ep, keep, skip_lead=False):
     return sorted(order[:keep])
 
 
-def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timing=None, mode=None):
+def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timing=None, mode=None, extras=True):
     """episodes: kind -> verified episode (produce.py --plan-only output). With "daily" or "weekly" Grix also
     presents his own desk; without one (a raid or news episode on its own) he opens, tosses to that desk and closes.
     timing(beat) -> seconds, when the planner already knows a line's real spoken length (show3d.py); else words/WPS.
@@ -420,20 +444,43 @@ def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timin
     flags = dict(react=2, link=True, bridge=True, segments=True, aside=True, tag=True, quip=True)
     if mode == "short":   # one story: no segments, bridge or cross-desk link; one reaction if it fits; straight from toss to story
         keep = {k: min(SHORT_KEEP.get(k, 1), len(episodes[k]["scenes"])) for k in keep}
-        flags = dict(react=1, link=False, bridge=False, segments=False, reply=False, aside=True, tag=False, quip=False)
+        # quick: the desk's own short reply after Grix's toss (Zip, Mags), so a guest says a word of their own in a Short
+        # too (media/ROADMAP.md item 49); cut before the aside when the show runs long.
+        flags = dict(react=1, link=False, bridge=False, segments=False, reply=False, aside=True, tag=False, quip=False, quick=True)
         if set(keep) == {"news"}:   # item 50: the hook names the post and the hello names Fenwick, so he reads the changes
             flags.update(react=0, toss=False)   # straight away: no "Fenwick?", no "7 changes, Grix" again, no "Noted. Thanks"
+    if not extras:   # the show with no extra lines at all (test_show_lines.py compares against it)
+        flags.update(aside=False, quick=False, quip=False, tag=False)
     order_kinds = list(guests)
     show = None
+    extras = [f for f in ("aside", "quick", "quip", "tag") if flags.get(f)]
+    keep0 = dict(keep)
+
+    def fitted(show):
+        """The extras were cut first; give back each one that still fits now that the show is trimmed, unless a story that
+        was cut would fit again without them (a story always comes before an extra line)."""
+        for k in [k for k in keep if keep[k] < keep0[k] and k in order_kinds + [host_kind]]:
+            keep[k] += 1
+            back = _assemble(episodes, host_kind, order_kinds, later, keep, flags, pick)
+            keep[k] -= 1
+            if sum(timing(b) for b in back["beats"]) <= budget: return show
+        for f in extras:
+            if flags.get(f): continue
+            flags[f] = True
+            again = _assemble(episodes, host_kind, order_kinds, later, keep, flags, pick)
+            est = sum(timing(b) for b in again["beats"])
+            if est <= budget: again["estimate"] = round(est, 1); show = again
+            else: flags[f] = False
+        return show
     for _ in range(60):
         show = _assemble(episodes, host_kind, order_kinds, later, keep, flags, pick)
         est = sum(timing(b) for b in show["beats"])
         show["estimate"] = round(est, 1)
         if est <= budget:
-            return show
+            return fitted(show)
         live = [k for k in keep if k in order_kinds + [host_kind]]
         over = lambda floor: {k: keep[k] for k in live if keep[k] > floor}
-        cut = next((f for f in ("tag", "quip", "aside") if flags.get(f)), None)
+        cut = next((f for f in ("tag", "quip", "quick", "aside") if flags.get(f)), None)
         if cut:   # the extra lines go before anything that carries news
             flags[cut] = False; continue
         if flags["link"] and est - budget < 3:
@@ -519,7 +566,8 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         if flags.get("toss", True):
             beat("grix", pick("toss-" + kind, TOSS[kind]), "two", "toss", kind=kind, partner=a)
         lead = ep["scenes"][0]
-        if not flags.get("reply", True) and (n is None or not flags.get("toss", True)):
+        quick = flags.get("quick") and kind in ("alert", "raid", "gap") and flags.get("toss", True)
+        if not flags.get("reply", True) and not quick and (n is None or not flags.get("toss", True)):
             pass   # a short show goes straight from the toss to the story (a news count reply still carries its figure)
         elif kind == "news":
             if n is not None:  # "3 changes" is copied from the post's own scene (metric and voice agree)
@@ -533,7 +581,8 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
             beat(a, pick("reply-" + kind, REPLY[kind]), "two", "reply", kind=kind, partner="grix", scene=lead)
         for j, i in enumerate(idx):
             s = ep["scenes"][i]
-            beat(a, s["voice"], "single" if j == 0 else "chart", "story", kind=kind, scene=s, strap=STRAP[kind] if j == 0 else None)
+            said = (after_hook(kind, s) if kind == lead_kind and i == 0 and flags.get("after_hook", True) else None) or s["voice"]
+            beat(a, said, "single" if j == 0 else "chart", "story", kind=kind, scene=s, strap=STRAP[kind] if j == 0 else None)
             verdict((kind, a), s, [ep["scenes"][x] for x in idx if x != i])
             aside(a, s, kind)
         chosen_items[kind] = items_named(ep, idx)
@@ -563,6 +612,8 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     back = ""
     for j, i in enumerate(idx):
         s = host["scenes"][i]; v = s["voice"]; a = reader.get(i)
+        if host_kind == lead_kind and i == 0 and flags.get("after_hook", True):
+            v = after_hook(host_kind, s) or v
         if j == 0 and flags["bridge"] and len(beats) > 2:   # more than the hook and the hello came first
             v = pick("bridge", BRIDGE) + " " + v
         if a:

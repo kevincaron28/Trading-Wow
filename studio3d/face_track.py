@@ -7,8 +7,9 @@ Inputs: Rhubarb cues (A-H, X), the episode timeline (scenes, tone, word times), 
 metrics from episode.json ("+49%") and the voice track's loudness.
 
 Channels:
-* viseme_* (Meta 15) blended from Rhubarb shapes with coarticulation (attack/release smoothing),
-  lips closing fully on every M/B/P and F/V even at the 15 fps anchor render rate.
+* viseme_* (Meta 15) blended from Rhubarb shapes with co-articulation (coartic.py, roadmap A10: 40 ms zero-lag
+  cross-fades, closures held for the whole M/B/P and F/V, summed opening capped, jaw follow-through), lips closing
+  fully on every M/B/P and F/V even at the 15 fps anchor render rate. GOLDCANDLE_COARTIC=0: the Dec 22 mouth.
 * jaw 0..1: how far the mouth opens, scaled by the voice's loudness so stressed syllables open wider.
   grix_face maps it to the jaw bone (teeth and tongue follow) plus the jawOpen key.
 * blinks (seeded, natural rhythm, some double blinks, a blink as each story starts).
@@ -18,6 +19,8 @@ Channels:
 * eye_yaw / eye_pitch in degrees: small saccades around the camera, a glance down as a story starts.
 """
 import math, random, re
+
+import coartic
 
 FPS = 30
 
@@ -52,11 +55,16 @@ MOODS = {
     'warm':      {'mouthSmileLeft': .5, 'mouthSmileRight': .54, 'cheekSquintLeft': .32, 'cheekSquintRight': .34,
                   'eyeSquintLeft': .16, 'eyeSquintRight': .16, 'browOuterUpLeft': .14, 'browOuterUpRight': .12,
                   'Grix_Happy': .72, 'Grix_EarPerk': .25},
-    'neutral':   {'mouthSmileLeft': .1, 'mouthSmileRight': .12, 'Grix_Happy': .42, 'Grix_Smug': .28},
+    'neutral':   {'mouthSmileLeft': .1, 'mouthSmileRight': .12, 'Grix_Happy': .42, 'Grix_Smug': .28,
+                  # Not a mood: listed at 0 so every grix_face.py (main's and studio3d-continue's) keys them (audit P3).
+                  'mouthFunnel': 0.0, 'mouthPucker': 0.0},
 }
 # Dec 19: Grix_Happy used to rest at .85 for the whole show, so a 41% drop was read with a wide grin. His grin is now a
 # mood like the rest. Grix_Ear* are made by grix_ears.py; a face without one of these keys simply skips it.
 MOUTH_MOOD = ('mouthSmile', 'mouthFrown', 'mouthStretch', 'mouthPress', 'cheekSquint')
+SPEAK_GRIN = 0.45   # share of the mood's grin kept while talking (audit P3)
+ROUND_LET_GO = 0.8  # how much of the grin lets go on a rounded vowel (O, OO, W)
+LIP_KEYS = ('mouthFunnel', 'mouthPucker')   # driven from the rounded visemes (keyed through MOODS['neutral'], below)
 BIG_MOVE = 20.0   # percent: at or above this a move is "big" (excited / worried)
 EMPHASIS = re.compile(r"\d|percent|gold|silver|record|doubled|tripled|biggest|alert", re.I)
 
@@ -134,6 +142,26 @@ def build(cues, timeline, total, metrics=None, env=None, seed=7, render_step=2):
             raise ValueError('unknown Rhubarb shape %r' % lab)
         for i in range(max(0, int(s / sdt)), min(m, int(math.ceil(e / sdt)))):
             shape_at[i] = lab
+    if coartic.enabled():
+        _coartic_mouth(ch, shape_at, cues, sdt, sub, n, env, render_step)
+    else:
+        _legacy_mouth(ch, shape_at, cues, sdt, sub, n, env, render_step, times)
+    _rest_of_face(ch, cues, timeline, total, metrics, env, rnd, n, times, dt)
+    return ch
+
+
+def _coartic_mouth(ch, shape_at, cues, sdt, sub, n, env, render_step):
+    """Roadmap A10 (Dec 22): co-articulated mouth, see coartic.py. Read back on each frame's own time."""
+    coartic.pin_closures(shape_at, cues, sdt, FPS, render_step, LEAD)
+    env_at = (lambda i: _env_at(env, i * sdt)) if env else None
+    vis, jaw = coartic.mouth(shape_at, SHAPES, VISEMES, sdt, env_at)
+    for v in VISEMES:
+        ch['viseme_' + v] = vis[v][::sub][:n]
+    ch['jaw'] = [min(1.0, j) for j in jaw[::sub][:n]]
+
+
+def _legacy_mouth(ch, shape_at, cues, sdt, sub, n, env, render_step, times):
+    """The Dec 17-22 mouth (GOLDCANDLE_COARTIC=0): causal attack/release and a one-frame closure snap."""
     for v in VISEMES:
         tgt = [SHAPES[lab][0].get(v, 0.0) for lab in shape_at]
         ch['viseme_' + v] = _smooth(tgt, sdt)[sub - 1::sub][:n]
@@ -159,6 +187,8 @@ def build(cues, timeline, total, metrics=None, env=None, seed=7, render_step=2):
         ch[key][i] = max(ch[key][i], 0.95)
         ch['jaw'][i] = min(ch['jaw'][i], 0.04)
 
+
+def _rest_of_face(ch, cues, timeline, total, metrics, env, rnd, n, times, dt):
     speaking = [0.0] * n
     for c in cues:
         if c['value'] != 'X':
@@ -192,6 +222,16 @@ def build(cues, timeline, total, metrics=None, env=None, seed=7, render_step=2):
     shut = [max(a, b) for a, b in zip(ch['viseme_PP'], ch['viseme_FF'])]
     for k in ('Grix_Happy', 'Grix_Smug'):
         ch[k] = [v * (1 - .75 * s) * (1 - .30 * min(1.0, j / .6)) for v, s, j in zip(ch[k], shut, ch['jaw'])]
+
+    # Talking through a grin (audit P3, Kevin Dec 22): a held grin pulls the corners wide, so O, OO and W never read and
+    # every word looks like the same smile opening and shutting. While he speaks the grin eases to SPEAK_GRIN of the
+    # mood's (it comes back in the pauses, and eyes, brows and ears keep the mood), and it lets go for rounded vowels,
+    # where the lips push forward (mouthFunnel, mouthPucker: ARKit keys a face without them skips).
+    rounded = [max(o, u) for o, u in zip(ch['viseme_O'], ch['viseme_U'])]
+    for k in ('Grix_Happy', 'Grix_Smug', 'mouthSmileLeft', 'mouthSmileRight'):
+        ch[k] = [v * (1 - (1 - SPEAK_GRIN) * sp) * (1 - ROUND_LET_GO * r) for v, sp, r in zip(ch[k], speaking, rounded)]
+    ch['mouthFunnel'] = [min(1.0, .55 * o + .35 * u) for o, u in zip(ch['viseme_O'], ch['viseme_U'])]
+    ch['mouthPucker'] = [min(1.0, .6 * u + .2 * o) for o, u in zip(ch['viseme_O'], ch['viseme_U'])]
 
     # ---- brows: lift on numbers and key words, small movement with the voice
     def add_pulse(name, t0, up, hold, down, value):
@@ -278,7 +318,6 @@ def build(cues, timeline, total, metrics=None, env=None, seed=7, render_step=2):
         else:
             ch[k] = [round(v, 3) for v in arr]
         assert len(ch[k]) == n, k
-    return ch
 
 
 def static_pose(shape=None, mood=None, jaw=None):

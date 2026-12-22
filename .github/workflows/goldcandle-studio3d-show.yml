@@ -75,8 +75,9 @@ env:
   # Cycles samples per frame: quick samples look rough but come back fast; full shows keep full quality.
   RSAMPLES: '20'
   # Goblin beside the chart (media/ROADMAP.md item 13, studio3d/show3d.py side_window): repository variable GOLDCANDLE_SIDE_CHART=on
-  # shows the lead story's chart with the anchor sharp beside a narrower card. Off by default; those frames render full size.
-  GOLDCANDLE_SIDE_CHART: ${{ vars.GOLDCANDLE_SIDE_CHART || 'off' }}
+  # shows the lead story's chart with the anchor sharp beside a narrower card. On since Dec 22 (audit P2, Kevin's pick);
+  # GOLDCANDLE_SIDE_CHART=off turns it off. Those frames render full size.
+  GOLDCANDLE_SIDE_CHART: ${{ vars.GOLDCANDLE_SIDE_CHART || 'on' }}
   # samples and push runs use the fast preview look (render_quality.py, PR 166); posted shows stay final
   GOLDCANDLE_RENDER_QUALITY: ${{ (github.event_name == 'push' || inputs.seconds != '') && 'preview' || 'final' }}
   PER_JOB: ${{ (github.event_name == 'push' || inputs.seconds != '') && '20' || '8' }}   # frames per GitHub render part: short parts, so a free runner always takes the next one (render_split.py)
@@ -290,9 +291,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - id: tools
+        # actions/cache refuses a path with '..' (Dec 22: every part logged "Invalid pattern" and saved nothing), so the
+        # folder is spelled out first. Same folder as $TOOLS.
+        shell: bash
+        run: echo "dir=$(realpath -m "$GITHUB_WORKSPACE/../studio-tools")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
-          path: ${{ github.workspace }}/../studio-tools/dl
+          path: ${{ steps.tools.outputs.dir }}/dl
           key: studio-tools-blender-4.5.18-v1
       - name: Latest Grix look (Grix's own branch, not main)
         env:
@@ -375,9 +381,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - id: tools
+        # actions/cache refuses a path with '..' (Dec 22: every part logged "Invalid pattern" and saved nothing), so the
+        # folder is spelled out first. Same folder as $TOOLS.
+        shell: bash
+        run: echo "dir=$(realpath -m "$GITHUB_WORKSPACE/../studio-tools")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
-          path: ${{ github.workspace }}/../studio-tools/dl
+          path: ${{ steps.tools.outputs.dir }}/dl
           key: studio-tools-blender-4.5.18-v1
       - run: bash studio3d/ci/setup.sh --no-mpfb
       - uses: actions/download-artifact@v4
@@ -505,9 +516,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - id: tools
+        # actions/cache refuses a path with '..' (Dec 22: every part logged "Invalid pattern" and saved nothing), so the
+        # folder is spelled out first. Same folder as $TOOLS.
+        shell: bash
+        run: echo "dir=$(realpath -m "$GITHUB_WORKSPACE/../studio-tools")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
-          path: ${{ github.workspace }}/../studio-tools/dl
+          path: ${{ steps.tools.outputs.dir }}/dl
           key: studio-tools-blender-4.5.18-v1
       - name: Latest Grix look (Grix's own branch, not main)
         env:
@@ -917,8 +933,18 @@ jobs:
           at=$(python media/release.py episode/publication.json)
           if [[ "$at" == now ]]; then echo "wait=false" >> "$GITHUB_OUTPUT"
           else echo "wait=true" >> "$GITHUB_OUTPUT"; echo "Ready ahead of time: this show goes public at $at (UTC), posted then by the catch-up job." | tee -a "$GITHUB_STEP_SUMMARY"; fi
-      - name: Upload (guards in media/publish.py; only platforms whose keys exist)
+      - name: Grix's calls still match today's prices (media/fresh_check.py; a held show is posted later by the catch-up job)
+        id: fresh
         if: steps.when.outputs.wait != 'true'
+        env:
+          GOLDCANDLE_FRESH_CHECK: ${{ vars.GOLDCANDLE_FRESH_CHECK || 'on' }}
+        run: |
+          set +e
+          python media/fresh_check.py episode | tee -a "$GITHUB_STEP_SUMMARY"; code=${PIPESTATUS[0]}
+          if [[ $code == 3 ]]; then echo "held=true" >> "$GITHUB_OUTPUT"; echo "Held: the catch-up job tells Kevin and posts it once the call holds again." | tee -a "$GITHUB_STEP_SUMMARY"
+          else echo "held=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Upload (guards in media/publish.py; only platforms whose keys exist)
+        if: steps.when.outputs.wait != 'true' && steps.fresh.outputs.held != 'true'
         env:
           GOLDCANDLE_YT_MODE: ${{ hashFiles('GOLDCANDLE_YT_AUTOPOST') != '' && 'direct' || vars.GOLDCANDLE_YT_MODE || 'direct' }}
           GOLDCANDLE_PUBLISH: live
@@ -955,14 +981,14 @@ jobs:
           fi
           python media/publish.py episode "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Tell Kevin it's ready (tap to post on YouTube)
-        if: always() && steps.get.outcome == 'success' && steps.when.outputs.wait != 'true' && vars.GOLDCANDLE_YT_MODE == 'tap' && hashFiles('GOLDCANDLE_YT_AUTOPOST') == ''
+        if: always() && steps.get.outcome == 'success' && steps.when.outputs.wait != 'true' && steps.fresh.outputs.held != 'true' && vars.GOLDCANDLE_YT_MODE == 'tap' && hashFiles('GOLDCANDLE_YT_AUTOPOST') == ''
         env:
           OWNER: ${{ github.repository_owner }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           WATCH_URL: ${{ github.server_url }}/${{ github.repository }}/blob/studio3d-episodes/live/${{ needs.plan.outputs.kind }}/goldcandle-live-${{ needs.plan.outputs.kind }}.mp4
         run: bash media/open_ready_issue.sh episode
       - name: Grix thumbnail on the new YouTube video (after YouTube has processed it; never fails the post)
-        if: always() && steps.get.outcome == 'success' && steps.when.outputs.wait != 'true'
+        if: always() && steps.get.outcome == 'success' && steps.when.outputs.wait != 'true' && steps.fresh.outputs.held != 'true'
         continue-on-error: true
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
