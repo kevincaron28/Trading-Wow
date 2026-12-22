@@ -176,7 +176,8 @@ def main():
         idx = json.loads(a.ranges.read_text())
         have = {q.name for q in a.have.glob("frame-*.png")} if a.have.exists() else set()
         left = missing(idx, have)
-        a.out.write_text(json.dumps(left))
+        # Dec 22: the folder for missing.json didn't exist on the runner, so every resumed show failed at "where".
+        a.out.parent.mkdir(parents=True, exist_ok=True); a.out.write_text(json.dumps(left))
         print(f"{len(idx) - len(left)} of {len(idx)} frames already rendered, {len(left)} to render")
     else:
         print(json.dumps(jobs(json.loads(a.missing.read_text()), a.per)))
