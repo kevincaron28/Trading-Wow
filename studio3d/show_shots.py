@@ -57,7 +57,7 @@ def establish(aim, centre, ay, top):
     return aim('ESTABLISH', Vector((-2.3, ay - 8.1, top + 3.4)), Vector((0.0, ay + 1.0, top + .85)), 24, 11.0)
 
 
-def tight(aim, gid, h, cams_now=None, lens=75):
+def tight(aim, gid, h, cams_now=None, lens=65):
     """TIGHT_<gid>: along the close-up's own line (so a cut from CLOSE to TIGHT is a clean push, no jump in direction),
     nearer, longer lens, the face a little higher in frame."""
     if cams_now is not None:
@@ -65,7 +65,9 @@ def tight(aim, gid, h, cams_now=None, lens=75):
     else:
         d = Vector((0, -3.4, .05))
     P = h + d.normalized() * 2.85
-    return aim(f'TIGHT_{gid}', P, h - Vector((0, 0, .16)), lens, 2.0)
+    # 65 mm (was 75) and aimed nearer the eyes: a news close-up keeps the whole head with a little headroom under the top
+    # band; at 75 mm the Dec 22 test show cut off the top of Grix's head, which reads as film, not news
+    return aim(f'TIGHT_{gid}', P, h - Vector((0, 0, .08)), lens, 2.0)
 
 
 def over_shoulder(aim, gid, h_wall, h_host):
@@ -111,6 +113,10 @@ def crane(cam, f0, f1, push=.12, drop=.35, host=None, others=()):
     T0 = P0 + fwd * (cam.data.dof.focus_distance or 8.0)
     if host is not None:
         P1, T1 = crane_end(P0, Vector(host), [Vector(h) for h in others], cam.data.lens)
+        import bpy
+        secs = (f1 - f0) / (bpy.context.scene.render.fps or 30); far = CRANE_SPEED * secs
+        if (P1 - P0).length > far:                  # start nearer on the same line, so the move keeps a jib's pace
+            P0 = P1 + (P0 - P1).normalized() * far
     else:
         P1 = P0 + fwd * (push * (cam.data.dof.focus_distance or 8.0)) - Vector((0, 0, drop)); T1 = T0
     cam.animation_data_clear()
@@ -128,13 +134,21 @@ def crane(cam, f0, f1, push=.12, drop=.35, host=None, others=()):
     return round((P1 - P0).length, 2)
 
 
-SLOW_PUSH = 0.06         # a single creeps in this share of its distance over the segment (the TV "push in")
-PUNCH = 0.08             # and comes in this much more, quickly, when the beat's first figure is said (the punch-in)
-PUNCH_SECONDS = 0.5
-TIGHT_FROM = 1.12        # the verdict's TIGHT starts this much further out and settles in (a short, quick push)
-TIGHT_SECONDS = 0.6
-GROUP_PUSH = 0.04        # two-shots and the room shot drift in this much over their segment
-PULL_BACK = 0.30         # the last close-up of the sign-off pulls back this much (less if that brings anyone else in)
+# Dec 22 evening (Kevin: "make sure the camera angles and camera movement match professional news broadcasts"). A
+# newsroom's robotic pedestals hold the anchor's read locked off and move only with a reason: the open, a new story,
+# the headline number, the goodbye. Every move is slow (a push of a few percent over a second and a half or more) and
+# eased; nothing snaps, nothing sways. So: the hook and the first shot of each new story push in slowly, and lean in
+# a little more on the headline number; every other single, two-shot and room shot holds still.
+SLOW_PUSH = 0.05         # the hook and a story's first shot creep in this share of their distance over the shot
+PUNCH = 0.05             # and lean in this much more when the first number in the shot is said
+PUNCH_SECONDS = 1.5      # over a second and a half: a slow, eased lean, not a snap zoom
+MOVE_MIN = 2.5           # a shot shorter than this holds still (a move needs time to read as one)
+TIGHT_FROM = 1.06        # the verdict's TIGHT settles in from a little further out
+TIGHT_SECONDS = 1.2
+GROUP_PUSH = 0.0         # two-shots and the room shot hold still (pedestals lock off on two-shots)
+MIN_SHOT = 1.5           # no shot shorter than this: a cut that would leave one is dropped (the Dec 22 sign-off flashed 0.6 s)
+CRANE_SPEED = 0.7        # the opening crane averages at most this many metres a second (a studio jib, not a drone)
+PULL_BACK = 0.45         # the sign-off's close-up pulls back this much, the goodbye wide (less if that brings anyone else in)
 
 
 def figure_at(b):
@@ -162,9 +176,10 @@ def move_keys(kind, t0, t1, fig=None, pull=PULL_BACK):
     if kind == "tight":
         return [(t0, TIGHT_FROM), (min(t1, t0 + TIGHT_SECONDS), 1.0)]
     if kind == "group":
-        return [(t0, 1.0), (t1, 1 - GROUP_PUSH)]
+        return [(t0, 1.0), (t1, 1 - GROUP_PUSH)] if GROUP_PUSH else []
     if kind == "pullback":
         return [(t0, 1.0), (t1, 1 + pull)]
+    if t1 - t0 < MOVE_MIN: return []
     keys = [(t0, 1.0)]
     slow = lambda t: 1 - SLOW_PUSH * (t - t0) / (t1 - t0)
     if fig is not None and t0 + .1 < fig - .15 and fig + PUNCH_SECONDS < t1:
@@ -175,11 +190,15 @@ def move_keys(kind, t0, t1, fig=None, pull=PULL_BACK):
     return keys
 
 
-def segment_kind(cam, role, last):
+def segment_kind(cam, role, last, opens_beat=True):
+    """How a camera segment moves (None = it holds still). A single moves only when it is the hook or the first shot of a
+    story; the sign-off's last close-up pulls back."""
     if cam.startswith("ESTABLISH") or cam.startswith("CAM_") or cam.startswith("OTS_"): return None
     if cam.startswith("TIGHT_"): return "tight"
     if cam.startswith(("TWO_", "STAGE_WIDE")): return "group"
-    if cam.startswith(("CLOSE_", "THREEQ_")): return "pullback" if (last and role == "sign") else "single"
+    if cam.startswith(("CLOSE_", "THREEQ_")):
+        if last and role == "sign": return "pullback"
+        return "single" if opens_beat and role in ("hook", "story") else None
     return None
 
 
@@ -197,7 +216,7 @@ def tv_moves(cuts, beats, heads, fr, end_t, clear=None):
     for i, (t0, cam, spk) in enumerate(cuts):
         t1 = cuts[i + 1][0] if i + 1 < len(cuts) else end_t
         b = next((x for x in beats if x["start"] <= t0 + 1e-6 < x["start"] + x["length"]), None) or {}
-        kind = segment_kind(cam, b.get("role"), i == len(cuts) - 1)
+        kind = segment_kind(cam, b.get("role"), i == len(cuts) - 1, abs(t0 - b.get("start", t0)) < .05)
         ob = bpy.data.objects.get(cam)
         if not kind or ob is None: continue
         who = cam.split("_", 1)[-1]
@@ -310,6 +329,20 @@ def wall_singles(aim, gid, h):
     behind. CLOSE is nearly frontal from screen left (he turns 24 degrees toward the lead chart there), THREEQ from right."""
     aim(f'CLOSE_{gid}', h + Vector((-0.70, -1.70, 0.10)), h + Vector((-0.20, 0, -0.50)), 28, 3.5)
     aim(f'THREEQ_{gid}', h + Vector((0.85, -1.35, 0.10)), h + Vector((-0.20, 0, -0.50)), 30, 3.2)
+
+
+def tidy_cuts(plan, min_shot=None):
+    """[(second, camera, speaker)] sorted, with repeats merged and no shot shorter than MIN_SHOT: a cut that comes too
+    soon after the one before replaces it (the later camera is the one the beat asked for)."""
+    min_shot = MIN_SHOT if min_shot is None else min_shot
+    out = []
+    for t, c, s in sorted(plan, key=lambda x: x[0]):
+        if out and out[-1][1] == c: continue
+        if not classic() and out and t - out[-1][0] < min_shot and len(out) > 1:
+            out.pop()
+            if out and out[-1][1] == c: continue
+        out.append((t, c, s))
+    return out
 
 
 def cut(b, heads, standing):

@@ -94,9 +94,29 @@ def test_tv_moves():
     assert SH.segment_kind("ESTABLISH", "open", False) is None                       # the crane keeps its own move
     assert SH.segment_kind("OTS_zip", "toss", False) is None
     assert SH.segment_kind("CLOSE_grix", "sign", True) == "pullback"
-    assert SH.segment_kind("CLOSE_grix", "sign", False) == "single"
+    assert SH.segment_kind("CLOSE_grix", "sign", False) is None
     assert SH.segment_kind("TWO_mags", "toss", False) == "group"
     assert "SH.tv_moves(merged, beats, heads, fr, end_t, _clear)" in (HERE / "show_stage.py").read_text()
+
+
+
+def test_news_pace():
+    # Dec 22 evening (Kevin: "match professional news broadcasts"): motivated, slow moves; locked-off otherwise
+    assert SH.segment_kind("CLOSE_grix", "hook", False) == "single"
+    assert SH.segment_kind("CLOSE_mags", "story", False, opens_beat=True) == "single"
+    assert SH.segment_kind("THREEQ_mags", "story", False, opens_beat=False) is None      # a cut inside a beat holds
+    assert SH.segment_kind("CLOSE_grix", "react", False) is None
+    assert SH.move_keys("group", 0.0, 4.0) == []                                          # two-shots hold still
+    assert SH.move_keys("single", 0.0, 2.0) == []                                         # too short to move
+    k = SH.move_keys("single", 0.0, 6.0, fig=2.0)
+    speeds = [(a[1] - b[1]) / (b[0] - a[0]) for a, b in zip(k, k[1:])]
+    assert max(speeds) <= 0.05, speeds                                                    # no snap zoom: at most 5 % a second
+    assert SH.PUNCH_SECONDS >= 1.2 and SH.CRANE_SPEED <= 1.0 and SH.MIN_SHOT >= 1.2
+    p = [(0.0, "CLOSE_grix", "grix"), (4.0, "STAGE_WIDE", "grix"), (4.6, "CLOSE_grix", "grix"), (8.0, "TWO_mags", "grix")]
+    assert SH.tidy_cuts(p) == [(0.0, "CLOSE_grix", "grix"), (8.0, "TWO_mags", "grix")]  # the 0.6 s flash goes
+    st = (HERE / "show_stage.py").read_text()
+    assert "SH.tidy_cuts(plan)" in st and "moves3d=not SH.classic()" in st
+    assert 'fr.stage.get("moves3d")' in (HERE / "show3d.py").read_text()
 
 
 if __name__ == "__main__":
