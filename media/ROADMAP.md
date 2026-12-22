@@ -288,6 +288,21 @@ stage passes again on a saved scene (emotes, finish) needs no MPFB and no GitHub
   phoneme timings from the script text (all 15 visemes instead of Rhubarb's 9 shapes), free and on GitHub's CPU.
   Item 20 is unlikely on the GTX 1060 (see there). Size: M.
 
+### Phase 8b: more moves (Kevin, Dec 22: "also plan and create more animation")
+Ranked by how much they add for the work. Labelled M1, M2 ... Moves come from the story, not only the script's tag.
+
+- [x] **M1. Big gain: fist pump.** `show_emotes` "pump": a fist yanked down to the ribs on a story or hook of 10% or more up. Built Dec 22, branch `claude/goldcandle-more-moves`.
+- [x] **M2. Crash: facepalm.** "facepalm": the palm on the brow and the head tipped into it on a story or hook of 10% or more down, in the speaker's own close-up only (in a two-shot he faces the partner, so a shrug plays there). Built Dec 22.
+- [x] **M3. Raid lines: chest pound.** "pound": Mags knocks a fist on his chest twice on his raid stories and replies (a raid leader rallying the guild). Built Dec 22.
+- [x] **M4. Grix's call: glasses push.** "adjust": Grix pushes his glasses up by the hinge as he says "Here's my call", in his close-up. Built Dec 22.
+- [ ] **M5. Zip's big moves at the wall.** Pump and facepalm for standing Zip (alerts are where the big moves are), checked with `stand_wall.check`. Size: S.
+- [ ] **M6. Listeners react with the body.** On a crash the listener leans back an inch, on a big gain leans in (`show_react`, chest layer like the emote layers). Size: S.
+- [ ] **M7. Hand to lap.** One hand leaves the desk for the lap while someone else talks for a while, and comes back before his line (A9's last part). Size: M.
+- [ ] **M8. Sign-off variety.** Grix's coin flip, a wave or a salute today; add a tip of two fingers off the desk and a "see you" point at the lens, never the same two shows running. Size: S.
+- [ ] **M9. Fenwick's dry moves.** A slow head shake on a crash ("young Grix...") and a raised finger on a patch note. Size: S.
+- [ ] **M10. Story beats on charts.** While a chart fills the screen the speaker is off camera; a quick reaction cut back to him on the figure (needs the studio's cut plan). Size: M, with the studio set work.
+Camera note: every move plays only while its goblin's body is on screen (`show_habits.on_screen`), and the face-touching ones only in his own close-up, so they fit the studio's cuts as they are.
+
 ### Phase 9: more to say (Kevin's Dec 22 notes)
 Kevin, Dec 22: "more script and maybe ai generated script for free?", "more angles", "more animations all in wow reference",
 and "add anything that stalls or we dont finish on roadmap". Camera angles are in the studio set task, the animations in
@@ -429,7 +444,44 @@ sample.
 - Player views on TSM and the auction house (Blizzard forum, Oct 12): https://us.forums.blizzard.com/en/wow/t/tradeskillmaster-has-become-unhealthy-for-wow%E2%80%99s-economy-%E2%80%94-should-it-still-be-allowed/2379645
 - Players' addon list and mail worries (Blizzard EU forum): https://eu.forums.blizzard.com/en/wow/t/which-addons-and-tools-are-you-using-for-forever-i-made-a-list/637535?page=2
 
-### Phase 12: whole-show audit for a professional finish (Kevin, Dec 22)
+### Phase 12: more WoW flavor (Kevin, Dec 22)
+Kevin, Dec 22: "How do we incorporate more wow elements or references in this project?" Phase 11 covers data features;
+this phase is words, names, set and sound. Labelled W1, W2 ... so they never clash with other numbers. Ranked by value
+for effort. Proposals: nothing is built until Kevin has seen the sample. Samples: Kevin's project files
+`goldcandle-wow-flavor-2026-12-22/`. Lore stays before The Burning Crusade: Bilgewater, Kezan, Undermine and Gallywix
+are later and stay refused by `show_lines.vet()`; the goblin world is the Steamwheedle Cartel's towns.
+
+- [ ] **W1. Winter Veil, not Christmas.** `line_bank.HOLIDAY` greets with real-world Christmas. While the in-game Feast of
+  Winter Veil runs (reported Dec 15 to Jan 2 for Forever; check a Blizzard source and add it to
+  `docs/WOW_FOREVER_CONTEXT.md` first), use Winter Veil hellos, sign-offs and a Fenwick reply. Needs "Winter", "Veil",
+  "Feast" in `show_lines.LORE`. Later holidays only on Blizzard-posted dates. Size: S.
+  Built Dec 22 in PR 323: `line_bank.EVENTS` (Dec 15 to Jan 2), 15 hellos and 9 sign-offs, Dec 24 and 25 greet with Winter Veil; order is holiday, Tuesday reset, event, mood. Status: waits on Kevin's yes.
+- [ ] **W2. In-world segment names.** The Gadgetzan Wire (alerts, Zip), Fenwick's Ledger (market index), Guild Bank Hour
+  (raid desk), Across the Counter (faction gap), Dockside Flip (flip of the day), The Workbench (top craft). On the strap,
+  in Grix's toss (`TOSS_LEAD`/`SEGMENT_TOSS`) and as the podcast's segment names. Size: S.
+  Built Dec 22 in PR 323 for the straps and Grix's tosses (BREAKING + ZIP • GADGETZAN WIRE, GUILD BANK HOUR + MAGS • RAID DESK, ACROSS THE COUNTER; Fenwick's Ledger was already there). Dockside Flip and the podcast's segment names are still open. Status: waits on Kevin's yes.
+- [ ] **W3. Mags names the raids.** Allow the phrases Barrow Deeps, Hyjal Summit and Onyxia's Lair, and Drakefire Amulet,
+  in `vet()` (the dragon's name alone stays refused), and give the raid desk parts that use them with the reviewed facts
+  (attunement, fire resistance). Size: S.
+  Built Dec 22 in PR 323: tosses, replies and Mags's tags. Status: waits on Kevin's yes.
+- [ ] **W4. Neutral goblins.** A running bit for the faction gap: Steamwheedle trades with both sides. Parts for Grix's
+  react and Zip's reply. Size: S.
+  Built Dec 22 in PR 323: Grix's reacts, tosses and Zip's replies. Status: waits on Kevin's yes.
+- [ ] **W5. Podcast by ear.** A harbour bed (waves, gulls, creaking dock) under the cold open only, one padded ship's bell
+  per segment change and a lower bell for the sign-off, from `goblin_audio.py`'s own sounds. Size: S.
+- [ ] **W6. Zeppelin past the window.** An original low-poly goblin zeppelin crossing the harbour window behind Mags now and
+  then. Stills first. Size: M.
+- [ ] **W7. Shark-jaw arch.** An original giant shark jaw around the vault door, a Booty Bay nod. Stills first. Size: M.
+- [ ] **W8. A sound tag per desk.** Steam whistle for the Wire, a far zeppelin horn for Across the Counter, a cash ratchet
+  for the Dockside Flip. Original synths, under 1 s. Size: S.
+- [ ] **W9. Sunday fishing.** If Forever keeps Booty Bay's Sunday fishing contest (check in game), a Sunday fish and cooking
+  line or card. Size: M.
+- [ ] **W10. Hardcore Day One.** A special name and hello lines for F1's launch week. Size: S.
+- [ ] **W11. Darkmoon Faire week.** Hello and card-collector segment, only on Blizzard-posted dates (with F4). Size: S.
+- [ ] **W12. Podcast item of the week.** One item told with its own tooltip facts from `item_info.py`, no drop-zone claims.
+  Size: S.
+
+### Phase 13: whole-show audit for a professional finish (Kevin, Dec 22)
 Kevin, Dec 22: "a total system audit with your recommendations after todays work, go over all animation, scripts, decore,
 models and make sure everything is perfect and ready to call professional". Labelled P1, P2 ... so they never clash with other
 numbers. Proposals only: nothing here is built until Kevin picks. Ranked by how much each holds the show back, then effort.
@@ -450,7 +502,7 @@ from today's `main` with the studio, emotes and line bank together; the first ar
 - [ ] **P2. The host is a small circle for about half the show.** In the test daily, chart cards fill about 16 of 34 s with Grix
   in a 230 px circle and only a blur below the ticker (still 1). Item 13 is built and merged behind `GOLDCANDLE_SIDE_CHART`, off.
   Turn it on for the lead story, measure the render time and show Kevin a still. Severity: high. Size: S to try, more render
-  time. Status: merged Dec 22 (PR 309, on). Grix's ear at the left edge: PR 314. PR 302's shorter lead line skipped the lead chart: PR 319. Kevin approved both, merged once the test still is clean.
+  time. Status: merged Dec 22 (PR 309, on). Grix's ear at the left edge: PR 314. PR 302's shorter lead line skipped the lead chart: PR 319. Both merged Dec 22 after a test render: the chart is back beside Grix and both ears sit inside the frame.
 - [ ] **P3. Talking through a fixed grin.** Over 3 s of speech Grix's mouth opens and closes inside a held grin: no rounded
   shapes for O, OO, W or U, and the smile never relaxes (still 4). Lower the smile while speaking (keep it on pauses and
   reactions), add rounded and F/V shapes to the viseme map, and blend each shape 40 ms into the next (A10). Severity: high.
@@ -468,7 +520,7 @@ from today's `main` with the studio, emotes and line bank together; the first ar
 - [ ] **P7. The lead figure is said three times in 9 seconds.** Title card "+93%", hook "Up 93 percent in a day: Masterwork
   Target Dummy", then the story "Biggest gainer in 24 hours: Masterwork Target Dummy. It jumped 93 percent". The item name is
   heard or read four times. In a 25 to 35 s Short the story line should add what the hook didn't (the price, sales a day, the
-  week's range), not repeat it. Severity: medium. Size: S, with the number checks kept. Status: merged Dec 22 (PR 302); daily and weekly only after PR 319.
+  week's range), not repeat it. Severity: medium. Size: S, with the number checks kept. Status: merged Dec 22 (PR 302); daily and weekly only since PR 319 (merged).
 - [ ] **P8. Heads on a busy wall in team shots.** In the wide team shot the heads sit on the lit screen wall with no separation,
   and Grix reads small and far behind the curved desk (still 3). V2's shallow focus helps close-ups; for team shots also dim the
   wall screens behind heads (or lower the camera so heads sit on the dark arch) and try item 47's tighter pairs. Severity: medium.

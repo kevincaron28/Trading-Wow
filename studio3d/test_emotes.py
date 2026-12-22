@@ -33,7 +33,7 @@ class Plan(unittest.TestCase):
         kinds = {(e["anchor"], e["emote"]) for e in ev}
         self.assertIn(("grix", "wave"), kinds)          # "I'm Grix, with Zip, Fenwick and Mags."
         self.assertTrue(any(e["emote"] == "salute" and e["anchor"] == "grix" for e in ev))   # sign-off
-        for e in ev: self.assertTrue(e["why"].startswith("role"), e)
+        for e in ev: self.assertTrue(e["why"].startswith(("role", "story")), e)   # no script tags: role or story
 
     def test_script_emote_is_used(self):
         meta = with_emotes(show(), ["cheer", "wave", "point", "laugh", "think", "clap", "nod", "bow"])
@@ -68,9 +68,15 @@ class Plan(unittest.TestCase):
             self.assertLessEqual(e["land"], t1)
 
     def test_stories_keep_word_gestures(self):
+        # only a big move or a raid line from Mags turns a story into a move; the others keep their word gestures
         ev = E.plan(show())
-        roles = {show()["timeline"][e["index"]]["role"] for e in ev}
-        self.assertNotIn("story", roles)
+        tl = show()["timeline"]
+        for e in ev:
+            b = tl[e["index"]]
+            if b["role"] == "story":
+                ok = {m for m in ("pump", "facepalm", "pound") for m in (m,) + E.ALTERNATES[m]}
+                self.assertIn(e["emote"], ok)
+        self.assertIsNone(E.emote_of(tl[9]))      # Fenwick's hotfix story has no figure
 
     def test_lands_on_the_figure(self):
         meta = with_emotes(show(), ["cheer"])
@@ -97,6 +103,49 @@ class Plan(unittest.TestCase):
             del os.environ["GOLDCANDLE_EMOTES"]
 
 
+class More(unittest.TestCase):
+    """The story-driven moves (Kevin, Dec 22: "plan and create more animation")."""
+    def test_big_gain_pumps_crash_facepalms(self):
+        up = beat("zip", "Linen Cloth jumped 41 percent in six hours.", "single", "story", 0, 5)
+        down = beat("zip", "Linen Cloth fell 41 percent in six hours.", "single", "story", 0, 5)
+        small = beat("zip", "Linen Cloth fell 4 percent in six hours.", "single", "story", 0, 5)
+        self.assertEqual(E.emote_of(up), "pump"); self.assertEqual(E.emote_of(down), "facepalm")
+        self.assertIsNone(E.emote_of(small))
+        down["tone"] = "down"; down["voice"] = "Linen Cloth: 41 percent in six hours."
+        self.assertEqual(E.emote_of(down), "facepalm")
+
+    def test_script_tag_wins(self):
+        b = beat("grix", "Pristine Scale is up 49 percent today.", "single", "hook", 0, 3); b["emote"] = "cheer"
+        self.assertEqual(E.emote_of(b), "cheer")
+
+    def test_mags_pounds_on_raid_lines(self):
+        b = beat("mags", "Bring gold, Grix!", "two", "reply", 0, 1.6, kind="raid")
+        self.assertEqual(E.emote_of(b), "pound")
+        b["speaker"] = "zip"; self.assertNotEqual(E.emote_of(b), "pound")
+
+    def test_grix_pushes_his_glasses_up_on_his_call(self):
+        b = beat("grix", "Here's my call. Sell while it's hot.", "single", "verdict", 0, 3); b["emote"] = "point"
+        self.assertEqual(E.emote_of(b), "adjust")
+        b["shot"] = "two"; self.assertEqual(E.emote_of(b), "point")
+        b["speaker"] = "fenwick"; b["shot"] = "single"; self.assertEqual(E.emote_of(b), "point")
+
+    def test_face_touching_moves_only_in_the_close_up(self):
+        two = beat("zip", "Linen Cloth fell 41 percent in six hours.", "two", "story", 0, 5)
+        self.assertEqual(E.emote_of(two), "shrug")
+        for e in E.plan(show()):
+            if e["emote"] in E.FACE_TOUCH: self.assertEqual(show()["timeline"][e["index"]]["shot"], "single")
+
+    def test_moves_never_overlap(self):
+        ev = E.plan(show())
+        for a in {e["anchor"] for e in ev}:
+            mine = sorted((e["start"], e["end"]) for e in ev if e["anchor"] == a)
+            for (s1, e1), (s2, e2) in zip(mine, mine[1:]): self.assertLess(e1, s2)
+
+    def test_every_move_has_a_sequence_and_span(self):
+        for e in E.MORE:
+            self.assertIn(e, E.SEQ); self.assertIn(e, E.SPAN); self.assertIn(e, E.FACE)
+
+
 class Faces(unittest.TestCase):
     def test_laugh_face_rises_holds_and_returns(self):
         ev = [dict(anchor="grix", emote="laugh", land=1.0, start=.75, end=2.15)]
@@ -108,7 +157,7 @@ class Faces(unittest.TestCase):
 
     def test_no_mouth_opening_keys(self):
         for e, keys in E.FACE.items():
-            self.assertIn(e, E.EMOTES)
+            self.assertIn(e, E.EMOTES + E.MORE)
             for k in keys: self.assertFalse(k.startswith(("jaw", "viseme")), (e, k))
 
 
