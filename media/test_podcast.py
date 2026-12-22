@@ -148,6 +148,18 @@ class Publish(unittest.TestCase):
         self.assertFalse(ok); self.assertIn('GOLDCANDLE_PODCAST_AUTOPOST', why)
 
 
+class PickedVoices(unittest.TestCase):
+    def test_kevins_picks_are_locked_to_the_samples_he_heard(self):
+        import os, voices, voice_compare
+        self.assertEqual(voices.QWEN_ANCHORS, ('grix', 'mags', 'fenwick'))          # Grix C, Mags C, Fenwick C; Zip A
+        for a in voices.QWEN_ANCHORS:
+            self.assertTrue((voices.VOICE_DIR / f'{a}.mp3').is_file())
+            self.assertEqual(voices.REF_TEXT[a], voice_compare.LINES[a])           # the words the sample says
+        os.environ.pop('QWEN_PYTHON', None)
+        self.assertFalse(voices.qwen_available('grix'))                            # no engine: Kokoro fallback
+        self.assertFalse(voices.qwen_available('zip'))
+
+
 class Feed(unittest.TestCase):
     def test_feed_has_the_tags_apple_and_spotify_need(self):
         import podcast_feed as F, xml.etree.ElementTree as ET

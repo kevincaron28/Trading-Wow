@@ -93,13 +93,14 @@ def _level(wav):
     except (OSError, sp.SubprocessError, ImportError):
         return None
 
-def apply_effects(dry, wav, anchor, rate=None, mood=None):
+def apply_effects(dry, wav, anchor, rate=None, mood=None, plain=False):
     """Write `wav` = `dry` with the anchor's effects. Returns True, or False after copying the dry voice.
     Every result is checked: a filter chain that goes silent or blows up into noise is never used.
     (Seen in ffmpeg 7: vibrato straight after rubberband feeding biquad filters can turn the clip into noise.)"""
     rate = rate or _rate(dry)
     base = _level(dry)
-    for chain in effect_chain(anchor, rate, mood):
+    for chain in (effect_chain(anchor, rate, mood) if not plain else
+                  [f"{MOODS.get(mood, {}).get('fx', 'anull')},alimiter=limit=0.89:level=disabled,afade=t=in:st=0:d=0.05"]):
         try:
             _ffmpeg(["-i", str(dry), "-af", chain, "-ar", "48000", "-ac", "2", str(wav)])
         except (OSError, sp.SubprocessError):
@@ -139,13 +140,58 @@ def piper_say(txt, wav, anchor, speed=1.0):
     sp.run([sys.executable, "-m", mod, "-m", os.environ["PIPER_VOICE"], "-f", str(wav), "-i", str(txt),
             "--length-scale", f"{PROFILES[anchor]['piper_scale'] / speed:.3f}", "--sentence-silence", "0.15"], check=True, timeout=90)
 
+# Dec 22 v4, Kevin's picks after hearing three options each (voice_options.py): "garix voic c, zip a, mags c, fenwick c".
+# Grix, Mags and Fenwick speak in the voices Qwen3-TTS VoiceDesign (Apache-2.0) made from a description of each goblin,
+# locked to the sample Kevin heard: Qwen3-TTS 1.7B Base clones media/assets/voices/<anchor>.mp3 with its own words, so the
+# voice is the same every line and every week. Zip keeps his natural Kokoro voice (option A). Without the Qwen engine
+# (QWEN_PYTHON unset, or any failure) a line falls back to that anchor's Kokoro voice, so an episode never fails on a voice.
+QWEN_ANCHORS = ("grix", "mags", "fenwick")
+QWEN_MODEL = "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
+VOICE_DIR = pathlib.Path(__file__).resolve().parent / "assets" / "voices"
+# What each reference clip says (the line it was designed on: media/voice_compare.LINES).
+REF_TEXT = {
+    "grix": "Heh. Welcome back to GoldCandle Weekly, traders. Big week on the floor. Black Lotus jumped forty percent, "
+            "and the GoldCandle one hundred closed the week up six percent.",
+    "mags": "Alright, raiders, listen up. Flask of the Titans fell twelve percent this week, so the guild bank "
+            "goes a little further before raid night.",
+    "fenwick": "Ah, a letter from Blizzard. In my day, we read these by candlelight. This week brings a set of "
+               "hotfixes, and the mage changes are now live.",
+}
+
+def qwen_available(anchor):
+    py = os.environ.get("QWEN_PYTHON")
+    return anchor in QWEN_ANCHORS and bool(py) and pathlib.Path(py).is_file() and (VOICE_DIR / f"{anchor}.mp3").is_file()
+
+_worker = None
+def qwen_say(text, wav, anchor):
+    """One line through the Qwen worker (media/qwen_voice.py in its own environment, started once and kept open)."""
+    import json
+    global _worker
+    if _worker is None or _worker.poll() is not None:
+        _worker = sp.Popen([os.environ["QWEN_PYTHON"], str(pathlib.Path(__file__).with_name("qwen_voice.py"))],
+                           stdin=sp.PIPE, stdout=sp.PIPE, text=True, bufsize=1)
+        ready = _worker.stdout.readline()
+        if '"ready"' not in ready: _worker = None; raise RuntimeError("Qwen worker did not start")
+    _worker.stdin.write(json.dumps({"text": text, "out": str(wav), "anchor": anchor}) + "\n"); _worker.stdin.flush()
+    ans = json.loads(_worker.stdout.readline() or '{"ok": false, "error": "worker stopped"}')
+    if not ans.get("ok"): raise RuntimeError(ans.get("error"))
+    # A sampled voice can now and then run on or cut short: a line far from a normal speaking rate falls back to Kokoro.
+    n = max(1, len(str(text).split())); secs = float(sp.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                                                                       "-of", "csv=p=0", str(wav)]))
+    if not 0.15 * n <= secs <= 0.75 * n + 2.0: raise RuntimeError(f"{secs:.1f} s for {n} words")
+
 def say(txt, wav, anchor):
     """Speak the text file `txt` into `wav` as `anchor`. Returns the engine used, or None if no neural engine ran."""
     anchor = anchor if anchor in PROFILES else "grix"
     txt, wav = pathlib.Path(txt), pathlib.Path(wav)
     dry = wav.with_name(wav.stem + ".dry.wav")
     engine = None
-    if kokoro_available():
+    if qwen_available(anchor):
+        try:
+            qwen_say(txt.read_text(encoding="utf-8"), dry, anchor); engine = "qwen"
+        except Exception as e:  # missing package or model: the anchor's Kokoro voice
+            print(f"Qwen voice unavailable ({type(e).__name__}: {e}); using Kokoro", flush=True)
+    if engine is None and kokoro_available():
         try:
             kokoro_say(txt.read_text(encoding="utf-8"), dry, anchor); engine = "kokoro"
         except Exception as e:  # missing package, model or voice: fall through to Piper
@@ -156,7 +202,7 @@ def say(txt, wav, anchor):
         except (OSError, sp.SubprocessError, ValueError):
             print("Neural voice unavailable; using offline fallback", flush=True)
     if engine is None: return None
-    apply_effects(dry, wav, anchor)
+    apply_effects(dry, wav, anchor, plain=engine == "qwen")
     if not os.environ.get("GOLDCANDLE_KEEP_DRY"): dry.unlink(missing_ok=True)
     return f"{engine}:{anchor}"
 
@@ -165,7 +211,13 @@ def say(txt, wav, anchor):
 OUT_SR = 48000
 
 def _dry(text, dry, anchor, speed):
-    """Speak `text` into `dry` with the best engine there is. Returns "kokoro", "piper" or None."""
+    """Speak `text` into `dry` with the best engine there is. Returns "qwen", "kokoro", "piper" or None.
+    (A Qwen voice has no speed control; a mood still changes its tone and level.)"""
+    if qwen_available(anchor):
+        try:
+            qwen_say(text, dry, anchor); return "qwen"
+        except Exception as e:
+            print(f"Qwen voice unavailable ({type(e).__name__}: {e}); using Kokoro", flush=True)
     if kokoro_available():
         try:
             kokoro_say(text, dry, anchor, speed); return "kokoro"
@@ -242,7 +294,7 @@ def perform(text, wav, anchor, delivery):
     engine = _dry(" ".join(spoken), dry, anchor, MOODS.get(mood, {}).get("speed", 1.0))
     if engine is None: return None
     try:
-        apply_effects(dry, wet, anchor, mood=mood); x = _read(wet)
+        apply_effects(dry, wet, anchor, mood=mood, plain=engine == "qwen"); x = _read(wet)
     except (OSError, sp.SubprocessError, ValueError):
         return None
     finally:
@@ -267,8 +319,9 @@ def perform(text, wav, anchor, delivery):
     if d.get("sound"):
         try:
             sdry = wav.with_name(wav.stem + ".sound.dry.wav"); swet = wav.with_name(wav.stem + ".sound.wet.wav")
-            if _dry(d["sound"], sdry, anchor, 1.0):
-                apply_effects(sdry, swet, anchor); y = _read(swet); s0, s1 = span(y)
+            se = _dry(d["sound"], sdry, anchor, 1.0)
+            if se:
+                apply_effects(sdry, swet, anchor, plain=se == "qwen"); y = _read(swet); s0, s1 = span(y)
                 y = y[max(0, int((s0 - 0.02) * OUT_SR)): int((s1 + 0.03) * OUT_SR)]
                 y[: int(0.01 * OUT_SR)] *= np.linspace(0, 1, int(0.01 * OUT_SR), dtype=np.float32)
                 head = np.concatenate([y, np.zeros(int(SOUND_GAP * OUT_SR), np.float32)])

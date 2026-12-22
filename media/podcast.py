@@ -11,7 +11,7 @@ Rules, as for the Shorts:
 * Nothing is posted: the script, notes, MP3 and cover go to --out. Publishing waits for Kevin's yes (ROADMAP item 28 step 3).
 
 Usage: python podcast.py --out podcast-out [--key 2026-12-22] [--manual] [--fixtures DIR] [--script-only]
-Voice engine: GOLDCANDLE_PODCAST_VOICE = now | natural | chatterbox (media/voice_compare.py), default natural.
+Voice engine: GOLDCANDLE_PODCAST_VOICE = picked (default, Kevin's Dec 22 picks) | natural | now | chatterbox.
 """
 from __future__ import annotations
 import argparse, datetime as dt, hashlib, json, os, pathlib, re, subprocess as sp, sys
@@ -256,7 +256,16 @@ def gap_now(get, catalog, now):
 
 # ---------------------------------------------------------------------------------------------- audio
 def speak(text, wav, who, engine, refs):
-    import voice_compare as V
+    """picked (default): Kevin's Dec 22 picks, the locked Qwen voices for Grix, Mags and Fenwick (media/voices.py) and
+    Zip's natural Kokoro voice read phrase by phrase; a Qwen line that fails falls back to that goblin's Kokoro voice."""
+    import voice_compare as V, voices
+    if engine == "picked":
+        if voices.qwen_available(who):
+            dry = wav.with_suffix(".dry.wav")
+            try:
+                voices.qwen_say(text, dry, who); voices.apply_effects(dry, wav, who, plain=True); dry.unlink(missing_ok=True); return
+            except Exception as e: print(f"Qwen voice failed for {who} ({e}); using Kokoro")  # noqa: BLE001
+        return V.make_natural(text, wav, who)
     if engine == "now": V.make_now(text, wav, who)
     elif engine == "chatterbox": V.make_chatterbox(text, wav, who, refs)
     else: V.make_natural(text, wav, who)
@@ -343,7 +352,7 @@ def main():
     (a.out / "notes.txt").write_text(notes(segs, r, key))
     print(text_of(segs))
     if a.script_only: return
-    engine = os.environ.get("GOLDCANDLE_PODCAST_VOICE", "natural")
+    engine = os.environ.get("GOLDCANDLE_PODCAST_VOICE", "picked")
     mp3 = render(segs, a.out, key, engine)
     secs = float(sp.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(mp3)]))
     meta = dict(show=SHOW, key=key, file=mp3.name, seconds=round(secs, 1), bytes=mp3.stat().st_size, voice=engine,

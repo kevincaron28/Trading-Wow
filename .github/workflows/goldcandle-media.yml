@@ -103,7 +103,7 @@ jobs:
       matrix:
         episode: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60   # Qwen voices for Grix, Mags and Fenwick (Kevin, Dec 22) take longer to speak
     concurrency:
       group: media-113-${{ matrix.episode.kind }}-${{ matrix.episode.key }}
       cancel-in-progress: false
