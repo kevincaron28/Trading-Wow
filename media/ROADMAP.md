@@ -350,6 +350,85 @@ Ranked by look change for the effort.
 - [ ] **V8. Smoother goblin motion.** Same as item 15 (RIFE in-betweens), plus light motion blur on the goblins. Listed here
   for the ranking only. Status: see item 15.
 
+### Phase 11: more WoW Forever (research, Dec 22)
+Kevin, Dec 22: "How can we include more world of warcraft forever into goldcandle? analysis and research?" Labelled F1, F2 ...
+so they never clash with other numbers. Research only: nothing here is built. Each item says what it is, why players would
+care, a rough size (S, M, L as above) and whether it runs free. Ranked by what players gain for the effort. Sources at the
+end of this phase; facts marked "reported" come from fan sites, not from Blizzard.
+
+**What GoldCandle already covers of WoW Forever (checked in this repo, Dec 22).** Prices from Blizzard's API every hour for
+all four regions (US, EU, KR, TW) and every launch ruleset (PvP, Normal, RP, RP-PvP; KR and TW have only PvP and Normal), each
+with its Alliance, Horde and Blackwater neutral house (`collector/regions.ts`); Goblin Ledger indexes and the Cooldown Crafts
+index (`docs/INDEXES.md`); 13 watchlists including Raid consumables, Camp & stations and Cooldown crafts; flips between a
+faction house and the neutral house; profitable crafts; weekly resets per region; the addon's 2,512 Forever recipes; news
+Shorts from Blizzard's forum and Wowhead (`media/news.py`, `media/wowhead.py`). Gaps found: the shows read US data only;
+nothing follows Hardcore (`KNOWN_RULESETS` only reports a new ruleset); no event calendar; no before/after check on a
+Blizzard change; no list of items new to the auction house; nothing on the Black Market Auction House or economy holds.
+
+- [ ] **F1. Hardcore from day one (Feb 4, 2027).** Blizzard opens Hardcore on February 4 at 3 PM PST as its own ruleset:
+  permadeath, Legacy points don't carry in, and Self-Found characters can't use the auction house, trade or mail. Its
+  market starts from nothing, which no other tool will have charted from hour one. Plan: confirm its houses on the API the
+  day it opens (the collector already flags a new ruleset), add it to the app's picker, keep its own history and indexes,
+  and a "Hardcore launch week" show (first prices, what doubled, what crashed). Blizzard doesn't say whether standard
+  Hardcore has its own auction houses, so check before promising anything. Size: M. Free.
+- [ ] **F2. Did the change move the market?** When Blizzard posts a class, raid or recipe change (already read for the news
+  Shorts), save the items it touches and, 24 hours and 7 days later, compare their prices with the week before. One app card
+  per change and a short "after the patch" segment for Fenwick. Uses only our own price history, so every figure stays
+  verified; it says what moved, never why. Size: M. Free.
+- [ ] **F3. Raid-night shopping by raid.** Raids opened Dec 9: Barrow Deeps (10), Hyjal Summit (20), Onyxia's Lair (40, needs
+  the Drakefire Amulet; Blizzard advises fire resistance). Split the Raid consumables list into one basket per raid (fire
+  resistance potions and gear for Onyxia, and so on), a "cheapest hour before reset" line in the app and addon, and Mags's
+  raid show led by the basket of the week. Item lists need an in-game check. Size: S to M. Free.
+- [ ] **F4. Event calendar with prices.** Feast of Winter Veil runs Dec 15 to Jan 2 in Forever, with new holiday patterns
+  and recipes and holiday reagents from vendors. Add an event strip in the app (dates from Blizzard's own posts only), an
+  "event basket" of the items each event touches, and a before/during/after comparison when it ends. Later events are added
+  only once Blizzard announces their dates. Size: M. Free.
+- [ ] **F5. New on the auction house.** Forever adds over 600 recipes and hundreds of new drops, and the spring 2027 update
+  brings two dungeons, two raids and a legendary questline (Blizzard roadmap, reported; no names yet). A daily list of items
+  seen on the auction house for the first time, with their first price and how fast it settles, in the app, the addon and
+  the daily show ("new this week"). When the spring patch lands, this is the first place its new items show. Size: M. Free.
+- [ ] **F6. Europe in the shows.** EU, KR and TW prices are already collected but every show reads the US. Start with one EU
+  card in the daily (the biggest EU move), then an EU daily if the results log shows it is watched. A full EU show is about
+  35 more render minutes on GitHub's free runners (item 25). Size: S for the card, M for a show. Free.
+- [ ] **F7. Campfire and Blueprint market.** Blizzard's campfire objects (Sharpening Wheel, Faction Banner, Incense Candle,
+  Tanning Rack and others) unlock at skill 20, and advanced ones come from Blueprints that dungeon bosses drop. Add a Camp
+  index next to Cooldown Crafts, and show Blueprint prices when they are listed. Whether Blueprints can be sold is not
+  confirmed, so check in game first. Size: S. Free.
+- [ ] **F8. Safer mail in the addon.** Blizzard can put a "Temporary Economy Hold" on accounts that receive gold it suspects
+  was bought (no trade, mail, guild bank or auction house, usually 72 hours), and players on the forums worry about being
+  sent gold on purpose. The addon's Open all could pause on gold from a character that isn't yours, a guildmate or a known
+  buyer, and ask first. It never blocks; it asks. Size: S. Free.
+- [ ] **F9. Legacy talents and supply.** Bountiful Harvest gives gatherers more herbs, ore and leather; Reagent Economy removes
+  reagent costs from class spells. A research note and one show segment on what our data shows for gathered materials and
+  vendor reagents since launch, with no cause claimed. Size: S. Free.
+- [ ] **F10. Weekly Forever economy report page.** A rival site already posts daily and weekly Forever reports for Europe and
+  the Americas. GoldCandle has the data for all four regions and the weekly recap file: one public web page per week (and the
+  podcast, item 28, can read from it). Size: M. Free (R2 or kcaron.top).
+- [ ] **F11. Black Market Auction House watch.** The BMAH sits at Powderfuse Port in the Riverglades and sells Dungeon Set 1
+  gear, pets and tabards. Blizzard's API doesn't list it as far as we know, so it would need players' addons to record what
+  they see and share it through Guilded. Size: L. Free, but depends on players opting in.
+- [ ] **F12. Transmog collectors.** Forever adds a transmogrifier, appearances from dungeon drops for the whole group, and some
+  rare cosmetic-only items. A Transmog watchlist of bind-on-equip items whose price sits well above their stats' value, once
+  we can tell which those are. Size: M. Free.
+
+**Suggested order:** F1 first, because February 4 is a fixed date and the first hours can't be collected later; then F2 and
+F3, which reuse what the news and raid shows already read; then F4 and F5. Nothing public changes until Kevin has seen a
+sample.
+
+**Sources (Phase 11, read Dec 22 unless noted):**
+- Blizzard, Hardcore rules and date: https://worldofwarcraft.blizzard.com/en-us/news/24319210
+- Blizzard, Deep Dive panel recap (campfires, Blueprints, 600 recipes, Legacy, rulesets, transmog), via Wowhead's blue tracker: https://www.wowhead.com/forever/blue-tracker/news/eu/24303313
+- Blizzard, Forever overview (setting, level 60, Skyborne, launch Nov 4): https://worldofwarcraft.blizzard.com/en-us/news/24302093
+- Blizzard, raids and resets (already in `docs/WOW_FOREVER_CONTEXT.md`): https://news.blizzard.com/en-us/article/24320506
+- Blizzard support, Temporary Economy Hold (as summarised by timesaver.gg; the support page itself was not opened): https://us.support.blizzard.com/en/help/article/386826
+- Wowhead, realmless rulesets: https://www.wowhead.com/forever/news/no-more-realms-in-wow-forever-382866
+- Wowhead, Black Market Auction House: https://www.wowhead.com/forever/news/buy-gear-pets-mounts-and-more-on-the-wow-forever-black-market-auction-house-383078
+- Warcraft Tavern, Winter Veil in Forever (Dec 15 to Jan 2): https://www.warcrafttavern.com/forever/news/the-feast-of-winter-veil-holiday-event-has-begun-in-wow-forever/
+- Spring and summer 2027 roadmap, reported from Blizzard's BlizzCon graphic: https://www.hardcorehelper.com/forever/guides/wow-forever-raids-roadmap
+- Rival economy reports: https://classicwowforever.com/economy/
+- Player views on TSM and the auction house (Blizzard forum, Oct 12): https://us.forums.blizzard.com/en/wow/t/tradeskillmaster-has-become-unhealthy-for-wow%E2%80%99s-economy-%E2%80%94-should-it-still-be-allowed/2379645
+- Players' addon list and mail worries (Blizzard EU forum): https://eu.forums.blizzard.com/en/wow/t/which-addons-and-tools-are-you-using-for-forever-i-made-a-list/637535?page=2
+
 ## Suggested order
 Items 2, 3 and 6 first (small and clearly wrong today), then 1, 4, 8 and 10 together as one sample for Kevin, then 7 so everything
 after that is measured. Items 8 to 10 cost no extra render time and should change how alive the show feels the most.
