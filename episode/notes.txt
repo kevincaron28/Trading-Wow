@@ -30,11 +30,11 @@ This week's figures:
 - From Saturday: Blizzard has WoW Forever news. A Letter From the WoW Forever Team. In their words: It’s our intention that the magnitude and frequency of changes over the past month will not be the norm going forward. Full post on the Blizzard forums.
 - From Monday: New WoW Forever class tuning from Blizzard. Mage Tuning Incoming - December 22. 7 changes are listed. Here they all are.
 - Mage damage goes up: Pyroblast impact 11 percent, Fire Blast 9, Fireball impact 13, Scorch 12, Arcane Missiles 13, Arcane Blast 14, and Arcane Wrath 19 percent. For the auction house: stronger mages can mean more of them in raids, and more demand for their gear.
-- Fused Wiring: 2 gold, 19 silver on Alliance, 3 gold, 7 silver on Horde. That's 29 percent less on Alliance.
-- And the other way. SAF-T Ultra Precision Scope: 43 gold on Horde, 59 gold, 99 silver on Alliance. That's 28 percent less on Horde.
+- Fused Wiring: 2 gold, 5 silver on Alliance, 3 gold, 1 silver on Horde. That's 32 percent less on Alliance.
+- And the other way. Fel Crystal: 17 gold, 80 silver on Horde, 20 gold, 41 silver on Alliance. That's 13 percent less on Horde.
 - Now Blackwater, the neutral house. Elixir of the Owl: 1 gold, 45 silver on Alliance, 2 gold, 98 silver at Blackwater. After the 15 percent cut, that leaves 1 gold, 9 silver each, if it sells.
 - Also at Blackwater. Elixir of Sages: 1 gold, 65 silver on Alliance, 3 gold, 4 silver at Blackwater. After the cut, that leaves 93 silver each, if it sells.
-- Out of 61 items that sell well on both sides, 37 are cheaper on Alliance and 24 on Horde.
+- Out of 62 items that sell well on both sides, 32 are cheaper on Alliance and 30 on Horde.
 
 Data: GoldCandle weekly recap, US weekly reset to reset, ending 2026-12-22 15:00 UTC. Source: https://data.kcaron.top/recap/113/weekly-2026-12-22.json
 Prices are auction house estimates in game gold, not advice. Grix, Zip, Fenwick and Mags are AI anchors with AI voices.

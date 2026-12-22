@@ -72,11 +72,11 @@ FENWICK: Mage damage goes up: Pyroblast impact 11 percent, Fire Blast 9, Firebal
 [faction gap]
 GRIX: Zip, what's the gap between Horde and Alliance today?
 ZIP: Ooh, I love this part!
-ZIP: Fused Wiring: 2 gold, 19 silver on Alliance, 3 gold, 7 silver on Horde. That's 29 percent less on Alliance.
-ZIP: And the other way. SAF-T Ultra Precision Scope: 43 gold on Horde, 59 gold, 99 silver on Alliance. That's 28 percent less on Horde.
+ZIP: Fused Wiring: 2 gold, 5 silver on Alliance, 3 gold, 1 silver on Horde. That's 32 percent less on Alliance.
+ZIP: And the other way. Fel Crystal: 17 gold, 80 silver on Horde, 20 gold, 41 silver on Alliance. That's 13 percent less on Horde.
 ZIP: Now Blackwater, the neutral house. Elixir of the Owl: 1 gold, 45 silver on Alliance, 2 gold, 98 silver at Blackwater. After the 15 percent cut, that leaves 1 gold, 9 silver each, if it sells.
 ZIP: Also at Blackwater. Elixir of Sages: 1 gold, 65 silver on Alliance, 3 gold, 4 silver at Blackwater. After the cut, that leaves 93 silver each, if it sells.
-ZIP: Out of 61 items that sell well on both sides, 37 are cheaper on Alliance and 24 on Horde.
+ZIP: Out of 62 items that sell well on both sides, 32 are cheaper on Alliance and 30 on Horde.
 
 [sign-off]
 GRIX: And that's the whole week at the auction house.
