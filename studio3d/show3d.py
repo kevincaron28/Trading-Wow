@@ -31,6 +31,7 @@ import broadcast_v2 as v2, goblin_audio, shows  # noqa: E402
 import episode3d as e3  # noqa: E402
 import show_script as S  # noqa: E402
 import title_frame as TF  # noqa: E402
+import rife_frames as RF  # noqa: E402
 
 W, H, FPS, SR = v2.W, v2.H, v2.FPS, v2.SR
 ANCHOR_FPS = 15
@@ -573,6 +574,7 @@ class Frames:
     def __init__(self, frames=None, stills=None):
         self.files, self.idx, self.uv, self.cache = {}, {}, {}, {}
         self.stage = None   # shared newsroom (show_stage.py): one camera-cut picture for everyone
+        self.mids = {}      # RIFE's halfway pictures (rife_frames.py, ROADMAP item 15), only with GOLDCANDLE_RIFE=on
         if stills:
             for p in pathlib.Path(stills).glob("*.png"):
                 self.files[p.stem] = [p]; self.idx[p.stem] = [0]
@@ -587,6 +589,9 @@ class Frames:
                 sh = json.loads((d / "shots.json").read_text()) if (d / "shots.json").exists() else {}
                 self.uv[d.name] = sh.get("head_uv") or {c: sh.get("pip_head_uv", [0.5, 0.58]) for c in ("CAM_01", "CAM_02", "CAM_03")}
                 if sh.get("stage"): self.stage = sh
+                if RF.enabled():
+                    self.mids[d.name] = RF.find_mids(d)
+                    if self.mids[d.name]: print(f"SMOOTH {d.name}: {len(self.mids[d.name])} halfway pictures (RIFE)", flush=True)
             self.cams = {}
 
     def set_cams(self, plan_dir):
@@ -614,8 +619,12 @@ class Frames:
         if self.stage: a = "stage"
         idx = self.idx.get(a)
         if not idx: return None
-        i = int(now * ANCHOR_FPS); k = bisect.bisect_right(idx, i) - 1
-        k = max(0, min(len(idx) - 1, k)); f = self.files[a][k]
+        if self.mids.get(a):   # 30 pictures a second: the halfway picture on the frame that used to repeat
+            kind, i = RF.pick(now, idx, self.mids[a])
+            f = self.mids[a][i] if kind == "mid" else self.files[a][idx.index(i)]
+        else:
+            i = int(now * ANCHOR_FPS); k = bisect.bisect_right(idx, i) - 1
+            k = max(0, min(len(idx) - 1, k)); f = self.files[a][k]
         if self.cache.get(a, (None,))[0] != f:
             self.cache[a] = (f, Image.open(f).convert("RGB"))
         return self.cache[a][1]

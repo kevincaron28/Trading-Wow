@@ -1,0 +1,64 @@
+name: GoldCandle smoother movement (RIFE comparison, R&D)
+# Private R&D for media/ROADMAP.md item 15 (studio3d/rife_frames.py): 10 s of anchor pictures from a posted show on the
+# studio3d-episodes branch, as they air (15 fps, each shown twice) beside the same seconds with RIFE's halfway pictures,
+# plus close-ups of hands and mouth and the seconds each halfway picture takes at 1080 x 1920 on a GitHub runner.
+# The files go to branch studio3d-episodes, folder branches/<branch>/rife. Never renders or posts a show.
+on:
+  push:
+    branches: ['claude/goldcandle-rife**']
+    paths: ['studio3d/rife_frames.py', 'studio3d/ci/get_rife.sh', '.github/workflows/goldcandle-rife-preview.yml']
+  workflow_dispatch:
+    inputs:
+      show:
+        description: Posted show on studio3d-episodes (live/<kind>/goldcandle-live-<kind>.mp4)
+        default: alert
+      start:
+        description: First second
+        default: '0.3'
+      end:
+        description: Last second
+        default: '10.3'
+
+permissions:
+  contents: write   # the review folder on studio3d-episodes
+
+concurrency:
+  group: rife-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      SHOW: ${{ inputs.show || 'alert' }}
+      START: ${{ inputs.start || '0.3' }}
+      END: ${{ inputs.end || '10.3' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core >/dev/null
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch torchvision
+          pip install -q Pillow numpy
+          python -m unittest discover -s studio3d -p "test_rife_frames.py" -v
+      - uses: actions/cache@v4
+        with:
+          path: /home/runner/rife
+          key: practical-rife-4.26-v1
+      - name: Practical-RIFE (MIT) and its 4.26 model
+        run: bash studio3d/ci/get_rife.sh /home/runner/rife
+      - name: Comparison clip, close-ups and timings
+        run: |
+          git fetch -q --depth 1 origin studio3d-episodes
+          git show "FETCH_HEAD:live/$SHOW/goldcandle-live-$SHOW.mp4" > /tmp/show.mp4
+          mkdir -p /tmp/rife-out
+          python studio3d/rife_frames.py compare --video /tmp/show.mp4 --start "$START" --end "$END" --model /home/runner/rife --out /tmp/rife-out
+          echo "$SHOW $START-$END s, commit $(git -C . rev-parse HEAD)" > /tmp/rife-out/source.txt
+          cat /tmp/rife-out/rife-timing.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Review copy (studio3d-episodes, branches/<branch>/rife)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash studio3d/ci/push_review.sh /tmp/rife-out "branches/${GITHUB_REF_NAME//\//-}/rife" "RIFE comparison (run ${GITHUB_RUN_NUMBER})"
