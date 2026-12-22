@@ -44,7 +44,8 @@ jobs:
         if: always()
         run: |
           pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu || true
-          pip install -q librosa resemblyzer || true
+          pip install -q librosa webrtcvad-wheels || true
+          pip install -q --no-deps resemblyzer || true
           python media/voice_options.py "$OUT" --report | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Publish to the voice-previews branch (review only, never posted)
         if: always()

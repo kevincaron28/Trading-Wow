@@ -2,8 +2,8 @@
 from the voice because podcast is audio only ... designe a couple for each to propose to me, and stay in the wow or goblin
 univers"). Three options per goblin, the same line for each option (media/voice_compare.LINES), all free:
   A  today's natural Kokoro voice (the one Kevin picked for the podcast and the Shorts)
-  B  a new Kokoro blend: a different base voice, speed and tone, and a small pitch lift or drop that keeps the formants
-     (rubberband formant=preserved), so the goblin moves away from the others without the old robotic throat effect
+  B  a new Kokoro blend: different base voices, speed and a light tone touch (a first try with a formant-preserving pitch
+     shift and heavier EQ scored 2.6-3.3 on naturalness, below today's voice, so B now uses neither)
   C  Qwen3-TTS VoiceDesign (Apache-2.0): a voice designed from a written description of the goblin
 The four goblins use different base voices in every option, so they stay apart: Grix and Zip American and quick (Grix
 mid, Zip high), Mags deep and slow, Fenwick old and British.
@@ -22,7 +22,7 @@ OPTIONS = {
         dict(id="A", name="Smooth dealer", engine="kokoro", blend=(("am_puck", .7), ("af_bella", .3)), speed=1.06,
              fx="equalizer=f=1250:t=q:w=1.0:g=2"),
         dict(id="B", name="Fast-talking auctioneer", engine="kokoro", blend=(("am_puck", .5), ("am_liam", .3), ("am_eric", .2)),
-             speed=1.12, pitch=1.0, fx="equalizer=f=1800:t=q:w=1.2:g=3,equalizer=f=250:t=q:w=1.0:g=-2"),
+             speed=1.12, fx="equalizer=f=1800:t=q:w=1.2:g=1.5"),
         dict(id="C", name="Booty Bay showman", engine="qwen",
              instruct="A sly, smug goblin merchant hosting a market show in a busy port town. Adult male, slightly nasal and a "
                       "little raspy, quick and witty, a grin in his voice, warm showman energy, natural conversational rhythm."),
@@ -31,15 +31,14 @@ OPTIONS = {
         dict(id="A", name="Wired runner", engine="kokoro", blend=(("am_michael", .5), ("am_puck", .2), ("af_sky", .3)), speed=1.14,
              fx="equalizer=f=2500:t=q:w=1.0:g=1.5"),
         dict(id="B", name="Squeaky gearhead", engine="kokoro", blend=(("am_echo", .4), ("af_nova", .3), ("am_puck", .3)),
-             speed=1.18, pitch=2.5, fx="equalizer=f=3000:t=q:w=1.0:g=2.5,highpass=f=140"),
+             speed=1.18, fx="equalizer=f=3000:t=q:w=1.0:g=1.5"),
         dict(id="C", name="Tinker apprentice", engine="qwen",
              instruct="A young goblin tinker apprentice reporting from a wall of blinking lights. Male, high and bright, a little "
                       "squeaky, fast and breathless, thrilled by everything, natural and human, not cartoonish."),
     ],
     "mags": [
         dict(id="A", name="Raid leader", engine="kokoro", blend=(("am_fenrir", .6), ("am_onyx", .4)), speed=1.0, fx="bass=g=2:f=150"),
-        dict(id="B", name="Gruff quartermaster", engine="kokoro", blend=(("am_onyx", .5), ("am_santa", .5)), speed=0.94, pitch=-1.0,
-             fx="bass=g=3:f=120,equalizer=f=2200:t=q:w=1.0:g=-1.5"),
+        dict(id="B", name="Gruff quartermaster", engine="kokoro", blend=(("am_onyx", .5), ("am_santa", .5)), speed=0.94, fx="bass=g=2:f=120"),
         dict(id="C", name="Guild bank keeper", engine="qwen",
              instruct="A calm, stocky goblin raid leader who keeps the guild bank. Adult male, deep and warm with gravel, slow and "
                       "steady, practical and confident, a low chuckle in his voice, natural speech."),
@@ -47,8 +46,7 @@ OPTIONS = {
     "fenwick": [
         dict(id="A", name="Old scholar", engine="kokoro", blend=(("bm_george", .6), ("bm_fable", .4)), speed=0.97,
              fx="vibrato=f=5:d=0.05"),
-        dict(id="B", name="Dusty archivist", engine="kokoro", blend=(("bm_lewis", .6), ("bm_daniel", .4)), speed=0.9, pitch=0.5,
-             fx="vibrato=f=4.5:d=0.07,equalizer=f=3500:t=q:w=1.0:g=-2"),
+        dict(id="B", name="Dusty archivist", engine="kokoro", blend=(("bm_lewis", .6), ("bm_daniel", .4)), speed=0.92, fx="vibrato=f=4.5:d=0.04"),
         dict(id="C", name="Ancient chronicler", engine="qwen",
              instruct="An ancient goblin chronicler reading letters by candlelight. Elderly British man, dry and gentle, slow and "
                       "measured, creaky and a little breathy, absent-minded but kind, natural speech."),
