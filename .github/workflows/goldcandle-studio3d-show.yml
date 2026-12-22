@@ -66,6 +66,9 @@ env:
   # Push runs render a short sample (cold open, toss to Zip, breaking alert and its chart, back to Grix).
   SAMPLE: ${{ github.event_name == 'push' && '19.5' || inputs.seconds }}
   LAYOUT: ${{ inputs.layout || 'newsroom' }}
+  # Camera life (media/ROADMAP.md item 14, studio3d/show3d.py): a slow push in on the big figure and a slight drift on team shots,
+  # done on the rendered picture (no render time). Repository variable GOLDCANDLE_CAMERA_LIFE=off turns it off.
+  GOLDCANDLE_CAMERA_LIFE: ${{ vars.GOLDCANDLE_CAMERA_LIFE || 'on' }}
   # Episode length (Kevin, Dec 21; studio3d/show_script.py): short = one story, about 25 to 35 s (default); long = the full
   # news-team show (about 75 s). Set the repository variable GOLDCANDLE_LENGTH to long to go back.
   GOLDCANDLE_LENGTH: ${{ vars.GOLDCANDLE_LENGTH || 'short' }}
@@ -171,6 +174,7 @@ jobs:
           python studio3d/test_show_script.py
           python studio3d/test_wall_gestures.py
           python studio3d/test_faces.py
+          python studio3d/test_camera_life.py
           python -m unittest discover -s studio3d -p "test_render_guard.py"
           python -m unittest discover -s studio3d -p "test_render_split.py"
           python -m unittest discover -s studio3d -p "test_render_resume.py"
