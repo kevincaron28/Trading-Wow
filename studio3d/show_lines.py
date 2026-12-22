@@ -146,13 +146,22 @@ BANNED = [r"\d", r"\b(%s)\b" % "|".join(NUMBER_WORDS), r"\bone\s+(gold|silver|co
           r"\b(buy|buying|sell|selling|invest\w*|stock up)\b",
           r"\b(because|due to|caused|thanks to the|since the)\b", r"\b(will|gonna|going to|tomorrow|next week|soon|predict\w*)\b",
           r"\b(guarantee\w*|risk-free|real money|cash|dollars?|usd)\b",
-          r"time is money", r"\b(thrall|jaina|sylvanas|gallywix|gazlowe|revilgaz|arthas|illidan|ragnaros|onyxia|nefarian|"
+          r"time is money",
+          # places and things from later expansions, which WoW: Forever (before The Burning Crusade) doesn't have
+          r"\b(kezan|bilgewater|outland|northrend|pandaria|draenor|shadowlands|dragon isles|azerite|undermine|kaja'?cola|"
+          r"shattrath|dalaran sewers|argus|zandalar|kul tiras|lost isles)\b", r"\b(thrall|jaina|sylvanas|gallywix|gazlowe|revilgaz|arthas|illidan|ragnaros|onyxia|nefarian|"
           r"hakkar|c'thun|kel'thuzad|vol'jin|anduin|varian|cairne|baine|garrosh|tyrande|malfurion|khadgar|medivh|chromie|"
           r"rexxar|gelbin|mekkatorque|magni|muradin|bolvar|tirion|uther|kael'thas|deathwing|ysera|alexstrasza|nozdormu)\b"]
 _BAN = [re.compile(p, re.I) for p in BANNED]
 # Proper names a line may use: the team, the show, the game and its factions, the houses. A model's new name is refused.
 VOCAB = {"Grix", "Zip", "Mags", "Fenwick", "GoldCandle", "Blizzard", "WoW", "Forever", "Horde", "Alliance", "Blackwater",
          "Heh", "Ahem", "Oof", "Ouch", "Whoa", "Hmm", "Hrm", "Ooh", "I", "I'm", "I'll", "I've"}
+# WoW: Forever places and words a line may name (set in year 25 ADP, before The Burning Crusade; checked Dec 22 against
+# warcraft.wiki.gg "World of Warcraft: Forever"): the Steamwheedle Cartel's goblin towns and their zones, the capitals.
+LORE = {"Steamwheedle", "Cartel", "Booty", "Bay", "Gadgetzan", "Tanaris", "Ratchet", "Barrens", "Everlook", "Winterspring",
+        "Stranglethorn", "Vale", "Orgrimmar", "Undercity", "Ironforge", "Stormwind", "Dalaran", "Azeroth", "Kalimdor", "Hyjal",
+        "Merry", "Christmas", "New", "Year", "Valentine's", "Day", "Halloween"}
+VOCAB |= LORE
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
 
 

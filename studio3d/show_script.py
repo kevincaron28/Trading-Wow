@@ -216,6 +216,15 @@ CLOSE = [CTA, "Grix out. Subscribe for WoW Forever deals.", "Want daily WoW Fore
          "Subscribe, traders, for daily WoW Forever deals.", "More WoW Forever deals daily: subscribe.",
          "Lanterns down. Subscribe for WoW Forever deals.", "Coins counted. Subscribe for WoW Forever deals.",
          "Gold awaits. Subscribe for WoW Forever deals."]
+# The big bank (studio3d/line_bank.py, Kevin Dec 22: "a massive bank ... or a script generator", "Build it"): every list above
+# becomes the generated lines in walking order (no two neighbours share a part) with the hand-written lines after them.
+# Picker walks a line_bank.Walk as it is, one step a day, so a show kind says no line twice within 60 days.
+import line_bank as LB   # noqa: E402
+COLD_OPEN = LB.merged(LB.opens("gold"), COLD_OPEN)
+CLOSE = LB.merged(LB.closes(), CLOSE)
+TOSS = {k: LB.merged(LB.tosses(k), v) for k, v in TOSS.items()}
+REPLY = {k: (LB.merged(LB.replies(k), v) if k in LB.REPLY_A else v) for k, v in REPLY.items()}
+REACT = {k: (LB.merged(LB.reacts(k), v) if k in LB.REACT_A else v) for k, v in REACT.items()}
 SIGN = SIGN_SOLO = SIGN_ONE = CLOSE   # one closer list for a team show, a solo show and a show with one guest
 
 PCT = re.compile(r"([+\-−]?\d+(?:\.\d+)?)\s*%")
@@ -255,6 +264,8 @@ class Picker:
         self.key, self.kind = str(key), kind
         try:
             self.day = (_date.fromisoformat(self.key[:10]) - EPOCH).days
+            if len(self.key) > 10:   # a second show of one kind on one day starts far from the first in every list
+                self.day += 997 + int(hashlib.sha256(self.key[10:].encode()).hexdigest()[:6], 16) % 997
         except ValueError:
             self.day = None
 
@@ -276,8 +287,23 @@ class Picker:
         if self.day is None or len(options) < 2:
             h = int(hashlib.sha256(f"{self.key}/{slot}".encode()).hexdigest()[:8], 16)
             return options[h % len(options)]
+        if isinstance(options, LB.Walk):
+            return options[self._walk_place(len(options), getattr(options, "per", 1))]
         order = sorted(options, key=lambda o: hashlib.sha256(f"{slot}/{o}".encode()).hexdigest())
         return order[self._place(self.kind, len(order))]
+
+    def _walk_place(self, n, per=1):
+        """Place in a big walked bank (line_bank.Walk). A bank long enough for 60 days of every show kind (the hello and
+        the sign-off) is shared: each day takes the next six lines, one per show kind, so no show repeats any show's line
+        within n / 6 days. A smaller bank is walked one step a day (a week for the weekly shows) from a place fixed per kind.
+        A bank said only on some days (per 7: the reset-day hello; per 365: a holiday) moves on one place per show that day."""
+        K = len(KIND_ORDER); k = KIND_ORDER.index(self.kind) if self.kind in KIND_ORDER else 0
+        if per > 1:   # said only on some days (Tuesdays, a holiday): every show that day takes the next line
+            return ((self.day // per) * K + k) % n
+        if n >= K * 60:
+            return (self.day * K + k) % n
+        d = self.day // 7 if self.kind in WEEKLY_KINDS else self.day
+        return (d + k * max(1, n // K)) % n
 
 
 def changes(n):
@@ -455,15 +481,18 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         if asided[0] or not flags.get("aside"): return
         t = L.trade(scene)
         if not t: return
-        bank = L.ASIDE[t]; line = pick("aside-" + t, L.texts(bank)); asided[0] = True
+        line = pick("aside-" + t, LB.merged(LB.asides(t), L.texts(L.ASIDE[t]))); asided[0] = True
         if beats and beats[-1]["role"] == "verdict": speaker = beats[-1]["speaker"]   # Grix goes on after his own call
-        beat(speaker, line, "single", "aside", kind=kind, scene=scene, emote=L.emote_of(bank, line))
+        beat(speaker, line, "single", "aside", kind=kind, scene=scene, emote=L.emote_of(L.ASIDE[t], line) or LB.emote("aside", line))
 
     others = [p for p in present if p != "grix"]
     lead_kind = "alert" if "alert" in guests else meta_kind
     line, card = hook(episodes[lead_kind])
     beat("grix", line, "single", "hook", kind=lead_kind, scene=card, strap=STRAP[lead_kind])
-    opens = L.RESET_OPEN if L.is_tuesday(host.get("key", host.get("date", ""))) else COLD_OPEN   # US weekly reset day
+    hkey = host.get("key", host.get("date", ""))
+    m = lead_mood(card) if card else "gold"
+    opens = LB.holiday(hkey) or (LB.merged(LB.opens("reset"), L.RESET_OPEN) if L.is_tuesday(hkey) else   # US weekly reset day
+             COLD_OPEN if not m.startswith(("up", "down")) else LB.opens(m))
     beat("grix", pick("open", opens).format(**{"with": (", with " + team_phrase(others)) if others else ""}),
          "quad", "open", kind=meta_kind, scene=host["scenes"][0])
     chosen_items = {}; reacted = [0]; called = set()
@@ -521,8 +550,8 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
             beat("grix", f"{line} Thanks, {NAMES[a]}.", "two", "react", kind=kind, partner=a, scene=story,
                  emote=L.react_emote(mood))
             if flags.get("tag") and a in L.TAG:   # the guest's word back (long show only)
-                tl = pick("tag-" + a, L.texts(L.TAG[a]))
-                beat(a, tl, "two", "tag", kind=kind, partner="grix", emote=L.emote_of(L.TAG[a], tl))
+                tl = pick("tag-" + a, LB.merged(LB.tags(a), L.texts(L.TAG[a])))
+                beat(a, tl, "two", "tag", kind=kind, partner="grix", emote=L.emote_of(L.TAG[a], tl) or LB.emote("tag", tl, a))
 
     if "alert" in guests:
         guest("alert")
