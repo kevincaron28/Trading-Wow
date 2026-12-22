@@ -17,8 +17,10 @@ from zoneinfo import ZoneInfo
 # Tie-break order when two episodes' data would go stale at the same time (the most urgent one renders first).
 ORDER = ("alert", "raid", "weekly", "daily", "news", "gap")
 # Earliest start in UTC (Toronto winter time is 5 hours behind): daily 7:30 AM, weekly Tuesday 10:30 AM (both set by when
-# their data is ready, in candidates), raid prep Tuesday and Friday 12:30 PM, faction show Sunday 12:30 PM.
-START = {"raid": (17, 30), "gap": (17, 30)}
+# their data is ready, in candidates), raid prep Tuesday and Friday 9:30 AM (after the daily, from the same 7 AM recap),
+# faction show Sunday 4:30 PM (it reads the latest prices when it starts, so it starts late and airs at 7 PM; Kevin,
+# Dec 22: no show airing old information; media/release.py).
+START = {"raid": (14, 30), "gap": (21, 30)}
 # Alerts go by the Eastern day and start 4 PM to 8 PM Eastern (Kevin, Dec 20; the rule is in media/produce.py).
 ET = ZoneInfo("America/Toronto")
 ALERT_HOURS = (16, 20)
