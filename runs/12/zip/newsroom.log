@@ -1,0 +1,26 @@
+[INFO ] services.locationservice ...............: Not adding link to MakeHuman user data, since neither explicit path nor auto-discovery is set in preferences.
+[INFO ] mpfb.init ..............................: Build info 20261010
+[INFO ] mpfb.init ..............................: Online access preference is not enabled. Not checking if MakeHuman is online.
+[INFO ] mpfb.init ..............................: MPFB initialization has finished.
+NEWSROOM desk contact pass 0: hands to top 1.225 (moved 0.058), body back 0.000
+NEWSROOM desk contact pass 1: hands to top 1.225 (moved -0.000), body back 0.000
+NEWSROOM desk contact hands lowest 1.228 over counter 633 pts, body clear of edge
+NEWSROOM host scale 2.00 location (0.0, 0.05, -0.682) head (-0.001, -0.008, 2.244) hands [(0.29, -0.5, 2.02), (-0.29, -0.5, 2.02)]
+MATERIALS [('skin', 'Zip GoldCandle skin'), ('eyes', 'Zip GoldCandle / adaptable face mesh.high-poly'), ('suit', 'Zip GoldCandle / adaptable face mesh.toigo_suit_with_jacket_and'), ('brushed', 'Midnight navy'), ('brushed', 'Dark brushed panel'), ('brushed', 'Counter graphite'), ('brushed', 'Embossed satin navy'), ('brushed', 'Muted sapphire inlay'), ('metal', 'Brushed brass'), ('metal', 'Cog brass'), ('metal', 'Coin gold'), ('stone', 'Polished slate'), ('screen', 'Screen substrate'), ('wood', 'Desk counter')]
+TRADING FLOOR built: 665 objects, 21 old pieces removed, data episode DEC 21, 2026 US • PVP HORDE
+HD Grix gold pocket square: subdivision render 2 (15 faces)
+HD Grix vest button 1: subdivision render 2 (72 faces)
+HD Grix vest button 2: subdivision render 2 (72 faces)
+HD Grix vest button 3: subdivision render 2 (72 faces)
+HD Zip GoldCandle / adaptable face mesh: subdivision render 2 (18486 faces)
+HD Zip GoldCandle / adaptable face mesh.high-poly: kept 1 subdivision, render 2 (1020 faces)
+HD Zip GoldCandle / adaptable face mesh.teeth_base: kept 1 subdivision, render 2 (3560 faces)
+HD Zip GoldCandle / adaptable face mesh.toigo_ankle_boots_male: kept 1 subdivision, render 2 (2060 faces)
+HD Zip GoldCandle / adaptable face mesh.toigo_suit_with_jacket_and: kept 1 subdivision, render 2 (12327 faces)
+HD cycles: OIDN albedo+normal, accurate prefilter, adaptive sampling
+Info: Saved as "grix-newsroom.blend"
+NEWSROOM saved /home/runner/studio-work/zip/newsroom/grix-newsroom.blend
+Blender 4.5.18 LTS (hash 4b433dc91dcc built 2026-12-15 01:32:49)
+Read blend: "/home/runner/studio-work/zip/set/goldcandle-studio-alpha.blend"
+
+Blender quit
