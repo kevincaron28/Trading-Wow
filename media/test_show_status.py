@@ -1,0 +1,51 @@
+import datetime as dt, json, pathlib, sys, tempfile, unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import show_status as ss
+
+NOW = dt.datetime(2026, 12, 22, 2, 0, tzinfo=dt.timezone.utc)
+LABELS = [
+    {"name": "posted youtube goldcandle-113-daily-2026-12-21", "description": "posted FAVGdfoif5k 2026-12-21 18:35Z"},
+    {"name": "posted tiktok goldcandle-113-daily-2026-12-21", "description": "posted 6b2924ce01be4a856c9b7e37 2026-12-21 18:36Z"},
+    {"name": "posted instagram goldcandle-113-daily-2026-12-21", "description": "uploading since 2026-12-21 18:36Z"},
+    {"name": "posted facebook goldcandle-113-daily-2026-12-21", "description": "upload may have gone through; not retried"},
+    {"name": "posted youtube goldcandle-113-raid-2026-12-18", "description": "posted 33kD1W_GP-o (recorded 2026-12-19 from the run log)"},
+    {"name": "posted youtube goldcandle-113-news-2026-11-01", "description": "posted old 2026-11-01 10:00Z"},
+    {"name": "goldcandle-alert", "description": "A GoldCandle render is slow, stuck or failed"},
+]
+
+
+class StatusTest(unittest.TestCase):
+    def test_states(self):
+        self.assertEqual(ss.state_of("posted FAVGdfoif5k 2026-12-21 18:35Z"), {"state": "posted", "id": "FAVGdfoif5k", "at": "2026-12-21 18:35Z"})
+        self.assertEqual(ss.state_of("uploading since 2026-12-21 18:36Z")["state"], "uploading")
+        self.assertEqual(ss.state_of("upload may have gone through; not retried")["state"], "unclear")
+        self.assertEqual(ss.state_of("posted  2026-12-21 18:36Z"), {"state": "posted", "id": "", "at": "2026-12-21 18:36Z"})  # Buffer
+        self.assertEqual(ss.state_of("posted 33kD1W_GP-o (recorded 2026-12-19 from the run log)")["id"], "33kD1W_GP-o")
+
+    def test_episodes_newest_first_with_every_platform(self):
+        eps = ss.episodes(LABELS, NOW)
+        self.assertEqual([e["episode"] for e in eps], ["goldcandle-113-daily-2026-12-21", "goldcandle-113-raid-2026-12-18"])
+        p = eps[0]["platforms"]
+        self.assertEqual(sorted(p), ["facebook", "instagram", "tiktok", "youtube"])
+        self.assertEqual((p["youtube"]["id"], p["instagram"]["state"], p["facebook"]["state"]), ("FAVGdfoif5k", "uploading", "unclear"))
+        self.assertEqual((eps[0]["kind"], eps[0]["key"]), ("daily", "2026-12-21"))
+
+    def test_routes_follow_the_switch_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(ss.routes(d), {"tiktok": "inbox", "instagram": "direct", "facebook": "off"})
+            (pathlib.Path(d) / "GOLDCANDLE_TIKTOK_BUFFER").write_text("on")
+            (pathlib.Path(d) / "GOLDCANDLE_SOCIAL_BUFFER").write_text("on")
+            self.assertEqual(ss.routes(d), {"tiktok": "buffer", "instagram": "buffer", "facebook": "buffer"})
+
+    def test_build_keeps_issues_only(self):
+        alerts = [{"number": 271, "title": "GoldCandle render needs attention", "html_url": "https://github.com/x/y/issues/271", "created_at": "2026-12-22T01:21:56Z"},
+                  {"number": 5, "title": "a PR", "pull_request": {}}]
+        with tempfile.TemporaryDirectory() as d:
+            out = json.loads(json.dumps(ss.build(LABELS, alerts, d, NOW)))
+        self.assertEqual([a["number"] for a in out["alerts"]], [271])
+        self.assertEqual(out["v"], 1); self.assertEqual(len(out["episodes"]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
