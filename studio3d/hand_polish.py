@@ -278,9 +278,16 @@ def _rest_on_desk(H, desk):
                 moved = True
             if not moved: break
         # Fingers still in the desk after their small lift (Dec 22: bending them further up read as broken fingers):
-        # raise the whole hand instead, so every fingertip rests on the top.
+        # first point the hand less down (flatter), with the palm resting again; only then raise the whole hand.
+        def finger_low():
+            lw = _arm_low(H, s, desk); fz = [lw[f"f{i}"] for i in range(2, 6) if f"f{i}" in lw]
+            return min(fz) if fz else None
+        flat_steps = 0
+        while slope > 0 and (finger_low() or 9) - top < GAP * .5 and flat_steps < 6:
+            slope = max(0.0, slope - .05); flat_steps += 1
+            H.orient_hand(s, flat(), Vector((0, 0, -1))); settle()
         low = _arm_low(H, s, desk)
-        fz = [low[f"f{i}"] for i in range(1, 6) if f"f{i}" in low]
+        fz = [low[f"f{i}"] for i in range(2, 6) if f"f{i}" in low]
         if fz and min(fz) - top < GAP * .5:
             lift = top + GAP - min(fz)
             w = bones[f"wrist.{s}"].head.copy(); e = bones[f"lowerarm01.{s}"].head.copy()
