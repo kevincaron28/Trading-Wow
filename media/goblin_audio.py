@@ -466,6 +466,16 @@ def duck(voice, low, attack=0.05, hold=0.22):
     return np.interp(np.arange(len(voice)), np.arange(m) * hop, g).astype(np.float32)
 
 
+# Kevin, Dec 22: "grix voice starts of un audible with the intro sound". The 2.25 s opening plays under the title second and
+# was still ringing through Grix's first words (ducked only to half). It now fades to OPEN_UNDER and is down before the
+# first word, so the hook is heard clearly and the opening's tail stays as a faint ring under it.
+OPEN_UNDER, OPEN_FADE, OPEN_CLEAR = 0.08, 0.35, 0.05
+def open_under(n, first):
+    """Gain for the opening: 1, then a smooth OPEN_FADE fade to OPEN_UNDER that ends OPEN_CLEAR before the first word."""
+    t = np.arange(n) / SR; end = first - OPEN_CLEAR; u = np.clip((t - (end - OPEN_FADE)) / OPEN_FADE, 0, 1)
+    return (1 - (1 - OPEN_UNDER) * (0.5 - 0.5 * np.cos(np.pi * u))).astype(np.float32)
+
+
 def mix(voice, events, total, seed=0, sound=None, intro=None):
     """voice: float mono, already placed on the show clock. events: (name, seconds) with names from FXS.
     Returns the mix at the voice's length; loudness is set afterwards by the encoder's measured gain."""
@@ -477,7 +487,10 @@ def mix(voice, events, total, seed=0, sound=None, intro=None):
     music = fit(bed(total, seed, soft)); t = np.arange(n) / SR
     music *= np.interp(t, [0, .5, 1.3, max(1.31, total - 1.6), max(1.32, total - .7)], [0, 0, 1, 1, 0]).astype(np.float32)   # opening and closing play alone
     said = np.flatnonzero(np.abs(speech) > .03); last = said[-1] / SR if len(said) else 0.0
-    fx = np.zeros(n, np.float32); place(fx, open_fn(key, seed), 0, (INTRO_GAIN[intro_name(intro)] if soft else .95) if not len(said) or said[0] / SR > .4 else .4)     # under the voice when the news opens the show
+    fx = np.zeros(n, np.float32); op = np.zeros(n, np.float32)
+    place(op, open_fn(key, seed), 0, (INTRO_GAIN[intro_name(intro)] if soft else .95) if not len(said) or said[0] / SR > .4 else .4)     # under the voice when the news opens the show
+    if len(said): op *= open_under(n, said[0] / SR)
+    fx += op
     place(fx, close_fn(key, seed), max(0, min(last + .05, total - 1.0) - .32), .6)     # its chord lands as the last word ends
     for k, (name, at) in enumerate(events): place(fx, fxs[name](seed % 9973 + k), at, dict(turn=.5, tick=.5, flat=.6, alarm=.9, ding=DING, **TAG_GAIN).get(name, .75))
     out = speech + BED * music * duck(voice, DUCK_BED) + HALL * fit(hall(total, seed)) * duck(voice, DUCK_HALL) + FX * fx * duck(voice, DUCK_FX)
