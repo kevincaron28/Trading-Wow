@@ -1,0 +1,13 @@
+{
+  "anchor": "zip",
+  "name": "Zip GoldCandle",
+  "changed": [
+    "hands lowest hand 1.267, counter 1.225, lowered 0.038 m",
+    "skin Zip GoldCandle skin {'hue': 0.565, 'sat': 1.45, 'val': 1.1}",
+    "skin smooth Zip GoldCandle skin BUMP",
+    "suit Zip GoldCandle / adaptable face mesh.toigo_suit_with_jacket_and",
+    "eyes Zip GoldCandle / adaptable face mesh.high-poly (1.0, 0.86, 0.12, 1)",
+    "hair Zip GoldCandle / adaptable face mesh.short04 (0.7, 0.14, 0.01, 1)",
+    "brows Grix bushy brows"
+  ]
+}
