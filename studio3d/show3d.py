@@ -270,7 +270,7 @@ def data_moment(show):
         return dt.datetime.fromtimestamp(snap, dt.timezone.utc).astimezone(et)
     m = re.search(r"(\d{1,2}):(\d{2})\s*UTC", show.get("period", ""))
     if not m: raise ValueError("no data time")
-    d = dt.date.fromisoformat(show["key"])
+    d = dt.date.fromisoformat(show["key"][:10])   # a Wowhead news key carries -w<id> after the day
     return dt.datetime(d.year, d.month, d.day, int(m.group(1)), int(m.group(2)), tzinfo=dt.timezone.utc).astimezone(et)
 
 

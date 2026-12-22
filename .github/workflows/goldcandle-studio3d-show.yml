@@ -81,6 +81,10 @@ jobs:
     if: ${{ (github.event_name != 'schedule' && github.event_name != 'repository_dispatch') || (vars.GOLDCANDLE_FORMAT || 'live') == 'live' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      issues: write   # studio3d/show_pick.py: an alert issue when a news source can't be read (Dec 21)
     outputs:
       go: ${{ steps.pick.outputs.go }}
       kind: ${{ steps.pick.outputs.kind }}
@@ -106,7 +110,7 @@ jobs:
       - name: Anchor voices (Kokoro-82M, free and offline)
         run: bash media/ci/install_anchor_voices.sh
       - id: pick
-        name: Verified episodes for each desk (data.kcaron.top and Blizzard's own posts)
+        name: Verified episodes for each desk (data.kcaron.top, Blizzard's own posts and Wowhead's Forever news)
         env:
           INPUT_KEY: ${{ inputs.key }}
           GH_TOKEN: ${{ github.token }}

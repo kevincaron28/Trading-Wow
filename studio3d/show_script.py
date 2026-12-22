@@ -303,6 +303,8 @@ def hook(ep):
         n = news_count(ep); what = {"HOTFIXES": "hotfixes", "PATCH NOTES": "patch notes"}.get(label)
         card.update(metric=(f"{n} CHANGE" + ("S" if n != 1 else "")) if n else "JUST POSTED", strap_title=f"Blizzard {what}" if what else name)
         if n: return f"{n} change{'s' if n != 1 else ''} from Blizzard: {'the ' + what + ' are out' if what else name}.", card
+        if label == "WOWHEAD REPORTS":   # a Blizzard announcement Wowhead reported (media/wowhead.py), in our words
+            card.update(metric="JUST IN"); return f"Forever news: {name}.", card
         return f"New from Blizzard: {what or name}.", card
     if p:
         size = PCT.search(metric).group(1).lstrip("+-−"); way = "Up" if p > 0 else "Down"

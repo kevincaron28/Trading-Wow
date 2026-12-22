@@ -446,7 +446,8 @@ def news_ticker(ep,recap,catalog,daily_key,now):
     over). The post's own headline, then the latest verified daily recap: the GoldCandle 100 move and the top movers,
     in the daily ticker's own wording so a show with both desks lists each mover once. Nothing is shown from a recap
     that fails its checks; then the wire carries the headline alone."""
-    rows=[(f"BLIZZARD: {str(ep['scenes'][0].get('title','')).upper()}","gold")] if ep.get("scenes") and ep["scenes"][0].get("title") else []
+    who="WOWHEAD" if ep.get("scenes") and ep["scenes"][0].get("label")=="WOWHEAD REPORTS" else "BLIZZARD"
+    rows=[(f"{who}: {str(ep['scenes'][0].get('title','')).upper()}","gold")] if ep.get("scenes") and ep["scenes"][0].get("title") else []
     try:
         if recap is None:raise ValueError("no recap")
         check_recap(recap,"daily",daily_key,now)
@@ -470,7 +471,11 @@ def metadata(ep):
     where="US PvP: Horde, Alliance and Blackwater" if kind=="gap" else "US PvP Horde"
     first=f"{ep['type'].title()} • {where} • {ep['date']} ({ep['period']})."
     detail=screen_text(" ".join(s["voice"] for s in ep["scenes"]))
-    if kind=="news":detail+=f"\nFull official post from Blizzard: {ep['source']}"
+    if kind=="news":
+        wh=ep.get("wowhead") or []
+        if ep.get("post_ids") or not wh:detail+=f"\nFull official post from Blizzard: {ep['source']}"
+        # Wowhead's reports are credited and linked; the show tells them in GoldCandle's own words (media/wowhead.py).
+        if wh:detail+="\nNews reported by Wowhead (wowhead.com), thank you: "+" ".join(wh)
     # Kevin, Dec 21: say which show it is and tune the copy for search. The show and its hook first (the part YouTube
     # shows before "more"), the show's own fixed lines (media/shows.py), then the episode, the links and the hashtags.
     import shows;show=shows.name(kind);hook=thumbnail.hook(ep)["headline"];hook=hook[:1].upper()+hook[1:]
@@ -482,18 +487,20 @@ def metadata(ep):
     tags=shows.tags(kind,item)
     metric=f"{story['metric'].lower()} on {story['before_key'].title()}" if kind=="gap" else story["metric"]
     tiktok=f"{first} {story['title']}: {metric}. Track your auction house — search GoldCandle on Google Play. {disclosure} #WoWForever #AuctionHouse #GoldCandle"
-    day=dt.date.fromisoformat(ep["key"]);local=dt.datetime.combine(day,dt.time(12 if kind=="weekly" else 17 if kind in ("alert","raid","news") else 19),ET)
+    day=dt.date.fromisoformat(ep["key"][:10]);local=dt.datetime.combine(day,dt.time(12 if kind=="weekly" else 17 if kind in ("alert","raid","news") else 19),ET)
     return {"episode_id":ep["filename"],"source":ep["source"],"data_timestamp_utc":dt.datetime.fromtimestamp(ep["snapshot"],UTC).isoformat(),"proposed_publish_at":local.isoformat(),"youtube":{"title":title,"description":desc,"tags":tags,"language":"en","made_for_kids":False},"tiktok":{"caption":tiktok,"language":"en","own_brand":True,"synthetic_narration":True,"ai_generated_content_label":True},"thumbnail":thumbnail.hook(ep),"alert_item":ep.get("item"),"approval_required":True,"publication_status":"awaiting_review","play_store":PLAY}
 def main():
     p=argparse.ArgumentParser();p.add_argument("--kind",choices=["daily","weekly","alert","raid","news","gap"],required=True);p.add_argument("--key");p.add_argument("--manual",action="store_true");p.add_argument("--out",type=pathlib.Path,default=pathlib.Path("media-output"));p.add_argument("--fixtures",type=pathlib.Path);p.add_argument("--now");p.add_argument("--capture",type=pathlib.Path);p.add_argument("--plan-only",action="store_true");args=p.parse_args()
     now=dt.datetime.fromisoformat(args.now).astimezone(UTC) if args.now else dt.datetime.now(UTC);key=args.key or key_for(args.kind,now)
     # Valid ISO date only; prevents path traversal from dispatch inputs.
-    if dt.date.fromisoformat(key).isoformat()!=key:raise ValueError("invalid key")
+    # A Wowhead story's news Short is keyed by its day and Wowhead's news id (2026-12-21-w384317, media/wowhead.py).
+    wh_key=args.kind=="news" and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}-w\d{1,9}",key))
+    if dt.date.fromisoformat(key[:10]).isoformat()!=key[:10] or (len(key)!=10 and not wh_key):raise ValueError("invalid key")
     if not args.manual and args.kind in ("weekly","raid") and (now.date().weekday() not in ((RESET_WEEKDAY,) if args.kind=="weekly" else (1,4))):print("No episode scheduled today");return
     if args.kind=="alert" and key!=key_for("alert",now):raise ValueError("historical price watches require a historical snapshot")
     if args.kind=="alert" and not args.manual and not alert_window(now):print("Alerts start between 4 PM and 8 PM Eastern");return
     if not args.manual and args.kind not in ("alert","news") and key!=key_for(args.kind,now):print("Event outside current period; skipped");return
-    if args.kind=="news" and key!=key_for("news",now):raise ValueError("news episodes are made the same UTC day")
+    if args.kind=="news" and not wh_key and key!=key_for("news",now):raise ValueError("news episodes are made the same UTC day")
     if args.kind=="gap":
         import faction_gap as fg
         if key!=key_for("gap",now):raise ValueError("a faction gap episode compares the houses now; no past days")
@@ -502,9 +509,18 @@ def main():
     get=lambda f:json.loads((args.fixtures/f).read_text()) if args.fixtures else fetch(f)
     if args.kind=="news":
         import news
+        import wowhead
         forum=lambda f:json.loads((args.fixtures/("forum-"+f.replace("/","_"))).read_text()) if args.fixtures else news.fetch(f)
-        catalog=get("items.json")
-        ep=news.news_episode(forum(news.TRACKER),lambda pid:news.load_post(pid,forum),catalog,get(f"latest/{HOUSE}.json").get("items",{}),key,now,base_episode,gold,speech_gold)
+        catalog=get("items.json");prices=get(f"latest/{HOUSE}.json").get("items",{})
+        if wh_key:
+            # One Short for one WoW Forever announcement Wowhead reported (Kevin, Dec 21; media/wowhead.py). The forum is
+            # only read to drop hotfix write-ups its own show covers: if it's down, that's named and the Short still goes.
+            feed=(args.fixtures/"wowhead-forever.xml").read_bytes() if args.fixtures else wowhead.fetch()
+            try:tracker=forum(news.TRACKER)
+            except (OSError,ValueError) as e:tracker=None;print("SOURCE DOWN: blizzard-forum",e)
+            story=wowhead.find(wowhead.parse(feed),key,now,news.forum_has_post(tracker,dt.date.fromisoformat(key[:10])))
+            ep=story and news.wowhead_episode(story,catalog,prices,key,base_episode,speech_gold)
+        else:ep=news.news_episode(forum(news.TRACKER),lambda pid:news.load_post(pid,forum),catalog,prices,key,now,base_episode,gold,speech_gold)
         # Newest changes stay; later ones drop if the narration runs past the news budget.
         if ep:
             trim(ep,"news",ep["scenes"][:0:-1]);sign_off(ep)
