@@ -63,7 +63,7 @@ const L = {
     none: "Rien n’a rempli les critères sur la période.", notEnough: "Pas encore assez d’historique.",
     salesUnknown: "Ventes inconnues sur la période : Blizzard n’a pas actualisé l’hôtel des ventes assez souvent pour les compter.",
     rules: "Variations et records : objets vendus 10+ fois par jour, 500g+ échangés par jour, prix de 1g ou plus.",
-    flipRule: "Reventes : objets vendus 5+ fois par jour, après la taxe de 5 % de l’hôtel des ventes.", source: "Données de l’hôtel des ventes de Blizzard, relevées à chaque mise à jour",
+    flipRule: "Reventes : objets vendus 5+ fois par jour, après la taxe de 5\u00a0% de l’hôtel des ventes.", source: "Données de l’hôtel des ventes de Blizzard, relevées à chaque mise à jour",
     rebalance: "Prochain rééquilibrage des indices", was: "avant",
   },
 };

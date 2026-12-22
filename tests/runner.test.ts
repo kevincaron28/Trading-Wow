@@ -86,7 +86,7 @@ describe("background alert runner", () => {
     const fr = loadRunner({ "113": { items: { "13468": [90_000, 95_000, 40, 8, 0, 110_000, 3, 0, 4] } } });
     await fr.fire("syncAlerts", { alerts: [alert({ id: "p3", field: "min", op: "below", pct: 15, price: -1 })], lang: "fr", names: { 13468: "Lotus noir" } });
     await fr.fire("checkAlerts");
-    expect(fr.notifications.map((n) => n.body)).toEqual(["Lotus noir est à 15 % sous sa moyenne sur 7 jours (9g)"]);
+    expect(fr.notifications.map((n) => n.body)).toEqual(["Lotus noir est à 15\u00a0% sous sa moyenne sur 7 jours (9g)"]);
   });
 
   it("reports jumps on a watched list as price moves", async () => {

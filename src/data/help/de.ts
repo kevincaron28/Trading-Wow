@@ -66,19 +66,19 @@ export const helpDe: HelpSection[] = [
       {
         q: "Was zählt im Markt-Tab als Flip?",
         a: [
-          "Ein Gegenstand, der sich mindestens 3-mal pro Tag verkauft und dessen niedrigster Sofortkauf mindestens 15 % unter seinem 7-Tage-Schnitt liegt, wobei der Weiterverkauf nach der Auktionshausgebühr noch mindestens 10 % und 10s einbringt. Der Weiterverkaufspreis ist der Marktpreis, nie über dem 7-Tage-Schnitt.",
-          "Beispiel: Kauf für 12g 50s, Weiterverkauf für 15g. Die Gebühr von 5 % nimmt 75s, du erhältst also 14g 25s: 1g 75s Gewinn.",
+          "Ein Gegenstand, der sich mindestens 3-mal pro Tag verkauft und dessen niedrigster Sofortkauf mindestens 15\u00a0% unter seinem 7-Tage-Schnitt liegt, wobei der Weiterverkauf nach der Auktionshausgebühr noch mindestens 10\u00a0% und 10s einbringt. Der Weiterverkaufspreis ist der Marktpreis, nie über dem 7-Tage-Schnitt.",
+          "Beispiel: Kauf für 12g 50s, Weiterverkauf für 15g. Die Gebühr von 5\u00a0% nimmt 75s, du erhältst also 14g 25s: 1g 75s Gewinn.",
         ],
       },
       {
         q: "Wie hoch ist die Auktionshausgebühr?",
-        a: ["5 % in den Häusern der Allianz und der Horde, 15 % im neutralen Blackwater-Haus. Anzahlungen sind in keinem Gewinn enthalten."],
+        a: ["5\u00a0% in den Häusern der Allianz und der Horde, 15\u00a0% im neutralen Blackwater-Haus. Anzahlungen sind in keinem Gewinn enthalten."],
       },
       {
         q: "Wie wird der Herstellungsgewinn berechnet?",
         a: [
           "Der Preis des Gegenstands nach der Gebühr minus die Kosten seiner Materialien: das günstigste Rezept, jedes Reagenz bepreist (Händlerreagenzien zum Händlerpreis).",
-          "Beispiel: Materialien 3g 20s, Gegenstand verkauft für 4g. Nach der Gebühr von 5 % erhältst du 3g 80s: 60s Gewinn.",
+          "Beispiel: Materialien 3g 20s, Gegenstand verkauft für 4g. Nach der Gebühr von 5\u00a0% erhältst du 3g 80s: 60s Gewinn.",
         ],
       },
       {
@@ -97,7 +97,7 @@ export const helpDe: HelpSection[] = [
       },
       {
         q: "Was sind Schnäppchen-Alarme?",
-        a: ["Beobachte im Tab Alarme eine ganze Merkliste: Du wirst benachrichtigt, wenn der niedrigste Sofortkauf eines Gegenstands 20 %, 30 % oder 50 % unter seinem 7-Tage-Schnitt liegt, sofern er sich jeden Tag verkauft und du mindestens 10s sparst. Derselbe Gegenstand wird erst wieder gemeldet, wenn sich sein Preis erholt hat, und nie zweimal innerhalb von 12 Stunden."],
+        a: ["Beobachte im Tab Alarme eine ganze Merkliste: Du wirst benachrichtigt, wenn der niedrigste Sofortkauf eines Gegenstands 20\u00a0%, 30\u00a0% oder 50\u00a0% unter seinem 7-Tage-Schnitt liegt, sofern er sich jeden Tag verkauft und du mindestens 10s sparst. Derselbe Gegenstand wird erst wieder gemeldet, wenn sich sein Preis erholt hat, und nie zweimal innerhalb von 12 Stunden."],
       },
       {
         q: "Wann werden Alarme geprüft?",
