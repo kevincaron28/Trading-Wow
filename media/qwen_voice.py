@@ -22,16 +22,29 @@ def tie_to_parent():
     except (OSError, AttributeError): pass
 
 
+WAIT = 180   # seconds a second worker waits for the first to finish before its caller uses Kokoro instead
+
+
 def one_at_a_time():
     """Hold a machine-wide lock while the model is in memory: a second worker (another script in the same job) waits for
-    the first to exit instead of loading a second 7 GB copy. The lock is released when this process ends."""
-    import fcntl
-    f = open(LOCK, "w"); fcntl.flock(f, fcntl.LOCK_EX); return f
+    the first to exit instead of loading a second 7 GB copy. If the first is still busy after WAIT seconds (for example
+    a parent that is waiting on this very script), give up so the caller speaks with Kokoro rather than hang. The lock is
+    released when this process ends. Returns the open lock file, or None."""
+    import fcntl, time
+    f = open(LOCK, "w"); end = time.time() + WAIT
+    while True:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB); return f
+        except BlockingIOError:
+            if time.time() > end: f.close(); return None
+            time.sleep(2)
 
 
 def main():
     tie_to_parent()
-    held = one_at_a_time()  # noqa: F841 - kept open for the life of the process
+    held = one_at_a_time()
+    if held is None:
+        print(json.dumps({"ready": False, "error": "another voice model is still in memory"}), flush=True); return
     # The protocol gets its own copy of stdout; everything the libraries print goes to stderr, so a stray log line can
     # never be read as an answer.
     proto = os.fdopen(os.dup(1), "w", buffering=1); os.dup2(2, 1); sys.stdout = sys.stderr
