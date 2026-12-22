@@ -46,6 +46,12 @@ TO_HIGHS = ["A few items set new records this week.", "Some items closed at thei
 TO_MAGS = ["Mags, what did the workbench find?", "Mags, how did the flips and crafts do?", "Over to the workbench. Mags?"]
 MAGS_IN = ["Right. Workbench report.", "Alright. Here's what paid off.", "Good. Let's count it up."]
 TO_RAID = ["And for raid night?", "Mags, anything for the raiders?", "What about raid supplies?"]
+TO_NEWS = ["Fenwick, what did Blizzard post this week?", "Over to the newsroom. Fenwick, any letters from Blizzard?",
+           "Fenwick, you've had your nose in the forums all week."]
+FENWICK_NEWS = ["Indeed. Let me read them properly.", "Several, yes. Spectacles on.", "Ah, yes. In my day we waited months for these."]
+TO_GAP = ["Zip, how do the two sides compare right now?", "Zip, what's the gap between Horde and Alliance today?",
+          "And the faction gap. Zip?"]
+ZIP_GAP = ["Same goods, different prices, boss!", "Ooh, I love this part!", "Both houses are up on the wall!"]
 OUTRO = ["That's the week on the floor.", "And that's the whole week at the auction house.", "That's everything on the board this week."]
 CTA = "Search GoldCandle, free on Google Play, for the live prices. See you next week, goblins."
 
@@ -84,9 +90,11 @@ def mood_of(c):
 def line(who, text, fact=False): return dict(who=who, text=text, fact=fact)
 
 
-def build(r, catalog, key, now, manual=False):
+def build(r, catalog, key, now, manual=False, news=None, gap=None):
     """The episode script: a list of segments, each a list of lines {who, text, fact}. None when the week has no
-    verified market or movers (the same rule as the weekly Short)."""
+    verified market or movers (the same rule as the weekly Short).
+    news: [(day name, [Fenwick's lines])] from the week's Blizzard posts (news_week); gap: Zip's faction gap lines (gap_now).
+    Both come from their own verified Short builders (news.py, faction_gap.py), so their figures are checked there."""
     P.check_recap(r, "weekly", key, now, manual)
     market = P.index_row(r, "gl100")
     risers = P.valid_movers(r.get("risers"), catalog, 1)[:LIMIT]
@@ -178,7 +186,17 @@ def build(r, catalog, key, now, manual=False):
         segs.append(dict(name="workbench", sting="turn", lines=[line("grix", pick(key, "to-mags", TO_MAGS, used)),
                                                                  line("mags", pick(key, "mags-in", MAGS_IN, used))] + lines))
 
-    # 8. Sign-off.
+    # 8. From the newsroom: the week's Blizzard posts (Fenwick), then the faction gap now (Zip).
+    if news:
+        lines = [line("grix", pick(key, "to-news", TO_NEWS, used)), line("fenwick", pick(key, "fenwick-news", FENWICK_NEWS, used))]
+        for day, said in news:
+            for k, t in enumerate(said): lines.append(line("fenwick", (f"On {day}: " + t[0].lower() + t[1:]) if k == 0 else t, True))
+        segs.append(dict(name="newsroom", sting="turn", lines=lines))
+    if gap:
+        segs.append(dict(name="faction gap", sting="coins", lines=[line("grix", pick(key, "to-gap", TO_GAP, used)),
+                         line("zip", pick(key, "zip-gap", ZIP_GAP, used))] + [line("zip", t, True) for t in gap]))
+
+    # 9. Sign-off.
     segs.append(dict(name="sign-off", sting="closing", lines=[line("grix", pick(key, "outro", OUTRO, used)), line("grix", CTA)]))
     return segs
 
@@ -197,6 +215,43 @@ def notes(segs, r, key):
                       f"Source: {P.BASE}recap/{P.HOUSE}/weekly-{key}.json",
                       "Prices are auction house estimates in game gold, not advice. Grix, Zip, Fenwick and Mags are AI anchors with AI voices.",
                       f"GoldCandle on Google Play: {P.PLAY}"])
+
+
+# ---------------------------------------------------------------------------------------------- newsroom sources
+NEWS_DAYS, NEWS_LINES = 3, 6     # at most the 3 latest days with Blizzard posts, 6 lines in all
+
+
+def news_week(r, catalog, key, tracker, post_loader, prices):
+    """[(weekday, [lines])] for the week's days with WoW Forever staff posts, newest last. Each day is news.py's own
+    verified news episode for that day (the same one the news Short reads), voiced without the Short's "just"."""
+    import news
+    end = dt.datetime.fromtimestamp(r["end"], P.UTC); out = []
+    for back in range(6, -1, -1):
+        day = (end - dt.timedelta(days=back)).date()
+        at = min(end, dt.datetime.combine(day, dt.time(23, 59), P.UTC))
+        ep = news.blizzard_episode(tracker, post_loader, catalog, prices, day.isoformat(), at, P.base_episode, P.gold, P.speech_gold, P.shape)
+        if ep and ep.get("scenes"):
+            said = [re.sub(r"\bjust posted\b", "posted", s["voice"]) for s in ep["scenes"] if s.get("voice")]
+            out.append((f"{day:%A}", said))
+    out = out[-NEWS_DAYS:]
+    while sum(len(s) for _, s in out) > NEWS_LINES and any(len(s) > 1 for _, s in out):
+        d, s = max(out, key=lambda x: len(x[1])); s.pop()
+    return out
+
+
+def gap_now(get, catalog, now):
+    """Zip's lines from faction_gap.py's verified episode on the latest Horde, Alliance and Blackwater snapshots."""
+    import faction_gap as fg
+    houses = {s: fg.HOUSES["pvp"][s] for s in ("alliance", "horde", "blackwater")}
+    snaps = {s: get(f"latest/{h}.json") for s, h in houses.items()}; shards = {}
+    def in_snapshot(side, item, row):   # the same re-read produce.py does before a faction gap Short
+        at = (houses[side], int(item) % 64)
+        if at not in shards: shards[at] = get(f"h64/{at[0]}/{at[1]}.json")
+        hours = (shards[at].get("items", {}).get(str(item)) or {}).get("h", [])
+        return bool(hours) and hours[-1][0] == int(snaps[side]["t"]) // 3600 and hours[-1][2] == row[1]
+    ep = fg.episode(snaps, catalog, now.date().isoformat(), now, P.base_episode,
+                    dict(name=P.name, gold=P.gold, short_gold=P.short_gold, speech_gold=P.speech_gold), in_snapshot=in_snapshot)
+    return [s["voice"] for s in ep["scenes"]] if ep else []
 
 
 # ---------------------------------------------------------------------------------------------- audio
@@ -272,7 +327,16 @@ def main():
             except (OSError, ValueError): continue
         else: raise
     catalog = get("items.json")
-    segs = build(r, catalog, key, now, a.manual)
+    news_lines = gap_lines = None
+    try:
+        import news
+        forum = (lambda f: json.loads((a.fixtures / ("forum-" + f.replace("/", "_"))).read_text())) if a.fixtures else news.fetch
+        prices = get(f"latest/{P.HOUSE}.json").get("items", {})
+        news_lines = news_week(r, catalog, key, forum(news.TRACKER), lambda pid: news.load_post(pid, forum), prices)
+    except Exception as e: print("SOURCE DOWN: blizzard-forum, no newsroom segment:", type(e).__name__, e)  # noqa: BLE001
+    try: gap_lines = gap_now(get, catalog, now)
+    except Exception as e: print("No faction gap segment:", type(e).__name__, e)  # noqa: BLE001
+    segs = build(r, catalog, key, now, a.manual, news=news_lines, gap=gap_lines)
     if not segs: print("No verified market this week; no episode"); return
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "script.txt").write_text(text_of(segs)); (a.out / "script.json").write_text(json.dumps(segs, indent=1))

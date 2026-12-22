@@ -71,6 +71,32 @@ class Podcast(unittest.TestCase):
             self.assertFalse(re.search(NUM_WORDS, l['text'], re.I), l['text'])
             self.assertFalse(re.search(r"\b(buy|sell|invest|should|predict|tomorrow|guarantee|because)\b", l['text'], re.I), l['text'])
 
+    def test_newsroom_and_faction_gap_segments(self):
+        news = [('Monday', ['Blizzard posted new hotfixes for WoW Forever. Hotfixes.', 'Fixed a bug.'])]
+        gap = ["Item B: 2 gold on Horde, 3 gold on Alliance. That's 33 percent less on Horde."]
+        segs = PC.build(week(), CAT, KEY, NOW, news=news, gap=gap)
+        names = [s['name'] for s in segs]
+        self.assertEqual(names[-3:], ['newsroom', 'faction gap', 'sign-off'])
+        room = segs[names.index('newsroom')]['lines']
+        self.assertTrue(any(l['text'].startswith('On Monday: blizzard posted') and l['who'] == 'fenwick' for l in room))
+        self.assertEqual(segs[names.index('faction gap')]['lines'][-1], dict(who='zip', text=gap[0], fact=True))
+        for s in segs:
+            for l in s['lines']:
+                if not l['fact'] and l['text'] != PC.CTA: self.assertFalse(numbers(l['text']), l['text'])
+
+    def test_news_week_keeps_the_latest_days_and_drops_just(self):
+        import news
+        keep = news.blizzard_episode
+        def fake(tracker, loader, catalog, prices, key, now, *a):
+            if key in ('2026-12-16', '2026-12-18', '2026-12-20', '2026-12-21'):
+                return dict(scenes=[dict(voice=f'Blizzard just posted news for {key}.')] + [dict(voice=f'Change {i}.') for i in range(4)])
+        news.blizzard_episode = fake
+        try: out = PC.news_week(week(), CAT, KEY, {}, None, {})
+        finally: news.blizzard_episode = keep
+        self.assertEqual([d for d, _ in out], ['Friday', 'Sunday', 'Monday'])
+        self.assertLessEqual(sum(len(s) for _, s in out), PC.NEWS_LINES)
+        self.assertTrue(all(s[0].startswith('Blizzard posted news') for _, s in out))
+
     def test_no_line_twice(self):
         texts = [l['text'] for l in self.lines]
         self.assertEqual(len(texts), len(set(texts)))
@@ -102,6 +128,16 @@ class Podcast(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Voice(unittest.TestCase):
+    def test_natural_voice_has_no_pitch_or_formant_shift(self):
+        import os, voices
+        for a in voices.PROFILES:
+            self.assertTrue(all('rubberband' not in c and 'asetrate' not in c for c in voices.effect_chain(a, 24000, 'up')))
+        os.environ['GOLDCANDLE_VOICE'] = 'classic'
+        try: self.assertIn('rubberband', voices.effect_chain('grix', 24000)[0])
+        finally: del os.environ['GOLDCANDLE_VOICE']
 
 
 class Feed(unittest.TestCase):

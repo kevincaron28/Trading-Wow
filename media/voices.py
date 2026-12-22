@@ -64,8 +64,17 @@ SOUND_GAP = 0.12    # seconds between a goblin sound and the line it opens
 def _ffmpeg(args):
     sp.run(["ffmpeg", "-y", "-v", "error", *args], check=True, timeout=120)
 
+# Dec 22 v3 (Kevin: "refine voices ... less robot", then picked "Podcast and Shorts"): no pitch or formant shift. The
+# rubberband shift with shifted formants was the robotic edge; on the same lines a UTMOS naturalness estimate rose from
+# 3.1-3.7 to 4.0-4.5 for all four anchors without it (media/voice_compare.py). Each goblin keeps his own Kokoro blend,
+# speed, tone EQ and mood (a mood still changes the speed, tone and level). GOLDCANDLE_VOICE=classic brings the shift back.
+def natural():
+    return os.environ.get("GOLDCANDLE_VOICE", "natural") != "classic"
+
 def effect_chain(anchor, rate, mood=None):
     p = PROFILES[anchor]; m = MOODS.get(mood, {})
+    if natural():
+        return [f"{p['fx']}{',' + m['fx'] if m.get('fx') else ''},alimiter=limit=0.89:level=disabled,afade=t=in:st=0:d=0.05"]
     pitch = p["pitch"] * m.get("pitch", 1.0)
     # rubberband changes pitch without changing length; formant=shifted gives the small goblin throat.
     shift = f"rubberband=pitch={pitch:.4f}:formant=shifted:pitchq=quality"
