@@ -186,6 +186,9 @@ jobs:
           RESUME: ${{ steps.resume.outputs.root }}
         run: |
           if [[ -z "$RESUME" ]]; then
+          # The tests plan shows of their own: they speak with the Kokoro voices, so they don't each load the 7 GB Qwen model
+          # (Dec 22: that is what filled the runner's memory). The real show below uses Kevin's picked voices.
+          QWEN_SAVED="${QWEN_PYTHON:-}"; unset QWEN_PYTHON
           python studio3d/test_show_script.py
           python studio3d/test_show_lines.py
           python studio3d/test_wall_gestures.py
@@ -202,6 +205,7 @@ jobs:
           python -m unittest discover -s studio3d -p "test_habits.py"
           python -m unittest discover -s studio3d -p "test_gaze.py"
           python studio3d/test_side_chart.py
+          [[ -z "$QWEN_SAVED" ]] || export QWEN_PYTHON="$QWEN_SAVED"
           python studio3d/show3d.py plan --episodes eps --out "$WORK/show" ${KIND:+--kinds "$KIND"}
           # the posting metadata (title, caption, data time) of the episode this show is
           [[ -z "$KIND" ]] || cp "eps/$KIND/publication.json" "$WORK/show/publication.json"
