@@ -1,0 +1,34 @@
+{
+ "grix-A": {
+  "ok": true,
+  "seconds_to_make": 6.1
+ },
+ "grix-B": {
+  "ok": true,
+  "seconds_to_make": 5.0
+ },
+ "zip-A": {
+  "ok": true,
+  "seconds_to_make": 4.1
+ },
+ "zip-B": {
+  "ok": true,
+  "seconds_to_make": 4.2
+ },
+ "mags-A": {
+  "ok": true,
+  "seconds_to_make": 4.1
+ },
+ "mags-B": {
+  "ok": true,
+  "seconds_to_make": 4.7
+ },
+ "fenwick-A": {
+  "ok": true,
+  "seconds_to_make": 5.5
+ },
+ "fenwick-B": {
+  "ok": true,
+  "seconds_to_make": 5.8
+ }
+}

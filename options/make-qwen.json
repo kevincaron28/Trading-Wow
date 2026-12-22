@@ -1,0 +1,18 @@
+{
+ "grix-C": {
+  "ok": true,
+  "seconds_to_make": 143.0
+ },
+ "zip-C": {
+  "ok": true,
+  "seconds_to_make": 81.9
+ },
+ "mags-C": {
+  "ok": true,
+  "seconds_to_make": 79.3
+ },
+ "fenwick-C": {
+  "ok": true,
+  "seconds_to_make": 107.7
+ }
+}

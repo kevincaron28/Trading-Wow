@@ -1,0 +1,21 @@
+GoldCandle voice options (same line per goblin, same loudness)
+
+GRIX
+  A Smooth dealer (kokoro): grix-A-smooth-dealer.mp3, naturalness 4.13/5
+  B Fast-talking auctioneer (kokoro): grix-B-fast-talking-auctioneer.mp3, naturalness 3.33/5
+  C Booty Bay showman (qwen): grix-C-booty-bay-showman.mp3, naturalness 4.1/5
+
+ZIP
+  A Wired runner (kokoro): zip-A-wired-runner.mp3, naturalness 4.45/5
+  B Squeaky gearhead (kokoro): zip-B-squeaky-gearhead.mp3, naturalness 2.62/5
+  C Tinker apprentice (qwen): zip-C-tinker-apprentice.mp3, naturalness 2.45/5
+
+MAGS
+  A Raid leader (kokoro): mags-A-raid-leader.mp3, naturalness 4.46/5
+  B Gruff quartermaster (kokoro): mags-B-gruff-quartermaster.mp3, naturalness 2.85/5
+  C Guild bank keeper (qwen): mags-C-guild-bank-keeper.mp3, naturalness 4.11/5
+
+FENWICK
+  A Old scholar (kokoro): fenwick-A-old-scholar.mp3, naturalness 4.04/5
+  B Dusty archivist (kokoro): fenwick-B-dusty-archivist.mp3, naturalness 2.9/5
+  C Ancient chronicler (qwen): fenwick-C-ancient-chronicler.mp3, naturalness 4.43/5

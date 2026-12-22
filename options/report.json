@@ -1,0 +1,101 @@
+{
+ "options": [
+  {
+   "anchor": "grix",
+   "option": "A",
+   "name": "Smooth dealer",
+   "engine": "kokoro",
+   "file": "grix-A-smooth-dealer.mp3",
+   "naturalness_1_to_5": 4.13
+  },
+  {
+   "anchor": "grix",
+   "option": "B",
+   "name": "Fast-talking auctioneer",
+   "engine": "kokoro",
+   "file": "grix-B-fast-talking-auctioneer.mp3",
+   "naturalness_1_to_5": 3.33
+  },
+  {
+   "anchor": "grix",
+   "option": "C",
+   "name": "Booty Bay showman",
+   "engine": "qwen",
+   "file": "grix-C-booty-bay-showman.mp3",
+   "naturalness_1_to_5": 4.1
+  },
+  {
+   "anchor": "zip",
+   "option": "A",
+   "name": "Wired runner",
+   "engine": "kokoro",
+   "file": "zip-A-wired-runner.mp3",
+   "naturalness_1_to_5": 4.45
+  },
+  {
+   "anchor": "zip",
+   "option": "B",
+   "name": "Squeaky gearhead",
+   "engine": "kokoro",
+   "file": "zip-B-squeaky-gearhead.mp3",
+   "naturalness_1_to_5": 2.62
+  },
+  {
+   "anchor": "zip",
+   "option": "C",
+   "name": "Tinker apprentice",
+   "engine": "qwen",
+   "file": "zip-C-tinker-apprentice.mp3",
+   "naturalness_1_to_5": 2.45
+  },
+  {
+   "anchor": "mags",
+   "option": "A",
+   "name": "Raid leader",
+   "engine": "kokoro",
+   "file": "mags-A-raid-leader.mp3",
+   "naturalness_1_to_5": 4.46
+  },
+  {
+   "anchor": "mags",
+   "option": "B",
+   "name": "Gruff quartermaster",
+   "engine": "kokoro",
+   "file": "mags-B-gruff-quartermaster.mp3",
+   "naturalness_1_to_5": 2.85
+  },
+  {
+   "anchor": "mags",
+   "option": "C",
+   "name": "Guild bank keeper",
+   "engine": "qwen",
+   "file": "mags-C-guild-bank-keeper.mp3",
+   "naturalness_1_to_5": 4.11
+  },
+  {
+   "anchor": "fenwick",
+   "option": "A",
+   "name": "Old scholar",
+   "engine": "kokoro",
+   "file": "fenwick-A-old-scholar.mp3",
+   "naturalness_1_to_5": 4.04
+  },
+  {
+   "anchor": "fenwick",
+   "option": "B",
+   "name": "Dusty archivist",
+   "engine": "kokoro",
+   "file": "fenwick-B-dusty-archivist.mp3",
+   "naturalness_1_to_5": 2.9
+  },
+  {
+   "anchor": "fenwick",
+   "option": "C",
+   "name": "Ancient chronicler",
+   "engine": "qwen",
+   "file": "fenwick-C-ancient-chronicler.mp3",
+   "naturalness_1_to_5": 4.43
+  }
+ ],
+ "closest_pairs": []
+}
