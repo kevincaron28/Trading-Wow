@@ -1,0 +1,413 @@
+"""The big line bank and its mix-and-match generator (Kevin, Dec 22 2026: "can we have a massive bank so we dont need to
+generate some for years or a script generator?", then "Build it" and "Make sure the goblins make sense accurate,
+interesting to listen to and in the world of warcraft universe"). Pure Python, no Blender, no AI model at run time.
+
+How it works
+* Parts, not sentences. Each slot (a hello, a handoff, a reply, a reaction, a trade aside, a guest's tag, a sign-off) is
+  made of two lists of short, self-contained parts: say a greeting and an identity ("Lanterns are lit in Booty Bay." +
+  "I'm Grix{with}."). Every part is a whole sentence, so any pairing reads right. A few hundred parts give several
+  thousand lines (count_lines()).
+* Every joined line goes through show_lines.vet() (no figures, prices, buy or sell, causes, predictions, Blizzard character
+  names, later-expansion places or unknown names) and the old bank rules of test_show_script.py, else it is dropped.
+* No repeats: walk() orders a slot's lines so that two lines in a row never share a part, and show_script.Picker walks that
+  order one step a day (a week for the weekly shows). A show kind therefore never says the same line twice until it has said
+  every line of the slot; test_line_bank.py checks that no slot repeats within 60 days for any show kind, and that the
+  hello and the sign-off, said in every show, also never repeat across show kinds within 60 days.
+
+Voices (one each, kept in their own parts)
+* Grix, host: smug, warm, a showman who loves a bargain and a shiny coin. Speaks to "goblins" and "traders".
+* Zip, alert wall: young, fast, excited; short bursts, exclamation marks.
+* Mags, raid desk (he/him): calm, practical raid leader; talks in lists, guild banks and raid nights.
+* Fenwick, news desk: ancient, dry, a little vague about his spectacles; remembers how things were done "in my day".
+
+World of Warcraft: Forever, checked Dec 22 against warcraft.wiki.gg "World of Warcraft: Forever" (set in year 25 ADP, before
+The Burning Crusade; level 60; Booty Bay to Ratchet and Gadgetzan to Powderfuse Port boats; Dalaran in Alterac Mountains;
+Mount Hyjal) and Classic-era geography: the Steamwheedle Cartel's goblin towns Booty Bay (Stranglethorn Vale), Gadgetzan
+(Tanaris), Ratchet (the Barrens) and Everlook (Winterspring), whose auction houses are the neutral ones. Lines only name
+those places, the professions and the factions, never a character, and never anything from a later expansion (Kezan,
+Bilgewater, Outland, Northrend and others are refused by show_lines.vet()).
+"""
+from __future__ import annotations
+import re
+
+import show_lines as L
+
+# ---------------------------------------------------------------------------------------------------- hellos (Grix)
+# Greeting by the lead story's mood (show_script.lead_mood: up / down / gold, "_big" folded in), then who he is.
+GREET = {
+    "up": ["Good news first, goblins.", "Green lights on the board.", "Shiny start today.", "Now that's how a day should start.",
+           "Somebody's purse got heavier.", "The coin is flowing.", "A happy floor tonight.", "Sellers are smiling.",
+           "Cheerful board today.", "Booty Bay will like that one.", "The counting house is humming.", "Bright day on the floor.",
+           "Gadgetzan is buzzing.", "That's a lively start.", "Lanterns burn brighter today.", "The bell rang early today.",
+           "Heh. A good one to open with.", "Somebody tell Ratchet.", "Coins are jingling.", "Big smiles on the floor.",
+           "The ledger likes this.", "Fine start, traders.",
+           "Up we go, goblins.", "A shiny board tonight.", "Gold is glinting today.", "Coin purses are bulging.",
+           "Heh. I like this board.", "Sellers, this one's for you.", "Even the auctioneers are grinning.", "A bright board, traders.",
+           "Good things on the board.", "The vault door is open.", "Cheers from the counting house.", "Ratchet's docks are cheering.",
+           "A golden start, goblins.", "Everlook will hear about this.", "The scales tipped up.", "Happy sellers today.",
+           "Steamwheedle smiles today.", "Fresh gold on the board.", "Heh. The lanterns look brighter."],
+    "down": ["Bargain hunters, gather round.", "Cheaper goods on the board.", "Shoppers, this one's for you.",
+             "A softer board today.", "Buyers get a break today.", "Mind your coin purse today.", "A quiet slide on the floor.",
+             "Bargain season, goblins.", "Red lights on the board.", "The board dipped.", "Price tags are shrinking.",
+             "Not every day shines, traders.", "Heh. Shoppers, wake up.", "Somebody's discount came early.",
+             "Gadgetzan shoppers, look sharp.", "A cooler board today.", "Everlook shoppers, listen in.",
+             "Easy on the purse today.", "A slow slide on the floor.", "Good day to browse.",
+             "Shoppers, bring your bags.", "A gentler board today.", "The scales tipped down.", "Prices took a nap.",
+             "Cheaper aisles today, goblins.", "Booty Bay shoppers, listen up.", "Ratchet shoppers, gather round.",
+             "Good news for shoppers.", "Heh. Thrifty goblins, rejoice.", "The board cooled off.", "Discounts on the floor.",
+             "Bargains in the aisles.", "A dip on the board.", "Shoppers, sharpen your pencils.", "Lighter price tags today.",
+             "A soft start, traders.", "Thrifty traders, this is yours.", "The counting house is quiet.", "Sale signs on the floor.",
+             "Bargain lanterns are lit."],
+    "gold": ["Welcome to the trading floor.", "The boards are lit.", "Coins counted, lanterns lit.",
+             "Pull up a stool, traders.", "Another day on the floor.", "Hello from the counting house.",
+             "Greetings from the trading floor.", "The market's open, and so are we.", "Gold never sleeps, and neither do we.",
+             "Live from the floor.", "Lanterns lit from Booty Bay to Everlook.", "Fresh ledgers, fresh coin.",
+             "Welcome back, goblins.", "Steamwheedle's finest, on the air.", "The auctioneers are warmed up.",
+             "Grab a seat by the lantern.", "Ink's dry, ledgers open.", "The floor is open.", "Doors open, traders.",
+             "Hello, traders.", "Evening, goblins.", "Steamwheedle's floor is open.", "Bells rung, ledgers out.",
+             "The counting house is open.", "Gadgetzan to Ratchet, we're live.", "Coins stacked, quills sharp.",
+             "Another bell, another board.", "The auctioneers are ready.", "Gather round, traders.", "Ledgers open, goblins.",
+             "Fresh from the counting house.", "From the floor to your bags.", "Lanterns on, traders.", "Fresh board, fresh coin.",
+             "Step right up, goblins.", "Welcome, coin counters.", "A new board is up.", "Doors open, coin ready.",
+             "Counting house news, live.", "Booty Bay to Everlook, hello."]}
+IDENT = ["I'm Grix{with}.", "Grix here{with}.", "I'm Grix{with}, on GoldCandle.", "This is GoldCandle. I'm Grix{with}.",
+         "I'm Grix{with}, live on GoldCandle.", "It's GoldCandle. Grix here{with}.", "GoldCandle, live. I'm Grix{with}.",
+         "You're on GoldCandle. I'm Grix{with}.", "Grix here{with}, on GoldCandle.",
+         "On GoldCandle, I'm Grix{with}.", "Grix here{with}, live."]
+
+# Tuesday is the US weekly reset (media/produce.py RESET_WEEKDAY): its greetings replace the mood greeting that day.
+GREET["reset"] = ["Reset day, goblins.", "Fresh week, fresh coin.", "It's reset day on the floor.", "New week on the trading floor.",
+                  "The week starts now.", "Reset day. Lanterns lit.", "A brand new week, traders.", "Weekly reset, goblins.",
+                  "Raid locks are fresh.", "Reset day, traders.", "A new week of coin.", "The weekly bell just rang."]
+
+# Holidays by month and day: greetings only, said instead of the mood greeting. Real-world dates, no claims about
+# in-game events (the game's own holidays aren't in our data).
+HOLIDAY = {"12-24": ["Happy holiday eve, goblins.", "Holiday eve on the floor.", "Stockings hung on the counting house."],
+           "12-25": ["Merry Christmas, goblins.", "Happy holidays from the floor.", "Holiday lanterns are lit, traders."],
+           "12-31": ["Last day of the year, goblins.", "Year's end on the trading floor.", "One more ledger before midnight."],
+           "01-01": ["Happy New Year, goblins.", "A brand new year of coin.", "New year, new ledger."],
+           "02-14": ["Happy Valentine's Day, traders.", "A floor full of love today.", "Roses are red, gold is gold."],
+           "10-31": ["Happy Halloween, goblins.", "Spooky day on the floor.", "Mind the ghosts in the vault."]}
+
+# ---------------------------------------------------------------------------------------------- sign-offs (Grix, short)
+# 5 to 7 words, "subscribe" and "WoW Forever deals" (ROADMAP item 36), about 2 s.
+CLOSE_PRE = ["Lanterns down.", "Coins counted.", "Grix out.", "Ledger closed.", "That's the floor.", "Safe travels.",
+             "Mind your purses.", "Till next bell.", "Heh. Off you go.", "Doors closing.", "Floor's closing.",
+             "Counting house shut.", "Lights out, traders.", "Gold awaits.", "Until tomorrow.", "Pockets full?",
+             "Bell's ringing.", "See you, goblins.", "Shop smart.", "Stay shiny.", "Ledgers shut.", "Bags packed.",
+             "Purses closed.", "Quills down.", "Vault locked.", "Scales resting.", "Lights dimmed.", "Bell rung.",
+             "Floor's quiet.", "Heh. Goodnight.", "Till next time.", "Count carefully.", "Keep it shiny.", "Stay thrifty.",
+             "Shine on.", "Coin awaits.", "Farewell, traders.", "Bye, goblins.", "Cheers, traders.", "Off we go.",
+             "Mind the coin.", "Safe flying.", "Happy hunting.", "Happy trading.", "Trade well.", "Good hunting.",
+             "That's all.", "Doors locked.", "Lanterns out.", "Chests closed.", "Ink's dry.", "Boards dark.",
+             "Bags full?", "Gold counted.", "Grix signing off.", "Steamwheedle out.", "Booty Bay out.", "Gadgetzan out.",
+             "Ratchet out.", "Everlook out.", "Stay sharp.", "Heh. Toodles.", "Catch you later.", "Ta-ta, traders.",
+             "Hold tight.", "Keep counting.", "Polish your coins.", "Farewell.", "Toodles.", "Cheers.", "Onward.",
+             "Goodnight.", "Bye-bye.", "Adieu.", "Later, goblins.", "Off to market.", "Done.", "Dismissed.", "Closing time.",
+             "Shiny dreams.", "Sleep tight.", "Pockets closed.", "Coins stacked.", "Tally done.", "Market's closed.",
+             "Bell's rung.", "Off to count.", "Keep shining.", "Heh. Bye."]
+CLOSE_CTA = ["Subscribe for WoW Forever deals.", "More WoW Forever deals? Subscribe.", "Subscribe: daily WoW Forever deals.",
+             "Want WoW Forever deals? Subscribe.", "WoW Forever deals? Hit subscribe.", "Subscribe for more WoW Forever deals.",
+             "Subscribe for daily WoW Forever deals."]
+
+# --------------------------------------------------------------------------------------------- handoffs (Grix to a desk)
+TOSS_LEAD = {
+    "alert": ["Breaking news first.", "Hold everything.", "The wall is blinking.", "An alarm just rang.", "Quick one first.",
+              "Something's moving.", "The bell's clanging.", "Stop the presses.", "Zip's waving again.", "Lights on the wall.",
+              "Fresh off the wire.", "Heads up, traders."],
+    "raid": ["Raid night shopping.", "Guild bank check.", "Raiders, gather round.", "Over to the raid desk.", "Flasks and potions.",
+             "Raid prep time.", "Big raid ahead.", "Shopping list time.", "Raiders, listen up.", "Bags and bandoliers.",
+             "The guild bank is waiting.", "Before the raid."],
+    "news": ["News from Blizzard.", "Blizzard posted.", "The news desk is up.", "Fresh ink from Blizzard.", "Time for the news.",
+             "A new post went up.", "Word from Blizzard.", "Over to the news desk.", "Paper's in.", "Bulletin time.",
+             "The scroll arrived.", "Something official."],
+    "gap": ["Every house, one wall.", "Faction check.", "Horde, Alliance, Blackwater.", "Same goods, different prices.",
+            "Let's compare the houses.", "Over to the wall.", "Side by side now.", "Gap hunting time.",
+            "Shop around, they say.", "Across the factions.", "Let's line them up.", "Check both sides."]}
+TOSS_ASK = {
+    "alert": ["Zip, what's moving?", "Zip?", "Zip, talk to me.", "Zip, what've we got?", "Go ahead, Zip.", "Zip, what is it?",
+              "Zip, what caught your eye?", "Zip, you're up.", "Zip, what's on the wall?", "What's jumping, Zip?"],
+    "raid": ["Mags, what's on the list?", "Mags?", "Mags, take it.", "Go ahead, Mags.", "Mags, how's it looking?",
+             "Mags, what are raiders paying?", "Mags, read us the list.", "What's the word, Mags?", "Mags, you're up.",
+             "Mags, what's on the shelf?"],
+    "news": ["Fenwick?", "Fenwick, what did they say?", "Fenwick, take it away.", "Fenwick, you've read it?",
+             "Go ahead, Fenwick.", "Fenwick, what's new?", "Fenwick, give us the news.", "Fenwick, spectacles on.",
+             "What's the word, Fenwick?", "Fenwick, you're up."],
+    "gap": ["Zip, where's the gap?", "Zip?", "Zip, who's cheaper?", "Zip, show me.", "Go ahead, Zip.", "Zip, line them up.",
+            "Zip, where's the bargain?", "Zip, you're up.", "Zip, which side?", "Zip, what's the split?"]}
+
+# ------------------------------------------------------------------------------------------- replies (desk back to Grix)
+# Each desk's own voice. They tease the story, never say it: no figures (the news count reply stays in show_script).
+REPLY_A = {
+    "alert": ["Big one!", "Hot off the wire!", "On it!", "Look at this one!", "Fresh on the wall!", "Here it comes!",
+              "Just came in!", "Hang on to your coins!", "This one's lively!", "All set!", "Whoa, check this!", "Wall's lit up!",
+              "Ooh, a good one!", "Couldn't wait to show you!", "Right here!"],
+    "gap": ["All three boards are up.", "Houses lined up.", "Boards are up.", "Side by side now.", "Wall's ready.",
+            "Here's the split.", "Comparing now.", "Got the factions here.", "Three houses, ready.", "Lined up and lit."],
+    "raid": ["Right here.", "List's ready.", "Here we go.", "All written down.", "Ready when you are.", "Got it.",
+             "Bench is set.", "The list is long.", "Checked it twice.", "Guild bank's open.", "Bags are counted.",
+             "Raid notes are ready.", "Flasks lined up.", "Supplies counted.", "Shelf is checked."],
+    "raid_down": ["Good news for raiders.", "Cheaper night.", "Easier on the guild bank.", "Raiders will like this.",
+                  "A kinder bill tonight.", "Lighter shopping bag.", "Happy raiders tonight.", "Good night to shop.",
+                  "The guild bank can relax.", "A gentle bill.", "Good shopping tonight.", "The list got cheaper.",
+                  "Raiders will cheer."],
+    "raid_up": ["Bring gold.", "Pricier night.", "Heavier bill tonight.", "Raiders will feel this one.",
+                "The guild bank won't like this.", "Costly night.", "Deep pockets tonight.", "A pricey list.",
+                "Brace the guild bank.", "Count your coins tonight.", "The list got pricey.",
+                "Raiders will grumble."],
+    "news": ["Fresh from Blizzard.", "Just read it.", "Got the post here.", "Hot off the scroll.", "Here's the word.",
+             "Blizzard spoke.", "Read it twice.", "In front of me.", "The ink's still wet.", "I read it so you needn't.",
+             "Squinted at every word.", "Read it by candlelight."]}
+REPLY_B = {"alert": ["Grix!", "boss Grix!"], "gap": ["Grix.", "boss Grix."], "raid": ["Grix."],
+           "raid_down": ["Grix."], "raid_up": ["Grix."], "news": ["Grix.", "young Grix."]}
+
+# --------------------------------------------------------------------------------------------- reactions (Grix, then "Thanks, X.")
+REACT_A = {"up_big": ["Heh.", "Whoa.", "Ooh.", "Well, well.", "Would you look.", "Wow."],
+           "up": ["Heh.", "Nice.", "Not bad.", "Well.", "Good.", "Ooh."],
+           "down_big": ["Oof.", "Ouch.", "Yikes.", "Well, well.", "Whoa.", "Hmm."],
+           "down": ["Hmm.", "Noted.", "Well.", "Heh.", "Oh."],
+           "gold": ["Heh.", "Hmm.", "Noted.", "Good.", "Ah."],
+           "gap": ["Heh.", "Ha.", "Well, well.", "Would you look.", "Ooh."],
+           "raid_down_big": ["Heh.", "Good.", "Well, well.", "Ha.", "Nice."],
+           "raid_down": ["Good.", "Noted.", "Heh.", "Nice.", "Ah."],
+           "raid_up_big": ["Oof.", "Ouch.", "Yikes.", "Whoa.", "Hmm.", "Well, well."],
+           "raid_up": ["Hmm.", "Noted.", "Well.", "Oof.", "Ah."],
+           "raid_gold": ["Noted.", "Good.", "Hmm.", "Heh.", "Well."]}
+REACT_B = {"up_big": ["Somebody's having a good day.", "That's a jump.", "That one's running.", "Look at it go.",
+                      "That's a climb.", "Somebody's smiling tonight.", "That took off.", "Booty Bay felt that one.",
+                      "Sellers, rejoice.", "The board is glowing.", "That's a rocket.", "Somebody tell the cartel.",
+                      "That's a leap.", "Up and away."],
+           "up": ["A little climb.", "Going up.", "Small step up.", "Moving up, then.", "A bit higher, then.", "Up it goes.",
+                  "A gentle rise.", "Climbing a little.", "Steady upward.", "Every copper counts."],
+           "down_big": ["That's a big drop.", "Cheaper for buyers, then.", "That's a tumble.", "Down it went.", "Big slide, that.",
+                        "Buyers will notice that.", "That fell hard.", "Shoppers, wake up.", "A steep slide.",
+                        "Somebody's purse is lighter.", "Straight down the well.", "Bargain alert."],
+           "down": ["A little cheaper, then.", "A small dip.", "Slipping a bit.", "Down a touch.", "A bit lower, then.",
+                    "Easing off.", "A small slide.", "Down a little.", "A softer price.", "Shoppers, take note.",
+                    "A quiet dip.", "Cheaper by a hair.", "Buyers, take a look.", "A gentle slide."],
+           "gold": ["Good to know.", "Interesting.", "Worth knowing.", "Useful.", "Glad we checked.", "Good to have.", "Handy.",
+                    "That's one for the ledger.", "Into the ledger it goes.", "Duly noted.", "Now we know.",
+                    "Write that down, goblins.", "Good to see."],
+           "gap": ["Same goods, different prices.", "A goblin loves a gap.", "Pays to check both sides.", "The houses never agree.",
+                   "That's why we check.", "Funny old market.", "The neutral house takes its cut.", "Shop around, they say.",
+                   "Every faction has its price.", "Gadgetzan would approve.", "Steamwheedle loves a split.",
+                   "Booty Bay would be proud.", "Different house, different price."],
+           "raid_down_big": ["Cheaper raid night, then.", "Raiders keep more gold tonight.", "A kind night for the guild bank.",
+                             "Happy raiders, then.", "The guild bank can breathe.", "Good night to be a raider.",
+                             "Fill those bags, raiders.", "Lighter raid bill, then.", "Raid night on a budget.",
+                             "The guild bank smiles.", "Pack extra flasks, raiders.", "Cheap courage tonight.",
+                             "Raiders, rejoice.", "Your guild master will be pleased."],
+           "raid_down": ["A little cheaper for raiders.", "A bit easier on raiders.", "Raiders save a little.",
+                         "Small relief for raiders.", "A touch easier, then.", "Kinder on the guild bank.",
+                         "A few coins saved.", "Slightly lighter bags.", "The guild bank sighs.", "A small break, raiders.",
+                         "Every copper helps, raiders.", "Gentle on the purse."],
+           "raid_up_big": ["Pricier raid night, then.", "Heavy night for the guild bank.", "Raiders pay up tonight.",
+                           "The guild bank groans.", "Big bill for raiders.", "Deep pockets tonight, raiders.",
+                           "Costly raid night, then.", "Brace yourselves, raiders.", "Empty the guild bank, then.",
+                           "Raiders, check your purses.", "That's a steep shopping list."],
+           "raid_up": ["A bit pricier for raiders.", "A touch pricier, then.", "Slightly heavier bill.",
+                       "Raiders pay a little more.", "A bit more for the guild bank.", "Small bump for raiders.",
+                       "Count your copper, raiders.", "A few coins more.", "The guild bank winces.", "Mind the raid budget.",
+                       "A heavier purse needed.", "Raiders, dig a little deeper."],
+           "raid_gold": ["Good to know.", "Worth knowing.", "Handy for raiders.", "Raiders, take note.", "Into the raid notes.",
+                         "Steady raid night.", "The guild bank shrugs.", "Same old shopping list.", "Raiders, carry on.",
+                         "Nothing to fear tonight.", "Flasks as usual.", "Business as usual."]}
+
+# -------------------------------------------------------------------------------------- trade asides (Grix, after his call)
+# Who he speaks to, then what he tells them: any pairing within a trade reads right.
+ASIDE_WHO = {"alchemy": ["Alchemists,", "Potion brewers,", "Flask makers,", "Lab goblins,"],
+             "herb": ["Herbalists,", "Herb pickers,", "Flower hunters,"],
+             "mining": ["Miners,", "Ore haulers,", "Pick swingers,", "Prospectors,"],
+             "cloth": ["Tailors,", "Cloth farmers,", "Stitchers,"],
+             "leather": ["Skinners,", "Leatherworkers,", "Tanners,"],
+             "enchanting": ["Enchanters,", "Disenchanters,", "Rune scribblers,"],
+             "engineering": ["Engineers,", "Tinkerers,", "Gadgeteers,"],
+             "elemental": ["Elemental hunters,", "Crafters,", "Spark chasers,"],
+             "cooking": ["Cooks,", "Chefs,", "Campfire cooks,"],
+             "firstaid": ["Medics,", "Bandage makers,", "Healers,"],
+             "scroll": ["Scroll readers,", "Scribes,", "Scroll collectors,"]}
+ASIDE_DO = {"alchemy": ["warm up the cauldrons.", "mind your vials.", "check your herb pouches.", "stir with care.",
+                        "corks out.", "this one's yours.", "keep the fires steady.", "polish the glassware.",
+                        "the lab is calling.", "count your empty vials."],
+            "herb": ["keep your sickles sharp.", "saddle up.", "mind the mobs out there.", "check your bags.",
+                     "the fields are calling.", "this one's yours.", "watch for the flowers.", "keep your gloves handy.",
+                     "Stranglethorn is waiting.", "pack an extra bag.", "pick carefully.", "the meadows are blooming."],
+            "mining": ["dust off your picks.", "check the veins.", "mind the cave-ins.", "keep your lamps lit.",
+                       "this one's yours.", "the forges are hungry.", "sharpen your picks.", "the mines are calling.",
+                       "check your bags.", "watch your toes."],
+            "cloth": ["thread your needles.", "sharpen the shears.", "roll out the bolts.", "mind the seams.",
+                      "this one's yours.", "check your bags.", "warm up the looms.", "count your spools.", "press your seams.", "measure twice."],
+            "leather": ["sharpen your knives.", "stretch those hides.", "the wilds are calling.", "this one's yours.",
+                        "check your racks.", "check your bags.", "saddle up.", "oil the tanning racks.", "scrape those hides.", "watch for wolves."],
+            "enchanting": ["mind the shimmer.", "polish your rods.", "this one's yours.", "keep your runes handy.",
+                           "check your bags.", "the board is glowing.", "mind the sparkle.", "dust your workbench.", "steady your rods.", "the runes are humming."],
+            "engineering": ["try not to blow it up.", "grab your wrenches.", "mind your eyebrows.", "safety goggles on.",
+                            "this one's yours.", "check your toolkits.", "the workshop is buzzing.", "keep the sparks low.", "tighten the bolts.", "mind the fuses."],
+            "elemental": ["this one's yours.", "handle with care.", "check your bags.", "mind the sparks.",
+                          "look sharp.", "the elements are restless.", "keep a steady hand.", "stay grounded.", "keep it bottled.", "careful with that spark."],
+            "cooking": ["fire up the grill.", "sharpen the cleavers.", "check your pantries.", "aprons on.",
+                        "this one's yours.", "mind the campfire.", "the kitchen is busy.", "salt the pots.", "taste as you go.", "mind the spice."],
+            "firstaid": ["roll the linen.", "keep your kits full.", "this one's yours.", "check your bags.",
+                         "wrap it up.", "patch-up time.", "mind the knots.", "stock the satchel.", "clean hands, please.", "wrap them snug."],
+            "scroll": ["this one's yours.", "unroll it carefully.", "ink at the ready.", "check your bags.",
+                       "mind the fine print.", "look sharp.", "keep them dry.", "read before you use.", "roll them tight.", "store them flat."]}
+
+# ------------------------------------------------------------------------------------------- guest tags (after "Thanks, X.")
+TAG_A = {"zip": ["Back to my wall!", "Anytime, boss!", "On to the next one!", "Happy to help!", "Zip out!",
+                 "Eyes on the wall!", "Gotta run!", "Back to the blinking!", "That was fun!", "More soon!", "Zoom!",
+                 "Wall's waiting!", "Yes, boss!", "Watching it all!"],
+         "mags": ["Back to the bench.", "Anytime, Grix.", "Tools down.", "Bench is clear.", "Mags out.",
+                  "The list never ends.", "Raiders, be ready.", "See you at the raid.", "Back to the guild bank.",
+                  "Good luck, raiders.", "Pack your bags.", "Bench is calling.", "Steady on."],
+         "fenwick": ["Always a pleasure.", "Back to my reading.", "Ahem. Quite so.", "Very good, very good.",
+                     "Until next time, goblins.", "The ledger rests.", "Mind the fine print.", "Where are my spectacles?",
+                     "Back to my scrolls.", "Hmm, yes, quite.", "Off to the archive.", "Splendid, my boy.", "Quite the morning."]}
+TAG_B = {"zip": ["", "The wall never rests!", "Keep watching!", "Lights still blinking!", "So much to watch!"],
+         "mags": ["", "Guild bank thanks you.", "Bags packed.", "Raid night awaits.", "Flasks first."],
+         "fenwick": ["", "In my day, the ledger was stone.", "I've read worse news.", "Now, where was I?",
+                     "Back in my day, gold was heavier."]}
+
+# Emotes for the parts above, by slot (the whole line takes its first part's emote when one is listed).
+EMOTE = {"open": "wave", "close": "wave", "toss": "point", "reply": "nod", "aside": "point", "tag": "salute"}
+PART_EMOTE = {"Heh.": "laugh", "Whoa.": "cheer", "Ooh.": "cheer", "Oof.": "shrug", "Ouch.": "shrug", "Yikes.": "shrug",
+              "Ha.": "laugh", "Wow.": "clap", "Nice.": "clap", "Good.": "nod", "Hmm.": "think", "Noted.": "nod",
+              "Well.": "think", "Well, well.": "rub", "Would you look.": "point", "Not bad.": "clap"}
+TAG_EMOTE = {"zip": "wave", "mags": "nod", "fenwick": "bow"}
+
+# The rules the old bank tests apply to every banter line (test_show_script.py), kept here for the generator too.
+ADVICE = re.compile(r"\b(buy|sell|sold|invest|should|predict|tomorrow|guarantee|profit|because|due to)\b", re.I)
+MAX = {"open": 12, "close": 7, "toss": 10, "reply": 9, "react": 8, "aside": 9, "tag": 9}
+
+
+class Walk(list):
+    """A slot's lines in walking order: two lines in a row never share a part. show_script.Picker walks it as it is
+    instead of shuffling it. per: days between two uses (7 for the reset-day hello, 365 for a holiday)."""
+    per = 1
+
+
+STOPWORDS = {"this", "that", "your", "with", "from", "goblins", "traders", "grix", "it's"}
+
+
+def _echo(text):
+    """True when the two parts say the same word twice ("Noted. Shoppers, take note.")."""
+    parts = re.split(r"(?<=[.!?])\s+", text)
+    if len(parts) < 2: return False
+    stem = lambda w: w[:4]
+    bag = [{stem(re.sub(r"'s$", "", w)) for w in re.findall(r"[a-z']+", p.lower())
+            if (len(w) >= 4 or w in ("heh", "oof", "ooh", "hmm", "zip", "zip's")) and w not in STOPWORDS} for p in parts]
+    return any(bag[i] & bag[j] for i in range(len(bag)) for j in range(i + 1, len(bag)))
+
+
+def _ok(slot, text, ph=()):
+    if _echo(text.replace("{with}", "")): return False
+    words = len(text.split())
+    if slot == "close" and not (5 <= words <= 7 and re.search(r"[Ss]ubscribe", text) and "WoW Forever deals" in text): return False
+    return words <= MAX[slot] and not ADVICE.search(text) and not L.vet(text, ph)
+
+
+def walk(slot, a, b, ph=(), join=" "):
+    """Every a x b pairing that passes the rules, in an order where neighbours share no part: pass k pairs a[j] with
+    b[(j + k) % B] for every j, so each pass uses every first part once and the passes together visit every pair."""
+    A, B = len(a), len(b); rows, seen = [], set()
+    for x, y in ((a[j], b[(j + k) % B]) for k in range(B) for j in range(A)):
+        t = (x + join + y).strip() if y else x
+        if t not in seen and _ok(slot, t, ph):
+            rows.append((t, x, y)); seen.add(t)
+    # Dropped pairs can leave two lines with a shared part side by side: move a later line up between them.
+    clash = lambda r, q: r[1] == q[1] or (r[2] and r[2] == q[2])
+    for i in range(1, len(rows)):
+        if clash(rows[i - 1], rows[i]):
+            j = next((j for j in range(i + 1, len(rows)) if not clash(rows[i - 1], rows[j])
+                      and (i + 1 >= len(rows) or not clash(rows[j], rows[i]))), None)
+            if j is not None: rows[i], rows[j] = rows[j], rows[i]
+    return Walk(r[0] for r in rows)
+
+
+def opens(mood):
+    m = "reset" if mood == "reset" else "up" if str(mood).startswith("up") else "down" if str(mood).startswith("down") else "gold"
+    w = walk("open", GREET[m], IDENT, ("with",))
+    if m == "reset": w.per = 7
+    return w
+
+
+def holiday(key):
+    k = str(key)[5:10]
+    if k not in HOLIDAY: return None
+    w = walk("open", HOLIDAY[k], IDENT, ("with",)); w.per = 365
+    return w
+
+
+def closes():
+    return walk("close", CLOSE_PRE, CLOSE_CTA)
+
+
+def tosses(desk):
+    return walk("toss", TOSS_LEAD[desk], TOSS_ASK[desk])
+
+
+def replies(slot):
+    a = [x.rstrip("!.") for x in REPLY_A[slot]]; end = REPLY_A[slot][0][-1]
+    out = Walk()
+    for t in walk("reply", [x + "," for x in a], REPLY_B[slot]):
+        out.append(t if t.endswith(("!", ".")) else t + end)
+    return out
+
+
+def reacts(mood):
+    return walk("react", REACT_A[mood], REACT_B[mood])
+
+
+def asides(trade):
+    who = [w for w in ASIDE_WHO[trade]]
+    return _with_tail(walk("aside", who, ASIDE_DO[trade]))
+
+
+ASIDE_LEAD = ["", "Say,", "Oh, and", "Psst,"]   # Grix's lead-in; the next word drops its capital ("Say, miners, ...")
+
+
+def _with_tail(base):
+    """The asides with each lead-in in turn, walked so that neighbours differ in both the lead-in and the line."""
+    def lead(x, t): return t if not x else f"{x} {t[0].lower()}{t[1:]}"
+    out = Walk(); B = len(base)
+    for k in range(len(ASIDE_LEAD)):
+        for j, t in enumerate(base):
+            c = lead(ASIDE_LEAD[(j + k) % len(ASIDE_LEAD)], t)
+            if c not in out and _ok("aside", c): out.append(c)
+    return out
+
+
+def tags(guest):
+    return walk("tag", TAG_A[guest], TAG_B[guest])
+
+
+VARY = {"aside": ("point", "rub", "nod", "flex", "salute", "think"), "tag": ("salute", "wave", "nod", "bow", "cheer")}
+
+
+def emote(slot, text, guest=None):
+    """The emote for a line: its opening sound's own ("Oof." shrugs), else one of the slot's set, the same for the same line."""
+    import hashlib
+    first = re.match(r"^(Well, well\.|Would you look\.|Not bad\.|[A-Z][a-z]+\.)", text)
+    if first and first.group(1) in PART_EMOTE: return PART_EMOTE[first.group(1)]
+    if slot in VARY: return VARY[slot][int(hashlib.sha256(text.encode()).hexdigest()[:6], 16) % len(VARY[slot])]
+    return EMOTE.get(slot)
+
+
+def merged(walked, extra):
+    """A walked bank with hand-written lines (the older banks) added at the end, once each."""
+    out = Walk(walked); out.per = getattr(walked, "per", 1)
+    for t in extra:
+        if t not in out: out.append(t)
+    return out
+
+
+def count_lines():
+    """{slot: number of distinct lines}, for the tests and the report."""
+    out = {f"open-{m}": len(opens(m)) for m in GREET}
+    out.update({f"holiday-{k}": len(holiday("2026-" + k)) for k in HOLIDAY})
+    out["close"] = len(closes())
+    out.update({f"toss-{d}": len(tosses(d)) for d in TOSS_LEAD})
+    out.update({f"reply-{s}": len(replies(s)) for s in REPLY_A})
+    out.update({f"react-{m}": len(reacts(m)) for m in REACT_A})
+    out.update({f"aside-{t}": len(asides(t)) for t in ASIDE_WHO})
+    out.update({f"tag-{g}": len(tags(g)) for g in TAG_A})
+    return out

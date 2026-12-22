@@ -216,6 +216,15 @@ CLOSE = [CTA, "Grix out. Subscribe for WoW Forever deals.", "Want daily WoW Fore
          "Subscribe, traders, for daily WoW Forever deals.", "More WoW Forever deals daily: subscribe.",
          "Lanterns down. Subscribe for WoW Forever deals.", "Coins counted. Subscribe for WoW Forever deals.",
          "Gold awaits. Subscribe for WoW Forever deals."]
+# The big bank (studio3d/line_bank.py, Kevin Dec 22: "a massive bank ... or a script generator", "Build it"): every list above
+# becomes the generated lines in walking order (no two neighbours share a part) with the hand-written lines after them.
+# Picker walks a line_bank.Walk as it is, one step a day, so a show kind says no line twice within 60 days.
+import line_bank as LB   # noqa: E402
+COLD_OPEN = LB.merged(LB.opens("gold"), COLD_OPEN)
+CLOSE = LB.merged(LB.closes(), CLOSE)
+TOSS = {k: LB.merged(LB.tosses(k), v) for k, v in TOSS.items()}
+REPLY = {k: (LB.merged(LB.replies(k), v) if k in LB.REPLY_A else v) for k, v in REPLY.items()}
+REACT = {k: (LB.merged(LB.reacts(k), v) if k in LB.REACT_A else v) for k, v in REACT.items()}
 SIGN = SIGN_SOLO = SIGN_ONE = CLOSE   # one closer list for a team show, a solo show and a show with one guest
 
 PCT = re.compile(r"([+\-−]?\d+(?:\.\d+)?)\s*%")
@@ -255,6 +264,8 @@ class Picker:
         self.key, self.kind = str(key), kind
         try:
             self.day = (_date.fromisoformat(self.key[:10]) - EPOCH).days
+            if len(self.key) > 10:   # a second show of one kind on one day starts far from the first in every list
+                self.day += 997 + int(hashlib.sha256(self.key[10:].encode()).hexdigest()[:6], 16) % 997
         except ValueError:
             self.day = None
 
@@ -276,8 +287,23 @@ class Picker:
         if self.day is None or len(options) < 2:
             h = int(hashlib.sha256(f"{self.key}/{slot}".encode()).hexdigest()[:8], 16)
             return options[h % len(options)]
+        if isinstance(options, LB.Walk):
+            return options[self._walk_place(len(options), getattr(options, "per", 1))]
         order = sorted(options, key=lambda o: hashlib.sha256(f"{slot}/{o}".encode()).hexdigest())
         return order[self._place(self.kind, len(order))]
+
+    def _walk_place(self, n, per=1):
+        """Place in a big walked bank (line_bank.Walk). A bank long enough for 60 days of every show kind (the hello and
+        the sign-off) is shared: each day takes the next six lines, one per show kind, so no show repeats any show's line
+        within n / 6 days. A smaller bank is walked one step a day (a week for the weekly shows) from a place fixed per kind.
+        A bank said only on some days (per 7: the reset-day hello; per 365: a holiday) moves on one place per show that day."""
+        K = len(KIND_ORDER); k = KIND_ORDER.index(self.kind) if self.kind in KIND_ORDER else 0
+        if per > 1:   # said only on some days (Tuesdays, a holiday): every show that day takes the next line
+            return ((self.day // per) * K + k) % n
+        if n >= K * 60:
+            return (self.day * K + k) % n
+        d = self.day // 7 if self.kind in WEEKLY_KINDS else self.day
+        return (d + k * max(1, n // K)) % n
 
 
 def changes(n):
@@ -292,6 +318,7 @@ def lead_mood(scene):
 
 
 import show_verdicts as V   # noqa: E402  (Grix's calls: the rule table and its phrasings live there)
+import show_lines as L      # noqa: E402  (tradeskill asides, guest tags, reset-day hellos and emotes; Dec 22)
 
 
 def hook(ep):
@@ -386,10 +413,12 @@ def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timin
     # An EARLY card (the daily's ALL RULESETS) is one story more, not instead of one; the length budget below still trims.
     early = lambda k: sum(any(s.get("label") in labels for s in episodes[k]["scenes"]) for labels in (EARLY, PAYDAY)) if k in ("daily", "weekly") else 0
     keep = {k: min(len(PRIORITY.get(k, episodes[k]["scenes"])) + early(k), len(episodes[k]["scenes"]), 1 + max_extra + (k == "gap") + early(k)) for k in [host_kind] * bool(host_kind) + guests}
-    flags = dict(react=2, link=True, bridge=True, segments=True)
+    # aside: one tradeskill line after the first item story; tag: a guest's word back after Grix thanks them; quip: a goblin
+    # line when the long show has no aside (show_lines.py, Kevin Dec 22: "more script"). They are the first lines cut.
+    flags = dict(react=2, link=True, bridge=True, segments=True, aside=True, tag=True, quip=True)
     if mode == "short":   # one story: no segments, bridge or cross-desk link; one reaction if it fits; straight from toss to story
         keep = {k: min(SHORT_KEEP.get(k, 1), len(episodes[k]["scenes"])) for k in keep}
-        flags = dict(react=1, link=False, bridge=False, segments=False, reply=False)
+        flags = dict(react=1, link=False, bridge=False, segments=False, reply=False, aside=True, tag=False, quip=False)
     order_kinds = list(guests)
     show = None
     for _ in range(60):
@@ -400,6 +429,9 @@ def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timin
             return show
         live = [k for k in keep if k in order_kinds + [host_kind]]
         over = lambda floor: {k: keep[k] for k in live if keep[k] > floor}
+        cut = next((f for f in ("tag", "quip", "aside") if flags.get(f)), None)
+        if cut:   # the extra lines go before anything that carries news
+            flags[cut] = False; continue
         if flags["link"] and est - budget < 3:
             flags["link"] = False; continue
         if flags["segments"] and len(order_kinds) > 1:  # a full house already: the tosses go before anyone's stories
@@ -438,15 +470,30 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         a = SEGMENT.get(host["scenes"][i].get("label")) if flags["segments"] else None
         if a and a not in present: reader[i] = a; present.append(a)
     beats = []
-    def beat(speaker, voice, shot, role, kind=None, scene=None, partner=None, strap=None):
+    def beat(speaker, voice, shot, role, kind=None, scene=None, partner=None, strap=None, emote=None):
         beats.append(dict(speaker=speaker, voice=voice.strip(), shot=shot, role=role, kind=kind, partner=partner,
                           scene=scene, tone=(scene or {}).get("tone", "gold"), strap=strap))
+        if emote: beats[-1]["emote"] = emote
+
+    asided = [False]
+    def aside(speaker, scene, kind):
+        """One tradeskill line after the show's first item story whose item has a known kind (show_lines.trade)."""
+        if asided[0] or not flags.get("aside"): return
+        t = L.trade(scene)
+        if not t: return
+        line = pick("aside-" + t, LB.merged(LB.asides(t), L.texts(L.ASIDE[t]))); asided[0] = True
+        if beats and beats[-1]["role"] == "verdict": speaker = beats[-1]["speaker"]   # Grix goes on after his own call
+        beat(speaker, line, "single", "aside", kind=kind, scene=scene, emote=L.emote_of(L.ASIDE[t], line) or LB.emote("aside", line))
 
     others = [p for p in present if p != "grix"]
     lead_kind = "alert" if "alert" in guests else meta_kind
     line, card = hook(episodes[lead_kind])
     beat("grix", line, "single", "hook", kind=lead_kind, scene=card, strap=STRAP[lead_kind])
-    beat("grix", pick("open", COLD_OPEN).format(**{"with": (", with " + team_phrase(others)) if others else ""}),
+    hkey = host.get("key", host.get("date", ""))
+    m = lead_mood(card) if card else "gold"
+    opens = LB.holiday(hkey) or (LB.merged(LB.opens("reset"), L.RESET_OPEN) if L.is_tuesday(hkey) else   # US weekly reset day
+             COLD_OPEN if not m.startswith(("up", "down")) else LB.opens(m))
+    beat("grix", pick("open", opens).format(**{"with": (", with " + team_phrase(others)) if others else ""}),
          "quad", "open", kind=meta_kind, scene=host["scenes"][0])
     chosen_items = {}; reacted = [0]; called = set()
 
@@ -483,6 +530,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
             s = ep["scenes"][i]
             beat(a, s["voice"], "single" if j == 0 else "chart", "story", kind=kind, scene=s, strap=STRAP[kind] if j == 0 else None)
             verdict((kind, a), s, [ep["scenes"][x] for x in idx if x != i])
+            aside(a, s, kind)
         chosen_items[kind] = items_named(ep, idx)
         story = ep["scenes"][idx[0]]
         if kind == "news" and flags["link"]:
@@ -499,7 +547,11 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
             reacted[0] += 1
             mood = "gold" if kind == "news" else "gap" if kind == "gap" else ("raid_" + raid_price_mood(ep)) if kind == "raid" else lead_mood(story)
             line = pick("react-" + kind, REACT[mood])
-            beat("grix", f"{line} Thanks, {NAMES[a]}.", "two", "react", kind=kind, partner=a, scene=story)
+            beat("grix", f"{line} Thanks, {NAMES[a]}.", "two", "react", kind=kind, partner=a, scene=story,
+                 emote=L.react_emote(mood))
+            if flags.get("tag") and a in L.TAG:   # the guest's word back (long show only)
+                tl = pick("tag-" + a, LB.merged(LB.tags(a), L.texts(L.TAG[a])))
+                beat(a, tl, "two", "tag", kind=kind, partner="grix", emote=L.emote_of(L.TAG[a], tl) or LB.emote("tag", tl, a))
 
     if "alert" in guests:
         guest("alert")
@@ -517,12 +569,20 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
             back = ""
         if verdict((host_kind, a or "grix"), s, [], back):
             back = ""
+        if not back:
+            aside(a or "grix", s, host_kind)
     for k in later:
         if k in guests:
             guest(k)
+    if flags.get("quip") and not asided[0]:   # long show with no item of a known kind: one goblin line before the close
+        q = pick("quip", L.texts(L.GOBLIN)); beat("grix", q, "single", "aside", kind=meta_kind, emote=L.emote_of(L.GOBLIN, q))
     team = team_phrase(others) if others else ""
     beat("grix", pick("sign", (SIGN_ONE if len(others) == 1 else SIGN) if others else SIGN_SOLO).format(team=team), "quad", "sign", kind=meta_kind)
 
+    for b in beats:   # every line names a WoW-style emote the animation can play (show_lines.EMOTES)
+        if "emote" not in b:
+            e = L.emote_for(b, lead_mood(b["scene"]) if b["role"] == "hook" and b["scene"] else None)
+            if e: b["emote"] = e
     ticker = []
     for k in ["alert", host_kind] + later:
         if k and k in episodes and (k == host_kind or k in guests):
@@ -552,7 +612,7 @@ def check(show, episodes):
     bad = [(b["speaker"], n, b["voice"]) for b in show["beats"] for n in numbers(b["voice"]) if n not in have]
     if bad:
         raise ValueError(f"show says numbers its sources don't: {bad}")
-    return True
+    return L.check_names(show, episodes)   # and names only what its scenes name (show_lines.py)
 
 
 if __name__ == "__main__":
