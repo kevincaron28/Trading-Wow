@@ -355,6 +355,7 @@ def hook(ep):
 # The hook already said the lead figure and the item's name (audit P7, Kevin Dec 22: "+93%" on the title card, "Up 93 percent
 # in a day: X" in the hook, then "Biggest gainer in 24 hours: X. It jumped 93 percent" in the story, all within 9 seconds).
 # The story that follows the hook says what the hook didn't: where the price is now, and its high or low when the card has it.
+# Daily and weekly only: the alert's and raid prep's first story is their whole chart moment, so they keep their own line.
 # Every word is cut from the scene's own verified voice, so nothing new is said and check() still traces every number.
 PRICE = re.compile(r"\b(?:to|now|at) ((?:[\d,]+ gold(?:, \d+ silver)?)|(?:\d+ silver(?:, \d+ copper)?)|(?:\d+ copper))\b")
 
@@ -368,12 +369,6 @@ def after_hook(kind, s):
         tail = re.search(r"(That is its (?:daily|weekly) (?:high|low)\.)", v)
         who = f"The {'week' if kind == 'weekly' else 'day'}'s biggest {'gainer' if label == 'TOP GAINER' else 'faller'}"
         return f"{who}, now {m.group(1)}." + (" " + tail.group(1) if tail else "")
-    if kind == "alert" and label == "PRICE WATCH":
-        m = PRICE.search(v)
-        return f"It's trading at {m.group(1)}." if m else None
-    if kind == "raid" and label == "RAID PREP INDEX":
-        lead = re.match(r"(Raid night shopping check\.|Raid prep report\.|Before raid night, here's your shopping list\.)", v)
-        return lead.group(1) if lead else None
     return None
 
 
