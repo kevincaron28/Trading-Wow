@@ -6,9 +6,8 @@ these steps are done. Opening accounts and accepting each service's terms are Ke
 ## Before anything is public
 1. **Approve the four voices.** Pick one option per goblin from `voice-options/` (Grix, Zip, Mags, Fenwick). The picks go
    into `media/voices.py` for the podcast and the Shorts together.
-2. **Choose the public feed email.** It is printed in the feed for anyone to read, and Spotify, Amazon and YouTube send
-   their one-time ownership code to it. Suggested: kcaronprojects@gmail.com (the GoldCandle channel's account). Add it as
-   the repository variable `PODCAST_EMAIL` (Settings > Secrets and variables > Actions > Variables).
+2. **Feed email:** kcaronprojects@gmail.com (Kevin, Dec 22), set in `media/podcast_publish.py`. It is printed in the feed
+   for anyone to read, and Spotify, Amazon and YouTube send their one-time ownership code to it.
 3. **Turn posting on** by adding an empty file `GOLDCANDLE_PODCAST_AUTOPOST` at the repository root (deleting it turns
    posting off again). The next Tuesday run uploads the episode, cover and `https://data.kcaron.top/podcast/feed.xml`.
 
