@@ -37,7 +37,8 @@ else
     echo "apt-get update failed (try $try of 2)"; [[ $try -lt 2 ]] && sleep 5
   done
   # Downloads go to the kept folder, so the next job on this image installs them from the cache.
-  sudo mkdir -p "$DEBS/partial" && APT+=(-o "Dir::Cache::archives=$DEBS")
+  # made as the runner user: a root-owned studio-tools folder would stop fetch_tools.py below (Dec 22 test show)
+  mkdir -p "$DEBS/partial" && APT+=(-o "Dir::Cache::archives=$DEBS")
   for try in 1 2; do
     sudo timeout 150 apt-get "${APT[@]}" install -y -qq $PKGS >/dev/null && break
     [[ $try -eq 2 ]] && { echo "apt-get install failed twice"; exit 1; }
