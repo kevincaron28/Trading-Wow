@@ -34,7 +34,7 @@ import {
 } from "./store.ts";
 import type { PricePoint } from "../src/lib/candles.ts";
 import { TIP_SHARDS, TIP_VERSION, tipEntry, tipShard, type TipShard } from "./tooltips.ts";
-import { REGION_HOUSES, REGION_UNUSED, discover, parseRegion, type Discovery, type HouseDef, type Region } from "./regions.ts";
+import { REGION_HOUSES, REGION_UNUSED, discover, hardcoreHouses, parseRegion, type Discovery, type HouseDef, type Region, type RulesetHouses } from "./regions.ts";
 
 /** GOLDLINE_REGION (default us): which Forever region this run collects (collector/regions.ts). */
 const REGION: Region = parseRegion(process.env.GOLDLINE_REGION);
@@ -296,12 +296,19 @@ async function main(): Promise<void> {
   const catalog = readJson<Record<string, CatalogRow>>(join(dataDir, "items.json"), {});
   const seen = new Set<number>();
   meta.region = REGION;
-  meta.discovery = (await discoverHouses(bearer)) ?? meta.discovery;
+  const found = await discoverHouses(bearer);
+  meta.discovery = found?.discovery ?? meta.discovery;
+  // Hardcore houses (collector/regions.ts hardcoreHouses): the ones found now, and the ones already being collected
+  // (realm "hc" in meta.json), so an hour whose discovery fails still collects them.
+  const extra = [...(found?.hardcore ?? []), ...meta.houses.filter((h) => h.realm === "hc" && (h.faction === "alliance" || h.faction === "horde" || h.faction === "blackwater")).map((h) => ({ id: h.id, realm: "hc", faction: h.faction as HouseDef["faction"] }))];
+  const houses: HouseDef[] = [...HOUSES];
+  for (const h of extra) if (!houses.some((x) => x.id === h.id)) houses.push(h);
+  if (houses.length > HOUSES.length) log(`Hardcore houses collected: ${houses.slice(HOUSES.length).map((h) => `${h.id} ${h.faction}`).join(", ")}`);
 
   let stored = 0;
   let fetchMs = 0;
   let storeMs = 0;
-  for (const house of HOUSES) {
+  for (const house of houses) {
     const t0 = Date.now();
     const snap = await fetchHouse(bearer, house.id, meta);
     fetchMs += Date.now() - t0;
@@ -419,21 +426,25 @@ async function main(): Promise<void> {
  * The ruleset and auction house indexes (two small calls): a ruleset or house that appears after launch, such as
  * Hardcore, is logged and kept in meta.json `discovery`, so it can be added to collector/regions.ts. Null on failure.
  */
-async function discoverHouses(bearer: string): Promise<Discovery | null> {
+async function discoverHouses(bearer: string): Promise<{ discovery: Discovery; hardcore: HouseDef[] } | null> {
   try {
     const rulesets = await api<{ rulesets?: { id: number; name?: unknown }[] }>(bearer, "/data/wow/ruleset/index", DYNAMIC, 2);
     const list = rulesets.body?.rulesets ?? [];
     if (!list.length) return null;
     const houses: number[] = [];
+    const indexes: RulesetHouses[] = [];
     // Every ruleset lists the same houses today; a new ruleset may bring its own, so each one is read.
     for (const r of list) {
-      const index = await api<{ auctions?: { id: number }[] }>(bearer, `/data/wow/ruleset/${r.id}/auctions/index`, DYNAMIC, 2);
-      for (const h of index.body?.auctions ?? []) houses.push(h.id);
+      const index = await api<{ auctions?: { id: number; name?: unknown }[] }>(bearer, `/data/wow/ruleset/${r.id}/auctions/index`, DYNAMIC, 2);
+      const auctions = (index.body?.auctions ?? []).filter((h) => Number.isInteger(h?.id));
+      for (const h of auctions) houses.push(h.id);
+      indexes.push({ ruleset: r, auctions });
     }
     const found = discover(list, houses, HOUSES, Math.floor(Date.now() / 1_000), REGION_UNUSED[REGION]);
     if (found.newRulesets.length) log(`new ruleset(s) in ${REGION}: ${found.newRulesets.map((r) => `${r.id} ${r.name}`).join(", ")}`);
     if (found.newHouses.length) log(`house(s) listed in ${REGION} but not collected: ${found.newHouses.join(", ")}`);
-    return found;
+    const hardcore = process.env.GOLDLINE_HARDCORE === "off" ? [] : hardcoreHouses(indexes, HOUSES);
+    return { discovery: found, hardcore };
   } catch (error) {
     log(`discovery failed: ${error instanceof Error ? error.message : error}`);
     return null;
