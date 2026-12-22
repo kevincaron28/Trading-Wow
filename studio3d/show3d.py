@@ -20,7 +20,7 @@ between them: quad box (cold open, sign-off), two-shot split (handoffs, reaction
       Same show with one still picture per anchor (STILLS/<id>.png): a quick animatic without Blender.
 """
 from __future__ import annotations
-import argparse, bisect, datetime as dt, hashlib, json, math, pathlib, re, subprocess as sp, sys
+import argparse, bisect, datetime as dt, hashlib, json, math, os, pathlib, re, subprocess as sp, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
 
@@ -418,8 +418,28 @@ def show_name(show):
     return shows.name(host).upper() if host in shows.SHOWS else ""
 
 
+def slim_band():
+    """The clean top band (media/ROADMAP.md Phase 10, V1; Kevin, Dec 22): logo, show name, ON AIR and the AI label on one
+    dark strip, with date, data time and realm in a tag for the first seconds. GOLDCANDLE_TOP_BAND=classic brings back
+    the Dec 21 header (three lines of text over the picture)."""
+    return os.environ.get("GOLDCANDLE_TOP_BAND", "slim").strip().lower() != "classic"
+
+
+STRIP = (236, 318)   # the dark strip's top and bottom, then a 3 px gold rule
+DATE_TAG_S = 3.2     # how long the date tag shows at the start of the show
+
+
 def header(show) -> Image.Image:
     im = Image.new("RGBA", (W, 420), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    if slim_band():
+        # Kevin, Dec 22: the band was hard to read over the graded picture, so it sits on a solid strip.
+        d.rectangle((0, STRIP[0], W, STRIP[1]), fill=(*v2.INK, 232)); d.rectangle((0, STRIP[1], W, STRIP[1] + 3), fill=v2.GOLD)
+        v2.logo(d, v2.SAFE_L, 254, 0.9); f = v2.font(46, "Black"); d.text((v2.SAFE_L + 62, 250), "GOLDCANDLE", font=f, fill=v2.GOLD)
+        name = show_name(show)
+        if name:
+            x = v2.SAFE_L + 62 + d.textlength("GOLDCANDLE", font=f) + 18; fp = v2.font(24, "Black"); nw = d.textlength(name, font=fp)
+            d.rounded_rectangle((x, 262, x + nw + 24, 296), 8, fill=v2.GOLD); d.text((x + 12, 265), name, font=fp, fill=v2.INK)
+        return im
     v2.logo(d, v2.SAFE_L, 254, 0.9)
     d.text((v2.SAFE_L + 62, 250), "GOLDCANDLE", font=v2.font(46, "Black"), fill=v2.GOLD)
     name = show_name(show)   # Dec 21: the show's name stays on screen the whole time, next to the channel's
@@ -435,6 +455,33 @@ def header(show) -> Image.Image:
     return im
 
 
+def date_tag(show, now) -> Image.Image | None:
+    """Slim band only: the day, the data time and the realm under the strip for the show's first seconds, then a fade."""
+    if not slim_band() or now >= DATE_TAG_S:
+        return None
+    a = 1.0 if now < DATE_TAG_S - 0.4 else max(0.0, (DATE_TAG_S - now) / 0.4)
+    clock = data_clock(show)
+    t = "  •  ".join(x for x in (header_date(show), clock, show.get("house", "")) if x)
+    im = Image.new("RGBA", (W, 56), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    f = v2.fit(d, t, 24, v2.SAFE_R - v2.SAFE_L - 28, "SemiBold"); w = d.textlength(t, font=f)
+    d.rounded_rectangle((v2.SAFE_L, 6, v2.SAFE_L + w + 28, 46), 9, fill=(*v2.INK, int(220 * a)))
+    d.text((v2.SAFE_L + 14, 12), t, font=f, fill=(*v2.WHITE, int(255 * a)))
+    return im
+
+
+_slim_shade = {}
+def shade():
+    """The darkening mask under the graphics. The slim band needs only a short fade behind its strip; the bottom keeps
+    episode3d's shade for the captions and ticker."""
+    if not slim_band():
+        return e3.SHADE
+    if "m" not in _slim_shade:
+        a = np.asarray(e3.SHADE).copy(); a[:H // 2] = 0; y = np.arange(380)
+        a[:380, :] = np.maximum(a[:380, :], (150 * (1 - y / 380) ** 1.6)[:, None].astype(np.uint8))
+        _slim_shade["m"] = Image.fromarray(a)
+    return _slim_shade["m"]
+
+
 def title_card(show, beats=None):
     """The title frame (title_frame.py) for a planned show: its host show, its hook beat's story and figure, and the day
     the numbers are from. (picture, report). It replaced the show card of PR 221 on the first frames (Kevin, Dec 21)."""
@@ -444,6 +491,13 @@ def title_card(show, beats=None):
 def on_air_bug(now, clock) -> Image.Image:
     """Top-right bug: pulsing red dot + ON AIR, and the time the numbers were taken under it."""
     im = Image.new("RGBA", (330, 110), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    if slim_band():   # on the strip: ON AIR and the AI label (YouTube's rules), the data time moves to date_tag
+        f = v2.font(28, "Black"); tw = d.textlength("ON AIR", font=f); x1 = 326; x0 = x1 - tw - 72
+        d.rounded_rectangle((x0, 0, x1, 44), 10, fill=(200, 30, 40))
+        a = 0.55 + 0.45 * (0.5 + 0.5 * math.sin(now * 2 * math.pi / 1.1))
+        d.ellipse((x0 + 16, 12, x0 + 36, 32), fill=(255, 255, 255, int(255 * a))); d.text((x0 + 48, 5), "ON AIR", font=f, fill=v2.WHITE)
+        f2 = v2.font(18, "SemiBold"); t = "AI anchors & voices"; d.text((x1 - d.textlength(t, font=f2), 52), t, font=f2, fill=v2.WHITE)
+        return im
     f = v2.font(30, "Black"); txt = "ON AIR"; tw = d.textlength(txt, font=f)
     x1 = 326; x0 = x1 - tw - 72
     d.rounded_rectangle((x0, 0, x1, 50), 10, fill=(200, 30, 40))
@@ -758,11 +812,11 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                 # Shared newsroom: the room and two-shots are real camera shots, no boxes.
                 im = e3.full_anchor(main)
                 if life: im = camera_apply(im, camera_move(shot, b, now, None, meta["seed"]))
-                im.paste(e3.SHADE_RGB, (0, 0, W, H), e3.SHADE); im.paste(hdr, (0, 0), hdr)
+                im.paste(e3.SHADE_RGB, (0, 0, W, H), shade()); im.paste(hdr, (0, 0), hdr)
             elif shot == "single" and main is not None:
                 im = e3.full_anchor(main)
                 if life: im = camera_apply(im, camera_move(shot, b, now, figs[k]), fr.pip_uv(spk, now) if fr.stage else fr.uv[spk][fr.cam(spk, now)])
-                im.paste(e3.SHADE_RGB, (0, 0, W, H), e3.SHADE); im.paste(hdr, (0, 0), hdr)
+                im.paste(e3.SHADE_RGB, (0, 0, W, H), shade()); im.paste(hdr, (0, 0), hdr)
                 if b["role"] == "hook":   # the lead figure from the very first frame, under his face
                     st = strap(b, t, False); im.paste(st, (0, 1070), st)
                 elif b["role"] == "story":
@@ -789,9 +843,11 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                 p = e3.pip(main, fr.pip_uv(spk, now)); im.paste(p, (v2.SAFE_L - 6, v2.CAPTION_Y - 40), p)
             else:
                 im = backdrop(main if main is not None else Image.new("RGB", (W, H), v2.INK), meta["seed"])
-                im.paste(e3.SHADE_RGB, (0, 0, W, H), e3.SHADE); im.paste(hdr, (0, 0), hdr)
+                im.paste(e3.SHADE_RGB, (0, 0, W, H), shade()); im.paste(hdr, (0, 0), hdr)
                 layout(im, fr, b, now, anchors)
             bug = on_air_bug(now, clock); im.paste(bug, (v2.SAFE_R + 150 - bug.width, 246), bug)
+            tag = date_tag(show, now)
+            if tag: im.paste(tag, (0, STRIP[1] + 12), tag)
             if alert_start is not None:
                 bb = breaking_banner(now - alert_start)
                 if bb: im.paste(bb, (0, 960), bb)
