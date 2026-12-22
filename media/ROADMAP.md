@@ -288,6 +288,21 @@ stage passes again on a saved scene (emotes, finish) needs no MPFB and no GitHub
   phoneme timings from the script text (all 15 visemes instead of Rhubarb's 9 shapes), free and on GitHub's CPU.
   Item 20 is unlikely on the GTX 1060 (see there). Size: M.
 
+### Phase 8b: more moves (Kevin, Dec 22: "also plan and create more animation")
+Ranked by how much they add for the work. Labelled M1, M2 ... Moves come from the story, not only the script's tag.
+
+- [x] **M1. Big gain: fist pump.** `show_emotes` "pump": a fist yanked down to the ribs on a story or hook of 10% or more up. Built Dec 22, branch `claude/goldcandle-more-moves`.
+- [x] **M2. Crash: facepalm.** "facepalm": the palm on the brow and the head tipped into it on a story or hook of 10% or more down, in the speaker's own close-up only (in a two-shot he faces the partner, so a shrug plays there). Built Dec 22.
+- [x] **M3. Raid lines: chest pound.** "pound": Mags knocks a fist on his chest twice on his raid stories and replies (a raid leader rallying the guild). Built Dec 22.
+- [x] **M4. Grix's call: glasses push.** "adjust": Grix pushes his glasses up by the hinge as he says "Here's my call", in his close-up. Built Dec 22.
+- [ ] **M5. Zip's big moves at the wall.** Pump and facepalm for standing Zip (alerts are where the big moves are), checked with `stand_wall.check`. Size: S.
+- [ ] **M6. Listeners react with the body.** On a crash the listener leans back an inch, on a big gain leans in (`show_react`, chest layer like the emote layers). Size: S.
+- [ ] **M7. Hand to lap.** One hand leaves the desk for the lap while someone else talks for a while, and comes back before his line (A9's last part). Size: M.
+- [ ] **M8. Sign-off variety.** Grix's coin flip, a wave or a salute today; add a tip of two fingers off the desk and a "see you" point at the lens, never the same two shows running. Size: S.
+- [ ] **M9. Fenwick's dry moves.** A slow head shake on a crash ("young Grix...") and a raised finger on a patch note. Size: S.
+- [ ] **M10. Story beats on charts.** While a chart fills the screen the speaker is off camera; a quick reaction cut back to him on the figure (needs the studio's cut plan). Size: M, with the studio set work.
+Camera note: every move plays only while its goblin's body is on screen (`show_habits.on_screen`), and the face-touching ones only in his own close-up, so they fit the studio's cuts as they are.
+
 ### Phase 9: more to say (Kevin's Dec 22 notes)
 Kevin, Dec 22: "more script and maybe ai generated script for free?", "more angles", "more animations all in wow reference",
 and "add anything that stalls or we dont finish on roadmap". Camera angles are in the studio set task, the animations in
