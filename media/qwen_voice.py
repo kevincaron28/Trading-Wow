@@ -10,7 +10,28 @@ import json, os, pathlib, sys
 HERE = pathlib.Path(__file__).resolve().parent
 
 
+LOCK = pathlib.Path(os.environ.get("RUNNER_TEMP") or "/tmp") / "goldcandle-qwen.lock"
+
+
+def tie_to_parent():
+    """Die with the process that started us (Linux PR_SET_PDEATHSIG), so a worker never outlives its show or podcast run."""
+    try:
+        import ctypes, signal
+        ctypes.CDLL("libc.so.6", use_errno=True).prctl(1, signal.SIGKILL)
+        if os.getppid() == 1: os._exit(0)   # the parent already left before the tie was made
+    except (OSError, AttributeError): pass
+
+
+def one_at_a_time():
+    """Hold a machine-wide lock while the model is in memory: a second worker (another script in the same job) waits for
+    the first to exit instead of loading a second 7 GB copy. The lock is released when this process ends."""
+    import fcntl
+    f = open(LOCK, "w"); fcntl.flock(f, fcntl.LOCK_EX); return f
+
+
 def main():
+    tie_to_parent()
+    held = one_at_a_time()  # noqa: F841 - kept open for the life of the process
     # The protocol gets its own copy of stdout; everything the libraries print goes to stderr, so a stray log line can
     # never be read as an answer.
     proto = os.fdopen(os.dup(1), "w", buffering=1); os.dup2(2, 1); sys.stdout = sys.stderr
@@ -37,3 +58,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+    # Leave at once on end of input: library threads (tokenizers, download monitors) must not keep a finished worker and its
+    # model alive. Dec 22: show runs lost their runner about 14 minutes in, after several workers had piled up.
+    sys.stdout.flush(); os._exit(0)
