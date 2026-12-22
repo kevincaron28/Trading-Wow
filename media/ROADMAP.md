@@ -265,9 +265,14 @@ stage passes again on a saved scene (emotes, finish) needs no MPFB and no GitHub
   the mouth (`Grix_Laughing` for Grix, ARKit `jawOpen`/`mouthSmile` for the team), a cheer should grin, think should
   narrow the eyes. Add them as offsets in `show_emotes`, like `show_react._add_face`, without keying the keys
   `grix_face` owns outside the emote's window. Size: S.
-- [ ] **A7. Grix's hair at the ears.** The `short04` hair leaves dark grey smudges where it meets the ear roots, and the
-  glasses' temple arms run through the hair to the ear. Trim the hair's lowest side strands and end the temple arms at
-  the hair line (`grix_look.py`, on the `studio3d-continue` branch that the shows use). Size: S.
+- [ ] **A7. Grix's hair at the ears.** Built Dec 22 at stage time (`studio3d/grix_hair_ears.py`, run by
+  `grix_wow_look` after it raises the ears; the look files on `studio3d-continue` stay as they are): the skin's
+  hair-dark scalp paint fades off the raised ear roots and wherever no visible hair card covers it near the ears, the
+  hair cards fade out within 6 to 18 mm of the ear and the lowest side cards a little higher, and each glasses temple
+  arm ends 4 mm under the hair line with a capped end. Switch: `GOLDCANDLE_GRIX_HAIR_EARS=0` (or the whole look with
+  `GOLDCANDLE_WOW_LOOK=0`). Stills `goldcandle-anchors-2026-12-22/grix-hair-ears/`. Waits for Kevin's look.
+  Original note: The `short04` hair leaves dark grey smudges where it meets the ear roots, and the
+  glasses' temple arms run through the hair to the ear. Size: S.
 - [ ] **A8. Mags.** No show of Dec 21 or 22 had Mags, so A1 and A3 are untested on her. Her Dec 21 close-up held open
   palms flat at the lens. Render a show with her (a raid prep day) and check her emotes and close-up. Size: S.
 - [x] **A9. Idle life.** First step done Dec 22 (`show_emotes.idle_arrays`, same pull request; `GOLDCANDLE_IDLE=0` off): a slow 1.6 degree weight shift of the chest all show, and a short glance down at the desk now and then while someone else talks; still to do: a hand moved from desk to lap. Original note: Between lines the goblins hold still apart from breathing and a finger tap. Add slow weight

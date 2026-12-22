@@ -11,6 +11,9 @@ Applied to the stage scene after anchor_finish, Grix only, original shapes (no o
   glow at the tips, so the red in that pigment is pulled back toward the skin colour.
 * face: a slight sly squint, a little smug and a small one-sided smile, added on top of the animated face.
 
+* hair at the ears: grix_hair_ears.py fades the scalp paint and the lowest hair cards off the raised ear roots and
+  ends the glasses' temple arms at the hair line (GOLDCANDLE_GRIX_HAIR_EARS=0 turns just that off).
+
 GOLDCANDLE_WOW_LOOK=0 turns it all off.
 """
 import math, os
@@ -165,5 +168,9 @@ def apply(rigs):
     body = _body(rig) if rig else None
     if body is None: print("WOW LOOK skipped: no Grix", flush=True); return {}
     out = dict(ears=_ears(body), skin=_skin(body), face=_face(body))
+    try:   # hair and glasses at the raised ears (grix_hair_ears.py, ROADMAP A7); GOLDCANDLE_GRIX_HAIR_EARS=0 off
+        import grix_hair_ears
+        out["hair_ears"] = grix_hair_ears.apply(body, KEY_NAME)
+    except Exception as e: print("HAIR EARS skipped:", e, flush=True)
     print("WOW LOOK grix", out, flush=True)
     return out
