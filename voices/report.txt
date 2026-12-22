@@ -1,0 +1,25 @@
+GoldCandle anchor voices, before and after (same line, same loudness)
+
+GRIX
+  grix-1-now.mp3: 10.6 s, word errors 39%, naturalness 3.46/5
+  grix-2-natural.mp3: 10.4 s, word errors 36%, naturalness 4.13/5
+  grix-3-chatterbox.mp3: 9.8 s, word errors 36%, naturalness 4.38/5
+  grix-4-qwen.mp3: 12.9 s, word errors 36%, naturalness 4.17/5
+
+ZIP
+  zip-1-now.mp3: 7.6 s, word errors 8%, naturalness 3.16/5
+  zip-2-natural.mp3: 8.5 s, word errors 12%, naturalness 4.45/5
+  zip-3-chatterbox.mp3: 7.9 s, word errors 12%, naturalness 4.47/5
+  zip-4-qwen.mp3: 9.0 s, word errors 20%, naturalness 2.89/5
+
+MAGS
+  mags-1-now.mp3: 7.9 s, word errors 8%, naturalness 3.64/5
+  mags-2-natural.mp3: 8.8 s, word errors 8%, naturalness 4.46/5
+  mags-3-chatterbox.mp3: 7.1 s, word errors 21%, naturalness 4.45/5
+  mags-4-qwen.mp3: 7.8 s, word errors 17%, naturalness 4.02/5
+
+FENWICK
+  fenwick-1-now.mp3: 8.8 s, word errors 7%, naturalness 3.53/5
+  fenwick-2-natural.mp3: 11.4 s, word errors 11%, naturalness 4.03/5
+  fenwick-3-chatterbox.mp3: 8.9 s, word errors 7%, naturalness 4.44/5
+  fenwick-4-qwen.mp3: 18.9 s, word errors 7%, naturalness 4.44/5

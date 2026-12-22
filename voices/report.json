@@ -1,0 +1,146 @@
+[
+ {
+  "anchor": "grix",
+  "engine": "now",
+  "seconds": 10.6,
+  "file": "grix-1-now.mp3",
+  "heard": "Hey welcome back to gold candle weekly traders big week on the floor black lotus jumped 40% and the gold candle 100 close the week up 6%",
+  "word_error": 0.393,
+  "naturalness_1_to_5": 3.46
+ },
+ {
+  "anchor": "grix",
+  "engine": "natural",
+  "seconds": 10.4,
+  "file": "grix-2-natural.mp3",
+  "heard": "Heavy.  Welcome back to Gold Candle Weekly, traders.  Big week on the floor.  Black Lotus jumped 40%, and the Gold Candle 100 closed the week up 6%.",
+  "word_error": 0.357,
+  "naturalness_1_to_5": 4.13
+ },
+ {
+  "anchor": "grix",
+  "engine": "chatterbox",
+  "seconds": 9.8,
+  "file": "grix-3-chatterbox.mp3",
+  "heard": "Welcome back to Gold Candle Weekly Traders. Big week on the floor, Black Lotus jumped 40% and the Gold Candle 100 closed the week up 6%.",
+  "word_error": 0.357,
+  "naturalness_1_to_5": 4.38
+ },
+ {
+  "anchor": "grix",
+  "engine": "qwen",
+  "seconds": 12.9,
+  "file": "grix-4-qwen.mp3",
+  "heard": "Hah! Welcome back to Gold Candle Weekly Traders! Big week on the floor! Black Lotus jumped 40%  and the Gold Candle 100 closed the week up! 6%",
+  "word_error": 0.357,
+  "naturalness_1_to_5": 4.17
+ },
+ {
+  "anchor": "zip",
+  "engine": "now",
+  "seconds": 7.6,
+  "file": "zip-1-now.mp3",
+  "heard": "Whoa, boss, look at the wall.  Arcanite bar more than doubled this week, now 42 gold.  That's the biggest jump on the whole board.",
+  "word_error": 0.08,
+  "naturalness_1_to_5": 3.16
+ },
+ {
+  "anchor": "zip",
+  "engine": "natural",
+  "seconds": 8.5,
+  "file": "zip-2-natural.mp3",
+  "heard": "Woah, boss, look at the wall.  Arcanite bar more than doubled this week, now 42 gold.  That's the biggest jump on the whole board.",
+  "word_error": 0.12,
+  "naturalness_1_to_5": 4.45
+ },
+ {
+  "anchor": "zip",
+  "engine": "chatterbox",
+  "seconds": 7.9,
+  "file": "zip-3-chatterbox.mp3",
+  "heard": "Woah, boss, look at the wall.  Arcanite bar more than doubled this week, now 42 gold.  That's the biggest jump on the whole board.",
+  "word_error": 0.12,
+  "naturalness_1_to_5": 4.47
+ },
+ {
+  "anchor": "zip",
+  "engine": "qwen",
+  "seconds": 9.0,
+  "file": "zip-4-qwen.mp3",
+  "heard": "Whoa, boss, look at the wall.  Ark and I bar more than doubled this week, now 42 gold.  That's the biggest jump on the whole board.",
+  "word_error": 0.2,
+  "naturalness_1_to_5": 2.89
+ },
+ {
+  "anchor": "mags",
+  "engine": "now",
+  "seconds": 7.9,
+  "file": "mags-1-now.mp3",
+  "heard": "Alright raiders listen up, flask of the titans fell 12% this week so the guild bank goes  a little further before raid night.",
+  "word_error": 0.083,
+  "naturalness_1_to_5": 3.64
+ },
+ {
+  "anchor": "mags",
+  "engine": "natural",
+  "seconds": 8.8,
+  "file": "mags-2-natural.mp3",
+  "heard": "Alright, raiders, listen up.  Flask of the Titans fell 12% this week, so the guild bank goes a little further before raid night.",
+  "word_error": 0.083,
+  "naturalness_1_to_5": 4.46
+ },
+ {
+  "anchor": "mags",
+  "engine": "chatterbox",
+  "seconds": 7.1,
+  "file": "mags-3-chatterbox.mp3",
+  "heard": "R.I. Raiders listen up.  Flask of the Titans felt 12% this week,  so the Guild Bank goes a little further before raid night.",
+  "word_error": 0.208,
+  "naturalness_1_to_5": 4.45
+ },
+ {
+  "anchor": "mags",
+  "engine": "qwen",
+  "seconds": 7.8,
+  "file": "mags-4-qwen.mp3",
+  "heard": "All right, Raiders, listen up.  Flask of the Titans fell 12% this week,  so the Guild Bank goes a little further before Raid night.",
+  "word_error": 0.167,
+  "naturalness_1_to_5": 4.02
+ },
+ {
+  "anchor": "fenwick",
+  "engine": "now",
+  "seconds": 8.8,
+  "file": "fenwick-1-now.mp3",
+  "heard": "Ah a letter from Blizzard. In my day we read these by Candlelight. This week brings a set of hot fixes  and the mage changes are now live.",
+  "word_error": 0.074,
+  "naturalness_1_to_5": 3.53
+ },
+ {
+  "anchor": "fenwick",
+  "engine": "natural",
+  "seconds": 11.4,
+  "file": "fenwick-2-natural.mp3",
+  "heard": "Oh, a letter from Blizzard.  In my day, we read these by Candlelight.  This week brings a set of heart fixes  and the mage changes are now live.",
+  "word_error": 0.111,
+  "naturalness_1_to_5": 4.03
+ },
+ {
+  "anchor": "fenwick",
+  "engine": "chatterbox",
+  "seconds": 8.9,
+  "file": "fenwick-3-chatterbox.mp3",
+  "heard": "Ah, a letter from Blizzard. In my day, we read these by Candlelight. This week brings  a set of hot fixes and the mage changes are now live.",
+  "word_error": 0.074,
+  "naturalness_1_to_5": 4.44
+ },
+ {
+  "anchor": "fenwick",
+  "engine": "qwen",
+  "seconds": 18.9,
+  "file": "fenwick-4-qwen.mp3",
+  "heard": "Ah, a letter from Blizzard.  In my day, we read these by Candlelight.  This week brings a set of hot fixes, and the mage changes are now live.",
+  "word_error": 0.074,
+  "naturalness_1_to_5": 4.44
+ }
+]
