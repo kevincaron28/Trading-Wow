@@ -175,6 +175,20 @@ class WowFlavor(unittest.TestCase):
         self.assertFalse(any(hello("2027-01-06").startswith(p) for p in B.EVENT_GREET["winter-veil"]))     # after the span
         self.assertFalse(any(sign("2027-01-06").startswith(p) for p in B.EVENT_CLOSE["winter-veil"]))
 
+    def test_hardcore_week_once_only(self):
+        """ROADMAP W10: Hardcore's launch week (doors open Feb 4, 2027, after that day's shows)."""
+        self.assertIsNone(B.event("2027-02-04")); self.assertEqual(B.event("2027-02-05"), "hardcore")
+        self.assertEqual(B.event("2027-02-11"), "hardcore"); self.assertIsNone(B.event("2027-02-12"))
+        self.assertIsNone(B.event("2028-02-07"))   # one time: not every February
+        for line in B.EVENT_GREET["hardcore"] + B.EVENT_CLOSE["hardcore"]:
+            self.assertEqual(L.vet(line), [], line)
+            self.assertFalse(any(ch.isdigit() for ch in line), line)
+        self.assertTrue(all(len(x.split()) <= 2 for x in B.EVENT_CLOSE["hardcore"]))
+        opens, closes = B.event_opens("2027-02-07"), B.event_closes("2027-02-07")
+        for p in B.EVENT_GREET["hardcore"]: self.assertTrue(any(l.startswith(p) for l in opens), p)
+        for l in closes: self.assertTrue(5 <= len(l.split()) <= 7 and "WoW Forever deals" in l, l)
+        for l in opens: self.assertEqual(L.vet(l, ("with",)), [], l)
+
     def test_raid_names_pass_but_the_dragon_alone_does_not(self):
         self.assertEqual(L.vet("Onyxia's Lair raiders, listen up."), [])
         self.assertEqual(L.vet("Barrow Deeps first, then Hyjal Summit."), [])

@@ -95,17 +95,30 @@ HOLIDAY = {"12-24": ["Winter Veil eve, goblins.", "Winter Veil eve on the floor.
 # Jan 2 (reported by Warcraft Tavern, Dec 15 2026; Blizzard's own Winter Veil post gives Dec 15 to Jan 2 for the main
 # game). A later event goes in only once Blizzard posts its dates. (name, first day, last day as MM-DD; a span may cross
 # the new year.)
-EVENTS = [("winter-veil", "12-15", "01-02")]
+EVENTS = [("winter-veil", "12-15", "01-02"),
+          # Hardcore's launch week (ROADMAP W10, with F1): Blizzard opens the Hardcore ruleset in WoW: Forever on
+          # Feb 4, 2027 at 3 PM PST, after that day's shows, so its week runs from the Feb 5 show to the Feb 11 one. A
+          # one-time span: its days carry the year (YYYY-MM-DD) and match only that year.
+          ("hardcore", "2027-02-05", "2027-02-11")]
 EVENT_GREET = {"winter-veil": [
     "Happy Winter Veil, goblins.", "Winter Veil lanterns are lit, traders.", "Feast of Winter Veil on the floor.",
     "Snow on the docks, gold on the board.", "Even Everlook is merry this week.", "Stockings hung on the vault door.",
     "Winter Veil shoppers, gather round.", "Holly on the counter, coin in the till.", "Ratchet's docks wear ribbons today.",
     "Gadgetzan has snow? Heh. In my dreams.", "Winter Veil cheer from the counting house.", "Ribbons on every crate today.",
-    "Booty Bay hung its winter lanterns.", "Gifts wrapped, ledgers open.", "Cozy by the counting house fire."]}
+    "Booty Bay hung its winter lanterns.", "Gifts wrapped, ledgers open.", "Cozy by the counting house fire."],
+    # No market claims: the HARDCORE WEEK card (media/hardcore.py) says what moved, from verified prices.
+    "hardcore": [
+    "Hardcore week on the floor, goblins.", "One life, one ledger. Hardcore week.", "Hardcore is open, traders.",
+    "Fresh Hardcore market, fresh ledger.", "Hardcore week. Tread carefully, goblins.", "Hardcore traders, welcome in.",
+    "One life to live, coin to count.", "Hardcore week, and the counter is busy.", "New Hardcore realm, new ledger.",
+    "Brave goblins only. Hardcore week.", "Hardcore week at the counting house.", "Careful out there. It's Hardcore week.",
+    "Hardcore is live, ledgers ready.", "No second chances. Hardcore week.", "Welcome, Hardcore heroes."]}
 # Two words at most: the whole sign-off stays 5 to 7 words with the call to subscribe (MAX and _ok's close rule).
 EVENT_CLOSE = {"winter-veil": [
     "Feast well.", "Warm feasting.", "Stay cozy.", "Snowy coins.", "Gifts wrapped.", "Merry feasting.", "Happy feasting.",
-    "Stay warm.", "Ribbons on."]}
+    "Stay warm.", "Ribbons on."],
+    "hardcore": ["Stay alive.", "Play safe.", "Tread carefully.", "Live long.", "Stay healthy.", "Don't die.",
+                 "Survive, goblins.", "Careful now.", "Stay sharp."]}
 
 # ---------------------------------------------------------------------------------------------- sign-offs (Grix, short)
 # 5 to 7 words, "subscribe" and "WoW Forever deals" (ROADMAP item 36), about 2 s.
@@ -428,6 +441,9 @@ def event(key):
     md = str(key)[5:10]
     if len(md) != 5 or md[2] != "-": return None
     for name, a, b in EVENTS:
+        if len(a) == 10:   # a one-time span with its year (Hardcore's launch week)
+            if a <= str(key)[:10] <= b: return name
+            continue
         if (a <= md <= b) if a <= b else (md >= a or md <= b): return name
     return None
 
