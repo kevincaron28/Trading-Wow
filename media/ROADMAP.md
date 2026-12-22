@@ -391,7 +391,7 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   market starts from nothing, which no other tool will have charted from hour one. Plan: confirm its houses on the API the
   day it opens (the collector already flags a new ruleset), add it to the app's picker, keep its own history and indexes,
   and a "Hardcore launch week" show (first prices, what doubled, what crashed). Blizzard doesn't say whether standard
-  Hardcore has its own auction houses, so check before promising anything. Size: M. Free.
+  Hardcore has its own auction houses, so check before promising anything. Size: M. Free. Status: built Dec 22 (branch `claude/goldcandle-hardcore-day-one`, waits for Kevin's yes): the collector starts on Hardcore's own houses by itself the hour Blizzard lists them, as realm "hc", when each house's name gives one faction (`collector/regions.ts hardcoreHouses`; `GOLDLINE_HARDCORE=off` turns it off); its history and latest files follow from there. From Feb 4 to 11 the daily adds a HARDCORE WEEK card (`media/hardcore.py`): the busy Hardcore item that moved most from its first hour to now, 25% or more, Horde house first. No houses, no card. Left: the app's house picker (an app update), Hardcore indexes, and checking the real house names on Feb 4.
 - [ ] **F2. Did the change move the market?** When Blizzard posts a class, raid or recipe change (already read for the news
   Shorts), save the items it touches and, 24 hours and 7 days later, compare their prices with the week before. One app card
   per change and a short "after the patch" segment for Fenwick. Uses only our own price history, so every figure stays
