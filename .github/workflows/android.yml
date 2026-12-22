@@ -32,6 +32,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      # The NDK that android/app/build.gradle names: Gradle uses it to put native debug symbols in the Play bundle.
+      - name: Install the NDK
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install "ndk;27.0.12077973" | tr "\r" "\n" | grep -v "%" | tail -2
       - run: npm ci
       - run: npm test
       # The app's bundle (with the ad banner code); it is also what web-bundle.zip ships over the air.

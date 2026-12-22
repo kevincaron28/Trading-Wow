@@ -3,6 +3,9 @@ apply plugin: 'com.android.application'
 android {
     namespace = "top.kcaron.goldline"
     compileSdk = rootProject.ext.compileSdkVersion
+    // The NDK only strips native libraries and extracts their debug symbols here (no C/C++ of our own). The Android APK
+    // workflow installs this version; Android Studio installs it on first build if it is missing.
+    ndkVersion = "27.0.12077973"
     defaultConfig {
         applicationId "top.kcaron.goldline"
         minSdkVersion rootProject.ext.minSdkVersion
