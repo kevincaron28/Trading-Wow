@@ -182,6 +182,9 @@ SIDE_HEAD = (252, 640)    # where the speaker's head lands: ear tips about 518 p
 SECONDS_FULL, SECONDS_HALF = 112.0, 36.0   # GitHub seconds a final frame (render_quality.py bench); half size is a guess (~a third)
 
 
+TITLE_TURN = 0.45   # seconds before the cut that the title-to-show whoosh starts (it was 0.18, peaking on the first word)
+
+
 def side_chart_on():
     import os
     return os.environ.get("GOLDCANDLE_SIDE_CHART", "").strip().lower() in ("on", "1", "true", "lead")
@@ -340,7 +343,9 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
     # mix.wav runs on the video's clock: the title frame first, under the opening bell and horn call alone (no voice: the
     # card has to read, and the hook figure is said with the strap showing it), a steam whoosh into the cut, then the show.
     lead = np.zeros(int(round(title * SR)), np.float32)
-    shifted = [(name, at + title) for name, at in events] + ([("turn", title - 0.18)] if title else [])
+    # The whoosh into the cut peaks 0.25 s in: start it TITLE_TURN before the cut so it has died away by the first word
+    # (Kevin, Dec 22: Grix's first word was lost under it and the opening).
+    shifted = [(name, at + title) for name, at in events] + ([("turn", title - TITLE_TURN)] if title else [])
     e3.write_wav(out / "mix.wav", goblin_audio.mix(np.concatenate([lead, voice]), shifted, total + title, seed)[: int((total + title) * SR)])
 
     # ---- one plan folder per anchor, in the shape perform_grix.py reads (master times, own voice only)

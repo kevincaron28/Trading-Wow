@@ -90,6 +90,19 @@ def mood_of(c):
 def line(who, text, fact=False): return dict(who=who, text=text, fact=fact)
 
 
+def tight():
+    """The tighter episode (Kevin, Dec 22: "little important information compared to all the filler talk or exchange"), on
+    unless GOLDCANDLE_TIGHT is 0, as for the Shorts (studio3d/show_script.py): no warm-up line before a desk's first figure
+    (Fenwick's spectacles, Mags's "Workbench report", Zip's "Green lights"), Zip's hello and her reaction after the first
+    item of each list only. The hello, the crew, one Fenwick aside before the news and the sign-off stay."""
+    return str(os.environ.get("GOLDCANDLE_TIGHT", "1")).strip().lower() not in ("0", "off", "no", "false")
+
+
+def warm(who, slot, options, key, used):
+    """A no-figure warm-up line, or nothing in the tight episode."""
+    return [] if tight() else [line(who, pick(key, slot, options, used))]
+
+
 def build(r, catalog, key, now, manual=False, news=None, gap=None):
     """The episode script: a list of segments, each a list of lines {who, text, fact}. None when the week has no
     verified market or movers (the same rule as the weekly Short).
@@ -127,11 +140,11 @@ def build(r, catalog, key, now, manual=False, news=None, gap=None):
     hello = bank("opens", mood_of(top[3])) or ["Good day, goblins. I'm Grix."]
     segs.append(dict(name="hello", sting="opening", lines=[
         line("grix", pick(key, "hello", hello, used)), line("grix", pick(key, "intro", INTRO, used)),
-        line("grix", pick(key, "crew", CREW, used)), line("zip", pick(key, "zip-hello", ZIP_HELLO, used))]))
+        line("grix", pick(key, "crew", CREW, used))] + warm("zip", "zip-hello", ZIP_HELLO, key, used)))
 
     # 3. The whole market (Fenwick's ledger).
     voice = f"The GoldCandle one hundred index {P.direction(market[3])} {P.speech_pct(market[3])} this week."
-    lines = [line("grix", pick(key, "to-index", TO_INDEX, used)), line("fenwick", pick(key, "fenwick-in", FENWICK_IN, used)),
+    lines = [line("grix", pick(key, "to-index", TO_INDEX, used))] + warm("fenwick", "fenwick-in", FENWICK_IN, key, used) + [
              line("fenwick", voice, True)]
     sector = P.biggest_sector(r, exclude=("raidprep",))
     if sector and abs(sector[3]) >= 5:
@@ -148,10 +161,10 @@ def build(r, catalog, key, now, manual=False, news=None, gap=None):
     # 4 and 5. Risers, then fallers: Grix reads, Zip reacts after each.
     for side, rows, to, zin in (("risers", risers, TO_RISERS, ZIP_RISERS), ("fallers", fallers, TO_FALLERS, ZIP_FALLERS)):
         if not rows: continue
-        lines = [line("grix", pick(key, f"to-{side}", to, used)), line("zip", pick(key, f"zip-{side}", zin, used))]
+        lines = [line("grix", pick(key, f"to-{side}", to, used))] + warm("zip", f"zip-{side}", zin, key, used)
         for k, row in enumerate(rows):
             lines.append(line("grix", mover(row, f"{side}{k}", first=k == 0), True))
-            react = bank("reacts", mood_of(row[3]))
+            react = bank("reacts", mood_of(row[3])) if k == 0 or not tight() else None
             if react: lines.append(line("zip", pick(key, f"react-{side}{k}", react, used)))
         segs.append(dict(name=side, sting="coins", lines=lines))
 
@@ -183,8 +196,8 @@ def build(r, catalog, key, now, manual=False, news=None, gap=None):
         lines += [line("grix", pick(key, "to-raid", TO_RAID, used)),
                   line("mags", f"Raid consumable sales {P.direction(raid['change'])} {P.speech_pct(raid['change'])} from last week.", True)]
     if lines:
-        segs.append(dict(name="workbench", sting="turn", lines=[line("grix", pick(key, "to-mags", TO_MAGS, used)),
-                                                                 line("mags", pick(key, "mags-in", MAGS_IN, used))] + lines))
+        segs.append(dict(name="workbench", sting="turn", lines=[line("grix", pick(key, "to-mags", TO_MAGS, used))]
+                         + warm("mags", "mags-in", MAGS_IN, key, used) + lines))
 
     # 8. From the newsroom: the week's Blizzard posts (Fenwick), then the faction gap now (Zip).
     if news:
@@ -193,8 +206,8 @@ def build(r, catalog, key, now, manual=False, news=None, gap=None):
             for k, t in enumerate(said): lines.append(line("fenwick", f"From {day}: {t}" if k == 0 else t, True))
         segs.append(dict(name="newsroom", sting="turn", lines=lines))
     if gap:
-        segs.append(dict(name="faction gap", sting="coins", lines=[line("grix", pick(key, "to-gap", TO_GAP, used)),
-                         line("zip", pick(key, "zip-gap", ZIP_GAP, used))] + [line("zip", t, True) for t in gap]))
+        segs.append(dict(name="faction gap", sting="coins", lines=[line("grix", pick(key, "to-gap", TO_GAP, used))]
+                         + warm("zip", "zip-gap", ZIP_GAP, key, used) + [line("zip", t, True) for t in gap]))
 
     # 9. Sign-off.
     segs.append(dict(name="sign-off", sting="closing", lines=[line("grix", pick(key, "outro", OUTRO, used)), line("grix", CTA)]))

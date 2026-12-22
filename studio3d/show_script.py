@@ -65,6 +65,43 @@ LONG_TARGET = {"gap": 45.0, "weekly": 45.0}
 # say what are the actuall buffs ... while also reducing the amount of wasted air time"): the length budget still trims them.
 SHORT_KEEP = {"daily": 2, "weekly": 2, "alert": 2, "raid": 2, "news": 3, "gap": 1}
 
+# Tighter shows (Kevin, Dec 22: "the latest episodes seem to have little important information compared to all the filler
+# talk or exchange"). On by default; GOLDCANDLE_TIGHT=0 gives back the looser show of the morning of Dec 22. Facts first,
+# fewer and shorter exchanges, and one light goblin line per Short:
+#   short: the hello names the guest and the guest reads the story straight away (no toss, no reply, no "Thanks, Zip"), as
+#          the news Short already did (item 50); Grix's call has no "My take." lead-in and doesn't say again a figure the
+#          show just said; one tradeskill aside when it fits; the sign-off stays (it is the call to subscribe).
+#   long:  each desk gets one short toss, a reply only when it carries the news count, one reaction in the show, no bridge,
+#          cross-desk link, guest tag or quip, and the hello doesn't list the team (each toss names its goblin).
+# Both: a story's bare label sentence ("Raid prep report.", "Market alert.") is not read, since the strap shows it, and the
+# lines that remain are the shorter ones of the same banks (Winter Veil, Hardcore week and reset-day hellos included).
+TIGHT_WORDS = {"open": 7, "toss": 6, "segment": 5, "react": 4, "aside": 5}
+LABEL_LEAD = re.compile(r"^(?:Raid night shopping check\.|Raid prep report\.|Before raid night, here's your shopping list\.|"
+                        r"Market alert[.:]|Price alert\.)\s+(?=\S)")
+
+
+def tight(value=None):
+    """True unless GOLDCANDLE_TIGHT (or the argument) is 0/off/no."""
+    v = str(value if value is not None else os.environ.get("GOLDCANDLE_TIGHT", "1")).strip().lower()
+    return v not in ("0", "off", "no", "false")
+
+
+def shorter(options, slot):
+    """The lines of a bank that fit the tight word limit for this slot (placeholders not counted), in their own order; the
+    whole bank when tight is off or no line fits."""
+    if not tight() or slot not in TIGHT_WORDS: return options
+    n = TIGHT_WORDS[slot]
+    keep = [o for o in options if len(re.sub(r"\{\w+\}", "", o).split()) <= n]
+    if not keep: return options
+    if isinstance(options, LB.Walk):
+        out = LB.Walk(keep); out.per = getattr(options, "per", 1); return out
+    return keep
+
+
+def unlabel(voice):
+    """A story line without its bare label sentence, when tight; the rest is the scene's own words."""
+    return LABEL_LEAD.sub("", voice, count=1) if tight() else voice
+
 
 def length(value=None):
     """'short' or 'long': the argument, else GOLDCANDLE_LENGTH, else short. Anything else is an error, not a silent default."""
@@ -450,6 +487,10 @@ def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timin
         flags = dict(react=1, link=False, bridge=False, segments=False, reply=False, aside=True, tag=False, quip=False, quick=True)
         if set(keep) == {"news"}:   # item 50: the hook names the post and the hello names Fenwick, so he reads the changes
             flags.update(react=0, toss=False)   # straight away: no "Fenwick?", no "7 changes, Grix" again, no "Noted. Thanks"
+        if tight():   # every Short goes the news Short's way: the hello names the guest, who reads the story straight away
+            flags.update(react=0, toss=False, quick=False)
+    elif tight():     # long: one short toss per desk, a reply only with the news count, one reaction, no bridge/link/tag/quip
+        flags.update(react=1, link=False, bridge=False, tag=False, quip=False, reply="count")
     if not extras:   # the show with no extra lines at all (test_show_lines.py compares against it)
         flags.update(aside=False, quick=False, quip=False, tag=False)
     order_kinds = list(guests)
@@ -533,7 +574,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         if asided[0] or not flags.get("aside"): return
         t = L.trade(scene)
         if not t: return
-        line = pick("aside-" + t, LB.merged(LB.asides(t), L.texts(L.ASIDE[t]))); asided[0] = True
+        line = pick("aside-" + t, shorter(LB.merged(LB.asides(t), L.texts(L.ASIDE[t])), "aside")); asided[0] = True
         if beats and beats[-1]["role"] == "verdict": speaker = beats[-1]["speaker"]   # Grix goes on after his own call
         beat(speaker, line, "single", "aside", kind=kind, scene=scene, emote=L.emote_of(L.ASIDE[t], line) or LB.emote("aside", line))
 
@@ -546,7 +587,8 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     opens = LB.holiday(hkey) or (LB.merged(LB.opens("reset"), L.RESET_OPEN) if L.is_tuesday(hkey) else   # US weekly reset day
              LB.event_opens(hkey) or   # an in-game event's days (Feast of Winter Veil; ROADMAP W1)
              (COLD_OPEN if not m.startswith(("up", "down")) else LB.opens(m)))
-    beat("grix", pick("open", opens).format(**{"with": (", with " + team_phrase(others)) if others else ""}),
+    named = others if (not tight() or not flags.get("toss", True)) else []   # tight long: each toss names its goblin
+    beat("grix", pick("open", shorter(opens, "open")).format(**{"with": (", with " + team_phrase(named)) if named else ""}),
          "quad", "open", kind=meta_kind, scene=host["scenes"][0])
     chosen_items = {}; reacted = [0]; called = set()
 
@@ -554,7 +596,8 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         """Grix's call right after the scene it is about (show_verdicts.py): at most one per desk and reader, and no more in
         the show than flags["verdicts"]. Returns True when he said one."""
         if desk in called or len(called) >= flags.get("verdicts", 9): return False
-        v = V.verdict(desk[0], scene, aired, pick, nth=len(called))
+        said = {n for b in beats for n in numbers(b["voice"])} if tight() else set()
+        v = V.verdict(desk[0], scene, aired, pick, nth=len(called), prefix=not tight(), avoid=said)
         if not v: return False
         called.add(desk)
         beat("grix", (lead + " " + v.line).strip(), "single", "verdict", kind=desk[0], scene=scene)
@@ -566,11 +609,13 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         n = news_count(ep) if kind == "news" and len(ep["scenes"]) > 1 else None
         idx = segment_scenes(kind, ep, keep[kind], skip_lead=n is not None)
         if flags.get("toss", True):
-            beat("grix", pick("toss-" + kind, TOSS[kind]), "two", "toss", kind=kind, partner=a)
+            beat("grix", pick("toss-" + kind, shorter(TOSS[kind], "toss")), "two", "toss", kind=kind, partner=a)
         lead = ep["scenes"][0]
         quick = flags.get("quick") and kind in ("alert", "raid", "gap") and flags.get("toss", True)
         if not flags.get("reply", True) and not quick and (n is None or not flags.get("toss", True)):
             pass   # a short show goes straight from the toss to the story (a news count reply still carries its figure)
+        elif flags.get("reply") == "count" and not (kind == "news" and n is not None):
+            pass   # tight long show: a reply only when it carries the news count
         elif kind == "news":
             if n is not None:  # "3 changes" is copied from the post's own scene (metric and voice agree)
                 beat(a, pick("reply-news", REPLY["news_count"]).format(changes=changes(n)), "two", "reply", kind=kind, partner="grix", scene=lead)
@@ -583,7 +628,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
             beat(a, pick("reply-" + kind, REPLY[kind]), "two", "reply", kind=kind, partner="grix", scene=lead)
         for j, i in enumerate(idx):
             s = ep["scenes"][i]
-            said = (after_hook(kind, s) if kind == lead_kind and i == 0 and flags.get("after_hook", True) else None) or s["voice"]
+            said = unlabel((after_hook(kind, s) if kind == lead_kind and i == 0 and flags.get("after_hook", True) else None) or s["voice"])
             beat(a, said, "single" if j == 0 else "chart", "story", kind=kind, scene=s, strap=STRAP[kind] if j == 0 else None)
             verdict((kind, a), s, [ep["scenes"][x] for x in idx if x != i])
             aside(a, s, kind)
@@ -602,7 +647,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         if flags["react"] > reacted[0]:
             reacted[0] += 1
             mood = "gold" if kind == "news" else "gap" if kind == "gap" else ("raid_" + raid_price_mood(ep)) if kind == "raid" else lead_mood(story)
-            line = pick("react-" + kind, REACT[mood])
+            line = pick("react-" + kind, shorter(REACT[mood], "react"))
             beat("grix", f"{line} Thanks, {NAMES[a]}.", "two", "react", kind=kind, partner=a, scene=story,
                  emote=L.react_emote(mood))
             if flags.get("tag") and a in L.TAG:   # the guest's word back (long show only)
@@ -613,13 +658,13 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         guest("alert")
     back = ""
     for j, i in enumerate(idx):
-        s = host["scenes"][i]; v = s["voice"]; a = reader.get(i)
+        s = host["scenes"][i]; v = unlabel(s["voice"]); a = reader.get(i)
         if host_kind == lead_kind and i == 0 and flags.get("after_hook", True):
             v = after_hook(host_kind, s) or v
         if j == 0 and flags["bridge"] and len(beats) > 2:   # more than the hook and the hello came first
             v = pick("bridge", BRIDGE) + " " + v
         if a:
-            beat("grix", (back + " " + pick("segment-" + a, SEGMENT_TOSS[a])).strip(), "two", "toss", kind=host_kind, partner=a)
+            beat("grix", (back + " " + pick("segment-" + a, shorter(SEGMENT_TOSS[a], "segment"))).strip(), "two", "toss", kind=host_kind, partner=a)
             beat(a, v, "single", "story", kind=host_kind, scene=s, strap=LABEL_STRAP.get(s.get("label"), SEGMENT_STRAP[a]))
             back = pick("back-" + a, SEGMENT_BACK[a])
         else:

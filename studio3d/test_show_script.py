@@ -221,7 +221,19 @@ def test_verdicts_vary_from_day_to_day():
         for i in range(14):
             ep = load([kind])[kind]; ep["key"] = (dt.date(2026, 12, 21) + dt.timedelta(days=i * step)).isoformat()
             said |= {b["voice"] for b in S.build({kind: ep})["beats"] if b["role"] == "verdict"}
-        assert len(said) >= 6, (kind, said)
+        # The tight show (default since Dec 22) has no "My take." lead-ins, so the variety is the rule's own phrasings: every
+        # one of them is used within two weeks. The looser show keeps its lead-ins and at least six different calls.
+        assert len(said) >= (3 if S.tight() else 6), (kind, said)
+    os.environ["GOLDCANDLE_TIGHT"] = "0"
+    try:
+        for kind in ("daily", "alert"):
+            said = set()
+            for i in range(14):
+                ep = load([kind])[kind]; ep["key"] = (dt.date(2026, 12, 21) + dt.timedelta(days=i)).isoformat()
+                said |= {b["voice"] for b in S.build({kind: ep})["beats"] if b["role"] == "verdict"}
+            assert len(said) >= 6, (kind, said)
+    finally:
+        os.environ.pop("GOLDCANDLE_TIGHT")
 
 
 def test_raid_reaction_matches_the_raider_side():
@@ -407,10 +419,12 @@ def test_short_show_is_one_story_in_35_seconds():
             assert sum(b["role"] == "toss" for b in beats) <= 1 and sum(b["role"] == "react" for b in beats) <= 1, kinds
             items = {b["scene"].get("title") for b in stories if b["scene"].get("label") not in ("MARKET INDEX", "RAID PREP INDEX", "HOTFIXES")}
             assert len(items) <= 1 or kind == "news", (kinds, items)                  # one item per Short (news: one post's changes)
-            if kind == "news":   # item 50: Fenwick reads the changes right after the hello; no toss, count reply or "Thanks"
-                assert not {b["role"] for b in beats} & {"toss", "reply", "react"} and stories[0]["speaker"] == "fenwick", kinds
-                assert beats[2]["role"] == "story", kinds
-            elif kind in ("alert", "raid", "gap"):   # the story is read by its own desk, after one quick toss
+            if kind == "news" or (S.tight() and kind in ("alert", "raid", "gap")):
+                # item 50, and every desk Short since the tight show (Kevin, Dec 22: less filler): the hello names the desk,
+                # which reads its story right after it; no toss, reply or "Thanks"
+                assert not {b["role"] for b in beats} & {"toss", "reply", "react"} and stories[0]["speaker"] == S.DESK[kind], kinds
+                assert beats[2]["role"] == "story" and S.NAMES[S.DESK[kind]] in beats[1]["voice"], kinds
+            elif kind in ("alert", "raid", "gap"):   # the looser show: the story is read by its own desk, after one quick toss
                 toss = next(b for b in beats if b["role"] == "toss")
                 assert toss["partner"] == S.DESK[kind] and stories[0]["speaker"] == S.DESK[kind], kinds
             else:
@@ -477,7 +491,7 @@ def test_lead_figure_is_said_once():
         assert eps[kind]["scenes"][0]["title"] not in story["voice"], (kind, story["voice"])
     for kind in ("alert", "raid"):   # their first story is their chart moment: it keeps its own line
         eps = load([kind]); story = next(b for b in S.build(eps)["beats"] if b["role"] == "story")
-        assert story["voice"] == eps[kind]["scenes"][0]["voice"], (kind, story["voice"])
+        assert story["voice"] == S.unlabel(eps[kind]["scenes"][0]["voice"]), (kind, story["voice"])
     # A story that is not the lead keeps its own full line.
     eps = load(["daily"]); beats = S.build(eps)["beats"]
     assert any(b["voice"] == eps["daily"]["scenes"][1]["voice"] for b in beats if b["role"] == "story")
