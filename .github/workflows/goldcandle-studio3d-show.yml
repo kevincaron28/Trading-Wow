@@ -57,6 +57,8 @@ concurrency:
   group: studio3d-show-${{ github.ref }}-${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 'auto' || (inputs.reuse_run && 'look' || 'review') }}
   cancel-in-progress: ${{ github.event_name != 'schedule' && github.event_name != 'repository_dispatch' }}
 
+# TEMPORARY (goblin polish test show, Kevin Dec 22 "Run the test show"): on branch claude/goblin-polish the Grix look comes
+# from that branch. Remove this override before merging.
 env:
   TOOLS: ${{ github.workspace }}/../studio-tools
   WORK: /home/runner/studio-work
@@ -296,7 +298,7 @@ jobs:
           key: studio-tools-blender-4.5.18-v1
       - name: Latest Grix look (Grix's own branch, not main)
         env:
-          GRIX_REF: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
+          GRIX_REF: ${{ (github.ref_name == 'claude/goblin-polish' && 'claude/goblin-polish') || vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
         run: |
           git fetch -q --depth 1 origin "$GRIX_REF"
           git checkout FETCH_HEAD -- $(git ls-tree --name-only FETCH_HEAD studio3d/ | grep -E '^studio3d/(grix_[a-z_]+|newsroom_grix|create_grix_mpfb|cycles_gpu)\.py$')
@@ -511,7 +513,7 @@ jobs:
           key: studio-tools-blender-4.5.18-v1
       - name: Latest Grix look (Grix's own branch, not main)
         env:
-          GRIX_REF: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
+          GRIX_REF: ${{ (github.ref_name == 'claude/goblin-polish' && 'claude/goblin-polish') || vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
         run: |
           git fetch -q --depth 1 origin "$GRIX_REF"
           git checkout FETCH_HEAD -- $(git ls-tree --name-only FETCH_HEAD studio3d/ | grep -E '^studio3d/(grix_[a-z_]+|newsroom_grix|create_grix_mpfb|cycles_gpu)\.py$')
@@ -571,7 +573,7 @@ jobs:
         continue-on-error: true
         with:
           anchor: ${{ matrix.job.anchor }}
-          grix_ref: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
+          grix_ref: ${{ (github.ref_name == 'claude/goblin-polish' && 'claude/goblin-polish') || vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
           run_id: ${{ needs.plan.outputs.resume || github.run_id }}   # a resumed show renders from the run that staged it
           token: ${{ github.token }}
       - uses: actions/download-artifact@v4
@@ -648,7 +650,7 @@ jobs:
         timeout-minutes: 10
         with:
           anchor: ${{ matrix.job.anchor }}
-          grix_ref: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
+          grix_ref: ${{ (github.ref_name == 'claude/goblin-polish' && 'claude/goblin-polish') || vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
           run_id: ${{ needs.plan.outputs.resume || github.run_id }}
           token: ${{ github.token }}
       - uses: actions/download-artifact@v4
@@ -724,7 +726,7 @@ jobs:
         timeout-minutes: 10
         with:
           anchor: ${{ matrix.job.anchor }}
-          grix_ref: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
+          grix_ref: ${{ (github.ref_name == 'claude/goblin-polish' && 'claude/goblin-polish') || vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
           run_id: ${{ github.run_id }}
           token: ${{ github.token }}
       - name: Render ${{ matrix.job.anchor }} part ${{ matrix.job.shard }}
