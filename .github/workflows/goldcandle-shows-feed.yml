@@ -42,6 +42,7 @@ jobs:
     permissions:
       contents: write   # the `shows` branch (not used on pull requests)
       issues: read      # open render alerts for goldcandle-status.json
+      actions: read     # the show queue and render times from recent show runs
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
