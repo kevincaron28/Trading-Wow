@@ -7,7 +7,7 @@ on:
     - cron: '0 17 * * 2'   # Tuesday noon Toronto, after the US reset recap is out (plan default)
   push:
     branches: ['claude/goldcandle-voices-podcast']
-    paths: ['media/podcast*.py', '.github/workflows/goldcandle-podcast.yml']
+    paths: ['media/podcast*.py', 'media/voices.py', 'media/qwen_voice.py', 'media/assets/voices/**', '.github/workflows/goldcandle-podcast.yml']
   workflow_dispatch:
     inputs:
       key:
