@@ -1,6 +1,6 @@
 # GoldCandle privacy policy
 
-*Last updated: 21 December 2026* · [Version française plus bas](#politique-de-confidentialité-de-goldcandle)
+*Last updated: 22 December 2026* · [Version française plus bas](#politique-de-confidentialité-de-goldcandle)
 
 GoldCandle (listed on Google Play as "GoldCandle: Forever AH Tracker") is a free app that shows World of Warcraft Forever auction house prices. It is made by Kevin Caron, an
 independent developer in Québec, Canada. From version 1.3.0, the Android app shows a small banner advertisement.
@@ -79,6 +79,14 @@ from them; their own privacy policies apply ([Cloudflare](https://www.cloudflare
 [Blizzard](https://www.blizzard.com/legal/privacy), [Google](https://policies.google.com/privacy)). GoldCandle sends no personal
 information with these downloads.
 
+## Shows (YouTube player)
+
+GoldCandle uses YouTube API Services: the shows play in YouTube's embedded player. By watching a show in the app, you
+agree to the [YouTube Terms of Service](https://www.youtube.com/t/terms), and the
+[Google Privacy Policy](https://policies.google.com/privacy) applies to what the player collects. When the player loads,
+YouTube receives basic information such as your IP address and may place, read or recognize cookies or similar technology
+on your device. GoldCandle does not receive or keep any of this, and the player loads only when you tap a show.
+
 ## Feedback, ratings and sharing
 
 - **Feedback.** "Report a problem or send feedback" prepares a message that you send yourself, by e-mail or as a public
@@ -112,7 +120,7 @@ World of Warcraft is a trademark of Blizzard Entertainment, Inc.
 
 # Politique de confidentialité de GoldCandle
 
-*Dernière mise à jour : 21 décembre 2026*
+*Dernière mise à jour : 22 décembre 2026*
 
 GoldCandle (sur Google Play : « GoldCandle: Forever AH Tracker ») est une application gratuite qui affiche les prix de l'hôtel des ventes de World of Warcraft Forever.
 Elle est conçue par Kevin Caron, développeur indépendant au Québec (Canada). À partir de la version 1.3.0, l'application
@@ -202,6 +210,15 @@ leurs propres politiques de confidentialité s'appliquent ([Cloudflare](https://
 [GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement),
 [Blizzard](https://www.blizzard.com/legal/privacy), [Google](https://policies.google.com/privacy?hl=fr)). GoldCandle
 n'envoie aucun renseignement personnel avec ces téléchargements.
+
+## Émissions (lecteur YouTube)
+
+GoldCandle utilise les services d'API YouTube : les émissions jouent dans le lecteur intégré de YouTube. En regardant une
+émission dans l'application, vous acceptez les [conditions d'utilisation de YouTube](https://www.youtube.com/t/terms?hl=fr),
+et les [règles de confidentialité de Google](https://policies.google.com/privacy?hl=fr) s'appliquent à ce que le lecteur
+recueille. Quand le lecteur se charge, YouTube reçoit des informations de base comme votre adresse IP et peut placer,
+lire ou reconnaître des témoins (cookies) ou une technologie semblable sur votre appareil. GoldCandle ne reçoit ni ne
+conserve rien de cela, et le lecteur ne se charge que lorsque vous touchez une émission.
 
 ## Commentaires, évaluations et partage
 
