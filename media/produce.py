@@ -87,6 +87,10 @@ def day_hour(day):
     """UTC hour at which the day (a date or YYYY-MM-DD) ends, for the daily recap and everything made from it."""
     day=dt.date.fromisoformat(day) if isinstance(day,str) else day
     return 12 if day>=DAY_HOUR_FROM else 13
+def day_end(day):
+    """When the day (a date or YYYY-MM-DD) ends, in unix seconds."""
+    day=dt.date.fromisoformat(day) if isinstance(day,str) else day
+    return dt.datetime.combine(day,dt.time(day_hour(day)),UTC).timestamp()
 def daily_day(now):
     """The latest day whose daily recap is ready (half an hour after the day ends)."""
     day=now.date()
@@ -105,10 +109,13 @@ def weekly_end(key):
     day=dt.date.fromisoformat(key)
     return dt.datetime.combine(day,dt.time(RESET_HOUR if day.weekday()==RESET_WEEKDAY else 13),UTC).timestamp()
 def check_recap(r,kind,key,now,manual=False):
-    end=weekly_end(key) if kind=="weekly" else dt.datetime.fromisoformat(key).replace(hour=day_hour(key),tzinfo=UTC).timestamp()
+    end=weekly_end(key) if kind=="weekly" else day_end(key)
     if (r.get("v"),r.get("house"),r.get("kind"),r.get("key"))!=(1,HOUSE,kind,key):
         raise ValueError("recap identity mismatch")
-    if r.get("end")!=end or r.get("start")!=end-(7 if kind=="weekly" else 1)*86400:
+    # A day starts where the day before ended: 22 Dec 2026 (the first day ending at 12:00 UTC) starts at 13:00 on 21 Dec
+    # and is 23 hours long (collector/recaps.ts periods).
+    start=end-7*86400 if kind=="weekly" else day_end(dt.date.fromisoformat(key)-dt.timedelta(days=1))
+    if r.get("end")!=end or r.get("start")!=start:
         raise ValueError("recap period mismatch")
     if end>now.timestamp() or (not manual and now.timestamp()-end> (30*3600 if kind=="daily" else 30*3600)):
         raise ValueError("future or stale recap")

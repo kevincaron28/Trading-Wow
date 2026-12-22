@@ -72,6 +72,23 @@ def plan(workflow, now, event='schedule', **env):
                 else: os.environ[k] = v
         return json.loads(out.read_text().split('matrix=', 1)[1])
 
+class DailyDayEndTests(unittest.TestCase):
+    """22 Dec 2026 is the first day ending at 12:00 UTC: it starts where 21 Dec ended (13:00 UTC) and is 23 hours long
+    (Dec 22: the show picker refused the collector's recap with "recap period mismatch")."""
+    def daily(self, key, start, end):
+        return dict(v=1, house=113, kind='daily', key=key, start=start, end=end)
+
+    def test_change_day_is_23_hours(self):
+        start = dt.datetime(2026, 12, 21, 13, tzinfo=UTC).timestamp(); end = dt.datetime(2026, 12, 22, 12, tzinfo=UTC).timestamp()
+        check_recap(self.daily('2026-12-22', start, end), 'daily', '2026-12-22', dt.datetime(2026, 12, 22, 13, 20, tzinfo=UTC))
+        with self.assertRaises(ValueError):
+            check_recap(self.daily('2026-12-22', end - 86400, end), 'daily', '2026-12-22', dt.datetime(2026, 12, 22, 13, 20, tzinfo=UTC))
+
+    def test_days_either_side_are_24_hours(self):
+        for key, hour, now in [('2026-12-21', 13, dt.datetime(2026, 12, 21, 14, tzinfo=UTC)), ('2026-12-23', 12, dt.datetime(2026, 12, 23, 13, tzinfo=UTC))]:
+            end = dt.datetime.fromisoformat(key).replace(hour=hour, tzinfo=UTC).timestamp()
+            check_recap(self.daily(key, end - 86400, end), 'daily', key, now)
+
 class WorkflowPlanTests(unittest.TestCase):
     def test_weekly_on_reset_day_after_the_recap(self):
         for wf in ('goldcandle-media.yml', 'goldcandle-studio3d-episode.yml'):
