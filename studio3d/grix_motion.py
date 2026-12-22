@@ -248,15 +248,20 @@ def animate(scene, rig, timeline, total, fps=30, seed=7, coin_material=None):
     fr = lambda t: 1 + round(t * fps)
     end = fr(total)
     scene.frame_set(1)
-    # Grix has his own polished hands (hand_polish.py); the news team (scene['anchor_id']) keeps the gestures below.
-    polished = not scene.get('anchor_id')
+    # Polished hands (hand_polish.py) for Grix and, since Dec 21, Mags and Fenwick at the desk (ROADMAP item 11).
+    # Zip at the screen wall gets his standing gestures from stand_wall.py, which replace these; GC_TEAM_HANDS=legacy
+    # gives the team the older gestures below.
+    import os, arm_checks
+    polished = arm_checks.polished_hands(scene.get('anchor_id'), bool(scene.get('gc_wall_library')),
+                                         os.environ.get('GC_TEAM_HANDS', ''))
+    print("MOTION hands for %s: %s" % (scene.get('anchor_id') or 'grix', 'polished' if polished else 'legacy'), flush=True)
     H = Hands(rig); lib = HP.library(H) if polished else _library(H)
     put = HP.key if polished else _key
     arm_bones = set(H.bones)
     IN, OUT = (HP.IN, HP.OUT) if polished else (.32, .36)
     events = _plan(timeline, total, rnd, IN, OUT)
     _key(rig, lib["rest"], 1)
-    busy = []
+    busy = []; over = {}
     for t, g, hold in events:
         a, b = fr(t), fr(t + IN)
         if g == "rub":
@@ -273,7 +278,8 @@ def animate(scene, rig, timeline, total, fps=30, seed=7, coin_material=None):
             _coin(scene, rig, H, fps, t + IN + .27, .62, coin_material)
         elif polished:
             put(rig, lib["rest"], a)
-            put(rig, HP.overshoot(lib["rest"], lib[g]), b); put(rig, lib[g], fr(t + IN + HP.SETTLE))
+            if g not in over: over[g] = HP.safe_overshoot(H, lib["rest"], lib[g])
+            put(rig, over[g], b); put(rig, lib[g], fr(t + IN + HP.SETTLE))
             # the pose keeps drifting a little while he holds it, so it never freezes
             if hold > .7: put(rig, _mix(lib[g], lib["rest"], .09), fr(t + IN + hold * .6))
             c = fr(t + IN + hold); put(rig, lib[g], c)

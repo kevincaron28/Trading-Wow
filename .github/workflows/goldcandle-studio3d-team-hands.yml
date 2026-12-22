@@ -1,0 +1,121 @@
+name: GoldCandle 3D team hands (R&D stills)
+# Private R&D for media/ROADMAP.md item 11: Mags and Fenwick get Grix's polished hands (hand_polish.py) at the desk, and
+# Zip's standing gestures at the screen wall get the same timing. Builds each anchor with the news team's pipeline, poses
+# the test timeline of motion_stills.py twice (GC_TEAM_HANDS=legacy = before, polished = after) and renders small
+# close-up and desk-level stills (360 wide, 8 samples). Zip is checked by numbers and the wall gestures smoke test.
+# Side-by-side sheets go to branch studio3d-episodes, folder branches/<branch>/team-hands. GitHub runners only.
+# Never renders a show, never publishes.
+on:
+  push:
+    branches: ['claude/goldcandle-team-hands**']
+    paths: ['studio3d/hand_polish.py', 'studio3d/grix_motion.py', 'studio3d/arm_checks.py', 'studio3d/stand_wall.py',
+            'studio3d/motion_stills.py', '.github/workflows/goldcandle-studio3d-team-hands.yml']
+
+permissions:
+  contents: write   # the stills folder on studio3d-episodes
+
+concurrency:
+  group: studio3d-team-hands-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TOOLS: ${{ github.workspace }}/../studio-tools
+  WORK: /home/runner/studio-work
+  BLENDER_USER_RESOURCES: ${{ github.workspace }}/../studio-tools/blender-user
+
+jobs:
+  anchor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        anchor: [mags, fenwick, zip]
+    env:
+      GC_ANCHOR: ${{ matrix.anchor }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Arm rule tests
+        run: python studio3d/test_team_hands.py
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../studio-tools/dl
+          key: studio-tools-blender-4.5.18-v1
+      - name: Latest Grix look (Grix's own branch, as the live show builds the team), this branch's motion
+        env:
+          GRIX_REF: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
+        run: |
+          git fetch -q --depth 1 origin "$GRIX_REF"
+          git checkout FETCH_HEAD -- $(git ls-tree --name-only FETCH_HEAD studio3d/ | grep -E '^studio3d/(grix_[a-z_]+|newsroom_grix|create_grix_mpfb|cycles_gpu)\.py$')
+          git checkout "$GITHUB_SHA" -- studio3d/grix_motion.py
+      - name: Free tools (Blender 4.5 LTS, MPFB, MakeHuman CC0 packs)
+        run: bash studio3d/ci/setup.sh
+      - name: Seated anchor at the desk, before and after
+        if: matrix.anchor != 'zip'
+        run: |
+          pip install -q Pillow numpy
+          SIZE=270 SAMPLES=2 bash studio3d/ci/run_team.sh
+          B="$WORK/team/$GC_ANCHOR/$GC_ANCHOR-newsroom.blend"; mkdir -p "$WORK/out/$GC_ANCHOR"
+          for v in before after; do
+            sw=polished; [ "$v" = before ] && sw=legacy
+            GC_TEAM_HANDS=$sw "$BLENDER" -b "$B" --python studio3d/motion_stills.py -- --out "$WORK/hands/$v" --size 360 --samples 8 > "$WORK/out/$GC_ANCHOR/motion-$v.log" 2>&1 || { tail -60 "$WORK/out/$GC_ANCHOR/motion-$v.log"; exit 1; }
+            grep -E "^MOTION (hands|gestures|desk|palm|hand check)|^HANDS (fit|rest)" "$WORK/out/$GC_ANCHOR/motion-$v.log" | cut -c1-400 || true
+            cp "$WORK/hands/$v/motion-plan.json" "$WORK/out/$GC_ANCHOR/motion-plan-$v.json"
+          done
+          python - <<'PY'
+          import os, pathlib, re
+          from PIL import Image, ImageDraw, ImageFont
+          w = pathlib.Path(os.environ["WORK"]); a = os.environ["GC_ANCHOR"]; out = w / "out" / a
+          try: f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 18)
+          except Exception: f = ImageFont.load_default()
+          key = lambda p: re.sub(r"-[\d.]+s\.jpg$", "", p.name)          # index, gesture and camera; times differ a little
+          before = {key(p): p for p in (w / "hands" / "before").glob("motion-*.jpg")}
+          rows = []
+          for p in sorted((w / "hands" / "after").glob("motion-*.jpg")):
+              b = before.get(key(p))
+              if b is None: continue
+              x, y = Image.open(b).convert("RGB"), Image.open(p).convert("RGB")
+              s = Image.new("RGB", (x.width + y.width + 8, x.height + 30), (16, 18, 24)); d = ImageDraw.Draw(s)
+              s.paste(x, (0, 30)); s.paste(y, (x.width + 8, 30))
+              d.text((6, 5), "BEFORE " + key(p)[7:], font=f, fill=(230, 230, 230)); d.text((x.width + 14, 5), "AFTER", font=f, fill=(240, 200, 80))
+              s.save(out / f"{a}-{key(p)}-before-after.jpg", quality=84); rows.append(s)
+          print("sheets", len(rows))
+          PY
+      - name: Zip at the wall (place, checks, gestures smoke test)
+        if: matrix.anchor == 'zip'
+        run: |
+          pip install -q Pillow numpy
+          SIZE=270 SAMPLES=4 bash studio3d/ci/run_wall.sh
+          mkdir -p "$WORK/out/zip" && cp "$WORK/wall/wall.log" "$WORK/wall/gtest.log" "$WORK/out/zip/" 2>/dev/null || true
+          grep -hE "^WALL (overshoot|gestures keyed|CHECK)" "$WORK/wall/gtest.log" "$WORK/wall/wall.log" | cut -c1-300 | tee "$WORK/out/zip/zip-report.txt"
+      - name: Logs when something failed
+        if: failure()
+        run: for f in "$WORK"/out/*/*.log "$WORK"/team/*/*.log "$WORK"/wall/*.log; do [ -f "$f" ] && { echo "== $f"; grep -nE "rror|Traceback|MOTION|HANDS|WALL" "$f" | cut -c1-300 | tail -40; }; done; true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: team-hands-${{ matrix.anchor }}
+          path: /home/runner/studio-work/out
+          retention-days: 3
+
+  publish:
+    needs: anchor
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: team-hands-*
+          path: out
+          merge-multiple: true
+      - name: Stills to studio3d-episodes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -R out | head -80
+          bash studio3d/ci/push_review.sh out "branches/${GITHUB_REF_NAME//\//-}/team-hands" "Team hands stills (run ${GITHUB_RUN_NUMBER})"
