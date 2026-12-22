@@ -99,7 +99,44 @@ def facts(show, date):
     way = "down" if s.get("tone") == "down" else "up"
     look = {"raid": "raid", "news": "news", "gap": "daily-up"}.get(kind, f"{kind}-{way}")
     return dict(kind=kind, show=shows.name(kind).upper(), story=story, span=span.upper(), big=str(s.get("metric", "")).strip(),
-                tone=s.get("tone", "gold"), date=f"WOW FOREVER  •  {date}" if date else "WOW FOREVER", look=look)
+                tone=s.get("tone", "gold"), date=f"WOW FOREVER  •  {date}" if date else "WOW FOREVER", look=look,
+                realm=realm(show.get("house", "")))
+
+
+# ---------------------------------------------------------------- ruleset and faction (Kevin, Dec 22: "add the ruleset and
+# faction to the thumbnails"). From the show's own house line ("US • PVP HORDE"; the faction gap's "US • PVP • HORDE,
+# ALLIANCE, BLACKWATER"), so the cover says exactly which auction house the numbers are from. GOLDCANDLE_COVER_REALM=off
+# leaves it out.
+RULESETS = {"PVP": "PvP", "RP-PVP": "RP-PvP", "RPPVP": "RP-PvP", "RP": "RP", "NORMAL": "Normal", "PVE": "Normal",
+            "HARDCORE": "Hardcore", "HC": "Hardcore"}
+FACTIONS = {"HORDE": ("Horde", (150, 22, 28)), "ALLIANCE": ("Alliance", (28, 72, 168))}
+
+
+def realm(house):
+    """[(label, fill)] pills for the cover: the ruleset, then each faction, in the house line's order. [] if unknown."""
+    import os
+    if os.environ.get("GOLDCANDLE_COVER_REALM", "on").strip().lower() in ("0", "off", "false", "no"):
+        return []
+    words = [w for w in re.split(r"[\s•,/]+", str(house).upper()) if w]
+    out = []
+    for w in words:
+        if w in RULESETS and not any(l == RULESETS[w] for l, _ in out): out.append((RULESETS[w], v2.GOLD))
+    for w in words:
+        if w in FACTIONS and FACTIONS[w][0] not in [l for l, _ in out]: out.append(FACTIONS[w])
+    return out
+
+
+def _pills(d, pills, x, y, font):
+    """Draw the realm pills left to right from (x, y); returns their box."""
+    pad_x, pad_y, gap = 26, 12, 16; x1 = x; top = y
+    for label, fill in pills:
+        b = d.textbbox((0, 0), label, font=font); w, h = b[2] - b[0], b[3] - b[1]
+        dark = fill == v2.GOLD
+        d.rounded_rectangle((x1, top, x1 + w + 2 * pad_x, top + h + 2 * pad_y), 14, fill=fill,
+                            outline=(10, 6, 3), width=3)
+        d.text((x1 + pad_x - b[0], top + pad_y - b[1]), label, font=font, fill=v2.INK if dark else v2.WHITE)
+        x1 += w + 2 * pad_x + gap
+    return (x, top, x1 - gap, top + h + 2 * pad_y)
 
 
 # ---------------------------------------------------------------- drawing
@@ -172,6 +209,8 @@ def _block(d, f, sizes, width, lettered):
     if f["span"]: rows.append((f["span"], v2.fit(d, f["span"], span, width, "Bold", 30), v2.GOLD, 5, 14, "span"))
     col = v2.GREEN if f["big"].startswith("+") else v2.RED if f["big"][:1] in ("−", "-") else v2.TONE.get(f["tone"], v2.GOLD)
     rows.append((f["big"], v2.fit(d, f["big"], big, width, "Black", 90), col, 11, 26, "big"))
+    if f.get("realm"):   # the ruleset and faction pills; the text here only sizes the row (with the pills' padding in the gap)
+        rows.append(("   ".join(l for l, _ in f["realm"]), v2.font(max(30, int(date * 1.35)), "Black"), v2.WHITE, 0, 60, "realm"))
     rows.append((f["date"], v2.fit(d, f["date"], date, width, "SemiBold", 30), v2.WHITE, 4, 0, "date"))
     return rows
 
@@ -200,6 +239,10 @@ def draw(f, art_dir=ART_DIR, thumb_dir=THUMB_DIR):
         box = d.textbbox((0, 0), text, font=fo)
         if kind == "story" and placed and placed[-1][0] == "show":   # a thin gold rule between the show and the story
             d.rectangle((x0, y - 16, x0 + 200, y - 8), fill=v2.GOLD)
+        if kind == "realm":
+            y += 12; box = _pills(d, f["realm"], x0, y, fo); box = (0, 0, box[2] - x0, box[3] - y)
+            placed.append((kind, (x0, y, x0 + box[2], y + box[3]), text, fo.size)); y += box[3] + 28 + extra.get(len(placed) - 1, 0)
+            continue
         d.text((x0 - box[0], y - box[1]), text, font=fo, fill=col, stroke_width=stroke, stroke_fill=(10, 6, 3))
         placed.append((kind, (x0, y, x0 + box[2] - box[0], y + box[3] - box[1]), text, fo.size))
         y += box[3] - box[1] + gap + extra.get(len(placed) - 1, 0)

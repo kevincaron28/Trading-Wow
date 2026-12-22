@@ -333,7 +333,7 @@ def vault_door(m, s=-1):
 
 def harbour_window(m, s=1):
     """A big round harbour window in the angled wall behind Mags's seat: brass ring, bolts, a cross of iron glazing bars
-    and the sunset sea of goblin_decor's portholes, so her shots look out over the harbour."""
+    and the sunset sea of goblin_decor's portholes, so his shots look out over the harbour."""
     import goblin_decor
     c, rz, inw = side_wall_frame(s, BACKDROP_AT)
     p = Piece("Studio harbour window", m); R = .95; zc = 2.65

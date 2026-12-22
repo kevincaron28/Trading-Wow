@@ -411,6 +411,14 @@ for gid, h in heads.items():
     SH.tight(aim, gid, h, cams_now=bpy.data.objects.get(f'CLOSE_{gid}'))
 for gid in standing:
     SH.over_shoulder(aim, gid, heads[gid], heads['grix'])
+# Close-ups with the set behind the head, not the floor (set_surfaces.py, media/ROADMAP.md V7): a single whose rays past
+# the head land on the floor comes down in 10 cm steps, same aim. GOLDCANDLE_SET_SURFACES=off keeps the aims as they were.
+try:
+    import set_surfaces
+    if set_surfaces.enabled():
+        set_surfaces.fix_close_ups(scene, aim, heads, seated, keeps, TOP, log=lambda s_: print('STAGE ' + s_, flush=True))
+except Exception as e:   # never lose a show over a camera height
+    import traceback; traceback.print_exc(); print('SET SURFACES cameras skipped: %r' % e, flush=True)
 
 # Everyone in their place: listeners look at whoever talks, a speaker looks at the person they name ("Thanks, Zip"),
 # eyes first and the head after (show_gaze.py, media/ROADMAP.md item 8). Before the checks below, so they see the turns.
@@ -446,6 +454,17 @@ try:
                             {g: bpy.data.objects.get(f'CLOSE_{g}') for g in heads}, habits)
 except Exception as e:   # never lose a show over an emote
     import traceback; traceback.print_exc(); print('STAGE emotes skipped: %r' % e, flush=True)
+_pts_cache.clear(); scene.frame_set(1)
+# Guests' resting hands onto the curved desk (stage_hands.py, media/ROADMAP.md item A5): each guest's rest pose came from
+# his own build desk, so Fenwick's hands hung 5 cm (fingers) to 12 cm (cuffs) over this one. After the habits and emotes,
+# so every resting frame is held on the top while the body breathes; gestures and emotes keep their keys. Hands only:
+# the seat above, the desk and the cameras are untouched. GOLDCANDLE_GUEST_HANDS=0 turns it off.
+guest_hands = {}
+try:
+    import stage_hands
+    guest_hands = stage_hands.apply(scene, rigs, seated, dict(scene['gc_desk_arc']), bpy.data.objects.get('Desk counter curved'))
+except Exception as e:   # never lose a show over the resting hands
+    import traceback; traceback.print_exc(); print('STAGE guest hands skipped: %r' % e, flush=True)
 _pts_cache.clear(); scene.frame_set(1)
 
 # Camera plan from the show: the room for quad beats, Grix with the guest for two-shots, the speaker alone for
@@ -581,9 +600,35 @@ for cam, frames in cut_frames.items():
     print('STAGE check camera %s: others in frame %d, faces blocked %s%s' % (
         cam, intr, blk or 'none', ', moved %.2f m to clear it' % moved if moved else ''), flush=True)
 
+# A single that the check above moved (up to 40 cm higher) may show the floor behind the head again: lower it once more,
+# only where that brings no one else into the shot and blocks no face (set_surfaces.py, V7).
+try:
+    import set_surfaces
+    if set_surfaces.enabled():
+        again = {c for c, v in checks['cameras'].items() if v['moved'] and c.split('_', 1)[0] in ('CLOSE', 'THREEQ', 'TIGHT')}
+
+        def _still_clean(cam, P_, T_, lens_):
+            fr_ = cut_frames.get(cam, [])[:3]; was = checks['cameras'][cam]
+            return others(P_, T_, lens_, cam, fr_) <= was['others_in_frame'] and len(faces_blocked(P_, cam, fr_)) <= len(was['face_blocked'])
+        if again:
+            set_surfaces.fix_close_ups(scene, aim, heads, seated, keeps, TOP, log=lambda s_: print('STAGE ' + s_, flush=True),
+                                       only=again, accept=_still_clean)
+except Exception as e:
+    import traceback; traceback.print_exc(); print('SET SURFACES camera recheck skipped: %r' % e, flush=True)
+
 # Seated anchors: hands on the counter top (not floating, not through it), body behind the desk; standing anchors:
 # feet on the floor and clear of the desk. Checked on the frames the stills and every cut use.
 look = sorted({f_ for v in cut_frames.values() for f_ in v[:2]})[:8]
+hand_meters = {}
+try:
+    import stage_hands
+    for gid in heads:
+        if gid in standing: continue
+        rg = rigs[gid][0]; hb = heads[gid]
+        ph_ = seated.get(gid, math.atan2(hb.x - C.x, hb.y - C.y))
+        hand_meters[gid] = stage_hands.Arms(rg, dict(scene['gc_desk_arc']),
+                                            stage_hands.desk_profile(dict(scene['gc_desk_arc']), ph_, bpy.data.objects.get('Desk counter curved')))
+except Exception as e: print('STAGE check skin skipped: %r' % e, flush=True)
 for gid in heads:
     rows = []
     for f_ in look:
@@ -594,11 +639,23 @@ for gid in heads:
         a_on = w[arm & on]; b_on = w[~arm & on]
         rows.append(dict(frame=f_, hands_gap=round(float(a_on[:, 2].min()) - TOP, 3) if len(a_on) else None,
                          hands_through=int((a_on[:, 2] < TOP - .01).sum()), body_in_desk=int((b_on[:, 2] < TOP - .01).sum())))
+        # The numbers above see only the sleeves of an anchor whose body mesh is masked (Fenwick), against the flat top
+        # (the counter's back edge is rounded off over its last 8 cm). skin: skin and sleeves of each hand against the
+        # desk's own top (ray-cast), the lower of the two hands (stage_hands.py).
+        if hand_meters.get(gid) is not None:
+            try:
+                sk = [stage_hands._summary(hand_meters[gid].low(sd)) for sd in ('L', 'R')]
+                g = [x['hand_gap'] for x in sk if x['hand_gap'] is not None]; fa = [x['forearm_gap'] for x in sk if x['forearm_gap'] is not None]
+                rows[-1]['skin'] = dict(hand_gap=min(g) if g else None, forearm_gap=min(fa) if fa else None,
+                                        through=sum(x['through'] for x in sk))
+            except Exception as e: print('STAGE check skin %s skipped: %r' % (gid, e), flush=True)
     checks['anchors'][gid] = rows
     print('STAGE check anchor %s: %s' % (gid, json.dumps(rows)), flush=True)
 # The whole show, not only the cut frames: hands through the top for every seated anchor, and anyone passing
 # through anyone else (points of two anchors sharing a 2.5 cm cell).
 checks['seat_moves'] = seat_moves
+checks['guest_hands'] = {g: {k: v for k, v in r.items() if k in ('before', 'after', 'lift', 'planted', 'kept', 'off')}
+                         for g, r in (guest_hands or {}).items() if isinstance(r, dict)}
 checks['whole_show'] = {}
 for gid in heads:
     if gid in standing: continue
@@ -650,6 +707,19 @@ try:
     import anchor_finish
     anchor_finish.apply(scene, rigs, heads, {g: bpy.data.objects.get(f'CLOSE_{g}') for g in heads})
 except Exception as e: print('ANCHOR FINISH skipped:', e, flush=True)
+# Floor and desk top as real surfaces (set_surfaces.py, media/ROADMAP.md V7): bevelled, dirty flagstones, darker; a varnished,
+# grained desk top with soft edge wear. GOLDCANDLE_SET_SURFACES=off keeps the painted floor and desk.
+try:
+    import set_surfaces
+    set_surfaces.apply(scene, log=lambda s_: print('STAGE ' + s_, flush=True))
+except Exception as e:
+    import traceback; traceback.print_exc(); print('SET SURFACES skipped: %r' % e, flush=True)
+# Grix's friendly WoW look (grix_wow_look.py, Kevin's pick Dec 22): ears swung up, warmer skin, calmer ear colour,
+# a slight sly squint. GOLDCANDLE_WOW_LOOK=0 turns it off.
+try:
+    import grix_wow_look
+    grix_wow_look.apply(rigs)
+except Exception as e: print('GRIX WOW LOOK skipped:', e, flush=True)
 # Hand-painted game finish on the goblin skin (goblin_polish.py, Dec 22): runs last, so it also calms the pores that
 # wow_look and skin_cloth just added. GOLDCANDLE_GOBLIN_POLISH=0 turns it off.
 try:

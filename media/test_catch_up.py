@@ -39,12 +39,12 @@ class Hub:
 
 class CatchUpTests(unittest.TestCase):
     def test_a_show_made_ahead_waits_for_its_release_time(self):
-        # Dec 22: the daily renders at 7:30 AM Toronto and goes public at 6 PM; a late one goes out at once.
+        # Dec 22: the daily renders at 7:30 AM Toronto and goes public at 11 AM; a late one goes out at once.
         hub = Hub({DAILY: [art()]})
         with mock.patch.dict(os.environ, {"GOLDCANDLE_RELEASE_TIMES": "on"}):
             sent, rep = self.sweep(hub)
-            self.assertEqual(sent, []); self.assertIn("goes public at 2026-12-19T23:00:00", rep[0])
-            sent, _ = self.sweep(hub, now=dt.datetime(2026, 12, 19, 23, 11, tzinfo=dt.timezone.utc))
+            self.assertEqual(sent, []); self.assertIn("goes public at 2026-12-19T16:00:00", rep[0])
+            sent, _ = self.sweep(hub, now=dt.datetime(2026, 12, 19, 16, 11, tzinfo=dt.timezone.utc))
             self.assertEqual(sent, [BOTH])
 
     def test_an_out_of_date_call_holds_the_first_post(self):

@@ -27,7 +27,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "media")); sys.path.insert(0, str(HERE))
-import broadcast_v2 as v2, goblin_audio, shows  # noqa: E402
+import broadcast_v2 as v2, figure_stamp as FS, goblin_audio, shows  # noqa: E402
 import episode3d as e3  # noqa: E402
 import show_delivery as D  # noqa: E402
 import show_script as S  # noqa: E402
@@ -328,6 +328,7 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
         x = v2.read_wav(b["wav"])[int(b["vin"] * SR): int(b["vout"] * SR)]
         v2.place(voice, x, b["vstart"]); v2.place(per[b["speaker"]], x, b["vstart"])
         events += beat_sounds(b, beats[k - 1] if k else None, lead_split(b, firsts.get((b["kind"], b["speaker"])) == k))
+    events += figure_dings(beats, events)
     g = 0.9 / max(1e-6, np.abs(voice).max()); voice *= g
     e3.write_wav(out / "voice.wav", voice[: int(total * SR)])
     # mix.wav runs on the video's clock: the title frame first, under the opening bell and horn call alone (no voice: the
@@ -431,6 +432,9 @@ DATE_TAG_S = 3.2     # how long the date tag shows at the start of the show
 
 def header(show) -> Image.Image:
     im = Image.new("RGBA", (W, 420), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    if slim_band() and v2.kit():   # the goblin graphics kit (media/goblin_kit.py, ROADMAP V3): brass rails, iron band, Cinzel
+        im.alpha_composite(v2.kit().top_strip(W, STRIP[0], STRIP[1], v2.logo, "GOLDCANDLE", show_name(show)))
+        return im
     if slim_band():
         # Kevin, Dec 22: the band was hard to read over the graded picture, so it sits on a solid strip.
         d.rectangle((0, STRIP[0], W, STRIP[1]), fill=(*v2.INK, 232)); d.rectangle((0, STRIP[1], W, STRIP[1] + 3), fill=v2.GOLD)
@@ -459,6 +463,16 @@ def date_tag(show, now) -> Image.Image | None:
     """Slim band only: the day, the data time and the realm under the strip for the show's first seconds, then a fade."""
     if not slim_band() or now >= DATE_TAG_S:
         return None
+    kit = v2.kit()
+    if kit:   # slides in with the kit's move and slides out at the end, instead of fading
+        t = "  •  ".join(x for x in (header_date(show), data_clock(show), show.get("house", "")) if x)
+        tag = kit.small_tag(t, v2.SAFE_R - v2.SAFE_L)
+        dx, a = kit.slide(now, tag.width + v2.SAFE_L)
+        if now > DATE_TAG_S - kit.OUT_S: dx, a = kit.slide_out(DATE_TAG_S - now, tag.width + v2.SAFE_L)
+        im = Image.new("RGBA", (W, 56), (0, 0, 0, 0)); tag = kit.fade(tag, a); x = v2.SAFE_L + dx
+        if x < 0: tag = tag.crop((-x, 0, tag.width, tag.height)); x = 0
+        im.alpha_composite(tag, (x, 5))
+        return im
     a = 1.0 if now < DATE_TAG_S - 0.4 else max(0.0, (DATE_TAG_S - now) / 0.4)
     clock = data_clock(show)
     t = "  •  ".join(x for x in (header_date(show), clock, show.get("house", "")) if x)
@@ -490,6 +504,7 @@ def title_card(show, beats=None):
 
 def on_air_bug(now, clock) -> Image.Image:
     """Top-right bug: pulsing red dot + ON AIR, and the time the numbers were taken under it."""
+    if slim_band() and v2.kit(): return v2.kit().on_air(now, "AI anchors & voices")
     im = Image.new("RGBA", (330, 110), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     if slim_band():   # on the strip: ON AIR and the AI label (YouTube's rules), the data time moves to date_tag
         f = v2.font(28, "Black"); tw = d.textlength("ON AIR", font=f); x1 = 326; x0 = x1 - tw - 72
@@ -511,14 +526,26 @@ def on_air_bug(now, clock) -> Image.Image:
     return im
 
 
-def strap(b, t, first) -> Image.Image:
+def strap(b, t, first, stamp=None) -> Image.Image:
     """Story strap: desk pill (BREAKING in red for alerts) with the anchor's name, the metric, the title. Slides in,
-    holds, then folds to a slim bar over the ticker like episode3d.lower_third."""
+    holds, then folds to a slim bar over the ticker like episode3d.lower_third. stamp: seconds since the metric was said
+    (figure_stamps), for media/figure_stamp.py's punch on the word (ROADMAP V5); None draws it plain."""
     s = b["scene"]; kind = b["kind"]
     tag = b.get("strap") or S.STRAP.get(kind, "TOP STORY")
     # In a segment of Grix's show (Fenwick's Ledger, Mags's Workbench) the story's own label stands in for the desk's.
     desk = S.DESK_LABEL[b["speaker"]] if b["role"] == "hook" else s["label"] if b.get("strap") in S.SEGMENT_STRAP.values() else S.KIND_LABEL.get(kind) or S.DESK_LABEL[b["speaker"]]
     who = f"{S.NAMES[b['speaker']].upper()}  •  {desk}"
+    kit = v2.kit()
+    if kit:   # the goblin graphics kit (ROADMAP V3): slides in with the kit's move, slides out, then the slim bar slides in
+        tone = v2.TONE.get(s.get("tone"), v2.GOLD); red = kind == "alert"; tf = t - e3.STRAP_FULL
+        name = s.get("strap_title") or s["title"]
+        if tf < kit.OUT_S:
+            dx, a = kit.slide(t, W) if first else (0, 1.0)
+            if tf > 0: dx, a = kit.slide_out(kit.OUT_S - tf, W)
+            x0 = v2.SAFE_L + dx
+            return kit.fade(kit.strap_full(W, x0, v2.SAFE_R + dx, 0, tag, who, s["metric"], name, tone, red, stamp), a)
+        dx, a = kit.slide(tf - kit.OUT_S, 420)
+        return kit.fade(kit.strap_slim(W, v2.SAFE_L + dx, v2.SAFE_R + dx, tag, s["metric"], tone, red, stamp), a)
     im = Image.new("RGBA", (W, 330), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     e = v2.ease(min(1, t / 0.35)) if first else 1.0; x0 = int(-W * (1 - e)) + v2.SAFE_L
     tone = v2.TONE.get(s.get("tone"), v2.GOLD); pill = v2.RED if kind == "alert" else v2.GOLD
@@ -532,7 +559,7 @@ def strap(b, t, first) -> Image.Image:
         d.text((x0 + tw + 60, 17 + dy), who, font=f_w, fill=(*v2.WHITE, int(255 * a)), stroke_width=3, stroke_fill=(6, 10, 16))
         d.rounded_rectangle((x0, 68 + dy, right, 252), 18, fill=(*v2.INK, int(236 * a)), outline=(*tone, int(255 * a)), width=4)
         f_m = v2.fit(d, s["metric"], 80, v2.SAFE_R - x0 - 60)
-        d.text((x0 + 28, 80 + dy), s["metric"], font=f_m, fill=(*tone, int(255 * a)))
+        FS.draw(im, (x0 + 28, 80 + dy), s["metric"], f_m, (*tone, int(255 * a)), stamp, v2.SAFE_R - x0 - 60)
         name = s.get("strap_title") or s["title"]   # the faction gap strap says which side
         f_t = v2.fit(d, name, 42, v2.SAFE_R - x0 - 60, minsize=26)
         d.text((x0 + 28, 186 + dy), name, font=f_t, fill=(*v2.WHITE, int(255 * a)))
@@ -544,7 +571,7 @@ def strap(b, t, first) -> Image.Image:
         d.text((x0 + 24, y0 + 15), tag, font=f_tag, fill=(*v2.INK, int(255 * a)))
         mx = x0 + tw + 56
         f_m = v2.fit(d, s["metric"], 40, right - mx - 20, minsize=24)
-        d.text((mx, y0 + 11), s["metric"], font=f_m, fill=(*tone, int(255 * a)))
+        FS.draw(im, (mx, y0 + 11), s["metric"], f_m, (*tone, int(255 * a)), stamp, right - mx - 20)
     return im
 
 
@@ -579,6 +606,21 @@ def subscribe_card(t) -> Image.Image:
     return im
 
 
+def fade(im, a):
+    """The layer with its alpha scaled by a (0..1)."""
+    if a >= 1: return im
+    im = im.copy(); im.putalpha(im.getchannel("A").point(lambda q: int(q * max(0.0, a)))); return im
+
+
+def card_move(tc):
+    """(x offset, alpha) of a chart card tc seconds after it comes in from the right. With the graphics kit it uses the kit's
+    shared move (small overshoot, then settle); without it, the Dec 21 slide (90 px in 0.32 s, fading in)."""
+    kit = v2.kit()
+    if kit:
+        dx, a = kit.slide(tc, 90, over=10); return -dx, a
+    e = v2.ease(tc / 0.32); return int(90 * (1 - e)), e
+
+
 def wipe(im, t):
     """Gold diagonal wipe over a cut: a band sweeps across in 0.24 s centred on the cut (t is time from the cut)."""
     if not -0.12 <= t < 0.12: return
@@ -599,6 +641,31 @@ CREEP = 1.02           # a single with no figure creeps this much over its lengt
 DRIFT_ZOOM, DRIFT_X, DRIFT_Y, DRIFT_PERIOD = 1.035, 0.012, 0.005, 9.0   # team shots: a slow sway of about 13 px
 
 
+# Caption bands (media/ROADMAP.md V6, broadcast_v2.CAPTION_BANDS): one per kind of shot. Singles and the room use the upper
+# band, so a cut between them keeps the words in place; chart and box shots use the lower band under the card. In the room
+# a head that sits in the upper band (a camera framed higher than ESTABLISH or STAGE_WIDE) moves the words to the lower band.
+CAPTION_SHOT_BAND = {"single": "upper", "room": "upper", "chart": "lower", "side": "lower", "boxes": "lower"}
+HEAD_CLEAR = 40   # px between a band and a head point (the head point is about at the eyes; test_faces.py)
+
+
+def caption_band(where, heads_y=()):
+    """The band ("upper" or "lower") for this kind of shot. heads_y: screen rows of the heads in the room's camera."""
+    band = CAPTION_SHOT_BAND.get(where, "lower")
+    if where == "room":
+        def clear(b):
+            y0, y1 = v2.CAPTION_BANDS[b]
+            return all(not (y0 - HEAD_CLEAR < y < y1 + HEAD_CLEAR) for y in heads_y)
+        if not clear(band): band = next((b for b in ("upper", "lower") if clear(b)), band)
+    return band
+
+
+def room_heads_y(fr, now):
+    """Rows of the heads in the frame of the shared newsroom's live camera (show_stage.py head_uv), those in the picture."""
+    if not fr.stage: return ()
+    uv = fr.stage.get("head_uv", {}).get(fr.stage_cam(now), {})
+    return tuple((1 - v) * H for u, v in uv.values() if 0.0 < u < 1.0 and 0.0 < v < 1.0)
+
+
 def camera_life_on():
     import os
     return os.environ.get("GOLDCANDLE_CAMERA_LIFE", "on").strip().lower() not in ("off", "0", "false", "no")
@@ -612,6 +679,34 @@ def figure_time(b):
         at = next((t for t, p in cues if p == want), None)
         if at is not None: return at
     return None
+
+
+def figure_stamps(beats):
+    """Per beat, the show second when its headline (the strap's or card's metric) is said, for the stamp (ROADMAP V5,
+    media/figure_stamp.py), or None. Only beats that show the figure (hook and story singles, charts). A story single that
+    follows the same story's single, whose strap is still up and already stamped, gets none: one stamp per strap."""
+    out = []
+    for k, b in enumerate(beats):
+        at = None
+        if b.get("role") in ("hook", "story") and b.get("shot") in ("single", "chart") and b.get("scene") and b.get("words"):
+            at = next((t for t, p in v2.card_cues(b["scene"], [tuple(w) for w in b["words"]]) if p == "metric"), None)
+        prev = beats[k - 1] if k else None
+        if at is not None and b["shot"] == "single" and prev and prev.get("shot") == "single" and out[-1] is not None \
+                and (prev.get("scene") or {}).get("metric") == b["scene"].get("metric") and (prev.get("scene") or {}).get("title") == b["scene"].get("title"):
+            at = None
+        out.append(at)
+    return out
+
+
+def figure_dings(beats, events):
+    """("ding", second) cues for goblin_audio: one quiet coin on each stamp, skipped within FS.DING_GAP of another coin,
+    slump or reveal sound so the mix never stacks two. None when GOLDCANDLE_FIGURE_STAMP=off."""
+    if not FS.on(): return []
+    busy = [at for name, at in events if name != "turn"]; out = []
+    for at in figure_stamps(beats):
+        if at is None or any(abs(at - x) < FS.DING_GAP for x in busy): continue
+        out.append(("ding", at)); busy.append(at)
+    return out
 
 
 def camera_move(shot, b, now, fig_at=None, seed=0):
@@ -772,12 +867,16 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
     meta = json.loads((plan_dir / "timeline.json").read_text()); episodes = json.loads((plan_dir / "episodes.json").read_text())
     beats, total, anchors, show = meta["timeline"], meta["total"], meta["anchors"], meta["show"]
     fr = Frames(frames, stills); fr.set_cams(plan_dir)
+    styled = v2.caption_style_on(); print("CAPTIONS:", "styled (V6)" if styled else "classic", flush=True)
     for b in beats:
         words = [tuple(w) for w in b["words"]]; b["groups"] = v2.chunks(v2.display_words(words))
+        if styled:
+            dw = v2.display_words(words)
+            b["sgroups"] = v2.chunks_styled(dw, v2.gold_marks(dw, b["scene"] if b["scene"] and b["kind"] != "news" else None))
         b["cues"] = v2.card_cues(b["scene"], words) if b["role"] == "story" and b["scene"] else []
     hdr = header(show); clock = data_clock(show)
     first_story = first_stories(beats)
-    life = camera_life_on(); figs = [figure_time(b) for b in beats]
+    life = camera_life_on(); figs = [figure_time(b) for b in beats]; stamps = figure_stamps(beats) if FS.on() else [None] * len(beats)
     statics = {}
     for k, b in enumerate(beats):
         if b["shot"] == "chart" or lead_split(b, first_story.get((b["kind"], b["speaker"])) == k) is not None:
@@ -810,39 +909,38 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
             main = fr.get(spk, now)
             if fr.stage and shot in ("quad", "two") and main is not None:
                 # Shared newsroom: the room and two-shots are real camera shots, no boxes.
-                im = e3.full_anchor(main)
+                where = "room"; im = e3.full_anchor(main)
                 if life: im = camera_apply(im, camera_move(shot, b, now, None, meta["seed"]))
                 im.paste(e3.SHADE_RGB, (0, 0, W, H), shade()); im.paste(hdr, (0, 0), hdr)
             elif shot == "single" and main is not None:
-                im = e3.full_anchor(main)
+                where = "single"; im = e3.full_anchor(main)
                 if life: im = camera_apply(im, camera_move(shot, b, now, figs[k]), fr.pip_uv(spk, now) if fr.stage else fr.uv[spk][fr.cam(spk, now)])
                 im.paste(e3.SHADE_RGB, (0, 0, W, H), shade()); im.paste(hdr, (0, 0), hdr)
+                stamp = None if stamps[k] is None else now - stamps[k]
                 if b["role"] == "hook":   # the lead figure from the very first frame, under his face
-                    st = strap(b, t, False); im.paste(st, (0, 1070), st)
+                    st = strap(b, t, False, stamp); im.paste(st, (0, 1070), st)
                 elif b["role"] == "story":
                     k0 = first_story.get((b["kind"], spk), k)
-                    st = strap(b, now - beats[k0]["start"], k == k0); im.paste(st, (0, 1070), st)
+                    st = strap(b, now - beats[k0]["start"], k == k0, stamp); im.paste(st, (0, 1070), st)
                 elif b["role"] == "sign":
                     c = subscribe_card(t - sign_split(b)); im.paste(c, e3.PLAY_BOX[:2], c)
             elif shot == "chart" and main is not None and side and side[0] == k and side[1] <= now < side[2]:
-                im = side_picture(main, fr.pip_uv(spk, now) if fr.stage else fr.uv[spk][fr.cam(spk, now)], int(now * ANCHOR_FPS), hdr)
+                where = "side"; im = side_picture(main, fr.pip_uv(spk, now) if fr.stage else fr.uv[spk][fr.cam(spk, now)], int(now * ANCHOR_FPS), hdr)
                 tc = now - side[1]; cues = [(at - side[1], p) for at, p in b["cues"]]
                 card = v2.draw_card_dynamic(side_card[0], side_card[1], b["scene"], tc, False, cues)
-                e = v2.ease(tc / 0.32); slide = int(90 * (1 - e))
-                if e < 1: card.putalpha(card.getchannel("A").point(lambda q: int(q * e)))
+                slide, e = card_move(tc); card = fade(card, e)
                 im.paste(card, (SIDE_CARD[0] + slide, SIDE_CARD[1]), card)
                 mk = side_marker(side_card[1], cues, tc)
-                if mk and e >= 1: draw_marker(im, *mk)
+                if mk and e >= 1 and slide == 0 and tc >= 0.3: draw_marker(im, *mk)
             elif shot == "chart" and main is not None:
-                im = e3.set_backdrop(main, int(now * ANCHOR_FPS), hdr)
+                where = "chart"; im = e3.set_backdrop(main, int(now * ANCHOR_FPS), hdr)
                 tc = t - (ls or 0.0)
                 card = v2.draw_card_dynamic(statics[k][0], statics[k][1], b["scene"], tc, False, [(at - b["start"] - (ls or 0.0), p) for at, p in b["cues"]])
-                e = v2.ease(tc / 0.32); slide = int(90 * (1 - e))
-                if e < 1: card.putalpha(card.getchannel("A").point(lambda q: int(q * e)))
+                slide, e = card_move(tc); card = fade(card, e)
                 im.paste(card, (v2.CARD[0] + slide, v2.CARD[1]), card)
                 p = e3.pip(main, fr.pip_uv(spk, now)); im.paste(p, (v2.SAFE_L - 6, v2.CAPTION_Y - 40), p)
             else:
-                im = backdrop(main if main is not None else Image.new("RGB", (W, H), v2.INK), meta["seed"])
+                where = "boxes"; im = backdrop(main if main is not None else Image.new("RGB", (W, H), v2.INK), meta["seed"])
                 im.paste(e3.SHADE_RGB, (0, 0, W, H), shade()); im.paste(hdr, (0, 0), hdr)
                 layout(im, fr, b, now, anchors)
             bug = on_air_bug(now, clock); im.paste(bug, (v2.SAFE_R + 150 - bug.width, 246), bug)
@@ -852,8 +950,12 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                 bb = breaking_banner(now - alert_start)
                 if bb: im.paste(bb, (0, 960), bb)
             im.paste(v2.ticker_strip(show.get("ticker") or [], now), (0, v2.TICKER[1]))
-            group = next((g for g in b["groups"] if g[0][0] - 0.05 <= now < g[-1][1] + 0.25), None)
-            if group and shot == "chart": v2.caption(im, group, now, not (side and side[0] == k and side[1] <= now < side[2]))
+            group = next((g for g in b.get("sgroups" if styled else "groups", []) if g[0][0] - 0.05 <= now < g[-1][1] + 0.25), None)
+            if styled:
+                if group and (shot == "chart" or b["role"] != "hook"):   # the hook's strap already shows what he says
+                    band = caption_band(where, room_heads_y(fr, now) if where == "room" else ())
+                    v2.caption_styled(im, group, now, band, where == "chart")
+            elif group and shot == "chart": v2.caption(im, group, now, not (side and side[0] == k and side[1] <= now < side[2]))
             elif b["role"] == "hook": pass   # the strap already shows what he says
             elif group and shot == "single":
                 ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); v2.caption(ov, group, now, False)

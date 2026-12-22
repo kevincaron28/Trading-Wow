@@ -59,6 +59,7 @@ class Plan(unittest.TestCase):
         ev2 = E.plan(show(), seated=E.SEATED + E.STANDING)
         self.assertTrue([e for e in ev2 if e["anchor"] == "zip"])   # apply_stage adds Zip at the wall
         self.assertNotIn("flex", E.STANDING_MOVES)
+        self.assertNotIn("think", E.STANDING_MOVES)   # fist grazed the chin standing (Dec 22 checks)
         import show_habits as SH
         vis = SH.on_screen(show()["timeline"])
         for e in ev:
@@ -122,7 +123,7 @@ class Idle(unittest.TestCase):
         for b in own:
             for i in range(int(b["start"] * 30) + 1, int((b["start"] + b["length"]) * 30)):
                 self.assertEqual(pitch[i], 0.0)
-        self.assertTrue(any(v < -3 for v in pitch))          # she does glance down while Zip reads his story
+        self.assertTrue(any(v < -3 for v in pitch))          # he does glance down while Zip reads his story
 
     def test_glances_keep_clear_of_emotes(self):
         meta = show()
