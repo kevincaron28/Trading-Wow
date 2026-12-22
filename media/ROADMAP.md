@@ -308,7 +308,8 @@ Ranked by look change for the effort.
   read as two shows. One kit for header, ticker, lower third and chart cards: brass, parchment and riveted-iron frames, a free
   (OFL) display font with character for headings (Inter stays for small figures), one in and out move for all (slide, small
   overshoot, settle). Original art only. Who: Claude; ChatGPT can mock frames (brief B). Size: L (M for header, ticker and
-  lower third first). Status: open.
+  lower third first). Status: Dec 22, built for the top strip, ticker, story strap and chart card frame (`media/goblin_kit.py`,
+  font Cinzel under the OFL); `GOLDCANDLE_GRAPHICS_KIT=off` restores the old look. Waits for Kevin's look check.
 - [ ] **V4. Grix beside the charts.** Same as item 13 (waist-up beside the card, pointing at the part being said); listed here
   for the ranking only. Status: see item 13.
 - [ ] **V5. The figure lands.** Each story's big number stamps in on the spoken word: a scale punch, a small gold-coin spark and

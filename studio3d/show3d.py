@@ -431,6 +431,9 @@ DATE_TAG_S = 3.2     # how long the date tag shows at the start of the show
 
 def header(show) -> Image.Image:
     im = Image.new("RGBA", (W, 420), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    if slim_band() and v2.kit():   # the goblin graphics kit (media/goblin_kit.py, ROADMAP V3): brass rails, iron band, Cinzel
+        im.alpha_composite(v2.kit().top_strip(W, STRIP[0], STRIP[1], v2.logo, "GOLDCANDLE", show_name(show)))
+        return im
     if slim_band():
         # Kevin, Dec 22: the band was hard to read over the graded picture, so it sits on a solid strip.
         d.rectangle((0, STRIP[0], W, STRIP[1]), fill=(*v2.INK, 232)); d.rectangle((0, STRIP[1], W, STRIP[1] + 3), fill=v2.GOLD)
@@ -459,6 +462,16 @@ def date_tag(show, now) -> Image.Image | None:
     """Slim band only: the day, the data time and the realm under the strip for the show's first seconds, then a fade."""
     if not slim_band() or now >= DATE_TAG_S:
         return None
+    kit = v2.kit()
+    if kit:   # slides in with the kit's move and slides out at the end, instead of fading
+        t = "  •  ".join(x for x in (header_date(show), data_clock(show), show.get("house", "")) if x)
+        tag = kit.small_tag(t, v2.SAFE_R - v2.SAFE_L)
+        dx, a = kit.slide(now, tag.width + v2.SAFE_L)
+        if now > DATE_TAG_S - kit.OUT_S: dx, a = kit.slide_out(DATE_TAG_S - now, tag.width + v2.SAFE_L)
+        im = Image.new("RGBA", (W, 56), (0, 0, 0, 0)); tag = kit.fade(tag, a); x = v2.SAFE_L + dx
+        if x < 0: tag = tag.crop((-x, 0, tag.width, tag.height)); x = 0
+        im.alpha_composite(tag, (x, 5))
+        return im
     a = 1.0 if now < DATE_TAG_S - 0.4 else max(0.0, (DATE_TAG_S - now) / 0.4)
     clock = data_clock(show)
     t = "  •  ".join(x for x in (header_date(show), clock, show.get("house", "")) if x)
@@ -490,6 +503,7 @@ def title_card(show, beats=None):
 
 def on_air_bug(now, clock) -> Image.Image:
     """Top-right bug: pulsing red dot + ON AIR, and the time the numbers were taken under it."""
+    if slim_band() and v2.kit(): return v2.kit().on_air(now, "AI anchors & voices")
     im = Image.new("RGBA", (330, 110), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     if slim_band():   # on the strip: ON AIR and the AI label (YouTube's rules), the data time moves to date_tag
         f = v2.font(28, "Black"); tw = d.textlength("ON AIR", font=f); x1 = 326; x0 = x1 - tw - 72
@@ -519,6 +533,17 @@ def strap(b, t, first) -> Image.Image:
     # In a segment of Grix's show (Fenwick's Ledger, Mags's Workbench) the story's own label stands in for the desk's.
     desk = S.DESK_LABEL[b["speaker"]] if b["role"] == "hook" else s["label"] if b.get("strap") in S.SEGMENT_STRAP.values() else S.KIND_LABEL.get(kind) or S.DESK_LABEL[b["speaker"]]
     who = f"{S.NAMES[b['speaker']].upper()}  •  {desk}"
+    kit = v2.kit()
+    if kit:   # the goblin graphics kit (ROADMAP V3): slides in with the kit's move, slides out, then the slim bar slides in
+        tone = v2.TONE.get(s.get("tone"), v2.GOLD); red = kind == "alert"; tf = t - e3.STRAP_FULL
+        name = s.get("strap_title") or s["title"]
+        if tf < kit.OUT_S:
+            dx, a = kit.slide(t, W) if first else (0, 1.0)
+            if tf > 0: dx, a = kit.slide_out(kit.OUT_S - tf, W)
+            x0 = v2.SAFE_L + dx
+            return kit.fade(kit.strap_full(W, x0, v2.SAFE_R + dx, 0, tag, who, s["metric"], name, tone, red), a)
+        dx, a = kit.slide(tf - kit.OUT_S, 420)
+        return kit.fade(kit.strap_slim(W, v2.SAFE_L + dx, v2.SAFE_R + dx, tag, s["metric"], tone, red), a)
     im = Image.new("RGBA", (W, 330), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     e = v2.ease(min(1, t / 0.35)) if first else 1.0; x0 = int(-W * (1 - e)) + v2.SAFE_L
     tone = v2.TONE.get(s.get("tone"), v2.GOLD); pill = v2.RED if kind == "alert" else v2.GOLD
@@ -577,6 +602,21 @@ def subscribe_card(t) -> Image.Image:
     d.text((28, dy + 210), small, font=v2.fit(d, small, 24, w - 56, "SemiBold"), fill=v2.MUTED)
     if e < 1: im.putalpha(im.getchannel("A").point(lambda q: int(q * e)))
     return im
+
+
+def fade(im, a):
+    """The layer with its alpha scaled by a (0..1)."""
+    if a >= 1: return im
+    im = im.copy(); im.putalpha(im.getchannel("A").point(lambda q: int(q * max(0.0, a)))); return im
+
+
+def card_move(tc):
+    """(x offset, alpha) of a chart card tc seconds after it comes in from the right. With the graphics kit it uses the kit's
+    shared move (small overshoot, then settle); without it, the Dec 21 slide (90 px in 0.32 s, fading in)."""
+    kit = v2.kit()
+    if kit:
+        dx, a = kit.slide(tc, 90, over=10); return -dx, a
+    e = v2.ease(tc / 0.32); return int(90 * (1 - e)), e
 
 
 def wipe(im, t):
@@ -828,17 +868,15 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                 im = side_picture(main, fr.pip_uv(spk, now) if fr.stage else fr.uv[spk][fr.cam(spk, now)], int(now * ANCHOR_FPS), hdr)
                 tc = now - side[1]; cues = [(at - side[1], p) for at, p in b["cues"]]
                 card = v2.draw_card_dynamic(side_card[0], side_card[1], b["scene"], tc, False, cues)
-                e = v2.ease(tc / 0.32); slide = int(90 * (1 - e))
-                if e < 1: card.putalpha(card.getchannel("A").point(lambda q: int(q * e)))
+                slide, e = card_move(tc); card = fade(card, e)
                 im.paste(card, (SIDE_CARD[0] + slide, SIDE_CARD[1]), card)
                 mk = side_marker(side_card[1], cues, tc)
-                if mk and e >= 1: draw_marker(im, *mk)
+                if mk and e >= 1 and slide == 0 and tc >= 0.3: draw_marker(im, *mk)
             elif shot == "chart" and main is not None:
                 im = e3.set_backdrop(main, int(now * ANCHOR_FPS), hdr)
                 tc = t - (ls or 0.0)
                 card = v2.draw_card_dynamic(statics[k][0], statics[k][1], b["scene"], tc, False, [(at - b["start"] - (ls or 0.0), p) for at, p in b["cues"]])
-                e = v2.ease(tc / 0.32); slide = int(90 * (1 - e))
-                if e < 1: card.putalpha(card.getchannel("A").point(lambda q: int(q * e)))
+                slide, e = card_move(tc); card = fade(card, e)
                 im.paste(card, (v2.CARD[0] + slide, v2.CARD[1]), card)
                 p = e3.pip(main, fr.pip_uv(spk, now)); im.paste(p, (v2.SAFE_L - 6, v2.CAPTION_Y - 40), p)
             else:

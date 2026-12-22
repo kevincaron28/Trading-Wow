@@ -50,6 +50,11 @@ def fit(d, text, size, maxw, weight="Bold", minsize=16):
 def ease(t: float) -> float:
     t = min(1.0, max(0.0, t)); return 1 - (1 - t) ** 3
 
+def kit():
+    """The goblin graphics kit (goblin_kit.py, ROADMAP V3), or None when GOLDCANDLE_GRAPHICS_KIT=off."""
+    import goblin_kit
+    return goblin_kit if goblin_kit.on() else None
+
 # ---------------------------------------------------------------- audio
 def read_wav(path) -> np.ndarray:
     raw = sp.check_output(["ffmpeg", "-v", "error", "-i", str(path), "-f", "s16le", "-ac", "1", "-ar", str(SR), "-"])
@@ -275,6 +280,7 @@ def item_icon(im, s, x, y, size):
 
 def label_pill(d, s, col):
     """The card's label (TOP GAINER, MARKET INDEX...) top left; returns its right edge."""
+    if kit(): return kit().label_badge(d, 32, 36, s["label"], col, SMALL)
     f = font(SMALL, "Black"); lw = d.textlength(s["label"], font=f)
     d.rounded_rectangle((32, 36, 32 + lw + 32, 90), radius=10, fill=col + (40,), outline=col, width=2)
     d.text((48, 63), s["label"], font=f, fill=col, anchor="lm")
@@ -368,8 +374,10 @@ def card_static(ep, s, size=None) -> tuple[Image.Image, dict]:
     w, h = size or (CARD[2] - CARD[0], CARD[3] - CARD[1])
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     col = TONE[s["tone"]]
-    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=28, fill=PANEL + (246,), outline=LINE, width=2)
-    d.rounded_rectangle((0, 0, w - 1, 14), radius=7, fill=col)
+    if kit(): kit().card_frame(im, col)   # brass and rivets (ROADMAP V3)
+    else:
+        d.rounded_rectangle((0, 0, w - 1, h - 1), radius=28, fill=PANEL + (246,), outline=LINE, width=2)
+        d.rounded_rectangle((0, 0, w - 1, 14), radius=7, fill=col)
     right = label_pill(d, s, col)
     import market_chart
     if market_chart.chart(s): return im, price_line_static(d, s, w, h, right, im)
@@ -594,6 +602,7 @@ def cta_card(t) -> Image.Image:
     return im
 
 def ticker_strip(items, t, speed=170) -> Image.Image:
+    if kit(): return kit().ticker(items, t, W, TICKER[3] - TICKER[1], 236, speed, SAFE_L, TONE)
     im = Image.new("RGB", (W, TICKER[3] - TICKER[1]), (9, 14, 22)); d = ImageDraw.Draw(im)
     f = font(28, "Bold"); L = 236
     seq = items or [("GOLDCANDLE MARKET NEWS", "gold")]
