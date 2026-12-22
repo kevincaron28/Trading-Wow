@@ -18,6 +18,7 @@ import {
   estimateSold,
   goneItems,
   latestFor,
+  newRow,
   shardOfV2,
   type AuctionState,
   type ItemHistory,
@@ -199,10 +200,14 @@ function storeHouse(house: (typeof HOUSES)[number], snap: Snapshot, meta: Meta):
   const { time, points, sold } = snap;
   const v2Dir = join(dataDir, "h2", String(house.id));
   const latest: Record<string, LatestRow> = {};
+  // Items first seen on this house in the last week (new/{house}.json; media/ROADMAP.md F5).
+  const fresh: Record<string, [number, number]> = {};
   const keepLatest = (id: string, history: ItemHistory) => {
     // Items not listed this hour keep their history; their latest row shows the last time they were seen.
     const row = latestFor(history, time);
     if (row) latest[id] = row;
+    const first = newRow(history, time);
+    if (first) fresh[id] = first;
   };
   if (existsSync(join(v2Dir, "0.json"))) {
     // One shard at a time (since 3 Dec 2026): a house's whole history as parsed JSON outgrew the VM's small heap.
@@ -232,7 +237,7 @@ function storeHouse(house: (typeof HOUSES)[number], snap: Snapshot, meta: Meta):
       for (const [id, history] of Object.entries(shard.items)) keepLatest(id, history);
       writeJson(path, shard);
     }
-    finishHouse(house, snap, meta, latest);
+    finishHouse(house, snap, meta, latest, fresh);
     return;
   }
 
@@ -261,7 +266,7 @@ function storeHouse(house: (typeof HOUSES)[number], snap: Snapshot, meta: Meta):
   }
   histories.clear();
   v2.forEach((shard, s) => writeJson(join(v2Dir, `${s}.json`), shard));
-  finishHouse(house, snap, meta, latest);
+  finishHouse(house, snap, meta, latest, fresh);
 }
 
 /** The history with one sold-out row (store.ts soldOutPoint) and the item's counted sales, or unchanged. */
@@ -270,9 +275,11 @@ function withSoldOut(history: ItemHistory, id: number, time: number, sold: Map<n
   return point ? addPoint(history, point, time, sold ? (sold.get(id) ?? 0) : undefined) : history;
 }
 
-function finishHouse(house: (typeof HOUSES)[number], snap: Snapshot, meta: Meta, latest: Record<string, LatestRow>): void {
+function finishHouse(house: (typeof HOUSES)[number], snap: Snapshot, meta: Meta, latest: Record<string, LatestRow>, fresh: Record<string, [number, number]> = {}): void {
   const { time, points, sold } = snap;
   writeJson(join(dataDir, "latest", `${house.id}.json`), { t: time, items: latest });
+  // New on the auction house: { t, items: { [itemId]: [first hour index, market price then] } }, rewritten every snapshot.
+  writeJson(join(dataDir, "new", `${house.id}.json`), { t: time, items: fresh });
   // Gear variants: rewritten every snapshot (only what is listed now); no file while no item shows two variants.
   if (snap.variants) {
     const path = join(dataDir, "variants", `${house.id}.json`);

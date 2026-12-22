@@ -407,7 +407,7 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
 - [ ] **F5. New on the auction house.** Forever adds over 600 recipes and hundreds of new drops, and the spring 2027 update
   brings two dungeons, two raids and a legendary questline (Blizzard roadmap, reported; no names yet). A daily list of items
   seen on the auction house for the first time, with their first price and how fast it settles, in the app, the addon and
-  the daily show ("new this week"). When the spring patch lands, this is the first place its new items show. Size: M. Free.
+  the daily show ("new this week"). When the spring patch lands, this is the first place its new items show. Size: M. Free. Status: built Dec 22 for the daily (branch `claude/goldcandle-new-on-ah`, waits for Kevin's yes): the collector writes `new/<house>.json` every hour (items first seen on the house in the last 7 days and listed in the last day, with first hour and first price; `collector/store.ts newRow`, published to R2 with `latest/`), and the daily adds an optional NEW THIS WEEK card with the busiest of them on house 113 (`media/new_items.py`). Left: the app and addon lists.
 - [ ] **F6. Europe in the shows.** EU, KR and TW prices are already collected but every show reads the US. Start with one EU
   card in the daily (the biggest EU move), then an EU daily if the results log shows it is watched. A full EU show is about
   35 more render minutes on GitHub's free runners (item 25). Size: S for the card, M for a show. Free.
