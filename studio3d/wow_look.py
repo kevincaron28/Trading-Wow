@@ -223,5 +223,9 @@ def apply(steps="light,set,screens,skin"):
         run("lanterns", lambda: [lantern(p, k, s) for k, (p, s) in enumerate((((-.70, 1.15, 3.0), 1.0), ((.70, 1.35, 2.96), .9), ((-2.1, 1.0, 3.0), 1.0), ((2.15, 1.0, 3.05), 1.0)))] and 4)
         run("steam", lambda: [steam(p, k) for k, p in enumerate(((-.42, 2.02, 3.25), (.50, 2.05, 3.15), (-1.9, 2.0, 3.2), (1.8, 2.0, 3.2)))] and 4)
         run("embers", embers); run("gears", turn_gears)
+        # the empty bottom of the frame (media/ROADMAP.md item 16): desk front light, coin press, balance, sconces, gauges
+        def life():
+            import desk_life; return desk_life.apply()
+        run("desk life", life)
     print("WOW LOOK", log, flush=True)
     return log

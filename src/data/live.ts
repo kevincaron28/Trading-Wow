@@ -8,6 +8,7 @@ import { toQuote, type LatestRow, type Quote } from "../lib/quotes";
 import type { Lang, Localized } from "../lib/i18n";
 import type { RecapFile, RecapKind, RecapList, WeeklyRecap } from "../lib/weekly";
 import { OfflineFiles, indexedDbBackend, migrateLegacy } from "../lib/offlineFiles";
+import { parseShows, type ShowsFile } from "../lib/shows";
 
 /**
  * WoW Forever regions (collector/regions.ts). Every region uses the same auction house IDs (110–125), so in the app a
@@ -401,4 +402,33 @@ export function loadIndexMeta(): Promise<IndexMeta> {
 }
 export async function loadIndexes(house: number): Promise<Record<string, IndexSeries>> {
   return (await getJson<{ indexes: Record<string, IndexSeries> }>(`index/${house}.json`)).indexes;
+}
+
+/**
+ * The show episode list (src/lib/shows.ts, media/shows_feed.py): R2 first, then the repository's `shows` branch
+ * on GitHub (both public, Access-Control-Allow-Origin: *). The last list read is kept for offline use.
+ * VITE_SHOWS_URL replaces both (the PR screenshots serve their own file).
+ */
+const SHOWS_OVERRIDE = import.meta.env.VITE_SHOWS_URL as string | undefined;
+export const SHOWS_URLS: readonly string[] = SHOWS_OVERRIDE
+  ? [SHOWS_OVERRIDE]
+  : [...(R2_BASE ? [`${R2_BASE}shows.json`] : []), "https://raw.githubusercontent.com/kevincaron28/Trading-Wow/shows/shows.json"];
+
+export async function loadShows(): Promise<{ file: ShowsFile; offline: boolean }> {
+  const t = Math.floor(Date.now() / MAX_AGE_MS);
+  for (const url of SHOWS_URLS) {
+    try {
+      const res = await fetch(`${url}?t=${t}`, { signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) continue;
+      const text = await res.text();
+      const file = parseShows(JSON.parse(text));
+      void files().save("shows.json", text);
+      return { file, offline: false };
+    } catch {
+      // Next address, then the saved copy.
+    }
+  }
+  const saved = await files().read("shows.json");
+  if (saved == null) throw new Error("shows.json: unavailable");
+  return { file: parseShows(JSON.parse(saved)), offline: true };
 }

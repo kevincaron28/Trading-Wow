@@ -22,11 +22,13 @@ DAYS = 4                 # episode days looked back (a weekly: its last two rese
 # Only in two short windows a day (late morning and early evening Eastern), so a refusal isn't knocked on every half hour either.
 PACE_HOURS = {"instagram": 6}
 PACED_WINDOWS = (16, 23)   # UTC hours
+# Facebook Reels started on 21 Dec 2026 (PR 241): only episodes from that day on are caught up there, never older ones.
+FIRST_DAY = {"facebook": "2026-12-21"}
 PACED_DAYS = 14          # a paced platform needs longer to catch up, so it looks back further
 STALE_CLAIM_MIN = 60     # an upload takes a minute; a claim older than this was cut off half-way
 AUTO = ("schedule", "repository_dispatch")
 MARK = "goldcandle-render-alert"   # the label of Kevin's other GoldCandle alerts
-NAMES = {"youtube": "YouTube", "tiktok": "TikTok", "instagram": "Instagram"}
+NAMES = {"youtube": "YouTube", "tiktok": "TikTok", "instagram": "Instagram", "facebook": "Facebook"}
 
 
 def ts(s):
@@ -70,10 +72,14 @@ def platforms():
     out = []
     if os.environ.get("YOUTUBE_REFRESH_TOKEN") and os.environ.get("GOLDCANDLE_YT_MODE", "direct") != "tap":
         out.append("youtube")
-    if os.environ.get("TIKTOK_REFRESH_TOKEN"):
+    buffer = bool(os.environ.get("BUFFER_API_KEY"))
+    social = buffer and os.environ.get("GOLDCANDLE_INSTAGRAM_ROUTE") == "buffer"
+    if os.environ.get("TIKTOK_REFRESH_TOKEN") or (buffer and os.environ.get("GOLDCANDLE_TIKTOK_MODE") == "buffer"):
         out.append("tiktok")
-    if os.environ.get("INSTAGRAM_TOKEN"):
+    if os.environ.get("INSTAGRAM_TOKEN") or social:
         out.append("instagram")
+    if social:   # Dec 21: Instagram and Facebook Reels go through Buffer, so a missed one is posted again too
+        out.append("facebook")
     return out
 
 
@@ -165,7 +171,7 @@ def sweep(hub, places, now=None, dry=False, post=publish.run):
             continue
         handled.add(eid)
         todo = []
-        for p in [p for p in places if p in paced or eid in recent]:
+        for p in [p for p in places if (p in paced or eid in recent) and eid[-10:] >= FIRST_DAY.get(p, "")]:
             s = state(hub.record(p, eid), now)
             if s == "missing":
                 todo.append(p)

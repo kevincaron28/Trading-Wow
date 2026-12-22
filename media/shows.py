@@ -37,7 +37,7 @@ SHOWS = {
         tags=["Price Alert", "Market Alert", "WoW Price Spike", "Auction House Flipping", "Auction House Prices"]),
     "news": dict(
         name="Blizzard News", hashtag="#BlizzardNews",
-        about="Blizzard News is GoldCandle's quick read of Blizzard's latest WoW Forever post: hotfixes, patch notes and server news.",
+        about="Blizzard News is GoldCandle's quick read of the latest WoW Forever news from Blizzard: hotfixes, patch notes, server news and announcements.",
         tags=["Blizzard News", "WoW Forever News", "WoW Hotfixes", "Patch Notes", "WoW News"]),
     "gap": dict(
         name="Faction Gap", hashtag="#FactionGap",

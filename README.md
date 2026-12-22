@@ -14,17 +14,18 @@ Follow World of Warcraft Forever auction-house prices in English, French, German
 
 Archived app screenshots: [Watchlist](https://kcaron.top/assets/products/goldcandle/watchlist-en.webp) · [Price chart](https://kcaron.top/assets/products/goldcandle/chart-en.webp) · [Alerts](https://kcaron.top/assets/products/goldcandle/alerts-en.webp).
 
-- **Watchlists**: twelve prebuilt lists (Flipping, Alchemy & Herbalism, Mining & Blacksmithing, Tailoring,
+- **Watchlists**: thirteen prebuilt lists (Flipping, Alchemy & Herbalism, Mining & Blacksmithing, Tailoring,
   Leatherworking & Skinning, Enchanting, Engineering, Elementals, Cooking & Fishing, Raid consumables, Crates & writs,
-  Camp & stations) plus your own. Price, 24h change (% or gold), sort, edit, reset.
+  Camp & stations, Cooldown crafts) plus your own. Price, 24h change (% or gold), sort, edit, reset.
 - **Search**: every item seen on the Forever auction houses (~7,400), English or French names, item ID,
   category filters, recent items, add to a list in one tap.
 - **Chart**: candles, bars, line, area or Heikin Ashi; 1H / 4H / 1D / 1W; listed quantity, SMA 20, EMA 50,
   Bollinger bands, RSI and MACD panes; compare with another item (percent scale); market price or lowest buyout.
 - **Item details**: market price, lowest buyout, 24h change, 7-day average, quantity and auctions, and the same
   item in the Alliance, Horde and Blackwater (neutral) houses after the house cut.
-- **Explore**: gainers, losers, most listed, below-average deals and a flip finder between your faction house
-  and the neutral house.
+- **Explore**: gainers, losers, most listed, below-average deals, a flip finder between your faction house
+  and the neutral house, profitable crafts, and the Cooldown Crafts index: transmutes and Mooncloth ranked by profit per
+  cooldown ([docs/INDEXES.md](docs/INDEXES.md#cooldown-crafts-index)).
 - **Alerts**: price above/below, and deal alerts on a whole watchlist (lowest buyout 20, 30 or 50% under the 7-day
   average). Checked while the app is open and on Android about every 30 minutes in the background (Capacitor
   Background Runner, `public/runners/alerts.js`), with a phone notification; browser notifications on the website.

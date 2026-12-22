@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { onBack } from "../app/back";
 import type { ComponentChildren } from "preact";
-import { houseId, openChart, useStore } from "../app/store";
+import { houseId, openChart, openShow, useStore } from "../app/store";
 import { clearCache, houseUpdated } from "../data/live";
 import { t, type Lang, localeOf } from "../lib/i18n";
 import { houseCut, type Quote } from "../lib/quotes";
 import { breadth, investments, movers, overviewClass, quickFlips, salesVolume, seriesChange, topCrafts, type ClassOf } from "../lib/overview";
 import { formatPoints } from "../lib/money";
-import { bumpRefresh, useCatalog, useIndexes, useMeta, useQuotes, useRecipes, useWeekly } from "./data";
+import { bumpRefresh, useCatalog, useIndexes, useMeta, useQuotes, useRecipes, useShows, useWeekly } from "./data";
+import { headline, isFresh, latestDaily } from "../lib/shows";
+import { ShowThumb, episodeWhen, showName } from "./ShowsScreen";
 import { RecapsView, WeeklyCard, WeeklyFull } from "./WeeklyRecap";
 import type { RecapKind } from "../lib/weekly";
 import { openExplore } from "./ExploreScreen";
@@ -40,6 +42,25 @@ function Pct({ value, lang, label }: { value: number | null; lang: Lang; label?:
     <span class={`ov-pct ${value == null ? "" : value >= 0 ? "up" : "down"}`}>
       {formatPct(value, lang)}{label && <small> {label}</small>}
     </span>
+  );
+}
+
+/** "Today's show": the newest Gold News (the daily show), played on the episode list, with a link to every episode. Nothing when there is none. */
+function TodaysShow({ lang }: { lang: Lang }) {
+  const shows = useShows();
+  const e = shows.data ? latestDaily(shows.data.file.episodes) : null;
+  if (!e) return null;
+  return (
+    <Section title={t(lang, isFresh(e, Date.now() / 1000) ? "todaysShow" : "latestShow")} lang={lang}>
+      <button type="button" class="ov-card ov-show" onClick={() => openShow(e.id)} aria-label={t(lang, "playShow").replace("{title}", e.title)}>
+        <ShowThumb id={e.id} size="large" />
+        <span class="ov-show-text">
+          <span class="show-kind">{showName(e, lang)} · {episodeWhen(e, lang)}</span>
+          <b class="show-title">{headline(e)}</b>
+        </span>
+      </button>
+      <button type="button" class="link-btn ov-show-all" onClick={() => openShow()}>{t(lang, "seeAllEpisodes")} ›</button>
+    </Section>
   );
 }
 
@@ -137,6 +158,7 @@ export function OverviewScreen() {
           <RecapsView initial={recapOpen} onClose={() => setRecapOpen(null)} />
         ) : (
           <div class="overview">
+            <TodaysShow lang={s.lang} />
             <Section title={t(s.lang, "thisWeek")} lang={s.lang}>
               {weekly.loading && !weekly.data ? <span class="ov-empty muted small">{t(s.lang, "loading")}</span> : <WeeklyCard recap={weekly.data ?? null} onOpen={() => setWeekOpen(true)} />}
               <div class="recap-links" role="group" aria-label={t(s.lang, "recaps")}>
