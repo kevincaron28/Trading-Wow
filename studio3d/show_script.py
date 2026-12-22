@@ -33,10 +33,13 @@ STRAP = {"daily": "TOP STORY", "weekly": "WEEK IN GOLD", "alert": "BREAKING", "r
 # host episode's verified scenes, word for word: Fenwick reads the index, Mags the flip, craft or flip scorecard.
 SEGMENT = {"MARKET INDEX": "fenwick", "FLIP OF THE DAY": "mags", "TOP CRAFT": "mags", "FLIP SCORECARD": "mags"}
 SEGMENT_STRAP = {"fenwick": "FENWICK'S LEDGER", "mags": "MAGS'S WORKBENCH"}
+# A segment's own name by its card, ahead of the reader's (ROADMAP W2): Mags's flip of the day is the Dockside Flip.
+LABEL_STRAP = {"FLIP OF THE DAY": "DOCKSIDE FLIP"}
 # Host cards kept right after the lead and the index whenever the host has them (they come late in produce.py's list).
 # The daily's ALL RULESETS card (Kevin, Dec 21; media/rulesets.py) is Grix's own chart story: a segment would show the
 # reader full screen with a strap, and the four prices are the point, so the card has to be on screen.
-EARLY = ("ALL RULESETS",)
+# The daily's HARDCORE WEEK card (media/hardcore.py, Hardcore's launch week only) is one more chart story the same way.
+EARLY = ("ALL RULESETS", "HARDCORE WEEK")
 # The daily's COOLDOWN PICK card (Kevin, Dec 21: "love both"; media/produce.py) exists only on a day a cooldown craft pays.
 # It airs as Grix's chart story right after the lead, so its bars and price line are on screen: in a short show it takes
 # the second story (the index), in a long one it is one story more.
@@ -617,7 +620,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
             v = pick("bridge", BRIDGE) + " " + v
         if a:
             beat("grix", (back + " " + pick("segment-" + a, SEGMENT_TOSS[a])).strip(), "two", "toss", kind=host_kind, partner=a)
-            beat(a, v, "single", "story", kind=host_kind, scene=s, strap=SEGMENT_STRAP[a])
+            beat(a, v, "single", "story", kind=host_kind, scene=s, strap=LABEL_STRAP.get(s.get("label"), SEGMENT_STRAP[a]))
             back = pick("back-" + a, SEGMENT_BACK[a])
         else:
             beat("grix", (back + " " + v).strip(), "single" if j == 0 else "chart", "story", kind=host_kind, scene=s, strap=STRAP[host_kind] if j == 0 else None)
