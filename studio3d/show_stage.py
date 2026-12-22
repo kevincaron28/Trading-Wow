@@ -650,6 +650,12 @@ try:
     import anchor_finish
     anchor_finish.apply(scene, rigs, heads, {g: bpy.data.objects.get(f'CLOSE_{g}') for g in heads})
 except Exception as e: print('ANCHOR FINISH skipped:', e, flush=True)
+# Grix's friendly WoW look (grix_wow_look.py, Kevin's pick Dec 22): ears swung up, warmer skin, calmer ear colour,
+# a slight sly squint. GOLDCANDLE_WOW_LOOK=0 turns it off.
+try:
+    import grix_wow_look
+    grix_wow_look.apply(rigs)
+except Exception as e: print('GRIX WOW LOOK skipped:', e, flush=True)
 # Hand-painted game finish on the goblin skin (goblin_polish.py, Dec 22): runs last, so it also calms the pores that
 # wow_look and skin_cloth just added. GOLDCANDLE_GOBLIN_POLISH=0 turns it off.
 try:
