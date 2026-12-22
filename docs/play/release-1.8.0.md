@@ -58,7 +58,8 @@ asks, the answer to "Is all of the user data collected by your app encrypted in 
 The privacy policy names the YouTube player (main, 21 December 2026). The `legal` branch (the address Play links to) must
 carry the same text; it is updated by its own pull request. YouTube's policies (III.A.2) also ask an app that uses the
 player to say it uses YouTube API Services, link YouTube's Terms of Service and Google's privacy policy, and mention
-cookies; that wording is proposed in its own pull request for the owner to read.
+cookies. The current text names the player and links Google's privacy policy, but does not name YouTube API Services
+or link YouTube's Terms of Service: worth adding before production (owner's call; Claude can draft it).
 
 ## Release notes
 
