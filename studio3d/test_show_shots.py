@@ -51,7 +51,7 @@ def test_room_wide_never_frames_less_than_the_room():
 
 def test_stage_uses_the_grammar():
     st = (HERE / "show_stage.py").read_text()
-    for k in ("SH.room_wide(", "SH.establish(", "SH.tight(", "SH.over_shoulder(", "SH.cut(b,", "SH.must_see("):
+    for k in ("SH.room_wide(", "SH.establish(", "SH.crane(", "SH.tight(", "SH.over_shoulder(", "SH.cut(b,", "SH.must_see("):
         assert k in st, k
     assert "'ESTABLISH'" in st and "'OTS_'" in st
 

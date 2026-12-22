@@ -478,6 +478,12 @@ scene.timeline_markers.clear()
 for t, c, s in merged:
     m = scene.timeline_markers.new(c, frame=fr(t)); m.camera = bpy.data.objects[c]
 scene.camera = bpy.data.objects[merged[0][1]]
+# The establishing shot is a crane move over its segment (show_shots.crane), after the cut list is final.
+for i, (t, c, s_) in enumerate(merged):
+    if c == 'ESTABLISH':
+        t_end = merged[i + 1][0] if i + 1 < len(merged) else t + 3.0
+        print('STAGE crane ESTABLISH %.2f-%.2f s: %s m' % (t, t_end, SH.crane(bpy.data.objects['ESTABLISH'], fr(t), fr(t_end))), flush=True)
+        break
 
 # ---- Checks before anyone sees a frame (Kevin, Dec 18: "make sure news room is perfect and no elements seem off").
 def in_frame(P, T, lens, pts):

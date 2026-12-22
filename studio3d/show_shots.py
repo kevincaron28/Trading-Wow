@@ -79,6 +79,23 @@ def over_shoulder(aim, gid, h_wall, h_host):
     return aim(f'OTS_{gid}', P, T, lens, 2.8)
 
 
+def crane(cam, f0, f1, push=.12, drop=.35):
+    """ESTABLISH moves like a studio crane over its segment: in toward the desk and down, eased in and out (a real move in 3D,
+    so the set's depth shows; show3d.py's 2D camera life still adds its drift on top). Keys only this camera's location."""
+    if classic() or cam is None or f1 <= f0 + 2: return None
+    P0 = Vector(cam.location); fwd = cam.matrix_world.to_3x3() @ Vector((0, 0, -1))
+    P1 = P0 + fwd * (push * (cam.data.dof.focus_distance or 8.0)) - Vector((0, 0, drop))
+    T = P0 + fwd * (cam.data.dof.focus_distance or 8.0)
+    cam.animation_data_clear()
+    for f, P in ((f0, P0), (f1, P1)):
+        cam.location = P; cam.rotation_euler = (T - P).to_track_quat('-Z', 'Y').to_euler()
+        cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_euler', frame=f)
+    for fc in cam.animation_data.action.fcurves:
+        for k in fc.keyframe_points: k.interpolation = 'BEZIER'; k.easing = 'AUTO'
+    cam.location = P0
+    return round((P1 - P0).length, 2)
+
+
 def cut(b, heads, standing):
     """The camera for a beat when the grammar says something other than the usual (None = show_stage.py's own rule)."""
     if classic(): return None
