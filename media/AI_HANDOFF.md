@@ -433,3 +433,10 @@ for layout work and ask Kevin to download artifacts.
 3. Match raid episode days to Kevin's raid schedule (decision 4).
 4. Optional human note per episode (a reviewed sentence) to add commentary without inventing causes.
 5. Real item icons from the GoldCandle app if licensing allows; otherwise keep text-only.
+- 2026-12-22 (Claude; Kevin picked audit fix P1, "P1, P2 and P3 first"): before a show's first post, `media/fresh_check.py` reads the
+  latest hourly prices (latest/113.json) and compares each of Grix's buy, sell and flip calls (the `verdict` beats in the show's
+  timeline.json) with the price the story aired. A call is out of date when the price gave back half the story's move and moved
+  10% or more (15% for a call with no move). Then the show is held: the show run's publish job skips the upload and the catch-up job
+  opens one issue (`<!-- goldcandle-held <episode> -->`, label goldcandle-render-alert), checks again every half hour, posts once the
+  call holds again or when Kevin closes the issue as completed, and skips the show when he closes it as not planned. Unreadable or
+  old prices never hold a show; a show already out on one platform is never held for the others. Off: `GOLDCANDLE_FRESH_CHECK=off`.
