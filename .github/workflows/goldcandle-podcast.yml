@@ -1,0 +1,58 @@
+name: GoldCandle Weekly podcast (private episode)
+# media/ROADMAP.md item 28 (Kevin, Dec 22: "start the weekly podcast"). Builds the week's audio episode from the verified
+# weekly recap (media/podcast.py): script, notes, MP3 at -16 LUFS and the square cover, as a private artifact. Audio only,
+# minutes of CPU. It never posts anything: publishing to the feed waits for Kevin's yes (step 3 of the plan).
+on:
+  push:
+    branches: ['claude/goldcandle-voices-podcast']
+    paths: ['media/podcast*.py', '.github/workflows/goldcandle-podcast.yml']
+  workflow_dispatch:
+    inputs:
+      key:
+        description: 'Week (the US reset day, YYYY-MM-DD), default: the latest'
+        required: false
+      voice:
+        description: 'Voice engine: natural, now or chatterbox'
+        required: false
+        default: natural
+permissions:
+  contents: read
+concurrency:
+  group: goldcandle-podcast
+  cancel-in-progress: true
+jobs:
+  episode:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      GOLDCANDLE_PODCAST_VOICE: ${{ github.event.inputs.voice || 'natural' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install ffmpeg and the anchor voices
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q numpy soundfile Pillow
+          bash media/ci/install_anchor_voices.sh
+      - name: Chatterbox-Turbo (only for voice=chatterbox)
+        if: env.GOLDCANDLE_PODCAST_VOICE == 'chatterbox'
+        run: |
+          pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q chatterbox-tts
+      - name: Build the episode
+        run: |
+          test -n "${KOKORO_MODEL:-}" || { echo "::error::Kokoro voices did not install"; exit 1; }
+          KEY="${{ github.event.inputs.key }}"
+          python media/podcast.py --out podcast-out --manual ${KEY:+--key "$KEY"}
+          python media/podcast_cover.py podcast-out/goldcandle-weekly-cover.jpg
+          cat podcast-out/episode.json >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: goldcandle-weekly-episode
+          path: |
+            podcast-out/
+            !podcast-out/lines/
+          retention-days: 14

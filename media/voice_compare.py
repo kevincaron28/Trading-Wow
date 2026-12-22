@@ -87,13 +87,16 @@ def phrases(text):
     return out
 
 
+_kk = None
 def make_natural(text, wav, anchor):
     """Kokoro, no pitch or formant shift, phrase by phrase with real pauses. Character comes from the voice blend,
     the speed and a light EQ only."""
     import numpy as np, soundfile as sf
-    from kokoro_onnx import Kokoro
-    k = Kokoro(os.environ["KOKORO_MODEL"], os.environ["KOKORO_VOICES"])
-    p = voices.PROFILES[anchor]
+    global _kk
+    if _kk is None:
+        from kokoro_onnx import Kokoro
+        _kk = Kokoro(os.environ["KOKORO_MODEL"], os.environ["KOKORO_VOICES"])
+    k = _kk; p = voices.PROFILES[anchor]
     style = sum(w * k.get_voice_style(v) for v, w in p["kokoro"])
     parts, sr = [], 24000
     for ph, pause in phrases(text):
