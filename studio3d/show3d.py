@@ -173,7 +173,7 @@ def chart_frames(beats, total, side=None):
 # instead of the blurred room and the 230 px face circle. The anchor points at the card as its figure is said (grix_motion.py
 # "point", timed by point_at in the anchor's timeline), and a gold marker on the card's edge points at the part lit by the
 # voice. Those frames render at full size instead of half (chart_frames), so it costs render time: one story per show first.
-# Switch: GOLDCANDLE_SIDE_CHART=on (repository variable in the show workflow), off by default; read when the show is planned.
+# Switch: GOLDCANDLE_SIDE_CHART=on. The show workflow sets it on since Dec 22 (audit P2); off when unset; read when the show is planned.
 SIDE_CARD = (360, v2.CARD[1], v2.SAFE_R, v2.CARD[3])   # the narrow card: text stays inside the phone-safe area (64 to 880)
 SIDE_SCALE = 0.6          # the rendered close-up at 60 percent: head, chest and hands on the desk fit left of the card
 SIDE_HEAD = (185, 640)    # where the speaker's head lands on screen
