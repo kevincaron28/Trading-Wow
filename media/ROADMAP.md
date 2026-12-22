@@ -63,7 +63,7 @@ Size: **S** under half a day, **M** about a day, **L** several days, as rough gu
 - [x] **17. Skin, cloth and light.** Zip's face is washed out by the wall screens in wide shots; suits are stiff; skin is smooth up close. Who: Claude; ChatGPT paints reference close-ups (brief A). Size: L. Status: open. Zip's face part merged Dec 21 (PR 223); suits and skin up close in progress Dec 21. Dec 22 tidy: merged (PR 257).
 - [x] **18. More varied talk.** At least 12 openings, tosses, reactions and sign-offs per goblin, so shows stop repeating. No numbers, prices, causes or advice in them. Who: Gemini or ChatGPT writes (brief C), Claude checks and adds tests. Size: S. Status: done, merged Dec 21 (PR 227) after Kevin's yes.
 - [x] **19. More lively voices.** Excitement on big moves, a pause before the figure, small goblin sounds between lines. Timing must stay exact for the lips. Who: Claude. Size: M. Status: open Dec 22 tidy: merged (PR 259).
-- [ ] **20. Better lip movement.** Compare today's Rhubarb with NVIDIA's free [Audio2Face-3D](https://github.com/NVIDIA/Audio2Face-3D-SDK) on one sentence. Its code is MIT, its models have their own licence to read first. It asks for an NVIDIA card with CUDA 12.8 and 4 GB of memory; GitHub's free runners have no such card, so it could only run on Kevin's PC. Who: Claude. Size: L. Status: research only
+- [ ] **20. Better lip movement.** Compare today's Rhubarb with NVIDIA's free [Audio2Face-3D](https://github.com/NVIDIA/Audio2Face-3D-SDK) on one sentence. Its code is MIT, its models have their own licence to read first. It asks for an NVIDIA card with CUDA 12.8 and 4 GB of memory; GitHub's free runners have no such card, so it could only run on Kevin's PC. Dec 22: its SDK needs TensorRT 10.13 or later, and TensorRT 11 runs only on cards of compute capability 7.5 and up (RTX 20 series onward); the GTX 1060 is 6.1, so it very likely cannot run there (the 10.13 support page was not checked). A10's co-articulation was done instead, with no PC. Who: Claude. Size: L. Status: research only
 - [x] **21. Thumbnails on every path.** The tap-to-post and catch-up paths set no picture yet. YouTube also refuses pictures until Kevin verifies the channel's phone number. Who: Claude, plus Kevin's click. Size: S. Status: done another way, Dec 21: YouTube Shorts can't take an uploaded cover even on a verified channel (Kevin verified it Dec 21), so each Short now opens on a 1 s title card that works as its cover (PR 237, merged).
 
 ### Phase 4: growth and speed
@@ -272,8 +272,14 @@ stage passes again on a saved scene (emotes, finish) needs no MPFB and no GitHub
   palms flat at the lens. Render a show with her (a raid prep day) and check her emotes and close-up. Size: S.
 - [x] **A9. Idle life.** First step done Dec 22 (`show_emotes.idle_arrays`, same pull request; `GOLDCANDLE_IDLE=0` off): a slow 1.6 degree weight shift of the chest all show, and a short glance down at the desk now and then while someone else talks; still to do: a hand moved from desk to lap. Original note: Between lines the goblins hold still apart from breathing and a finger tap. Add slow weight
   shifts, a glance at the desk or the wall now and then, and a hand moved from desk to lap, seeded per show. Size: M.
-- [ ] **A10. Lip sync.** Unchanged tonight. Item 20 (Audio2Face on Kevin's PC) is still the path to better mouths;
-  a cheaper step is co-articulation in `face_track.py` (blend each viseme 40 ms into the next). Size: M.
+- [ ] **A10. Lip sync.** First step done Dec 22 (`studio3d/coartic.py`, branch `claude/goldcandle-lip-sync`, not merged;
+  `GOLDCANDLE_COARTIC=0` brings back the old mouth exactly): every viseme cross-fades 40 ms each side of a cue boundary with
+  no lag (O and U round 70 ms early), M/B/P and F/V are held shut for their whole sound instead of one snapped frame,
+  the summed opening is capped at one Rhubarb shape (the old mouth went up to 1.4 on about 40% of frames), very short
+  vowels open only part way, and the jaw gets a small follow-through. Same timing as the audio (tested over 60 s). All
+  anchors get it (one face path). Before/after: Kevin's project files `goldcandle-anchors-2026-12-22/lip-sync/`. Next:
+  phoneme timings from the script text (all 15 visemes instead of Rhubarb's 9 shapes), free and on GitHub's CPU.
+  Item 20 is unlikely on the GTX 1060 (see there). Size: M.
 
 ### Phase 9: more to say (Kevin's Dec 22 notes)
 Kevin, Dec 22: "more script and maybe ai generated script for free?", "more angles", "more animations all in wow reference",

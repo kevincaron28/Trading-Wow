@@ -23,6 +23,8 @@ import render_split as rs
 mine = rs.select(idx, a.share, a.slice, a.shard, a.shards)
 import render_quality as rq  # final for posted shows, preview for samples (PR 166); GPU on Kevin's PC
 rq.apply(s, a.quality, a.size, a.samples, tag='RANGES')
+import show_grade  # colour grade and soft focus (ROADMAP Phase 10, V2); GOLDCANDLE_GRADE=0 / GOLDCANDLE_SOFT_FOCUS=0 turn them off
+show_grade.apply(s, tag='RANGES')
 s.render.image_settings.file_format = 'PNG'; s.render.use_persistent_data = True
 markers = sorted(((m.frame, m.camera) for m in s.timeline_markers if m.camera), key=lambda x: x[0])
 for n, i in enumerate(mine):

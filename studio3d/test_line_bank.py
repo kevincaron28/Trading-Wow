@@ -153,3 +153,14 @@ class GrowAndKnow(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
+
+
+class TimeWords(unittest.TestCase):
+    def test_hellos_and_fenwick_never_name_a_time_of_day(self):
+        # Audit P12 (Dec 22): Blizzard news posts the moment it is ready, at any hour, and every show opens with a hello;
+        # the other shows go public 4:30 to 8 PM, so "morning" never fits a line any show can say.
+        import re
+        T = re.compile(r"\b(?:tonight|evening|morning)\b", re.I)
+        for mood, lines in B.GREET.items():
+            self.assertEqual([l for l in lines if T.search(l)], [], mood)
+        self.assertEqual([l for g in (B.TAG_A, B.TAG_B) for ls in g.values() for l in ls if re.search(r"\bmorning\b", l, re.I)], [])
