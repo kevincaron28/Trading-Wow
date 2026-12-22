@@ -85,6 +85,10 @@ env:
   # shows the lead story's chart with the anchor sharp beside a narrower card. On since Dec 22 (audit P2, Kevin's pick);
   # GOLDCANDLE_SIDE_CHART=off turns it off. Those frames render full size.
   GOLDCANDLE_SIDE_CHART: ${{ vars.GOLDCANDLE_SIDE_CHART || 'on' }}
+  # Qwen voices for Grix, Mags and Fenwick (PR 321, media/ci/install_anchor_voices.sh): the first two shows planned with them
+  # (Dec 22, review runs of the daily and raid prep) both lost their runner about 14 minutes into speaking, so shows stay on the
+  # Kokoro voices until a Qwen show finishes. Repository variable GOLDCANDLE_QWEN=1 turns Qwen back on.
+  GOLDCANDLE_QWEN: ${{ vars.GOLDCANDLE_QWEN || '0' }}
   # samples and push runs use the fast preview look (render_quality.py, PR 166); posted shows stay final
   GOLDCANDLE_RENDER_QUALITY: ${{ (github.event_name == 'push' || inputs.seconds != '') && 'preview' || 'final' }}
   PER_JOB: ${{ (github.event_name == 'push' || inputs.seconds != '') && '20' || '8' }}   # frames per GitHub render part: short parts, so a free runner always takes the next one (render_split.py)

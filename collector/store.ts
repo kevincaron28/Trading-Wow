@@ -248,6 +248,28 @@ export function latestFor(history: ItemHistory, time: number): LatestRow | null 
   return row && history.h.at(-1)![0] * HOUR > time - 3 * DAY ? row : null;
 }
 
+/** How long an item counts as new on a house (media/ROADMAP.md F5): first seen in the last 7 days. */
+export const NEW_DAYS = 7;
+
+/**
+ * The first time the item was seen on this house: [hour index, market price then]. The day candles keep the whole
+ * history (their first open, at that day's midnight hour) and the hourly rows the exact hour once it is within reach.
+ */
+export function firstSeen(history: ItemHistory): [number, number] | null {
+  const h = history.h[0];
+  const d = history.d[0];
+  if (d && (!h || d[0] * 24 < h[0])) return d[1] > 0 ? [d[0] * 24, d[1]] : null;
+  return h && h[2] > 0 ? [h[0], h[2]] : null;
+}
+
+/** new/{house}.json's row for an item first seen within NEW_DAYS of `time` and listed in the last day, or null. */
+export function newRow(history: ItemHistory, time: number): [number, number] | null {
+  const first = firstSeen(history);
+  const last = history.h.at(-1);
+  if (!first || !last) return null;
+  return first[0] * HOUR > time - NEW_DAYS * DAY && last[0] * HOUR > time - DAY ? first : null;
+}
+
 export function latestRow(history: ItemHistory): LatestRow | null {
   const last = history.h.at(-1);
   if (!last) return null;

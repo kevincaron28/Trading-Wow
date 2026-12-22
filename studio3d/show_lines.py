@@ -171,6 +171,8 @@ LORE = {"Steamwheedle", "Cartel", "Booty", "Bay", "Gadgetzan", "Tanaris", "Ratch
 # (docs/WOW_FOREVER_CONTEXT.md: Barrow Deeps, Hyjal Summit, Onyxia's Lair and its Drakefire Amulet; the raid's name is
 # allowed, the dragon's name alone stays refused above), and the show's own segment names on the straps.
 LORE |= {"Winter", "Veil", "Feast", "Barrow", "Deeps", "Summit", "Onyxia's", "Lair", "Drakefire", "Amulet"}
+# Hardcore, the ruleset Blizzard opens on Feb 4, 2027 (ROADMAP F1 and W10: its launch week hellos and sign-offs).
+LORE |= {"Hardcore"}
 SEGMENT_WORDS = {"Wire", "Guild", "Bank", "Hour", "Ledger", "Workbench"}
 VOCAB |= LORE | SEGMENT_WORDS
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
@@ -248,7 +250,7 @@ def trade(scene):
 
 
 ITEM_LABELS = ("TOP GAINER", "TOP FALLER", "RECORD HIGH", "PRICE WATCH", "FLIP OF THE DAY", "TOP CRAFT", "COOLDOWN PICK",
-               "ALL RULESETS", "THROUGH BLACKWATER", "SHOPPING LIST", "BUSIEST")
+               "ALL RULESETS", "HARDCORE WEEK", "EUROPE", "NEW THIS WEEK", "THROUGH BLACKWATER", "SHOPPING LIST", "BUSIEST")
 
 
 def _item_label(scene):
