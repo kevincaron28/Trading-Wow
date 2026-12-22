@@ -182,6 +182,7 @@ jobs:
           python studio3d/test_faces.py
           python studio3d/test_camera_life.py
           python -m unittest discover -s studio3d -p "test_render_guard.py"
+          python -m unittest discover -s studio3d -p "test_react.py"
           python -m unittest discover -s studio3d -p "test_render_split.py"
           python -m unittest discover -s studio3d -p "test_render_resume.py"
           python -m unittest discover -s studio3d -p "test_show_card.py"

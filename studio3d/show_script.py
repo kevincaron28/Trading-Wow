@@ -458,6 +458,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         if not v: return False
         called.add(desk)
         beat("grix", (lead + " " + v.line).strip(), "single", "verdict", kind=desk[0], scene=scene)
+        beats[-1]["verdict"] = v.action   # listeners react to the call (show_react.py, ROADMAP item 9)
         return True
 
     def guest(kind):

@@ -405,6 +405,14 @@ try:
                     {g: bpy.data.objects.get(f'CLOSE_{g}') for g in heads})
 except Exception as e:   # never lose a show over where the eyes point
     import traceback; traceback.print_exc(); print('STAGE gaze skipped: %r' % e, flush=True)
+# Listeners react to what is said: a grin on "list now", a wince on a big drop, a raised brow, a nod when named
+# (show_react.py, media/ROADMAP.md item 9). After the looks, because the nods ride on the turned head.
+try:
+    import show_react
+    show_react.apply(scene, json.loads((a.plan / 'timeline.json').read_text()), rigs, heads,
+                     {g: bpy.data.objects.get(f'CLOSE_{g}') for g in heads})
+except Exception as e:   # never lose a show over a nod
+    import traceback; traceback.print_exc(); print('STAGE react skipped: %r' % e, flush=True)
 _pts_cache.clear(); scene.frame_set(1)
 
 # Camera plan from the show: the room for quad beats, Grix with the guest for two-shots, the speaker alone for
