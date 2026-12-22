@@ -12,7 +12,7 @@ and test_show_lines.py checks every bank line again on every change. Story lines
   python3 studio3d/script_ai.py propose --slot tag-zip --provider gemini          # Google's free tier, GEMINI_API_KEY set
   python3 studio3d/script_ai.py vet --file lines.txt [--slot ...]                  # lines pasted from any AI chat, one a line
 
-Providers (none is set up today; each needs Kevin's yes, see media/ROADMAP.md item 39):
+Providers (none is set up today; each needs Kevin's yes, see media/ROADMAP.md item 44):
   ollama: OLLAMA_HOST (default http://127.0.0.1:11434), GOLDCANDLE_AI_MODEL (default qwen2.5:3b, fits a 6 GB card).
   gemini: GEMINI_API_KEY, GOLDCANDLE_AI_MODEL (default gemini-2.5-flash). Free tier: Google may use the prompts to improve
           its products, which is fine here (the prompt holds only public show lines).
