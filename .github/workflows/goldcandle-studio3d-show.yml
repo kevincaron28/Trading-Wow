@@ -69,6 +69,9 @@ env:
   # Camera life (media/ROADMAP.md item 14, studio3d/show3d.py): a slow push in on the big figure and a slight drift on team shots,
   # done on the rendered picture (no render time). Repository variable GOLDCANDLE_CAMERA_LIFE=off turns it off.
   GOLDCANDLE_CAMERA_LIFE: ${{ vars.GOLDCANDLE_CAMERA_LIFE || 'on' }}
+  # Goblin graphics kit (media/ROADMAP.md V3, media/goblin_kit.py): brass and riveted-iron top strip, ticker, story strap and
+  # chart card frame. Repository variable GOLDCANDLE_GRAPHICS_KIT=off brings back the old flat look.
+  GOLDCANDLE_GRAPHICS_KIT: ${{ vars.GOLDCANDLE_GRAPHICS_KIT || 'on' }}
   # Episode length (Kevin, Dec 21; studio3d/show_script.py): short = one story, about 25 to 35 s (default); long = the full
   # news-team show (about 75 s). Set the repository variable GOLDCANDLE_LENGTH to long to go back.
   GOLDCANDLE_LENGTH: ${{ vars.GOLDCANDLE_LENGTH || 'short' }}
