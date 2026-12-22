@@ -76,6 +76,10 @@ def problems(run, jobs, now):
 
 def decide(run, jobs, now):
     """{'problems': [...], 'rerun': bool} for one run."""
+    # A show that posted is done, whatever else in the run failed (Dec 22: a render machine that dropped out after the
+    # same run had rendered that part again). Restarting it would only make the show a second time.
+    if run["status"] == "completed" and any(j["name"] == "publish" and j.get("conclusion") == "success" for j in jobs):
+        return {"problems": [], "rerun": False}
     p = problems(run, jobs, now)
     attempt = int(run.get("run_attempt", 1))
     failed = [j["name"] for j in jobs if j.get("conclusion") == "failure"]

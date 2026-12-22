@@ -98,6 +98,14 @@ class WatchTests(unittest.TestCase):
         runs = [r(9, "queued"), r(11, "pending"), r(12, "in_progress", 3), r(13, "in_progress", 40), r(14, "completed", 1), r(15, "pending", branch="dev")]
         self.assertEqual([x["id"] for x in rw.in_the_way(failed, runs, NOW)], [11, 12])
 
+    def test_a_show_that_posted_is_left_alone(self):
+        # Dec 22: a part's machine dropped out, render-again rendered it in the same run and the show posted; the run
+        # still ends "failed" because of the lost machine, and must not be started again or reported.
+        jobs = [job("render (stage, 1, 31, github, -1)", "completed", "failure", started=NOW),
+                job("render-again (stage, 1, 31, github, -1)", "completed", "success", started=NOW),
+                job("compose", "completed", "success", started=NOW), job("publish", "completed", "success", started=NOW)]
+        self.assertEqual(rw.decide(run("completed", "failure", attempt=1), jobs, NOW), {"problems": [], "rerun": False})
+
     def test_failed_publish_is_never_rerun(self):
         # Dec 19: YouTube posted, TikTok's sign-in failed, the re-run posted the Blizzard news episode on YouTube again.
         jobs = [job("compose", "completed", "success", started=NOW), job("publish", "completed", "failure", started=NOW)]

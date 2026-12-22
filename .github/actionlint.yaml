@@ -1,0 +1,3 @@
+self-hosted-runner:
+  # Kevin's PC render runner (goldcandle-pc-frames.yml)
+  labels: [goldcandle-render]
