@@ -66,19 +66,19 @@ export const helpEs: HelpSection[] = [
       {
         q: "¿Qué cuenta como reventa en la pestaña Mercado?",
         a: [
-          "Un objeto que vende al menos 3 al día cuya compra inmediata más baja está al menos un 15 % por debajo de su media de 7 días, y que al revenderlo aún deja al menos un 10 % y 10s tras la comisión de la casa. El precio de reventa es el precio de mercado, nunca por encima de la media de 7 días.",
-          "Ejemplo: compras a 12g 50s y revendes a 15g. La comisión del 5 % se lleva 75s, así que recibes 14g 25s: un beneficio de 1g 75s.",
+          "Un objeto que vende al menos 3 al día cuya compra inmediata más baja está al menos un 15\u00a0% por debajo de su media de 7 días, y que al revenderlo aún deja al menos un 10\u00a0% y 10s tras la comisión de la casa. El precio de reventa es el precio de mercado, nunca por encima de la media de 7 días.",
+          "Ejemplo: compras a 12g 50s y revendes a 15g. La comisión del 5\u00a0% se lleva 75s, así que recibes 14g 25s: un beneficio de 1g 75s.",
         ],
       },
       {
         q: "¿Cuánto es la comisión de la casa de subastas?",
-        a: ["Un 5 % en las casas de la Alianza y la Horda, un 15 % en la casa neutral Blackwater. Ningún beneficio incluye los depósitos."],
+        a: ["Un 5\u00a0% en las casas de la Alianza y la Horda, un 15\u00a0% en la casa neutral Blackwater. Ningún beneficio incluye los depósitos."],
       },
       {
         q: "¿Cómo se calcula el beneficio de fabricación?",
         a: [
           "El precio del objeto tras la comisión menos el coste de sus materiales: la receta más barata, con cada componente con precio (los componentes de mercader al precio del mercader).",
-          "Ejemplo: materiales 3g 20s, objeto vendido a 4g. Tras la comisión del 5 % recibes 3g 80s: un beneficio de 60s.",
+          "Ejemplo: materiales 3g 20s, objeto vendido a 4g. Tras la comisión del 5\u00a0% recibes 3g 80s: un beneficio de 60s.",
         ],
       },
       {
@@ -97,7 +97,7 @@ export const helpEs: HelpSection[] = [
       },
       {
         q: "¿Qué son las alertas de chollos?",
-        a: ["En la pestaña Alertas, vigila una lista de seguimiento entera: te avisamos cuando la compra inmediata más baja de un objeto está un 20 %, 30 % o 50 % por debajo de su media de 7 días, si se vende cada día y te ahorrarías al menos 10s. El mismo objeto no se vuelve a avisar hasta que su precio se recupera, y nunca dos veces en 12 horas."],
+        a: ["En la pestaña Alertas, vigila una lista de seguimiento entera: te avisamos cuando la compra inmediata más baja de un objeto está un 20\u00a0%, 30\u00a0% o 50\u00a0% por debajo de su media de 7 días, si se vende cada día y te ahorrarías al menos 10s. El mismo objeto no se vuelve a avisar hasta que su precio se recupera, y nunca dos veces en 12 horas."],
       },
       {
         q: "¿Cuándo se comprueban las alertas?",
