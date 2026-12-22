@@ -348,9 +348,10 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None):
                 voice=[f"Raid consumable sales {direction(c)} {speech_pct(c)} from {before}.",
                        f"Raid consumable sales {direction(c)} {speech_pct(c)} on {before}."][shape(key,"raidsales",2)],**raid_bars(raid))
         ep["scenes"].append(sc);optional.append(sc)
-    # Priority when the narration runs long (highest first): the daily favours today's flip and craft, the weekly
+    # Priority when the narration runs long (highest first): the daily favours today's cooldown pick (it exists only on a
+    # day one pays, and the live show airs it: Kevin, Dec 21), then the flip and craft; the weekly
     # the flip scorecard and the whole market's gold traded. The other side of the market always stays.
-    rank=["FLIP SCORECARD","GOLD TRADED","RECORD HIGH","TOP CRAFT","RAID MARKET"] if weekly else ["ALL RULESETS","FLIP OF THE DAY","TOP CRAFT","COOLDOWN PICK","GOLD TRADED","RAID MARKET"]
+    rank=["FLIP SCORECARD","GOLD TRADED","RECORD HIGH","TOP CRAFT","RAID MARKET"] if weekly else ["ALL RULESETS","COOLDOWN PICK","FLIP OF THE DAY","TOP CRAFT","GOLD TRADED","RAID MARKET"]
     order=[s for label in reversed(rank) for s in optional if s["label"]==label]
     trim(ep,kind,order)
     ticker=ticker_rows(risers[1:],catalog,4)+ticker_rows(fallers[1:],catalog,4)

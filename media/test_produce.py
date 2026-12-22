@@ -160,6 +160,16 @@ class PipelineTests(unittest.TestCase):
         self.assertTrue(c3['voice'].endswith("It is also today's best cooldown."))
         self.assertEqual((c3['before_key'],c3['after']),('MATERIALS',2850000))
         self.assertNotIn('COOLDOWN PICK',[s['label'] for s in e3['scenes']])
+    def test_cooldown_card_survives_a_busy_day(self):
+        # Dec 21 dry run on the real daily: a flip and a top craft filled the word budget and dropped the card the live
+        # show is meant to air. On a paying day the cooldown pick outranks them.
+        r=recap();r['salesKnown']=True;r['volume']=dict(perDay=7.7e9,prevPerDay=7.5e9,change=2.6)
+        r['flips']=dict(found=3,paid=2,reached=2,rows=[[1,END,20000,40000,18000,40000,5,1,200]])
+        r['crafts']=dict(found=1,stillProfitable=1,rows=[[2,END,90000,30,90000,30]])
+        r['cooldowns']=dict(best=10487,rows=[[10487,3,342000,0,850000,2000000,3000000,12,1,[[2,2,1000000]]]])
+        e=recap_episode(r,CAT,'daily',KEY,NOW)
+        self.assertIn('COOLDOWN PICK',[s['label'] for s in e['scenes']])
+        self.assertLessEqual(sum(words(s['voice']) for s in e['scenes']),WORD_BUDGET['daily'])
     def test_news_ticker_has_headline_and_verified_market(self):
         # Dec 19: the news wire only repeated "GOLDCANDLE MARKET NEWS".
         ep={'scenes':[{'title':'A Letter From the WoW Forever Team'}]}
