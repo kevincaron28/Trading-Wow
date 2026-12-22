@@ -157,6 +157,26 @@ class PickOrderTests(unittest.TestCase):
         # raid prep can only be made until 00:00 UTC tonight; the daily until 13:00 UTC tomorrow
         self.assertIn("kind=raid", out)
 
+    def test_nerfs_render_first_newest_first(self):
+        import show_pick
+        stories = {"2026-12-21-w1": ("18:18", False), "2026-12-21-w2": ("18:59", True), "2026-12-21-w3": ("22:40", True)}
+        def fake_run(cmd, **kw):
+            if "media/wowhead.py" in cmd: return mock.Mock(stdout=json.dumps(list(stories)), stderr="", returncode=0)
+            key, out = cmd[cmd.index("--key") + 1], pathlib.Path(cmd[cmd.index("--out") + 1])
+            if key in stories:
+                at = dt.datetime.fromisoformat(f"2026-12-21T{stories[key][0]}:00+00:00")
+                out.mkdir(parents=True, exist_ok=True)
+                (out / "episode.json").write_text(json.dumps({"key": key, "snapshot": at.timestamp(), "urgent": stories[key][1]}))
+                (out / "publication.json").write_text(json.dumps({"episode_id": f"goldcandle-113-news-{key}", "data_timestamp_utc": at.isoformat()}))
+            return mock.Mock(stdout="", stderr="", returncode=0)
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(show_pick, "already_made", return_value=False), \
+                mock.patch.object(show_pick.subprocess, "run", side_effect=fake_run), \
+                mock.patch.object(show_pick, "candidates", return_value=[("news", "2026-12-22")]), \
+                mock.patch.dict("os.environ", {"GITHUB_OUTPUT": f"{t}/out", "GITHUB_ENV": f"{t}/env"}), \
+                mock.patch.object(sys, "argv", ["show_pick.py", "--out", f"{t}/eps"]):
+            show_pick.main()
+            self.assertIn("SHOW_KEY=2026-12-21-w3", pathlib.Path(f"{t}/env").read_text())
+
     def test_wowhead_story_short_is_planned_from_eps_news(self):
         import show_pick
         def fake_run(cmd, **kw):

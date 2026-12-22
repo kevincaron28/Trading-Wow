@@ -29,11 +29,21 @@ MAX_BYTES = 4 * 1024 * 1024
 
 # Something Blizzard (or the Forever team) said or changed. Without one of these the story is Wowhead's own find.
 OFFICIAL = re.compile(r"\bblizzard\b|\bforever team\b|\bdevelopers?\b|\bhotfix(es)?\b|\bpatch notes\b|\bdevelopment notes\b|"
-                      r"\bannounc(ed|es|ement)\b|\bconfirm(s|ed)?\b", re.I)
+                      r"\bannounc(ed|es|ement)\b|\bconfirm(s|ed)?\b|"
+                      # a nerf, buff or tuning pass is Blizzard changing the game, even when Wowhead doesn't say "Blizzard"
+                      # (Dec 21: "Eighth Boss of Barrow Deeps Nerfed" was missed for that)
+                      r"\bnerf(s|ed)?\b|\bbuff(s|ed)?\b|\btuning\b", re.I)
+# Kevin, Dec 21: nerfs, buffs, tuning and hotfixes are the news players need most. These always get their Short (outside
+# CAP, up to MAX a day) and render before other shows (studio3d/show_pick.py, "urgent").
+BALANCE = ("class", "raid", "gear", "craft", "hotfix", "patch")
+MAX = 6
 # Not news to read on the show: guides, podcasts, finds, opinion, recaps of other news.
 NOT_NEWS = re.compile(r"\bpodcast\b|\bweekly reset with\b|\bweekly recap\b|\bguide\b|\bhow to\b|\beverything about\b|"
                       r"\bdiscovered\b|\bworld first\b|\bdatamin|\brevealed on\b|\?\s*$|\btelevision\b|\bmovie\b", re.I)
 
+# Raid names said on screen when a story names one (a place, not Wowhead's wording).
+RAIDS = ("Barrow Deeps", "Hyjal Summit", "Onyxia's Lair", "Molten Core", "Blackwing Lair", "Zul'Gurub", "Ruins of Ahn'Qiraj",
+         "Temple of Ahn'Qiraj", "Naxxramas")
 CLASSES = ("warrior", "paladin", "hunter", "rogue", "priest", "shaman", "mage", "warlock", "druid")
 
 
@@ -77,7 +87,9 @@ def topic(story: dict) -> dict | None:
 
     Returns title (short screen headline), metric (screen tag), voice (Grix's line), kind (for repeats and ordering)."""
     t = story["text"]; low = t.lower()
-    when = ("with tomorrow's weekly reset" if "tomorrow" in low and re.search(r"reset|maintenance", low) else
+    live = bool(re.search(r"\b(has|have) (just )?been (nerfed|buffed|changed|fixed|hotfixed)|\bjust (been )?(nerfed|buffed)|\bnow live\b|\blive now\b", low))
+    when = ("now" if live else
+            "with tomorrow's weekly reset" if "tomorrow" in low and re.search(r"reset|maintenance", low) else
             "tomorrow" if "tomorrow" in low else
             "with the weekly reset" if re.search(r"weekly (reset|maintenance)|next reset", low) else
             "today" if "today" in low else "soon")
@@ -100,8 +112,8 @@ def topic(story: dict) -> dict | None:
             extra = f"Some players may bench their {c}s for a while, which can cool demand for {c} gear."
         else:
             extra = f"If you play a {c}, check the details before you spend gold on new gear."
-        return dict(kind="class", title=f"{C} {way} {short_when}", metric={"buffs": "BUFF", "nerfs": "NERF"}.get(way, "CHANGE"),
-                    voice=f"{C} players, {way} are on the way {when}. {extra}")
+        return dict(kind="class", title=f"{C} {way} {short_when}".replace(" soon", ""), metric={"buffs": "BUFF", "nerfs": "NERF"}.get(way, "CHANGE"),
+                    voice=(f"{C} players, {way} just went live. {extra}" if live else f"{C} players, {way} are on the way {when}. {extra}"))
     if re.search(r"\bhotfix", low):
         return dict(kind="hotfix", title="New Forever hotfixes", metric="HOTFIX",
                     voice="Blizzard pushed new hotfixes for Forever. Wowhead has the full list, linked below.")
@@ -117,10 +129,18 @@ def topic(story: dict) -> dict | None:
                     voice=f"Crafting and gathering {way} are coming {when}. Changes like these move herb, potion and flask prices fast, so keep an eye on the market.")
     if re.search(r"\braids?\b|\bboss(es)?\b|\bencounters?\b", low) and (buff or nerf):
         easier = nerf and not buff
-        return dict(kind="raid", title=f"Raid {'nerfs' if easier else 'changes'} {short_when}".replace(" soon", ""),
-                    metric="NERF" if easier else "CHANGE",
-                    voice=("Blizzard is making Forever raids easier " + when + ". More groups clearing usually means more demand for raid consumables."
-                           if easier else "Blizzard is changing Forever raids " + when + ". Check what changed before raid night."))
+        raid = next((r for r in RAIDS if r.lower() in low), None)
+        what = raid or "Raid"
+        title = (f"{what} nerfed" if live else f"{what} {'nerfs' if easier else 'changes'} {short_when}".replace(" soon", "")) if easier \
+            else f"{what} changes {short_when}".replace(" soon", "")
+        where = raid or "Forever raids"
+        if live and easier:
+            voice = f"Blizzard just made {where} easier. More groups clearing usually means more demand for raid consumables, so stock up early."
+        elif easier:
+            voice = f"Blizzard is making {where} easier {when}. More groups clearing usually means more demand for raid consumables."
+        else:
+            voice = f"Blizzard is changing {where} {when}. Check what changed before raid night."
+        return dict(kind="raid", title=title, metric="NERF" if easier else "CHANGE", voice=voice)
     if re.search(r"\b(gear|items?)\b", low) and buff:
         return dict(kind="gear", title=f"Gear buffs {short_when}".replace(" soon", ""), metric="BUFF",
                     voice=f"Blizzard is buffing gear in Forever {when}. Buffed items can jump in price, so check yours before you sell.")
@@ -141,9 +161,9 @@ def key(story: dict) -> str:
 
 
 def day_stories(items: list[dict], day: dt.date, forum_post: bool = False, cap: int = CAP) -> list[dict]:
-    """The UTC day's WoW Forever announcements Wowhead reported, in our words: oldest first, one per topic (each class
-    its own), at most `cap`. Oldest first keeps the pick stable while later stories arrive: the first `cap` of the day
-    get a Short and later ones don't, so the channel isn't flooded.
+    """The UTC day's WoW Forever announcements Wowhead reported, in our words: oldest first. Balance changes (nerfs,
+    buffs, tuning, hotfixes, patch notes) always qualify; other news is one per topic and at most `cap`; MAX in all.
+    Oldest first keeps the pick stable while later stories arrive, so the channel isn't flooded.
 
     forum_post: Blizzard staff posted on the forum that day, so that post's own show covers hotfixes and patch notes and
     Wowhead's write-ups of them would repeat it."""
@@ -154,10 +174,13 @@ def day_stories(items: list[dict], day: dt.date, forum_post: bool = False, cap: 
         tp = topic(s)
         if not tp: print("wowhead: no topic of ours for", s["title"]); continue
         if forum_post and tp["kind"] in ("hotfix", "patch"): continue
-        tag = tp["title"] if tp["kind"] == "class" else tp["kind"]
+        # one per topic, except balance changes: each nerf or buff is its own news (the title tells them apart)
+        tag = tp["title"] + s["link"] if tp["kind"] in BALANCE else tp["kind"]
         if tag in seen: continue
-        seen.add(tag); out.append({**s, "headline": s["title"], **tp})   # title: ours; headline: Wowhead's, for logs only
-        if len(out) == cap: break
+        others = sum(1 for o in out if o["kind"] not in BALANCE)
+        if tp["kind"] not in BALANCE and others >= cap: continue
+        seen.add(tag); out.append({**s, "headline": s["title"], "urgent": tp["kind"] in BALANCE, **tp})   # title: ours; headline: Wowhead's, for logs only
+        if len(out) == MAX: break
     return out
 
 
