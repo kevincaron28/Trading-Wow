@@ -36,12 +36,12 @@ import show_lines as L
 # Greeting by the lead story's mood (show_script.lead_mood: up / down / gold, "_big" folded in), then who he is.
 GREET = {
     "up": ["Good news first, goblins.", "Green lights on the board.", "Shiny start today.", "Now that's how a day should start.",
-           "Somebody's purse got heavier.", "The coin is flowing.", "A happy floor tonight.", "Sellers are smiling.",
+           "Somebody's purse got heavier.", "The coin is flowing.", "A happy floor today.", "Sellers are smiling.",
            "Cheerful board today.", "Booty Bay will like that one.", "The counting house is humming.", "Bright day on the floor.",
            "Gadgetzan is buzzing.", "That's a lively start.", "Lanterns burn brighter today.", "The bell rang early today.",
            "Heh. A good one to open with.", "Somebody tell Ratchet.", "Coins are jingling.", "Big smiles on the floor.",
            "The ledger likes this.", "Fine start, traders.",
-           "Up we go, goblins.", "A shiny board tonight.", "Gold is glinting today.", "Coin purses are bulging.",
+           "Up we go, goblins.", "A shiny board today.", "Gold is glinting today.", "Coin purses are bulging.",
            "Heh. I like this board.", "Sellers, this one's for you.", "Even the auctioneers are grinning.", "A bright board, traders.",
            "Good things on the board.", "The vault door is open.", "Cheers from the counting house.", "Ratchet's docks are cheering.",
            "A golden start, goblins.", "Everlook will hear about this.", "The scales tipped up.", "Happy sellers today.",
@@ -64,7 +64,7 @@ GREET = {
              "Live from the floor.", "Lanterns lit from Booty Bay to Everlook.", "Fresh ledgers, fresh coin.",
              "Welcome back, goblins.", "Steamwheedle's finest, on the air.", "The auctioneers are warmed up.",
              "Grab a seat by the lantern.", "Ink's dry, ledgers open.", "The floor is open.", "Doors open, traders.",
-             "Hello, traders.", "Evening, goblins.", "Steamwheedle's floor is open.", "Bells rung, ledgers out.",
+             "Hello, traders.", "Hello, goblins.", "Steamwheedle's floor is open.", "Bells rung, ledgers out.",
              "The counting house is open.", "Gadgetzan to Ratchet, we're live.", "Coins stacked, quills sharp.",
              "Another bell, another board.", "The auctioneers are ready.", "Gather round, traders.", "Ledgers open, goblins.",
              "Fresh from the counting house.", "From the floor to your bags.", "Lanterns on, traders.", "Fresh board, fresh coin.",
@@ -265,7 +265,7 @@ TAG_A = {"zip": ["Back to my wall!", "Anytime, boss!", "On to the next one!", "H
                   "Good luck, raiders.", "Pack your bags.", "Bench is calling.", "Steady on."],
          "fenwick": ["Always a pleasure.", "Back to my reading.", "Ahem. Quite so.", "Very good, very good.",
                      "Until next time, goblins.", "The ledger rests.", "Mind the fine print.", "Where are my spectacles?",
-                     "Back to my scrolls.", "Hmm, yes, quite.", "Off to the archive.", "Splendid, my boy.", "Quite the morning."]}
+                     "Back to my scrolls.", "Hmm, yes, quite.", "Off to the archive.", "Splendid, my boy.", "Quite the day."]}
 TAG_B = {"zip": ["", "The wall never rests!", "Keep watching!", "Lights still blinking!", "So much to watch!"],
          "mags": ["", "Guild bank thanks you.", "Bags packed.", "Raid night awaits.", "Flasks first."],
          "fenwick": ["", "In my day, the ledger was stone.", "I've read worse news.", "Now, where was I?",
