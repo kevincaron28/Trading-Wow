@@ -1,0 +1,86 @@
+name: GoldCandle Weekly podcast (private episode)
+# media/ROADMAP.md item 28 (Kevin, Dec 22: "start the weekly podcast"). Builds the week's audio episode from the verified
+# weekly recap (media/podcast.py): script, notes, MP3 at -16 LUFS and the square cover, as a private artifact. Audio only,
+# minutes of CPU. Every Tuesday after merge. It posts nothing until the switch file GOLDCANDLE_PODCAST_AUTOPOST exists (Kevin's yes).
+on:
+  schedule:
+    - cron: '0 17 * * 2'   # Tuesday noon Toronto, after the US reset recap is out (plan default)
+  push:
+    branches: ['claude/goldcandle-voices-podcast']
+    paths: ['media/podcast*.py', 'media/voices.py', 'media/qwen_voice.py', 'media/assets/voices/**', '.github/workflows/goldcandle-podcast.yml']
+  workflow_dispatch:
+    inputs:
+      key:
+        description: 'Week (the US reset day, YYYY-MM-DD), default: the latest'
+        required: false
+      voice:
+        description: 'Voice engine: picked, natural, now or chatterbox'
+        required: false
+        default: picked
+permissions:
+  contents: write
+concurrency:
+  group: goldcandle-podcast
+  cancel-in-progress: true
+jobs:
+  episode:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      GOLDCANDLE_PODCAST_VOICE: ${{ github.event.inputs.voice || 'picked' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install ffmpeg and the anchor voices
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q numpy soundfile Pillow
+          bash media/ci/install_anchor_voices.sh
+      - name: Chatterbox-Turbo (only for voice=chatterbox)
+        if: env.GOLDCANDLE_PODCAST_VOICE == 'chatterbox'
+        run: |
+          pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q chatterbox-tts
+      - name: Build the episode
+        run: |
+          test -n "${KOKORO_MODEL:-}" || { echo "::error::Kokoro voices did not install"; exit 1; }
+          KEY="${{ github.event.inputs.key }}"
+          python media/podcast.py --out podcast-out --manual ${KEY:+--key "$KEY"}
+          python media/podcast_cover.py podcast-out/goldcandle-weekly-cover.jpg
+          cat podcast-out/episode.json >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Shorts narration sample with the same voices (review only)
+        if: github.event_name != 'schedule'
+        continue-on-error: true
+        working-directory: media
+        run: python voice_preview.py ../podcast-out/shorts-sample ci/voice-samples/daily.json ci/voice-samples/raid.json ci/voice-samples/news.json ci/voice-samples/alert.json
+      - name: Publish to the podcast feed (only once Kevin adds GOLDCANDLE_PODCAST_AUTOPOST)
+        if: github.ref == 'refs/heads/main'
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          PODCAST_EMAIL: ${{ vars.PODCAST_EMAIL }}
+        run: python media/podcast_publish.py podcast-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: goldcandle-weekly-episode
+          path: |
+            podcast-out/
+            !podcast-out/lines/
+            !podcast-out/wav/
+          retention-days: 14
+      - name: Publish to the podcast-previews branch (review only, never posted)
+        if: always()
+        run: |
+          set -e
+          D="$RUNNER_TEMP/pub"; mkdir -p "$D" && cd "$D"
+          git init -q && git checkout -q -b podcast-previews
+          git pull -q "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" podcast-previews || true
+          rm -rf episode && mkdir -p episode && cp -r $(cd "$GITHUB_WORKSPACE" && for f in podcast-out/*.mp3 podcast-out/*.txt podcast-out/*.json podcast-out/*.jpg podcast-out/shorts-sample/*.mp3; do [ -e "$f" ] && echo "$GITHUB_WORKSPACE/$f"; done) episode/ || true
+          echo "${GITHUB_SHA} run ${GITHUB_RUN_NUMBER}" > episode/commit.txt
+          git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "episode preview run ${GITHUB_RUN_NUMBER}" || true
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" podcast-previews
