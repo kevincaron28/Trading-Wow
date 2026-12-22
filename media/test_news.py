@@ -91,4 +91,21 @@ class NewsTests(unittest.TestCase):
         bare={9:{"id":9,"topic_id":13,"post_number":1,"username":"Kaivax","staff":True,"created_at":"2026-12-18T19:00:00Z","cooked":"<p>Hi all!</p><p>Thanks!</p>"}}
         e=make(tr=tracker(row(9,tid=13,title="Forever update")),loader=bare.get)
         self.assertTrue(e["scenes"][0]["voice"].endswith("Check the full post on the Blizzard forums for the details."))
+    def test_class_tuning_reads_every_figure(self):
+        # Kevin, Dec 22 (item 50): a list of percent changes under one class is one line with every figure, Blizzard's own
+        # numbers; other lines are read whole; a lone percent change is read as posted.
+        import test_wowhead as TW
+        posts={31414124:TW.MAGE_POST}
+        tr=tracker(dict(TW.MAGE_TRACKER["posts"][0]))
+        e=news.news_episode(tr,posts.get,{},{},"2026-12-21",dt.datetime(2026,12,21,23,59,tzinfo=UTC),base_episode,gold,speech_gold)
+        self.assertEqual(e["scenes"][0]["label"],"CLASS TUNING"); self.assertEqual(e["scenes"][0]["metric"],"7")
+        self.assertIn("7 changes are listed. Here they all are.",e["scenes"][0]["voice"])
+        self.assertEqual(len(e["scenes"]),2); self.assertIn("Arcane Wrath 19 percent.",e["scenes"][1]["voice"])
+        for n in ("11","9","13","12","14","19"): self.assertIn(n,e["scenes"][1]["voice"])
+        self.assertEqual(news.step("Scorch base damage increased by 12%"),("Scorch","damage",True,"12"))
+        self.assertEqual(news.step("Pyroblast (non-periodic) base impact damage increased by 11%."),("Pyroblast impact","damage",True,"11"))
+        self.assertEqual(news.step("Fireball (Rank 1) healing reduced by 5%."),("Fireball Rank 1","healing",False,"5"))
+        self.assertIsNone(news.step("Fixed an issue where Shamans could not cast Earth Shock while moving."))
+        one=news.entries([{"cooked":"<ul><li><strong>Mage</strong><ul><li>Fire Blast base damage increased by 9%.</li></ul></li></ul>"}],{})[0]
+        self.assertEqual(one,[("Mage","Fire Blast base damage increased by 9%.",None)])
 if __name__=="__main__":unittest.main()

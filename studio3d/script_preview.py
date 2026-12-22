@@ -29,7 +29,7 @@ def one(tree: pathlib.Path, fixtures, now, key, work: pathlib.Path):
     ep = json.loads((eps / "news" / "episode.json").read_text())
     lines = [dict(start=round(b["start"] + meta["title"], 1), length=round(b["length"], 1), speaker=b["speaker"], role=b["role"],
                   voice=b["voice"], said=b.get("said", b["voice"])) for b in meta["timeline"]]
-    return dict(video=meta["video"], lines=lines, words=sum(len(l["voice"].split()) for l in lines),
+    return dict(video=meta["video"], lines=lines, news=round(sum(l["length"] for l in lines if l["role"] == "story"), 1), words=sum(len(l["voice"].split()) for l in lines),
                 scenes=[dict(label=s.get("label"), title=s.get("title"), metric=s.get("metric"), voice=s.get("voice")) for s in ep["scenes"]],
                 source=ep.get("source"), plans=[ln for ln in p.stdout.splitlines() if ln.startswith("PLAN")])
 
@@ -37,7 +37,7 @@ def one(tree: pathlib.Path, fixtures, now, key, work: pathlib.Path):
 def md(key, side, r):
     if "error" in r:
         return [f"**{side}:** no show ({r['error'].strip().splitlines()[-1] if r['error'].strip() else 'no episode'})", ""]
-    out = [f"**{side}: {r['video']:.1f} s posted, {r['words']} words spoken**", "", "| at | who | line |", "|---|---|---|"]
+    out = [f"**{side}: {r['video']:.1f} s posted, {r['news']:.1f} s of it the news itself, {r['words']} words spoken**", "", "| at | who | line |", "|---|---|---|"]
     out += [f"| {l['start']:.1f} s | {l['speaker']} | {l['said'].replace('|', '/')} |" for l in r["lines"]]
     return out + [""]
 
