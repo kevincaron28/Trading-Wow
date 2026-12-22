@@ -411,6 +411,14 @@ for gid, h in heads.items():
     SH.tight(aim, gid, h, cams_now=bpy.data.objects.get(f'CLOSE_{gid}'))
 for gid in standing:
     SH.over_shoulder(aim, gid, heads[gid], heads['grix'])
+# Close-ups with the set behind the head, not the floor (set_surfaces.py, media/ROADMAP.md V7): a single whose rays past
+# the head land on the floor comes down in 10 cm steps, same aim. GOLDCANDLE_SET_SURFACES=off keeps the aims as they were.
+try:
+    import set_surfaces
+    if set_surfaces.enabled():
+        set_surfaces.fix_close_ups(scene, aim, heads, seated, keeps, TOP, log=lambda s_: print('STAGE ' + s_, flush=True))
+except Exception as e:   # never lose a show over a camera height
+    import traceback; traceback.print_exc(); print('SET SURFACES cameras skipped: %r' % e, flush=True)
 
 # Everyone in their place: listeners look at whoever talks, a speaker looks at the person they name ("Thanks, Zip"),
 # eyes first and the head after (show_gaze.py, media/ROADMAP.md item 8). Before the checks below, so they see the turns.
@@ -592,6 +600,22 @@ for cam, frames in cut_frames.items():
     print('STAGE check camera %s: others in frame %d, faces blocked %s%s' % (
         cam, intr, blk or 'none', ', moved %.2f m to clear it' % moved if moved else ''), flush=True)
 
+# A single that the check above moved (up to 40 cm higher) may show the floor behind the head again: lower it once more,
+# only where that brings no one else into the shot and blocks no face (set_surfaces.py, V7).
+try:
+    import set_surfaces
+    if set_surfaces.enabled():
+        again = {c for c, v in checks['cameras'].items() if v['moved'] and c.split('_', 1)[0] in ('CLOSE', 'THREEQ', 'TIGHT')}
+
+        def _still_clean(cam, P_, T_, lens_):
+            fr_ = cut_frames.get(cam, [])[:3]; was = checks['cameras'][cam]
+            return others(P_, T_, lens_, cam, fr_) <= was['others_in_frame'] and len(faces_blocked(P_, cam, fr_)) <= len(was['face_blocked'])
+        if again:
+            set_surfaces.fix_close_ups(scene, aim, heads, seated, keeps, TOP, log=lambda s_: print('STAGE ' + s_, flush=True),
+                                       only=again, accept=_still_clean)
+except Exception as e:
+    import traceback; traceback.print_exc(); print('SET SURFACES camera recheck skipped: %r' % e, flush=True)
+
 # Seated anchors: hands on the counter top (not floating, not through it), body behind the desk; standing anchors:
 # feet on the floor and clear of the desk. Checked on the frames the stills and every cut use.
 look = sorted({f_ for v in cut_frames.values() for f_ in v[:2]})[:8]
@@ -683,6 +707,13 @@ try:
     import anchor_finish
     anchor_finish.apply(scene, rigs, heads, {g: bpy.data.objects.get(f'CLOSE_{g}') for g in heads})
 except Exception as e: print('ANCHOR FINISH skipped:', e, flush=True)
+# Floor and desk top as real surfaces (set_surfaces.py, media/ROADMAP.md V7): bevelled, dirty flagstones, darker; a varnished,
+# grained desk top with soft edge wear. GOLDCANDLE_SET_SURFACES=off keeps the painted floor and desk.
+try:
+    import set_surfaces
+    set_surfaces.apply(scene, log=lambda s_: print('STAGE ' + s_, flush=True))
+except Exception as e:
+    import traceback; traceback.print_exc(); print('SET SURFACES skipped: %r' % e, flush=True)
 # Grix's friendly WoW look (grix_wow_look.py, Kevin's pick Dec 22): ears swung up, warmer skin, calmer ear colour,
 # a slight sly squint. GOLDCANDLE_WOW_LOOK=0 turns it off.
 try:
