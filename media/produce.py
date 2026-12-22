@@ -365,27 +365,48 @@ def raid_episode(r,catalog,key,ep,sparks):
     flasks, elixirs and potions with today's price, and the herb mats behind them."""
     raid=r.get("raid") or {};change=raid.get("change")
     if r.get("salesKnown") is False or not number(change) or not positive(raid.get("soldPerDay")):return None
+    # Sentence shapes (media/ROADMAP.md item 38): every card walks its shapes one per day with shape(), the same verified
+    # figures in each, and no shape has more words than the line it replaced, so the show's timing budget still holds.
     lead=["Raid night shopping check.","Raid prep report.","Before raid night, here's your shopping list."][variant(key,3)]
     idx=index_row(r,"raidprep")
     if idx:
+        d,p=direction(idx[3]),speech_pct(idx[3])
         ep["scenes"].append(dict(compare("RAID PREP INDEX","Flasks, elixirs and potions",*idx[1:4],
-            f"{lead} Raid consumable prices {direction(idx[3])} {speech_pct(idx[3])} in 24 hours.",note="GoldCandle raid prep index, 24 hours"),index_id="raidprep"))
+            f"{lead} "+[f"Raid consumable prices {d} {p} in 24 hours.",
+                        f"In 24 hours, raid consumable prices {d} {p}.",
+                        f"Over 24 hours, raid prices {d} {p}."][shape(key,"raidindex",3)],note="GoldCandle raid prep index, 24 hours"),index_id="raidprep"))
     units=raid["soldPerDay"]
+    amt=speech_amount(units); Amt=amt[:1].upper()+amt[1:]
+    if abs(change)>=1:
+        way=f"{'up' if change>0 else 'down'} {speech_pct(change)} on the day before"
+        said=[f"Raiders bought {amt} flasks, elixirs and potions, {way}.",
+              f"{Amt} flasks, elixirs and potions sold, {way}.",
+              f"Raid sales: {amt} flasks, elixirs and potions, {way}."][shape(key,"raidunits",3)]
+    else:
+        said=[f"Raiders bought {amt} flasks, elixirs and potions, about the same as the day before.",
+              f"{Amt} flasks, elixirs and potions sold, about the same as the day before.",
+              f"Raid sales held: {amt} flasks, elixirs and potions, like the day before."][shape(key,"raidunits",3)]
     ep["scenes"].append(dict(label="RAID CONSUMABLES",title="Sold in the last 24 hours",metric=f"{short_amount(units)}",tone=tone(change),
         note=f"Flasks, elixirs and potions • {pct(change)} vs the day before",
-        voice=("" if idx else lead+" ")+f"Raiders bought {speech_amount(units)} flasks, elixirs and potions, {'up' if change>0 else 'down'} {speech_pct(change)} on the day before." if abs(change)>=1 else
-              ("" if idx else lead+" ")+f"Raiders bought {speech_amount(units)} flasks, elixirs and potions, about the same as the day before.",**raid_bars(raid)))
+        voice=("" if idx else lead+" ")+said,**raid_bars(raid)))
     rows=[x for x in raid.get("rows",[]) if isinstance(x,list) and len(x)>=4 and name(catalog,x[0]) and positive(x[2])]
-    # Busiest first by gold spent (the collector's order): what raiders actually buy, with today's price.
-    for item,sold,price,c in rows[:3]:
-        nm=name(catalog,item)
-        move=f", {'up' if c>0 else 'down'} {speech_pct(c)}{'' if idx else ' in 24 hours'}" if number(c) and abs(c)>=1 else ""
+    # Busiest first by gold spent (the collector's order): what raiders actually buy, with today's price. Each place on the
+    # list walks its shapes from its own start, so the three items of one show are not read the same way either.
+    for k,(item,sold,price,c) in enumerate(rows[:3]):
+        nm=name(catalog,item);g=speech_gold(price)
+        if number(c) and abs(c)>=1:
+            move=f"{'up' if c>0 else 'down'} {speech_pct(c)}{'' if idx else ' in 24 hours'}"
+            said=[f"{nm}: {g}, {move}.",f"{nm}, {move}: {g}.",f"{move[:1].upper()+move[1:]}, {nm}: {g}."][shape(key,f"shop{k}",3)]
+        else:   # name and price only: no shorter wording reads differently, so this one keeps its single shape
+            said=f"{nm}: {g}."
         ep["scenes"].append(dict(label="SHOPPING LIST",title=nm,metric=short_gold(price),price=price,tone=tone(c) if number(c) else "gold",icon_item=item,
             note=f"{sold:,.0f} sold/day"+(f" • {pct(c)} in 24h" if number(c) else ""),spark=sparks.get(str(item)),
-            voice=f"{nm}: {speech_gold(price)}{move}."))
+            voice=said))
     herbs=index_row(r,"herbs")
     if herbs and abs(herbs[3])>=3:
-        sc=dict(compare("ALCHEMY MATS","Herb index",*herbs[1:4],f"Herbs, the mats behind them, {direction(herbs[3])} {speech_pct(herbs[3])}.",note="GoldCandle herb index, 24 hours"),index_id="herbs")
+        d,p=direction(herbs[3]),speech_pct(herbs[3])
+        sc=dict(compare("ALCHEMY MATS","Herb index",*herbs[1:4],[f"Herbs, the mats behind them, {d} {p}.",
+            f"The herbs behind them {d} {p}.",f"Herb prices {d} {p}."][shape(key,"herbs",3)],note="GoldCandle herb index, 24 hours"),index_id="herbs")
         ep["scenes"].append(sc)
     trim(ep,"raid",[s for s in ep["scenes"] if s["label"]=="ALCHEMY MATS"]+[s for s in ep["scenes"][::-1] if s["label"]=="SHOPPING LIST"][:1])
     ep["ticker"]=[(f"{name(catalog,x[0]).upper()} {gold(x[2])}",tone(x[3]) if number(x[3]) else "gold") for x in rows[3:9]]
@@ -435,9 +456,17 @@ def alert_episode(latest,catalog,key,now,history_loader=None,recent=()):
     if candidate is None:return None
     _,item,market,avg,c,sold,listed=candidate
     title=name(catalog,item);ep=base_episode("alert",key,stamp)
-    ep["scenes"]=[compare("PRICE WATCH",title,avg,market,c,f"Market alert. {title} is {speech_pct(c)} {'above' if c>0 else 'below'} its seven day average, at {speech_gold(market)}.",price=True,note="Current market vs 7-day average"),
+    # Sentence shapes (media/ROADMAP.md item 38): the same figures each day, never more words than the first shape.
+    p,side,now_g,avg_g,n_sold,n_listed=speech_pct(c),"above" if c>0 else "below",speech_gold(market),speech_gold(avg),f"{sold:,.0f}",f"{listed:,.0f}"
+    watch=[f"Market alert. {title} is {p} {side} its seven day average, at {now_g}.",
+           f"Market alert: {title}, {p} {side} its seven day average, at {now_g}.",
+           f"Price alert. {title} trades at {now_g}, {p} {side} its seven day average."][shape(key,"alert",3)]
+    activity=[f"Its seven day average is {avg_g}. About {n_sold} sold in the last twenty four hours, with {n_listed} listed now.",
+              f"Seven day average: {avg_g}. About {n_sold} sold in the last twenty four hours; {n_listed} listed now.",
+              f"About {n_sold} sold in the last twenty four hours, and {n_listed} listed now. Its seven day average is {avg_g}."][shape(key,"activity",3)]
+    ep["scenes"]=[compare("PRICE WATCH",title,avg,market,c,watch,price=True,note="Current market vs 7-day average"),
        dict(label="MARKET ACTIVITY",title=title,metric=f"{sold:,.0f} sold",tone="gold",note=f"Estimated sales in the last 24 hours • {listed:,.0f} listed now",
-            voice=f"Its seven day average is {speech_gold(avg)}. About {sold:,.0f} sold in the last twenty four hours, with {listed:,.0f} listed now. Check the auction house before you trade.")]
+            voice=f"{activity} Check the auction house before you trade.")]
     ep["scenes"][0]["before_key"]="7D AVERAGE";ep["scenes"][0]["after_key"]="MARKET NOW"
     ep["ticker"]=[(f"7D AVG {gold(avg)}","gold"),(f"NOW {gold(market)}",tone(c)),(f"SOLD 24H {sold:,.0f}","gold"),(f"LISTED {listed:,.0f}","gold")]
     ep["item"]=ep["scenes"][0]["item"]=item;return sign_off(ep)
@@ -520,7 +549,7 @@ def main():
             except (OSError,ValueError) as e:tracker=None;print("SOURCE DOWN: blizzard-forum",e)
             story=wowhead.find(wowhead.parse(feed),key,now,news.forum_has_post(tracker,dt.date.fromisoformat(key[:10])))
             ep=story and news.wowhead_episode(story,catalog,prices,key,base_episode,speech_gold)
-        else:ep=news.news_episode(forum(news.TRACKER),lambda pid:news.load_post(pid,forum),catalog,prices,key,now,base_episode,gold,speech_gold)
+        else:ep=news.news_episode(forum(news.TRACKER),lambda pid:news.load_post(pid,forum),catalog,prices,key,now,base_episode,gold,speech_gold,shape=shape)
         # Newest changes stay; later ones drop if the narration runs past the news budget.
         if ep:
             trim(ep,"news",ep["scenes"][:0:-1]);sign_off(ep)
