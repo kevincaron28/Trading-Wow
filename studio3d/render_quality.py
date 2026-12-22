@@ -12,12 +12,19 @@ lighter setting and only the episodes that get posted keep the full look.
            have none, so Eevee runs in software there and took 289 s a frame against preview's 19 s (Dec 18 bench).
            Skin and hair also shade differently from Cycles. If Eevee can't start it falls back to preview.
 
+  light    (Dec 22, for Kevin's look check, not used by any show until he picks it) the final look with lighter Cycles
+           settings: adaptive noise threshold 0.05 instead of 0.02, the fast denoise prefilter, capped light bounces,
+           no caustics, and one level of subdivision on wide and medium shots (close-ups keep two: render_ranges.py).
+           Same size, samples, lights, materials, grade and soft focus.
+
 Pick with --quality or GOLDCANDLE_RENDER_QUALITY. Anything unknown or unset means final, so a missing setting
 can never lower the quality of a posted episode. plan() is pure Python for the tests; apply() needs bpy.
 """
 import os
 
-QUALITIES = ("final", "preview", "eevee")
+QUALITIES = ("final", "preview", "eevee", "light")
+LIGHT_BOUNCES = dict(max_bounces=6, diffuse_bounces=3, glossy_bounces=3, transmission_bounces=6,
+                     transparent_max_bounces=16, volume_bounces=0)
 PREVIEW_SIZE = 720
 
 
@@ -31,6 +38,9 @@ def plan(quality, size=1080, samples=20):
     q = pick(quality)
     if q == "final":
         return dict(quality=q, engine="CYCLES", size=size, samples=samples, hd=True, simplify=None, bounces=None)
+    if q == "light":
+        return dict(quality=q, engine="CYCLES", size=size, samples=samples, hd=True, simplify=None, bounces=dict(LIGHT_BOUNCES),
+                    light=True)
     small = min(size, PREVIEW_SIZE)
     if q == "eevee":
         return dict(quality=q, engine="BLENDER_EEVEE_NEXT", size=small, samples=16, hd=False, simplify=None, bounces=None)
@@ -66,6 +76,12 @@ def _cycles(scene, p, tag):
             import grix_hd; grix_hd.cycles(s)  # same denoise settings as the look-dev stills
         except Exception as e:
             print("HD cycles settings skipped", e, flush=True)
+        if p.get("light"):
+            c = s.cycles
+            for k, v in (("denoising_prefilter", "FAST"), ("adaptive_threshold", 0.05),
+                         ("caustics_reflective", False), ("caustics_refractive", False), *p["bounces"].items()):
+                if hasattr(c, k):
+                    setattr(c, k, v)
     else:
         c = s.cycles
         for k, v in (("denoiser", "OPENIMAGEDENOISE"), ("denoising_input_passes", "RGB_ALBEDO_NORMAL"),

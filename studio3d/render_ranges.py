@@ -12,7 +12,7 @@ p.add_argument('--share', default='all', help='all | github | pc: whose frames (
 p.add_argument('--slice', type=int, default=-1, help="one piece of the PC's frames")
 p.add_argument('--out', type=pathlib.Path, required=True); p.add_argument('--size', type=int, default=1080)
 p.add_argument('--samples', type=int, default=20); p.add_argument('--step', type=int, default=2)
-p.add_argument('--quality', help='final | preview | eevee (default GOLDCANDLE_RENDER_QUALITY, else final)')
+p.add_argument('--quality', help='final | preview | eevee | light (default GOLDCANDLE_RENDER_QUALITY, else final)')
 a = p.parse_args(sys.argv[sys.argv.index('--') + 1:]); a.out.mkdir(parents=True, exist_ok=True)
 s = bpy.context.scene
 idx = json.loads(a.ranges.read_text())
@@ -33,6 +33,9 @@ for n, i in enumerate(mine):
     cam = [c for fm, c in markers if fm <= f]
     if cam: s.camera = cam[-1]
     s.render.resolution_percentage = 50 if i in light else 100
+    if rq.pick(a.quality) == "light":  # one subdivision level on wide and medium shots; close-ups keep the HD two
+        close = any(w in s.camera.name.upper() for w in ("CLOSE", "TIGHT", "CAM_02"))
+        s.render.use_simplify = not close; s.render.simplify_subdivision_render = 1
     s.render.filepath = str(a.out / f'frame-{i + 1:05d}.png'); t0 = time.time(); bpy.ops.render.render(write_still=True)
     print(f'RANGES {a.shard}: {n + 1}/{len(mine)} frame {i + 1} ({s.camera.name}) {s.render.resolution_percentage}% {time.time() - t0:.1f}s', flush=True)
 print(f'RANGES {a.shard} done: {len(mine)} frames', flush=True)

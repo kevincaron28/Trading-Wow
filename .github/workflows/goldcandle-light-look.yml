@@ -1,0 +1,74 @@
+name: GoldCandle light look stills (one-off check)
+# Kevin, Dec 22 ("do all four", render speed fix 2): before any show uses the lighter final settings (render_quality.py
+# "light"), he looks at the same frames in both looks. Three frames of the Dec 22 news Short (run 51156335965): a Grix
+# close-up, the wide establishing shot and a Fenwick close-up, rendered final and light on one machine, with the time
+# each took. Stills only (artifact light-look-stills); posts nothing, and no show changes.
+on:
+  push:
+    branches: [claude/render-light-look]
+    paths: ['.github/workflows/goldcandle-light-look.yml', 'studio3d/render_quality.py', 'studio3d/render_ranges.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: goldcandle-light-look
+  cancel-in-progress: true
+env:
+  TOOLS: ${{ github.workspace }}/../studio-tools
+  WORK: /home/runner/studio-work
+  BLENDER_USER_RESOURCES: ${{ github.workspace }}/../studio-tools/blender-user
+  SHOW_RUN: '51156335965'
+jobs:
+  stills:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/render-setup
+        with:
+          anchor: stage
+          grix_ref: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
+          run_id: ${{ env.SHOW_RUN }}
+          token: ${{ github.token }}
+      - name: The same three frames, final and light
+        run: |
+          pip install -q Pillow
+          echo '[7, 66, 95]' > "$WORK/pick.json"
+          for q in final light; do
+            "$BLENDER" -b "$WORK/a/performed.blend" --python studio3d/render_ranges.py -- --ranges "$WORK/pick.json" \
+              --shard 0 --shards 1 --size 1080 --samples 20 --quality "$q" --out "$WORK/$q" 2>&1 | grep -E "RANGES|rror" | tee "$WORK/$q.log"
+          done
+      - name: Side by side, with the time each frame took
+        run: |
+          mkdir -p "$WORK/out"
+          python3 - <<'PY'
+          import os, pathlib, re
+          from PIL import Image, ImageDraw, ImageFont
+          w = pathlib.Path(os.environ["WORK"]); out = w / "out"
+          times = {}
+          for q in ("final", "light"):
+              for line in (w / f"{q}.log").read_text().splitlines():
+                  m = re.search(r"frame (\d+) \(([^)]+)\) \d+% ([\d.]+)s", line)
+                  if m: times[(q, int(m.group(1)))] = (m.group(2), float(m.group(3)))
+          try: font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 40)
+          except OSError: font = ImageFont.load_default()
+          lines = []
+          for f in (8, 67, 96):
+              a = Image.open(w / "final" / f"frame-{f:05d}.png").convert("RGB"); b = Image.open(w / "light" / f"frame-{f:05d}.png").convert("RGB")
+              both = Image.new("RGB", (a.width * 2 + 20, a.height), "black"); both.paste(a, (0, 0)); both.paste(b, (a.width + 20, 0))
+              d = ImageDraw.Draw(both); cam, ta = times.get(("final", f), ("?", 0)); _, tb = times.get(("light", f), ("?", 0))
+              d.text((30, 30), f"FINAL {ta:.0f} s", fill="yellow", font=font, stroke_width=3, stroke_fill="black")
+              d.text((a.width + 50, 30), f"LIGHT {tb:.0f} s", fill="yellow", font=font, stroke_width=3, stroke_fill="black")
+              both.save(out / f"frame-{f:03d}-{cam}.jpg", quality=88)
+              for q, img in (("final", a), ("light", b)):   # face crops at full size, where a difference would show
+                  img.crop((img.width // 6, img.height // 5, img.width * 5 // 6, img.height * 3 // 5)).save(out / f"crop-{f:03d}-{q}.jpg", quality=92)
+              lines.append(f"frame {f} {cam}: final {ta:.0f} s, light {tb:.0f} s ({(1 - tb / ta) * 100 if ta else 0:.0f}% less)")
+          (out / "times.txt").write_text("\n".join(lines) + "\n"); print("\n".join(lines))
+          PY
+          cat "$WORK/out/times.txt" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: light-look-stills
+          path: /home/runner/studio-work/out
+          retention-days: 7
