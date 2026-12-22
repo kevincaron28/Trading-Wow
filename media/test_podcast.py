@@ -57,7 +57,20 @@ class Podcast(unittest.TestCase):
     def test_five_risers_and_fallers_each_with_a_reaction(self):
         risers = next(s for s in self.segs if s['name'] == 'risers')['lines']
         self.assertEqual(sum(l['fact'] for l in risers), 5)
-        self.assertGreaterEqual(sum(l['who'] == 'zip' for l in risers), 5)
+        # The tight episode (default since Dec 22, Kevin: less filler): Zip reacts after the first item only. The looser one
+        # (GOLDCANDLE_TIGHT=0) has her warm-up and a reaction after each item.
+        self.assertEqual(sum(l['who'] == 'zip' for l in risers), 1 if PC.tight() else 6)
+        self.assertEqual(risers[1]['who'], 'grix' if PC.tight() else 'zip')
+
+    def test_tight_keeps_every_figure_and_cuts_only_talk(self):
+        import os
+        os.environ['GOLDCANDLE_TIGHT'] = '0'
+        try: loose = [l for s in PC.build(week(), CAT, KEY, NOW) for l in s['lines']]
+        finally: os.environ.pop('GOLDCANDLE_TIGHT')
+        tight = [l for s in PC.build(week(), CAT, KEY, NOW) for l in s['lines']]
+        self.assertEqual([l['text'] for l in loose if l['fact']], [l['text'] for l in tight if l['fact']])
+        talk = lambda ls: sum(len(l['text'].split()) for l in ls if not l['fact'])
+        self.assertLess(talk(tight), 0.7 * talk(loose))
 
     def test_every_spoken_number_is_in_the_recap(self):
         ok = allowed(week())
@@ -123,7 +136,8 @@ class Podcast(unittest.TestCase):
 
     def test_length_fills_the_plan(self):
         words = sum(len(l['text'].split()) for l in self.lines)
-        self.assertGreater(words / 150, 3.5)     # a full week reads for several minutes at about 150 words a minute
+        # a full week reads for several minutes at about 150 words a minute (3 in the tight episode, which keeps every figure)
+        self.assertGreater(words / 150, 3.0 if PC.tight() else 3.5)
 
 
 if __name__ == '__main__':
