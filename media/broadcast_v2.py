@@ -15,6 +15,7 @@ from __future__ import annotations
 import math, pathlib, re, subprocess as sp, tempfile, wave
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+import figure_stamp
 
 W, H, FPS, SR = 1080, 1920, 30, 48000
 TEMPLATE = "broadcast-v2"
@@ -494,13 +495,15 @@ def draw_card_dynamic(card, geo, s, t, lead, cues=()):
     # The headline is the published figure from its first frame (Dec 21): a count-up showed +94% for a spoken 99% and
     # -28% for a spoken 29% for a few frames, and a paused frame is a wrong number. The motion is the pop when it lands.
     text = s["metric"]
-    pop = 1 + 0.12 * math.exp(-max(0, t - count) * 9) if t >= count else 1
+    stamp = None if lead or not figure_stamp.on() else t - figure_stamp.card_moment(cues, count)   # ROADMAP V5: it lands on the word
+    pop = 1 + 0.12 * math.exp(-max(0, t - count) * 9) if t >= count and stamp is None else 1
     mf = fit(d, s["metric"], int(geo["metric_size"] * pop), geo.get("metric_w", w - 64), "Black")
     mx = 30
     if geo.get("arrow"):   # an up or down arrow, for anyone who doesn't read colours or signs
         a, z = geo["arrow"], geo["metric_size"]; cy = geo["metric_y"] + z * .56; half = z * .25
         d.polygon(((36, cy + half * .9 * a), (36 + 2 * half, cy + half * .9 * a), (36 + half, cy - half * a)), fill=col); mx = int(36 + 2 * half + 14)
-    d.text((mx, geo["metric_y"] - 8), text, font=mf, fill=col)
+    if stamp is None: d.text((mx, geo["metric_y"] - 8), text, font=mf, fill=col)
+    else: figure_stamp.draw(im, (mx, geo["metric_y"] - 8), text, mf, col, stamp, w - mx - 16)
     spark = s.get("spark") or []
     chart_lights = {}
     if geo.get("line_box"):

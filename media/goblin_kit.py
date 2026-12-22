@@ -299,7 +299,7 @@ def label_badge(d, x, y, text, col, size=30) -> int:
     return int(x + lw + 32)
 
 
-def strap_full(w, x0, right, dy, tag, who, metric, title, tone, red) -> Image.Image:
+def strap_full(w, x0, right, dy, tag, who, metric, title, tone, red, stamp=None) -> Image.Image:
     """The story strap at full size on a w x 330 layer: the desk tab (red enamel for BREAKING), the anchor's name, then a
     riveted plate with the figure in big Cinzel and the item's name in Inter."""
     im = Image.new("RGBA", (w, 330), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
@@ -311,18 +311,36 @@ def strap_full(w, x0, right, dy, tag, who, metric, title, tone, red) -> Image.Im
     d.rectangle((x0 + 9, top + 22, x0 + 17, 252 - 22), fill=tone)                         # the story's colour, a lamp on the edge
     f_m = fit_display(d, metric, 88, v2.SAFE_R - x0 - 70, 40)
     rise = -d.textbbox((0, 0), metric, font=f_m, anchor="ls")[1]   # the figure's height above its baseline
-    d.text((x0 + 34, top + 26 + rise), metric, font=f_m, fill=tone, anchor="ls", stroke_width=3, stroke_fill=EDGE)
+    if not _figure(im, (x0 + 34, top + 26 + rise), "ls", metric, f_m, tone, stamp, v2.SAFE_R - x0 - 70):
+        d.text((x0 + 34, top + 26 + rise), metric, font=f_m, fill=tone, anchor="ls", stroke_width=3, stroke_fill=EDGE)
+    d = ImageDraw.Draw(im)
     f_t = v2.fit(d, title, 44, v2.SAFE_R - x0 - 64, "ExtraBold", minsize=26)
     d.text((x0 + 34, 252 - 24), title, font=f_t, fill=v2.WHITE, anchor="ls", stroke_width=2, stroke_fill=EDGE)
     return im
 
 
-def strap_slim(w, x0, right, tag, metric, tone, red) -> Image.Image:
+def strap_slim(w, x0, right, tag, metric, tone, red, stamp=None) -> Image.Image:
     """The strap folded to a slim riveted bar over the ticker: the desk tab and the figure."""
     im = Image.new("RGBA", (w, 330), (0, 0, 0, 0)); y0 = 184
     im.alpha_composite(plate(right - x0, 252 - y0, 6, 12, True, "navy", 240), (x0, y0)); d = ImageDraw.Draw(im)
     t = tab(tag, 25, 46, red, 14); im.alpha_composite(t, (x0 + 10, y0 + 11)); d = ImageDraw.Draw(im)
     mx = x0 + t.width + 26
     f_m = fit_display(d, metric, 44, right - mx - 20, 24)
-    d.text((mx, y0 + 34), metric, font=f_m, fill=tone, anchor="lm", stroke_width=2, stroke_fill=EDGE)
+    if not _figure(im, (mx, y0 + 34), "lm", metric, f_m, tone, stamp, right - mx - 20):
+        d.text((mx, y0 + 34), metric, font=f_m, fill=tone, anchor="lm", stroke_width=2, stroke_fill=EDGE)
     return im
+
+
+def _figure(im, xy, anchor, metric, font, tone, stamp, max_w):
+    """While the figure stamp (media/figure_stamp.py, ROADMAP V5) is active, draw the figure through it and say so; otherwise
+    leave the kit's own stroked figure. The stamp draws from the text's top-left, so the kit's anchor is turned into that."""
+    try:
+        import figure_stamp as FS
+    except ImportError:
+        return False
+    if not FS.active(stamp):
+        return False
+    asc, desc = font.getmetrics()
+    top = xy[1] - asc if anchor[1] == "s" else xy[1] - (asc + desc) / 2
+    FS.draw(im, (xy[0], int(round(top))), metric, font, tuple(tone) if len(tone) == 4 else (*tone, 255), stamp, max_w)
+    return True
