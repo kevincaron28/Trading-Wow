@@ -7,8 +7,9 @@ Inputs: Rhubarb cues (A-H, X), the episode timeline (scenes, tone, word times), 
 metrics from episode.json ("+49%") and the voice track's loudness.
 
 Channels:
-* viseme_* (Meta 15) blended from Rhubarb shapes with coarticulation (attack/release smoothing),
-  lips closing fully on every M/B/P and F/V even at the 15 fps anchor render rate.
+* viseme_* (Meta 15) blended from Rhubarb shapes with co-articulation (coartic.py, roadmap A10: 40 ms zero-lag
+  cross-fades, closures held for the whole M/B/P and F/V, summed opening capped, jaw follow-through), lips closing
+  fully on every M/B/P and F/V even at the 15 fps anchor render rate. GOLDCANDLE_COARTIC=0: the Dec 22 mouth.
 * jaw 0..1: how far the mouth opens, scaled by the voice's loudness so stressed syllables open wider.
   grix_face maps it to the jaw bone (teeth and tongue follow) plus the jawOpen key.
 * blinks (seeded, natural rhythm, some double blinks, a blink as each story starts).
@@ -18,6 +19,8 @@ Channels:
 * eye_yaw / eye_pitch in degrees: small saccades around the camera, a glance down as a story starts.
 """
 import math, random, re
+
+import coartic
 
 FPS = 30
 
@@ -134,6 +137,26 @@ def build(cues, timeline, total, metrics=None, env=None, seed=7, render_step=2):
             raise ValueError('unknown Rhubarb shape %r' % lab)
         for i in range(max(0, int(s / sdt)), min(m, int(math.ceil(e / sdt)))):
             shape_at[i] = lab
+    if coartic.enabled():
+        _coartic_mouth(ch, shape_at, cues, sdt, sub, n, env, render_step)
+    else:
+        _legacy_mouth(ch, shape_at, cues, sdt, sub, n, env, render_step, times)
+    _rest_of_face(ch, cues, timeline, total, metrics, env, rnd, n, times, dt)
+    return ch
+
+
+def _coartic_mouth(ch, shape_at, cues, sdt, sub, n, env, render_step):
+    """Roadmap A10 (Dec 22): co-articulated mouth, see coartic.py. Read back on each frame's own time."""
+    coartic.pin_closures(shape_at, cues, sdt, FPS, render_step, LEAD)
+    env_at = (lambda i: _env_at(env, i * sdt)) if env else None
+    vis, jaw = coartic.mouth(shape_at, SHAPES, VISEMES, sdt, env_at)
+    for v in VISEMES:
+        ch['viseme_' + v] = vis[v][::sub][:n]
+    ch['jaw'] = [min(1.0, j) for j in jaw[::sub][:n]]
+
+
+def _legacy_mouth(ch, shape_at, cues, sdt, sub, n, env, render_step, times):
+    """The Dec 17-22 mouth (GOLDCANDLE_COARTIC=0): causal attack/release and a one-frame closure snap."""
     for v in VISEMES:
         tgt = [SHAPES[lab][0].get(v, 0.0) for lab in shape_at]
         ch['viseme_' + v] = _smooth(tgt, sdt)[sub - 1::sub][:n]
@@ -159,6 +182,8 @@ def build(cues, timeline, total, metrics=None, env=None, seed=7, render_step=2):
         ch[key][i] = max(ch[key][i], 0.95)
         ch['jaw'][i] = min(ch['jaw'][i], 0.04)
 
+
+def _rest_of_face(ch, cues, timeline, total, metrics, env, rnd, n, times, dt):
     speaking = [0.0] * n
     for c in cues:
         if c['value'] != 'X':
@@ -278,7 +303,6 @@ def build(cues, timeline, total, metrics=None, env=None, seed=7, render_step=2):
         else:
             ch[k] = [round(v, 3) for v in arr]
         assert len(ch[k]) == n, k
-    return ch
 
 
 def static_pose(shape=None, mood=None, jaw=None):
