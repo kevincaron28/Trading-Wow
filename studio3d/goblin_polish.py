@@ -27,10 +27,12 @@ ON = os.environ.get("GOLDCANDLE_GOBLIN_POLISH", "1") != "0"
 
 # Per anchor. legs/feet only for anchors that stand on camera.
 SPEC = {
-    "grix":    dict(ear_broad=1.32, ear_long=1.08, ear_tilt=-7.0, teeth=.55, hands=1.34),
-    "zip":     dict(ear_broad=1.30, ear_long=1.08, ear_tilt=-10.0, teeth=.55, hands=1.50, legs=.80, feet=1.22),
-    "mags":    dict(ear_broad=1.28, ear_long=1.06, ear_tilt=-5.0, teeth=.60, hands=1.55),
-    "fenwick": dict(ear_broad=1.25, ear_long=1.05, ear_tilt=-4.0, teeth=.45, hands=1.45),
+    "grix":    dict(ear_broad=1.32, ear_long=1.08, ear_tilt=-7.0, teeth=.75, hands=1.34,
+                    nose=1.10, brow=1.0, eye_shrink=.30, head=1.05),
+    "zip":     dict(ear_broad=1.30, ear_long=1.08, ear_tilt=-10.0, teeth=.75, hands=1.50, legs=.72, feet=1.28,
+                    nose=1.10, brow=.8, eye_shrink=.25, head=1.06),
+    "mags":    dict(ear_broad=1.28, ear_long=1.06, ear_tilt=-5.0, teeth=.75, hands=1.55, nose=1.08, brow=1.0, eye_shrink=.25),
+    "fenwick": dict(ear_broad=1.25, ear_long=1.05, ear_tilt=-4.0, teeth=.60, hands=1.45, nose=1.0, brow=.6, eye_shrink=.15),
 }
 
 
@@ -144,6 +146,7 @@ def ears(obj, spec):
     for side in (1, -1):
         d, n = ear_delta(p, ear, side, spec.get("ear_broad", 1.3), spec.get("ear_long", 1.08), spec.get("ear_tilt", -7.0))
         delta += d; total += n
+    delta += brow_and_eyes(obj, p, head, spec)
     delta = G._smooth(me, delta, 3)
     if not np.isfinite(delta).all(): log("ears: nonfinite, skipped"); return 0
     if "gc-goblin-polish" in me.shape_keys.key_blocks:
@@ -154,6 +157,125 @@ def ears(obj, spec):
     bpy.context.view_layer.update()
     log(f"ears: {total} ear vertices, broad {spec.get('ear_broad')}, long {spec.get('ear_long')}, tilt {spec.get('ear_tilt')}, max move {np.linalg.norm(delta, axis=1).max():.4f} m")
     return total
+
+
+def brow_and_eyes(obj, p, head, spec):
+    """Pass 2: a heavier brow ridge that comes forward and a little down over each eye, and slightly smaller eyes,
+    for the sly, beady look of a game goblin. The lids are protected (the brow fades to zero inside the eye rim), so
+    blinks and the face driver work as before; the eye size goes through MPFB's own eye target, as goblin_shape does,
+    so the eyeballs are refitted to the new lids."""
+    import grix_goblin as G
+    delta = np.zeros_like(p)
+    b = spec.get("brow", 0.0); shrink = spec.get("eye_shrink", 0.0)
+    if not b and not shrink: return delta
+    x, y, z = p.T
+    H = max(np.ptp(z), 1e-6); unit = float(np.clip(H / 1.75, .80, 1.20))
+    keys = obj.data.shape_keys.key_blocks
+    if shrink:
+        for name in ("l-eye-scale-incr", "r-eye-scale-incr"):
+            if name in keys:
+                k = keys[name]
+                delta -= shrink * (G._coords(obj.data, name) - G._coords(obj.data, k.relative_key.name))
+    lip = G._weights(obj, "mouth-scale-horiz-incr")
+    protect = np.ones(len(p)) if lip is None else 1 - np.clip(lip / .22, 0, 1)
+    n = 0
+    for side in ("l", "r"):
+        e = G._landmark(obj, side + "-eye-scale-incr", p, head)
+        if e is None: continue
+        ex, ey, ez = e
+        front = np.clip((ey + .014 * unit - y) / (.026 * unit), 0, 1) * head
+        ridge = np.exp(-((x - ex) / (.040 * unit)) ** 2 - ((z - (ez + .025 * unit)) / (.011 * unit)) ** 2) * front * protect
+        rim = 1 - np.exp(-((x - ex) / (.021 * unit)) ** 2 - ((z - ez) / (.012 * unit)) ** 2)
+        ridge *= rim
+        delta[:, 1] -= unit * .0070 * b * ridge
+        delta[:, 2] -= unit * .0022 * b * ridge
+        n += int((ridge > .2).sum())
+    log(f"brow {b} over {n} vertices, eyes {-shrink:+.2f} of the eye target")
+    return delta
+
+
+def ear_clean(base):
+    """Pass 2, Kevin's 'ear spot': the hair-dark scalp paint (grix_scalp, grix_look._hair_fit) reached 3 cm past the
+    skull at the upper ear root, so it painted a dark blotch on the front of each ear. Keep the paint off the ear
+    blade's front and outer faces beyond a few millimetres from the skull; the back of the root (under the hair) keeps it."""
+    if not ON: return 0
+    me = base.data; sc = me.attributes.get("grix_scalp")
+    if sc is None: log("ear clean: no scalp paint, skipped"); return 0
+    import grix_look as L
+    hd = L.Head(base)
+    x, y, z = hd.p.T; ax = np.abs(x); u = hd.unit
+    zb = np.floor(z / .005).astype(int); band = {}
+    m = hd.head & (hd.ear_w < .02)
+    for zi, xi in zip(zb[m], ax[m]):
+        if xi > band.get(zi, 0.): band[zi] = xi
+    wide = np.array([max(band.get(k, 0.), band.get(k - 1, 0.), band.get(k + 1, 0.)) or hd.skull_x for k in zb])
+    out = ax - np.maximum(wide, hd.skull_x)
+    nrm = np.asarray(hd.n)
+    facing = np.clip((.30 - nrm[:, 1]) / .40, 0, 1)            # 1 where the surface faces forward or out, 0 facing back
+    far = _smoothstep((out - .004 * u) / (.010 * u))           # 0 within 4 mm of the skull, 1 past 14 mm
+    kill = hd.head * (hd.ear_w > .04) * facing * far
+    val = np.zeros(len(hd.p), np.float32); sc.data.foreach_get("value", val)
+    before = int((val > .5).sum())
+    val = (val * (1 - kill)).astype(np.float32); sc.data.foreach_set("value", val)
+    me.update()
+    log(f"ear clean: scalp paint verts {before} -> {int((val > .5).sum())}")
+    return before - int((val > .5).sum())
+
+
+def head(rig, spec):
+    if not ON or rig is None or not spec.get("head"): return None
+    hb = rig.pose.bones.get("head")
+    if hb is None: return None
+    hb.scale = tuple(c * spec["head"] for c in hb.scale)
+    log("head scale x", spec["head"], "->", round(hb.scale[0], 3))
+    return hb.scale[0]
+
+
+PAINTED = "GC goblin painted"
+
+
+def painted_skin():
+    """Pass 2: a hand-painted, game-like finish on every goblin skin material (the ones grix_materials builds). Game
+    goblins have their light painted into the texture: warm yellow-green on the planes that face up, cool deep green
+    underneath, crisp dark creases, soft brush streaks, little shine and no waxy glow. So: the colour gets a painted top
+    light, cool shade and a touch more saturation (once), and the realistic layers are calmed (every call, so it also
+    tames wow_look's and skin_cloth's pores when it runs again at the stage): bumps at 40%, matte, low specular, less
+    subsurface. Safe to call more than once."""
+    if not ON: return []
+    import bpy
+    import grix_materials as GM
+    done = []
+    for m in bpy.data.materials:
+        if not m.use_nodes or m.get("grix_hair"): continue
+        g = GM.G(m); b = g.bsdf()
+        if b is None or not b.inputs["Base Color"].is_linked: continue
+        rest = next((x for x in g.n if x.type == "ATTRIBUTE" and x.attribute_name == GM.REST), None)
+        if rest is None: continue
+        if not m.get(PAINTED):
+            v = rest.outputs["Vector"]
+            col = b.inputs["Base Color"].links[0].from_socket
+            sep = g.node("ShaderNodeSeparateXYZ"); g.link(g.node("ShaderNodeNewGeometry").outputs["Normal"], sep.inputs[0])
+            up = g.rng(sep.outputs["Z"], -.55, .85)                      # 0 facing down, 1 facing up
+            shade = g.mix(1., col, (.58, .74, .72, 1), "MULTIPLY")       # cool deep green under the brow, nose and jaw
+            lit = g.mix(.30, col, (1.0, .88, .42, 1), "SCREEN")          # warm yellow-green on the top planes
+            col = g.mix(up, shade, lit)
+            # soft brush streaks: noise stretched along one direction, a few percent either way
+            streak = g.rng(g.noise(g.mapping(v, (2.5, 2.5, 18.0)), 3.0, 2.0, .5), .3, .7, .93, 1.06)
+            cx = g.node("ShaderNodeCombineXYZ")
+            for i in range(3): g.link(streak, cx.inputs[i])
+            col = g.mix(1., col, cx.outputs[0], "MULTIPLY")
+            hs = g.node("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value = 1.15
+            g.link(col, hs.inputs["Color"]); g.link(hs.outputs["Color"], b.inputs["Base Color"])
+            m[PAINTED] = True
+        for nd in g.n:
+            if nd.type == "BUMP" and nd.label != PAINTED:
+                nd.inputs["Strength"].default_value *= .40; nd.label = PAINTED
+        GM._put(g, b, "Roughness", .64); GM._put(g, b, "Specular IOR Level", .24)
+        s = b.inputs.get("Subsurface Weight")
+        if s is not None and not s.is_linked: s.default_value = min(s.default_value, .12)
+        done.append(m.name)
+    log("painted skin", done)
+    return done
 
 
 def teeth(spec):
@@ -233,7 +355,7 @@ def body_stills(rig, tag):
     key = bpy.context.object; key.data.energy = 900 * h * h; key.data.size = h
     key.rotation_euler = (c - key.location).to_track_quat("-Z", "Y").to_euler()
     bpy.ops.object.camera_add(); cam = bpy.context.object; scene.camera = cam
-    cam.data.lens = 70; dist = h * 3.4
+    cam.data.lens = 70; dist = h * 1.95
     shots = []
     for name, off in (("front", Vector((0, -dist, .05 * h))), ("side", Vector((dist, 0, .05 * h)))):
         cam.location = c + off; cam.rotation_euler = (c - cam.location).to_track_quat("-Z", "Y").to_euler()

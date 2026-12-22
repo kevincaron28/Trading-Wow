@@ -60,11 +60,12 @@ import grix_goblin
 # v3 (Kevin: "dont forget the hooked chin"): Grix's WoW-style hooked chin, sized per anchor.
 if SPEC.get('chin'):
     grix_goblin.CH = dict(grix_goblin.CHIN['a'], **SPEC['chin']); print('ANCHOR chin', grix_goblin.CH, flush=True)
-grix_goblin.goblin_shape(base, ears=SPEC['ears'], nose=SPEC['nose'])
+import goblin_polish  # Dec 22 (Kevin: look like in-game WoW goblins): ears, brow, eyes, nose, teeth, hands, head, short legs
+GP = goblin_polish.spec_for(ID) if goblin_polish.ON else {}
+grix_goblin.goblin_shape(base, ears=SPEC['ears'], nose=SPEC['nose'] * GP.get('nose', 1.0))
 import anchor_shape
 anchor_shape.apply(base, SPEC)  # v2 (Kevin: too alike): own skull and ear silhouette
-import goblin_polish  # Dec 22 (Kevin: look like in-game WoW goblins): broad leaf ears, pointed teeth, hands, short legs
-GP = goblin_polish.spec_for(ID); goblin_polish.ears(base, GP)
+goblin_polish.ears(base, GP)
 rig = grix_goblin.add_rig(HumanService, base)
 m = bpy.data.materials.new(f"{SPEC['name']} skin"); m.use_nodes = True; bs = m.node_tree.nodes.get('Principled BSDF')
 bs.inputs['Base Color'].default_value = (.13, .31, .065, 1); bs.inputs['Roughness'].default_value = .48; bs.inputs['Subsurface Weight'].default_value = .04
@@ -139,7 +140,7 @@ for label, step in steps:
     except Exception as e:
         import traceback; traceback.print_exc(); print('ANCHOR look step', label, 'FAILED', repr(e), flush=True)
 for line in L.LOG: print('LOOK', line, flush=True)
-goblin_polish.teeth(GP); goblin_polish.hands(rig, GP); goblin_polish.legs(rig, GP)
+goblin_polish.teeth(GP); goblin_polish.hands(rig, GP); goblin_polish.legs(rig, GP); goblin_polish.head(rig, GP)
 scene = bpy.context.scene
 scene['status'] = 'private R&D: GoldCandle news team preview, not broadcast-approved'
 scene['host'] = SPEC['name']; scene['anchor_id'] = ID
