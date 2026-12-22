@@ -229,8 +229,9 @@ def sign_off(ep):
     ep["anchor"]=voices.anchor_for(ep["kind"]);ep["cta"]=voices.SIGN_OFF[ep["anchor"]]
     return ep
 
-def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None):
-    """rulesets(skip) -> the daily's ALL RULESETS scene or None (media/rulesets.py); skip: item ids already on air."""
+def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None,europe=None):
+    """rulesets(skip) -> the daily's ALL RULESETS scene or None (media/rulesets.py); skip: item ids already on air.
+    europe(skip) -> the daily's EUROPE scene or None (media/europe.py)."""
     check_recap(r,"weekly" if kind=="weekly" else "daily",key,now,manual)
     ep=base_episode(kind,key,r["end"])
     weekly=kind=="weekly"
@@ -324,6 +325,12 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None):
         try:sc=rulesets(skip)
         except (OSError,ValueError,KeyError,TypeError,IndexError) as e:print("no ruleset card:",e);sc=None
         if sc:ep["scenes"].append(sc);optional.append(sc)
+    # 5d. Daily only: the biggest 24-hour move on the EU PvP Horde house (media/ROADMAP.md F6).
+    if not weekly and europe:
+        skip={str(s.get("item") or s.get("ruleset_item") or "") for s in ep["scenes"]}
+        try:sc=europe(skip)
+        except (OSError,ValueError,KeyError,TypeError,IndexError) as e:print("no Europe card:",e);sc=None
+        if sc:ep["scenes"].append(sc);optional.append(sc)
     # 6. Gold traded across the market.
     vol=r.get("volume") or {}
     if sales and positive(vol.get("perDay")):
@@ -358,7 +365,7 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None):
     # Priority when the narration runs long (highest first): the daily favours today's cooldown pick (it exists only on a
     # day one pays, and the live show airs it: Kevin, Dec 21), then the flip and craft; the weekly
     # the flip scorecard and the whole market's gold traded. The other side of the market always stays.
-    rank=["FLIP SCORECARD","GOLD TRADED","RECORD HIGH","TOP CRAFT","RAID MARKET"] if weekly else ["ALL RULESETS","COOLDOWN PICK","FLIP OF THE DAY","TOP CRAFT","GOLD TRADED","RAID MARKET"]
+    rank=["FLIP SCORECARD","GOLD TRADED","RECORD HIGH","TOP CRAFT","RAID MARKET"] if weekly else ["ALL RULESETS","COOLDOWN PICK","EUROPE","FLIP OF THE DAY","TOP CRAFT","GOLD TRADED","RAID MARKET"]
     order=[s for label in reversed(rank) for s in optional if s["label"]==label]
     trim(ep,kind,order)
     ticker=ticker_rows(risers[1:],catalog,4)+ticker_rows(fallers[1:],catalog,4)
@@ -584,7 +591,7 @@ def main():
         recent=alert_history.items(key,ALERT_REPEAT_DAYS)
         if recent is None:print("Could not check the last alerts; trying again next time");return
     data=get(source); catalog=get("items.json")
-    ep=alert_episode(data,catalog,key,now,lambda shard:get(f"h64/{HOUSE}/{shard}.json"),recent) if args.kind=="alert" else recap_episode(data,catalog,args.kind,key,now,args.manual,rulesets=ruleset_card(get,catalog,now) if args.kind=="daily" else None)
+    ep=alert_episode(data,catalog,key,now,lambda shard:get(f"h64/{HOUSE}/{shard}.json"),recent) if args.kind=="alert" else recap_episode(data,catalog,args.kind,key,now,args.manual,rulesets=ruleset_card(get,catalog,now) if args.kind=="daily" else None,europe=europe_card(get,now) if args.kind=="daily" else None)
     add_candles(ep,lambda shard:get(f"h64/{HOUSE}/{shard}.json"))
     if args.kind!="alert":add_index_charts(ep,lambda:get(f"index/{HOUSE}.json"))
     add_item_info(ep,catalog,get)
@@ -600,6 +607,17 @@ def ruleset_card(get,catalog,now):
             hours=(shards[at].get("items",{}).get(str(item)) or {}).get("h",[])
             return bool(hours) and hours[-1][0]==int(snaps[k]["t"])//3600 and hours[-1][2]==row[1]
         return rs.scene(snaps,catalog,now,dict(name=name,gold=gold,speech_gold=speech_gold),in_snapshot=in_snapshot,skip=skip)
+    return card
+def europe_card(get,now):
+    """The daily's EUROPE scene (media/europe.py) from eu/latest/113.json, its EU item names and its hourly history."""
+    import europe as eu
+    def card(skip):
+        cat=get(eu.PREFIX+"items.json");shards={}
+        def history(item):
+            at=int(item)%64
+            if at not in shards:shards[at]=get(f"{eu.PREFIX}h64/{eu.HOUSE}/{at}.json")
+            return (shards[at].get("items",{}).get(str(item)) or {}).get("h",[])
+        return eu.scene(get(f"{eu.PREFIX}latest/{eu.HOUSE}.json"),history,cat,now,dict(name=name,gold=gold,speech_gold=speech_gold),skip=skip)
     return card
 def add_item_info(ep,catalog,get):
     """Icon and one short line per item card (media/item_info.py). Any trouble leaves the cards as they were."""
