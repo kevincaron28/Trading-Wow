@@ -312,7 +312,8 @@ Ranked by look change for the effort.
   read as two shows. One kit for header, ticker, lower third and chart cards: brass, parchment and riveted-iron frames, a free
   (OFL) display font with character for headings (Inter stays for small figures), one in and out move for all (slide, small
   overshoot, settle). Original art only. Who: Claude; ChatGPT can mock frames (brief B). Size: L (M for header, ticker and
-  lower third first). Status: open.
+  lower third first). Status: Dec 22, built for the top strip, ticker, story strap and chart card frame (`media/goblin_kit.py`,
+  font Cinzel under the OFL); `GOLDCANDLE_GRAPHICS_KIT=off` restores the old look. Waits for Kevin's look check.
 - [ ] **V4. Grix beside the charts.** Same as item 13 (waist-up beside the card, pointing at the part being said); listed here
   for the ranking only. Status: see item 13.
 - [ ] **V5. The figure lands.** Each story's big number stamps in on the spoken word: a scale punch, a small gold-coin spark and
@@ -320,7 +321,10 @@ Ranked by look change for the effort.
   Size: S to M. Status: open.
 - [ ] **V6. Caption style.** One fixed band in the lower middle (above y 1390, clear of faces), 2 to 4 words at a time, item
   names and figures in gold, strong outline. Today the captions are plain white and move with the shot (on the desk in the
-  room shot). Belongs with the captions work (PR 287). Who: Claude. Size: S. Status: open, pass to the captions work.
+  room shot). Belongs with the captions work (PR 287). Who: Claude. Size: S. Status: built Dec 22 (branch
+  claude/goldcandle-captions, waits for Kevin's yes): `broadcast_v2.caption_styled`, singles and the room in the upper band
+  (404 to 580, above the eyes, so a cut between them keeps the words in place), chart and box shots in the lower band (1146 to
+  1318, under the card), the spoken word on a pill, names and figures in gold. GOLDCANDLE_CAPTION_STYLE=classic goes back.
 - [ ] **V7. Set surfaces and close-up backgrounds.** Stone floor and desk wood read as flat cartoon tiles next to the detailed
   goblins (`painted_textures.py`), and in close-ups floor tiles show above the desk behind Grix. Bevels, roughness and dirt,
   a darker floor, and close-up cameras framed so the screen wall, not the floor, sits behind heads. Who: Claude. Size: M.
