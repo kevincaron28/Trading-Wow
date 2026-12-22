@@ -140,6 +140,14 @@ class Voice(unittest.TestCase):
         finally: del os.environ['GOLDCANDLE_VOICE']
 
 
+class Publish(unittest.TestCase):
+    def test_off_without_the_switch_file_and_settings(self):
+        import podcast_publish as PP
+        self.assertFalse(PP.SWITCH.exists())                      # merged off: posting needs Kevin's yes
+        ok, why = PP.ready({k: 'x' for k in PP.R2_KEYS} | {'PODCAST_EMAIL': 'a@b.c'})
+        self.assertFalse(ok); self.assertIn('GOLDCANDLE_PODCAST_AUTOPOST', why)
+
+
 class Feed(unittest.TestCase):
     def test_feed_has_the_tags_apple_and_spotify_need(self):
         import podcast_feed as F, xml.etree.ElementTree as ET
