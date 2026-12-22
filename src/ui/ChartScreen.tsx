@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Candle } from "../lib/candles";
 import { candlesFor } from "../data/series";
-import { t, type Lang, type MessageKey, loc, localeOf, colon } from "../lib/i18n";
-import { newAlertId } from "../lib/alerts";
+import { t, type Lang, type MessageKey, loc, localeOf, colon, percentSign } from "../lib/i18n";
+import { ALERT_PCT_STEPS, MAX_ALERT_PCT, newAlertId, pctTarget } from "../lib/alerts";
 import { requestWebNotifications } from "../app/notify";
 import { MAX_LINES, OPENING_RANGE, RANGES, addLine, alertOpFor, earliestPoint, removeLine, type ChartRange } from "../lib/ranges";
 import { formatMoneyAxis } from "../lib/money";
@@ -319,7 +319,7 @@ export function ChartScreen() {
           </ul>
         </Sheet>
       )}
-      {sheet === "alert" && <AlertSheet itemId={s.chartItem} name={name} current={quote?.[s.priceField] ?? null} onClose={() => setSheet(null)} />}
+      {sheet === "alert" && <AlertSheet itemId={s.chartItem} name={name} current={quote?.[s.priceField] ?? null} avg={quote?.avg7d ?? null} market={quote?.market ?? null} onClose={() => setSheet(null)} />}
       {sheet === "lines" && (
         <Sheet title={lt.lines} onClose={() => setSheet(null)}>
           {lines.length === 0 ? <p class="muted small">{lt.noLines}</p> : (
@@ -417,28 +417,70 @@ function AcrossHouses({ itemId }: { itemId: number }) {
   );
 }
 
-function AlertSheet({ itemId, name, current, onClose }: { itemId: number; name: string; current: number | null; onClose: () => void }) {
+function AlertSheet({ itemId, name, current, avg, market, onClose }: { itemId: number; name: string; current: number | null; avg: number | null; market: number | null; onClose: () => void }) {
   const s = useStore();
+  // A fixed price, or (Dec 2026) a percent above or below the 7-day average.
+  const [mode, setMode] = useState<"price" | "pct">("price");
   const [op, setOp] = useState<"above" | "below">("below");
   const [gold, setGold] = useState(current ? String(Math.round((current / 10_000) * 100) / 100) : "");
+  const [pctText, setPctText] = useState("20");
   const price = Math.round(Number(gold.replace(",", ".")) * 10_000);
+  const pct = Math.round(Number(pctText.replace(",", ".")));
+  const pctOk = pct >= 1 && pct <= MAX_ALERT_PCT;
+  const target = pctOk && avg ? pctTarget(op, pct, avg, market ?? 0) : null;
+  const ready = mode === "price" ? price > 0 : pctOk;
+  const create = () => {
+    requestWebNotifications();
+    setState((st) => ({
+      alerts: [...st.alerts, { id: newAlertId(), itemId, house: houseId(st), field: st.priceField, op, price: mode === "price" ? price : 0, ...(mode === "pct" ? { pct } : {}), active: true, createdAt: Math.floor(Date.now() / 1000) }],
+    }));
+    onClose();
+  };
   return (
     <Sheet title={`${t(s.lang, "setAlert")}${colon(s.lang)}${name}`} onClose={onClose}>
+      <div class="seg alert-mode" role="group">
+        {(["price", "pct"] as const).map((m) => (
+          <button type="button" class={m === mode ? "on" : ""} aria-pressed={m === mode} onClick={() => setMode(m)}>{t(s.lang, m === "price" ? "alertByPrice" : "alertByAvg")}</button>
+        ))}
+      </div>
       <p class="sheet-label">{t(s.lang, s.priceField === "market" ? "market" : "minBuyout")} · {t(s.lang, "alertWhen")}</p>
       <div class="seg">
         {(["below", "above"] as const).map((o) => (
           <button type="button" class={o === op ? "on" : ""} onClick={() => setOp(o)}>{t(s.lang, o === "above" ? "alertAbove" : "alertBelow")}</button>
         ))}
       </div>
-      <label class="field">
-        <span>{t(s.lang, "alertPrice")}</span>
-        <input type="text" inputMode="decimal" enterKeyHint="done" value={gold} onInput={(e) => setGold((e.target as HTMLInputElement).value)} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
-      </label>
-      {current != null && <p class="muted small">{t(s.lang, "market")}: <Money copper={current} lang={s.lang} /></p>}
-      <button type="button" class="btn wide" disabled={!(price > 0)} onClick={() => {
-        requestWebNotifications(); setState((st) => ({ alerts: [...st.alerts, { id: newAlertId(), itemId, house: houseId(st), field: st.priceField, op, price, active: true, createdAt: Math.floor(Date.now() / 1000) }] }));
-        onClose();
-      }}>{t(s.lang, "alertCreate")}</button>
+      {mode === "price" ? (
+        <>
+          <label class="field">
+            <span>{t(s.lang, "alertPrice")}</span>
+            <input type="text" inputMode="decimal" enterKeyHint="done" value={gold} onInput={(e) => setGold((e.target as HTMLInputElement).value)} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
+          </label>
+          {current != null && <p class="muted small">{t(s.lang, "market")}: <Money copper={current} lang={s.lang} /></p>}
+        </>
+      ) : (
+        <>
+          <div class="seg alert-pcts" role="group">
+            {ALERT_PCT_STEPS.map((n) => (
+              <button type="button" class={n === pct ? "on" : ""} aria-pressed={n === pct} onClick={() => setPctText(String(n))}>{n}{percentSign(s.lang)}</button>
+            ))}
+          </div>
+          <label class="field">
+            <span>{t(s.lang, "alertPctLabel")}</span>
+            <input type="text" inputMode="numeric" enterKeyHint="done" value={pctText} onInput={(e) => setPctText((e.target as HTMLInputElement).value)} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
+          </label>
+          <p class="muted small">
+            {pctOk ? t(s.lang, op === "above" ? "alertPctAbove" : "alertPctBelow").replace("{n}", String(pct)) : t(s.lang, "alertPctRange").replace("{n}", String(MAX_ALERT_PCT))}
+          </p>
+          {avg != null && avg > 0 && (
+            <p class="muted small">
+              {t(s.lang, "avg7d")}{colon(s.lang)}<Money copper={avg} lang={s.lang} />
+              {target != null && <> · {t(s.lang, "alertAt")}{colon(s.lang)}<Money copper={target} lang={s.lang} /></>}
+            </p>
+          )}
+          <p class="muted small">{t(s.lang, "alertPctNote")}</p>
+        </>
+      )}
+      <button type="button" class="btn wide" disabled={!ready} onClick={create}>{t(s.lang, "alertCreate")}</button>
       <p class="muted small">{t(s.lang, "alertNote")}</p>
     </Sheet>
   );

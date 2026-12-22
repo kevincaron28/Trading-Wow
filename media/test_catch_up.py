@@ -108,6 +108,15 @@ class CatchUpTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"YOUTUBE_REFRESH_TOKEN": "x", "TIKTOK_REFRESH_TOKEN": "y", "GOLDCANDLE_YT_MODE": "tap"}):
             self.assertEqual(cu.platforms(), ["tiktok"])
 
+    def test_buffer_platforms_are_caught_up_too(self):
+        env = {"YOUTUBE_REFRESH_TOKEN": "x", "BUFFER_API_KEY": "k", "GOLDCANDLE_TIKTOK_MODE": "buffer", "GOLDCANDLE_INSTAGRAM_ROUTE": "buffer"}
+        with mock.patch.dict(os.environ, env, clear=True):
+            self.assertEqual(cu.platforms(), ["youtube", "tiktok", "instagram", "facebook"])
+        with mock.patch.dict(os.environ, {"YOUTUBE_REFRESH_TOKEN": "x", "GOLDCANDLE_INSTAGRAM_ROUTE": "buffer"}, clear=True):
+            self.assertEqual(cu.platforms(), ["youtube"])   # no Buffer key: nothing through Buffer
+        self.assertEqual(cu.FIRST_DAY["facebook"], "2026-12-21")
+        self.assertLess("goldcandle-113-daily-2026-12-20"[-10:], cu.FIRST_DAY["facebook"])   # older episodes never go to Facebook
+
     def test_weekly_is_looked_for_on_reset_days(self):
         names = [n for n, _ in cu.wanted(NOW)]
         self.assertIn("goldcandle-live-weekly-2026-12-15", names); self.assertNotIn("goldcandle-live-weekly-2026-12-16", names)

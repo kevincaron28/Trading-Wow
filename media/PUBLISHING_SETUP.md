@@ -78,6 +78,20 @@ project passes YouTube's free API audit (https://support.google.com/youtube/cont
 what you picked, so uploads work right away; to make them public you will need that audit (Claude can prepare the
 answers).
 
+### Captions on YouTube (optional, one new permission, about 5 minutes; ROADMAP item 24)
+Each Short can carry its spoken words as a captions file (better for viewers with the sound off, deaf viewers and search).
+`media/publish.py` sends it right after the upload, built from the show's word times (`media/captions.py`). YouTube only
+takes captions from a sign-in that has the **youtube.force-ssl** permission; the sign-in from step 6 has `youtube.upload`
+only, so until you add it every post logs `YouTube captions skipped: ... youtube.force-ssl` and posts as before.
+1. Step 3 again: **Data access / Scopes → Add scope** `https://www.googleapis.com/auth/youtube.force-ssl` → Save.
+2. Steps 5 to 7 again, with both scopes in the box, separated by a space:
+   `https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl`
+   (Google lists it as "See, edit, and permanently delete your YouTube videos, ratings, comments and captions": it is the
+   permission captions need; nothing in the code deletes or edits anything).
+3. Replace the GitHub secret `YOUTUBE_REFRESH_TOKEN` with the new refresh token. Client ID and secret stay the same.
+To turn captions off at any time: repository variable `GOLDCANDLE_YT_CAPTIONS` = `off`. Each captions upload costs 400 of
+the 10,000 free daily API units.
+
 ## C. TikTok keys (needs TikTok's app review for anything beyond private)
 
 1. https://developers.tiktok.com → log in with the new **GoldCandle** TikTok account from part 0 → **Manage apps →

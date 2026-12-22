@@ -57,14 +57,23 @@ function money(copper, lang) {
   return c + u[2];
 }
 
-// New deals of one watch (a lowest buyout at least pct percent under the 7-day average, selling daily) and its record.
+// New moves of one watch and its record. A deal: a lowest buyout at least pct percent under the 7-day average; a jump
+// (dir "above", Dec 2026): that far over it; dir "both": either. Items must sell daily. The app sends a jump watch's
+// percent as movePct (pct is then over 100, so a runner from before jumps reports nothing for it).
 function checkDeals(watch, items, now) {
   var reported = {};
   var hits = [];
   var old = watch.reported || {};
+  var dir = watch.dir || "below";
+  var pct = watch.movePct != null ? watch.movePct : watch.pct;
   Object.keys(old).forEach(function (id) {
     var row = items[id];
-    var recovered = !!row && row[5] > 0 && (1 - row[0] / row[5]) * 100 < watch.pct - 5;
+    var recovered = false;
+    if (row && row[5] > 0) {
+      var under = (1 - row[0] / row[5]) * 100;
+      var away = dir === "below" ? under : dir === "above" ? -under : Math.abs(under);
+      recovered = away < pct - 5;
+    }
     if (watch.items.indexOf(Number(id)) >= 0 && !(recovered && now - old[id] >= 12 * 3600)) reported[id] = old[id];
   });
   watch.items.forEach(function (id) {
@@ -75,11 +84,19 @@ function checkDeals(watch, items, now) {
     var avg = row[5];
     var sold = row[8] >= 0 ? row[8] : row[6] >= 0 ? row[6] : 0;
     // row[2] 0: sold out, the prices are the last ones seen.
-    if (!(row[2] > 0 && min > 0 && avg > 0 && market > 0) || sold < 1 || avg > 3 * market) return;
-    var discount = (1 - min / avg) * 100;
-    if (discount < watch.pct || avg - min < 1000) return;
+    if (!(row[2] > 0 && min > 0 && avg > 0 && market > 0) || sold < 1) return;
+    var hit = null;
+    if (dir !== "above" && avg <= 3 * market) {
+      var discount = (1 - min / avg) * 100;
+      if (discount >= pct && avg - min >= 1000) hit = { id: id, price: min, discount: discount };
+    }
+    if (!hit && dir !== "below") {
+      var rise = (min / avg - 1) * 100;
+      if (rise >= pct && min - avg >= 1000) hit = { id: id, price: min, discount: rise, up: true };
+    }
+    if (!hit) return;
     reported[id] = now;
-    hits.push({ id: id, price: min, discount: discount });
+    hits.push(hit);
   });
   hits.sort(function (a, b) {
     return b.discount - a.discount;
@@ -88,9 +105,16 @@ function checkDeals(watch, items, now) {
   return hits;
 }
 
+// The price a percent alert fires at (src/lib/alerts.ts pctTarget), or null.
+function pctTarget(op, pct, avg, market) {
+  if (!(avg > 0) || !(pct > 0)) return null;
+  if (op === "below" && market > 0 && avg > 3 * market) return null;
+  return Math.round(op === "above" ? avg * (1 + pct / 100) : avg * (1 - pct / 100));
+}
+
 function dealText(watch, hits, names, lang) {
   var one = function (h) {
-    return (names[h.id] || "#" + h.id) + " " + money(h.price, lang) + " (-" + Math.floor(h.discount) + (lang === "fr" ? " %)" : "%)");
+    return (names[h.id] || "#" + h.id) + " " + money(h.price, lang) + " (" + (h.up ? "+" : "-") + Math.floor(h.discount) + (lang === "fr" ? " %)" : "%)");
   };
   var shown = hits.slice(0, 3).map(one).join(", ");
   var rest = hits.length - 3;
@@ -271,17 +295,28 @@ addEventListener("checkAlerts", async function (resolve, reject) {
       var row = quotes[a.house][a.itemId];
       if (!row || !(row[2] > 0)) return;
       var value = a.field === "min" ? row[0] : row[1];
-      var met = a.op === "above" ? value >= a.price : value <= a.price;
+      // Percent alert (Dec 2026, src/lib/alerts.ts pctTarget): a percent above or below the 7-day average.
+      var target = a.pct > 0 ? pctTarget(a.op, a.pct, row[5], row[1]) : a.price;
+      if (target == null || (a.pct > 0 && !(value > 0))) return;
+      var met = a.op === "above" ? value >= target : value <= target;
       if (!met) return;
       a.active = false;
       a.triggeredAt = now;
       fired.push(a.id);
       var name = names[a.itemId] || "#" + a.itemId;
       var verb = lang === "fr" ? (a.op === "above" ? "dépasse" : "descend sous") : a.op === "above" ? "rose above" : "fell below";
+      var body = name + " " + verb + " " + money(a.price, lang) + " (" + money(value, lang) + ")";
+      if (a.pct > 0) {
+        var pctText = a.pct + (lang === "fr" ? " %" : "%");
+        body =
+          lang === "fr"
+            ? name + " est à " + pctText + (a.op === "above" ? " au-dessus de sa" : " sous sa") + " moyenne sur 7 jours (" + money(value, lang) + ")"
+            : name + " is " + pctText + (a.op === "above" ? " above" : " under") + " its 7-day average (" + money(value, lang) + ")";
+      }
       notes.push({
         id: (now % 1000000) + notes.length,
         title: lang === "fr" ? "Alerte de prix GoldCandle" : "GoldCandle price alert",
-        body: name + " " + verb + " " + money(a.price, lang) + " (" + money(value, lang) + ")",
+        body: body,
         autoCancel: true,
       });
     });
@@ -298,9 +333,10 @@ addEventListener("checkAlerts", async function (resolve, reject) {
       hits.forEach(function (h) {
         dealFired[w.id][h.id] = now;
       });
+      var jumps = (w.dir || "below") !== "below";
       notes.push({
         id: (now % 1000000) + notes.length,
-        title: lang === "fr" ? "Aubaines GoldCandle" : "GoldCandle deals",
+        title: jumps ? (lang === "fr" ? "Variations de prix GoldCandle" : "GoldCandle price moves") : lang === "fr" ? "Aubaines GoldCandle" : "GoldCandle deals",
         body: dealText(w, hits, names, lang),
         autoCancel: true,
       });

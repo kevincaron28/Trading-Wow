@@ -1,0 +1,42 @@
+name: GoldCandle alerts screenshots
+# Phone screenshots of the app's alerts (custom percent alerts and ready-made alerts, Kevin, Dec 21) on pull requests
+# that change them, in English and French (scripts/alerts-screens.mjs). Builds the website copy of the app; posts nothing.
+on:
+  pull_request:
+    paths:
+      - 'src/lib/alerts.ts'
+      - 'src/lib/dealAlerts.ts'
+      - 'src/ui/AlertsScreen.tsx'
+      - 'src/ui/DealAlerts.tsx'
+      - 'src/ui/ChartScreen.tsx'
+      - 'scripts/alerts-screens.mjs'
+      - '.github/workflows/goldcandle-alerts-screens.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alerts-screens-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screens:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vite build
+      - name: Chromium
+        run: npx playwright install --with-deps chromium
+      - run: node scripts/alerts-screens.mjs --out alerts-screens --log 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alerts-screens
+          path: alerts-screens
+          if-no-files-found: warn

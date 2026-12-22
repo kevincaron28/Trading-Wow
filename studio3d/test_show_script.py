@@ -431,6 +431,24 @@ def test_long_mode_keeps_the_45_second_faction_and_weekly_shows():
         assert stories and stories[0]["scene"]["title"] == load([kind])[kind]["scenes"][0]["title"], kind
         assert show["estimate"] <= 45 and any(b["speaker"] != "grix" for b in show["beats"]), (kind, show["estimate"])
 
+
+def test_a_paying_cooldown_airs_as_grix_chart_story():
+    # Kevin, Dec 21 ("love both"): on a day a cooldown craft pays, the daily's COOLDOWN PICK card airs, on screen.
+    ep = load(["daily"])["daily"]
+    card = dict(label="COOLDOWN PICK", title="Mooncloth", metric="+39g 54s", tone="up", icon_item=14342, before=10652, after=406002,
+                before_label="1g 6s 52c", after_label="40g 60s 2c", before_key="MATERIALS", after_key="SELLS FOR",
+                note="≈ 9g 99s a day • 2× Felcloth at 53s 26c • every 95 h, after the AH cut",
+                voice="Cooldown pick: Mooncloth, about 39 gold, 54 silver per cooldown, or 9 gold, 99 silver a day.")
+    ep["scenes"].append(card)
+    for mode in ("short", "long"):
+        show = S.build({"daily": ep}, mode=mode); S.check(show, {"daily": ep})
+        aired = [b for b in show["beats"] if b["role"] == "story" and b["scene"] is card]
+        assert len(aired) == 1 and aired[0]["speaker"] == "grix" and aired[0]["shot"] == "chart", (mode, [b["scene"]["label"] for b in show["beats"] if b["role"] == "story"])
+        assert show["estimate"] <= S.hard_max(mode), (mode, show["estimate"])
+    # Without the card the show is as before.
+    plain = load(["daily"])
+    assert S.build(plain, mode="short")["beats"] == S.build(load(["daily"]), mode="short")["beats"]
+
 if __name__ == "__main__":
     fails = 0
     for name, fn in list(globals().items()):

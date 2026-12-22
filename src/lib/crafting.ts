@@ -30,6 +30,15 @@ export interface RecipeBook {
   all: Recipe[];
   /** Merchant price per unit, copper. */
   vendor: Map<number, number>;
+  /** Recipes with a cooldown (21 Dec 2026): recipe id → cooldown in seconds and shared group (0 = its own). */
+  cooldowns: Map<number, { seconds: number; group: number }>;
+}
+
+/** src/data/recipes.json as the builders write it (cooldowns since 21 Dec 2026). */
+export interface RecipeFile {
+  recipes: RecipeRow[];
+  vendor: Record<string, number>;
+  cooldowns?: Record<string, [number, number]>;
 }
 
 export const PROFESSIONS: Record<number, Localized> = {
@@ -47,11 +56,12 @@ export const PROFESSIONS: Record<number, Localized> = {
   197: term("Tailoring", "Couture"),
 };
 
-export function parseRecipes(raw: { recipes: RecipeRow[]; vendor: Record<string, number> }): RecipeBook {
+export function parseRecipes(raw: RecipeFile): RecipeBook {
   const all = raw.recipes.map(([id, profession, item, min, max, reagents]) => ({ id, profession, item, makes: (min + max) / 2 || 1, reagents: reagents.map(([rid, qty]) => ({ id: rid, qty })) }));
   const byItem = new Map<number, Recipe[]>();
   for (const r of all) byItem.set(r.item, [...(byItem.get(r.item) ?? []), r]);
-  return { byItem, all, vendor: new Map(Object.entries(raw.vendor).map(([k, v]) => [Number(k), v])) };
+  const cooldowns = new Map(Object.entries(raw.cooldowns ?? {}).map(([k, [seconds, group]]) => [Number(k), { seconds, group }]));
+  return { byItem, all, vendor: new Map(Object.entries(raw.vendor).map(([k, v]) => [Number(k), v])), cooldowns };
 }
 
 export interface ReagentCost {

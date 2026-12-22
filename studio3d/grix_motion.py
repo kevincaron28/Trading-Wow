@@ -211,6 +211,12 @@ def _plan(timeline, total, rnd, IN=.32, OUT=.36):
     ev = []
     for i, sc in enumerate(timeline):
         t0, L, v = sc["start"], sc["length"], sc.get("vstart", sc["start"])
+        if sc.get("point_at"):
+            # Beside the chart card (show3d.py side_window, ROADMAP item 13): open the story, then point at the card as its
+            # figure is said. The hand is up before the word and holds through it.
+            if sc["shot"] == "anchor" and sc["point_at"][0] - (v + .35) > 2.4: ev.append((max(1.15, v + .35), "open", min(1.0, L * .2)))
+            for at in sc["point_at"]: ev.append((max(t0 + .1, at - IN - .15), "point", 1.1))
+            continue
         if sc["shot"] == "anchor":
             g = "shrug" if sc.get("tone") == "down" else "open"
             ev.append((max(1.15, v + .35), g, min(1.1, L * .25)))

@@ -7,7 +7,7 @@ import type { Lang } from "../lib/i18n";
 const LABEL = "top.kcaron.goldline.alerts";
 
 /** A deal watch as the runner needs it: with its list's name and items. */
-export type RunnerDealWatch = DealWatch & { listName: string; items: number[] };
+export type RunnerDealWatch = DealWatch & { listName: string; items: number[]; movePct?: number };
 
 /** Hand the current alerts and deal watches (and item names for the notification text) to the background runner. Native only. */
 export async function syncBackgroundAlerts(alerts: PriceAlert[], lang: Lang, names: Record<number, string>, deals: RunnerDealWatch[]): Promise<void> {

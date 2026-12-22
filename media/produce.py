@@ -188,6 +188,24 @@ def best_craft(crafts,catalog):
     """The craft with the biggest profit per craft at today's prices (after the auction house cut)."""
     rows=[x for x in (crafts or {}).get("rows") or [] if isinstance(x,list) and len(x)>=6 and name(catalog,x[0]) and positive(x[4]) and number(x[5]) and x[5]>0]
     return max(rows,key=lambda x:x[4],default=None)
+def cooldown_pick(cooldowns,catalog):
+    """The craft most worth a cooldown today (the collector's Cooldown Crafts rows, src/lib/cooldowns.ts WORTH), or None:
+    [recipe, item, seconds, group, profit, cost, sell, sold/day, worth]. Only a row the collector itself marked worth it."""
+    cd=cooldowns or {}
+    best=cd.get("best")
+    if not number(best):return None
+    return next((x for x in cd.get("rows") or [] if isinstance(x,list) and len(x)>=9 and x[0]==best and x[8]==1 and
+                 name(catalog,x[1]) and positive(x[4]) and positive(x[5]) and positive(x[6]) and x[6]>x[4]),None)
+def per_day(profit,secs):
+    """Gold a day (Kevin, Dec 21): profit per cooldown spread over the cooldown, as src/lib/cooldowns.ts computes it."""
+    return round(profit*86400/secs)
+def cooldown_note(row,catalog,hours):
+    """The card's small print: gold a day, each material with its unit price, then the cooldown:
+    '≈ 9g 99s a day • 2× Felcloth at 53s • every 95 h'."""
+    mats=row[9] if len(row)>9 and isinstance(row[9],list) else []
+    parts=[f"{q}× {name(catalog,i) or 'item'} at {gold(u)}" for i,q,u in (m for m in mats if isinstance(m,list) and len(m)>=3 and positive(m[2]))]
+    day=per_day(row[4],row[2])
+    return (f"≈ {short_gold(day)} a day • " if positive(day) else "")+" + ".join(parts[:2])+(" + more" if len(parts)>2 else "")+f"{' • ' if parts else ''}every {hours} h, after the AH cut"
 def trim(ep,kind,optional):
     """Fit the narration to the episode's word budget: the core scenes stay, then the optional scenes are kept in
     priority order (`optional` lists the lowest priority first) while they still fit."""
@@ -276,6 +294,23 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None):
                        f"Today's best craft: {title}, about {speech_gold(craft[4])} profit each.",
                        f"Top craft today: {title}, about {speech_gold(craft[4])} profit each."][shape(key,"craft",3)])
         ep["scenes"].append(sc);optional.append(sc)
+    # 5a. Daily only, and only on a day a cooldown craft pays (Kevin, Dec 21): a COOLDOWN PICK card with the materials and
+    # their prices, the sale after the cut as two bars and the output's price line (Kevin: "more details ... graph with mats
+    # prices and sell price"), plus one ticker line. When today's top craft is that same item, its card carries it instead.
+    cooldown=None if weekly else cooldown_pick(r.get("cooldowns"),catalog)
+    if cooldown:
+        _,cd_item,secs,_,profit,cost,sell,_,_=cooldown[:9]
+        cd_title=name(catalog,cd_item);hours=math.ceil(secs/3600-1e-9);after=cost+profit
+        details=dict(before=cost,after=after,before_label=gold(cost),after_label=gold(after),before_key="MATERIALS",after_key="SELLS FOR",
+                     spark=sparks.get(str(cd_item)),note=cooldown_note(cooldown,catalog,hours))
+        craft_scene=next((s for s in ep["scenes"] if s.get("label")=="TOP CRAFT"),None)
+        if craft_scene and craft and craft[0]==cd_item:
+            craft_scene.update(details);craft_scene["voice"]+=" It is also today's best cooldown."
+        else:
+            sc=dict(label="COOLDOWN PICK",title=cd_title,metric=f"+{short_gold(profit)}",tone="up",icon_item=cd_item,**details,
+                    voice=[f"Cooldown pick: {cd_title}, about {speech_gold(profit)} per cooldown, or {speech_gold(per_day(profit,secs))} a day.",
+                           f"Best cooldown today: {cd_title}. Materials cost {speech_gold(cost)}, it sells for {speech_gold(after)} after the cut."][shape(key,"cooldown",2)])
+            ep["scenes"].append(sc);optional.append(sc)
     # 5b. Daily only: one item on every US ruleset, Horde side (Kevin, Dec 21: yes to the cross-ruleset card).
     if not weekly and rulesets:
         skip={str(s["item"]) for s in ep["scenes"] if s.get("item")}|{str(x[0]) for x in (flip,craft) if x}
@@ -313,12 +348,14 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None):
                 voice=[f"Raid consumable sales {direction(c)} {speech_pct(c)} from {before}.",
                        f"Raid consumable sales {direction(c)} {speech_pct(c)} on {before}."][shape(key,"raidsales",2)],**raid_bars(raid))
         ep["scenes"].append(sc);optional.append(sc)
-    # Priority when the narration runs long (highest first): the daily favours today's flip and craft, the weekly
+    # Priority when the narration runs long (highest first): the daily favours today's cooldown pick (it exists only on a
+    # day one pays, and the live show airs it: Kevin, Dec 21), then the flip and craft; the weekly
     # the flip scorecard and the whole market's gold traded. The other side of the market always stays.
-    rank=["FLIP SCORECARD","GOLD TRADED","RECORD HIGH","TOP CRAFT","RAID MARKET"] if weekly else ["ALL RULESETS","FLIP OF THE DAY","TOP CRAFT","GOLD TRADED","RAID MARKET"]
+    rank=["FLIP SCORECARD","GOLD TRADED","RECORD HIGH","TOP CRAFT","RAID MARKET"] if weekly else ["ALL RULESETS","COOLDOWN PICK","FLIP OF THE DAY","TOP CRAFT","GOLD TRADED","RAID MARKET"]
     order=[s for label in reversed(rank) for s in optional if s["label"]==label]
     trim(ep,kind,order)
     ticker=ticker_rows(risers[1:],catalog,4)+ticker_rows(fallers[1:],catalog,4)
+    if cooldown:ticker.insert(0,(f"COOLDOWN {name(catalog,cooldown[1]).upper()} +{short_gold(cooldown[4])}","up"))
     if not weekly and highs:ticker.insert(0,(f"RECORD HIGH {name(catalog,highs[0][0]).upper()} {gold(highs[0][1])}","up"))
     ep["ticker"]=ticker[:8]
     if len(ep["scenes"])<2:return None
@@ -328,27 +365,48 @@ def raid_episode(r,catalog,key,ep,sparks):
     flasks, elixirs and potions with today's price, and the herb mats behind them."""
     raid=r.get("raid") or {};change=raid.get("change")
     if r.get("salesKnown") is False or not number(change) or not positive(raid.get("soldPerDay")):return None
+    # Sentence shapes (media/ROADMAP.md item 38): every card walks its shapes one per day with shape(), the same verified
+    # figures in each, and no shape has more words than the line it replaced, so the show's timing budget still holds.
     lead=["Raid night shopping check.","Raid prep report.","Before raid night, here's your shopping list."][variant(key,3)]
     idx=index_row(r,"raidprep")
     if idx:
+        d,p=direction(idx[3]),speech_pct(idx[3])
         ep["scenes"].append(dict(compare("RAID PREP INDEX","Flasks, elixirs and potions",*idx[1:4],
-            f"{lead} Raid consumable prices {direction(idx[3])} {speech_pct(idx[3])} in 24 hours.",note="GoldCandle raid prep index, 24 hours"),index_id="raidprep"))
+            f"{lead} "+[f"Raid consumable prices {d} {p} in 24 hours.",
+                        f"In 24 hours, raid consumable prices {d} {p}.",
+                        f"Over 24 hours, raid prices {d} {p}."][shape(key,"raidindex",3)],note="GoldCandle raid prep index, 24 hours"),index_id="raidprep"))
     units=raid["soldPerDay"]
+    amt=speech_amount(units); Amt=amt[:1].upper()+amt[1:]
+    if abs(change)>=1:
+        way=f"{'up' if change>0 else 'down'} {speech_pct(change)} on the day before"
+        said=[f"Raiders bought {amt} flasks, elixirs and potions, {way}.",
+              f"{Amt} flasks, elixirs and potions sold, {way}.",
+              f"Raid sales: {amt} flasks, elixirs and potions, {way}."][shape(key,"raidunits",3)]
+    else:
+        said=[f"Raiders bought {amt} flasks, elixirs and potions, about the same as the day before.",
+              f"{Amt} flasks, elixirs and potions sold, about the same as the day before.",
+              f"Raid sales held: {amt} flasks, elixirs and potions, like the day before."][shape(key,"raidunits",3)]
     ep["scenes"].append(dict(label="RAID CONSUMABLES",title="Sold in the last 24 hours",metric=f"{short_amount(units)}",tone=tone(change),
         note=f"Flasks, elixirs and potions • {pct(change)} vs the day before",
-        voice=("" if idx else lead+" ")+f"Raiders bought {speech_amount(units)} flasks, elixirs and potions, {'up' if change>0 else 'down'} {speech_pct(change)} on the day before." if abs(change)>=1 else
-              ("" if idx else lead+" ")+f"Raiders bought {speech_amount(units)} flasks, elixirs and potions, about the same as the day before.",**raid_bars(raid)))
+        voice=("" if idx else lead+" ")+said,**raid_bars(raid)))
     rows=[x for x in raid.get("rows",[]) if isinstance(x,list) and len(x)>=4 and name(catalog,x[0]) and positive(x[2])]
-    # Busiest first by gold spent (the collector's order): what raiders actually buy, with today's price.
-    for item,sold,price,c in rows[:3]:
-        nm=name(catalog,item)
-        move=f", {'up' if c>0 else 'down'} {speech_pct(c)}{'' if idx else ' in 24 hours'}" if number(c) and abs(c)>=1 else ""
+    # Busiest first by gold spent (the collector's order): what raiders actually buy, with today's price. Each place on the
+    # list walks its shapes from its own start, so the three items of one show are not read the same way either.
+    for k,(item,sold,price,c) in enumerate(rows[:3]):
+        nm=name(catalog,item);g=speech_gold(price)
+        if number(c) and abs(c)>=1:
+            move=f"{'up' if c>0 else 'down'} {speech_pct(c)}{'' if idx else ' in 24 hours'}"
+            said=[f"{nm}: {g}, {move}.",f"{nm}, {move}: {g}.",f"{move[:1].upper()+move[1:]}, {nm}: {g}."][shape(key,f"shop{k}",3)]
+        else:   # name and price only: no shorter wording reads differently, so this one keeps its single shape
+            said=f"{nm}: {g}."
         ep["scenes"].append(dict(label="SHOPPING LIST",title=nm,metric=short_gold(price),price=price,tone=tone(c) if number(c) else "gold",icon_item=item,
             note=f"{sold:,.0f} sold/day"+(f" • {pct(c)} in 24h" if number(c) else ""),spark=sparks.get(str(item)),
-            voice=f"{nm}: {speech_gold(price)}{move}."))
+            voice=said))
     herbs=index_row(r,"herbs")
     if herbs and abs(herbs[3])>=3:
-        sc=dict(compare("ALCHEMY MATS","Herb index",*herbs[1:4],f"Herbs, the mats behind them, {direction(herbs[3])} {speech_pct(herbs[3])}.",note="GoldCandle herb index, 24 hours"),index_id="herbs")
+        d,p=direction(herbs[3]),speech_pct(herbs[3])
+        sc=dict(compare("ALCHEMY MATS","Herb index",*herbs[1:4],[f"Herbs, the mats behind them, {d} {p}.",
+            f"The herbs behind them {d} {p}.",f"Herb prices {d} {p}."][shape(key,"herbs",3)],note="GoldCandle herb index, 24 hours"),index_id="herbs")
         ep["scenes"].append(sc)
     trim(ep,"raid",[s for s in ep["scenes"] if s["label"]=="ALCHEMY MATS"]+[s for s in ep["scenes"][::-1] if s["label"]=="SHOPPING LIST"][:1])
     ep["ticker"]=[(f"{name(catalog,x[0]).upper()} {gold(x[2])}",tone(x[3]) if number(x[3]) else "gold") for x in rows[3:9]]
@@ -398,9 +456,17 @@ def alert_episode(latest,catalog,key,now,history_loader=None,recent=()):
     if candidate is None:return None
     _,item,market,avg,c,sold,listed=candidate
     title=name(catalog,item);ep=base_episode("alert",key,stamp)
-    ep["scenes"]=[compare("PRICE WATCH",title,avg,market,c,f"Market alert. {title} is {speech_pct(c)} {'above' if c>0 else 'below'} its seven day average, at {speech_gold(market)}.",price=True,note="Current market vs 7-day average"),
+    # Sentence shapes (media/ROADMAP.md item 38): the same figures each day, never more words than the first shape.
+    p,side,now_g,avg_g,n_sold,n_listed=speech_pct(c),"above" if c>0 else "below",speech_gold(market),speech_gold(avg),f"{sold:,.0f}",f"{listed:,.0f}"
+    watch=[f"Market alert. {title} is {p} {side} its seven day average, at {now_g}.",
+           f"Market alert: {title}, {p} {side} its seven day average, at {now_g}.",
+           f"Price alert. {title} trades at {now_g}, {p} {side} its seven day average."][shape(key,"alert",3)]
+    activity=[f"Its seven day average is {avg_g}. About {n_sold} sold in the last twenty four hours, with {n_listed} listed now.",
+              f"Seven day average: {avg_g}. About {n_sold} sold in the last twenty four hours; {n_listed} listed now.",
+              f"About {n_sold} sold in the last twenty four hours, and {n_listed} listed now. Its seven day average is {avg_g}."][shape(key,"activity",3)]
+    ep["scenes"]=[compare("PRICE WATCH",title,avg,market,c,watch,price=True,note="Current market vs 7-day average"),
        dict(label="MARKET ACTIVITY",title=title,metric=f"{sold:,.0f} sold",tone="gold",note=f"Estimated sales in the last 24 hours • {listed:,.0f} listed now",
-            voice=f"Its seven day average is {speech_gold(avg)}. About {sold:,.0f} sold in the last twenty four hours, with {listed:,.0f} listed now. Check the auction house before you trade.")]
+            voice=f"{activity} Check the auction house before you trade.")]
     ep["scenes"][0]["before_key"]="7D AVERAGE";ep["scenes"][0]["after_key"]="MARKET NOW"
     ep["ticker"]=[(f"7D AVG {gold(avg)}","gold"),(f"NOW {gold(market)}",tone(c)),(f"SOLD 24H {sold:,.0f}","gold"),(f"LISTED {listed:,.0f}","gold")]
     ep["item"]=ep["scenes"][0]["item"]=item;return sign_off(ep)
@@ -409,7 +475,8 @@ def news_ticker(ep,recap,catalog,daily_key,now):
     over). The post's own headline, then the latest verified daily recap: the GoldCandle 100 move and the top movers,
     in the daily ticker's own wording so a show with both desks lists each mover once. Nothing is shown from a recap
     that fails its checks; then the wire carries the headline alone."""
-    rows=[(f"BLIZZARD: {str(ep['scenes'][0].get('title','')).upper()}","gold")] if ep.get("scenes") and ep["scenes"][0].get("title") else []
+    who="WOWHEAD" if ep.get("scenes") and ep["scenes"][0].get("label")=="WOWHEAD REPORTS" else "BLIZZARD"
+    rows=[(f"{who}: {str(ep['scenes'][0].get('title','')).upper()}","gold")] if ep.get("scenes") and ep["scenes"][0].get("title") else []
     try:
         if recap is None:raise ValueError("no recap")
         check_recap(recap,"daily",daily_key,now)
@@ -433,7 +500,11 @@ def metadata(ep):
     where="US PvP: Horde, Alliance and Blackwater" if kind=="gap" else "US PvP Horde"
     first=f"{ep['type'].title()} • {where} • {ep['date']} ({ep['period']})."
     detail=screen_text(" ".join(s["voice"] for s in ep["scenes"]))
-    if kind=="news":detail+=f"\nFull official post from Blizzard: {ep['source']}"
+    if kind=="news":
+        wh=ep.get("wowhead") or []
+        if ep.get("post_ids") or not wh:detail+=f"\nFull official post from Blizzard: {ep['source']}"
+        # Wowhead's reports are credited and linked; the show tells them in GoldCandle's own words (media/wowhead.py).
+        if wh:detail+="\nNews reported by Wowhead (wowhead.com), thank you: "+" ".join(wh)
     # Kevin, Dec 21: say which show it is and tune the copy for search. The show and its hook first (the part YouTube
     # shows before "more"), the show's own fixed lines (media/shows.py), then the episode, the links and the hashtags.
     import shows;show=shows.name(kind);hook=thumbnail.hook(ep)["headline"];hook=hook[:1].upper()+hook[1:]
@@ -445,18 +516,20 @@ def metadata(ep):
     tags=shows.tags(kind,item)
     metric=f"{story['metric'].lower()} on {story['before_key'].title()}" if kind=="gap" else story["metric"]
     tiktok=f"{first} {story['title']}: {metric}. Track your auction house — search GoldCandle on Google Play. {disclosure} #WoWForever #AuctionHouse #GoldCandle"
-    day=dt.date.fromisoformat(ep["key"]);local=dt.datetime.combine(day,dt.time(12 if kind=="weekly" else 17 if kind in ("alert","raid","news") else 19),ET)
+    day=dt.date.fromisoformat(ep["key"][:10]);local=dt.datetime.combine(day,dt.time(12 if kind=="weekly" else 17 if kind in ("alert","raid","news") else 19),ET)
     return {"episode_id":ep["filename"],"source":ep["source"],"data_timestamp_utc":dt.datetime.fromtimestamp(ep["snapshot"],UTC).isoformat(),"proposed_publish_at":local.isoformat(),"youtube":{"title":title,"description":desc,"tags":tags,"language":"en","made_for_kids":False},"tiktok":{"caption":tiktok,"language":"en","own_brand":True,"synthetic_narration":True,"ai_generated_content_label":True},"thumbnail":thumbnail.hook(ep),"alert_item":ep.get("item"),"approval_required":True,"publication_status":"awaiting_review","play_store":PLAY}
 def main():
     p=argparse.ArgumentParser();p.add_argument("--kind",choices=["daily","weekly","alert","raid","news","gap"],required=True);p.add_argument("--key");p.add_argument("--manual",action="store_true");p.add_argument("--out",type=pathlib.Path,default=pathlib.Path("media-output"));p.add_argument("--fixtures",type=pathlib.Path);p.add_argument("--now");p.add_argument("--capture",type=pathlib.Path);p.add_argument("--plan-only",action="store_true");args=p.parse_args()
     now=dt.datetime.fromisoformat(args.now).astimezone(UTC) if args.now else dt.datetime.now(UTC);key=args.key or key_for(args.kind,now)
     # Valid ISO date only; prevents path traversal from dispatch inputs.
-    if dt.date.fromisoformat(key).isoformat()!=key:raise ValueError("invalid key")
+    # A Wowhead story's news Short is keyed by its day and Wowhead's news id (2026-12-21-w384317, media/wowhead.py).
+    wh_key=args.kind=="news" and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}-w\d{1,9}",key))
+    if dt.date.fromisoformat(key[:10]).isoformat()!=key[:10] or (len(key)!=10 and not wh_key):raise ValueError("invalid key")
     if not args.manual and args.kind in ("weekly","raid") and (now.date().weekday() not in ((RESET_WEEKDAY,) if args.kind=="weekly" else (1,4))):print("No episode scheduled today");return
     if args.kind=="alert" and key!=key_for("alert",now):raise ValueError("historical price watches require a historical snapshot")
     if args.kind=="alert" and not args.manual and not alert_window(now):print("Alerts start between 4 PM and 8 PM Eastern");return
     if not args.manual and args.kind not in ("alert","news") and key!=key_for(args.kind,now):print("Event outside current period; skipped");return
-    if args.kind=="news" and key!=key_for("news",now):raise ValueError("news episodes are made the same UTC day")
+    if args.kind=="news" and not wh_key and key!=key_for("news",now):raise ValueError("news episodes are made the same UTC day")
     if args.kind=="gap":
         import faction_gap as fg
         if key!=key_for("gap",now):raise ValueError("a faction gap episode compares the houses now; no past days")
@@ -465,9 +538,18 @@ def main():
     get=lambda f:json.loads((args.fixtures/f).read_text()) if args.fixtures else fetch(f)
     if args.kind=="news":
         import news
+        import wowhead
         forum=lambda f:json.loads((args.fixtures/("forum-"+f.replace("/","_"))).read_text()) if args.fixtures else news.fetch(f)
-        catalog=get("items.json")
-        ep=news.news_episode(forum(news.TRACKER),lambda pid:news.load_post(pid,forum),catalog,get(f"latest/{HOUSE}.json").get("items",{}),key,now,base_episode,gold,speech_gold)
+        catalog=get("items.json");prices=get(f"latest/{HOUSE}.json").get("items",{})
+        if wh_key:
+            # One Short for one WoW Forever announcement Wowhead reported (Kevin, Dec 21; media/wowhead.py). The forum is
+            # only read to drop hotfix write-ups its own show covers: if it's down, that's named and the Short still goes.
+            feed=(args.fixtures/"wowhead-forever.xml").read_bytes() if args.fixtures else wowhead.fetch()
+            try:tracker=forum(news.TRACKER)
+            except (OSError,ValueError) as e:tracker=None;print("SOURCE DOWN: blizzard-forum",e)
+            story=wowhead.find(wowhead.parse(feed),key,now,news.forum_has_post(tracker,dt.date.fromisoformat(key[:10])))
+            ep=story and news.wowhead_episode(story,catalog,prices,key,base_episode,speech_gold)
+        else:ep=news.news_episode(forum(news.TRACKER),lambda pid:news.load_post(pid,forum),catalog,prices,key,now,base_episode,gold,speech_gold,shape=shape)
         # Newest changes stay; later ones drop if the narration runs past the news budget.
         if ep:
             trim(ep,"news",ep["scenes"][:0:-1]);sign_off(ep)
