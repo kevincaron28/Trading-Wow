@@ -320,7 +320,16 @@ Ranked by look change for the effort.
 - [ ] **V7. Set surfaces and close-up backgrounds.** Stone floor and desk wood read as flat cartoon tiles next to the detailed
   goblins (`painted_textures.py`), and in close-ups floor tiles show above the desk behind Grix. Bevels, roughness and dirt,
   a darker floor, and close-up cameras framed so the screen wall, not the floor, sits behind heads. Who: Claude. Size: M.
-  Status: open; touches item 16 (desk front) and item 46 (Zip's shots).
+  Built Dec 22 (branch `claude/goldcandle-set-surfaces`): `studio3d/set_surfaces.py`, run once by `show_stage.py`. Floor:
+  procedural flagstones (warped 2D Voronoi on the floor plane), grout groove and chipped bevel by bump, dirt in the cracks,
+  grime patches, roughness 0.95 in the grout to worn smoother patches, about half the old albedo and nearly grey. Desk top
+  only (`Desk counter`; goblin_decor's beams keep their wood): boards along the curved desk's arc with staggered joints,
+  grain and figure, thin seams, varnish (smudged roughness, a light coat) and soft wear on the rounded edge. Close-ups:
+  every seated anchor's CLOSE, THREEQ and TIGHT camera casts 16 rays past the head and shoulders; if any land on the floor
+  the camera comes down in 10 cm steps (same aim, at most 60 cm, never within 20 cm of the counter top), and again after
+  show_stage's own checks move one, only if that keeps the shot clean. No new lights, no displacement, no image textures.
+  Switch: `GOLDCANDLE_SET_SURFACES=off` keeps today's painted floor, desk top and aims. Status: test render, waits for
+  Kevin's look; touches item 16 (desk front) and item 46 (Zip's shots, not changed here).
 - [ ] **V8. Smoother goblin motion.** Same as item 15 (RIFE in-betweens), plus light motion blur on the goblins. Listed here
   for the ranking only. Status: see item 15.
 
