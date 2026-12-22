@@ -128,6 +128,90 @@ def crane(cam, f0, f1, push=.12, drop=.35, host=None, others=()):
     return round((P1 - P0).length, 2)
 
 
+SLOW_PUSH = 0.06         # a single creeps in this share of its distance over the segment (the TV "push in")
+PUNCH = 0.08             # and comes in this much more, quickly, when the beat's first figure is said (the punch-in)
+PUNCH_SECONDS = 0.5
+TIGHT_FROM = 1.12        # the verdict's TIGHT starts this much further out and settles in (a short, quick push)
+TIGHT_SECONDS = 0.6
+GROUP_PUSH = 0.04        # two-shots and the room shot drift in this much over their segment
+PULL_BACK = 0.30         # the last close-up of the sign-off pulls back this much (less if that brings anyone else in)
+
+
+def figure_at(b):
+    """Show second when the beat's first number is said (a price, a percent), or None. Words: [start, end, word]."""
+    for w in b.get("words") or []:
+        if any(ch.isdigit() for ch in str(w[2])): return float(w[0])
+    return None
+
+
+def move_keys(kind, t0, t1, fig=None, pull=PULL_BACK):
+    """[(second, distance factor)] for one camera segment: 1 is where the camera was placed, below 1 is nearer.
+    kind: single, tight, group or pullback (plain Python, so the unit tests can read the moves)."""
+    if t1 <= t0 + .2: return []
+    if kind == "tight":
+        return [(t0, TIGHT_FROM), (min(t1, t0 + TIGHT_SECONDS), 1.0)]
+    if kind == "group":
+        return [(t0, 1.0), (t1, 1 - GROUP_PUSH)]
+    if kind == "pullback":
+        return [(t0, 1.0), (t1, 1 + pull)]
+    keys = [(t0, 1.0)]
+    slow = lambda t: 1 - SLOW_PUSH * (t - t0) / (t1 - t0)
+    if fig is not None and t0 + .1 < fig - .15 and fig + PUNCH_SECONDS < t1:
+        fa, fb = fig - .15, fig - .15 + PUNCH_SECONDS
+        keys += [(fa, slow(fa)), (fb, slow(fb) - PUNCH), (t1, slow(t1) - PUNCH)]
+    else:
+        keys.append((t1, slow(t1)))
+    return keys
+
+
+def segment_kind(cam, role, last):
+    if cam.startswith("ESTABLISH") or cam.startswith("CAM_") or cam.startswith("OTS_"): return None
+    if cam.startswith("TIGHT_"): return "tight"
+    if cam.startswith(("TWO_", "STAGE_WIDE")): return "group"
+    if cam.startswith(("CLOSE_", "THREEQ_")): return "pullback" if (last and role == "sign") else "single"
+    return None
+
+
+def tv_moves(cuts, beats, heads, fr, end_t, clear=None):
+    """Real TV-news moves on the 3D cameras (Kevin, Dec 22: "camera zooms like real tv news broadcasts"): a slow push in
+    on an anchor's close-up while they talk, a quick punch-in when the first number is said, the verdict's tight shot
+    settling in, two-shots and the room shot drifting in, and the last close-up of the sign-off pulling back. Every move
+    runs along the line from the camera to the subject's head, so the head stays where it was in frame (captions and the
+    picture-in-picture positions from head_uv hold) and focus follows. Cameras are keyed per segment, so one camera used
+    twice starts each segment from where it was placed. cuts: [(second, camera, speaker)]. clear(cam, P) says whether
+    a pulled-back spot keeps everyone else out of frame. Returns {camera: [moves]} for the log."""
+    import bpy
+    if classic(): return {}
+    done = {}
+    for i, (t0, cam, spk) in enumerate(cuts):
+        t1 = cuts[i + 1][0] if i + 1 < len(cuts) else end_t
+        b = next((x for x in beats if x["start"] <= t0 + 1e-6 < x["start"] + x["length"]), None) or {}
+        kind = segment_kind(cam, b.get("role"), i == len(cuts) - 1)
+        ob = bpy.data.objects.get(cam)
+        if not kind or ob is None: continue
+        who = cam.split("_", 1)[-1]
+        P0 = Vector(ob.location); fwd = ob.matrix_world.to_3x3() @ Vector((0, 0, -1)); fd0 = ob.data.dof.focus_distance or 4.0
+        H = Vector(heads[who]) if who in heads else P0 + fwd * fd0
+        d0 = (H - P0).length; u = (H - P0) / d0
+        pull = PULL_BACK
+        if kind == "pullback" and clear is not None:
+            while pull > .05 and not clear(cam, H - u * d0 * (1 + pull)): pull -= .05
+        keys = move_keys(kind, t0, t1, figure_at(b) if kind == "single" else None, pull)
+        if not keys: continue
+        for t, k in keys:
+            ob.location = H - u * d0 * k; ob.keyframe_insert("location", frame=fr(t))
+            ob.data.dof.focus_distance = max(.3, fd0 + (k - 1) * d0); ob.data.dof.keyframe_insert("focus_distance", frame=fr(t))
+        ob.location = P0; ob.data.dof.focus_distance = fd0
+        done.setdefault(cam, []).append("%s %.1f-%.1f s %s" % (kind, t0, t1, "/".join("%.2f" % k for _, k in keys)))
+    for ob in [bpy.data.objects[c] for c in done]:
+        for ad in (ob.animation_data, ob.data.animation_data):
+            if ad and ad.action:
+                for fc in ad.action.fcurves:
+                    for kp in fc.keyframe_points:
+                        kp.interpolation = "BEZIER"; kp.handle_left_type = kp.handle_right_type = "AUTO_CLAMPED"
+    return done
+
+
 WALL_LEVEL = 0.30        # the screen wall's brightness on shots of seated anchors in front of it (1 = as built)
 LIT_WALL_CAMS = ("ESTABLISH", "STAGE_WIDE", "OTS_", "CAM_")   # the wall is the picture here: full brightness
 

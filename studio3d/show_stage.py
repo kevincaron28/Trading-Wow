@@ -625,6 +625,15 @@ try:
 except Exception as e:
     import traceback; traceback.print_exc(); print('SET SURFACES camera recheck skipped: %r' % e, flush=True)
 
+# Real TV-news camera moves on top of the cut list (show_shots.tv_moves): pushes, punch-ins, the verdict settling in and
+# the sign-off pulling back, keyed after the checks above so they start from each camera's final place.
+def _clear(cam, P):
+    ob = bpy.data.objects[cam]; T = P + (ob.matrix_world.to_3x3() @ Vector((0, 0, -1))) * 4.0
+    return others(P, T, ob.data.lens, cam, cut_frames.get(cam, [])[:3]) == 0
+end_t = max(b['start'] + b['length'] for b in beats)
+for cam_, mv in SH.tv_moves(merged, beats, heads, fr, end_t, _clear).items():
+    print('STAGE moves %s: %s' % (cam_, '; '.join(mv)), flush=True)
+
 # Seated anchors: hands on the counter top (not floating, not through it), body behind the desk; standing anchors:
 # feet on the floor and clear of the desk. Checked on the frames the stills and every cut use.
 look = sorted({f_ for v in cut_frames.values() for f_ in v[:2]})[:8]

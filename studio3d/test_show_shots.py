@@ -76,6 +76,24 @@ def test_opening_crane_lands_on_the_host():
     assert "host=heads['grix']" in st and "SH.wall_dimmer(scene," in st
 
 
+def test_tv_moves():
+    # Kevin, Dec 22: "camera zooms like real tv news broadcasts"
+    k = SH.move_keys("single", 10.0, 16.0, fig=12.0)
+    assert k[0] == (10.0, 1.0) and abs(k[-1][1] - (1 - SH.SLOW_PUSH - SH.PUNCH)) < 1e-9
+    assert [t for t, _ in k] == sorted(t for t, _ in k) and all(b <= a for (_, a), (_, b) in zip(k, k[1:]))
+    assert SH.move_keys("single", 10.0, 16.0)[-1][1] == 1 - SH.SLOW_PUSH        # no number said: the slow push only
+    assert SH.move_keys("tight", 4.0, 7.0) == [(4.0, SH.TIGHT_FROM), (4.0 + SH.TIGHT_SECONDS, 1.0)]
+    assert SH.move_keys("pullback", 30.0, 33.0, pull=.2)[-1] == (33.0, 1.2)
+    assert SH.move_keys("single", 1.0, 1.1) == []
+    assert SH.figure_at({"words": [[1.0, 1.2, "Up"], [1.2, 1.5, "6.4"]]}) == 1.2
+    assert SH.segment_kind("ESTABLISH", "open", False) is None                       # the crane keeps its own move
+    assert SH.segment_kind("OTS_zip", "toss", False) is None
+    assert SH.segment_kind("CLOSE_grix", "sign", True) == "pullback"
+    assert SH.segment_kind("CLOSE_grix", "sign", False) == "single"
+    assert SH.segment_kind("TWO_mags", "toss", False) == "group"
+    assert "SH.tv_moves(merged, beats, heads, fr, end_t, _clear)" in (HERE / "show_stage.py").read_text()
+
+
 if __name__ == "__main__":
     for k, fn in list(globals().items()):
         if k.startswith("test_"):
