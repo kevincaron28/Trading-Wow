@@ -101,7 +101,7 @@ class Gaze(unittest.TestCase):
         c = G.curves(ev, {"zip": (146.0, 8.0)}, 3.0)                   # Zip at the wall, behind the desk
         self.assertLessEqual(max(map(abs, c["head_yaw"])), G.HEAD_MAX[0] + 1e-6)
         self.assertLessEqual(max(map(abs, c["eye_yaw"])), G.EYE_MAX[0] + 1e-6)
-        self.assertGreater(c["head_yaw"][-1] + c["eye_yaw"][-1], 40)  # still clearly turned toward her side
+        self.assertGreater(c["head_yaw"][-1] + c["eye_yaw"][-1], 40)  # still clearly turned toward that side
 
     def test_angle_signs(self):
         yaw, pitch = G.angle_to((0, 0, 0), (0, -1, 0), (1, -1, 0.5))   # facing -y, someone front-left and higher

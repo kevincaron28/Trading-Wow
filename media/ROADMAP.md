@@ -276,8 +276,7 @@ stage passes again on a saved scene (emotes, finish) needs no MPFB and no GitHub
   `GOLDCANDLE_WOW_LOOK=0`). Stills `goldcandle-anchors-2026-12-22/grix-hair-ears/`. Waits for Kevin's look.
   Original note: The `short04` hair leaves dark grey smudges where it meets the ear roots, and the
   glasses' temple arms run through the hair to the ear. Size: S.
-- [ ] **A8. Mags.** No show of Dec 21 or 22 had Mags, so A1 and A3 are untested on her. Her Dec 21 close-up held open
-  palms flat at the lens. Render a show with her (a raid prep day) and check her emotes and close-up. Size: S.
+- [x] **A8. Mags.** Checked Dec 22 in a raid test show (run 51048273878, Grix and Mags, posted nowhere): his hands rest on the desk on every checked frame, his close-up is clean (no open palms at the lens) and no one passes through anyone. He got no emote in that show (the plan gave that show's moves to Grix), so his emotes are still unseen in a render. Kevin, Dec 22: "mags is a man" (he/him); his body (`news_team.py`, gender 1.0) and voice (Kokoro male blend) were already male, and the code notes that called him "her" are fixed. Size: S.
 - [x] **A9. Idle life.** First step done Dec 22 (`show_emotes.idle_arrays`, same pull request; `GOLDCANDLE_IDLE=0` off): a slow 1.6 degree weight shift of the chest all show, and a short glance down at the desk now and then while someone else talks; still to do: a hand moved from desk to lap. Original note: Between lines the goblins hold still apart from breathing and a finger tap. Add slow weight
   shifts, a glance at the desk or the wall now and then, and a hand moved from desk to lap, seeded per show. Size: M.
 - [ ] **A10. Lip sync.** First step done Dec 22 (`studio3d/coartic.py`, branch `claude/goldcandle-lip-sync`, not merged;
