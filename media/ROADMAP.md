@@ -316,7 +316,10 @@ Ranked by look change for the effort.
   Size: S to M. Status: open.
 - [ ] **V6. Caption style.** One fixed band in the lower middle (above y 1390, clear of faces), 2 to 4 words at a time, item
   names and figures in gold, strong outline. Today the captions are plain white and move with the shot (on the desk in the
-  room shot). Belongs with the captions work (PR 287). Who: Claude. Size: S. Status: open, pass to the captions work.
+  room shot). Belongs with the captions work (PR 287). Who: Claude. Size: S. Status: built Dec 22 (branch
+  claude/goldcandle-captions, waits for Kevin's yes): `broadcast_v2.caption_styled`, singles and the room in the upper band
+  (404 to 580, above the eyes, so a cut between them keeps the words in place), chart and box shots in the lower band (1146 to
+  1318, under the card), the spoken word on a pill, names and figures in gold. GOLDCANDLE_CAPTION_STYLE=classic goes back.
 - [ ] **V7. Set surfaces and close-up backgrounds.** Stone floor and desk wood read as flat cartoon tiles next to the detailed
   goblins (`painted_textures.py`), and in close-ups floor tiles show above the desk behind Grix. Bevels, roughness and dirt,
   a darker floor, and close-up cameras framed so the screen wall, not the floor, sits behind heads. Who: Claude. Size: M.
