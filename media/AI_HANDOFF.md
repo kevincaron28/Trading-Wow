@@ -195,6 +195,18 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-22 (Claude; Kevin: "make the news broadcast visually like in game wow goblins", then "Keep polishing first", "Merge it"):
+  `studio3d/goblin_polish.py` polishes every anchor on top of the existing MPFB build (no new model, no game assets): one shape
+  key `gc-goblin-polish` (broad leaf ears tilted toward the horizontal, heavier brow, eyes 25-30% back off the eye target),
+  nose x1.10 through `goblin_shape`, pointed teeth (each tooth island tapered), head bone x1.05/1.06, Zip's short legs and big
+  feet (thigh x0.72, feet x1.28; stand_wall still grounds him), Zip hands 1.50. Grix keeps hands 1.22: 1.28 and up sank his
+  resting palms 4-11 mm into the desk (motion_stills desk check). `ear_clean` keeps the hair-dark scalp paint off the front of
+  Grix's ears and makes the hair line crisp (Kevin's ear spot). `painted_skin` gives goblin skin a painted top light, cool shade,
+  brush streaks, matte, low specular, less subsurface, and calms bumps to 40%; it runs in `newsroom_grix.py` and again last in
+  `show_stage.py` (so it also calms wow_look's and skin_cloth's pores). Per-anchor numbers: `goblin_polish.SPEC`.
+  `GOLDCANDLE_GOBLIN_POLISH=0` turns it all off. Look-dev workflows take input `polish` (0/1) for before/after stills, and
+  `GOBLIN_BODY_STILLS` renders bare full-body stills. Grix's build files are also on `studio3d-continue` (the show reads them there).
+  Still open: Fenwick sits slightly into the desk with floating hands (ROADMAP A5, unchanged by this), Zip's stills only from look-dev.
 - 2026-12-22 (Claude, anchors overnight; Kevin: "more animations all in WoW reference", "looks professionally made"):
   `studio3d/show_emotes.py` keys a WoW-style emote per line at the stage (cheer, laugh, shrug, point, rub, bow, flex, wave,
   salute, nod, clap, think; from the beat's `emote`, scripts PR 279, else the line's role), on the stressed word, after
