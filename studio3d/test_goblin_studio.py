@@ -1,0 +1,60 @@
+"""The goblin broadcast studio (studio3d/goblin_studio.py). Run: python3 studio3d/test_goblin_studio.py
+
+The module needs Blender; these checks read its source and the files it works with: wired into wow_look after the Dec 21
+dressing, can be switched off, no game names, factions or insignia anywhere, the only words it adds are ON AIR, and
+nothing it keeps or places stands in front of a face."""
+import ast, pathlib, re
+
+HERE = pathlib.Path(__file__).resolve().parent
+SRC = (HERE / "goblin_studio.py").read_text()
+FORBIDDEN = ("warcraft", "blizzard", "horde", "alliance", "steamwheedle", "booty bay", "gadgetzan", "undermine", "azeroth",
+             "kezan", "time is money", "trade prince")
+
+
+def test_wired_into_wow_look_after_decor():
+    wl = (HERE / "wow_look.py").read_text()
+    assert "goblin_studio.apply()" in wl
+    assert wl.index("goblin_decor.apply()") < wl.index("goblin_studio.apply()"), "the studio tidies the Dec 21 dressing"
+
+
+def test_switch_off():
+    assert "GOLDCANDLE_GOBLIN_STUDIO" in SRC and '== "0"' in SRC
+
+
+def test_no_game_names_anywhere():
+    for s in re.findall(r'"([^"\n]*)"', SRC):
+        assert not any(f in s.lower() for f in FORBIDDEN), s
+
+
+def test_only_words_are_on_air():
+    words = [n.args[1].value for n in ast.walk(ast.parse(SRC))
+             if isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "text" and isinstance(n.args[1], ast.Constant)]
+    assert words == ["ON AIR"], words
+
+
+def test_nothing_hangs_behind_the_host_head():
+    # wow_look's lanterns hung at x +-0.7 just above Grix's head in his close-up (Dec 21): now out at the frame's edges
+    wl = (HERE / "wow_look.py").read_text()
+    m = re.search(r'run\("lanterns".*', wl).group(0)
+    xs = [float(x) for x in re.findall(r"\(\((-?[\d.]+), ", m)]
+    assert len(xs) == 4 and min(abs(x) for x in xs) >= 1.4, xs
+
+
+def test_front_floor_clutter_is_cleared():
+    for k in ("Goblin coin sack 0", "Goblin crate 0", "Goblin rope coil", "Goblin porthole", "Goblin wheel"):
+        assert k in SRC, k
+
+
+def test_desk_life_props_move_to_the_cargo_corners():
+    assert '"Desk life coin press"' in SRC and '"Desk life coin balance"' in SRC
+    assert "gc_studio_moved" in SRC, "moved once, even if the studio is built twice"
+
+
+def test_built_with_bmesh_not_one_object_per_bolt():
+    assert "bpy.ops.mesh" not in SRC
+
+
+if __name__ == "__main__":
+    for k, fn in list(globals().items()):
+        if k.startswith("test_"):
+            fn(); print("ok", k)
