@@ -183,6 +183,7 @@ def summary(posts: list[dict], words: int = 30) -> str | None:
 def label_for(title: str) -> str:
     if re.search(r"hotfix", title, re.I): return "HOTFIXES"
     if re.search(r"patch notes|development notes|update notes|release notes", title, re.I): return "PATCH NOTES"
+    if re.search(r"\btuning\b|class changes|balance", title, re.I): return "CLASS TUNING"
     if re.search(r"maintenance|realm|server|outage|restart", title, re.I): return "SERVER NEWS"
     return "BLUE POST"
 
@@ -238,6 +239,119 @@ def pick_changes(posts: list[dict], names: dict, limit: int = 3):
     total = sum(len(lines(p.get("cooked", ""))) for p in posts)
     return out, total
 
+# Kevin, Dec 22 (media/ROADMAP.md item 50): "it mentions there are mage buffs but doesnt say what are the actuall buffs, we
+# need better summaries and explanation, while also reducing the amount of wasted air time". A list of number changes of one
+# kind under one heading ("Mage" > "Fireball base damage increased by 13%.") is read as one line with every figure:
+# "Mage damage goes up: Pyroblast impact 11 percent, Fire Blast 9, ... and Arcane Wrath 19 percent." Only this exact shape is
+# shortened (the ability, the kind of damage or healing, the direction, the percent, all copied from Blizzard's line);
+# anything else is read as Blizzard wrote it, whole sentence.
+CLASSES = ("warrior", "paladin", "hunter", "rogue", "priest", "shaman", "mage", "warlock", "druid")
+STEP = re.compile(r"^(?P<ab>[A-Z][\w'’:\- ]{1,40}?)(?:\s*\((?P<q>[\w\- ]{1,24})\))?\s+(?:base\s+)?(?:(?P<k>impact|periodic|initial|direct)\s+)?"
+                  r"(?P<m>damage|healing)\s+(?P<d>increased|reduced|decreased|lowered)\s+by\s+(?P<n>\d+(?:\.\d+)?)\s*%\.?$")
+
+
+def step(text: str):
+    """(ability as said, damage or healing, up?, percent as written) for a plain percent change, else None."""
+    m = STEP.match(" ".join(text.split()))
+    if not m: return None
+    k, q = m.group("k"), (m.group("q") or "").strip()
+    # "(non-periodic) base impact damage": "impact" already says non-periodic, so it is said once; any other note in
+    # brackets ("Rank 1", "non-periodic" alone) is kept, without the brackets
+    keep_q = q and not (k and re.search(r"periodic", q, re.I))
+    said = " ".join(x for x in (m.group("ab").strip(), q if keep_q else "", k or "") if x)
+    return (said, m.group("m"), m.group("d") == "increased", m.group("n"))
+
+
+def is_class(head: str) -> str | None:
+    h = str(head or "").strip().lower()
+    return h if h in CLASSES else None
+
+
+def meaning(head: str, noun: str, up: bool) -> str:
+    """One short line on what a class's damage or healing change can mean for players and the auction house. A hedged rule
+    of the game (stronger classes get more raid spots; mages and warlocks wear cloth and drink mana potions), never a price
+    call: GoldCandle's own figures are the only prices said."""
+    c = is_class(head)
+    if not c: return ""
+    who = c + "s"
+    if up:
+        return f"For the auction house: stronger {who} can mean more of them in raids, and more demand for their gear."
+    return f"For the auction house: weaker {who} can mean fewer in raids, and less demand for their gear."
+
+
+def group_line(head: str, steps: list) -> str:
+    noun, up = steps[0][1], steps[0][2]
+    who = f"{head.strip().title()} {noun}" if is_class(head) else noun.capitalize()
+    said = [f"{ab} {n}" for ab, _, _, n in steps]
+    said[0] += " percent"
+    if len(said) > 1: said[-1] = "and " + said[-1] + " percent"
+    return f"{who} goes {'up' if up else 'down'}: " + ", ".join(said) + "."
+
+
+def group_card(head: str, steps: list, total: int) -> dict:
+    noun, up = steps[0][1], steps[0][2]
+    ns = sorted(float(n) for _, _, _, n in steps)
+    fmt = lambda x: f"{x:g}%"
+    span = fmt(ns[0]) if ns[0] == ns[-1] else f"{fmt(ns[0])} to {fmt(ns[-1])}"
+    tag = ("BUFF" if up else "NERF") if is_class(head) else ("UP" if up else "DOWN")
+    return dict(label=(short(head, 3).rstrip("…").upper()[:22] or "CHANGE"), title=f"{noun.capitalize()} {'up' if up else 'down'} {span}",
+                metric=tag, tone="gold", note=f"{len(steps)} of {total} changes • full post on the Blizzard forums")
+
+
+def entries(posts: list[dict], names: dict, limit: int = 3, only=None):
+    """The changes a show reads, in pick_changes order: each is (head, text, hit) for one change, or (head, [steps], None)
+    for a run of plain percent changes of one kind and direction under one heading (read as one line, one slot).
+    only(head, text): keep just these changes (a Wowhead story about one class reads that class's lines)."""
+    picked, total = pick_changes(posts, names, limit=999)
+    if only: picked = [c for c in picked if only(*c[:2])]
+    groups, order = {}, []
+    for head, text, hit in picked:
+        st = None if hit else step(text)
+        if st:
+            k = (head, st[1], st[2])
+            if k not in groups: groups[k] = []; order.append(("g", k))
+            groups[k].append(st)
+        else:
+            order.append(("c", (head, text, hit)))
+    out = []
+    for kind, v in order:
+        if kind == "g":
+            out.append((v[0], groups[v], None) if len(groups[v]) > 1 else (v[0], _text_of(posts, v[0], groups[v][0]), None))
+        else:
+            out.append(v)
+        if len(out) == limit: break
+    return out, total
+
+
+def _text_of(posts, head, st):
+    """Blizzard's own line for a lone step (a group of one is read as posted)."""
+    for p in posts:
+        for h, text in lines(p.get("cooked", "")):
+            if h == head and step(text) == st: return text
+    return st[0]
+
+
+def change_scenes(changes, total, prices, speech_gold, pick, first_slot=1):
+    """Cards and lines for entries(): a group card says every figure; a single change is Blizzard's whole first sentence.
+    The meaning line goes once, after the first class group."""
+    out, meant = [], False
+    for head, text, hit in changes:
+        if isinstance(text, list):
+            sc = group_card(head, text, total); sc["voice"] = group_line(head, text)
+            m = "" if meant else meaning(head, text[0][1], text[0][2])
+            if m: sc["voice"] += " " + m; meant = True
+        else:
+            sc = dict(label=(short(head, 3).rstrip("…").upper()[:22] or "CHANGE"), title=short(text, 11), metric=verb_tag(text),
+                      tone="gold", note="Full post on the Blizzard forums", voice=spoken(text, 30))
+            if hit: add_price(sc, hit, prices, speech_gold, lambda options, slot=f"news-item{first_slot + len(out)}": pick(slot, options))
+        out.append(sc)
+    return out
+
+
+def said_count(changes) -> int:
+    return sum(len(t) if isinstance(t, list) else 1 for _, t, _ in changes)
+
+
 def news_episode(tracker: dict, post_loader, catalog: dict, prices: dict, key: str, now: dt.datetime,
                  base_episode, gold, speech_gold, shape=None):
     """The day's Blizzard forum news episode (key YYYY-MM-DD), or None when staff posted nothing in WoW: Forever.
@@ -250,18 +364,67 @@ def forum_has_post(tracker, day: dt.date) -> bool:
     start = dt.datetime.combine(day, dt.time(0), UTC)
     return bool(forever_posts(tracker, start, start + dt.timedelta(days=1))) if isinstance(tracker, dict) else False
 
-def wowhead_episode(story: dict, catalog: dict, prices: dict, key: str, base_episode, speech_gold):
+def wowhead_episode(story: dict, catalog: dict, prices: dict, key: str, base_episode, speech_gold, tracker=None, post_loader=None):
     """One Short for one WoW Forever announcement Wowhead reported (Kevin, Dec 21), told in our words (media/wowhead.py).
-    key is YYYY-MM-DD-w<Wowhead news id>; the video description credits and links Wowhead (produce.metadata)."""
+    key is YYYY-MM-DD-w<Wowhead news id>; the video description credits and links Wowhead (produce.metadata).
+
+    Kevin, Dec 22 (media/ROADMAP.md item 50): "it mentions there are mage buffs but doesnt say what are the actuall buffs".
+    For a class or raid story, Blizzard's own staff post on the forum (tracker, post_loader) gives the
+    changes: the one posted from a day and a half before Wowhead's story to two hours after it that names the same class
+    or raid. Its changes are read like the forum show's (every figure, Blizzard's words), the story's first line before them.
+    With no such post, the show says so in one line instead of guessing."""
     ep = base_episode("news", key, story["at"].timestamp())
     ep["source"] = story["link"]; ep["post_ids"] = []; ep["wowhead"] = [story["link"]]
     if story.get("urgent"): ep["urgent"] = True   # a nerf, buff or hotfix renders first (studio3d/show_pick.py)
     scene = dict(label="WOWHEAD REPORTS", title=story["title"], metric=story["metric"], tone="gold",
                  note=f"Reported by Wowhead • {story['at']:%H:%M} UTC", voice=story["voice"])
-    hit = item_in(story["text"], catalog_names(catalog))
-    if hit: add_price(scene, hit, prices, speech_gold)
+    names = catalog_names(catalog)
+    hit = item_in(story["text"], names)
     ep["scenes"] = [scene]
+    if story.get("kind") in DETAIL_KINDS:
+        found = blizzard_post(story, tracker, post_loader)
+        if found:
+            post, url, only = found
+            changes, total = entries([post], names, only=only)
+            if changes:
+                first = re.split(r"(?<=[.!?])\s+", story["voice"].strip())
+                scene["voice"] = first[0]
+                scene["note"] += " • changes from Blizzard's own post"
+                more = change_scenes(changes, total, prices, speech_gold, lambda slot, options: options[0])
+                if not any("For the auction house" in sc["voice"] for sc in more) and len(first) > 1:
+                    more[-1]["voice"] += " " + " ".join(first[1:])
+                ep["scenes"] += more; ep["blizzard"] = url; ep["post_ids"] = [post.get("id")]
+        if not ep.get("blizzard"):
+            scene["voice"] += " The exact changes aren't on Blizzard's forums yet."
+    if hit: add_price(scene, hit, prices, speech_gold)
     return ep
+
+
+DETAIL_KINDS = ("class", "raid")   # stories we can match to one post by a name in it
+
+
+def blizzard_post(story: dict, tracker, post_loader):
+    """(post, url, only) for Blizzard's own forum post behind a Wowhead story, or None. only(head, text) keeps the changes
+    about the story's class or raid (a tuning post can cover several)."""
+    if not isinstance(tracker, dict) or not post_loader: return None
+    low = story["text"].lower()
+    if story.get("kind") == "class":
+        c = next((c for c in CLASSES if re.search(rf"\b{c}s?\b", low)), None)
+        if not c: return None
+        word = re.compile(rf"\b{c}s?\b", re.I)
+        only = lambda head, text: bool(word.search(head) or word.search(text))
+    else:
+        import wowhead
+        r = next((r for r in wowhead.RAIDS if r.lower() in low), None)
+        if not r: return None
+        word = re.compile(re.escape(r), re.I)
+        only = lambda head, text: bool(word.search(head) or word.search(text))
+    for row in forever_posts(tracker, story["at"] - dt.timedelta(hours=36), story["at"] + dt.timedelta(hours=2)):
+        p = post_loader(row["id"])
+        if not isinstance(p, dict) or not is_staff(p) or not lines(p.get("cooked", "")): continue
+        if not (word.search(str(row.get("topic_title") or "")) or word.search(p.get("cooked", ""))): continue
+        return p, f"{FORUM}t/{row['topic_id']}/{p.get('post_number', 1)}", only
+    return None
 
 def catalog_names(catalog: dict) -> dict:
     names = {}
@@ -317,7 +480,7 @@ def blizzard_episode(tracker: dict, post_loader, catalog: dict, prices: dict, ke
     title = re.sub(r"^(world of warcraft:?\s*|wow:?\s*)?forever\s*[:\-–]?\s*", "", str(topic.get("title") or ""), flags=re.I).strip() or "WoW Forever news"
     label = label_for(str(topic.get("title") or ""))
     names = catalog_names(catalog)
-    changes, total = pick_changes(posts, names)
+    changes, total = entries(posts, names)
     url = f"{FORUM}t/{topic['id']}/{posts[-1].get('post_number', 1)}"
     ep = base_episode("news", key, newest.timestamp())
     stamp = newest.strftime("%H:%M UTC")
@@ -328,21 +491,20 @@ def blizzard_episode(tracker: dict, post_loader, catalog: dict, prices: dict, ke
                                              "Fresh hotfixes for WoW Forever, from Blizzard"],
                                 "PATCH NOTES": ["Blizzard just posted patch notes for WoW Forever", "New WoW Forever patch notes from Blizzard",
                                                 "Fresh patch notes for WoW Forever, from Blizzard"],
+                                "CLASS TUNING": ["Blizzard just posted class tuning for WoW Forever", "New WoW Forever class tuning from Blizzard",
+                                                 "Fresh class tuning for WoW Forever, from Blizzard"],
                                 "SERVER NEWS": ["Blizzard posted a server update for WoW Forever", "A WoW Forever server update from Blizzard",
                                                 "Server news for WoW Forever, from Blizzard"]}.get(
                                     label, ["Blizzard posted news for WoW Forever", "News for WoW Forever, from Blizzard",
                                             "Blizzard has WoW Forever news"]))
     market_hit = any(hit for _, _, hit in changes)
     after = pick("news-after", ["Here is what matters for your gold.", "Here's what touches your gold.", "These matter for your gold."]
-                 if market_hit else ["Here are the main ones.", "The main ones follow.", "Here are the big ones."])
+                 if market_hit else ["Here they all are.", "Here they are.", "All of them follow."] if said_count(changes) >= total else
+                 ["Here are the main ones.", "The main ones follow.", "Here are the big ones."])
     voice = f"{intro}. {short(title, 14).rstrip('…')}." + (f" {total} changes are listed. {after}" if total >= 2 else "")
     ep["scenes"] = [dict(label=label, title=short(title, 10), metric=count, tone="gold",
                          note=f"Official Blizzard forum post • {stamp}", voice=voice)]
-    for head, text, hit in changes:
-        scene = dict(label=(short(head, 3).rstrip("…").upper()[:22] or "CHANGE"), title=short(text, 11), metric=verb_tag(text),
-                     tone="gold", note="Full post on the Blizzard forums", voice=spoken(text))
-        if hit: add_price(scene, hit, prices, speech_gold, lambda options, slot=f"news-item{len(ep['scenes'])}": pick(slot, options))
-        ep["scenes"].append(scene)
+    ep["scenes"] += change_scenes(changes, total, prices, speech_gold, pick)
     if not changes:
         gist = summary(posts)
         ep["scenes"][0]["voice"] += (" " + pick("news-gist", [f"In their words: {gist} The full post is on the Blizzard forums.",

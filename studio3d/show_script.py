@@ -55,7 +55,9 @@ SHORT_BUDGET, SHORT_MAX = 32.0, 35.0
 LONG_TARGET = {"gap": 45.0, "weekly": 45.0}
 # Scenes of the one story a short show keeps: the alert's move and its sales, the raid's price index and its busiest item.
 # The daily and weekly add the GoldCandle 100 line after their item as context (not a second item) when it fits the budget.
-SHORT_KEEP = {"daily": 2, "weekly": 2, "alert": 2, "raid": 2, "news": 1, "gap": 1}
+# The news Short keeps up to three changes (Kevin, Dec 22, media/ROADMAP.md item 50: "it mentions there are mage buffs but doesnt
+# say what are the actuall buffs ... while also reducing the amount of wasted air time"): the length budget still trims them.
+SHORT_KEEP = {"daily": 2, "weekly": 2, "alert": 2, "raid": 2, "news": 3, "gap": 1}
 
 
 def length(value=None):
@@ -419,6 +421,8 @@ def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timin
     if mode == "short":   # one story: no segments, bridge or cross-desk link; one reaction if it fits; straight from toss to story
         keep = {k: min(SHORT_KEEP.get(k, 1), len(episodes[k]["scenes"])) for k in keep}
         flags = dict(react=1, link=False, bridge=False, segments=False, reply=False, aside=True, tag=False, quip=False)
+        if set(keep) == {"news"}:   # item 50: the hook names the post and the hello names Fenwick, so he reads the changes
+            flags.update(react=0, toss=False)   # straight away: no "Fenwick?", no "7 changes, Grix" again, no "Noted. Thanks"
     order_kinds = list(guests)
     show = None
     for _ in range(60):
@@ -512,9 +516,10 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         ep = episodes[kind]; a = DESK[kind]
         n = news_count(ep) if kind == "news" and len(ep["scenes"]) > 1 else None
         idx = segment_scenes(kind, ep, keep[kind], skip_lead=n is not None)
-        beat("grix", pick("toss-" + kind, TOSS[kind]), "two", "toss", kind=kind, partner=a)
+        if flags.get("toss", True):
+            beat("grix", pick("toss-" + kind, TOSS[kind]), "two", "toss", kind=kind, partner=a)
         lead = ep["scenes"][0]
-        if not flags.get("reply", True) and n is None:
+        if not flags.get("reply", True) and (n is None or not flags.get("toss", True)):
             pass   # a short show goes straight from the toss to the story (a news count reply still carries its figure)
         elif kind == "news":
             if n is not None:  # "3 changes" is copied from the post's own scene (metric and voice agree)

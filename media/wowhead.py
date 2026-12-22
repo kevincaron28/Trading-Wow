@@ -133,7 +133,9 @@ def topic(story: dict) -> dict | None:
         what = raid or "Raid"
         title = (f"{what} nerfed" if live else f"{what} {'nerfs' if easier else 'changes'} {short_when}".replace(" soon", "")) if easier \
             else f"{what} changes {short_when}".replace(" soon", "")
-        where = raid or "Forever raids"
+        # Kevin, Dec 22 ("doesnt say what"): which boss, when the story names it by its place in the raid
+        boss = re.search(r"\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|final|last) boss\b", low)
+        where = (f"the {boss.group(1)} boss of {raid}" if boss and raid else raid) or "Forever raids"
         if live and easier:
             voice = f"Blizzard just made {where} easier. More groups clearing usually means more demand for raid consumables, so stock up early."
         elif easier:
