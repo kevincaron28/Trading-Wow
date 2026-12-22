@@ -227,9 +227,5 @@ def apply(steps="light,set,screens,skin"):
         def life():
             import desk_life; return desk_life.apply()
         run("desk life", life)
-        # a goblin harbour exchange, not an office (Kevin, Dec 21): beam, rope, portholes, notices, ticker, crates
-        def decor():
-            import goblin_decor; return goblin_decor.apply()
-        run("goblin decor", decor)
     print("WOW LOOK", log, flush=True)
     return log

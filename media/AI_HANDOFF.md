@@ -287,17 +287,12 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   and a bracket from the start line to the tag with the headline. A recap's 7-hour middle price, when the last hour differs, is a
   gold bar over those 7 hours. Daily, raid and gap lines cover 24 hours, weekly and alert 7 days. Older plans with `candles` draw a
   line of their closes. Checks: `media/test_market_chart.py` (points are exactly the source rows, tag equals the spoken price).
-- 2026-12-22 (Claude; Kevin: "the intro jiongle is a bit agressive", "wow goblin themed sounds ... same thing for the decore,
-  props"; picked "A: Counting house"): the Dec 19 opening (bright brass horn call, slap drums, alone over the silent title
+- 2026-12-22 (Claude; Kevin: "the intro jiongle is a bit agressive", "wow goblin themed sounds"; picked "A: Counting house"): the Dec 19 opening (bright brass horn call, slap drums, alone over the silent title
   second) played 3.6 LU over the voice after the -14 LUFS master step. `media/goblin_audio.py` now has a soft set by
   default: `opening_counting_house` (padded bell, lute rolling up the chord over a squeezebox, coins set down; about 2.5 LU
   under the voice, `INTRO_GAIN`), `closing_soft`, `FXS_SOFT` (steam sigh turn, low coins, four padded alarm rings) and a
   bed with a felt drum and a quiet tambourine. Two unpicked openings stay for later: `harbour_horn`, `tinker_box`
-  (`GOLDCANDLE_INTRO`). `GOLDCANDLE_SOUND=classic` brings back the Dec 19 set. Decor: `studio3d/goblin_decor.py` (from
-  `wow_look.apply`, after `desk_life`; `GOLDCANDLE_GOBLIN_DECOR=0` turns it off) adds a goblin harbour exchange: timber
-  beam with rope, brass portholes on a sunset sea, ship's wheel, palm fronds, red valves, invented WANTED/NOTICE papers,
-  a brass ticker machine and crates, barrels and coin sacks. All original, no game names, factions or insignia
-  (`studio3d/test_goblin_decor.py`). Props are placed for the full-team curved desk; about 25-45 s more set build.
+  (`GOLDCANDLE_INTRO`). `GOLDCANDLE_SOUND=classic` brings back the Dec 19 set. The goblin decor props from this pass are on branch `claude/goblin-decor-assets` for the studio rebuild to place.
 - 2026-12-19 (Claude; Kevin: "do all 3", thumbnails and sharper titles): `media/thumbnail.py` makes one headline from the lead scene
   and uses it for the YouTube title and for a 1080x1920 picture of Grix. The eight portraits in `media/thumb-art/` hold no live
   figures and come from `studio3d/thumb_art.py`. `media/set_thumbnail.py` sets the picture after YouTube has processed the Short and
