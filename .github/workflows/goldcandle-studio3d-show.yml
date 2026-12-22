@@ -71,7 +71,7 @@ env:
   GOLDCANDLE_CAMERA_LIFE: ${{ vars.GOLDCANDLE_CAMERA_LIFE || 'on' }}
   # Episode length (Kevin, Dec 21; studio3d/show_script.py): short = one story, about 25 to 35 s (default); long = the full
   # news-team show (about 75 s). Set the repository variable GOLDCANDLE_LENGTH to long to go back.
-  GOLDCANDLE_LENGTH: ${{ vars.GOLDCANDLE_LENGTH || 'short' }}
+  GOLDCANDLE_LENGTH: ${{ (github.ref_name == 'claude/fenwick-desk' && 'long') || vars.GOLDCANDLE_LENGTH || 'short' }}  # TEMPORARY: long show (Fenwick at the desk) on the Fenwick test branch; remove before merging
   # Cycles samples per frame: quick samples look rough but come back fast; full shows keep full quality.
   RSAMPLES: '20'
   # Goblin beside the chart (media/ROADMAP.md item 13, studio3d/show3d.py side_window): repository variable GOLDCANDLE_SIDE_CHART=on
