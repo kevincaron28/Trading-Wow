@@ -1,0 +1,536 @@
+{
+ "2026-12-21": {
+  "before": {
+   "video": 26.55,
+   "lines": [
+    {
+     "start": 1.0,
+     "length": 4.3,
+     "speaker": "grix",
+     "role": "hook",
+     "voice": "7 changes from Blizzard: Mage Tuning Incoming - December 22.",
+     "said": "7 changes from Blizzard: Mage Tuning Incoming - December 22."
+    },
+    {
+     "start": 5.3,
+     "length": 4.0,
+     "speaker": "grix",
+     "role": "open",
+     "voice": "Pull up a stool, traders. It's GoldCandle. Grix here, with Fenwick.",
+     "said": "Pull up a stool, traders. It's GoldCandle. Grix here, with Fenwick."
+    },
+    {
+     "start": 9.3,
+     "length": 2.7,
+     "speaker": "grix",
+     "role": "toss",
+     "voice": "Word from Blizzard. Fenwick, spectacles on.",
+     "said": "Word from Blizzard. Fenwick, spectacles on."
+    },
+    {
+     "start": 12.0,
+     "length": 2.9,
+     "speaker": "fenwick",
+     "role": "reply",
+     "voice": "Blizzard listed 7 changes, Grix.",
+     "said": "Blizzard listed 7 changes, Grix."
+    },
+    {
+     "start": 14.9,
+     "length": 5.8,
+     "speaker": "fenwick",
+     "role": "story",
+     "voice": "Pyroblast (non-periodic) base impact damage increased by 11%.",
+     "said": "Pyroblast (non-periodic) base impact damage increased by 11%."
+    },
+    {
+     "start": 20.7,
+     "length": 2.4,
+     "speaker": "grix",
+     "role": "react",
+     "voice": "Noted. Handy. Thanks, Fenwick.",
+     "said": "Hmm. Noted. Handy. Thanks, Fenwick."
+    },
+    {
+     "start": 23.0,
+     "length": 3.5,
+     "speaker": "grix",
+     "role": "sign",
+     "voice": "Coins stacked. More WoW Forever deals? Subscribe.",
+     "said": "Coins stacked. More WoW Forever deals? Subscribe."
+    }
+   ],
+   "news": 5.8,
+   "words": 51,
+   "scenes": [
+    {
+     "label": "BLUE POST",
+     "title": "Mage Tuning Incoming - December 22",
+     "metric": "7",
+     "voice": "News for WoW Forever, from Blizzard. Mage Tuning Incoming - December 22. 7 changes are listed. Here are the main ones."
+    },
+    {
+     "label": "MAGE",
+     "title": "Pyroblast (non-periodic) base impact damage increased by 11%.",
+     "metric": "CHANGED",
+     "voice": "Pyroblast (non-periodic) base impact damage increased by 11%."
+    },
+    {
+     "label": "MAGE",
+     "title": "Fire Blast base damage increased by 9%.",
+     "metric": "UP",
+     "voice": "Fire Blast base damage increased by 9%."
+    },
+    {
+     "label": "MAGE",
+     "title": "Fireball (non-periodic) base impact damage increased by 13%.",
+     "metric": "CHANGED",
+     "voice": "Fireball (non-periodic) base impact damage increased by 13%."
+    }
+   ],
+   "source": "https://us.forums.blizzard.com/en/wow/t/2457893/1",
+   "plans": [
+    "PLAN try 1 (short): budget 31.0s, estimate 20.6s, real 25.55s + 1.0s title, 7 beats",
+    "PLAN 7 beats, 25.55s + 1.0s title = 26.55s video, anchors ['grix', 'fenwick'], voice kokoro:fenwick,kokoro:grix"
+   ]
+  },
+  "after": {
+   "video": 32.03,
+   "lines": [
+    {
+     "start": 1.0,
+     "length": 4.3,
+     "speaker": "grix",
+     "role": "hook",
+     "voice": "7 changes from Blizzard: Mage Tuning Incoming - December 22.",
+     "said": "7 changes from Blizzard: Mage Tuning Incoming - December 22."
+    },
+    {
+     "start": 5.3,
+     "length": 4.0,
+     "speaker": "grix",
+     "role": "open",
+     "voice": "Pull up a stool, traders. It's GoldCandle. Grix here, with Fenwick.",
+     "said": "Pull up a stool, traders. It's GoldCandle. Grix here, with Fenwick."
+    },
+    {
+     "start": 9.3,
+     "length": 19.2,
+     "speaker": "fenwick",
+     "role": "story",
+     "voice": "Mage damage goes up: Pyroblast impact 11 percent, Fire Blast 9, Fireball impact 13, Scorch 12, Arcane Missiles 13, Arcane Blast 14, and Arcane Wrath 19 percent. For the auction house: stronger mages can mean more of them in raids, and more demand for their gear.",
+     "said": "Mage damage goes up: Pyroblast impact 11 percent, Fire Blast 9, Fireball impact 13, Scorch 12, Arcane Missiles 13, Arcane Blast 14, and Arcane Wrath 19 percent. For the auction house: stronger mages can mean more of them in raids, and more demand for their gear."
+    },
+    {
+     "start": 28.5,
+     "length": 3.5,
+     "speaker": "grix",
+     "role": "sign",
+     "voice": "Coins stacked. More WoW Forever deals? Subscribe.",
+     "said": "Coins stacked. More WoW Forever deals? Subscribe."
+    }
+   ],
+   "news": 19.2,
+   "words": 74,
+   "scenes": [
+    {
+     "label": "CLASS TUNING",
+     "title": "Mage Tuning Incoming - December 22",
+     "metric": "7",
+     "voice": "New WoW Forever class tuning from Blizzard. Mage Tuning Incoming - December 22. 7 changes are listed. Here they all are."
+    },
+    {
+     "label": "MAGE",
+     "title": "Damage up 9% to 19%",
+     "metric": "BUFF",
+     "voice": "Mage damage goes up: Pyroblast impact 11 percent, Fire Blast 9, Fireball impact 13, Scorch 12, Arcane Missiles 13, Arcane Blast 14, and Arcane Wrath 19 percent. For the auction house: stronger mages can mean more of them in raids, and more demand for their gear."
+    }
+   ],
+   "source": "https://us.forums.blizzard.com/en/wow/t/2457893/1",
+   "plans": [
+    "PLAN try 1 (short): budget 31.0s, estimate 28.1s, real 31.03s + 1.0s title, 4 beats",
+    "PLAN 4 beats, 31.03s + 1.0s title = 32.03s video, anchors ['grix', 'fenwick'], voice kokoro:fenwick,kokoro:grix"
+   ]
+  }
+ },
+ "2026-12-21-w384316": {
+  "before": {
+   "video": 25.55,
+   "lines": [
+    {
+     "start": 1.0,
+     "length": 2.9,
+     "speaker": "grix",
+     "role": "hook",
+     "voice": "Forever news: No WoW Token for Forever.",
+     "said": "Forever news: No WoW Token for Forever."
+    },
+    {
+     "start": 3.9,
+     "length": 2.3,
+     "speaker": "grix",
+     "role": "open",
+     "voice": "A new board is up. I'm Grix, with Fenwick.",
+     "said": "A new board is up. I'm Grix, with Fenwick."
+    },
+    {
+     "start": 6.2,
+     "length": 2.2,
+     "speaker": "grix",
+     "role": "toss",
+     "voice": "Word from Blizzard. Go ahead, Fenwick.",
+     "said": "Word from Blizzard. Go ahead, Fenwick."
+    },
+    {
+     "start": 8.4,
+     "length": 11.3,
+     "speaker": "fenwick",
+     "role": "story",
+     "voice": "Blizzard says it again: no WoW Token and no paid boosts are planned for Forever. Nobody can buy gold from Blizzard, so the gold you make on the auction house keeps its value.",
+     "said": "Blizzard says it again: no WoW Token and no paid boosts are planned for Forever. Nobody can buy gold from Blizzard, so the gold you make on the auction house keeps its value."
+    },
+    {
+     "start": 19.7,
+     "length": 2.6,
+     "speaker": "grix",
+     "role": "react",
+     "voice": "Noted. Glad we checked. Thanks, Fenwick.",
+     "said": "Hmm. Noted. Glad we checked. Thanks, Fenwick."
+    },
+    {
+     "start": 22.3,
+     "length": 3.2,
+     "speaker": "grix",
+     "role": "sign",
+     "voice": "Dismissed. Want WoW Forever deals? Subscribe.",
+     "said": "Dismissed. Want WoW Forever deals? Subscribe."
+    }
+   ],
+   "news": 11.3,
+   "words": 67,
+   "scenes": [
+    {
+     "label": "WOWHEAD REPORTS",
+     "title": "No WoW Token for Forever",
+     "metric": "NO TOKEN",
+     "voice": "Blizzard says it again: no WoW Token and no paid boosts are planned for Forever. Nobody can buy gold from Blizzard, so the gold you make on the auction house keeps its value."
+    }
+   ],
+   "source": "https://www.wowhead.com/news=384316/blizzard-once-again-confirms-no-plans-for-wow-token-or-boost-in-forever",
+   "plans": [
+    "PLAN try 1 (short): budget 31.0s, estimate 26.2s, real 24.55s + 1.0s title, 6 beats",
+    "PLAN 6 beats, 24.55s + 1.0s title = 25.55s video, anchors ['grix', 'fenwick'], voice kokoro:fenwick,kokoro:grix"
+   ]
+  },
+  "after": {
+   "video": 20.75,
+   "lines": [
+    {
+     "start": 1.0,
+     "length": 2.9,
+     "speaker": "grix",
+     "role": "hook",
+     "voice": "Forever news: No WoW Token for Forever.",
+     "said": "Forever news: No WoW Token for Forever."
+    },
+    {
+     "start": 3.9,
+     "length": 2.3,
+     "speaker": "grix",
+     "role": "open",
+     "voice": "A new board is up. I'm Grix, with Fenwick.",
+     "said": "A new board is up. I'm Grix, with Fenwick."
+    },
+    {
+     "start": 6.2,
+     "length": 11.3,
+     "speaker": "fenwick",
+     "role": "story",
+     "voice": "Blizzard says it again: no WoW Token and no paid boosts are planned for Forever. Nobody can buy gold from Blizzard, so the gold you make on the auction house keeps its value.",
+     "said": "Blizzard says it again: no WoW Token and no paid boosts are planned for Forever. Nobody can buy gold from Blizzard, so the gold you make on the auction house keeps its value."
+    },
+    {
+     "start": 17.5,
+     "length": 3.2,
+     "speaker": "grix",
+     "role": "sign",
+     "voice": "Dismissed. Want WoW Forever deals? Subscribe.",
+     "said": "Dismissed. Want WoW Forever deals? Subscribe."
+    }
+   ],
+   "news": 11.3,
+   "words": 55,
+   "scenes": [
+    {
+     "label": "WOWHEAD REPORTS",
+     "title": "No WoW Token for Forever",
+     "metric": "NO TOKEN",
+     "voice": "Blizzard says it again: no WoW Token and no paid boosts are planned for Forever. Nobody can buy gold from Blizzard, so the gold you make on the auction house keeps its value."
+    }
+   ],
+   "source": "https://www.wowhead.com/news=384316/blizzard-once-again-confirms-no-plans-for-wow-token-or-boost-in-forever",
+   "plans": [
+    "PLAN try 1 (short): budget 31.0s, estimate 21.2s, real 19.75s + 1.0s title, 4 beats",
+    "PLAN 4 beats, 19.75s + 1.0s title = 20.75s video, anchors ['grix', 'fenwick'], voice kokoro:fenwick,kokoro:grix"
+   ]
+  }
+ },
+ "2026-12-21-w384317": {
+  "before": {
+   "video": 25.67,
+   "lines": [
+    {
+     "start": 1.0,
+     "length": 2.1,
+     "speaker": "grix",
+     "role": "hook",
+     "voice": "Forever news: Mage buffs tomorrow.",
+     "said": "Forever news: Mage buffs tomorrow."
+    },
+    {
+     "start": 3.1,
+     "length": 3.9,
+     "speaker": "grix",
+     "role": "open",
+     "voice": "Doors open, traders. GoldCandle, live. I'm Grix, with Fenwick.",
+     "said": "Doors open, traders. GoldCandle, live. I'm Grix, with Fenwick."
+    },
+    {
+     "start": 7.0,
+     "length": 2.6,
+     "speaker": "grix",
+     "role": "toss",
+     "voice": "Fresh ink from Blizzard. What's the word, Fenwick?",
+     "said": "Fresh ink from Blizzard. What's the word, Fenwick?"
+    },
+    {
+     "start": 9.5,
+     "length": 11.0,
+     "speaker": "fenwick",
+     "role": "story",
+     "voice": "Mage players, buffs are on the way with tomorrow's weekly reset. Stronger mages usually mean more of them in raid groups, so watch the gear and consumables they use.",
+     "said": "Mage players, buffs are on the way with tomorrow's weekly reset. Stronger mages usually mean more of them in raid groups, so watch the gear and consumables they use."
+    },
+    {
+     "start": 20.5,
+     "length": 1.6,
+     "speaker": "grix",
+     "role": "react",
+     "voice": "Ah. Handy. Thanks, Fenwick.",
+     "said": "Ah. Handy. Thanks, Fenwick."
+    },
+    {
+     "start": 22.2,
+     "length": 3.5,
+     "speaker": "grix",
+     "role": "sign",
+     "voice": "Doors locked. WoW Forever deals? Hit subscribe.",
+     "said": "Doors locked. WoW Forever deals? Hit subscribe."
+    }
+   ],
+   "news": 11.0,
+   "words": 62,
+   "scenes": [
+    {
+     "label": "WOWHEAD REPORTS",
+     "title": "Mage buffs tomorrow",
+     "metric": "BUFF",
+     "voice": "Mage players, buffs are on the way with tomorrow's weekly reset. Stronger mages usually mean more of them in raid groups, so watch the gear and consumables they use."
+    }
+   ],
+   "source": "https://www.wowhead.com/news=384317/mage-buffs-coming-tomorrow-with-weekly-reset",
+   "plans": [
+    "PLAN try 1 (short): budget 31.0s, estimate 24.3s, real 24.67s + 1.0s title, 6 beats",
+    "PLAN 6 beats, 24.67s + 1.0s title = 25.67s video, anchors ['grix', 'fenwick'], voice kokoro:fenwick,kokoro:grix"
+   ]
+  },
+  "after": {
+   "video": 33.97,
+   "lines": [
+    {
+     "start": 1.0,
+     "length": 2.1,
+     "speaker": "grix",
+     "role": "hook",
+     "voice": "Forever news: Mage buffs tomorrow.",
+     "said": "Forever news: Mage buffs tomorrow."
+    },
+    {
+     "start": 3.1,
+     "length": 3.9,
+     "speaker": "grix",
+     "role": "open",
+     "voice": "Doors open, traders. GoldCandle, live. I'm Grix, with Fenwick.",
+     "said": "Doors open, traders. GoldCandle, live. I'm Grix, with Fenwick."
+    },
+    {
+     "start": 7.0,
+     "length": 4.4,
+     "speaker": "fenwick",
+     "role": "story",
+     "voice": "Mage players, buffs are on the way with tomorrow's weekly reset.",
+     "said": "Mage players, buffs are on the way with tomorrow's weekly reset."
+    },
+    {
+     "start": 11.4,
+     "length": 19.0,
+     "speaker": "fenwick",
+     "role": "story",
+     "voice": "Mage damage goes up: Pyroblast impact 11 percent, Fire Blast 9, Fireball impact 13, Scorch 12, Arcane Missiles 13, Arcane Blast 14, and Arcane Wrath 19 percent. For the auction house: stronger mages can mean more of them in raids, and more demand for their gear.",
+     "said": "Mage damage goes up: Pyroblast impact 11 percent, Fire Blast 9, Fireball impact 13, Scorch 12, Arcane Missiles 13, Arcane Blast 14, and Arcane Wrath 19 percent. For the auction house: stronger mages can mean more of them in raids, and more demand for their gear."
+    },
+    {
+     "start": 30.5,
+     "length": 3.5,
+     "speaker": "grix",
+     "role": "sign",
+     "voice": "Doors locked. WoW Forever deals? Hit subscribe.",
+     "said": "Doors locked. WoW Forever deals? Hit subscribe."
+    }
+   ],
+   "news": 23.4,
+   "words": 78,
+   "scenes": [
+    {
+     "label": "WOWHEAD REPORTS",
+     "title": "Mage buffs tomorrow",
+     "metric": "BUFF",
+     "voice": "Mage players, buffs are on the way with tomorrow's weekly reset."
+    },
+    {
+     "label": "MAGE",
+     "title": "Damage up 9% to 19%",
+     "metric": "BUFF",
+     "voice": "Mage damage goes up: Pyroblast impact 11 percent, Fire Blast 9, Fireball impact 13, Scorch 12, Arcane Missiles 13, Arcane Blast 14, and Arcane Wrath 19 percent. For the auction house: stronger mages can mean more of them in raids, and more demand for their gear."
+    }
+   ],
+   "source": "https://www.wowhead.com/news=384317/mage-buffs-coming-tomorrow-with-weekly-reset",
+   "plans": [
+    "PLAN try 1 (short): budget 31.0s, estimate 29.9s, real 32.97s + 1.0s title, 5 beats",
+    "PLAN 5 beats, 32.97s + 1.0s title = 33.97s video, anchors ['grix', 'fenwick'], voice kokoro:fenwick,kokoro:grix"
+   ]
+  }
+ },
+ "2026-12-21-w384318": {
+  "before": {
+   "video": 23.43,
+   "lines": [
+    {
+     "start": 1.0,
+     "length": 1.9,
+     "speaker": "grix",
+     "role": "hook",
+     "voice": "Forever news: Barrow Deeps nerfed.",
+     "said": "Forever news: Barrow Deeps nerfed."
+    },
+    {
+     "start": 2.9,
+     "length": 4.2,
+     "speaker": "grix",
+     "role": "open",
+     "voice": "Lanterns on, traders. I'm Grix, with Fenwick, live on GoldCandle.",
+     "said": "Lanterns on, traders. I'm Grix, with Fenwick, live on GoldCandle."
+    },
+    {
+     "start": 7.1,
+     "length": 2.6,
+     "speaker": "grix",
+     "role": "toss",
+     "voice": "Blizzard posted. Fenwick, spectacles on.",
+     "said": "Blizzard posted. Fenwick, spectacles on."
+    },
+    {
+     "start": 9.7,
+     "length": 8.3,
+     "speaker": "fenwick",
+     "role": "story",
+     "voice": "Blizzard just made Barrow Deeps easier. More groups clearing usually means more demand for raid consumables, so stock up early.",
+     "said": "Blizzard just made Barrow Deeps easier. More groups clearing usually means more demand for raid consumables, so stock up early."
+    },
+    {
+     "start": 18.1,
+     "length": 2.3,
+     "speaker": "grix",
+     "role": "react",
+     "voice": "Duly noted. Thanks, Fenwick.",
+     "said": "Heh. Duly noted. Thanks, Fenwick."
+    },
+    {
+     "start": 20.3,
+     "length": 3.1,
+     "speaker": "grix",
+     "role": "sign",
+     "voice": "Adieu. Want WoW Forever deals? Subscribe.",
+     "said": "Adieu. Want WoW Forever deals? Subscribe."
+    }
+   ],
+   "news": 8.3,
+   "words": 50,
+   "scenes": [
+    {
+     "label": "WOWHEAD REPORTS",
+     "title": "Barrow Deeps nerfed",
+     "metric": "NERF",
+     "voice": "Blizzard just made Barrow Deeps easier. More groups clearing usually means more demand for raid consumables, so stock up early."
+    }
+   ],
+   "source": "https://www.wowhead.com/news=384318/eighth-boss-of-barrow-deeps-nerfed-in-wow-forever",
+   "plans": [
+    "PLAN try 1 (short): budget 31.0s, estimate 20.0s, real 22.43s + 1.0s title, 6 beats",
+    "PLAN 6 beats, 22.43s + 1.0s title = 23.43s video, anchors ['grix', 'fenwick'], voice kokoro:fenwick,kokoro:grix"
+   ]
+  },
+  "after": {
+   "video": 22.57,
+   "lines": [
+    {
+     "start": 1.0,
+     "length": 1.9,
+     "speaker": "grix",
+     "role": "hook",
+     "voice": "Forever news: Barrow Deeps nerfed.",
+     "said": "Forever news: Barrow Deeps nerfed."
+    },
+    {
+     "start": 2.9,
+     "length": 4.2,
+     "speaker": "grix",
+     "role": "open",
+     "voice": "Lanterns on, traders. I'm Grix, with Fenwick, live on GoldCandle.",
+     "said": "Lanterns on, traders. I'm Grix, with Fenwick, live on GoldCandle."
+    },
+    {
+     "start": 7.1,
+     "length": 12.3,
+     "speaker": "fenwick",
+     "role": "story",
+     "voice": "Blizzard just made the eighth boss of Barrow Deeps easier. More groups clearing usually means more demand for raid consumables, so stock up early. The exact changes aren't on Blizzard's forums yet.",
+     "said": "Blizzard just made the eighth boss of Barrow Deeps easier. More groups clearing usually means more demand for raid consumables, so stock up early. The exact changes aren't on Blizzard's forums yet."
+    },
+    {
+     "start": 19.5,
+     "length": 3.1,
+     "speaker": "grix",
+     "role": "sign",
+     "voice": "Adieu. Want WoW Forever deals? Subscribe.",
+     "said": "Adieu. Want WoW Forever deals? Subscribe."
+    }
+   ],
+   "news": 12.3,
+   "words": 53,
+   "scenes": [
+    {
+     "label": "WOWHEAD REPORTS",
+     "title": "Barrow Deeps nerfed",
+     "metric": "NERF",
+     "voice": "Blizzard just made the eighth boss of Barrow Deeps easier. More groups clearing usually means more demand for raid consumables, so stock up early. The exact changes aren't on Blizzard's forums yet."
+    }
+   ],
+   "source": "https://www.wowhead.com/news=384318/eighth-boss-of-barrow-deeps-nerfed-in-wow-forever",
+   "plans": [
+    "PLAN try 1 (short): budget 31.0s, estimate 20.5s, real 21.57s + 1.0s title, 4 beats",
+    "PLAN 4 beats, 21.57s + 1.0s title = 22.57s video, anchors ['grix', 'fenwick'], voice kokoro:fenwick,kokoro:grix"
+   ]
+  }
+ }
+}
