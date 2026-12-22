@@ -259,7 +259,7 @@ stage passes again on a saved scene (emotes, finish) needs no MPFB and no GitHub
   the hair line (`grix_look.py`, on the `studio3d-continue` branch that the shows use). Size: S.
 - [ ] **A8. Mags.** No show of Dec 21 or 22 had Mags, so A1 and A3 are untested on her. Her Dec 21 close-up held open
   palms flat at the lens. Render a show with her (a raid prep day) and check her emotes and close-up. Size: S.
-- [ ] **A9. Idle life.** Between lines the goblins hold still apart from breathing and a finger tap. Add slow weight
+- [x] **A9. Idle life.** First step done Dec 22 (`show_emotes.idle_arrays`, same pull request; `GOLDCANDLE_IDLE=0` off): a slow 1.6 degree weight shift of the chest all show, and a short glance down at the desk now and then while someone else talks; still to do: a hand moved from desk to lap. Original note: Between lines the goblins hold still apart from breathing and a finger tap. Add slow weight
   shifts, a glance at the desk or the wall now and then, and a hand moved from desk to lap, seeded per show. Size: M.
 - [ ] **A10. Lip sync.** Unchanged tonight. Item 20 (Audio2Face on Kevin's PC) is still the path to better mouths;
   a cheaper step is co-articulation in `face_track.py` (blend each viseme 40 ms into the next). Size: M.

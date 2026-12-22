@@ -362,6 +362,39 @@ def face_arrays(events, total, fps=FPS):
     return out
 
 
+# Idle life (roadmap A9): between moves the goblins only breathed. Two small layers, seeded per show and goblin:
+# a slow weight shift (the chest turns a degree or two and back over several seconds) the whole show, and while someone
+# else talks for a while, a short glance down at the desk (as at notes) now and then. Gaze (show_gaze) still points the
+# eyes and head at the speaker the rest of the time.
+IDLE = dict(sway_deg=1.6, sway_period=(6.5, 9.5), glance_every=(6.0, 9.0), glance_deg=-7.0, glance_len=1.0, min_listen=3.5)
+
+
+def idle_arrays(meta, anchors, total, fps=FPS, busy=()):
+    """{(anchor, bone): (yaw per frame, pitch per frame)}: weight shift on spine03, glances on the head. busy: the
+    (start, end, anchor) of emotes, kept clear of glances (plain Python, tested)."""
+    n = 1 + round(total * fps); out = {}
+    beats = meta.get("timeline") or []
+    for a in anchors:
+        rnd = random.Random("idle|%s|%s" % (meta.get("seed", 7), a))
+        per = rnd.uniform(*IDLE["sway_period"]); ph = rnd.uniform(0, 6.283)
+        yaw = [IDLE["sway_deg"] * math.sin(2 * math.pi * i / fps / per + ph) * min(1.0, i / (fps * 1.5)) for i in range(n)]
+        out[(a, "spine03")] = (yaw, [0.0] * n)
+        pitch = [0.0] * n
+        for b in beats:
+            if b.get("speaker") == a: continue
+            t0, t1 = float(b["start"]), float(b["start"]) + float(b["length"])
+            if t1 - t0 < IDLE["min_listen"]: continue
+            t = t0 + rnd.uniform(1.2, 2.2)
+            while t + IDLE["glance_len"] < t1 - .4:
+                if not any(x == a and t < e + .3 and t + IDLE["glance_len"] > s - .3 for s, e, x in busy):
+                    for i in range(int(t * fps), min(n, int((t + IDLE["glance_len"]) * fps) + 1)):
+                        u = (i / fps - t) / IDLE["glance_len"]
+                        pitch[i] += IDLE["glance_deg"] * math.sin(math.pi * max(0.0, min(1.0, u)))
+                t += rnd.uniform(*IDLE["glance_every"])
+        out[(a, "head")] = ([0.0] * n, pitch)
+    return out
+
+
 def _layer_curve(points, t):
     """Value of a layer's (time, pitch, lift) points at t, eased between them; 0 outside."""
     if t <= points[0][0] or t >= points[-1][0]: return 0.0, 0.0
@@ -521,6 +554,20 @@ def apply_stage(scene, meta, rigs, cams=None, habits=None):
                 rep.setdefault("faces", {})[a] = show_react._add_face(face, offs, n)
             except Exception as ex:
                 print('STAGE emotes face %s skipped: %r' % (a, ex), flush=True)
+    # idle life (roadmap A9): weight shift and glances, on top of breathing and gaze
+    if os.environ.get("GOLDCANDLE_IDLE", "1") != "0":
+        import show_gaze
+        from mathutils import Vector as V
+        seated_here = [a for a in rigs if a in SEATED and rigs[a][0] is not None]
+        idle = idle_arrays(meta, seated_here, total, busy=[(e["start"], e["end"], e["anchor"]) for e in events])
+        for (a, bone), (yaw, pitch) in idle.items():
+            rig = rigs[a][0]
+            fwd = rig.matrix_world.to_3x3() @ V((0, -1, 0)); fwd.z = 0
+            fwd = fwd.normalized() if fwd.length > 1e-6 else V((0, -1, 0))
+            try:
+                show_gaze._turn(rig, bone, yaw[:n], pitch[:n], V((0, 0, 1)), fwd.cross(V((0, 0, 1))).normalized(), n)
+            except Exception as ex:
+                print('STAGE emotes idle %s %s skipped: %r' % (a, bone, ex), flush=True)
     # chest, head and shoulder layers on top of everything else
     arrays = layer_arrays(events, total)
     for (a, bone), (pitch, lift) in arrays.items():

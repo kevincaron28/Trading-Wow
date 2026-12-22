@@ -108,6 +108,28 @@ class Faces(unittest.TestCase):
             for k in keys: self.assertFalse(k.startswith(("jaw", "viseme")), (e, k))
 
 
+class Idle(unittest.TestCase):
+    def test_sway_is_small_and_glances_only_while_listening(self):
+        meta = show()
+        arr = E.idle_arrays(meta, ["grix", "mags", "fenwick"], meta["total"])
+        yaw = arr[("mags", "spine03")][0]
+        self.assertLessEqual(max(abs(v) for v in yaw), E.IDLE["sway_deg"] + 1e-9)
+        pitch = arr[("mags", "head")][1]
+        own = [b for b in meta["timeline"] if b["speaker"] == "mags"]
+        for b in own:
+            for i in range(int(b["start"] * 30) + 1, int((b["start"] + b["length"]) * 30)):
+                self.assertEqual(pitch[i], 0.0)
+        self.assertTrue(any(v < -3 for v in pitch))          # she does glance down while Zip reads his story
+
+    def test_glances_keep_clear_of_emotes(self):
+        meta = show()
+        free = E.idle_arrays(meta, ["mags"], meta["total"])[("mags", "head")][1]
+        i = next(k for k, v in enumerate(free) if v < -1)
+        busy = [(i / 30 - 1, i / 30 + 1, "mags")]
+        held = E.idle_arrays(meta, ["mags"], meta["total"], busy=busy)[("mags", "head")][1]
+        self.assertEqual(held[i], 0.0)
+
+
 class Layers(unittest.TestCase):
     def test_nod_tips_the_head_forward_then_back_to_zero(self):
         ev = [dict(anchor="grix", emote="nod", land=1.0)]
