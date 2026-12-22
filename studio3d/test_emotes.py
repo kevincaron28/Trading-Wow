@@ -123,7 +123,7 @@ class Idle(unittest.TestCase):
         for b in own:
             for i in range(int(b["start"] * 30) + 1, int((b["start"] + b["length"]) * 30)):
                 self.assertEqual(pitch[i], 0.0)
-        self.assertTrue(any(v < -3 for v in pitch))          # she does glance down while Zip reads his story
+        self.assertTrue(any(v < -3 for v in pitch))          # he does glance down while Zip reads his story
 
     def test_glances_keep_clear_of_emotes(self):
         meta = show()

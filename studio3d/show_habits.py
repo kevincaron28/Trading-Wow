@@ -5,8 +5,8 @@ small move that is theirs, and a show gets one of them at most, so it stays a tr
 
 * Grix flips his coin at the sign-off (the flip grix_motion.py already keys, kept in frame by roadmap item 3);
 * Zip bounces on his toes twice at the screen wall, eager, as his line starts (heels up, toes stay on the floor);
-* Mags thumps the desk with her fist as she takes the floor in a two-shot (on her figure if that line says one) or as
-  Grix hands it to her ("Mags?"), the arm winding up first (her close-up shows only head and chest, so never there);
+* Mags thumps the desk with his fist as he takes the floor in a two-shot (on his figure if that line says one) or as
+  Grix hands it to him ("Mags?"), the arm winding up first (his close-up shows only head and chest, so never there);
 * Fenwick adjusts his monocle as he starts his news: hand up, thumb and finger on the rim, a small turn, hand down.
 
 pick() chooses from the goblins in the show who have a moment where their body is on screen (their own line in a
@@ -86,8 +86,8 @@ def moment(beats, anchor):
                 if s + BOUNCE <= t1 - 0.1: return (round(s, 3), round(s + BOUNCE, 3), k, b.get("role"))
         return None
     if anchor == "mags":
-        # Her close-up is head and chest: the desk and her fist only show in a two-shot or the room shot, so the thump
-        # comes as she takes the floor there ("Bring gold!"), on a figure if that line says one.
+        # His close-up is head and chest: the desk and his fist only show in a two-shot or the room shot, so the thump
+        # comes as he takes the floor there ("Bring gold!"), on a figure if that line says one.
         for k, b in own:
             if b.get("shot") not in ("two", "quad"): continue
             t0, t1 = vis[k]
@@ -97,7 +97,7 @@ def moment(beats, anchor):
                     land = float(w0) - LEAD; return (round(land - THUMP_UP, 3), round(land + THUMP_DOWN, 3), k, "figure %s" % w)
             land = max(t0 + THUMP_UP - 0.2, float(b.get("vstart", b["start"])) + 0.3)
             if fits(land): return (round(land - THUMP_UP, 3), round(land + THUMP_DOWN, 3), k, b.get("role"))
-        # or as Grix hands her the floor in a two-shot ("Over to the workbench. Mags?"): she is ready for it
+        # or as Grix hands him the floor in a two-shot ("Over to the workbench. Mags?"): he is ready for it
         for k, b in enumerate(beats):
             if b.get("role") != "toss" or b.get("partner") != "mags" or b.get("shot") not in ("two", "quad"): continue
             t0, t1 = float(b["start"]), float(b["start"]) + float(b["length"])
@@ -283,7 +283,7 @@ def _hand_len(rig, s):
 
 
 def thump(scene, rig, choice):
-    """Mags: right fist winds up and comes down on the desk on her figure, a small rebound, then back to rest."""
+    """Mags: right fist winds up and comes down on the desk on his figure, a small rebound, then back to rest."""
     from mathutils import Vector
     GM, H = _hands(scene, rig); s = "R" if "R" in H.shoulder else next(iter(H.shoulder))
     x = 1 if s == "L" else -1; A = H.arm[s]; L = _hand_len(rig, s); W = H.rest_wrist[s]
