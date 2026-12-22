@@ -88,19 +88,21 @@ def sparks(text, st, box, size):
     return out
 
 
-def draw(im: Image.Image, xy, text, font, fill, st=None, max_w=None, pivot="left"):
+def draw(im: Image.Image, xy, text, font, fill, st=None, max_w=None, pivot="left", **kw):
     """Draw text at xy exactly as ImageDraw.text would, then the stamp at st seconds after the word (when active).
     max_w: the widest the figure may grow (the punch is smaller for a figure that already fills its space).
     pivot: "left" grows a left-aligned figure to the right (it keeps its place in its panel), "center" about its middle.
-    Returns the scale used (1.0 when there is no stamp)."""
+    kw: anchor, stroke_width and stroke_fill, passed to ImageDraw.text (the graphics kit draws its figures stroked, from
+    the baseline). Returns the scale used (1.0 when there is no stamp)."""
     d = ImageDraw.Draw(im)
     if not active(st):
-        d.text(xy, text, font=font, fill=fill); return 1.0
+        d.text(xy, text, font=font, fill=fill, **kw); return 1.0
     fill = tuple(fill); alpha = (fill[3] / 255) if len(fill) == 4 else 1.0
-    bx0, by0, bx1, by1 = d.textbbox(xy, text, font=font); bw, bh = bx1 - bx0, by1 - by0
+    box_kw = {k: v for k, v in kw.items() if k in ('anchor', 'stroke_width')}
+    bx0, by0, bx1, by1 = d.textbbox(xy, text, font=font, **box_kw); bw, bh = bx1 - bx0, by1 - by0
     pad = int(font.size * 0.5)
     lay = Image.new("RGBA", (bw + 2 * pad, bh + 2 * pad), (0, 0, 0, 0))
-    ImageDraw.Draw(lay).text((xy[0] - bx0 + pad, xy[1] - by0 + pad), text, font=font, fill=fill)   # the published figure, as given
+    ImageDraw.Draw(lay).text((xy[0] - bx0 + pad, xy[1] - by0 + pad), text, font=font, fill=fill, **kw)   # the published figure, as given
     glyphs = lay.getchannel("A")
     peak = PEAK if not max_w or bw * PEAK <= max_w else max(1.0, max_w / max(1, bw))
     s = 1 + (scale(st) - 1) * ((peak - 1) / (PEAK - 1))

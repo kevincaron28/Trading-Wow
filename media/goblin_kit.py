@@ -311,7 +311,7 @@ def strap_full(w, x0, right, dy, tag, who, metric, title, tone, red, stamp=None)
     d.rectangle((x0 + 9, top + 22, x0 + 17, 252 - 22), fill=tone)                         # the story's colour, a lamp on the edge
     f_m = fit_display(d, metric, 88, v2.SAFE_R - x0 - 70, 40)
     rise = -d.textbbox((0, 0), metric, font=f_m, anchor="ls")[1]   # the figure's height above its baseline
-    if not _figure(im, (x0 + 34, top + 26 + rise), "ls", metric, f_m, tone, stamp, v2.SAFE_R - x0 - 70):
+    if not _figure(im, (x0 + 34, top + 26 + rise), "ls", metric, f_m, tone, stamp, v2.SAFE_R - x0 - 70, 3):
         d.text((x0 + 34, top + 26 + rise), metric, font=f_m, fill=tone, anchor="ls", stroke_width=3, stroke_fill=EDGE)
     d = ImageDraw.Draw(im)
     f_t = v2.fit(d, title, 44, v2.SAFE_R - x0 - 64, "ExtraBold", minsize=26)
@@ -326,21 +326,17 @@ def strap_slim(w, x0, right, tag, metric, tone, red, stamp=None) -> Image.Image:
     t = tab(tag, 25, 46, red, 14); im.alpha_composite(t, (x0 + 10, y0 + 11)); d = ImageDraw.Draw(im)
     mx = x0 + t.width + 26
     f_m = fit_display(d, metric, 44, right - mx - 20, 24)
-    if not _figure(im, (mx, y0 + 34), "lm", metric, f_m, tone, stamp, right - mx - 20):
+    if not _figure(im, (mx, y0 + 34), "lm", metric, f_m, tone, stamp, right - mx - 20, 2):
         d.text((mx, y0 + 34), metric, font=f_m, fill=tone, anchor="lm", stroke_width=2, stroke_fill=EDGE)
     return im
 
 
-def _figure(im, xy, anchor, metric, font, tone, stamp, max_w):
-    """While the figure stamp (media/figure_stamp.py, ROADMAP V5) is active, draw the figure through it and say so; otherwise
-    leave the kit's own stroked figure. The stamp draws from the text's top-left, so the kit's anchor is turned into that."""
+def _figure(im, xy, anchor, metric, font, tone, stamp, max_w, stroke):
+    """Draw the kit's stroked figure through the figure stamp (media/figure_stamp.py, ROADMAP V5), which punches it on the
+    spoken word and otherwise draws it exactly as ImageDraw.text would. Returns False when the stamp module is missing."""
     try:
         import figure_stamp as FS
     except ImportError:
         return False
-    if not FS.active(stamp):
-        return False
-    asc, desc = font.getmetrics()
-    top = xy[1] - asc if anchor[1] == "s" else xy[1] - (asc + desc) / 2
-    FS.draw(im, (xy[0], int(round(top))), metric, font, tuple(tone) if len(tone) == 4 else (*tone, 255), stamp, max_w)
+    FS.draw(im, xy, metric, font, tuple(tone), stamp, max_w, anchor=anchor, stroke_width=stroke, stroke_fill=EDGE)
     return True
