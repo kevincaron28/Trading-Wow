@@ -45,6 +45,8 @@ print('Applied targets:',used,flush=True)
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 import grix_goblin
 grix_goblin.goblin_shape(base,ears=1.75,nose=2.05)  # v11: ChatGPT sheet: huge broad ears, long droopy nose
+import goblin_polish  # Dec 22 (Kevin: look like in-game WoW goblins): broad leaf ears, pointed teeth, bigger hands
+_GP=goblin_polish.spec_for('grix');goblin_polish.ears(base,_GP)
 rig=grix_goblin.add_rig(HumanService,base)
 # The base material is our own, but the core mesh and morphs are CC0.
 m=bpy.data.materials.new('Grix olive green skin');m.use_nodes=True;bs=m.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_value=(.13,.31,.065,1);bs.inputs['Roughness'].default_value=.48;bs.inputs['Subsurface Weight'].default_value=.04
@@ -103,8 +105,10 @@ for o in bpy.data.objects:
 # five expression keys, purple vest/trim/buttons/pocket square, bigger hands. Replaces v8 hoops and monocle.
 import grix_look
 grix_look.apply(base, rig)
+goblin_polish.teeth(_GP);goblin_polish.hands(rig,_GP)
 # Do not render or publish bare/missing clothing; private model only.
 scene=bpy.context.scene;scene['status']='private R&D: original MPFB facial base not broadcast-approved';scene['host']='Grix GoldCandle';scene['source']='MPFB CC0 core assets and formal suit packs'
 bpy.ops.wm.save_as_mainfile(filepath=str(a.out/'grix-mpfb-face-base.blend'))
 print('SAVED MODEL: ',a.out/'grix-mpfb-face-base.blend',flush=True)
+goblin_polish.body_stills(rig,'grix')  # only with GOBLIN_BODY_STILLS set; after the save, so nothing is added to the model
 
