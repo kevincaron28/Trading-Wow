@@ -370,6 +370,8 @@ def aim(name, loc, target, lens, fstop=None):
 
 def frame_pair(name, h1, h2):
     """Both heads in a 9:16 frame: back off until the pair spans about 60 percent of the width."""
+    import show_shots as SH_
+    if not SH_.classic(): return SH_.pair(aim, name, h1, h2, C)
     mid = (h1 + h2) / 2; span = max(0.9, (h1 - h2).length); lens = 34
     half_w = 36 * 9 / 16 / 2 / lens          # tan of half the horizontal view
     d = span / 0.6 / 2 / half_w
@@ -399,7 +401,9 @@ for gid, h in heads.items():
 # Zip at the wall reads best a little wider: knees up, wall charts beside, shot straight through the gap
 # between Grix and the guest on his side of the curved desk (check_cameras() below moves it if anyone is in frame).
 for gid in standing:
-    h = heads[gid]; aim(f'CLOSE_{gid}', h + Vector((-0.15, -4.9, -0.2)), h + Vector((-0.3, 0, -0.6)), 60, 3.5)
+    h = heads[gid]
+    if SH.classic(): aim(f'CLOSE_{gid}', h + Vector((-0.15, -4.9, -0.2)), h + Vector((-0.3, 0, -0.6)), 60, 3.5)
+    else: SH.wall_singles(aim, gid, h)     # inside the desk line, nothing between camera and the wall (ROADMAP item 46)
 # Seated guests turn in toward the centre: their close-ups turn with them.
 for gid, ph in seated.items():
     if gid == 'grix': continue

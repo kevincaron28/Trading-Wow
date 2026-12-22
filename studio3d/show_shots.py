@@ -97,6 +97,26 @@ def crane(cam, f0, f1, push=.12, drop=.35):
     return round((P1 - P0).length, 2)
 
 
+def pair(aim, name, h1, h2, centre, lens=40, fill=.72, down=.35, up=.25):
+    """TWO_<id> for seated anchors (Dec 22 roadmap item 47): the old pair camera looked straight down the room from in front
+    of the two, so the third anchor's shoulder and the wall anchor crowded the frame. Both anchors sit on the curved desk
+    facing its centre, so the camera now stands on the line from the pair's middle to that centre: both faces three-quarter
+    on, the other side of the desk out of frame, the two filling about 72 percent of the width on a 40 mm lens."""
+    mid = (h1 + h2) / 2; to = Vector((centre.x - mid.x, centre.y - mid.y, 0)).normalized()
+    span = max(.9, (h1 - h2).length); half_w = 36 * 9 / 16 / 2 / lens; d = span / fill / 2 / half_w
+    return aim(name, mid + to * d + Vector((0, 0, up)), mid - Vector((0, 0, down)), lens, 4.0)
+
+
+def wall_singles(aim, gid, h):
+    """CLOSE_ and THREEQ_ for an anchor standing at the screen wall (Zip), Dec 22 roadmap item 46. The old close-up stood
+    about 5 m out, so its line to the wall ran through the seated anchors: show_stage.py's check moved it 1.1 m (and the
+    three-quarter 1.4 m) in every team show and still found someone's ear in frame. Both now stand inside the desk line,
+    between the seated anchors and the wall, on short lenses: nothing between the camera and the wall anchor, the charts
+    behind. CLOSE is nearly frontal from screen left (he turns 24 degrees toward the lead chart there), THREEQ from right."""
+    aim(f'CLOSE_{gid}', h + Vector((-0.70, -1.70, 0.10)), h + Vector((-0.20, 0, -0.50)), 28, 3.5)
+    aim(f'THREEQ_{gid}', h + Vector((0.85, -1.35, 0.10)), h + Vector((-0.20, 0, -0.50)), 30, 3.2)
+
+
 def cut(b, heads, standing):
     """The camera for a beat when the grammar says something other than the usual (None = show_stage.py's own rule)."""
     if classic(): return None
