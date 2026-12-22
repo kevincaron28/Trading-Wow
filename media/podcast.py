@@ -190,7 +190,7 @@ def build(r, catalog, key, now, manual=False, news=None, gap=None):
     if news:
         lines = [line("grix", pick(key, "to-news", TO_NEWS, used)), line("fenwick", pick(key, "fenwick-news", FENWICK_NEWS, used))]
         for day, said in news:
-            for k, t in enumerate(said): lines.append(line("fenwick", (f"On {day}: " + t[0].lower() + t[1:]) if k == 0 else t, True))
+            for k, t in enumerate(said): lines.append(line("fenwick", f"From {day}: {t}" if k == 0 else t, True))
         segs.append(dict(name="newsroom", sting="turn", lines=lines))
     if gap:
         segs.append(dict(name="faction gap", sting="coins", lines=[line("grix", pick(key, "to-gap", TO_GAP, used)),

@@ -78,7 +78,7 @@ class Podcast(unittest.TestCase):
         names = [s['name'] for s in segs]
         self.assertEqual(names[-3:], ['newsroom', 'faction gap', 'sign-off'])
         room = segs[names.index('newsroom')]['lines']
-        self.assertTrue(any(l['text'].startswith('On Monday: blizzard posted') and l['who'] == 'fenwick' for l in room))
+        self.assertTrue(any(l['text'].startswith('From Monday: Blizzard posted') and l['who'] == 'fenwick' for l in room))
         self.assertEqual(segs[names.index('faction gap')]['lines'][-1], dict(who='zip', text=gap[0], fact=True))
         for s in segs:
             for l in s['lines']:
