@@ -57,6 +57,7 @@ jobs:
           GOLDCANDLE_PUBLISH: live
           GOLDCANDLE_APPROVED_SHA: ${{ steps.ep.outputs.sha256 }}
           GOLDCANDLE_YT_PRIVACY: ${{ vars.GOLDCANDLE_YT_TAP_PRIVACY || 'public' }}
+          GOLDCANDLE_YT_CAPTIONS: ${{ vars.GOLDCANDLE_YT_CAPTIONS || 'on' }}  # captions file with each YouTube upload (media/captions.py)
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}

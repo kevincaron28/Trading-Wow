@@ -58,6 +58,7 @@ important broadcasts when market events happen. Vertical 1080x1920 for YouTube S
 | `broadcast.py` | Goblin anchor rig (`Presenter`, `audio_levels`) used by `newsroom-goblin-v1` and the PiP. |
 | `render_package.py`, `review.py` | Render the planned episode in CI; build `review.html` and the job summary. |
 | `publish.py` | Publishing step, **off by default**. `dry-run` writes `publish-plan.json`; `live` uploads only with an approval (per-episode sha256 or Kevin's standing auto-publish), a matching sha256, fresh data and platform secrets. |
+| `captions.py` | Dec 21 (ROADMAP item 24): the spoken words as an SRT, from the show's `timeline.json` word times, moved by the title frame. `publish.py` sends it with `captions.insert` right after each YouTube upload; it needs the `youtube.force-ssl` permission on the YouTube sign-in (`PUBLISHING_SETUP.md`, Captions), and without it logs `YouTube captions skipped` and posts as before. Repo variable `GOLDCANDLE_YT_CAPTIONS=off` turns it off. |
 | `.github/workflows/goldcandle-publish.yml` | One-click publish of one reviewed artifact. Skipped unless the repo variable `GOLDCANDLE_PUBLISH` is `manual` or `auto`. |
 | `assets/` | Original goblin portrait + speaking pose + mouth rig. The rig names him "Grix Goldwick"; the README says "Grix GoldCandle". Kevin to pick one name. |
 | Draft PR #128 + branch `studio3d-continue` | ChatGPT's 3D studio R&D (Blender/MPFB), continued by Claude on Dec 17 (see "3D studio" below). Not approved, not merged, not used by production. |
