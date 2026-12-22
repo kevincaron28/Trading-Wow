@@ -61,5 +61,31 @@ class GoblinAudio(unittest.TestCase):
         lvl = {s: rms(np.asarray(ga.mix(voice.copy(), [], 9.0, 0, sound=s))[: int(.9 * ga.SR)]) for s in ("soft", "classic")}
         self.assertLess(lvl["soft"], 0.65 * lvl["classic"])
 
+    def test_desk_tags_are_short_and_mixed_in(self):
+        """ROADMAP W8: one original sound per desk strap, under 1 s, quieter than the alarm."""
+        self.assertEqual(set(ga.DESK_TAGS.values()), {"whistle", "zephorn", "till"})
+        for name in ga.DESK_TAGS.values():
+            x = np.asarray(ga.FXS[name](1)); self.assertLess(len(x) / ga.SR, 1.0, name); self.assertTrue(np.isfinite(x).all(), name)
+            self.assertIs(ga.FXS[name], ga.FXS_SOFT[name]); self.assertLess(ga.TAG_GAIN[name], 0.9, name)
+        t = np.arange(4 * ga.SR) / ga.SR; voice = .3 * np.sin(2 * np.pi * 180 * t) * (t > 2.5)
+        plain = np.asarray(ga.mix(voice.copy(), [], 4.0, 0)); tagged = np.asarray(ga.mix(voice.copy(), [("zephorn", 1.5)], 4.0, 0))
+        w = slice(int(1.5 * ga.SR), int(2.4 * ga.SR)); self.assertGreater(rms(tagged[w] - plain[w]), 0.001)
+
+    def test_beats_get_their_desk_tag_once(self):
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "studio3d"))
+        import show3d
+        b = lambda strap, role="story", kind="gap", start=10.0, shot="single": dict(strap=strap, role=role, kind=kind, start=start, shot=shot, tone="gold", speaker="zip")
+        names = lambda beat, prev: [n for n, _ in show3d.beat_sounds(beat, prev, None)]
+        self.assertIn("zephorn", names(b("ACROSS THE COUNTER"), b(None, role="toss", kind="daily")))
+        self.assertNotIn("zephorn", names(b("ACROSS THE COUNTER"), b("ACROSS THE COUNTER")))       # same strap: once
+        self.assertNotIn("zephorn", names(b("ACROSS THE COUNTER", role="hook"), None))              # not on Grix's hook
+        self.assertIn("till", names(b("DOCKSIDE FLIP", kind="daily"), b("TOP STORY", kind="daily")))
+        sounds = show3d.beat_sounds(b("BREAKING", kind="alert"), b(None, role="toss", kind="daily"), None)
+        self.assertLess(dict(sounds)["whistle"] + 0.62, dict(sounds)["alarm"] + 0.2)                 # whistle done before the alarm
+        import os
+        os.environ["GOLDCANDLE_DESK_TAGS"] = "off"
+        try: self.assertNotIn("zephorn", names(b("ACROSS THE COUNTER"), None))
+        finally: del os.environ["GOLDCANDLE_DESK_TAGS"]
+
 if __name__ == "__main__":
     unittest.main()
