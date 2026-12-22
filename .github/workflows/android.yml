@@ -35,8 +35,10 @@ jobs:
       # The NDK that android/app/build.gradle names: Gradle uses it to put native debug symbols in the Play bundle.
       - name: Install the NDK
         run: |
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager --install "ndk;27.0.12077973" | tr "\r" "\n" | grep -v "%" | tail -2
+          sdkm="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkm" --licenses >/dev/null || true
+          "$sdkm" --install "ndk;27.0.12077973" > "$RUNNER_TEMP/ndk.log"
+          ls "$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
       - run: npm ci
       - run: npm test
       # The app's bundle (with the ad banner code); it is also what web-bundle.zip ships over the air.
