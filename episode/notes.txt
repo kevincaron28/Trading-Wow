@@ -1,0 +1,32 @@
+GoldCandle Weekly: the week of December 14, 2026 on the World of Warcraft Forever auction house (US, PvP, Horde).
+
+This week's figures:
+- The biggest move of the week: Elixir of Wicked Regeneration. It jumped 96 percent, to 2 gold, 70 silver.
+- The GoldCandle one hundred index fell 20 percent this week.
+- Elemental mats moved the most of the sector indexes: down 41 percent.
+- Players traded about 1.05 million gold a day this week, up 24 percent on last week.
+- Back to Elixir of Wicked Regeneration: it jumped 96 percent, from 1 gold, 38 silver to 2 gold, 70 silver. About 264 sold a day.
+- Superior Frenzy Potion jumped 80 percent this week, from 1 gold, 46 silver to 2 gold, 62 silver. About 345 sold a day.
+- Then Field Repair Bot 74A. It jumped 80 percent, and sits at 8 gold, 99 silver, from 5 gold. About 131 sold a day.
+- Then Elixir of Brute Force. It jumped 46 percent, and sits at 2 gold, 92 silver, from 2 gold. About 506 sold a day.
+- Blue Sapphire: jumped 38 percent. It started the week at 4 gold, 57 silver and ends at 6 gold, 31 silver. About 434 sold a day.
+- Death Lotus lost more than half its value, down 58 percent this week, from 8 gold, 68 silver to 3 gold, 65 silver. About 1,365 sold a day.
+- Loom lost more than half its value, down 54 percent this week, from 4 gold, 30 silver to 1 gold, 98 silver. About 391 sold a day.
+- Sewing Machine: lost more than half its value, down 54 percent. It started the week at 4 gold, 10 silver and ends at 1 gold, 89 silver. That's its weekly low. About 805 sold a day.
+- Then Master Forge. It lost more than half its value, down 53 percent, and sits at 2 gold, 31 silver, from 4 gold, 90 silver. About 369 sold a day.
+- Elixir of Nature Power lost more than half its value, down 52 percent this week, from 2 gold, 50 silver to 1 gold, 20 silver. That's its weekly low. About 1,675 sold a day.
+- Flask of Supreme Power set a record, closing at 41 gold, 52 silver, past its old best of 37 gold, 30 silver.
+- Nexus Crystal set a record, closing at 72 gold, 62 silver, past its old best of 70 gold, 45 silver.
+- Major Mana Potion closed at 2 gold, 93 silver, the highest in 27 days of data. The old record was 1 gold, 86 silver.
+- Living Essence set a record, closing at 6 gold, 82 silver, past its old best of 3 gold, 76 silver.
+- Greater Mageblood Elixir closed at 3 gold, 67 silver, the highest in 27 days of data. The old record was 1 gold, 91 silver.
+- GoldCandle flagged 43 flips this week, and 39 hit their target.
+- The best one was Flask of Natural Aggression, about 4 gold, 57 silver profit each.
+- Best craft at the end of the week: Forest Defender's Axe, about 268 gold profit each, a 60 percent margin after the auction house cut.
+- Then Mourning Handguards, about 105 gold each.
+- Then Ironwood Blade, about 80 gold, 19 silver each.
+- Raid consumable sales rose 25 percent from last week.
+
+Data: GoldCandle weekly recap, US weekly reset to reset, ending 2026-12-14 13:00 UTC. Source: https://data.kcaron.top/recap/113/weekly-2026-12-14.json
+Prices are auction house estimates in game gold, not advice. Grix, Zip, Fenwick and Mags are AI anchors with AI voices.
+GoldCandle on Google Play: https://play.google.com/store/apps/details?id=top.kcaron.goldline
