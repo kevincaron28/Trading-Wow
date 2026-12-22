@@ -203,6 +203,20 @@ listed as a problem. Its late-start complaint is about shows posted before item 
 - [x] **37. 25 to 35 second episodes.** Both reviewers suggest it. It is a format change on top of item 5 (PR 215, 45 s faction and weekly shows): fewer stories per show, or more shows a day. Who: Kevin decides. Status: done, merged Dec 21 (PR 234) after Kevin's yes.
 - [ ] **38. Varied story sentences.** Item 18 varies the banter; the story lines from `media/produce.py` still use one sentence shape per card ("X is up N percent in 24 hours, now ..."). Give each card two or three shapes around the same verified figures, picked like the banter, with the existing number checks. Who: Claude. Size: M. Status: daily and weekly done, merged Dec 21 (PR 230). Raid prep, alert and news lines: in progress Dec 21.
 
+### Phase 7: shows always go through (Dec 22)
+Kevin asked that shows always finish and post (Dec 22, about 01:17 UTC). Five shows stalled from Dec 18 to Dec 22, most often
+because a render part hung while installing system packages, and twice because a merged change broke every show. Fixed and
+merged Dec 22 with Kevin's yes: PR 274 (a part without frames is rendered again in the same run, system packages from a
+per-image cache, actionlint and every studio3d/media test on each pull request, render alerts close once the show posts or
+after 3 days), PR 275 (`goldcandle-status.json` on R2: what posted on YouTube, TikTok, Instagram and Facebook) and
+owner-dashboard PR 11 (real show names, all four socials, no stale cards, no TikTok card while Buffer posts), deployed Dec 22
+02:29 UTC by the PC session. A test show from the new code (run 50949152129) went through end to end. Left to check:
+
+- [ ] **39. Watch the first real redo.** The redo path (`redo` and `render-again` jobs in `goldcandle-studio3d-show.yml`, `studio3d/render_redo.py`) has not met a real failed part yet; no part failed in the test show. When one does, check that the run lists it, renders it again, composes and posts, and that the render watch neither restarts nor reports it (`render_watch.decide` skips runs whose publish succeeded). Who: Claude. Size: S. Status: open.
+- [ ] **40. Package cache is used.** The first render part on each new GitHub image downloads from Ubuntu's mirror and saves the files (`studio-tools/debs`, cache key `render-debs-v1-<image>`); later parts should log "System packages installed from the kept copies". Check one show's part logs; if they still download, see `studio3d/ci/setup.sh`. Who: Claude. Size: S. Status: open.
+- [ ] **41. Dashboard screen tests.** The Playwright UI tests in owner-dashboard (`tests/*-ui.cjs`, `tests/ui-smoke.cjs`) could not run in the cloud session (no browser). Run them on the PC once and fix anything the hidden TikTok card or the new social cards broke. Who: Claude (PC session). Size: S. Status: open.
+- [ ] **42. Check the dashboard shows the next show right.** On the next alert or daily, the "being made" card should show the real name and YouTube title (from the run's `Show:` job), and the posted list should show YouTube, TikTok, Instagram and Facebook. Who: Kevin looks, Claude fixes. Size: S. Status: open.
+
 ## Suggested order
 Items 2, 3 and 6 first (small and clearly wrong today), then 1, 4, 8 and 10 together as one sample for Kevin, then 7 so everything
 after that is measured. Items 8 to 10 cost no extra render time and should change how alive the show feels the most.
