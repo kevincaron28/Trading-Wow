@@ -86,8 +86,9 @@ def pose(rig, spec):
     done = []
     for bone, k in (("spine02", "spine02"), ("spine01", "spine01")):
         if G._aim(rig, bone, (0, ps[k], 1.0)): done.append(bone)
+    fwd = ps.get("arm_fwd", 0.0)  # Dec 22 (Kevin: "Fix Fenwick"): elbows forward, so short arms reach past a pot belly
     for side, s in (("L", 1), ("R", -1)):
-        for bone, d in ((f"upperarm01.{side}", (0.18 * s, -0.10, -1.0)),
+        for bone, d in ((f"upperarm01.{side}", (0.18 * s, -0.10 - fwd, -1.0)),
                         (f"lowerarm01.{side}", (0.10 * s, -1.0, -0.12)),
                         (f"wrist.{side}", (-0.20 * s, -1.0, -0.05))):
             if G._aim(rig, bone, d): done.append(bone)
