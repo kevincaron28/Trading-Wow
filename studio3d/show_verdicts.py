@@ -42,7 +42,7 @@ CRAFT_THIN = 10% margin, RAID_MOVE = 10%.
                          down RAID_MOVE or more                         raid_down       stock up
                          up RAID_MOVE or more                           raid_up         wait: buy only what tonight needs
                          otherwise                                      raid_steady     buy what you need, no rush
-  Index cards, totals (gold traded, raid sales, who's cheaper, flip scorecard), ALL RULESETS, HARDCORE WEEK, EUROPE, NEW THIS WEEK and Blizzard news: no verdict.
+  Index cards, totals (gold traded, raid sales, who's cheaper, flip scorecard), ALL RULESETS, HARDCORE WEEK, EUROPE, NEW THIS WEEK, AFTER THE PATCH and Blizzard news: no verdict.
 
 Pure Python (no bpy). Tests: studio3d/test_show_script.py (test_verdict_*).
 """
