@@ -225,7 +225,8 @@ ASIDE_WHO = {"alchemy": ["Alchemists,", "Potion brewers,", "Flask makers,", "Lab
              "elemental": ["Elemental hunters,", "Crafters,", "Spark chasers,"],
              "cooking": ["Cooks,", "Chefs,", "Campfire cooks,"],
              "firstaid": ["Medics,", "Bandage makers,", "Healers,"],
-             "scroll": ["Scroll readers,", "Scribes,", "Scroll collectors,"]}
+             "scroll": ["Scroll readers,", "Scribes,", "Scroll collectors,"],
+             "cards": ["Card collectors,", "Deck builders,", "Fortune seekers,", "Card sharks,"]}
 ASIDE_DO = {"alchemy": ["warm up the cauldrons.", "mind your vials.", "check your herb pouches.", "stir with care.",
                         "corks out.", "this one's yours.", "keep the fires steady.", "polish the glassware.",
                         "the lab is calling.", "count your empty vials."],
@@ -249,6 +250,9 @@ ASIDE_DO = {"alchemy": ["warm up the cauldrons.", "mind your vials.", "check you
                         "this one's yours.", "mind the campfire.", "the kitchen is busy.", "salt the pots.", "taste as you go.", "mind the spice."],
             "firstaid": ["roll the linen.", "keep your kits full.", "this one's yours.", "check your bags.",
                          "wrap it up.", "patch-up time.", "mind the knots.", "stock the satchel.", "clean hands, please.", "wrap them snug."],
+            "cards": ["this one's yours.", "shuffle your decks.", "check your binders.", "count your sets.",
+                      "mind the corners.", "keep your decks dry.", "look sharp.", "check your bags.", "sort your suits.",
+                      "the deck is calling."],
             "scroll": ["this one's yours.", "unroll it carefully.", "ink at the ready.", "check your bags.",
                        "mind the fine print.", "look sharp.", "keep them dry.", "read before you use.", "roll them tight.", "store them flat."]}
 
@@ -266,6 +270,59 @@ TAG_B = {"zip": ["", "The wall never rests!", "Keep watching!", "Lights still bl
          "mags": ["", "Guild bank thanks you.", "Bags packed.", "Raid night awaits.", "Flasks first."],
          "fenwick": ["", "In my day, the ledger was stone.", "I've read worse news.", "Now, where was I?",
                      "Back in my day, gold was heavier."]}
+
+# ------------------------------------------------------------------------------------- parts added later (free AI or a person)
+# studio3d/line_parts_extra.json: {"<part>": [part, ...]}, written by `script_ai.py vet --part ... --save` after the gate;
+# reviewed in a pull request like any code. PARTS names each list a part may join, with its partners and its slot rules.
+import json as _json, pathlib as _pathlib
+EXTRA_FILE = _pathlib.Path(__file__).with_name("line_parts_extra.json")
+
+
+def parts():
+    """{part name: (the list it extends, its partner list, slot, side)}; side 'a' goes first in a line, 'b' second."""
+    out = {}
+    for m in GREET: out[f"greet.{m}"] = (GREET[m], IDENT, "open", "a")
+    out["ident"] = (IDENT, GREET["gold"], "open", "b")
+    out["close_pre"] = (CLOSE_PRE, CLOSE_CTA, "close", "a")
+    for d in TOSS_LEAD: out[f"toss_lead.{d}"] = (TOSS_LEAD[d], TOSS_ASK[d], "toss", "a")
+    for d in TOSS_ASK: out[f"toss_ask.{d}"] = (TOSS_ASK[d], TOSS_LEAD[d], "toss", "b")
+    for r in REPLY_A: out[f"reply.{r}"] = (REPLY_A[r], None, "reply", "a")
+    for m in REACT_A: out[f"react_a.{m}"] = (REACT_A[m], REACT_B[m], "react", "a")
+    for m in REACT_B: out[f"react_b.{m}"] = (REACT_B[m], REACT_A[m], "react", "b")
+    for t in ASIDE_WHO: out[f"aside_who.{t}"] = (ASIDE_WHO[t], ASIDE_DO[t], "aside", "a")
+    for t in ASIDE_DO: out[f"aside_do.{t}"] = (ASIDE_DO[t], ASIDE_WHO[t], "aside", "b")
+    for g in TAG_A: out[f"tag_a.{g}"] = (TAG_A[g], [x for x in TAG_B[g] if x], "tag", "a")
+    for g in TAG_B: out[f"tag_b.{g}"] = (TAG_B[g], TAG_A[g], "tag", "b")
+    return out
+
+
+def part_fits(name, text):
+    """Reasons a new part can't join its list ([] = it may): the gate on the part, then on the lines it makes with its
+    partners; at least half of those lines must pass (the rest are simply never made)."""
+    lst, partners, slot, side = parts()[name]
+    t = str(text).strip(); ph = ("with",) if slot == "open" else ()
+    if not t: return ["empty"]
+    if t in lst: return ["already in the bank"]
+    if slot == "reply":
+        line = t.rstrip("!.") + ", Grix" + (t[-1] if t[-1] in "!." else ".")
+        return [] if _ok("reply", line) else ["the line it makes doesn't pass"]
+    why = L.vet(t, ph)
+    if why: return why
+    made = [((t + " " + q) if side == "a" else (q + " " + t)).strip() for q in partners]
+    good = sum(_ok(slot, m, ph, (t, q) if side == "a" else (q, t)) for m, q in zip(made, partners))
+    return [] if good >= max(1, 0.5 * len(partners)) else [f"only {good} of {len(partners)} lines it makes pass"]
+
+
+def _load_extra():
+    try: data = _json.loads(EXTRA_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError): return
+    table = parts()
+    for name, items in data.items():
+        if name not in table: continue
+        lst = table[name][0]
+        for t in items:
+            if isinstance(t, str) and t not in lst and not part_fits(name, t): lst.append(t)
+
 
 # Emotes for the parts above, by slot (the whole line takes its first part's emote when one is listed).
 EMOTE = {"open": "wave", "close": "wave", "toss": "point", "reply": "nod", "aside": "point", "tag": "salute"}
@@ -288,9 +345,10 @@ class Walk(list):
 STOPWORDS = {"this", "that", "your", "with", "from", "goblins", "traders", "grix", "it's"}
 
 
-def _echo(text):
-    """True when the two parts say the same word twice ("Noted. Shoppers, take note.")."""
-    parts = re.split(r"(?<=[.!?])\s+", text)
+def _echo(text, parts=None):
+    """True when the two parts say the same word twice ("Noted. Shoppers, take note.", "Pick swingers, sharpen your
+    picks."). parts: the pieces the line was joined from; else its sentences."""
+    parts = [p for p in parts if p] if parts else re.split(r"(?<=[.!?])\s+", text)
     if len(parts) < 2: return False
     stem = lambda w: w[:4]
     bag = [{stem(re.sub(r"'s$", "", w)) for w in re.findall(r"[a-z']+", p.lower())
@@ -298,8 +356,8 @@ def _echo(text):
     return any(bag[i] & bag[j] for i in range(len(bag)) for j in range(i + 1, len(bag)))
 
 
-def _ok(slot, text, ph=()):
-    if _echo(text.replace("{with}", "")): return False
+def _ok(slot, text, ph=(), parts=None):
+    if _echo(text.replace("{with}", ""), [x.replace("{with}", "") for x in parts] if parts else None): return False
     words = len(text.split())
     if slot == "close" and not (5 <= words <= 7 and re.search(r"[Ss]ubscribe", text) and "WoW Forever deals" in text): return False
     return words <= MAX[slot] and not ADVICE.search(text) and not L.vet(text, ph)
@@ -311,7 +369,7 @@ def walk(slot, a, b, ph=(), join=" "):
     A, B = len(a), len(b); rows, seen = [], set()
     for x, y in ((a[j], b[(j + k) % B]) for k in range(B) for j in range(A)):
         t = (x + join + y).strip() if y else x
-        if t not in seen and _ok(slot, t, ph):
+        if t not in seen and _ok(slot, t, ph, (x, y)):
             rows.append((t, x, y)); seen.add(t)
     # Dropped pairs can leave two lines with a shared part side by side: move a later line up between them.
     clash = lambda r, q: r[1] == q[1] or (r[2] and r[2] == q[2])
@@ -398,6 +456,9 @@ def merged(walked, extra):
     for t in extra:
         if t not in out: out.append(t)
     return out
+
+
+_load_extra()
 
 
 def count_lines():

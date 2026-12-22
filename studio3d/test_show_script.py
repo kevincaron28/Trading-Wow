@@ -405,8 +405,11 @@ def test_short_show_is_one_story_in_35_seconds():
             assert not {b["role"] for b in beats} & {"link"} and not any(b["strap"] in S.SEGMENT_STRAP.values() for b in beats), kinds
             assert sum(b["role"] == "toss" for b in beats) <= 1 and sum(b["role"] == "react" for b in beats) <= 1, kinds
             items = {b["scene"].get("title") for b in stories if b["scene"].get("label") not in ("MARKET INDEX", "RAID PREP INDEX", "HOTFIXES")}
-            assert len(items) <= 1, (kinds, items)                                    # one item per Short
-            if kind in ("alert", "raid", "news", "gap"):   # the story is read by its own desk, after one quick toss
+            assert len(items) <= 1 or kind == "news", (kinds, items)                  # one item per Short (news: one post's changes)
+            if kind == "news":   # item 50: Fenwick reads the changes right after the hello; no toss, count reply or "Thanks"
+                assert not {b["role"] for b in beats} & {"toss", "reply", "react"} and stories[0]["speaker"] == "fenwick", kinds
+                assert beats[2]["role"] == "story", kinds
+            elif kind in ("alert", "raid", "gap"):   # the story is read by its own desk, after one quick toss
                 toss = next(b for b in beats if b["role"] == "toss")
                 assert toss["partner"] == S.DESK[kind] and stories[0]["speaker"] == S.DESK[kind], kinds
             else:

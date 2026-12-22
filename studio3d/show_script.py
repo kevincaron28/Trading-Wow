@@ -55,7 +55,9 @@ SHORT_BUDGET, SHORT_MAX = 32.0, 35.0
 LONG_TARGET = {"gap": 45.0, "weekly": 45.0}
 # Scenes of the one story a short show keeps: the alert's move and its sales, the raid's price index and its busiest item.
 # The daily and weekly add the GoldCandle 100 line after their item as context (not a second item) when it fits the budget.
-SHORT_KEEP = {"daily": 2, "weekly": 2, "alert": 2, "raid": 2, "news": 1, "gap": 1}
+# The news Short keeps up to three changes (Kevin, Dec 22, media/ROADMAP.md item 50: "it mentions there are mage buffs but doesnt
+# say what are the actuall buffs ... while also reducing the amount of wasted air time"): the length budget still trims them.
+SHORT_KEEP = {"daily": 2, "weekly": 2, "alert": 2, "raid": 2, "news": 3, "gap": 1}
 
 
 def length(value=None):
@@ -302,8 +304,7 @@ class Picker:
             return ((self.day // per) * K + k) % n
         if n >= K * 60:
             return (self.day * K + k) % n
-        d = self.day // 7 if self.kind in WEEKLY_KINDS else self.day
-        return (d + k * max(1, n // K)) % n
+        return (self.day + k * max(1, n // K)) % n   # weekly shows too: same day, different kinds, different places
 
 
 def changes(n):
@@ -384,7 +385,7 @@ def segment_scenes(kind, ep, keep, skip_lead=False):
     return sorted(order[:keep])
 
 
-def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timing=None, mode=None):
+def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timing=None, mode=None, extras=True):
     """episodes: kind -> verified episode (produce.py --plan-only output). With "daily" or "weekly" Grix also
     presents his own desk; without one (a raid or news episode on its own) he opens, tosses to that desk and closes.
     timing(beat) -> seconds, when the planner already knows a line's real spoken length (show3d.py); else words/WPS.
@@ -418,18 +419,43 @@ def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timin
     flags = dict(react=2, link=True, bridge=True, segments=True, aside=True, tag=True, quip=True)
     if mode == "short":   # one story: no segments, bridge or cross-desk link; one reaction if it fits; straight from toss to story
         keep = {k: min(SHORT_KEEP.get(k, 1), len(episodes[k]["scenes"])) for k in keep}
-        flags = dict(react=1, link=False, bridge=False, segments=False, reply=False, aside=True, tag=False, quip=False)
+        # quick: the desk's own short reply after Grix's toss (Zip, Mags), so a guest says a word of their own in a Short
+        # too (media/ROADMAP.md item 49); cut before the aside when the show runs long.
+        flags = dict(react=1, link=False, bridge=False, segments=False, reply=False, aside=True, tag=False, quip=False, quick=True)
+        if set(keep) == {"news"}:   # item 50: the hook names the post and the hello names Fenwick, so he reads the changes
+            flags.update(react=0, toss=False)   # straight away: no "Fenwick?", no "7 changes, Grix" again, no "Noted. Thanks"
+    if not extras:   # the show with no extra lines at all (test_show_lines.py compares against it)
+        flags.update(aside=False, quick=False, quip=False, tag=False)
     order_kinds = list(guests)
     show = None
+    extras = [f for f in ("aside", "quick", "quip", "tag") if flags.get(f)]
+    keep0 = dict(keep)
+
+    def fitted(show):
+        """The extras were cut first; give back each one that still fits now that the show is trimmed, unless a story that
+        was cut would fit again without them (a story always comes before an extra line)."""
+        for k in [k for k in keep if keep[k] < keep0[k] and k in order_kinds + [host_kind]]:
+            keep[k] += 1
+            back = _assemble(episodes, host_kind, order_kinds, later, keep, flags, pick)
+            keep[k] -= 1
+            if sum(timing(b) for b in back["beats"]) <= budget: return show
+        for f in extras:
+            if flags.get(f): continue
+            flags[f] = True
+            again = _assemble(episodes, host_kind, order_kinds, later, keep, flags, pick)
+            est = sum(timing(b) for b in again["beats"])
+            if est <= budget: again["estimate"] = round(est, 1); show = again
+            else: flags[f] = False
+        return show
     for _ in range(60):
         show = _assemble(episodes, host_kind, order_kinds, later, keep, flags, pick)
         est = sum(timing(b) for b in show["beats"])
         show["estimate"] = round(est, 1)
         if est <= budget:
-            return show
+            return fitted(show)
         live = [k for k in keep if k in order_kinds + [host_kind]]
         over = lambda floor: {k: keep[k] for k in live if keep[k] > floor}
-        cut = next((f for f in ("tag", "quip", "aside") if flags.get(f)), None)
+        cut = next((f for f in ("tag", "quip", "quick", "aside") if flags.get(f)), None)
         if cut:   # the extra lines go before anything that carries news
             flags[cut] = False; continue
         if flags["link"] and est - budget < 3:
@@ -512,9 +538,11 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         ep = episodes[kind]; a = DESK[kind]
         n = news_count(ep) if kind == "news" and len(ep["scenes"]) > 1 else None
         idx = segment_scenes(kind, ep, keep[kind], skip_lead=n is not None)
-        beat("grix", pick("toss-" + kind, TOSS[kind]), "two", "toss", kind=kind, partner=a)
+        if flags.get("toss", True):
+            beat("grix", pick("toss-" + kind, TOSS[kind]), "two", "toss", kind=kind, partner=a)
         lead = ep["scenes"][0]
-        if not flags.get("reply", True) and n is None:
+        quick = flags.get("quick") and kind in ("alert", "raid", "gap") and flags.get("toss", True)
+        if not flags.get("reply", True) and not quick and (n is None or not flags.get("toss", True)):
             pass   # a short show goes straight from the toss to the story (a news count reply still carries its figure)
         elif kind == "news":
             if n is not None:  # "3 changes" is copied from the post's own scene (metric and voice agree)

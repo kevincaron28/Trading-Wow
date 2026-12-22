@@ -45,6 +45,9 @@ class PipelineTests(unittest.TestCase):
         self.assertRegex(e['scenes'][0]['voice'],r'^(Market|Price) alert[.:] ')   # ROADMAP item 38: three shapes
         self.assertEqual(e['ticker'][0],('7D AVG 2g','gold'))
         self.assertEqual(e['scenes'][0]['before_key'],'7D AVERAGE')
+        # Kevin, Dec 22: sold and listed drawn as two bars, the same figures the voice says
+        rows=e['scenes'][1]['rows']; self.assertEqual([r['key'] for r in rows],['SOLD IN 24H','LISTED NOW'])
+        for r in rows: self.assertIn(r['label'],e['scenes'][1]['voice'])
     def test_price_watch_stale_or_no_sales(self):
         self.assertIsNone(alert_episode({'t':NOW.timestamp()-14400,'items':{}},CAT,KEY,NOW))
         data={'t':NOW.timestamp(),'items':{'1':[10,40000,50,4,35000,20000,-1]}}

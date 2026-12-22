@@ -103,5 +103,53 @@ class Bank(unittest.TestCase):
             self.assertEqual(L.vet(good), [], good)
 
 
+class GrowAndKnow(unittest.TestCase):
+    def test_parts_added_later_all_pass_their_gate(self):
+        import json
+        data = json.loads(B.EXTRA_FILE.read_text(encoding="utf-8"))
+        table = B.parts()
+        for name, items in data.items():
+            self.assertIn(name, table, name)
+            for t in items:
+                self.assertIn(t, table[name][0], (name, t))          # loaded into the bank
+                self.assertFalse(re.search(r"\d", t) or B.ADVICE.search(t), (name, t))
+
+    def test_paste_flow_keeps_only_what_passes(self):
+        import json, tempfile, script_ai as A
+        reply = "1. Somebody tell the whole of Gadgetzan.\n- Prices will double.\n* Buy it all, friend.\nThat's a jump."
+        with tempfile.TemporaryDirectory() as d:
+            old = B.EXTRA_FILE; B.EXTRA_FILE = pathlib.Path(d) / "extra.json"
+            try:
+                res = A.review_parts("react_b.up_big", A.lines_of(reply))
+                A.save_parts("react_b.up_big", res["kept"])
+                saved = json.loads(B.EXTRA_FILE.read_text())["react_b.up_big"]
+            finally:
+                B.EXTRA_FILE = old
+        self.assertEqual(res["kept"], ["Somebody tell the whole of Gadgetzan."])
+        self.assertEqual(saved, res["kept"])
+        self.assertEqual(len(res["refused"]), 3)            # will, buy, already in the bank
+        self.assertIn("Never include a number", A.part_prompt("aside_do.mining", 10))
+
+    def test_index_and_card_trades(self):
+        self.assertEqual(L.trade({"label": "MARKET INDEX", "title": "GoldCandle 100",
+                                  "voice": "The GoldCandle one hundred index fell 9.3 percent in 24 hours. Herbs moved most: down 39 percent."}), "herb")
+        self.assertIsNone(L.trade({"label": "MARKET INDEX", "title": "GoldCandle 100",
+                                   "voice": "The GoldCandle one hundred index rose. Consumables moved most: up 4 percent."}))
+        self.assertEqual(L.trade({"label": "ALCHEMY MATS", "title": "Herb index"}), "herb")
+        self.assertEqual(L.trade({"label": "PRICE WATCH", "title": "Five of Portals"}), "cards")
+
+    def test_desks_speak_in_a_short_show_when_it_fits(self):
+        import json
+        for kind, who in (("alert", "zip"), ("gap", "zip"), ("raid", "mags")):
+            spoke = 0
+            for i in range(14):   # the reply fits on the days whose other lines leave room
+                day = (DAY0 + dt.timedelta(days=i)).isoformat()
+                ep = dict(json.loads((HERE.parent / f"media/ci/voice-samples/{kind}.json").read_text()), key=day, date=day)
+                show = S.build({kind: ep}, mode="short")
+                spoke += any(b["role"] == "reply" and b["speaker"] == who for b in show["beats"])
+                self.assertLessEqual(show["estimate"], S.SHORT_BUDGET)
+            self.assertGreater(spoke, 0, kind)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

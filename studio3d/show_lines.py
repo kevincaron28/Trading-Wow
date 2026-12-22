@@ -98,6 +98,12 @@ ASIDE = {
                  ("Bandage makers, this one's yours.", "point"), ("Medics, roll the linen.", "rub"),
                  ("Patch-up news for the medics.", "nod"), ("Healers, keep your kits full.", "flex"),
                  ("Medics, take note.", "nod"), ("A quiet one for the medics.", "shrug")],
+    "cards": [("Card collectors, this one's yours.", "point"), ("Deck builders, check your binders.", "nod"),
+              ("A card worth a second look.", "think"), ("Shuffle up, card collectors.", "rub"),
+              ("Fortune seekers, mind your decks.", "point"), ("One for the card collectors.", "salute"),
+              ("Card players, look sharp.", "nod"), ("A lucky draw for someone.", "laugh"),
+              ("Collectors, count your sets.", "rub"), ("Deck builders, take note.", "nod"),
+              ("Card sharks, this one's yours.", "laugh"), ("Keep that deck dry, collectors.", "shrug")],
     "scroll": [("Scribes, this one's yours.", "point"), ("A scroll worth reading.", "think"),
                ("Scroll collectors, take note.", "nod"), ("Fine print for the scroll crowd.", "laugh"),
                ("Scribes, check your bags.", "point"), ("One for the scroll readers.", "salute"),
@@ -210,13 +216,26 @@ def check_names(show, episodes):
 
 
 # ------------------------------------------------------------------------------------------------------------ picking
+# The index card names the sector that moved most in its own verified line ("Herbs moved most: down 39 percent.",
+# media/produce.py SECTORS); the herb index card is about herbs. Consumables and raid prep have no one trade.
+SECTOR_TRADE = {"Herbs": "herb", "Ore": "mining", "Cloth": "cloth", "Leather": "leather", "Enchanting mats": "enchanting",
+                "Elemental mats": "elemental"}
+CARD = re.compile(r"\b(Ace|Two|Three|Four|Five|Six|Seven|Eight) of (Portals|Beasts|Elementals|Warlords)\b")
+
+
 def trade(scene):
-    """Tradeskill the scene's item belongs to, from the game's own kind name, else its own name; None when unknown."""
+    """Tradeskill the scene's item belongs to, from the game's own kind name, else its own name; for an index card, the
+    sector its own line says moved most. None when unknown."""
     if not scene: return None
     about = str(scene.get("about") or "")
     kind = about.split(" • ")[0].strip()
     if kind in TRADE_OF_KIND: return TRADE_OF_KIND[kind]
     name = str(scene.get("title") or "")
+    if scene.get("label") == "MARKET INDEX":
+        m = re.search(r"\b(%s) moved most\b" % "|".join(map(re.escape, SECTOR_TRADE)), str(scene.get("voice") or ""))
+        return SECTOR_TRADE[m.group(1)] if m else None
+    if scene.get("label") == "ALCHEMY MATS" and name == "Herb index": return "herb"
+    if CARD.search(name): return "cards"   # a Darkmoon card (Five of Portals), by its own name
     if not (scene.get("item") or scene.get("icon_item") or scene.get("ruleset_item") or _item_label(scene)): return None
     for pat, t in TRADE_OF_WORD:
         if re.search(pat, name, re.I): return t

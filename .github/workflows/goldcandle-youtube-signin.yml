@@ -1,0 +1,51 @@
+name: GoldCandle YouTube captions sign-in
+# Kevin, Dec 22: captions on the Shorts need the youtube.force-ssl permission. "link" opens an issue with the Google
+# sign-in link; Kevin presses Allow and pastes the OAuth Playground address into the goldcandle-publish environment
+# secret YOUTUBE_SIGNIN_CODE (the repository is public, so never into an issue or a run input). The link run watches
+# that secret and starts "code", which saves the new sign-in (never printed) and adds captions to the posted Shorts
+# named in BACKFILL. "backfill" adds captions with the saved sign-in. media/youtube_signin.py has the details.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [link, code, backfill]
+        default: link
+      backfill:
+        description: Posted Shorts to caption, KEY=VIDEO_ID separated by spaces
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: goldcandle-youtube-signin
+  cancel-in-progress: false
+
+jobs:
+  signin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    environment: goldcandle-publish
+    permissions:
+      contents: read
+      actions: write   # the link run starts the code run when the secret is saved
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      GOLDCANDLE_SECRETS_PAT: ${{ secrets.GOLDCANDLE_SECRETS_PAT }}
+      YOUTUBE_SIGNIN_CODE: ${{ secrets.YOUTUBE_SIGNIN_CODE }}
+      BACKFILL: ${{ inputs.backfill }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q Pillow numpy
+      - name: Sign-in link, saved sign-in or captions
+        run: |
+          python media/youtube_signin.py "${{ inputs.mode }}"

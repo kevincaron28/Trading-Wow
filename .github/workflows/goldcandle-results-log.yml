@@ -1,0 +1,72 @@
+name: GoldCandle results log (views and watch time per Short)
+# media/ROADMAP.md items 7, 22 and 23 (Kevin, Dec 22: "do all these"). Once a day: public views from the channel feed
+# (no permission needed) and, once Kevin's one Allow adds yt-analytics.readonly (media/youtube_signin.py), YouTube's
+# watch time per Short. Writes goldcandle-results.json to R2 and appends results-log.csv on the `results` branch.
+# Reads only; never posts or changes a setting. media/results_log.py has the details.
+on:
+  schedule:
+    - cron: '20 13 * * *'   # 8:20 AM Toronto, after YouTube's overnight figures
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'media/results_log.py'
+      - 'media/test_results_log.py'
+      - 'media/experiments.json'
+      - '.github/workflows/goldcandle-results-log.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: goldcandle-results-log
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s media -p 'test_results_log.py' -v
+
+  log:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: goldcandle-publish
+    permissions:
+      contents: write   # the `results` branch (not on pull requests)
+    env:
+      GOLDCANDLE_YT_CHANNEL_ID: ${{ vars.GOLDCANDLE_YT_CHANNEL_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s media -p 'test_results_log.py' -v
+      - name: Results so far
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/results-branch"; mkdir -p "$dir"
+          if git fetch -q --depth 1 origin results 2>/dev/null; then git show FETCH_HEAD:results-log.csv > "$dir/results-log.csv" || true; fi
+          python media/results_log.py --out "$RUNNER_TEMP/goldcandle-results.json" --csv "$dir/results-log.csv" --r2
+          cd "$dir"
+          git init -q -b results
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          printf '# results\n\nresults-log.csv: one row per GoldCandle Short per day (views, watch time), written by .github/workflows/goldcandle-results-log.yml. Do not edit.\n' > README.md
+          git add results-log.csv README.md
+          git commit -q -m "results-log.csv: $(($(wc -l < results-log.csv) - 1)) rows"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" results

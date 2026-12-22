@@ -466,7 +466,9 @@ def alert_episode(latest,catalog,key,now,history_loader=None,recent=()):
               f"About {n_sold} sold in the last twenty four hours, and {n_listed} listed now. Its seven day average is {avg_g}."][shape(key,"activity",3)]
     ep["scenes"]=[compare("PRICE WATCH",title,avg,market,c,watch,price=True,note="Current market vs 7-day average"),
        dict(label="MARKET ACTIVITY",title=title,metric=f"{sold:,.0f} sold",tone="gold",note=f"Estimated sales in the last 24 hours • {listed:,.0f} listed now",
-            voice=f"{activity} Check the auction house before you trade.")]
+            voice=f"{activity} Check the auction house before you trade.",
+            # Kevin, Dec 22 ("can we add visual for the alersts also"): sold and listed as two bars, the figures the voice says
+            rows=[dict(key="SOLD IN 24H",label=f"{sold:,.0f}",value=float(sold),best=True),dict(key="LISTED NOW",label=f"{listed:,.0f}",value=float(listed))])]
     ep["scenes"][0]["before_key"]="7D AVERAGE";ep["scenes"][0]["after_key"]="MARKET NOW"
     ep["ticker"]=[(f"7D AVG {gold(avg)}","gold"),(f"NOW {gold(market)}",tone(c)),(f"SOLD 24H {sold:,.0f}","gold"),(f"LISTED {listed:,.0f}","gold")]
     ep["item"]=ep["scenes"][0]["item"]=item;return sign_off(ep)
@@ -502,7 +504,8 @@ def metadata(ep):
     detail=screen_text(" ".join(s["voice"] for s in ep["scenes"]))
     if kind=="news":
         wh=ep.get("wowhead") or []
-        if ep.get("post_ids") or not wh:detail+=f"\nFull official post from Blizzard: {ep['source']}"
+        if ep.get("blizzard"):detail+=f"\nFull official post from Blizzard: {ep['blizzard']}"
+        elif ep.get("post_ids") or not wh:detail+=f"\nFull official post from Blizzard: {ep['source']}"
         # Wowhead's reports are credited and linked; the show tells them in GoldCandle's own words (media/wowhead.py).
         if wh:detail+="\nNews reported by Wowhead (wowhead.com), thank you: "+" ".join(wh)
     # Kevin, Dec 21: say which show it is and tune the copy for search. The show and its hook first (the part YouTube
@@ -548,7 +551,7 @@ def main():
             try:tracker=forum(news.TRACKER)
             except (OSError,ValueError) as e:tracker=None;print("SOURCE DOWN: blizzard-forum",e)
             story=wowhead.find(wowhead.parse(feed),key,now,news.forum_has_post(tracker,dt.date.fromisoformat(key[:10])))
-            ep=story and news.wowhead_episode(story,catalog,prices,key,base_episode,speech_gold)
+            ep=story and news.wowhead_episode(story,catalog,prices,key,base_episode,speech_gold,tracker,lambda pid:news.load_post(pid,forum))
         else:ep=news.news_episode(forum(news.TRACKER),lambda pid:news.load_post(pid,forum),catalog,prices,key,now,base_episode,gold,speech_gold,shape=shape)
         # Newest changes stay; later ones drop if the narration runs past the news budget.
         if ep:
