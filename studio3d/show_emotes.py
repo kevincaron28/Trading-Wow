@@ -387,7 +387,7 @@ def _clavicle_lift(rig, lift, n):
     return done
 
 
-def _key_seq(scene, rig, H, lib, ev, polished_lib, solved_rest=None):
+def _key_seq(scene, rig, H, lib, ev, polished_lib, solved_rest=None, floor=1):
     import show_habits as SH
     import hand_polish as HP
     names = [p for _, p in SEQ.get(ev["emote"], [])]
@@ -403,6 +403,7 @@ def _key_seq(scene, rig, H, lib, ev, polished_lib, solved_rest=None):
     win = SH._window(rig, bones, rest, fr(ev["start"]), fr(ev["end"]), scene.frame_end)
     if win is None: return dict(skipped="arm busy around the moment")
     f0, f1 = win
+    f0 = max(f0, floor)      # never reach back into this goblin's previous emote (its widened window ends there)
     SH._quiet(rig, bones, f0, f1)
     last = SH._start_signs(rig, bones, f0); sub = lambda p: {b: pose_of(p)[b] for b in bones}
     land = ev["land"]; before = SPAN[ev["emote"]][0]
@@ -417,8 +418,9 @@ def _key_seq(scene, rig, H, lib, ev, polished_lib, solved_rest=None):
     for t, p in seq[1:]:
         SH._key_pose(rig, sub(p), fr(land + t), last)
     end = min(f1, fr(ev["end"]))
-    SH._key_pose(rig, sub("rest"), max(end, fr(land + seq[-1][0]) + 6), last)
-    return dict(side="".join(sorted(sides)), frames=(f0, f1))
+    home = max(end, fr(land + seq[-1][0]) + 6)
+    SH._key_pose(rig, sub("rest"), home, last)
+    return dict(side="".join(sorted(sides)), frames=(f0, max(f1, home)))
 
 
 def apply_stage(scene, meta, rigs, cams=None, habits=None):
@@ -452,9 +454,11 @@ def apply_stage(scene, meta, rigs, cams=None, habits=None):
             # home to the rest pose that is keyed, not one fitted again to a desk here.
             solved = pol["rest"]
             H.rest = rest0; lib["rest"] = rest0; pol = dict(pol, rest=rest0)
+            floor = 1
             for e in evs:
                 if not SPAN[e["emote"]][2]: rep["keyed"].append(dict(e, arms="none")); continue
-                r = _key_seq(scene, rig, H, lib, e, pol, solved)
+                r = _key_seq(scene, rig, H, lib, e, pol, solved, floor)
+                if "frames" in r: floor = r["frames"][1] + 1
                 rep["keyed"].append(dict(e, **r))
                 print('STAGE emote %s %s at %.2f: %s' % (a, e["emote"], e["land"], r), flush=True)
             H.apply(H.rest)

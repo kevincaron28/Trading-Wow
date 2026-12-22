@@ -620,6 +620,12 @@ try:
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); import skin_cloth
     skin_cloth.apply(rigs)
 except Exception as e: print('SKIN CLOTH skipped:', e, flush=True)
+# Light and detail on the goblins only (anchor_finish.py): a warm edge light and an eye light per goblin, linked to that
+# goblin alone, and hair-like brows. GOLDCANDLE_ANCHOR_FINISH=0 turns it off.
+try:
+    import anchor_finish
+    anchor_finish.apply(scene, rigs, heads, {g: bpy.data.objects.get(f'CLOSE_{g}') for g in heads})
+except Exception as e: print('ANCHOR FINISH skipped:', e, flush=True)
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=str(a.out.resolve()))
 print('STAGE saved', a.out, 'anchors', list(heads), 'cuts', len(merged), flush=True)
