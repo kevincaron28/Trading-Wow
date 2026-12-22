@@ -323,7 +323,7 @@ Ranked by look change for the effort.
   Built Dec 22 (branch `claude/goldcandle-set-surfaces`): `studio3d/set_surfaces.py`, run once by `show_stage.py`. Floor:
   procedural flagstones (warped 2D Voronoi on the floor plane), grout groove and chipped bevel by bump, dirt in the cracks,
   grime patches, roughness 0.95 in the grout to worn smoother patches, about half the old albedo and nearly grey. Desk top
-  only (`Desk counter`; goblin_decor's beams keep their wood): boards along the curved desk's arc with staggered joints,
+  only (`Desk counter` and its curved copy; goblin_decor's beams keep their wood): boards along the curved desk's arc with staggered joints,
   grain and figure, thin seams, varnish (smudged roughness, a light coat) and soft wear on the rounded edge. Close-ups:
   every seated anchor's CLOSE, THREEQ and TIGHT camera casts 16 rays past the head and shoulders; if any land on the floor
   the camera comes down in 10 cm steps (same aim, at most 60 cm, never within 20 cm of the counter top), and again after

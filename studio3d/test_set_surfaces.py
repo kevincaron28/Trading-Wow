@@ -106,7 +106,7 @@ def test_render_cost_rules():
 
 
 def test_only_floor_and_counter_top():
-    assert S.DESK_OBJECTS == ("Desk counter",)
+    assert S.DESK_OBJECTS == ("Desk counter", "Desk counter curved")   # show_stage.curve_desk makes the curved copy
     assert S.OLD_FLOOR == ("GC flagstone floor",)
     # the floor is darker and nearly grey: under half the painted floor's albedo, channels within 15 percent
     assert max(S.STONE) < .05 and max(S.STONE) / min(S.STONE) < 1.15
