@@ -253,12 +253,17 @@ stage passes again on a saved scene (emotes, finish) needs no MPFB and no GitHub
   small eye light by its own close-up camera, both light-linked to that goblin only; strand texture on the tube brows.
   Switch: `GOLDCANDLE_ANCHOR_FINISH=0`. Status: built Dec 22, same pull request.
 - [ ] **A4. Zip's standing emotes.** Dec 22: `show_emotes` gives standing Zip cheer, wave, salute, point, clap, bow, nod and laugh from his hanging rest. A `stand_wall.check` pass on stage run 50933073543 found salute's fingers in his brow, think's fist in his mouth and the bow's hand inside his chest; each such pose now steps its hand out of the body (`STAND_PUSH`, `_clear_body`) and the bow comes and goes by a pose held off the body (`STAND_VIA`), so every checked frame of the eight moves is clear of the wall, the floor and his body (laugh grazes one vertex on 4 of 18 frames). Think is left out standing (fist still grazes the chin); flex, shrug and rub too. Branch `claude/goldcandle-zip-standing`; stills `zip-standing/`. Still to do: a standing think, and checks on a full rendered show. Size: S.
-- [ ] **A5. Hands floating over the curved desk.** In the stage scenes of Dec 22 (run 50947102331) Fenwick's resting
-  hands are 10 to 13 cm over the desk on most checked frames and 25 vertices of his body are inside it
-  (`stage-checks.json`); on Dec 21 (run 50889712242) they were 1 cm. `show_stage.fit_seat` fits the seat to the lowest
-  quarter of frames. Seat and desk height belong to the studio set work, so check with that session first; a fix could
-  fit to the median frame and lower the resting hands at the stage (`hand_polish._rest_on_desk` against the curved desk
-  instead of the build desk). Size: M.
+- [x] **A5. Hands floating over the curved desk.** Built Dec 22 (`studio3d/stage_hands.py`, branch
+  `claude/goldcandle-guest-hands`; `GOLDCANDLE_GUEST_HANDS=0` off). Cause: each guest's rest pose comes from his own build
+  desk, where Fenwick sits so far back that his hands never reach over it, so on the curved desk his fingers hung 4-6 cm
+  and his cuffs 10-13 cm over the top (the Dec 21 "1 cm" was the cuffs on the back lip; his skin hands were 7-10 cm up).
+  `show_stage.py` now runs the pass after the habits and emotes: a new rest pose measured against the curved desk's own
+  ray-cast top (wrist reaches 13 cm in over the counter, palm flat, forearm on the rounded back edge, fingers down to the
+  top), every arm key carried to it by how close that arm is to rest (gestures and emotes keep their keys), then the
+  resting hands are held on the top on every resting frame while the body breathes and sways. Grix is left alone. Seat,
+  desk, cameras and lights are untouched. The stage check rows gain `skin` (both hands' skin and sleeves against the
+  real top), since `hands_gap` sees only Fenwick's sleeves against a flat top. Still open: the 25 "body in desk" points
+  are his tie, 1.2 cm into the desk's back face under the top (seat placement, studio set work). Status: merged Dec 22 (Kevin: "Merge all three").
 - [x] **A6. Emote faces.** Done Dec 22 (`show_emotes.FACE`, same pull request; `GOLDCANDLE_EMOTE_FACES=0` off): laugh squints into `Grix_Laughing`, cheer grins, think furrows, shrug lifts the brows; no jaw or viseme keys. Original note: The emotes move the body, chest and head; the face keeps the show's mood. A laugh should open
   the mouth (`Grix_Laughing` for Grix, ARKit `jawOpen`/`mouthSmile` for the team), a cheer should grin, think should
   narrow the eyes. Add them as offsets in `show_emotes`, like `show_react._add_face`, without keying the keys

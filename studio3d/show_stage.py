@@ -447,6 +447,17 @@ try:
 except Exception as e:   # never lose a show over an emote
     import traceback; traceback.print_exc(); print('STAGE emotes skipped: %r' % e, flush=True)
 _pts_cache.clear(); scene.frame_set(1)
+# Guests' resting hands onto the curved desk (stage_hands.py, media/ROADMAP.md item A5): each guest's rest pose came from
+# his own build desk, so Fenwick's hands hung 5 cm (fingers) to 12 cm (cuffs) over this one. After the habits and emotes,
+# so every resting frame is held on the top while the body breathes; gestures and emotes keep their keys. Hands only:
+# the seat above, the desk and the cameras are untouched. GOLDCANDLE_GUEST_HANDS=0 turns it off.
+guest_hands = {}
+try:
+    import stage_hands
+    guest_hands = stage_hands.apply(scene, rigs, seated, dict(scene['gc_desk_arc']), bpy.data.objects.get('Desk counter curved'))
+except Exception as e:   # never lose a show over the resting hands
+    import traceback; traceback.print_exc(); print('STAGE guest hands skipped: %r' % e, flush=True)
+_pts_cache.clear(); scene.frame_set(1)
 
 # Camera plan from the show: the room for quad beats, Grix with the guest for two-shots, the speaker alone for
 # singles and charts (the anchor's own cams.json alternates close-up and three-quarter).
@@ -584,6 +595,16 @@ for cam, frames in cut_frames.items():
 # Seated anchors: hands on the counter top (not floating, not through it), body behind the desk; standing anchors:
 # feet on the floor and clear of the desk. Checked on the frames the stills and every cut use.
 look = sorted({f_ for v in cut_frames.values() for f_ in v[:2]})[:8]
+hand_meters = {}
+try:
+    import stage_hands
+    for gid in heads:
+        if gid in standing: continue
+        rg = rigs[gid][0]; hb = heads[gid]
+        ph_ = seated.get(gid, math.atan2(hb.x - C.x, hb.y - C.y))
+        hand_meters[gid] = stage_hands.Arms(rg, dict(scene['gc_desk_arc']),
+                                            stage_hands.desk_profile(dict(scene['gc_desk_arc']), ph_, bpy.data.objects.get('Desk counter curved')))
+except Exception as e: print('STAGE check skin skipped: %r' % e, flush=True)
 for gid in heads:
     rows = []
     for f_ in look:
@@ -594,11 +615,23 @@ for gid in heads:
         a_on = w[arm & on]; b_on = w[~arm & on]
         rows.append(dict(frame=f_, hands_gap=round(float(a_on[:, 2].min()) - TOP, 3) if len(a_on) else None,
                          hands_through=int((a_on[:, 2] < TOP - .01).sum()), body_in_desk=int((b_on[:, 2] < TOP - .01).sum())))
+        # The numbers above see only the sleeves of an anchor whose body mesh is masked (Fenwick), against the flat top
+        # (the counter's back edge is rounded off over its last 8 cm). skin: skin and sleeves of each hand against the
+        # desk's own top (ray-cast), the lower of the two hands (stage_hands.py).
+        if hand_meters.get(gid) is not None:
+            try:
+                sk = [stage_hands._summary(hand_meters[gid].low(sd)) for sd in ('L', 'R')]
+                g = [x['hand_gap'] for x in sk if x['hand_gap'] is not None]; fa = [x['forearm_gap'] for x in sk if x['forearm_gap'] is not None]
+                rows[-1]['skin'] = dict(hand_gap=min(g) if g else None, forearm_gap=min(fa) if fa else None,
+                                        through=sum(x['through'] for x in sk))
+            except Exception as e: print('STAGE check skin %s skipped: %r' % (gid, e), flush=True)
     checks['anchors'][gid] = rows
     print('STAGE check anchor %s: %s' % (gid, json.dumps(rows)), flush=True)
 # The whole show, not only the cut frames: hands through the top for every seated anchor, and anyone passing
 # through anyone else (points of two anchors sharing a 2.5 cm cell).
 checks['seat_moves'] = seat_moves
+checks['guest_hands'] = {g: {k: v for k, v in r.items() if k in ('before', 'after', 'lift', 'planted', 'kept', 'off')}
+                         for g, r in (guest_hands or {}).items() if isinstance(r, dict)}
 checks['whole_show'] = {}
 for gid in heads:
     if gid in standing: continue
