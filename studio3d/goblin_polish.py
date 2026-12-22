@@ -27,12 +27,12 @@ ON = os.environ.get("GOLDCANDLE_GOBLIN_POLISH", "1") != "0"
 
 # Per anchor. legs/feet only for anchors that stand on camera.
 SPEC = {
-    "grix":    dict(ear_broad=1.32, ear_long=1.08, ear_tilt=-7.0, teeth=.75, hands=1.34,
+    "grix":    dict(ear_broad=1.32, ear_long=1.08, ear_tilt=-7.0, teeth=.75, hands=1.28,  # 1.34 sank the palms 4-11 mm into the desk (motion desk check)
                     nose=1.10, brow=1.0, eye_shrink=.30, head=1.05),
     "zip":     dict(ear_broad=1.30, ear_long=1.08, ear_tilt=-10.0, teeth=.75, hands=1.50, legs=.72, feet=1.28,
                     nose=1.10, brow=.8, eye_shrink=.25, head=1.06),
-    "mags":    dict(ear_broad=1.28, ear_long=1.06, ear_tilt=-5.0, teeth=.75, hands=1.55, nose=1.08, brow=1.0, eye_shrink=.25),
-    "fenwick": dict(ear_broad=1.25, ear_long=1.05, ear_tilt=-4.0, teeth=.60, hands=1.45, nose=1.0, brow=.6, eye_shrink=.15),
+    "mags":    dict(ear_broad=1.28, ear_long=1.06, ear_tilt=-5.0, teeth=.75, hands=1.50, nose=1.08, brow=1.0, eye_shrink=.25),
+    "fenwick": dict(ear_broad=1.25, ear_long=1.05, ear_tilt=-4.0, teeth=.60, hands=1.40, nose=1.0, brow=.6, eye_shrink=.15),
 }
 
 
