@@ -186,6 +186,7 @@ jobs:
           python -m unittest discover -s studio3d -p "test_render_split.py"
           python -m unittest discover -s studio3d -p "test_render_resume.py"
           python -m unittest discover -s studio3d -p "test_show_card.py"
+          python -m unittest discover -s studio3d -p "test_habits.py"
           python -m unittest discover -s studio3d -p "test_gaze.py"
           python studio3d/test_side_chart.py
           python studio3d/show3d.py plan --episodes eps --out "$WORK/show" ${KIND:+--kinds "$KIND"}
