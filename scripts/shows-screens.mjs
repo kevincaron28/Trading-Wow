@@ -43,8 +43,8 @@ mkdirSync(o.out, { recursive: true });
 const browser = await chromium.launch();
 const problems = [];
 
-async function phone(lang = "en") {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: "dark", locale: lang === "fr" ? "fr-CA" : "en-US" });
+async function phone(lang = "en", width = 390, height = 844) {
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, colorScheme: "dark", locale: lang === "fr" ? "fr-CA" : "en-US" });
   await ctx.addInitScript((l) => {
     if (!localStorage.getItem("goldline:v2")) localStorage.setItem("goldline:v2", JSON.stringify({ onboarded: true, lang: l }));
   }, lang);
@@ -55,6 +55,8 @@ async function phone(lang = "en") {
 const shots = [];
 const shot = async (page, name) => {
   const path = join(o.out, `${name}.jpg`);
+  // Nothing may be wider than the screen (small phones, long French words).
+  if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) problems.push(`${name}: wider than the screen`);
   await page.screenshot({ path, type: "jpeg", quality: 82 });
   shots.push(path);
 };
@@ -126,6 +128,17 @@ const openShows = async (page) => {
   await shot(page, "7-home-fr");
   await openShows(page);
   await shot(page, "8-episodes-fr");
+  await ctx.close();
+}
+// 9-10: French on a small phone (320 x 568, the smallest screens the app supports).
+{
+  const { ctx, page } = await phone("fr", 320, 568);
+  await page.goto(url);
+  await page.waitForSelector(".ov-show", { timeout: 60_000 });
+  await page.waitForTimeout(2_000);
+  await shot(page, "9-home-fr-small");
+  await openShows(page);
+  await shot(page, "10-episodes-fr-small");
   await ctx.close();
 }
 

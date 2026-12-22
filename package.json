@@ -1,6 +1,6 @@
 {
   "name": "goldline",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "private": true,
   "description": "GoldCandle: auction house price charts for World of Warcraft Forever.",
   "type": "module",
@@ -42,6 +42,6 @@
     "vitest": "5.1.0"
   },
   "goldline": {
-    "minNativeBuild": 10500
+    "minNativeBuild": 10800
   }
 }
