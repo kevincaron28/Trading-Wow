@@ -32,7 +32,8 @@ SPEC = {
                     nose=1.10, brow=1.0, eye_shrink=.30, head=1.05),
     "zip":     dict(ear_broad=1.30, ear_long=1.08, ear_tilt=-10.0, teeth=.75, hands=1.50, legs=.72, feet=1.28,
                     nose=1.10, brow=.8, eye_shrink=.25, head=1.06),
-    "mags":    dict(ear_broad=1.28, ear_long=1.06, ear_tilt=-5.0, teeth=.75, hands=1.50, nose=1.08, brow=1.0, eye_shrink=.25),
+    "mags":    dict(ear_broad=1.28, ear_long=1.06, ear_tilt=-5.0, teeth=.75, hands=1.32,  # Dec 22 (Kevin): his 1.50 hands looked too big
+                    nose=1.08, brow=1.0, eye_shrink=.25),
     "fenwick": dict(ear_broad=1.25, ear_long=1.05, ear_tilt=-4.0, teeth=.60, hands=1.40, nose=1.0, brow=.6, eye_shrink=.15),
 }
 

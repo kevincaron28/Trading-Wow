@@ -309,7 +309,11 @@ def fit_seat(gid, ph, frames):
                   gid, rnd, mr, RF, RB, float(np.percentile(hz, 25)) - TOP,
                   '%.3f' % min(body_r) if body_r else '-', len(over), len(hr)), flush=True)
         step = Vector()
-        if mr > RB - .08:     # hands behind the back edge: come forward, never with the body into the desk
+        if body_r and min(body_r) < RB + .006:
+            # Belly or legs inside the counter (Fenwick, Dec 22 stage checks: 22-25 body points in the desk on every frame,
+            # after the "sit higher" step below lifted his belly into the counter's height band). Sit back first.
+            step += radial * (RB + .012 - min(body_r))
+        elif mr > RB - .08:     # hands behind the back edge: come forward, never with the body into the desk
             room = (min(body_r) - (RB + .012)) if body_r else .3
             if room > .005: step -= radial * min(room, mr - (RB - .15))
             else:
@@ -326,6 +330,19 @@ def fit_seat(gid, ph, frames):
         if step.length < .004: break
         rig.matrix_basis = Matrix.Translation(step) @ rig.matrix_basis; moved += step
         _pts_cache.clear(); bpy.context.view_layer.update()
+    # Last word to the body: whatever the rounds did, the belly and legs end behind the counter's back edge.
+    body_r = []
+    for f_ in frames:
+        w, arm = anchor_points(gid, f_)
+        if not len(w): continue
+        r, u = polar(w)
+        body = ~arm & (np.abs(u) < UMAX) & (w[:, 2] < TOP - .01) & (w[:, 2] > BOT)
+        if body.any(): body_r.append(float(r[body].min()))
+    if body_r and min(body_r) < RB + .006:
+        step = radial * (RB + .012 - min(body_r))
+        rig.matrix_basis = Matrix.Translation(step) @ rig.matrix_basis; moved += step
+        _pts_cache.clear(); bpy.context.view_layer.update()
+        print('STAGE seat fit %s: body was %.3f m inside the back edge, sat back' % (gid, RB - min(body_r)), flush=True)
     print('STAGE seat fit %s: moved %s (in %.3f m, up %.3f m)' % (
         gid, tuple(round(v, 3) for v in moved), -moved.dot(radial), moved.z), flush=True)
     return moved

@@ -72,3 +72,20 @@ def test_grix_motion_uses_the_shared_rule():
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"): f(); print("ok", k)
+
+
+def test_wrist_bend_is_limited():
+    import arm_checks as AC, math
+    fore = (0, -1, 0)
+    a, n, cut = AC.limit_bend((0, 0, 1), (0, 1, 0), fore)          # hand folded 90 degrees up from the forearm
+    ang = math.degrees(math.acos(sum(x * y for x, y in zip(a, fore))))
+    assert abs(ang - AC.WRIST_MAX_DEG) < 1e-6 and abs(cut - (90 - AC.WRIST_MAX_DEG)) < 1e-6
+    assert abs(sum(x * y for x, y in zip(a, n))) < 1e-9            # palm normal turned with the hand
+    a2, n2, cut2 = AC.limit_bend((0, -1, .3), (0, 0, 1), fore)     # a gentle bend is left alone
+    assert cut2 == 0 and a2 == (0, -1, .3)
+
+
+def test_fingers_never_bend_far_up():
+    import arm_checks as AC
+    assert -0.10 <= AC.FINGER_LIFT_MIN < 0
+    assert all(-0.12 <= c < 0 for c in AC.TAP_CURL)

@@ -83,14 +83,15 @@ ANCHORS = {
         name="Fenwick GoldCandle", role="Patch notes and blue posts analyst",
         personality="The old hand: reads every patch note and blue post so you don't have to, then says which prices it moves. Dry wit.",
         look="Ancient hunched goblin, muted olive-green skin, broad bald head, long ears swept up and back, very long hooked nose, white bushy brows, gold monocle and ear hoops, pot belly, dark teal suit with gold trim.",
-        macro=dict(gender=.95, age=1.0, muscle=.05, weight=.95, height=.15, proportions=.10),
+        macro=dict(gender=.95, age=1.0, muscle=.05, weight=.85, height=.15, proportions=.10),  # Dec 22: weight .95 -> .85, belly kept him from the desk
         targets={"nose-scale-vert-incr": 1.0, "nose-hump-incr": 1.0, "nose-scale-depth-incr": 1.0, "nose-point-up": 0.0,
                  "chin-height-incr": .30, "chin-prominent-incr": .8, "head-invertedtriangle": 0.0, "head-oval": 1.0,
                  "eyebrows-trans-forward": 1.0, "eyebrows-angle-down": .9, "l-eye-scale-incr": .3, "r-eye-scale-incr": .3,
                  "l-ear-scale-vert-incr": 1.0, "r-ear-scale-vert-incr": 1.0, "mouth-scale-horiz-incr": .70, "cheek-volume-incr": 0.0},
         shape=dict(head=(1.06, 1.02, 1.00), ear_angle=28, ear_length=1.15, ear_back=.40),
         hands=1.40,
-        pose=dict(spine02=-.30, spine01=-.45, neck=-.60, head_tilt=.22, head_scale=1.58, shoulders=.80),
+        pose=dict(spine02=-.30, spine01=-.45, neck=-.60, head_tilt=.22, head_scale=1.58, shoulders=.80,
+                  arm_fwd=.50),  # Dec 22 (Kevin: "Fix Fenwick"): his hands rested 15 cm behind his belly, never over the desk
         chin=dict(hook=.072, curl=.030), ears=2.2, nose=2.9, hair=None, glasses=False, monocle=True, earrings=False, variant="a",
         skin=dict(hue=.52, sat=.85, val=.78),
         suit=dict(wool=(.012, .090, .085, 1), shirt=(.85, .80, .70, 1), tie=(.62, .30, .05, 1),
