@@ -80,21 +80,236 @@ def over_shoulder(aim, gid, h_wall, h_host):
     return aim(f'OTS_{gid}', P, T, lens, 2.8)
 
 
-def crane(cam, f0, f1, push=.12, drop=.35):
+END_DIST = 4.4           # metres from Grix's head where the opening crane lands (solo): Grix about a fifth of the frame
+END_HEAD_V = 0.42        # where his head sits on the last frame (0 top, 1 bottom): above the captions (about 0.65)
+
+
+def crane_end(P0, host, others=(), lens=24.0):
+    """Where the opening crane lands (Dec 22 audit P6: it ended on the room with Grix about 8 percent of the frame height
+    while he said hello, and an empty floor in the bottom quarter under the app's buttons). The camera comes in along its
+    own line toward Grix's head and stops END_DIST away, a metre above him, aimed so his head sits at END_HEAD_V: Grix
+    about a fifth of the frame, the desk front in the bottom quarter. With seated guests it stops far enough out to keep
+    every head in frame with half a metre either side."""
+    import math
+    flat = Vector((P0.x - host.x, P0.y - host.y, 0)).normalized()
+    half_w = 36 * 9 / 16 / 2 / lens; dist = END_DIST
+    for h in others:
+        side = abs((h - host).dot(Vector((flat.y, -flat.x, 0)))) + .5
+        dist = max(dist, side / half_w)
+    up = 1.0 + .3 * (dist - END_DIST)
+    P1 = host + flat * dist + Vector((0, 0, up))
+    d = (host - P1).length; tilt = (END_HEAD_V - .5) * 2 * math.atan(18 / lens)
+    return P1, host + Vector((0, 0, math.tan(tilt) * d))
+
+
+def crane(cam, f0, f1, push=.12, drop=.35, host=None, others=()):
     """ESTABLISH moves like a studio crane over its segment: in toward the desk and down, eased in and out (a real move in 3D,
-    so the set's depth shows; show3d.py's 2D camera life still adds its drift on top). Keys only this camera's location."""
+    so the set's depth shows; show3d.py's 2D camera life still adds its drift on top). Keys only this camera's location
+    and rotation. With host (Grix's head) the move lands on crane_end(); without it, the Dec 22 short push."""
     if classic() or cam is None or f1 <= f0 + 2: return None
     P0 = Vector(cam.location); fwd = cam.matrix_world.to_3x3() @ Vector((0, 0, -1))
-    P1 = P0 + fwd * (push * (cam.data.dof.focus_distance or 8.0)) - Vector((0, 0, drop))
-    T = P0 + fwd * (cam.data.dof.focus_distance or 8.0)
+    T0 = P0 + fwd * (cam.data.dof.focus_distance or 8.0)
+    if host is not None:
+        P1, T1 = crane_end(P0, Vector(host), [Vector(h) for h in others], cam.data.lens)
+    else:
+        P1 = P0 + fwd * (push * (cam.data.dof.focus_distance or 8.0)) - Vector((0, 0, drop)); T1 = T0
     cam.animation_data_clear()
-    for f, P in ((f0, P0), (f1, P1)):
+    for f, P, T in ((f0, P0, T0), (f1, P1, T1)):
         cam.location = P; cam.rotation_euler = (T - P).to_track_quat('-Z', 'Y').to_euler()
         cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_euler', frame=f)
+    if host is not None:                       # focus rides the move, so Grix stays sharp as the camera comes in
+        cam.data.dof.focus_distance = (Vector(host) - P0).length; cam.data.dof.keyframe_insert('focus_distance', frame=f0)
+        cam.data.dof.focus_distance = (Vector(host) - P1).length; cam.data.dof.keyframe_insert('focus_distance', frame=f1)
+        for fc in cam.data.animation_data.action.fcurves:
+            for k in fc.keyframe_points: k.interpolation = 'BEZIER'; k.easing = 'AUTO'
     for fc in cam.animation_data.action.fcurves:
         for k in fc.keyframe_points: k.interpolation = 'BEZIER'; k.easing = 'AUTO'
-    cam.location = P0
+    cam.location = P0; cam.rotation_euler = (T0 - P0).to_track_quat('-Z', 'Y').to_euler()
     return round((P1 - P0).length, 2)
+
+
+SLOW_PUSH = 0.06         # a single creeps in this share of its distance over the segment (the TV "push in")
+PUNCH = 0.08             # and comes in this much more, quickly, when the beat's first figure is said (the punch-in)
+PUNCH_SECONDS = 0.5
+TIGHT_FROM = 1.12        # the verdict's TIGHT starts this much further out and settles in (a short, quick push)
+TIGHT_SECONDS = 0.6
+GROUP_PUSH = 0.04        # two-shots and the room shot drift in this much over their segment
+PULL_BACK = 0.30         # the last close-up of the sign-off pulls back this much (less if that brings anyone else in)
+
+
+def figure_at(b):
+    """Show second when the beat's first number is said (a price, a percent), or None. Words: [start, end, word]."""
+    for w in b.get("words") or []:
+        if any(ch.isdigit() for ch in str(w[2])): return float(w[0])
+    return None
+
+
+def figure_in(beats, t0, t1):
+    """The first number said inside a camera segment, early and late enough for a punch-in to start and finish there
+    (a segment can hold two beats, and a beat can open on its number), or None."""
+    for b in beats:
+        if b["start"] + b["length"] <= t0 or b["start"] >= t1: continue
+        for w in b.get("words") or []:
+            t = float(w[0])
+            if t0 + .4 <= t <= t1 - PUNCH_SECONDS - .1 and any(ch.isdigit() for ch in str(w[2])): return t
+    return None
+
+
+def move_keys(kind, t0, t1, fig=None, pull=PULL_BACK):
+    """[(second, distance factor)] for one camera segment: 1 is where the camera was placed, below 1 is nearer.
+    kind: single, tight, group or pullback (plain Python, so the unit tests can read the moves)."""
+    if t1 <= t0 + .2: return []
+    if kind == "tight":
+        return [(t0, TIGHT_FROM), (min(t1, t0 + TIGHT_SECONDS), 1.0)]
+    if kind == "group":
+        return [(t0, 1.0), (t1, 1 - GROUP_PUSH)]
+    if kind == "pullback":
+        return [(t0, 1.0), (t1, 1 + pull)]
+    keys = [(t0, 1.0)]
+    slow = lambda t: 1 - SLOW_PUSH * (t - t0) / (t1 - t0)
+    if fig is not None and t0 + .1 < fig - .15 and fig + PUNCH_SECONDS < t1:
+        fa, fb = fig - .15, fig - .15 + PUNCH_SECONDS
+        keys += [(fa, slow(fa)), (fb, slow(fb) - PUNCH), (t1, slow(t1) - PUNCH)]
+    else:
+        keys.append((t1, slow(t1)))
+    return keys
+
+
+def segment_kind(cam, role, last):
+    if cam.startswith("ESTABLISH") or cam.startswith("CAM_") or cam.startswith("OTS_"): return None
+    if cam.startswith("TIGHT_"): return "tight"
+    if cam.startswith(("TWO_", "STAGE_WIDE")): return "group"
+    if cam.startswith(("CLOSE_", "THREEQ_")): return "pullback" if (last and role == "sign") else "single"
+    return None
+
+
+def tv_moves(cuts, beats, heads, fr, end_t, clear=None):
+    """Real TV-news moves on the 3D cameras (Kevin, Dec 22: "camera zooms like real tv news broadcasts"): a slow push in
+    on an anchor's close-up while they talk, a quick punch-in when the first number is said, the verdict's tight shot
+    settling in, two-shots and the room shot drifting in, and the last close-up of the sign-off pulling back. Every move
+    runs along the line from the camera to the subject's head, so the head stays where it was in frame (captions and the
+    picture-in-picture positions from head_uv hold) and focus follows. Cameras are keyed per segment, so one camera used
+    twice starts each segment from where it was placed. cuts: [(second, camera, speaker)]. clear(cam, P) says whether
+    a pulled-back spot keeps everyone else out of frame. Returns {camera: [moves]} for the log."""
+    import bpy
+    if classic(): return {}
+    done = {}
+    for i, (t0, cam, spk) in enumerate(cuts):
+        t1 = cuts[i + 1][0] if i + 1 < len(cuts) else end_t
+        b = next((x for x in beats if x["start"] <= t0 + 1e-6 < x["start"] + x["length"]), None) or {}
+        kind = segment_kind(cam, b.get("role"), i == len(cuts) - 1)
+        ob = bpy.data.objects.get(cam)
+        if not kind or ob is None: continue
+        who = cam.split("_", 1)[-1]
+        P0 = Vector(ob.location); fwd = ob.matrix_world.to_3x3() @ Vector((0, 0, -1)); fd0 = ob.data.dof.focus_distance or 4.0
+        H = Vector(heads[who]) if who in heads else P0 + fwd * fd0
+        d0 = (H - P0).length; u = (H - P0) / d0
+        pull = PULL_BACK
+        if kind == "pullback" and clear is not None:
+            while pull > .05 and not clear(cam, H - u * d0 * (1 + pull)): pull -= .05
+        keys = move_keys(kind, t0, t1, figure_in(beats, t0, t1) if kind == "single" else None, pull)
+        if not keys: continue
+        for t, k in keys:
+            ob.location = H - u * d0 * k; ob.keyframe_insert("location", frame=fr(t))
+            ob.data.dof.focus_distance = max(.3, fd0 + (k - 1) * d0); ob.data.dof.keyframe_insert("focus_distance", frame=fr(t))
+        ob.location = P0; ob.data.dof.focus_distance = fd0
+        done.setdefault(cam, []).append("%s %.1f-%.1f s %s" % (kind, t0, t1, "/".join("%.2f" % k for _, k in keys)))
+    for ob in [bpy.data.objects[c] for c in done]:
+        for ad in (ob.animation_data, ob.data.animation_data):
+            if ad and ad.action:
+                for fc in ad.action.fcurves:
+                    for kp in fc.keyframe_points:
+                        kp.interpolation = "BEZIER"; kp.handle_left_type = kp.handle_right_type = "AUTO_CLAMPED"
+    return done
+
+
+WALL_LEVEL = 0.30        # the screen wall's brightness on shots of seated anchors in front of it (1 = as built)
+LIT_WALL_CAMS = ("ESTABLISH", "STAGE_WIDE", "OTS_", "CAM_")   # the wall is the picture here: full brightness
+
+
+def wall_level(cam_name, standing=()):
+    """How bright the screen wall plays on this camera (Dec 22 audit P8: seated anchors' heads sat on the busy, lit charts
+    with nothing to separate them). A real studio runs its video wall down for close shots; here the wall drops to
+    WALL_LEVEL on every single, three-quarter, tight and two-shot of a seated anchor, and stays full on the room shots,
+    the over-the-shoulder and on the shots of an anchor standing at the wall (there the charts are the story)."""
+    if classic() or cam_name.startswith(LIT_WALL_CAMS): return 1.0
+    who = cam_name.split("_", 1)[-1]
+    return 1.0 if who in standing else WALL_LEVEL
+
+
+def wall_dimmer(scene, cuts, standing=(), wall_y=2.2, half_x=3.6, z_lo=1.3, z_hi=3.95):
+    """Keys the screen wall's light per cut (wall_level). cuts: [(frame, camera name)]. Every glowing material on the wall's
+    screens, tickers and chart text (objects whose middle is on the wall plane, below the header display), stepped at the
+    cuts (constant keys), so no shot changes brightness while it is on air. A material the wall shares with something
+    else (the desk monitors use the same screen glass) gets a wall-only copy first, so only the wall dims. Returns how
+    many materials it keys."""
+    import bpy
+    if classic() or not cuts: return 0
+    bpy.context.view_layer.update()
+    def mid(o):
+        bb = [o.matrix_world @ Vector(c) for c in o.bound_box]; return sum(bb, Vector()) / 8
+    def glow(m):
+        if not (m and m.use_nodes): return []
+        out = []
+        for n in m.node_tree.nodes:
+            if n.type == 'EMISSION' and n.inputs['Strength'].default_value > 0: out.append(n.inputs['Strength'])
+            elif n.type == 'BSDF_PRINCIPLED' and n.inputs['Emission Strength'].default_value > 0: out.append(n.inputs['Emission Strength'])
+        return out
+    wall = []
+    for o in scene.objects:
+        if o.type not in ('MESH', 'FONT', 'CURVE') or not o.material_slots: continue
+        c = mid(o)
+        if c.y > wall_y and abs(c.x) < half_x and z_lo < c.z < z_hi: wall.append(o)
+    wall_set = set(wall); users = {}
+    for o in scene.objects:
+        for sl in getattr(o, 'material_slots', []):
+            if sl.material: users.setdefault(sl.material.name, set()).add(o in wall_set)
+    copies = {}
+    for o in wall:
+        for sl in o.material_slots:
+            m = sl.material
+            if not glow(m) or m.name.endswith(' (wall)'): continue
+            if users.get(m.name) != {True}:
+                if m.name not in copies:
+                    copies[m.name] = m.copy(); copies[m.name].name = m.name + ' (wall)'
+                sl.link = 'OBJECT'; sl.material = copies[m.name]
+            else:
+                copies.setdefault(m.name, m)
+    mats = list({id(m): m for m in copies.values()}.values())
+    socks = [s for m in mats for s in glow(m)]
+    base = [s.default_value for s in socks]
+    for f, cam in cuts:
+        k = wall_level(cam, standing)
+        for s, b in zip(socks, base):
+            s.default_value = b * k; s.keyframe_insert('default_value', frame=f)
+    for m in mats:
+        ad = m.node_tree.animation_data
+        if ad and ad.action:
+            for fc in ad.action.fcurves:
+                for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
+    for s, b in zip(socks, base): s.default_value = b
+    return len(mats)
+
+
+def pair(aim, name, h1, h2, centre, lens=40, fill=.72, down=.35, up=.25):
+    """TWO_<id> for seated anchors (Dec 22 roadmap item 47): the old pair camera looked straight down the room from in front
+    of the two, so the third anchor's shoulder and the wall anchor crowded the frame. Both anchors sit on the curved desk
+    facing its centre, so the camera now stands on the line from the pair's middle to that centre: both faces three-quarter
+    on, the other side of the desk out of frame, the two filling about 72 percent of the width on a 40 mm lens."""
+    mid = (h1 + h2) / 2; to = Vector((centre.x - mid.x, centre.y - mid.y, 0)).normalized()
+    span = max(.9, (h1 - h2).length); half_w = 36 * 9 / 16 / 2 / lens; d = span / fill / 2 / half_w
+    # f/2.2 (was 4.0): the two sharp, the charts behind them soft (Dec 22 audit P8, with wall_level)
+    return aim(name, mid + to * d + Vector((0, 0, up)), mid - Vector((0, 0, down)), lens, 2.2)
+
+
+def wall_singles(aim, gid, h):
+    """CLOSE_ and THREEQ_ for an anchor standing at the screen wall (Zip), Dec 22 roadmap item 46. The old close-up stood
+    about 5 m out, so its line to the wall ran through the seated anchors: show_stage.py's check moved it 1.1 m (and the
+    three-quarter 1.4 m) in every team show and still found someone's ear in frame. Both now stand inside the desk line,
+    between the seated anchors and the wall, on short lenses: nothing between the camera and the wall anchor, the charts
+    behind. CLOSE is nearly frontal from screen left (he turns 24 degrees toward the lead chart there), THREEQ from right."""
+    aim(f'CLOSE_{gid}', h + Vector((-0.70, -1.70, 0.10)), h + Vector((-0.20, 0, -0.50)), 28, 3.5)
+    aim(f'THREEQ_{gid}', h + Vector((0.85, -1.35, 0.10)), h + Vector((-0.20, 0, -0.50)), 30, 3.2)
 
 
 def cut(b, heads, standing):
