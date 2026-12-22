@@ -589,6 +589,11 @@ if os.environ.get('WOW_LOOK', '1') != '0':
         sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); import wow_look
         wow_look.apply(); scene.frame_set(1)
     except Exception as e: print('WOW LOOK skipped:', e, flush=True)
+# Skin and cloth up close (skin_cloth.py, media/ROADMAP.md item 17): after wow_look's weathered skin, for every anchor.
+try:
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); import skin_cloth
+    skin_cloth.apply(rigs)
+except Exception as e: print('SKIN CLOTH skipped:', e, flush=True)
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=str(a.out.resolve()))
 print('STAGE saved', a.out, 'anchors', list(heads), 'cuts', len(merged), flush=True)
