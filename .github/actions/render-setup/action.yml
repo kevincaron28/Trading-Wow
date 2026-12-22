@@ -19,9 +19,14 @@ runs:
     - uses: actions/setup-python@v5
       with:
         python-version: '3.12'
+    - id: tools
+      # actions/cache refuses a path with '..' (Dec 22: every part logged "Invalid pattern" and saved nothing), so the
+      # folder is spelled out first. Same folder as $TOOLS.
+      shell: bash
+      run: echo "dir=$(realpath -m "$GITHUB_WORKSPACE/../studio-tools")" >> "$GITHUB_OUTPUT"
     - uses: actions/cache@v4
       with:
-        path: ${{ github.workspace }}/../studio-tools/dl
+        path: ${{ steps.tools.outputs.dir }}/dl
         key: studio-tools-blender-4.5.18-v1
     - name: Latest Grix look (Grix's own branch, not main)
       shell: bash
@@ -40,7 +45,7 @@ runs:
     - uses: actions/cache@v4
       if: runner.environment == 'github-hosted'
       with:
-        path: ${{ github.workspace }}/../studio-tools/debs
+        path: ${{ steps.tools.outputs.dir }}/debs
         key: render-debs-v1-${{ steps.image.outputs.v }}
     - name: Empty the work folder (the PC runner keeps files between jobs)
       shell: bash
