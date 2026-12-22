@@ -482,7 +482,7 @@ are later and stay refused by `show_lines.vet()`; the goblin world is the Steamw
   for the Dockside Flip. Original synths, under 1 s. Size: S.
 - [ ] **W9. Sunday fishing.** If Forever keeps Booty Bay's Sunday fishing contest (check in game), a Sunday fish and cooking
   line or card. Size: M.
-- [ ] **W10. Hardcore Day One.** A special name and hello lines for F1's launch week. Size: S.
+- [ ] **W10. Hardcore Day One.** A special name and hello lines for F1's launch week. Size: S. Status: built Dec 22 (branch `claude/goldcandle-hardcore-week-lines`, waits for Kevin's yes): "Hardcore week" hellos (15) and sign-offs (9) for the Feb 5 to 11, 2027 shows (`line_bank.EVENTS` takes a one-time span with its year), no market claims; "Hardcore" allowed in `show_lines.LORE`.
 - [ ] **W11. Darkmoon Faire week.** Hello and card-collector segment, only on Blizzard-posted dates (with F4). Size: S.
 - [ ] **W12. Podcast item of the week.** One item told with its own tooltip facts from `item_info.py`, no drop-zone claims.
   Size: S.
