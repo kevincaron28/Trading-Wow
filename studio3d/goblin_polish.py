@@ -212,11 +212,17 @@ def ear_clean(base):
     out = ax - np.maximum(wide, hd.skull_x)
     nrm = np.asarray(hd.n)
     facing = np.clip((.30 - nrm[:, 1]) / .40, 0, 1)            # 1 where the surface faces forward or out, 0 facing back
-    far = _smoothstep((out - .004 * u) / (.010 * u))           # 0 within 4 mm of the skull, 1 past 14 mm
+    # The ear morph weights spread over the whole side of the skull (grix_look._hair_fit), so only what stands 1 cm or
+    # more past the skull is the ear blade; pass 2's 4 mm left green holes in the paint on the side of the head.
+    far = _smoothstep((out - .010 * u) / (.010 * u))           # 0 within 1 cm of the skull, 1 past 2 cm
     kill = hd.head * (hd.ear_w > .04) * facing * far
     val = np.zeros(len(hd.p), np.float32); sc.data.foreach_get("value", val)
     before = int((val > .5).sum())
-    val = (val * (1 - kill)).astype(np.float32); sc.data.foreach_set("value", val)
+    val = val * (1 - kill)
+    # A crisp hair line, as painted game hair has: the skin shader adds noise to this value before its .30-.55 cut,
+    # so values in between turned into green and dark blotches. Push them toward 0 or 1.
+    val = _smoothstep((val - .30) / .35)
+    val = val.astype(np.float32); sc.data.foreach_set("value", val)
     me.update()
     log(f"ear clean: scalp paint verts {before} -> {int((val > .5).sum())}")
     return before - int((val > .5).sum())
@@ -256,15 +262,15 @@ def painted_skin():
             col = b.inputs["Base Color"].links[0].from_socket
             sep = g.node("ShaderNodeSeparateXYZ"); g.link(g.node("ShaderNodeNewGeometry").outputs["Normal"], sep.inputs[0])
             up = g.rng(sep.outputs["Z"], -.55, .85)                      # 0 facing down, 1 facing up
-            shade = g.mix(1., col, (.58, .74, .72, 1), "MULTIPLY")       # cool deep green under the brow, nose and jaw
-            lit = g.mix(.30, col, (1.0, .88, .42, 1), "SCREEN")          # warm yellow-green on the top planes
+            shade = g.mix(1., col, (.66, .80, .66, 1), "MULTIPLY")       # cool deep green under the brow, nose and jaw
+            lit = g.mix(.10, col, (.80, 1.0, .30, 1), "SCREEN")          # warm yellow-green on the top planes (pass 2 at .30 went pale)
             col = g.mix(up, shade, lit)
             # soft brush streaks: noise stretched along one direction, a few percent either way
             streak = g.rng(g.noise(g.mapping(v, (2.5, 2.5, 18.0)), 3.0, 2.0, .5), .3, .7, .93, 1.06)
             cx = g.node("ShaderNodeCombineXYZ")
             for i in range(3): g.link(streak, cx.inputs[i])
             col = g.mix(1., col, cx.outputs[0], "MULTIPLY")
-            hs = g.node("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value = 1.15
+            hs = g.node("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value = 1.25
             g.link(col, hs.inputs["Color"]); g.link(hs.outputs["Color"], b.inputs["Base Color"])
             m[PAINTED] = True
         for nd in g.n:
