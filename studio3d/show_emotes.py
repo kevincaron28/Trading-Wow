@@ -455,7 +455,7 @@ def _library(H, cam, HP, Vector, body=None):
     lib["facepalm"] = fit("facepalm", {R: fp}, keep=.97)
     lib["facepalmOff"] = fit("facepalmOff", {R: dict(fp, target=fp_at + Vector((x * .05 * A, -.08 * A, -.04 * A)))}, keep=1.05)
     # pound: a fist on the chest over the heart, knocked twice (a raid leader rallying the guild)
-    po_at = Vector((-x * .10 * sw, mid.y - .26 * A, mid.z - .30 * A))
+    po_at = Vector((-x * .05 * sw, mid.y - .36 * A, mid.z - .22 * A))   # in front of the chest: .28 was inside Mags
     po = dict(target=po_at, pole=Vector((x, .35, -1)), along=Vector((-x, -.1, .15)), normal=Vector((0, .6, -.8)),
               curl=(1.3, 1.4, 1.45, 1.5), thumb=.85)
     lib["poundIn"] = fit("poundIn", {R: po})
