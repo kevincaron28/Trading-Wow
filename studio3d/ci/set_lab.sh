@@ -14,11 +14,11 @@ for g in ${ANCHORS//,/ }; do
   if [ "$g" = zip ]; then f=--wall; else f=--seat; fi
   "$B" -b --python "$S/set_lab.py" -- standin --id "$g" $f --out "$L/guests/$g/performed.blend" >> "$L/logs/standin.log" 2>&1
 done
-python3 "$S/set_lab.py" plan --out "$L/plan" --anchors "$ANCHORS"
 "$B" -b "$L/grix/face.blend" --python "$S/build_studio.py" -- --out "$L/set" --keep-host --no-render --cpu --episode "$EP" > "$L/logs/set.log" 2>&1
 "$B" -b "$L/set/goldcandle-studio-alpha.blend" --python "$S/newsroom_grix.py" -- --out "$L/newsroom" > "$L/logs/newsroom.log" 2>&1
 test -f "$L/newsroom/grix-newsroom.blend" || { tail -40 "$L/logs/newsroom.log"; exit 1; }
 fi
+python3 "$S/set_lab.py" plan --out "$L/plan" --anchors "$ANCHORS"
 "$B" -b "$L/newsroom/grix-newsroom.blend" --python "$S/show_stage.py" -- --guests "$L/guests" --plan "$L/plan" --out "$L/stage.blend" --shots "$L/shots.json" > "$L/logs/stage.log" 2>&1
 test -f "$L/stage.blend" || { tail -60 "$L/logs/stage.log"; exit 1; }
 grep -E "^(STAGE|NEWSROOM|WOW|DECOR|STUDIO)" "$L/logs/"*.log | cut -c1-240 || true

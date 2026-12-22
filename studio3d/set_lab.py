@@ -53,12 +53,14 @@ def plan(out: pathlib.Path, anchors):
         b = dict(speaker=spk, start=round(t, 2), length=length, shot=shot, role=role, text='')
         if partner: b['partner'] = partner
         beats.append(b); t += length
+    # the roles show_script.py writes, so show_shots.cut() is exercised: hook, open, verdict, toss, story, reply, sign
+    beat('grix', 'single', 'hook')
     beat('grix', 'quad', 'open')
-    beat('grix', 'single')
+    beat('grix', 'single', 'verdict')
     for g in anchors:
         if g == 'grix': continue
-        beat('grix', 'two', partner=g); beat(g, 'single'); beat(g, 'two')
-    beat('grix', 'single', 'sign')
+        beat('grix', 'two', 'toss', partner=g); beat(g, 'single'); beat(g, 'two', 'reply', partner='grix')
+    beat('grix', 'quad', 'sign')
     (out / 'timeline.json').write_text(json.dumps(dict(timeline=beats), indent=1))
     for g in anchors:
         d = out / 'anchors' / g; d.mkdir(parents=True, exist_ok=True)
@@ -151,18 +153,18 @@ def standin(out: pathlib.Path, gid, seat=False, wall=False):
     # face: head, nose and the long goblin ears; a viseme_PP shape key so the pipeline finds it
     fm = bpy.data.meshes.new(f'{gid} face'); face = bpy.data.objects.new(f'{gid} face', fm)
     scene.collection.objects.link(face); bm = bmesh.new()
-    blob(bm, (0, 0, 1.07 + hz), (.165, .155, .17), 24)
-    blob(bm, (0, -.17, 1.06 + hz), (.035, .06, .035), 10)
+    blob(bm, (0, 0, 1.07 + hz), (.135, .13, .15), 24)   # about the MPFB goblin head, 2x
+    blob(bm, (0, -.145, 1.06 + hz), (.03, .05, .03), 10)
     for sx in (1, -1):
         a, b = Vector((sx * .14, .01, 1.10 + hz)), Vector((sx * .40, .06, 1.20 + hz)); d = b - a
         m = Matrix.Translation((a + b) / 2) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Diagonal((1, .35, 1, 1))
         bmesh.ops.create_cone(bm, segments=12, radius1=.07, radius2=.005, depth=d.length, cap_ends=True, matrix=m)
-        blob(bm, (sx * .06, -.145, 1.10 + hz), (.028, .02, .028), 10)
+        blob(bm, (sx * .05, -.12, 1.10 + hz), (.024, .018, .024), 10)
     bm.to_mesh(fm); bm.free()
     fm.materials.append(skin); fm.materials.append(eye)
     for p in fm.polygons:
         c = sum((fm.vertices[i].co for i in p.vertices), Vector()) / len(p.vertices)
-        if c.y < -.12 and abs(abs(c.x) - .06) < .03 and abs(c.z - (1.10 + hz)) < .03: p.material_index = 1
+        if c.y < -.10 and abs(abs(c.x) - .05) < .03 and abs(c.z - (1.10 + hz)) < .03: p.material_index = 1
     vg = face.vertex_groups.new(name='head'); vg.add(list(range(len(fm.vertices))), 1.0, 'REPLACE')
     face.shape_key_add(name='Basis'); k = face.shape_key_add(name='viseme_PP')
     for v in k.data:

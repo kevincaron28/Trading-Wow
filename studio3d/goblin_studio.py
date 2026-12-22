@@ -1,6 +1,6 @@
 """GoldCandle Live: the newsroom as a goblin broadcast studio (Kevin, Dec 22).
 
-Kevin: "an actual Goblin broadcasting studio in world of warcraft forever", props placed properly, professionally made.
+Kevin asked for an actual goblin broadcasting studio in the game world, props placed properly, professionally made.
 The Dec 21 pass (goblin_decor.py) hung goblin harbour pieces on the old room; this pass builds the studio itself and
 places every piece by the camera that sees it:
 
@@ -90,6 +90,7 @@ def materials():
         crate=_painted("Studio crate wood", (.17, .10, .05), (.27, .16, .075), 4, rough=.85, stretch=(1, 1, 7)),
         gold=get("Coin gold") or _mat("Studio coin gold", (.95, .62, .16), 1, .28),
         lens=_mat("Studio lamp lens", (1.0, .85, .6), 0, .2, (1.0, .78, .45), 6.0),
+        lamp=_mat("Studio wall lamp glass", (1.0, .6, .25), 0, .3, (1.0, .52, .18), 7.0),
         onair=_mat("Studio on air red", (.9, .05, .03), 0, .4, (1.0, .06, .03), 9.0),
         onair_off=_mat("Studio on air box", (.05, .02, .02), .2, .5),
         glass=_mat("Studio dark glass", (.02, .03, .03), 0, .08),
@@ -353,16 +354,35 @@ def harbour_window(m, s=1):
     return c
 
 
+def wall_lamps(m):
+    """Brass wall lamps with glowing amber glass on the far ends of the angled walls and down the side walls: the room's
+    dark corners showed in the side seats' three-quarter shots. Emission only (no extra Cycles lights)."""
+    p = Piece("Studio wall lamps", m); spots = []
+    for s in (-1, 1):
+        c, rz, inw = side_wall_frame(s, 3.0); spots.append((c, rz))
+        ox = s * (SIDE_C.x + SIDE_LEN / 2 * math.cos(SIDE_ANG))
+        for y in (-.4, -3.4):
+            spots.append((Vector((ox - s * .02, y)), s * math.pi / 2))
+    for c, rz in spots:
+        W = Matrix.Translation((c.x, c.y, 3.95)) @ Matrix.Rotation(rz, 4, "Z")   # above the seated heads in every shot
+        p.box("brass", W @ Matrix.Translation((0, -.03, 0)), (.22, .06, .34))
+        p.rod("iron", W @ Vector((0, -.05, 0)), W @ Vector((0, -.30, .06)), .018)
+        p.lathe("lamp", W @ Matrix.Translation((0, -.34, -.02)), [(.07, 0), (.09, .08), (.08, .20), (.05, .24), (0, .25)], 16)
+        p.lathe("brass", W @ Matrix.Translation((0, -.34, .22)), [(.11, 0), (.06, .07), (.015, .10), (0, .10)], 16)
+        p.cyl("brass", W @ Matrix.Translation((0, -.34, -.03)), .085, .04, 16)
+    return p.done(shadows=False), len(spots)
+
+
 # ------------------------------------------------------------------ studio signs and floor
 def on_air(m):
     """The ON AIR box over the arch, screen right, lit red: every live studio has one."""
     import goblin_decor
-    x, y, z = 2.35, COL_Y - .30, SPRING_Z + .42
+    x, y, z = 1.80, COL_Y - .45, SPRING_Z + .25          # hung under the arch, right of the keystone: in every room shot
     p = Piece("Studio on air box", m)
     p.box("onair_off", T(x, y, z), (1.25, .22, .40)); p.box("brass", T(x, y - .115, z), (1.31, .02, .46))
     p.box("onair_off", T(x, y - .12, z), (1.19, .02, .34))
-    for dx in (-.4, .4):
-        p.rod("iron", (x + dx, y, z + .2), (x + dx * 1.2, y + .2, z + .95), .012)
+    for dx in (-.4, .4):                                  # two chains up to the arch
+        p.rod("iron", (x + dx, y, z + .2), (x + dx, y + .40, z + .75), .012)
     p.done()
     t = goblin_decor.text("Studio on air letters", "ON AIR", (x, y - .14, z - .01), .25, m["onair"], font="sans")
     t[TAG] = True; _made.append(t)
@@ -462,6 +482,7 @@ def apply(scene=None):
     rep["vault door"] = tuple(round(v, 2) for v in vault_door(m, -1))
     rep["harbour window"] = tuple(round(v, 2) for v in harbour_window(m, 1))
     on_air(m); floor_inlay(m, arc); palms(m)
+    rep["wall lamps"] = wall_lamps(m)[1]
     # cargo: back corners beside the desk's wings, below the counter top, clear of the seats' sight lines
     cargo(m, T(-5.35, -.55, 0, .35), "crates", 1)
     cargo(m, T(-4.95, -2.35, 0, -.2), "barrels", 2)
