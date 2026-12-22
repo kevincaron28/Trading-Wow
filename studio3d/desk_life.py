@@ -24,8 +24,7 @@ RB = 4.0                 # show_stage.RB: radius of the curved counter's back ed
 # spans about +-0.36 and the blue fascia lights reach 0.38; the fascia inset ends at about 0.73.
 LETTERING = .40
 SCONCES, GAUGES = .48, .62
-# Dec 22 (goblin_studio.py): out beside the desk's wings, not in the middle of the room shot in front of the lettering
-PRESS, BALANCE = -.95, .95
+PRESS, BALANCE = -.23, .24
 LOOP = 1.6               # seconds per coin from the press
 SIZE = 1.6               # the anchors are built at twice life size (newsroom_grix.py), so the props are scaled up too
 

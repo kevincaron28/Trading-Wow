@@ -15,6 +15,7 @@ places every piece by the camera that sees it:
 * an ON AIR box over the arch, lit red, the way every studio marks a live set;
 * a brass compass-and-coin inlay in the floor in front of the desk, where the wide shots used to show loose sacks;
 * cargo (crates, barrels, an open coin chest) only in the back corners, beside the desk's wings, below the counter top;
+  desk_life's coin press works beside the crates and its balance weighs coins by the open chest;
 * tidy: nothing hangs or stands between a camera and a face. The Dec 21 floor sacks, crates and rope in front of the desk
   go; the portholes and ship's wheel on the upper back wall go (the arch replaces them); the valves move off the middle
   of the pipe (they sat right above Grix's head in his close-up); palm fronds hang in from the ceiling corners.
@@ -458,7 +459,16 @@ def tidy():
     for o in bpy.data.objects:
         if o.name.startswith("Goblin valve") and o.parent is None and not o.get("gc_studio_moved"):
             o.location.x += 1.6 if o.matrix_world.translation.x > 0 else -1.6; o["gc_studio_moved"] = True; moved += 1
-    return dict(removed=gone, valves_moved=moved)
+    # desk_life's coin press and balance stood on the floor in front of the desk, right in the room shots (the real-anchor
+    # look run of Dec 22 showed the press big in the establishing shot's foreground): they become working pieces of the
+    # cargo corners, the press beside the crates (screen left), the balance on the floor by the open coin chest (screen right).
+    # Their animation is keyed on their own parts, so moving the root keeps it.
+    for nm, M in (("Desk life coin press", T(-4.45, -1.55, 0, -.55)), ("Desk life coin balance", T(4.25, -1.45, 0, .45))):
+        o = bpy.data.objects.get(nm)
+        if o is not None and not o.get("gc_studio_moved"):
+            sc = o.matrix_world.to_scale()
+            o.matrix_world = M @ Matrix.Diagonal((*sc, 1)); o["gc_studio_moved"] = True; moved += 1
+    return dict(removed=gone, moved=moved)
 
 
 def palms(m):

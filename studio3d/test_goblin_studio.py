@@ -45,10 +45,9 @@ def test_front_floor_clutter_is_cleared():
         assert k in SRC, k
 
 
-def test_props_beside_the_desk_not_in_front_of_it():
-    dl = (HERE / "desk_life.py").read_text()
-    ns = {}; exec(re.search(r"^PRESS, BALANCE = .*$", dl, re.M).group(0), ns)
-    assert ns["PRESS"] < -.8 and ns["BALANCE"] > .8, "coin press and balance out beside the desk wings (Dec 22)"
+def test_desk_life_props_move_to_the_cargo_corners():
+    assert '"Desk life coin press"' in SRC and '"Desk life coin balance"' in SRC
+    assert "gc_studio_moved" in SRC, "moved once, even if the studio is built twice"
 
 
 def test_built_with_bmesh_not_one_object_per_bolt():
