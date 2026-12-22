@@ -47,3 +47,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           OWNER: ${{ github.repository_owner }}
         run: python studio3d/render_watch.py missed | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Close alerts that no longer need Kevin (the show posted after all, or older than 3 days)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python studio3d/render_watch.py tidy | tee -a "$GITHUB_STEP_SUMMARY"

@@ -106,6 +106,17 @@ class WatchTests(unittest.TestCase):
                 job("compose", "completed", "success", started=NOW), job("publish", "completed", "success", started=NOW)]
         self.assertEqual(rw.decide(run("completed", "failure", attempt=1), jobs, NOW), {"problems": [], "rerun": False})
 
+    def test_alerts_close_once_the_show_posted_or_they_are_old(self):
+        jobs = [job("plan", "completed", "success"), job("Show: alert 2026-12-21 | Price alert | Frost Lotus jumps 40%", "completed", "success")]
+        self.assertEqual(rw.show_of(jobs), "goldcandle-113-alert-2026-12-21")
+        self.assertIsNone(rw.show_of([job("plan", "completed", "success")]))
+        fresh = {"created_at": iso(NOW - dt.timedelta(hours=2))}
+        old = {"created_at": iso(NOW - dt.timedelta(days=4))}
+        self.assertIn("posted after all", rw.close_reason(fresh, "goldcandle-113-alert-2026-12-21", lambda ep: True, NOW))
+        self.assertIsNone(rw.close_reason(fresh, "goldcandle-113-alert-2026-12-21", lambda ep: False, NOW))
+        self.assertIsNone(rw.close_reason(fresh, None, lambda ep: True, NOW))
+        self.assertIn("more than 3 days old", rw.close_reason(old, None, lambda ep: False, NOW))
+
     def test_failed_publish_is_never_rerun(self):
         # Dec 19: YouTube posted, TikTok's sign-in failed, the re-run posted the Blizzard news episode on YouTube again.
         jobs = [job("compose", "completed", "success", started=NOW), job("publish", "completed", "failure", started=NOW)]
