@@ -53,7 +53,8 @@ def room_wide(aim, centre, ay, span, top):
 
 def establish(aim, centre, ay, top):
     """ESTABLISH: high on the left front, the whole studio. Fixed to the set, not to the anchors."""
-    return aim('ESTABLISH', Vector((-2.3, ay - 8.1, top + 3.3)), Vector((0.0, ay + 1.0, top + 1.5)), 24, 11.0)
+    # aimed low enough that the host sits in the upper middle, clear of the captions (Dec 22 sample clip: "Grix here." sat on him)
+    return aim('ESTABLISH', Vector((-2.3, ay - 8.1, top + 3.4)), Vector((0.0, ay + 1.0, top + .85)), 24, 11.0)
 
 
 def tight(aim, gid, h, cams_now=None, lens=75):
