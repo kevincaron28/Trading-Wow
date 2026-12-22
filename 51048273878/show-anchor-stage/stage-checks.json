@@ -1,0 +1,154 @@
+{
+  "cameras": {
+    "CLOSE_grix": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    },
+    "ESTABLISH": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    },
+    "TWO_mags": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    },
+    "CLOSE_mags": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    },
+    "TIGHT_grix": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    },
+    "STAGE_WIDE": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    }
+  },
+  "anchors": {
+    "grix": [
+      {
+        "frame": 13,
+        "hands_gap": 0.018,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 147,
+        "hands_gap": 0.013,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 255,
+        "hands_gap": 0.154,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 326,
+        "hands_gap": 0.012,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 681,
+        "hands_gap": 0.008,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 789,
+        "hands_gap": 0.44,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 874,
+        "hands_gap": 0.004,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 892,
+        "hands_gap": 0.004,
+        "hands_through": 0,
+        "body_in_desk": 0
+      }
+    ],
+    "mags": [
+      {
+        "frame": 13,
+        "hands_gap": 0.001,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 147,
+        "hands_gap": 0.007,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 255,
+        "hands_gap": 0.002,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 326,
+        "hands_gap": 0.003,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 681,
+        "hands_gap": 0.014,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 789,
+        "hands_gap": -0.001,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 874,
+        "hands_gap": 0.008,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 892,
+        "hands_gap": 0.004,
+        "hands_through": 0,
+        "body_in_desk": 0
+      }
+    ]
+  },
+  "seat_moves": {
+    "mags": [
+      -0.004,
+      -0.007,
+      0.0
+    ]
+  },
+  "whole_show": {
+    "grix": {
+      "frames_checked": 33,
+      "hands_through": []
+    },
+    "mags": {
+      "frames_checked": 33,
+      "hands_through": []
+    }
+  },
+  "anchors_touching": []
+}

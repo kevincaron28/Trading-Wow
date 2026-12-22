@@ -1,0 +1,31 @@
+STAGE desk curved: radius 4.00, back edge 6.52 m long, {'bend': 12, 'rigid': 27, 'prop': 29, 'monitor': 2}
+STAGE guest mags objects 20 head (2.08, -0.51, 2.28)
+STAGE seat fit mags round 0: hands at r 4.055 (front 2.540, back 4.000), lowest 0.004 above the top in a quarter of frames, body from r 4.020, 4 of 33 frames over the counter
+STAGE seat fit mags round 1: hands at r 4.048 (front 2.540, back 4.000), lowest 0.004 above the top in a quarter of frames, body from r 4.012, 6 of 33 frames over the counter
+STAGE seat fit mags: moved (-0.004, -0.007, 0.0) (in 0.008 m, up 0.000 m)
+STAGE gaze grix: {'on_speaker': 0.86, 'changes': 13, 'looks': 6, 'forward': 'eyes', 'bones': ['neck01', 'head', 'eye.L', 'eye.R'], 'angles': {'mags': [77.0, -1.4]}, 'max_head': 45.0, 'max_eye': 20.0}
+STAGE gaze mags: {'on_speaker': 0.87, 'changes': 12, 'looks': 6, 'forward': 'eyes', 'bones': ['neck01', 'head', 'eye.L', 'eye.R'], 'angles': {'grix': [-74.2, 1.4]}, 'max_head': 45.0, 'max_eye': 20.0}
+STAGE react grix: {'count': 2, 'kinds': {'brow': 1, 'nod': 1}, 'keys': 4, 'bones': ['neck01', 'head'], 'first': [(13.364, 'brow'), (19.22, 'nod')]}
+STAGE react mags: {'count': 6, 'kinds': {'brow': 1, 'nod': 4, 'smile': 1}, 'keys': 9, 'bones': ['neck01', 'head'], 'first': [(0.953, 'brow'), (6.834, 'nod'), (9.19, 'nod'), (24.73, 'nod'), (28.315, 'nod'), (30.907, 'smile')]}
+STAGE habits: pick [{'anchor': 'mags', 'habit': 'thump', 'start': 8.518, 'end': 9.818, 'index': 2, 'why': 'toss'}]
+STAGE habits mags thump: {'side': 'R', 'lands': 9.02, 'frames': (257, 296)}
+STAGE emotes: plan [('grix', 'cheer', 0.62, 'role hook'), ('grix', 'wave', 4.8, 'script'), ('grix', 'nod', 8.38, 'script'), ('grix', 'point', 22.94, 'script'), ('grix', 'shrug', 26.302, 'script'), ('grix', 'salute', 31.443, 'script, instead of wave')]
+STAGE emote grix cheer at 0.62: {'side': 'R', 'frames': (7, 47)}
+STAGE emote grix wave at 4.80: {'side': 'R', 'frames': (135, 208)}
+STAGE emote grix point at 22.94: {'side': 'R', 'frames': (678, 730)}
+STAGE emote grix shrug at 26.30: {'side': 'LR', 'frames': (778, 836)}
+STAGE emote grix salute at 31.44: {'side': 'R', 'frames': (881, 967)}
+STAGE crane ESTABLISH 4.48-8.06 s: 1.3 m
+STAGE check camera CLOSE_grix: others in frame 0, faces blocked none
+STAGE check camera ESTABLISH: others in frame 0, faces blocked none
+STAGE check camera TWO_mags: others in frame 0, faces blocked none
+STAGE check camera CLOSE_mags: others in frame 0, faces blocked none
+STAGE check camera TIGHT_grix: others in frame 0, faces blocked none
+STAGE check camera STAGE_WIDE: others in frame 0, faces blocked none
+STAGE check anchor grix: [{"frame": 13, "hands_gap": 0.018, "hands_through": 0, "body_in_desk": 0}, {"frame": 147, "hands_gap": 0.013, "hands_through": 0, "body_in_desk": 0}, {"frame": 255, "hands_gap": 0.154, "hands_through": 0, "body_in_desk": 0}, {"frame": 326, "hands_gap": 0.012, "hands_through": 0, "body_in_desk": 0}, {"frame": 681, "hands_gap": 0.008, "hands_through": 0, "body_in_desk": 0}, {"frame": 789, "hands_gap": 0.44, "hands_through": 0, "body_in_desk": 0}, {"frame": 874, "hands_gap": 0.004, "hands_through": 0, "body_in_desk": 0}, {"frame": 892, "hands_gap": 0.004, "hands_through": 0, "body_in_desk": 0}]
+STAGE check anchor mags: [{"frame": 13, "hands_gap": 0.001, "hands_through": 0, "body_in_desk": 0}, {"frame": 147, "hands_gap": 0.007, "hands_through": 0, "body_in_desk": 0}, {"frame": 255, "hands_gap": 0.002, "hands_through": 0, "body_in_desk": 0}, {"frame": 326, "hands_gap": 0.003, "hands_through": 0, "body_in_desk": 0}, {"frame": 681, "hands_gap": 0.014, "hands_through": 0, "body_in_desk": 0}, {"frame": 789, "hands_gap": -0.001, "hands_through": 0, "body_in_desk": 0}, {"frame": 874, "hands_gap": 0.008, "hands_through": 0, "body_in_desk": 0}, {"frame": 892, "hands_gap": 0.004, "hands_through": 0, "body_in_desk": 0}]
+STAGE check whole show grix: hands through the top on 0 of 33 frames []
+STAGE check whole show mags: hands through the top on 0 of 33 frames []
+STAGE check anchors passing through each other: none
+STAGE check faces in frame: {'CLOSE_grix': {'grix': [0.5, 0.6268]}, 'TWO_mags': {'grix': [0.2198, 0.576], 'mags': [0.8043, 0.5633]}, 'CLOSE_mags': {'mags': [0.5, 0.6268]}, 'TIGHT_grix': {'grix': [0.5, 0.6167]}}
+STAGE saved /home/runner/studio-work/out/performed.blend anchors ['grix', 'mags'] cuts 8

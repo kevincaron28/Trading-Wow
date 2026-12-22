@@ -1,0 +1,167 @@
+{
+  "stage": true,
+  "cameras": [
+    {
+      "start": 0.0,
+      "camera": "CLOSE_grix",
+      "speaker": "grix"
+    },
+    {
+      "start": 4.48,
+      "camera": "ESTABLISH",
+      "speaker": "grix"
+    },
+    {
+      "start": 8.06,
+      "camera": "TWO_mags",
+      "speaker": "grix"
+    },
+    {
+      "start": 10.42,
+      "camera": "CLOSE_mags",
+      "speaker": "mags"
+    },
+    {
+      "start": 22.28,
+      "camera": "TIGHT_grix",
+      "speaker": "grix"
+    },
+    {
+      "start": 25.86,
+      "camera": "TWO_mags",
+      "speaker": "grix"
+    },
+    {
+      "start": 28.7,
+      "camera": "STAGE_WIDE",
+      "speaker": "grix"
+    },
+    {
+      "start": 29.3,
+      "camera": "CLOSE_grix",
+      "speaker": "grix"
+    }
+  ],
+  "head_uv": {
+    "STAGE_WIDE": {
+      "grix": [
+        0.4968,
+        0.4679
+      ],
+      "mags": [
+        0.9768,
+        0.4547
+      ]
+    },
+    "ESTABLISH": {
+      "grix": [
+        0.5223,
+        0.5038
+      ],
+      "mags": [
+        0.8063,
+        0.5006
+      ]
+    },
+    "CLOSE_grix": {
+      "grix": [
+        0.5,
+        0.6268
+      ],
+      "mags": [
+        2.5665,
+        0.5884
+      ]
+    },
+    "THREEQ_grix": {
+      "grix": [
+        0.5,
+        0.6692
+      ],
+      "mags": [
+        1.6506,
+        0.6192
+      ]
+    },
+    "CLOSE_mags": {
+      "grix": [
+        -1.5898,
+        0.6451
+      ],
+      "mags": [
+        0.5,
+        0.6268
+      ]
+    },
+    "THREEQ_mags": {
+      "grix": [
+        -0.4941,
+        0.6906
+      ],
+      "mags": [
+        0.5,
+        0.6692
+      ]
+    },
+    "TWO_mags": {
+      "grix": [
+        0.2198,
+        0.576
+      ],
+      "mags": [
+        0.8043,
+        0.5633
+      ]
+    },
+    "TIGHT_grix": {
+      "grix": [
+        0.5,
+        0.6167
+      ],
+      "mags": [
+        3.8192,
+        0.5551
+      ]
+    },
+    "TIGHT_mags": {
+      "grix": [
+        -2.866,
+        0.646
+      ],
+      "mags": [
+        0.5,
+        0.6167
+      ]
+    },
+    "CAM_01 / Anchor wide": {
+      "grix": [
+        0.4942,
+        0.7054
+      ],
+      "mags": [
+        1.376,
+        0.6885
+      ]
+    },
+    "CAM_02 / Presenter close": {
+      "grix": [
+        0.4875,
+        0.6289
+      ],
+      "mags": [
+        2.5478,
+        0.5908
+      ]
+    },
+    "CAM_03 / Three-quarter": {
+      "grix": [
+        0.4985,
+        0.671
+      ],
+      "mags": [
+        1.649,
+        0.621
+      ]
+    }
+  }
+}

@@ -1,0 +1,395 @@
+{
+ "type": "RAID MARKET",
+ "date": "DEC 21, 2026",
+ "period": "24H • ENDS 13:00 UTC",
+ "house": "US • PVP HORDE",
+ "filename": "goldcandle-113-raid-2026-12-21",
+ "kind": "raid",
+ "key": "2026-12-21",
+ "snapshot": 1797858000,
+ "source": "https://data.kcaron.top/recap/113/daily-2026-12-21.json",
+ "scenes": [
+  {
+   "label": "RAID PREP INDEX",
+   "title": "Flasks, elixirs and potions",
+   "metric": "+6.4%",
+   "tone": "up",
+   "before": 40.09,
+   "after": 42.66,
+   "before_label": "40.09 pts",
+   "after_label": "42.66 pts",
+   "voice": "Raid night shopping check. Over 24 hours, raid prices rose 6.4 percent.",
+   "note": "GoldCandle raid prep index, 24 hours",
+   "spark": null,
+   "index_id": "raidprep",
+   "index_chart": {
+    "kind": "raid",
+    "start": 1797771600,
+    "end": 1797858000,
+    "rows": [
+     [
+      499381,
+      40.09
+     ],
+     [
+      499382,
+      39.95
+     ],
+     [
+      499383,
+      39.91
+     ],
+     [
+      499384,
+      39.78
+     ],
+     [
+      499385,
+      39.49
+     ],
+     [
+      499386,
+      39.34
+     ],
+     [
+      499387,
+      39.42
+     ],
+     [
+      499388,
+      39.26
+     ],
+     [
+      499389,
+      39.05
+     ],
+     [
+      499390,
+      39.27
+     ],
+     [
+      499391,
+      39.38
+     ],
+     [
+      499392,
+      39.66
+     ],
+     [
+      499393,
+      39.95
+     ],
+     [
+      499394,
+      42.21
+     ],
+     [
+      499395,
+      45.9
+     ],
+     [
+      499396,
+      46.94
+     ],
+     [
+      499397,
+      47.54
+     ],
+     [
+      499398,
+      46.88
+     ],
+     [
+      499399,
+      46.04
+     ],
+     [
+      499400,
+      44.98
+     ],
+     [
+      499401,
+      44.19
+     ],
+     [
+      499402,
+      43.5
+     ],
+     [
+      499403,
+      43.2
+     ],
+     [
+      499404,
+      42.88
+     ],
+     [
+      499405,
+      42.66
+     ]
+    ]
+   }
+  },
+  {
+   "label": "RAID CONSUMABLES",
+   "title": "Sold in the last 24 hours",
+   "metric": "258K",
+   "tone": "up",
+   "note": "Flasks, elixirs and potions • +9.8% vs the day before",
+   "voice": "About 258 thousand flasks, elixirs and potions sold, up 9.8 percent on the day before.",
+   "before": 234873,
+   "after": 257903,
+   "before_label": "234,873/day",
+   "after_label": "257,903/day",
+   "before_key": "PREVIOUS PERIOD",
+   "after_key": "THIS PERIOD"
+  },
+  {
+   "label": "SHOPPING LIST",
+   "title": "Flask of Supreme Power",
+   "metric": "17g 70s",
+   "price": 177010,
+   "tone": "up",
+   "icon_item": 13512,
+   "note": "1,038 sold/day • +4.1% in 24h",
+   "spark": [
+    170000,
+    170000,
+    169993,
+    167886,
+    167758,
+    167660,
+    167342,
+    165596,
+    165596,
+    165596,
+    165596,
+    169998,
+    190069,
+    198472,
+    198472,
+    198472,
+    191193,
+    191193,
+    189896,
+    189889,
+    179799,
+    179794,
+    178844,
+    178521
+   ],
+   "voice": "Flask of Supreme Power, up 4.1 percent: 17 gold, 70 silver.",
+   "icon": "134821",
+   "about": "Flask"
+  },
+  {
+   "label": "SHOPPING LIST",
+   "title": "Flask of the Titans",
+   "metric": "17g 51s",
+   "price": 175091,
+   "tone": "up",
+   "icon_item": 13510,
+   "note": "586 sold/day • +9.8% in 24h",
+   "spark": [
+    159479,
+    159330,
+    159299,
+    159268,
+    159160,
+    159099,
+    159099,
+    158899,
+    158899,
+    157301,
+    157111,
+    157111,
+    157111,
+    180407,
+    180407,
+    189815,
+    189815,
+    183998,
+    180407,
+    180407,
+    182941,
+    183597,
+    182941,
+    179764
+   ],
+   "voice": "Flask of the Titans: 17 gold, 51 silver, up 9.8 percent.",
+   "icon": "134842",
+   "about": "Flask"
+  },
+  {
+   "label": "SHOPPING LIST",
+   "title": "Flask of Distilled Wisdom",
+   "metric": "18g 44s",
+   "price": 184400,
+   "tone": "up",
+   "icon_item": 13511,
+   "note": "481 sold/day • +5.4% in 24h",
+   "spark": [
+    175000,
+    174899,
+    174800,
+    172391,
+    172391,
+    171065,
+    171065,
+    170712,
+    170637,
+    170712,
+    176309,
+    176509,
+    194742,
+    194742,
+    211275,
+    211275,
+    197873,
+    197873,
+    191845,
+    190877,
+    186909,
+    186880,
+    186096,
+    186093
+   ],
+   "voice": "Up 5.4 percent, Flask of Distilled Wisdom: 18 gold, 44 silver.",
+   "icon": "134877",
+   "about": "Flask"
+  },
+  {
+   "label": "ALCHEMY MATS",
+   "title": "Herb index",
+   "metric": "+5.3%",
+   "tone": "up",
+   "before": 24.17,
+   "after": 25.46,
+   "before_label": "24.17 pts",
+   "after_label": "25.46 pts",
+   "voice": "The herbs behind them rose 5.3 percent.",
+   "note": "GoldCandle herb index, 24 hours",
+   "spark": null,
+   "index_id": "herbs",
+   "index_chart": {
+    "kind": "raid",
+    "start": 1797771600,
+    "end": 1797858000,
+    "rows": [
+     [
+      499381,
+      24.17
+     ],
+     [
+      499382,
+      24.26
+     ],
+     [
+      499383,
+      24.3
+     ],
+     [
+      499384,
+      24.35
+     ],
+     [
+      499385,
+      24.4
+     ],
+     [
+      499386,
+      24.32
+     ],
+     [
+      499387,
+      24.35
+     ],
+     [
+      499388,
+      24.35
+     ],
+     [
+      499389,
+      24.47
+     ],
+     [
+      499390,
+      24.47
+     ],
+     [
+      499391,
+      24.46
+     ],
+     [
+      499392,
+      24.63
+     ],
+     [
+      499393,
+      24.92
+     ],
+     [
+      499394,
+      26.25
+     ],
+     [
+      499395,
+      27.12
+     ],
+     [
+      499396,
+      27.38
+     ],
+     [
+      499397,
+      27.76
+     ],
+     [
+      499398,
+      27.27
+     ],
+     [
+      499399,
+      26.92
+     ],
+     [
+      499400,
+      26.6
+     ],
+     [
+      499401,
+      25.99
+     ],
+     [
+      499402,
+      25.77
+     ],
+     [
+      499403,
+      25.69
+     ],
+     [
+      499404,
+      25.45
+     ],
+     [
+      499405,
+      25.46
+     ]
+    ]
+   }
+  }
+ ],
+ "ticker": [
+  [
+   "FLASK OF NATURAL PRECISION 31g 7s 68c",
+   "up"
+  ],
+  [
+   "MAJOR MANA POTION 1g 10s 6c",
+   "up"
+  ]
+ ],
+ "anchor": "mags",
+ "cta": "Raiders, subscribe for daily WoW Forever deals."
+}

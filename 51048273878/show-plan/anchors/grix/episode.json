@@ -1,0 +1,37 @@
+{
+ "kind": "show",
+ "scenes": [
+  {
+   "metric": "+6.4%",
+   "tone": "up"
+  },
+  {
+   "metric": "+6.4%",
+   "tone": "up"
+  },
+  {
+   "metric": null,
+   "tone": "gold"
+  },
+  {
+   "metric": "+6.4%",
+   "tone": "up"
+  },
+  {
+   "metric": "17g 70s",
+   "tone": "up"
+  },
+  {
+   "metric": "17g 70s",
+   "tone": "up"
+  },
+  {
+   "metric": "+6.4%",
+   "tone": "up"
+  },
+  {
+   "metric": null,
+   "tone": "gold"
+  }
+ ]
+}
