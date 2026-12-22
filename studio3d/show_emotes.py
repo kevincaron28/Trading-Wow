@@ -63,7 +63,7 @@ def fallback(b):
     text = str(b.get("voice") or "")
     if role == "open": return "wave"
     if role == "sign": return "salute"
-    if role in ("toss", "handoff"): return "point"
+    if role in ("toss", "handoff"): return None      # the word gesture opens a palm to the partner; a point aims at the viewer
     if role in ("reply", "link", "react"): return "nod"
     if role == "aside": return "laugh" if "!" in text else "nod"
     if role == "hook":
@@ -121,6 +121,7 @@ def plan(meta, anchors=None, seated=SEATED, avoid=()):
         a = b.get("speaker")
         if a not in anchors or a not in seated or k not in vis: continue
         want = emote_of(b)
+        if want == "point" and b.get("role") in ("toss", "handoff"): want = "nod"   # point aims at the viewer, not the partner
         if want is None: continue
         why = "script" if b.get("emote") in EMOTES else "role %s" % b.get("role")
         options = [want] + [x for x in ALTERNATES.get(want, ()) if x != want]
