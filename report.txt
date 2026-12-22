@@ -1,0 +1,28 @@
+Lively voices preview (ROADMAP item 19). Sample plans (media/ci/voice-samples), not today's data.
+
+Posted length of each one-desk short (seconds, title frame included; must stay <= 35):
+  alert   before 25.33  after 25.63   loudness after the show's chain: before -14.2 LUFS, after -14.0 LUFS   voice kokoro:grix,kokoro:zip
+  daily   before 30.49  after 31.67   loudness after the show's chain: before -14.1 LUFS, after -14.0 LUFS   voice kokoro:grix
+  news    before 27.87  after 28.89   loudness after the show's chain: before -14.1 LUFS, after -14.1 LUFS   voice kokoro:fenwick,kokoro:grix
+  raid    before 32.35  after 34.03   loudness after the show's chain: before -14.0 LUFS, after -14.1 LUFS   voice kokoro:grix,kokoro:mags
+  weekly  before 28.99  after 29.87   loudness after the show's chain: before -14.1 LUFS, after -14.1 LUFS   voice kokoro:grix
+  long news-team show: before 77.69 s, after 79.69 s
+
+Rhubarb mouth cues per anchor (long show) and share of each pause with the mouth shut:
+  grix     {'cues_off': 246, 'cues_on': 255, 'mouth_shut_in_pauses': [{'pause': [np.float64(32.75), np.float64(33.2)], 'shut': 0.27, 'shapes': 'BA'}]}
+  zip      {'cues_off': 54, 'cues_on': 48, 'mouth_shut_in_pauses': [{'pause': [np.float64(14.9), np.float64(15.35)], 'shut': 1.0, 'shapes': 'BXB'}]}
+  fenwick  {'cues_off': 86, 'cues_on': 84, 'mouth_shut_in_pauses': [{'pause': [np.float64(56.29), np.float64(56.74)], 'shut': 1.0, 'shapes': 'EXG'}]}
+  mags     {'cues_off': 91, 'cues_on': 93, 'mouth_shut_in_pauses': [{'pause': [np.float64(66.71), np.float64(67.16)], 'shut': 1.0, 'shapes': 'XB'}]}
+
+Lines in the samples:
+  grix     4.18s -> 4.00s  {"mood": "up"}  379 percent above its seven day average: Five of Portals.
+  grix     5.26s -> 5.86s  {"sound": "Heh heh."}  Here's my call. 379 percent over its average: sellers, list now. Buyers, wait.
+  grix     1.36s -> 1.88s  {"sound": "Heh."}  Look at it go. Thanks, Zip.
+  grix     6.96s -> 7.36s  {"mood": "up", "pause_at": 11}  Back to the big board. Elixir of Wicked Regeneration is up 96 percent this week, now 2 gold, 70 silver.
+  zip      1.10s -> 1.10s  {}  Look at this one, Grix!
+  zip      6.72s -> 6.70s  {"mood": "up", "pause_at": 6}  Market alert. Five of Portals is 379 percent above its seven day average, at 25 gold.
+  fenwick  1.96s -> 1.96s  {}  3 changes today, Grix.
+  fenwick  11.20s -> 11.34s  {"pause_at": 22}  Major Mana Potion now has a 2 minute cooldown, up from 1 minute. Major Mana Potion trades near 1 gold, 15 silver, 43 percent below its seven day average.
+  mags     1.52s -> 1.52s  {}  Happy raiders tonight, Grix.
+  mags     5.38s -> 5.92s  {"mood": "down", "pause_at": 7}  Raid prep report. Raid consumable prices fell 36 percent in 24 hours.
+  mags     5.04s -> 5.04s  {}  Flask of Supreme Power: 19 gold, 75 silver, down 46 percent.
