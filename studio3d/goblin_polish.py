@@ -10,7 +10,8 @@ What a game goblin has that ours lacked, and what this file does about it:
   MPFB fits hair, glasses and earrings to it. grix_ears.py still measures the ears at the stage, so ear acting works.
 * teeth(): pointed teeth. Each tooth island of the MakeHuman teeth is tapered toward its biting tip (upper teeth
   point down, lower teeth up), so the grin reads as a goblin's. All teeth shape keys get the same change.
-* hands(): bigger hands (game goblins have huge hands). The wrist scale is raised from the build's value.
+* hands(): bigger hands (game goblins have huge hands). The wrist scale is raised from the build's value, except Grix:
+  at the desk, 1.28 or more sinks his resting palms 4-11 mm into the counter (motion_stills desk check), so he keeps 1.22.
 * legs(): standing anchors (Zip at the wall) get short goblin legs and big feet: the thigh bone is scaled down
   (the whole leg follows) and the foot scaled back up. stand_wall.py grounds him by his lowest vertex as before.
   Seated anchors keep their legs, so desk and seat fitting are untouched.
@@ -28,7 +29,7 @@ ON = os.environ.get("GOLDCANDLE_GOBLIN_POLISH", "1") != "0"
 # Per anchor. legs/feet only for anchors that stand on camera.
 SPEC = {
     "grix":    dict(ear_broad=1.32, ear_long=1.08, ear_tilt=-7.0, teeth=.75,  # hands stay at grix_look's 1.22: 1.28 and 1.34 sank the resting palms 4-11 mm into the desk (motion desk check)
-                    nose=1.10, brow=1.0, eye_shrink=.30),  # head x1.05 moved him at the desk: palms sank (desk check)
+                    nose=1.10, brow=1.0, eye_shrink=.30, head=1.05),
     "zip":     dict(ear_broad=1.30, ear_long=1.08, ear_tilt=-10.0, teeth=.75, hands=1.50, legs=.72, feet=1.28,
                     nose=1.10, brow=.8, eye_shrink=.25, head=1.06),
     "mags":    dict(ear_broad=1.28, ear_long=1.06, ear_tilt=-5.0, teeth=.75, hands=1.50, nose=1.08, brow=1.0, eye_shrink=.25),
