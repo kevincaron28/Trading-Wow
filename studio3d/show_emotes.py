@@ -441,11 +441,13 @@ def _library(H, cam, HP, Vector, body=None):
               along=Vector((-x * .85, -.1, .45)), normal=Vector((0, 1, -.1)), curl=(.1, .12, .15, .2), thumb=.1)
     lib["heart"] = fit("heart", {R: ht})
     # pump: a fist at chest height in front, then yanked down and back to the ribs ("yes!"), elbow driving back
-    pu = dict(target=Vector((x * .55 * sw, mid.y - .42 * A, desk + .62 * rise)), pole=Vector((x, .5, -1)),
+    # (first test: the fist only rose to the chest and read as a raised hand; now it starts at the shoulder and ends
+    # low at the side with the elbow driven back)
+    pu = dict(target=Vector((x * .62 * sw, mid.y - .40 * A, desk + .88 * rise)), pole=Vector((x, .5, -1)),
               along=Vector((x * .1, -.3, 1)), normal=Vector((-x, -.2, 0)), **fist)
     lib["pumpUp"] = fit("pumpUp", {R: pu})
-    lib["pumpDown"] = fit("pumpDown", {R: dict(pu, target=Vector((x * .62 * sw, mid.y - .22 * A, desk + .30 * rise)),
-                                               along=Vector((x * .05, -.45, .85)))})
+    lib["pumpDown"] = fit("pumpDown", {R: dict(pu, target=Vector((x * .74 * sw, mid.y - .10 * A, desk + .22 * rise)),
+                                               pole=Vector((x * .6, 1, -.6)), along=Vector((x * .05, -.55, .8)))})
     # facepalm: the palm flat on the brow above the eyes, fingers up over the forehead; the head tips into it (LAYER)
     fp_at = brow + Vector((x * radius * .12, -radius * 1.02, radius * .05))
     fp = dict(target=fp_at, pole=Vector((x, .1, -1)), along=Vector((-x * .35, -.15, 1)), normal=Vector((0, 1, .1)),
@@ -547,7 +549,9 @@ FACE = {
     "nod": {"mouthSmileLeft": .15, "mouthSmileRight": .15},
     "pump": {"mouthSmileLeft": .45, "mouthSmileRight": .45, "Grix_Happy": .35, "Grix_EarPerk": .5, "cheekSquintLeft": .25,
              "cheekSquintRight": .25},
-    "facepalm": {"eyeBlinkLeft": .55, "eyeBlinkRight": .55, "browInnerUp": .3, "mouthFrownLeft": .25, "mouthFrownRight": .25},
+    # negative offsets take the show's grin off for the moment (the face keys clamp at 0)
+    "facepalm": {"eyeBlinkLeft": .55, "eyeBlinkRight": .55, "browInnerUp": .3, "mouthFrownLeft": .3, "mouthFrownRight": .3,
+                 "Grix_Happy": -.6, "Grix_Smug": -.4, "Grix_Laughing": -.5, "mouthSmileLeft": -.5, "mouthSmileRight": -.5},
     "pound": {"browDownLeft": .3, "browDownRight": .3, "mouthPressLeft": .15, "mouthPressRight": .15},
     "adjust": {"Grix_Smug": .35, "eyeSquintLeft": .15, "eyeSquintRight": .15},
 }
