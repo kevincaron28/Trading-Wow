@@ -136,6 +136,7 @@ def relaxed_rest(H):
         except Exception as e:   # never stop an episode over the resting pose: keep the old one
             print("HANDS rest on desk skipped:", repr(e), flush=True)
     out = H.capture()
+    if hasattr(H, "reset_scale"): H.reset_scale()   # bone scale back (grix_motion.Hands.__init__)
     H.apply(H.rest)
     return out
 
