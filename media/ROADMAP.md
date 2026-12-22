@@ -286,6 +286,43 @@ the anchors task; this phase is the script side and how the three meet.
 - [ ] **48. Lines that know more.** Ideas that need data the scenes don't carry yet: a profession aside for index cards (the index's biggest sector, already a verified figure), Darkmoon cards and other items with no kind (`about` empty), and Mags's tag naming the next raid night (needs a raid schedule source). Status: open.
 - [ ] **49. Grow the bank with free AI.** `script_ai.py` proposes whole lines for the `show_lines.py` banks; next, let it propose new parts for `line_bank.py` (a greeting, a react remark, a trade action), so each kept part adds dozens of lines. Also: Fenwick and Zip say little in a short show (their reply is cut there), so give them a short-show line of their own when it fits the 35 s limit; and a Darkmoon card kind for card items. Who: Claude. Status: open.
 
+### Phase 10: visual polish (Kevin's Dec 22 notes)
+Kevin, Dec 22: "what other visual work we can do on goldcandle to make this better and more polished?", then "Add and
+make stills" for the list below. Labelled V1, V2 ... so they never clash with other numbers. Proposals: nothing here is
+built until Kevin has seen a quick still. Found from the Dec 22 test show stills (`goldcandle-studio-2026-12-22`,
+`goldcandle-anchors-2026-12-22`) and outside guides on safe zones and caption styles (sources at the end of this file).
+Ranked by look change for the effort.
+
+- [ ] **V1. A clean top band.** The header packs logo, GOLD NEWS, LIVE FROM THE TRADING FLOOR, date, realm, the AI label and
+  the data time in small Inter text; at phone size most of it can't be read, and at 5.1 s of the Dec 22 test show it sits on
+  Grix's brow just above his glasses. App buttons cover about the top 15% (288 px) anyway. Keep the logo, ON AIR and a small
+  AI label (YouTube's rules need it); show date and realm once, in the first lower third. A test fails if any header pixel
+  overlaps the speaker's eyes (extend item 2's check to the header). Who: Claude. Size: S. Status: first stills Dec 22.
+- [ ] **V2. Colour grade and lens finish.** The picture is one muddy orange-brown and the goblins don't separate from the set;
+  the screen wall behind close-ups is sharp and busy. In Blender's compositor (free): warmer skin, cooler shadows, soft bloom
+  on lanterns and screens, a light vignette; shallow focus on close-ups and three-quarter singles so the screen wall softens
+  (`show_stage.aim` already takes an f-stop; most show cameras pass none). Switch to turn it off, like `GOLDCANDLE_ANCHOR_FINISH`.
+  Check the render time per frame. Who: Claude. Size: S to M. Status: first stills Dec 22.
+- [ ] **V3. A goblin graphics kit.** All overlays are flat Inter boxes in an app style, so the 3D goblin world and the graphics
+  read as two shows. One kit for header, ticker, lower third and chart cards: brass, parchment and riveted-iron frames, a free
+  (OFL) display font with character for headings (Inter stays for small figures), one in and out move for all (slide, small
+  overshoot, settle). Original art only. Who: Claude; ChatGPT can mock frames (brief B). Size: L (M for header, ticker and
+  lower third first). Status: open.
+- [ ] **V4. Grix beside the charts.** Same as item 13 (waist-up beside the card, pointing at the part being said); listed here
+  for the ranking only. Status: see item 13.
+- [ ] **V5. The figure lands.** Each story's big number stamps in on the spoken word: a scale punch, a small gold-coin spark and
+  a short coin sound. It shows the published figure from its first frame (item 33), so nothing counts up. Who: Claude.
+  Size: S to M. Status: open.
+- [ ] **V6. Caption style.** One fixed band in the lower middle (above y 1390, clear of faces), 2 to 4 words at a time, item
+  names and figures in gold, strong outline. Today the captions are plain white and move with the shot (on the desk in the
+  room shot). Belongs with the captions work (PR 287). Who: Claude. Size: S. Status: open, pass to the captions work.
+- [ ] **V7. Set surfaces and close-up backgrounds.** Stone floor and desk wood read as flat cartoon tiles next to the detailed
+  goblins (`painted_textures.py`), and in close-ups floor tiles show above the desk behind Grix. Bevels, roughness and dirt,
+  a darker floor, and close-up cameras framed so the screen wall, not the floor, sits behind heads. Who: Claude. Size: M.
+  Status: open; touches item 16 (desk front) and item 46 (Zip's shots).
+- [ ] **V8. Smoother goblin motion.** Same as item 15 (RIFE in-betweens), plus light motion blur on the goblins. Listed here
+  for the ranking only. Status: see item 15.
+
 ## Suggested order
 Items 2, 3 and 6 first (small and clearly wrong today), then 1, 4, 8 and 10 together as one sample for Kevin, then 7 so everything
 after that is measured. Items 8 to 10 cost no extra render time and should change how alive the show feels the most.
@@ -333,4 +370,6 @@ Attach: the MP4 or the YouTube link. Compare its notes with the table above befo
 - YouTube Analytics metrics: https://developers.google.com/youtube/analytics/metrics
 - Gaze while speaking and listening (SIGGRAPH): https://dgp.toronto.edu/projects/s3-conversational-gaze/S3_Gaze_Animation/paper_pdf.pdf (found by search, not read in full)
 - Practical-RIFE: https://github.com/hzwer/Practical-RIFE ; Audio2Face-3D SDK: https://github.com/NVIDIA/Audio2Face-3D-SDK
+- Phase 10, safe zone working margins (top about 15%, sides 10 to 15%, bottom 25 to 35%; a guide, not platform specs): https://reap.video/blog/short-form-video-safe-zones
+- Phase 10, caption styles (word highlight, 5 to 8 words a line, avoid the bottom 20%, strong contrast; a vendor blog whose figures are unsourced): https://www.opus.pro/blog/best-caption-presets-styles-boost-retention
 - Advice on ideal Shorts length and "percent viewed" targets comes from creator blogs that disagree with each other, so no target from them is used here.
