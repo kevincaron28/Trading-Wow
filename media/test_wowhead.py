@@ -29,7 +29,38 @@ def make(k="2026-12-21-w384317", now=NOW, forum_post=False, cat=None, prices=Non
     story = wowhead.find(ITEMS, k, now, forum_post)
     return story and news.wowhead_episode(story, cat or {"1": ["Arcane Powder"]}, prices or {}, k, base_episode, speech_gold)
 
+# Kaivax's real post of Dec 21 2026 (us.forums.blizzard.com/en/wow/t/2457893/1), the source behind Wowhead's mage story.
+MAGE_POST = {"id": 31414124, "topic_id": 2457893, "post_number": 1, "username": "Kaivax", "user_title": "Community Manager",
+             "created_at": "2026-12-21T18:54:02.650Z", "cooked": (
+    "<p>With scheduled weekly maintenance in each region, we’ll implement the following adjustments to increase the damage that "
+    "Mages deal with several Fire and Arcane abilities, based on preliminary data.</p><h2>Classes</h2><ul><li><strong>Mage</strong><ul>"
+    "<li>Pyroblast (non-periodic) base impact damage increased by 11%.</li><li>Fire Blast base damage increased by 9%.</li>"
+    "<li>Fireball (non-periodic) base impact damage increased by 13%.</li><li>Scorch base damage increased by 12%</li>"
+    "<li>Arcane Missiles base damage increased by 13%.</li><li>Arcane Blast base damage increased by 14%.</li>"
+    "<li>Arcane Wrath base damage increased by 19%.</li></ul></li></ul><p>We will continue to monitor class performance, and we "
+    "expect to make additional class changes in January, based on what we see after this adjustment.</p>")}
+MAGE_TRACKER = {"posts": [{"id": 31414124, "topic_id": 2457893, "topic_title": "Mage Tuning Incoming - December 22",
+                           "created_at": "2026-12-21T18:54:02.650Z", "category_id": 347}]}
+
 class WowheadTests(unittest.TestCase):
+    def test_mage_story_says_every_buff_from_blizzards_post(self):
+        # Kevin, Dec 22 (item 50): "it mentions there are mage buffs but doesnt say what are the actuall buffs".
+        story = wowhead.find(ITEMS, "2026-12-21-w384317", NOW)
+        ep = news.wowhead_episode(story, {}, {}, "2026-12-21-w384317", base_episode, speech_gold, MAGE_TRACKER, {31414124: MAGE_POST}.get)
+        lead, buffs = ep["scenes"]
+        self.assertEqual(lead["voice"], "Mage players, buffs are on the way with tomorrow's weekly reset.")
+        self.assertEqual(buffs["voice"], "Mage damage goes up: Pyroblast impact 11 percent, Fire Blast 9, Fireball impact 13, Scorch 12, "
+                         "Arcane Missiles 13, Arcane Blast 14, and Arcane Wrath 19 percent. For the auction house: stronger mages can "
+                         "mean more of them in raids, and more demand for their gear.")
+        self.assertEqual((buffs["label"], buffs["title"], buffs["metric"]), ("MAGE", "Damage up 9% to 19%", "BUFF"))
+        self.assertEqual(ep["blizzard"], "https://us.forums.blizzard.com/en/wow/t/2457893/1")
+        self.assertIn("Full official post from Blizzard: https://us.forums.blizzard.com/en/wow/t/2457893/1", metadata(ep)["youtube"]["description"])
+        # no matching post (another class, or none at all): one honest line, no guessing
+        for tr in (None, {"posts": [dict(MAGE_TRACKER["posts"][0], topic_title="Warrior Tuning")]}):
+            post = dict(MAGE_POST, cooked=MAGE_POST["cooked"].replace("Mage", "Warrior").replace("Pyroblast", "Execute"))
+            e = news.wowhead_episode(story, {}, {}, "2026-12-21-w384317", base_episode, speech_gold, tr, {31414124: post}.get)
+            self.assertEqual(len(e["scenes"]), 1); self.assertTrue(e["scenes"][0]["voice"].endswith("The exact changes aren't on Blizzard's forums yet."))
+
     def test_todays_two_announcements_each_get_a_short(self):
         self.assertEqual(wowhead.due(ITEMS, NOW), ["2026-12-21-w384316", "2026-12-21-w384317"])
         mage, token = make(), make("2026-12-21-w384316")
@@ -97,7 +128,7 @@ class WowheadTests(unittest.TestCase):
         self.assertEqual(wowhead.due(items, later), ["2026-12-21-w384316", "2026-12-21-w384317", "2026-12-21-w384318"])
         s = wowhead.find(items, "2026-12-21-w384318", later)
         self.assertEqual((s["title"], s["metric"], s["urgent"]), ("Barrow Deeps nerfed", "NERF", True))
-        self.assertIn("just made Barrow Deeps easier", s["voice"])
+        self.assertIn("just made the eighth boss of Barrow Deeps easier", s["voice"])   # which boss (item 50)
         ep = news.wowhead_episode(s, {}, {}, "2026-12-21-w384318", base_episode, speech_gold)
         self.assertTrue(ep["urgent"])
         self.assertFalse(wowhead.find(items, "2026-12-21-w384316", later)["urgent"])   # no token: news, not a balance change
