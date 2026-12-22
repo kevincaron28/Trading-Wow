@@ -466,16 +466,17 @@ if __name__ == "__main__":
 def test_lead_figure_is_said_once():
     # Audit P7 (Kevin, Dec 22): the hook says the figure and the name; the lead story then says what the hook didn't.
     import re
-    for kind in ("daily", "weekly", "alert", "raid"):
+    for kind in ("daily", "weekly"):
         eps = load([kind]); show = S.build(eps); S.check(show, eps)
         beats = show["beats"]
         hook = next(b for b in beats if b["role"] == "hook")
         story = next(b for b in beats if b["role"] == "story")
         figure = re.search(r"(\d[\d.,]*) percent", hook["voice"]).group(1)
         assert f"{figure} percent" not in story["voice"], (kind, story["voice"])
-        name = eps[kind]["scenes"][0]["title"]
-        if kind != "raid":
-            assert name not in story["voice"], (kind, story["voice"])
+        assert eps[kind]["scenes"][0]["title"] not in story["voice"], (kind, story["voice"])
+    for kind in ("alert", "raid"):   # their first story is their chart moment: it keeps its own line
+        eps = load([kind]); story = next(b for b in S.build(eps)["beats"] if b["role"] == "story")
+        assert story["voice"] == eps[kind]["scenes"][0]["voice"], (kind, story["voice"])
     # A story that is not the lead keeps its own full line.
     eps = load(["daily"]); beats = S.build(eps)["beats"]
     assert any(b["voice"] == eps["daily"]["scenes"][1]["voice"] for b in beats if b["role"] == "story")

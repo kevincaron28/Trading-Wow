@@ -130,7 +130,9 @@ def _cams(beats, who):
 
 def lead_split(b, first):
     """The first story of each desk opens on the anchor (with the strap), then its chart takes the screen."""
-    return min(2.6, 0.4 * b["length"]) if first and b["role"] == "story" and b["shot"] == "single" and b["length"] >= 4.5 else None
+    # 3.5 s (was 4.5): since the lead story no longer repeats the hook's figure (audit P7) it runs about 4 s, and it still
+    # needs its chart, which Grix beside the chart (item 13) also uses.
+    return min(2.6, 0.4 * b["length"]) if first and b["role"] == "story" and b["shot"] == "single" and b["length"] >= 3.5 else None
 
 
 def sign_split(b):
