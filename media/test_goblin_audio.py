@@ -87,5 +87,20 @@ class GoblinAudio(unittest.TestCase):
         try: self.assertNotIn("zephorn", names(b("ACROSS THE COUNTER"), None))
         finally: del os.environ["GOLDCANDLE_DESK_TAGS"]
 
+    def test_opening_is_down_before_the_first_word(self):
+        # Kevin, Dec 22: Grix's first words were lost under the opening.
+        n = int(4 * ga.SR); g = ga.open_under(n, 1.12)
+        self.assertAlmostEqual(float(g[0]), 1.0, places=3)                              # full over the title
+        self.assertLessEqual(float(g[int((1.12 - ga.OPEN_CLEAR) * ga.SR)]), ga.OPEN_UNDER + 1e-3)   # down before the word
+        self.assertTrue(np.all(np.diff(g) <= 1e-6))                                      # it only fades
+
+    def test_title_whoosh_is_over_before_the_first_word(self):
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "studio3d"))
+        import show3d
+        start = 1.0 - show3d.TITLE_TURN; w = ga.turn_soft(0); end = start + len(w) / ga.SR
+        loud = start + np.argmax(np.abs(w)) / ga.SR
+        self.assertLess(loud, 1.0)                     # its peak lands on or before the cut
+        self.assertLess(end, 1.0 + 0.2)                # gone by Grix's first word (0.1 to 0.2 s after the cut)
+
 if __name__ == "__main__":
     unittest.main()
