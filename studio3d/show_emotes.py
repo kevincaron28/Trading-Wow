@@ -17,8 +17,9 @@ it has one, else a choice from the line's role and tone (fallback()). A story li
 * at most one emote per line, landing on its stressed word (gesture_plan.stressed: the first figure, else the item,
   else a long word); greetings (wave, salute, bow, nod) land as the line starts, a sign-off's salute or bow on its last
   word;
-* only while that goblin's body is on screen in its own line (show_habits.on_screen), and only for goblins seated at
-  the desk (Zip at the screen wall keeps stand_wall.py's standing gestures);
+* only while that goblin's body is on screen in its own line (show_habits.on_screen); Zip, standing at the screen wall,
+  gets the moves that read standing (STANDING_MOVES) from his own hanging rest, and keeps stand_wall.py's gestures
+  on his other lines;
 * never the same emote twice in a row for one goblin, and no emote more than twice in one show (the next free one in
   ALTERNATES takes its place);
 * never over the show's signature habit (show_habits.py) or Grix's coin flip.
@@ -32,6 +33,8 @@ import math, os, random, re
 FPS = 30
 EMOTES = ("cheer", "laugh", "shrug", "point", "rub", "bow", "flex", "wave", "salute", "nod", "clap", "think")
 SEATED = ("grix", "mags", "fenwick")
+STANDING = ("zip",)      # at the screen wall (stand_wall.py): the same moves from his hanging rest, no desk fitting
+STANDING_MOVES = ("cheer", "wave", "salute", "point", "clap", "think", "bow", "nod", "laugh")
 # how long each emote takes around its landing: (seconds before the word, seconds after it, arms used?)
 SPAN = {"cheer": (.42, .9, True), "laugh": (.25, 1.15, True), "shrug": (.4, .85, True), "point": (.38, .8, True),
         "rub": (.4, 1.2, True), "bow": (.35, 1.0, True), "flex": (.45, .95, True), "wave": (.35, 1.0, True),
@@ -511,8 +514,9 @@ def apply_stage(scene, meta, rigs, cams=None, habits=None):
     avoid = []
     for c in (habits or {}).get("choices") or []:
         if c: avoid.append((c["start"], c["end"], c["anchor"]))
-    seated = tuple(a for a in SEATED if a in rigs and not (a == "zip"))
-    events = plan(meta, list(rigs), seated, avoid)
+    seated = tuple(a for a in SEATED + STANDING if a in rigs)
+    events = [e for e in plan(meta, list(rigs), seated, avoid)
+              if e["anchor"] not in STANDING or e["emote"] in STANDING_MOVES]
     print('STAGE emotes: plan %s' % [(e["anchor"], e["emote"], e["land"], e["why"]) for e in events], flush=True)
     n = scene.frame_end; total = (n - 1) / FPS
     rep = dict(events=events, keyed=[])
@@ -526,7 +530,8 @@ def apply_stage(scene, meta, rigs, cams=None, habits=None):
             H = GM.Hands(rig)
             rest0 = H.rest                # the resting pose the show's own keys come back to
             cam = (cams or {}).get(a)
-            pol = HP.library(H)          # solved from the relaxed rest (hand_polish), as the show's gestures are
+            # solved from the relaxed rest (hand_polish), as the show's gestures are; standing goblins keep their own rest
+            pol = HP.library(H) if a not in STANDING else {"rest": rest0}
             lib = library(H, cam)
             # In the shared newsroom the desk is not the one the goblin was built at, so the emotes start from and come
             # home to the rest pose that is keyed, not one fitted again to a desk here.

@@ -53,9 +53,12 @@ class Plan(unittest.TestCase):
         for e in ev: counts[e["emote"]] = counts.get(e["emote"], 0) + 1
         self.assertLessEqual(max(counts.values()), E.MOST_PER_SHOW)
 
-    def test_only_seated_goblins_on_screen(self):
+    def test_only_goblins_on_screen(self):
         ev = E.plan(show())
-        self.assertFalse([e for e in ev if e["anchor"] == "zip"])   # Zip stands at the wall: stand_wall.py
+        self.assertFalse([e for e in ev if e["anchor"] == "zip"])   # plan() alone: the seated goblins
+        ev2 = E.plan(show(), seated=E.SEATED + E.STANDING)
+        self.assertTrue([e for e in ev2 if e["anchor"] == "zip"])   # apply_stage adds Zip at the wall
+        self.assertNotIn("flex", E.STANDING_MOVES)
         import show_habits as SH
         vis = SH.on_screen(show()["timeline"])
         for e in ev:

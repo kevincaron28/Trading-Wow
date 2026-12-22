@@ -241,7 +241,7 @@ stage passes again on a saved scene (emotes, finish) needs no MPFB and no GitHub
 - [x] **A3. Edge light, eye light, brows.** `studio3d/anchor_finish.py`: a warm kicker behind each goblin's head and a
   small eye light by its own close-up camera, both light-linked to that goblin only; strand texture on the tube brows.
   Switch: `GOLDCANDLE_ANCHOR_FINISH=0`. Status: built Dec 22, same pull request.
-- [ ] **A4. Zip's standing emotes.** Zip stands at the screen wall and keeps `stand_wall.py`'s gestures, so A1 skips him.
+- [ ] **A4. Zip's standing emotes.** First step done Dec 22: `show_emotes` gives Zip cheer, wave, salute, point, clap, think, bow, nod and laugh from his hanging rest (stills `emotes-zip-standing.png`); flex, shrug and rub are left out standing. Still to do: check them against the wall and floor with `stand_wall.check`. Original note: Zip stands at the screen wall and keeps `stand_wall.py`'s gestures, so A1 skips him.
   Next: standing versions of cheer, wave, salute, clap, point and shrug in `stand_wall.py`, using `show_emotes.plan()`
   with Zip added to `seated` and a standing library (feet stay planted; elbows below the shoulder, `arm_checks`). Size: M.
 - [ ] **A5. Hands floating over the curved desk.** In the stage scenes of Dec 22 (run 50947102331) Fenwick's resting
