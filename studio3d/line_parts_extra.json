@@ -1,0 +1,125 @@
+{
+ "aside_do.alchemy": [
+  "keep your vials corked.",
+  "mind the fumes.",
+  "watch the bubbles.",
+  "fetch the big cauldron."
+ ],
+ "aside_do.herb": [
+  "keep an eye on the meadows.",
+  "fill those satchels.",
+  "watch for the bloom."
+ ],
+ "aside_do.mining": [
+  "grease the mine cart.",
+  "keep the lamps burning."
+ ],
+ "react_b.down_big": [
+  "That one took a tumble.",
+  "Shoppers, look alive.",
+  "A bargain bin day.",
+  "That's a long way down.",
+  "Bargain hunters, saddle up.",
+  "Somebody dropped their purse.",
+  "Straight off the cliff.",
+  "Buyers, your turn.",
+  "A steep discount, that.",
+  "That one hit the floor."
+ ],
+ "react_b.gold": [
+  "Into the book it goes.",
+  "A fact worth keeping.",
+  "Now that's handy.",
+  "Good to see it plain.",
+  "Clear as a new coin.",
+  "Worth a note.",
+  "Filed away, traders."
+ ],
+ "react_b.raid_up_big": [
+  "Raid night just got expensive.",
+  "Raiders, empty those pockets.",
+  "Ouch for the raid fund.",
+  "The guild bank needs a hug.",
+  "Pricey night for raiders.",
+  "Brace the raid fund."
+ ],
+ "react_b.up": [
+  "A nice little lift.",
+  "Creeping up, then.",
+  "A gentle climb.",
+  "Up a notch.",
+  "A modest gain.",
+  "Ticking higher.",
+  "A small win for sellers.",
+  "Up a step."
+ ],
+ "react_b.up_big": [
+  "Somebody's counting coins tonight.",
+  "That one's flying.",
+  "Hold on to your hat.",
+  "That's a goblin's dream.",
+  "Shiny, shiny.",
+  "Up like a rocket boot.",
+  "Somebody's dancing in Booty Bay.",
+  "That one woke up hungry.",
+  "A proper leap.",
+  "Sellers, take a bow.",
+  "The board lit right up."
+ ],
+ "reply.alert": [
+  "You'll love this!",
+  "Big news!",
+  "Blinking like mad!",
+  "Ooh, it's a lively one!",
+  "Wall's going wild!",
+  "Just look!",
+  "Fresh and hot!"
+ ],
+ "reply.raid": [
+  "Shopping list's here.",
+  "Notes are ready.",
+  "Bags are packed.",
+  "List is checked.",
+  "All counted."
+ ],
+ "tag_a.mags": [
+  "Raid's waiting.",
+  "Back to the list.",
+  "Bags won't pack themselves.",
+  "Over and out."
+ ],
+ "toss_ask.alert": [
+  "Zip, what's lit?",
+  "Zip, spill it.",
+  "Zip, tell us.",
+  "Zip, what's the buzz?",
+  "Zip, make it quick.",
+  "Zip, what's flashing?"
+ ],
+ "toss_ask.gap": [
+  "Zip, who's paying more?",
+  "Zip, spill the split.",
+  "Zip, name the cheap side."
+ ],
+ "toss_ask.raid": [
+  "Mags, what's the damage?",
+  "Mags, read it out.",
+  "Mags, the list, please.",
+  "Mags, what's it costing?"
+ ],
+ "close_pre": [
+  "Lanterns dimmed.",
+  "Counting done.",
+  "Vault shut.",
+  "Good trading.",
+  "Fair winds.",
+  "Ledgers closed."
+ ],
+ "tag_a.fenwick": [
+  "Ahem. Most interesting.",
+  "I shall return.",
+  "Good day, goblins.",
+  "Back to the archives.",
+  "Quite right, quite right."
+ ]
+}

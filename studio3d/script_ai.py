@@ -12,6 +12,12 @@ and test_show_lines.py checks every bank line again on every change. Story lines
   python3 studio3d/script_ai.py propose --slot tag-zip --provider gemini          # Google's free tier, GEMINI_API_KEY set
   python3 studio3d/script_ai.py vet --file lines.txt [--slot ...]                  # lines pasted from any AI chat, one a line
 
+Growing the big bank (studio3d/line_bank.py) a part at a time, free, with nothing installed (media/NEW_LINES.md):
+  python3 studio3d/script_ai.py brief --part react_b.up_big --n 30        # prints a prompt to paste into ChatGPT or Gemini
+  python3 studio3d/script_ai.py vet --part react_b.up_big --file reply.txt --save   # keeps what passes, in line_parts_extra.json
+  python3 studio3d/script_ai.py parts                                     # every part name and how many it holds
+A kept part joins every line it pairs with, so one good reaction adds a handful of lines.
+
 Providers (none is set up today; each needs Kevin's yes, see media/ROADMAP.md item 46):
   ollama: OLLAMA_HOST (default http://127.0.0.1:11434), GOLDCANDLE_AI_MODEL (default qwen2.5:3b, fits a 6 GB card).
   gemini: GEMINI_API_KEY, GOLDCANDLE_AI_MODEL (default gemini-2.5-flash). Free tier: Google may use the prompts to improve
@@ -42,6 +48,62 @@ def slot_info(slot):
     elif slot == "reset-open": who, what = "grix", WHAT["reset-open"]
     else: who, what = "grix", WHAT["goblin"]
     return who, what, L.texts(banks[slot]), (("with",) if slot == "reset-open" else ())
+
+
+import line_bank as B  # noqa: E402
+
+PART_WHAT = {"greet": "a short greeting sentence Grix says before his name, for a {k} market day",
+             "ident": "how Grix names himself after the greeting; it must contain Grix{{with}} or Grix here{{with}}",
+             "close_pre": "one to two words Grix says just before 'Subscribe for WoW Forever deals.'",
+             "toss_lead": "a short lead-in sentence before Grix hands over to the {k} desk",
+             "toss_ask": "how Grix hands over to the {k} desk, naming that goblin",
+             "reply": "what the {k} desk says back to Grix before the story, teasing it without saying it",
+             "react_a": "a one or two word sound Grix makes reacting to a {k} story",
+             "react_b": "Grix's short remark after a {k} story (he then thanks the desk)",
+             "aside_who": "who Grix speaks to after a {k} item story: a group of players, ending with a comma",
+             "aside_do": "what Grix tells those {k} players, lower case, ending with a full stop",
+             "tag_a": "{k}'s short word back after Grix thanks them", "tag_b": "{k}'s second short sentence after that"}
+MOOD_WORDS = {"up_big": "big price jump", "up": "small price rise", "down_big": "big price drop", "down": "small price dip",
+              "gold": "neutral (no up or down)", "gap": "faction price gap", "raid_down_big": "raid supplies much cheaper",
+              "raid_down": "raid supplies a bit cheaper", "raid_up_big": "raid supplies much pricier",
+              "raid_up": "raid supplies a bit pricier", "raid_gold": "raid supplies about the same", "raid": "raid prep",
+              "alert": "price alert (Zip)", "news": "Blizzard news (Fenwick)", "reset": "weekly reset day"}
+DESK_WHO = {"alert": "zip", "gap": "zip", "raid": "mags", "raid_down": "mags", "raid_up": "mags", "news": "fenwick"}
+
+
+def part_prompt(name, n=30):
+    """A prompt to paste into any AI chat for new parts of one list of the big bank."""
+    table = B.parts()
+    if name not in table: raise SystemExit(f"unknown part {name!r}; see `script_ai.py parts`")
+    lst = table[name][0]; head, _, k = name.partition(".")
+    who = DESK_WHO.get(k, "grix") if head == "reply" else (k if head.startswith("tag") else "grix")
+    what = PART_WHAT[head].format(k=MOOD_WORDS.get(k, (k or "").replace("_", " ")))
+    return (f"You write short spoken parts of lines for GoldCandle, a World of Warcraft: Forever auction house news show hosted "
+            f"by original goblins. WoW: Forever is set before The Burning Crusade, level 60: goblin towns Booty Bay, Gadgetzan, "
+            f"Ratchet and Everlook of the Steamwheedle Cartel.\nSpeaker: {PERSONA[who]}.\nWrite {n} new ones: {what}.\n"
+            f"Rules: at most {B.MAX.get(table[name][2], 9)} words; plain spoken English; goblin humour welcome.\n"
+            "Never include a number or number word, a price, a percent, the words buy or sell, a reason why a price moved, a "
+            "prediction, real money, a Blizzard character's name, a famous game quote, or anything from a later expansion "
+            "(Outland, Northrend, Kezan and so on).\nOnes already used (do not repeat them):\n" +
+            "\n".join("- " + t for t in lst if t) + "\nReturn only the new ones, one per line, no numbering.")
+
+
+def review_parts(name, candidates):
+    kept, refused = [], []
+    for t in candidates:
+        why = B.part_fits(name, t)
+        if not why and t in kept: why = ["repeated in this reply"]
+        (refused.append([t, why]) if why else kept.append(t))
+    return dict(part=name, kept=kept, refused=refused)
+
+
+def save_parts(name, kept):
+    import json
+    data = json.loads(B.EXTRA_FILE.read_text(encoding="utf-8")) if B.EXTRA_FILE.exists() else {}
+    have = data.setdefault(name, [])
+    for t in kept:
+        if t not in have: have.append(t)
+    B.EXTRA_FILE.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def prompt(slot, n=20):
@@ -103,7 +165,21 @@ def main(argv=None):
     p = sub.add_parser("propose"); p.add_argument("--slot", required=True); p.add_argument("--provider", required=True)
     p.add_argument("--n", type=int, default=20); p.add_argument("--out")
     v = sub.add_parser("vet"); v.add_argument("--file", required=True); v.add_argument("--slot"); v.add_argument("--out")
+    v.add_argument("--part"); v.add_argument("--save", action="store_true")
+    b = sub.add_parser("brief"); b.add_argument("--part", required=True); b.add_argument("--n", type=int, default=30)
+    sub.add_parser("parts")
     a = ap.parse_args(argv)
+    if a.cmd == "parts":
+        for k, v_ in B.parts().items(): print(f"{k:24} {len(v_[0])}")
+        return None
+    if a.cmd == "brief":
+        print(part_prompt(a.part, a.n)); return None
+    if a.cmd == "vet" and a.part:
+        res = review_parts(a.part, lines_of(pathlib.Path(a.file).read_text(encoding="utf-8")))
+        if a.save and res["kept"]: save_parts(a.part, res["kept"])
+        print(f"{len(res['kept'])} kept{' and saved' if a.save and res['kept'] else ''}, {len(res['refused'])} refused")
+        for t, why in res["refused"]: print("  refused:", t, "|", "; ".join(why))
+        return res
     if a.cmd == "propose":
         res = review(a.slot, lines_of(ask(a.provider, prompt(a.slot, a.n))))
     else:
