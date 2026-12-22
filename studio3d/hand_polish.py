@@ -150,6 +150,8 @@ def relaxed_rest(H):
 # its tip touches the top without going into it. Gestures start from and come back to this pose.
 GAP = .003        # metres between skin and the desk top (world units, so it holds at any rig scale)
 FINGER_TOUCH = .008  # a fingertip higher than this over the top is curled down to it
+SKIN = .004       # the shown skin (after its smoothing modifiers) sits about this much under what _arm_low measures
+                  # (Dec 22 motion desk check: 12 frames 4-8 mm in the desk once the hands rested flatter)
 PALM_TILT_MAX = .32  # most the fingers may point down toward the desk (slope of the hand), so the palm can rest too
                     # (was .45: Dec 22 stills, the wrist looked broken with the fingers hanging down)
 
@@ -249,7 +251,7 @@ def _rest_on_desk(H, desk):
                 low = _arm_low(H, s, desk)
                 parts = [low[k] for k in ("heel", "palm", "forearm") if k in low]
                 if not parts: return
-                drop = min(parts) - (top + GAP)
+                drop = min(parts) - (top + GAP + SKIN)
                 if abs(drop) < .0015: return
                 w = bones[f"wrist.{s}"].head.copy(); e = bones[f"lowerarm01.{s}"].head.copy()
                 pole = e - (H.shoulder[s] + w) / 2           # keep the elbow where it is, out and back
