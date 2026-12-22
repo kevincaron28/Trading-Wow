@@ -1,9 +1,10 @@
 import { useEffect, useState } from "preact/hooks";
-import { loadCatalog, loadHistory, loadTip, type ItemTip, loadVariants, type VariantRow, loadIndexes, loadIndexMeta, loadMeta, loadQuotes, loadRecap, loadRecapList, loadWeekly, type IndexMeta, type IndexSeries, type CatalogItem, type ItemHistory, type Meta } from "../data/live";
+import type { ShowsFile } from "../lib/shows";
+import { loadShows, loadCatalog, loadHistory, loadTip, type ItemTip, loadVariants, type VariantRow, loadIndexes, loadIndexMeta, loadMeta, loadQuotes, loadRecap, loadRecapList, loadWeekly, type IndexMeta, type IndexSeries, type CatalogItem, type ItemHistory, type Meta } from "../data/live";
 import type { Quote } from "../lib/quotes";
 import type { Lang } from "../lib/i18n";
 import type { RecapFile, RecapKind, RecapList, WeeklyRecap } from "../lib/weekly";
-import { parseRecipes, type RecipeBook, type RecipeRow } from "../lib/crafting";
+import { parseRecipes, type RecipeBook, type RecipeFile } from "../lib/crafting";
 
 export interface Async<T> {
   data: T | null;
@@ -94,7 +95,7 @@ export function useRecap(house: number, kind: RecapKind, key: string | null): As
 let recipesPromise: Promise<RecipeBook> | null = null;
 /** WoW Forever recipes (shipped with the app, loaded on first use). */
 export function useRecipes(): Async<RecipeBook> {
-  recipesPromise ??= import("../data/recipes.json?raw").then((m) => parseRecipes(JSON.parse(m.default) as { recipes: RecipeRow[]; vendor: Record<string, number> }));
+  recipesPromise ??= import("../data/recipes.json?raw").then((m) => parseRecipes(JSON.parse(m.default) as RecipeFile));
   recipesPromise.catch(() => (recipesPromise = null));
   return useAsync(() => recipesPromise!, "recipes");
 }
@@ -116,4 +117,10 @@ export function useVariants(house: number): Async<{ t: number; items: Map<number
 /** One item's tooltip and vendor prices (tip/ files, 1.6); null while the collector has not read it yet. */
 export function useTip(itemId: number, lang: Lang): Async<ItemTip | null> {
   return useAsync(() => loadTip(itemId, lang), `tip:${itemId}:${lang}`);
+}
+
+/** The show episodes (and whether they come from the offline copy); reloads with every refresh. */
+export function useShows(): Async<{ file: ShowsFile; offline: boolean }> {
+  const v = useRefreshVersion();
+  return useAsync(() => loadShows(), `shows:${v}`);
 }

@@ -43,7 +43,7 @@ jobs:
       - name: Fetch the reviewed artifact
         run: |
           set -euo pipefail
-          [[ "$ARTIFACT" =~ ^goldcandle-(113|3d|live)-(daily|weekly|raid|alert|news|gap)-[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "Bad artifact name"; exit 1; }
+          [[ "$ARTIFACT" =~ ^goldcandle-(113|3d|live)-(daily|weekly|raid|alert|news|gap)-[0-9]{4}-[0-9]{2}-[0-9]{2}(-w[0-9]{1,9})?$ ]] || { echo "Bad artifact name"; exit 1; }
           if [[ -n "$ARTIFACT_ID" ]]; then
             [[ "$ARTIFACT_ID" =~ ^[0-9]+$ ]] || { echo "Bad artifact number"; exit 1; }
             id=$(gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" | jq -r --arg n "$ARTIFACT" 'select(.expired == false and .name == $n) | .id')
@@ -58,6 +58,7 @@ jobs:
           GOLDCANDLE_PUBLISH: live
           GOLDCANDLE_APPROVED_SHA: ${{ inputs.sha256 }}
           GOLDCANDLE_YT_PRIVACY: ${{ vars.GOLDCANDLE_YT_PRIVACY || 'private' }}
+          GOLDCANDLE_YT_CAPTIONS: ${{ vars.GOLDCANDLE_YT_CAPTIONS || 'on' }}  # captions file with each YouTube upload (media/captions.py)
           GOLDCANDLE_TIKTOK_PRIVACY: ${{ vars.GOLDCANDLE_TIKTOK_PRIVACY || 'SELF_ONLY' }}
           GOLDCANDLE_TIKTOK_MODE: ${{ hashFiles('GOLDCANDLE_TIKTOK_BUFFER') != '' && 'buffer' || vars.GOLDCANDLE_TIKTOK_MODE || 'direct' }}  # file GOLDCANDLE_TIKTOK_BUFFER on main = public posts through Buffer
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}

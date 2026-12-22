@@ -120,6 +120,7 @@ if rig:
 # ---- body: breathing, sway and hand gestures timed to the script (grix_motion.py, motion + set session)
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import grix_motion
+import show_habits; show_habits.perform(grix_motion, a.plan, scene)   # his coin flip only when it is the show's habit (ROADMAP item 12)
 try:
     gestures = grix_motion.animate(scene, rig, timeline, total, FPS, meta.get('seed', 7), bpy.data.materials.get('Coin gold'))
 except Exception as e:  # never lose an episode over body motion

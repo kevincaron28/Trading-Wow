@@ -1,0 +1,91 @@
+"""Goblin beside the chart (show3d.py side_window, media/ROADMAP.md item 13). Run: python3 studio3d/test_side_chart.py"""
+import json, os, pathlib, random, sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / "media")]
+import broadcast_v2 as v2, show3d as D, show_script as S  # noqa: E402
+from test_faces import plan_fn  # noqa: E402
+
+
+def beat(role, shot, start, length, speaker="grix", scene=None, voice=""):
+    words = [(start + .2 + a, start + .2 + b, w) for a, b, w in v2.word_times(voice, 0, S.seconds(voice))] if voice else []
+    return dict(role=role, shot=shot, start=start, length=length, speaker=speaker, kind="daily", scene=scene, words=words)
+
+
+SCENE = dict(label="TOP GAINER", title="EZ-Thro Shell", metric="+84%", tone="up", before=19089, after=35085,
+             before_label="1g 90s 89c", after_label="3g 50s 85c", note="Estimated sales/day: 149")
+VOICE = "EZ-Thro Shell is up 84 percent in 24 hours, now 3 gold, 51 silver."
+BEATS = [beat("hook", "single", 0, 2.5, scene=SCENE, voice=VOICE), beat("story", "single", 2.5, 8.0, scene=SCENE, voice=VOICE),
+         beat("story", "chart", 10.5, 6.0, scene=SCENE, voice=VOICE), beat("sign", "quad", 16.5, 3.0)]
+
+
+def test_switch_is_off_by_default():
+    old = os.environ.pop("GOLDCANDLE_SIDE_CHART", None)
+    try:
+        assert not D.side_chart_on()
+        os.environ["GOLDCANDLE_SIDE_CHART"] = "on"; assert D.side_chart_on()
+    finally:
+        os.environ.pop("GOLDCANDLE_SIDE_CHART", None)
+        if old is not None: os.environ["GOLDCANDLE_SIDE_CHART"] = old
+
+
+def test_the_lead_storys_chart_is_the_one():
+    k, t0, t1 = D.side_window(BEATS)
+    assert k == 1 and abs(t0 - (2.5 + D.lead_split(BEATS[1], True))) < 1e-6 and t1 == 10.5
+    only_chart = [beat("story", "chart", 3, 5, scene=SCENE)]
+    assert D.side_window(only_chart) == (0, 3, 8)
+    assert D.side_window([beat("open", "quad", 0, 3), beat("sign", "quad", 3, 3)]) is None
+
+
+def test_side_frames_render_full_size_and_the_rest_stay_light():
+    side = D.side_window(BEATS)
+    plain, sided = set(D.chart_frames(BEATS, 19.5)), set(D.chart_frames(BEATS, 19.5, side))
+    window = {i for i in plain if side[1] <= i / D.ANCHOR_FPS < side[2]}
+    assert window and sided == plain - window
+    assert any(10.5 <= i / D.ANCHOR_FPS < 16.5 for i in sided)          # the other charts keep their half-size frames
+    n, extra = D.side_cost(BEATS, side)
+    assert n >= len(window) and extra > 0
+
+
+def test_points_land_on_the_spoken_figures_inside_the_window():
+    side = D.side_window(BEATS); pts = D.side_points(BEATS[1], side)
+    cues = dict((p, t) for t, p in v2.card_cues(SCENE, [tuple(w) for w in BEATS[1]["words"]]))
+    assert pts and all(side[1] <= t < side[2] for t in pts)
+    assert set(pts) <= {round(cues.get(p, -1), 3) for p in ("metric", "after", "before")}
+
+
+def test_gesture_is_up_before_the_figure_is_said():
+    plan = plan_fn(); IN, OUT = .5, .6
+    tl = [dict(start=2.5, length=8.0, vstart=2.7, shot="anchor", tone="up", point_at=[5.4]), dict(start=10.5, length=6, vstart=10.7, shot="chart", tone="up")]
+    ev = plan(tl, 17.0, random.Random(1), IN, OUT)
+    pts = [(t, h) for t, g, h in ev if g == "point" and t < 10.5]
+    assert pts and all(t + IN <= 5.4 and t + IN + h >= 5.4 for t, h in pts), ev
+    assert not any(g == "rub" and 2.5 <= t < 10.5 for t, g, _ in ev), ev
+
+
+def test_narrow_card_keeps_its_figures_inside():
+    w, h = D.SIDE_CARD[2] - D.SIDE_CARD[0], D.SIDE_CARD[3] - D.SIDE_CARD[1]
+    assert D.SIDE_CARD[0] >= v2.SAFE_L and D.SIDE_CARD[2] <= v2.SAFE_R
+    for k in ("daily", "weekly", "alert", "raid", "news", "gap"):
+        for s in json.loads((HERE.parent / f"media/ci/voice-samples/{k}.json").read_text())["scenes"]:
+            card, geo = v2.card_static(dict(kind=k), s, (w, h))
+            assert card.size == (w, h)
+            for name, box in geo["boxes"].items(): assert 0 <= box[0] and box[2] <= w, (k, s["title"], name, box)
+            v2.draw_card_dynamic(card, geo, s, 2.0, False, [])
+
+
+def test_marker_follows_the_lit_part():
+    w, h = D.SIDE_CARD[2] - D.SIDE_CARD[0], D.SIDE_CARD[3] - D.SIDE_CARD[1]
+    card, geo = v2.card_static(dict(kind="daily"), SCENE, (w, h))
+    assert D.side_marker(geo, [(1.0, "metric")], 0.5) is None
+    y, a = D.side_marker(geo, [(1.0, "metric")], 1.2)
+    assert a > 0 and D.SIDE_CARD[1] + geo["metric_y"] <= y <= D.SIDE_CARD[1] + geo["metric_y"] + geo["metric_size"] * 1.02
+
+
+if __name__ == "__main__":
+    fails = 0
+    for name, fn in list(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            try: fn(); print("ok  ", name)
+            except Exception as e: fails += 1; print("FAIL", name, repr(e)[:400])  # noqa: BLE001
+    sys.exit(1 if fails else 0)

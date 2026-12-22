@@ -3,7 +3,7 @@ from produce import *
 UTC=dt.timezone.utc
 NOW=dt.datetime(2026,12,17,15,tzinfo=UTC)
 KEY='2026-12-17'; END=dt.datetime(2026,12,17,13,tzinfo=UTC).timestamp()
-CAT={'1':['Test Potion','Potion test'], '2':['Test Herb','Herbe test']}
+CAT={'1':['Test Potion','Potion test'], '2':['Test Herb','Herbe test'], '3':['Mooncloth','Étoffe lunaire'], '4':['Arcanite Bar','Barre d’arcanite']}
 def recap():
     return dict(v=1,house=113,kind='daily',key=KEY,start=END-86400,end=END,indexes=[['gl100',100,95,-5]],
                 risers=[[1,20000,40000,100,200]],fallers=[[2,40000,20000,-50,350]],sparks={'1':[20000,22000,None,40000]},salesKnown=False)
@@ -42,7 +42,7 @@ class PipelineTests(unittest.TestCase):
         e=alert_episode(data,CAT,KEY,NOW)
         self.assertEqual(e['scenes'][0]['metric'],'+100%')
         self.assertIn('seven day average',e['scenes'][0]['voice'])
-        self.assertTrue(e['scenes'][0]['voice'].startswith('Market alert.'))
+        self.assertRegex(e['scenes'][0]['voice'],r'^(Market|Price) alert[.:] ')   # ROADMAP item 38: three shapes
         self.assertEqual(e['ticker'][0],('7D AVG 2g','gold'))
         self.assertEqual(e['scenes'][0]['before_key'],'7D AVERAGE')
     def test_price_watch_stale_or_no_sales(self):
@@ -131,6 +131,45 @@ class PipelineTests(unittest.TestCase):
         r=recap();r['risers'].append([2,30000,36000,20,200]);r['risers'].append([1,30000,36000,99,100])
         e=recap_episode(r,CAT,'daily',KEY,NOW)
         self.assertEqual(e['ticker'],[('TEST HERB +20%','up')])
+    def test_cooldown_card_only_on_a_day_it_pays(self):
+        # [recipe, item, seconds, group, profit, cost, sell, sold/day, worth, materials]
+        cd=dict(best=10487,rows=[[10487,3,342000,0,850000,2000000,3000000,12,1,[[2,2,1000000]]],[9840,4,169200,310,-5000,400000,400000,30,0,[]]])
+        r=recap();r['crafts']=dict(found=1,stillProfitable=1,rows=[[1,END,90000,30,90000,30]]);r['cooldowns']=cd;r['sparks']['3']=[2e6,2.5e6,None,3e6]
+        e=recap_episode(r,CAT,'daily',KEY,NOW)
+        card=next(s for s in e['scenes'] if s['label']=='COOLDOWN PICK')
+        self.assertEqual((card['title'],card['metric']),('Mooncloth','+85g'))
+        self.assertEqual((card['before'],card['after'],card['before_label'],card['after_label']),(2000000,2850000,'200g','285g'))
+        self.assertEqual((card['before_key'],card['after_key']),('MATERIALS','SELLS FOR'))
+        self.assertEqual(card['note'],'≈ 21g 47s a day • 2× Test Herb at 100g • every 95 h, after the AH cut')   # 850,000 × 24 / 95
+        self.assertEqual(card['spark'],[2e6,2.5e6,None,3e6])
+        self.assertIn('Mooncloth',card['voice'])
+        self.assertEqual(e['ticker'][0],('COOLDOWN MOONCLOTH +85g','up'))
+        top=next(s for s in e['scenes'] if s['label']=='TOP CRAFT')
+        self.assertNotIn('cooldown',top['voice'].lower())
+        # Not worth it (the collector said so), or no best: no card and no ticker entry.
+        for best,worth in [(10487,0),(None,1)]:
+            r2=recap();r2['crafts']=r['crafts'];r2['cooldowns']=dict(best=best,rows=[[10487,3,342000,0,850000,2000000,3000000,12,worth,[]]])
+            e2=recap_episode(r2,CAT,'daily',KEY,NOW)
+            self.assertNotIn('COOLDOWN PICK',[s['label'] for s in e2['scenes']])
+            self.assertFalse(any(t[0].startswith('COOLDOWN') for t in e2['ticker']))
+        self.assertIsNone(cooldown_pick(None,CAT))
+        # The best cooldown is the top craft itself: its card gets the materials, the bars and the price line.
+        r3=recap();r3['crafts']=dict(found=1,stillProfitable=1,rows=[[3,END,850000,42,850000,42]]);r3['cooldowns']=cd
+        e3=recap_episode(r3,CAT,'daily',KEY,NOW)
+        c3=next(s for s in e3['scenes'] if s['label']=='TOP CRAFT')
+        self.assertTrue(c3['voice'].endswith("It is also today's best cooldown."))
+        self.assertEqual((c3['before_key'],c3['after']),('MATERIALS',2850000))
+        self.assertNotIn('COOLDOWN PICK',[s['label'] for s in e3['scenes']])
+    def test_cooldown_card_survives_a_busy_day(self):
+        # Dec 21 dry run on the real daily: a flip and a top craft filled the word budget and dropped the card the live
+        # show is meant to air. On a paying day the cooldown pick outranks them.
+        r=recap();r['salesKnown']=True;r['volume']=dict(perDay=7.7e9,prevPerDay=7.5e9,change=2.6)
+        r['flips']=dict(found=3,paid=2,reached=2,rows=[[1,END,20000,40000,18000,40000,5,1,200]])
+        r['crafts']=dict(found=1,stillProfitable=1,rows=[[2,END,90000,30,90000,30]])
+        r['cooldowns']=dict(best=10487,rows=[[10487,3,342000,0,850000,2000000,3000000,12,1,[[2,2,1000000]]]])
+        e=recap_episode(r,CAT,'daily',KEY,NOW)
+        self.assertIn('COOLDOWN PICK',[s['label'] for s in e['scenes']])
+        self.assertLessEqual(sum(words(s['voice']) for s in e['scenes']),WORD_BUDGET['daily'])
     def test_news_ticker_has_headline_and_verified_market(self):
         # Dec 19: the news wire only repeated "GOLDCANDLE MARKET NEWS".
         ep={'scenes':[{'title':'A Letter From the WoW Forever Team'}]}

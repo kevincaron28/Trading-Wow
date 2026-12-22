@@ -174,6 +174,7 @@ def curve_desk():
 
 
 curve_desk()
+scene['gc_desk_arc'] = dict(cx=C.x, cy=C.y, rb=RB, rf=RF, top=TOP)   # where desk_life.py (ROADMAP item 16) puts its props
 heads = {'grix': head(host_rig, host_face)}
 rigs = {'grix': (host_rig, host_face)}
 keeps = {'grix': host_keep}; seated = {'grix': 0.0}; standing = set()
@@ -404,6 +405,22 @@ try:
                     {g: bpy.data.objects.get(f'CLOSE_{g}') for g in heads})
 except Exception as e:   # never lose a show over where the eyes point
     import traceback; traceback.print_exc(); print('STAGE gaze skipped: %r' % e, flush=True)
+# Listeners react to what is said: a grin on "list now", a wince on a big drop, a raised brow, a nod when named
+# (show_react.py, media/ROADMAP.md item 9). After the looks, because the nods ride on the turned head.
+try:
+    import show_react
+    show_react.apply(scene, json.loads((a.plan / 'timeline.json').read_text()), rigs, heads,
+                     {g: bpy.data.objects.get(f'CLOSE_{g}') for g in heads})
+except Exception as e:   # never lose a show over a nod
+    import traceback; traceback.print_exc(); print('STAGE react skipped: %r' % e, flush=True)
+_pts_cache.clear(); scene.frame_set(1)
+# A signature habit, at most one per show (show_habits.py, media/ROADMAP.md item 12): Zip bounces on his toes at the wall,
+# Mags thumps the desk, Fenwick adjusts his monocle. Grix's is his coin flip (perform_grix.py keys it). Before the checks.
+try:
+    import show_habits
+    show_habits.apply_stage(scene, json.loads((a.plan / 'timeline.json').read_text()), rigs)
+except Exception as e:   # never lose a show over a habit
+    import traceback; traceback.print_exc(); print('STAGE habits skipped: %r' % e, flush=True)
 _pts_cache.clear(); scene.frame_set(1)
 
 # Camera plan from the show: the room for quad beats, Grix with the guest for two-shots, the speaker alone for
@@ -588,6 +605,11 @@ if os.environ.get('WOW_LOOK', '1') != '0':
         sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); import wow_look
         wow_look.apply(); scene.frame_set(1)
     except Exception as e: print('WOW LOOK skipped:', e, flush=True)
+# Skin and cloth up close (skin_cloth.py, media/ROADMAP.md item 17): after wow_look's weathered skin, for every anchor.
+try:
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); import skin_cloth
+    skin_cloth.apply(rigs)
+except Exception as e: print('SKIN CLOTH skipped:', e, flush=True)
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=str(a.out.resolve()))
 print('STAGE saved', a.out, 'anchors', list(heads), 'cuts', len(merged), flush=True)
