@@ -272,7 +272,7 @@ def test_fenwick_and_mags_have_their_own_segments():
         for label, who in S.SEGMENT.items():
             if label not in aired: continue
             b = aired[label]; before = beats[beats.index(b) - 1]
-            assert b["speaker"] == who and b["strap"] == S.SEGMENT_STRAP[who], (kind, label, b["speaker"])
+            assert b["speaker"] == who and b["strap"] == S.LABEL_STRAP.get(label, S.SEGMENT_STRAP[who]), (kind, label, b["speaker"])
             assert b["voice"] == next(s for s in scenes if s["label"] == label)["voice"], label
             assert before["role"] == "toss" and before["partner"] == who, label
         assert "fenwick" in show["anchors"], kind
