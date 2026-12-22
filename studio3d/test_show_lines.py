@@ -80,12 +80,15 @@ class Shows(unittest.TestCase):
         self.assertEqual(a["speaker"], show["beats"][roles.index("aside") - 1]["speaker"])
 
     def test_extras_go_before_news(self):
-        """With a tight budget the aside, tag and quip are cut before any story is."""
-        eps = load(["raid"]); full = S.build(eps, mode="long", budget=90); tight = S.build(eps, mode="long", budget=40)
+        """The extra lines (aside, tag, quip, quick reply) never cost a story: at any length a show tells the same stories
+        as it would with no extra lines at all."""
         stories = lambda s: [b["voice"] for b in s["beats"] if b["role"] == "story"]
-        self.assertTrue(any(b["role"] in ("aside", "tag") for b in full["beats"]))
-        if len(stories(tight)) < len(stories(full)):
-            self.assertFalse(any(b["role"] in ("aside", "tag") for b in tight["beats"]))
+        for kinds in (["raid"], ["gap"], ["alert"], ["daily", "alert"], ["weekly", "raid"]):
+            eps = load(kinds)
+            for mode, budgets in (("long", (30, 35, 40, 45, 60)), ("short", (25, 30, 32))):
+                for budget in budgets:
+                    self.assertEqual(stories(S.build(eps, mode=mode, budget=budget)),
+                                     stories(S.build(eps, mode=mode, budget=budget, extras=False)), (kinds, mode, budget))
 
     def test_reset_day_hello(self):
         eps = load(["daily"]); eps["daily"] = dict(eps["daily"], key="2026-12-22", date="2026-12-22")

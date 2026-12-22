@@ -681,6 +681,17 @@ try:
     set_surfaces.apply(scene, log=lambda s_: print('STAGE ' + s_, flush=True))
 except Exception as e:
     import traceback; traceback.print_exc(); print('SET SURFACES skipped: %r' % e, flush=True)
+# Grix's friendly WoW look (grix_wow_look.py, Kevin's pick Dec 22): ears swung up, warmer skin, calmer ear colour,
+# a slight sly squint. GOLDCANDLE_WOW_LOOK=0 turns it off.
+try:
+    import grix_wow_look
+    grix_wow_look.apply(rigs)
+except Exception as e: print('GRIX WOW LOOK skipped:', e, flush=True)
+# Hand-painted game finish on the goblin skin (goblin_polish.py, Dec 22): runs last, so it also calms the pores that
+# wow_look and skin_cloth just added. GOLDCANDLE_GOBLIN_POLISH=0 turns it off.
+try:
+    import goblin_polish; goblin_polish.painted_skin()
+except Exception as e: print('GOBLIN PAINTED skipped:', e, flush=True)
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=str(a.out.resolve()))
 print('STAGE saved', a.out, 'anchors', list(heads), 'cuts', len(merged), flush=True)

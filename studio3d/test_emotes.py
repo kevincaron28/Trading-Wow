@@ -59,6 +59,7 @@ class Plan(unittest.TestCase):
         ev2 = E.plan(show(), seated=E.SEATED + E.STANDING)
         self.assertTrue([e for e in ev2 if e["anchor"] == "zip"])   # apply_stage adds Zip at the wall
         self.assertNotIn("flex", E.STANDING_MOVES)
+        self.assertNotIn("think", E.STANDING_MOVES)   # fist grazed the chin standing (Dec 22 checks)
         import show_habits as SH
         vis = SH.on_screen(show()["timeline"])
         for e in ev:

@@ -198,6 +198,7 @@ scene.render.resolution_x = a.size; scene.render.resolution_y = round(a.size * 1
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import grix_materials
 grix_materials.apply(H, cams.get('CAM_02 / Presenter close'))
+import goblin_polish; goblin_polish.painted_skin()  # Dec 22: hand-painted game finish on the goblin skin (GOLDCANDLE_GOBLIN_POLISH=0 off)
 # Render-time high definition (Claude, Dec 18): subdivision + smooth shading after the rig, cleaner denoise.
 if a.stills:  # 'before' close-up exactly as episodes rendered until now (720 px, 16 samples, no subdivision)
     _size, _samples = scene.render.resolution_x, scene.cycles.samples
