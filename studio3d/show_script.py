@@ -22,10 +22,13 @@ import hashlib, os, re
 from datetime import date as _date
 
 NAMES = {"grix": "Grix", "zip": "Zip", "mags": "Mags", "fenwick": "Fenwick"}
-DESK_LABEL = {"grix": "LEAD ANCHOR", "zip": "ALERTS DESK", "mags": "RAID PREP", "fenwick": "BLIZZARD NEWS"}
+# In-world segment names (Kevin, Dec 22: "Build the top four", ROADMAP W2): Zip's alerts are the Gadgetzan Wire, Mags's raid
+# show is Guild Bank Hour, the faction gap is Across the Counter. Fenwick's news keeps BLIZZARD NEWS (it is Blizzard's word).
+DESK_LABEL = {"grix": "LEAD ANCHOR", "zip": "GADGETZAN WIRE", "mags": "RAID DESK", "fenwick": "BLIZZARD NEWS"}
 DESK = {"daily": "grix", "weekly": "grix", "alert": "zip", "raid": "mags", "news": "fenwick", "gap": "zip"}
 KIND_LABEL = {"gap": "MARKET WALL"}   # desk line for a show that isn't that anchor's usual desk
-STRAP = {"daily": "TOP STORY", "weekly": "WEEK IN GOLD", "alert": "BREAKING", "raid": "RAID PREP", "news": "BLIZZARD NEWS", "gap": "FACTION GAP"}
+STRAP = {"daily": "TOP STORY", "weekly": "WEEK IN GOLD", "alert": "BREAKING", "raid": "GUILD BANK HOUR", "news": "BLIZZARD NEWS",
+         "gap": "ACROSS THE COUNTER"}
 # Regular segments inside Grix's own daily and weekly show (Kevin, Dec 19: more of Mags and Fenwick). Each takes one of the
 # host episode's verified scenes, word for word: Fenwick reads the index, Mags the flip, craft or flip scorecard.
 SEGMENT = {"MARKET INDEX": "fenwick", "FLIP OF THE DAY": "mags", "TOP CRAFT": "mags", "FLIP SCORECARD": "mags"}
@@ -349,6 +352,31 @@ def hook(ep):
     return f"{name}: {metric}.", card
 
 
+# The hook already said the lead figure and the item's name (audit P7, Kevin Dec 22: "+93%" on the title card, "Up 93 percent
+# in a day: X" in the hook, then "Biggest gainer in 24 hours: X. It jumped 93 percent" in the story, all within 9 seconds).
+# The story that follows the hook says what the hook didn't: where the price is now, and its high or low when the card has it.
+# Every word is cut from the scene's own verified voice, so nothing new is said and check() still traces every number.
+PRICE = re.compile(r"\b(?:to|now|at) ((?:[\d,]+ gold(?:, \d+ silver)?)|(?:\d+ silver(?:, \d+ copper)?)|(?:\d+ copper))\b")
+
+
+def after_hook(kind, s):
+    """The lead story's line when the hook just said its figure and name; None keeps the scene's own line."""
+    v = str(s.get("voice", "")); label = str(s.get("label", ""))
+    if kind in ("daily", "weekly") and label in ("TOP GAINER", "TOP FALLER"):
+        m = PRICE.search(v)
+        if not m: return None
+        tail = re.search(r"(That is its (?:daily|weekly) (?:high|low)\.)", v)
+        who = f"The {'week' if kind == 'weekly' else 'day'}'s biggest {'gainer' if label == 'TOP GAINER' else 'faller'}"
+        return f"{who}, now {m.group(1)}." + (" " + tail.group(1) if tail else "")
+    if kind == "alert" and label == "PRICE WATCH":
+        m = PRICE.search(v)
+        return f"It's trading at {m.group(1)}." if m else None
+    if kind == "raid" and label == "RAID PREP INDEX":
+        lead = re.match(r"(Raid night shopping check\.|Raid prep report\.|Before raid night, here's your shopping list\.)", v)
+        return lead.group(1) if lead else None
+    return None
+
+
 def raid_price_mood(ep):
     """Direction of raid consumable prices, from the raid prep index scene only. The units-sold scene's tone is about
     sales (more bought is "up"), which said nothing about prices, so without the index the mood stays neutral."""
@@ -518,7 +546,8 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     hkey = host.get("key", host.get("date", ""))
     m = lead_mood(card) if card else "gold"
     opens = LB.holiday(hkey) or (LB.merged(LB.opens("reset"), L.RESET_OPEN) if L.is_tuesday(hkey) else   # US weekly reset day
-             COLD_OPEN if not m.startswith(("up", "down")) else LB.opens(m))
+             LB.event_opens(hkey) or   # an in-game event's days (Feast of Winter Veil; ROADMAP W1)
+             (COLD_OPEN if not m.startswith(("up", "down")) else LB.opens(m)))
     beat("grix", pick("open", opens).format(**{"with": (", with " + team_phrase(others)) if others else ""}),
          "quad", "open", kind=meta_kind, scene=host["scenes"][0])
     chosen_items = {}; reacted = [0]; called = set()
@@ -556,7 +585,8 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
             beat(a, pick("reply-" + kind, REPLY[kind]), "two", "reply", kind=kind, partner="grix", scene=lead)
         for j, i in enumerate(idx):
             s = ep["scenes"][i]
-            beat(a, s["voice"], "single" if j == 0 else "chart", "story", kind=kind, scene=s, strap=STRAP[kind] if j == 0 else None)
+            said = (after_hook(kind, s) if kind == lead_kind and i == 0 and flags.get("after_hook", True) else None) or s["voice"]
+            beat(a, said, "single" if j == 0 else "chart", "story", kind=kind, scene=s, strap=STRAP[kind] if j == 0 else None)
             verdict((kind, a), s, [ep["scenes"][x] for x in idx if x != i])
             aside(a, s, kind)
         chosen_items[kind] = items_named(ep, idx)
@@ -586,6 +616,8 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     back = ""
     for j, i in enumerate(idx):
         s = host["scenes"][i]; v = s["voice"]; a = reader.get(i)
+        if host_kind == lead_kind and i == 0 and flags.get("after_hook", True):
+            v = after_hook(host_kind, s) or v
         if j == 0 and flags["bridge"] and len(beats) > 2:   # more than the hook and the hello came first
             v = pick("bridge", BRIDGE) + " " + v
         if a:
@@ -605,7 +637,8 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     if flags.get("quip") and not asided[0]:   # long show with no item of a known kind: one goblin line before the close
         q = pick("quip", L.texts(L.GOBLIN)); beat("grix", q, "single", "aside", kind=meta_kind, emote=L.emote_of(L.GOBLIN, q))
     team = team_phrase(others) if others else ""
-    beat("grix", pick("sign", (SIGN_ONE if len(others) == 1 else SIGN) if others else SIGN_SOLO).format(team=team), "quad", "sign", kind=meta_kind)
+    signs = LB.event_closes(hkey) or ((SIGN_ONE if len(others) == 1 else SIGN) if others else SIGN_SOLO)   # ROADMAP W1
+    beat("grix", pick("sign", signs).format(team=team), "quad", "sign", kind=meta_kind)
 
     for b in beats:   # every line names a WoW-style emote the animation can play (show_lines.EMOTES)
         if "emote" not in b:

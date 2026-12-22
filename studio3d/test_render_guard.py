@@ -261,14 +261,17 @@ class PickOrderTests(unittest.TestCase):
         self.assertEqual(produce.key_for("daily", dt.datetime(2026, 12, 22, 12, 10, tzinfo=UTC)), "2026-12-21")
 
     def test_shows_come_due_at_their_own_times(self):
-        # Kevin, Dec 19: space the releases out. Friday Dec 18: daily 13:30 UTC, raid prep four hours later.
+        # Kevin, Dec 19: space the releases out. Friday Dec 18: daily 13:30 UTC, raid prep from 14:30 UTC (Dec 22: after
+        # the daily, from the same recap, so it airs at noon Toronto while its prices are fresh).
         self.assertNotIn("raid", self.kinds(2026, 12, 18, 13, 30))
         self.assertEqual(self.kinds(2026, 12, 18, 13, 30)["daily"], "2026-12-18")
-        self.assertEqual(self.kinds(2026, 12, 18, 17, 30)["raid"], "2026-12-18")
+        self.assertEqual(self.kinds(2026, 12, 18, 14, 30)["raid"], "2026-12-18")
         # Friday 02:00 UTC used to make Thursday's raid prep too, a second copy hours before the real one.
         self.assertNotIn("raid", self.kinds(2026, 12, 18, 2, 0))
         self.assertNotIn("gap", self.kinds(2026, 12, 20, 0, 15))
-        self.assertIn("gap", self.kinds(2026, 12, 20, 17, 30))
+        # The faction show reads the latest prices when it starts: Sunday 21:30 UTC (4:30 PM Toronto), airs at 7 PM.
+        self.assertNotIn("gap", self.kinds(2026, 12, 20, 17, 30))
+        self.assertIn("gap", self.kinds(2026, 12, 20, 21, 30))
 
     def test_alerts_and_news_wait_in_the_same_queue(self):
         for hour in (0, 21, 23):

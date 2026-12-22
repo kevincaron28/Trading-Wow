@@ -18,6 +18,7 @@ VOICE_PEAK = 0.9
 # Gains against a voice that peaks at VOICE_PEAK. The bed and the hall also duck under speech.
 BED, HALL, FX = 0.30, 0.16, 0.55
 DUCK_BED, DUCK_HALL, DUCK_FX = 0.26, 0.42, 0.50
+DING = 0.4   # the figure's coin (ROADMAP V5): about half the card-reveal coins, and ducked under the word it lands on
 
 
 def _t(seconds): return np.arange(int(seconds * SR)) / SR
@@ -385,6 +386,19 @@ def tick_soft(seed=0):
     return _norm(_lowpass(tick(seed), 3000), 0.35)
 
 
+def ding(seed=0):
+    """The figure lands (ROADMAP V5): one gold piece set on the counter, short and bright, no bounces."""
+    t = _t(0.32); r = np.random.default_rng(seed); f = r.uniform(2500, 2900)
+    y = sum(a * np.sin(2 * np.pi * f * q * t) * np.exp(-t * d) for q, a, d in ((1, 1, 14), (1.48, .5, 20), (2.09, .28, 28), (2.71, .12, 38)))
+    return _norm(_edge(y, 0.0008, 0.05), 0.5)
+
+
+def ding_soft(seed=0):
+    """The soft set's ding: a third lower, the top end rolled off (like soft_coins)."""
+    c = ding(seed); c = np.interp(np.arange(0, len(c), 0.8), np.arange(len(c)), c).astype(np.float32)
+    return _norm(_lowpass(c, 3600), 0.45)
+
+
 OPENINGS = dict(counting_house=opening_counting_house, harbour_horn=opening_harbour_horn, tinker_box=opening_tinker_box)
 # Level of each opening over the silent title second: measured after the -14 LUFS master step, so the opening sits about
 # 3 LU under the voice (the Dec 19 opening played 3.6 LU over it, which is what made it feel aggressive).
@@ -392,8 +406,8 @@ INTRO_GAIN = dict(counting_house=.59, harbour_horn=.42, tinker_box=.63)
 
 
 # ------------------------------------------------------------------ the mix
-FXS = dict(turn=turn, up=lambda s: coins(s, 5), down=slump, flat=tick, gold=purse, alarm=alarm, tick=tick)
-FXS_SOFT = dict(turn=turn_soft, up=lambda s: soft_coins(s, 4), down=slump, flat=tick_soft, gold=purse_soft, alarm=alarm_soft, tick=tick_soft)
+FXS = dict(turn=turn, up=lambda s: coins(s, 5), down=slump, flat=tick, gold=purse, alarm=alarm, tick=tick, ding=ding)
+FXS_SOFT = dict(turn=turn_soft, up=lambda s: soft_coins(s, 4), down=slump, flat=tick_soft, gold=purse_soft, alarm=alarm_soft, tick=tick_soft, ding=ding_soft)
 # GOLDCANDLE_SOUND=classic brings back the Dec 19 set (bright horn call, drums with slap, six-strike alarm).
 # GOLDCANDLE_INTRO picks the opening from OPENINGS.
 DEFAULT_INTRO = "counting_house"   # Kevin, Dec 22: "A: Counting house"
@@ -428,7 +442,7 @@ def mix(voice, events, total, seed=0, sound=None, intro=None):
     said = np.flatnonzero(np.abs(speech) > .03); last = said[-1] / SR if len(said) else 0.0
     fx = np.zeros(n, np.float32); place(fx, open_fn(key, seed), 0, (INTRO_GAIN[intro_name(intro)] if soft else .95) if not len(said) or said[0] / SR > .4 else .4)     # under the voice when the news opens the show
     place(fx, close_fn(key, seed), max(0, min(last + .05, total - 1.0) - .32), .6)     # its chord lands as the last word ends
-    for k, (name, at) in enumerate(events): place(fx, fxs[name](seed % 9973 + k), at, dict(turn=.5, tick=.5, flat=.6, alarm=.9).get(name, .75))
+    for k, (name, at) in enumerate(events): place(fx, fxs[name](seed % 9973 + k), at, dict(turn=.5, tick=.5, flat=.6, alarm=.9, ding=DING).get(name, .75))
     out = speech + BED * music * duck(voice, DUCK_BED) + HALL * fit(hall(total, seed)) * duck(voice, DUCK_HALL) + FX * fx * duck(voice, DUCK_FX)
     f = np.interp(t, [0, max(.01, total - .25), max(.02, total)], [1, 1, 0]).astype(np.float32)
     out = out * f; peak = float(np.abs(out).max())

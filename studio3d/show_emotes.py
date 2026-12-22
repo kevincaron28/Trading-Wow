@@ -32,19 +32,31 @@ import math, os, random, re
 
 FPS = 30
 EMOTES = ("cheer", "laugh", "shrug", "point", "rub", "bow", "flex", "wave", "salute", "nod", "clap", "think")
+# More moves (Kevin, Dec 22: "plan and create more animation"), picked by the story, not named by scripts:
+# pump (a short "yes!" fist pulled down on a big gain), facepalm (hand to the brow on a crash), pound (a fist to the
+# chest on raid lines, a rallying raid leader) and adjust (Grix pushes his glasses up as he gives his call).
+# facepalm and adjust touch the face, and their poses are solved for a head that faces the camera, so they only play in
+# the speaker's own close-up (shot "single"); in a two-shot the speaker looks at the partner and the hand would miss.
+FACE_TOUCH = ("facepalm", "adjust")
+MORE = ("pump", "facepalm", "pound", "adjust")
+BIG = 10.0         # percent: a story or hook move this big gets pump (up) or facepalm (down)
+GLASSES = ("grix",)   # who wears glasses to push up (Fenwick's monocle has its own habit)
 SEATED = ("grix", "mags", "fenwick")
 STANDING = ("zip",)      # at the screen wall (stand_wall.py): the same moves from his hanging rest, no desk fitting
-STANDING_MOVES = ("cheer", "wave", "salute", "point", "clap", "think", "bow", "nod", "laugh")
+# think is left out standing for now (Dec 22 stand_wall checks: his fist still grazes the chin on a few frames).
+STANDING_MOVES = ("cheer", "wave", "salute", "point", "clap", "bow", "nod", "laugh")
 # how long each emote takes around its landing: (seconds before the word, seconds after it, arms used?)
 SPAN = {"cheer": (.42, .9, True), "laugh": (.25, 1.15, True), "shrug": (.4, .85, True), "point": (.38, .8, True),
         "rub": (.4, 1.2, True), "bow": (.35, 1.0, True), "flex": (.45, .95, True), "wave": (.35, 1.0, True),
-        "salute": (.4, .75, True), "nod": (.1, .8, False), "clap": (.3, .95, True), "think": (.45, 1.05, True)}
-START = {"wave", "salute", "bow", "nod"}            # land as the line starts (a greeting reads first)
+        "salute": (.4, .75, True), "nod": (.1, .8, False), "clap": (.3, .95, True), "think": (.45, 1.05, True),
+        "pump": (.35, .75, True), "facepalm": (.45, 1.2, True), "pound": (.4, .95, True), "adjust": (.45, .85, True)}
+START = {"wave", "salute", "bow", "nod", "adjust"}            # land as the line starts (a greeting reads first)
 # what to use instead when the named emote was just used or is used up, in order
 ALTERNATES = {"cheer": ("flex", "clap", "rub"), "flex": ("cheer", "clap"), "clap": ("cheer", "nod"),
               "laugh": ("clap", "nod"), "shrug": ("think", "nod"), "think": ("shrug", "nod"),
               "point": ("nod", "wave"), "rub": ("cheer", "clap"), "bow": ("salute", "nod"), "salute": ("bow", "wave"),
-              "wave": ("salute", "nod"), "nod": ("think", "point")}
+              "wave": ("salute", "nod"), "nod": ("think", "point"),
+              "pump": ("cheer", "rub"), "facepalm": ("shrug", "think"), "pound": ("nod",), "adjust": ()}
 MOST_PER_SHOW = 2
 LEAD = 0.05
 FIGURE = re.compile(r"\d|percent", re.I)
@@ -78,10 +90,37 @@ def fallback(b):
     return None
 
 
+DOWN_WORDS = re.compile(r"\b(fell|falls?|down|drop(ped|s)?|cheaper|crash(ed|es)?|slid|slips?|sank|lower|plunge[ds]?|tank(ed|s)?)\b", re.I)
+
+
+def direction(b):
+    """'up' or 'down' for a line's move: its tone when the plan set one, else its words."""
+    tone = b.get("tone")
+    if tone in ("up", "down"): return tone
+    return "down" if DOWN_WORDS.search(str(b.get("voice") or "")) else "up"
+
+
+def mood_move(b):
+    """A move the story itself calls for when the script named none: a raid line from Mags, a big gain or a crash."""
+    role = b.get("role")
+    if role not in ("story", "hook", "reply"): return None
+    if b.get("kind") == "raid" and b.get("speaker") == "mags" and role in ("story", "reply"): return "pound"
+    if role == "reply": return None
+    p = _pct(b.get("voice"))
+    if p is None or abs(p) < BIG: return None
+    if direction(b) == "down" or p < 0:
+        return "facepalm" if b.get("shot") == "single" else "shrug"
+    return "pump"
+
+
 def emote_of(b):
     e = b.get("emote")
-    if e in EMOTES: return e
-    if b.get("role") == "story": return None      # stories keep their word gestures unless the script names one
+    # Grix gives his call by pushing his glasses up first ("Here's my call."), in his own close-up
+    if b.get("role") == "verdict" and b.get("speaker") in GLASSES and b.get("shot") == "single": return "adjust"
+    if e in EMOTES: return e                      # the script's own tag first
+    m = mood_move(b)                              # then a big gain, a crash or a raid line
+    if m: return m
+    if b.get("role") == "story": return None      # other stories keep their word gestures
     return fallback(b)
 
 
@@ -126,12 +165,14 @@ def plan(meta, anchors=None, seated=SEATED, avoid=()):
         want = emote_of(b)
         if want == "point" and b.get("role") in ("toss", "handoff"): want = "nod"   # point aims at the viewer, not the partner
         if want is None: continue
-        why = "script" if b.get("emote") in EMOTES else "role %s" % b.get("role")
+        why = ("script" if b.get("emote") == want else "story" if mood_move(b) == want or want == "adjust"
+               else "role %s" % b.get("role"))
         options = [want] + [x for x in ALTERNATES.get(want, ()) if x != want]
         t0, t1 = vis[k]
         pick = None
         for e in options:
             if e == last.get(a) or used.get(e, 0) >= MOST_PER_SHOW: continue
+            if e in FACE_TOUCH and b.get("shot") != "single": continue
             land = landing(b, e, t0, t1)
             if land is None: continue
             s, f = land - SPAN[e][0], land + SPAN[e][1]
@@ -142,6 +183,7 @@ def plan(meta, anchors=None, seated=SEATED, avoid=()):
             break
         if pick is None: continue
         out.append(pick); last[a] = pick["emote"]; used[pick["emote"]] = used.get(pick["emote"], 0) + 1
+    out.sort(key=lambda o: o["start"])
     rnd.random()
     return out
 
@@ -191,8 +233,117 @@ def _clear_head(H, spec, centre, radius, keep=1.0):
     return spec
 
 
-def library(H, cam=None):
-    """Emote poses for this goblin, measured from the rig (as hand_polish.library). Returns {name: local quaternions}."""
+# Standing goblin at the wall (roadmap A4): stand_wall.check found the poses that touch the body sinking into it on Zip
+# (Dec 22, stage run 50933073543): salute's fingers in the brow, think's fist in the mouth, the bow's hand inside the
+# chest. Each such pose moves its hand along its own way out (goblin space: +x his left, -y forward, +z up; "out" is
+# away from the middle on the hand's own side) a step at a time until no hand skin is inside the body or head skin,
+# then CLEAR_EXTRA steps more, so the overshoot and the bow's chest tip do not carry it back in.
+STAND_PUSH = {"salute": (.55, -.8, .1), "saluteOff": (.55, -.8, 0), "think": (.1, -.85, -.5), "heart": (0, -1, .05)}
+CLEAR_STEP, CLEAR_STEPS, CLEAR_EXTRA = .02, 20, 2      # step in arm lengths, most steps, extra steps once clear
+EXTRA = {"think": 5}     # think holds the fist under the chin while the head tips down 4 degrees and turns to the speaker
+# The hanging arm swings up to a pose on the body and back down by blending each bone's rotation, which sweeps the hand
+# through the belly (Dec 22 checks: the bow's wind-up and return). Standing, these emotes come and go by a pose held off
+# the body (`via`, the pose pushed VIA_OUT arm lengths further along its way out): the wind-up aims at it and the arm
+# passes it on the way home.
+STAND_VIA = {"bow": ("heart", "heartOff"), "think": ("think", "thinkOff")}
+VIA_OUT = .16
+# ... and between the hanging rest and the via pose the hand first swings forward off the thigh ("lift": the wrist a
+# quarter arm in front of where it hangs and a little up, the hand still relaxed), instead of sweeping across the hip.
+LIFT = (.03, -.25, .10)     # x (share of shoulder width, out), y (arm lengths, forward), z (arm lengths, up)
+
+
+def push_dir(push, side):
+    """A STAND_PUSH direction for one hand, its x mirrored for the right hand, normalised."""
+    x, y, z = push; x = x if side == "L" else -x
+    n = math.sqrt(x * x + y * y + z * z) or 1.0
+    return (x / n, y / n, z / n)
+
+
+def clear_loop(count, move, steps=CLEAR_STEPS, extra=CLEAR_EXTRA):
+    """Move a pose out of the body: count(k) -> skin points inside after k steps; returns (steps taken, counts seen).
+    Stops `extra` steps after the first clear count, or at `steps`."""
+    seen = []; clear_at = None
+    for k in range(steps + 1):
+        n = count(k); seen.append(n)
+        if n == 0 and clear_at is None: clear_at = k
+        if clear_at is not None and k >= clear_at + extra: return k, seen
+        if k < steps: move(k + 1)
+    return steps, seen
+
+
+def _clear_body(H, body, spec, push, name):
+    from mathutils import Vector
+    start = {s: h["target"].copy() for s, h in spec.items()}
+    cur = dict(spec)
+
+    def move(k):
+        for s in cur:
+            d = Vector(push_dir(push, s)) * (CLEAR_STEP * H.arm[s] * k)
+            cur[s] = dict(cur[s], target=start[s] + d)
+
+    def count(k):
+        return body.inside(H, H.pose(cur))
+    k, seen = clear_loop(count, move, extra=EXTRA.get(name, CLEAR_EXTRA))
+    print("EMOTE body clear %s: %d steps, inside %s" % (name, k, seen), flush=True)
+    return cur
+
+
+class _BodyCheck:
+    """stand_wall.check's hand test on one goblin: hand skin (wrist, fingers, palm, forearm end) of the face mesh
+    inside the body, suit or head skin (spine, pelvis, neck, clavicle, chest, thighs, root, head), within 4 cm."""
+    HAND = ("wrist", "finger", "metacarpal", "lowerarm02")
+    TORSO = ("spine", "pelvis", "neck", "clavicle", "breast", "upperleg", "root", "head")
+
+    def __init__(self, rig):
+        import bpy
+        self.rig = rig
+        self.objs = [o for o in bpy.data.objects if o.type == "MESH" and o.find_armature() == rig and not o.hide_render]
+        self.base = next((o for o in self.objs if o.data.shape_keys and "viseme_PP" in o.data.shape_keys.key_blocks),
+                         next((o for o in self.objs if o.data.shape_keys), None))
+        self.masks = {o.name: (self._mask(o, self.HAND), self._mask(o, self.TORSO)) for o in self.objs}
+
+    @staticmethod
+    def _mask(o, prefixes, thr=.5):
+        idx = {g.index for g in o.vertex_groups if g.name.split(".")[0].startswith(prefixes)}
+        if not idx: return None
+        return [sum(g.weight for g in v.groups if g.group in idx) >= thr for v in o.data.vertices]
+
+    def inside(self, H, pose):
+        import bpy
+        from mathutils.bvhtree import BVHTree
+        if self.base is None: return 0
+        H.apply(pose)
+        off = []
+        for o in self.objs:
+            for m in o.modifiers:
+                if m.type != "ARMATURE" and m.show_viewport: m.show_viewport = False; off.append(m)
+        try:
+            bpy.context.view_layer.update()
+            dg = bpy.context.evaluated_depsgraph_get(); hand, obst = [], []
+            for o in self.objs:
+                hm, tm = self.masks[o.name]
+                ev = o.evaluated_get(dg); me = ev.to_mesh(); mw = o.matrix_world
+                vs = [mw @ v.co for v in me.vertices]
+                if hm and o is self.base: hand += [vs[i] for i, f in enumerate(hm) if f and i < len(vs)]
+                if tm and len(tm) == len(me.vertices):
+                    polys = [list(pl.vertices) for pl in me.polygons if all(tm[i] for i in pl.vertices)]
+                    if polys: obst.append(BVHTree.FromPolygons(vs, polys))
+                ev.to_mesh_clear()
+        finally:
+            for m in off: m.show_viewport = True
+            H.apply(H.rest)
+        n = 0
+        for v in hand[::2]:
+            for bvh in obst:
+                hit = bvh.find_nearest(v)
+                if hit[0] is not None and hit[3] < .04 and (v - hit[0]).dot(hit[1]) < -1e-4: n += 1
+        return n
+
+
+def library(H, cam=None, standing=False):
+    """Emote poses for this goblin, measured from the rig (as hand_polish.library). Returns {name: local quaternions}.
+    standing: a goblin at the screen wall (Zip): poses that touch the body (salute, think, the bow's hand on the heart)
+    are also pushed clear of his own skin with stand_wall.check's test (roadmap A4)."""
     import hand_polish as HP
     from mathutils import Vector
     # Hands.pose() solves by setting bone matrices, which also writes each bone's scale; hundreds of solves (the fits
@@ -207,12 +358,12 @@ def library(H, cam=None):
         reset(); out = solve(spec); reset(); return out
     H.pose = pose
     try:
-        return _library(H, cam, HP, Vector)
+        return _library(H, cam, HP, Vector, _BodyCheck(H.rig) if standing else None)
     finally:
         H.pose = solve; reset()
 
 
-def _library(H, cam, HP, Vector):
+def _library(H, cam, HP, Vector, body=None):
     lib = {"rest": H.rest}
     A = sum(H.arm.values()) / max(1, len(H.arm)); sw = H.sw
     desk = sum(H.rest_wrist[s].z for s in H.rest_wrist) / max(1, len(H.rest_wrist))
@@ -232,7 +383,12 @@ def _library(H, cam, HP, Vector):
         """wide: a big move (cheer, flex, wave) may leave a tight close-up a little; pulling it into the frame would
         pull the hand in front of the face, so only the head is kept clear."""
         spec = _clear_head(H, spec, centre, radius, keep)
-        return HP._fit(H, name, spec, None if wide else cam, margin=.04, gap=gap)
+        push = STAND_PUSH.get(name, STAND_PUSH.get(name[:-3]) if name.endswith("Off") else None) if body is not None else None
+        if push: spec = _clear_body(H, body, spec, push, name)
+        pose = HP._fit(H, name, spec, None if wide else cam, margin=.04, gap=gap)
+        if push and body.inside(H, pose):      # the framing pass pulled a hand back in: clear it again
+            spec = _clear_body(H, body, spec, push, name); pose = H.pose(spec)
+        return pose
 
     # cheer: fist at chin height in front of the shoulder, forearm up, then pumped down a little and up again
     up = dict(target=Vector((x * .70 * sw, mid.y - .40 * A, desk + .78 * rise)), pole=Vector((x, .2, -1)),
@@ -284,6 +440,45 @@ def _library(H, cam, HP, Vector):
     ht = dict(target=Vector((x * .05 * sw, mid.y - .20 * A, mid.z - .42 * A)), pole=Vector((x, .3, -1)),
               along=Vector((-x * .85, -.1, .45)), normal=Vector((0, 1, -.1)), curl=(.1, .12, .15, .2), thumb=.1)
     lib["heart"] = fit("heart", {R: ht})
+    # pump: a fist at chest height in front, then yanked down and back to the ribs ("yes!"), elbow driving back
+    # (first test: the fist only rose to the chest and read as a raised hand; now it starts at the shoulder and ends
+    # low at the side with the elbow driven back)
+    pu = dict(target=Vector((x * .62 * sw, mid.y - .40 * A, desk + .88 * rise)), pole=Vector((x, .5, -1)),
+              along=Vector((x * .1, -.3, 1)), normal=Vector((-x, -.2, 0)), **fist)
+    lib["pumpUp"] = fit("pumpUp", {R: pu})
+    lib["pumpDown"] = fit("pumpDown", {R: dict(pu, target=Vector((x * .74 * sw, mid.y - .10 * A, desk + .22 * rise)),
+                                               pole=Vector((x * .6, 1, -.6)), along=Vector((x * .05, -.55, .8)))})
+    # facepalm: the palm flat on the brow above the eyes, fingers up over the forehead; the head tips into it (LAYER)
+    fp_at = brow + Vector((x * radius * .12, -radius * 1.02, radius * .05))
+    fp = dict(target=fp_at, pole=Vector((x, .1, -1)), along=Vector((-x * .35, -.15, 1)), normal=Vector((0, 1, .1)),
+              curl=(.08, .1, .12, .16), thumb=.1)
+    lib["facepalm"] = fit("facepalm", {R: fp}, keep=.97)
+    lib["facepalmOff"] = fit("facepalmOff", {R: dict(fp, target=fp_at + Vector((x * .05 * A, -.08 * A, -.04 * A)))}, keep=1.05)
+    # pound: a fist on the chest over the heart, knocked twice (a raid leader rallying the guild)
+    po_at = Vector((-x * .05 * sw, mid.y - .36 * A, mid.z - .22 * A))   # in front of the chest: .28 was inside Mags
+    po = dict(target=po_at, pole=Vector((x, .35, -1)), along=Vector((-x, -.1, .15)), normal=Vector((0, .6, -.8)),
+              curl=(1.3, 1.4, 1.45, 1.5), thumb=.85)
+    lib["poundIn"] = fit("poundIn", {R: po})
+    lib["poundOut"] = fit("poundOut", {R: dict(po, target=po_at + Vector((0, -.09 * A, .02 * A)))})
+    # adjust: the index finger pushes the glasses up by the hinge beside the right eye (from the front the hand stays
+    # beside the face; at the bridge the forearm hid his mouth and nose in the first test still)
+    eb = H.rig.pose.bones.get("eye." + R)
+    eye = eb.head.copy() if eb else Vector((x * radius * .35, centre.y - radius * .8, brow.z - radius * .2))
+    ad_at = eye + Vector((x * radius * .42, -radius * .05, radius * .02))
+    ad = dict(target=ad_at, pole=Vector((x, .1, -1)), along=Vector((-x * .15, -.1, 1)), normal=Vector((-x, -.1, 0)),
+              curl=(0, 1.1, 1.2, 1.25), thumb=.7)
+    lib["adjust"] = fit("adjust", {R: ad}, keep=.9)
+    lib["adjustUp"] = fit("adjustUp", {R: dict(ad, target=ad_at + Vector((0, 0, .02 * A)))}, keep=.9)
+    if body is not None:   # standing: the off-the-body poses the arm comes and goes by (STAND_VIA, LIFT)
+        lift_spec = {R: dict(target=H.rest_wrist[R] + Vector((x * LIFT[0] * sw, LIFT[1] * A, LIFT[2] * A)),
+                             pole=Vector((x, .3, -1)), along=Vector((x * .1, -.35, -1)), normal=Vector((-x, .1, 0)),
+                             curl=(.2, .25, .3, .35), thumb=.15)}
+        lib["lift"] = fit("lift", lift_spec)
+        for pose_name, via in STAND_VIA.values():
+            src = {"heart": {R: ht}, "think": {R: th}}[pose_name]
+            spec = {s: dict(h, target=h["target"] + Vector(push_dir(STAND_PUSH[pose_name], s)) * (VIA_OUT * H.arm[s]))
+                    for s, h in src.items()}
+            lib[via] = fit(via, spec)
     # shrug and rub come from the polished library (hand_polish.library)
     return lib
 
@@ -302,6 +497,10 @@ SEQ = {
     "laugh": [(0, "laughUp"), (.14, "rest"), (.3, "laughUp"), (.44, "rest")],
     "shrug": [(0, "shrug"), (.55, "shrug")],
     "rub": [(0, "rubA"), (.3, "rubB"), (.6, "rubA"), (.9, "rubB")],
+    "pump": [(-.12, "pumpUp"), (0, "pumpDown"), (.4, "pumpDown")],
+    "facepalm": [(0, "facepalm"), (.85, "facepalm"), (1.0, "facepalmOff")],
+    "pound": [(0, "poundIn"), (.16, "poundOut"), (.32, "poundIn"), (.65, "poundIn")],
+    "adjust": [(0, "adjust"), (.12, "adjustUp"), (.4, "adjustUp")],
 }
 # chest, shoulder and head layers: (bone, [(seconds after landing, pitch degrees, lift degrees)]); added on top of
 # what is keyed (breathing, gaze, nods), the way show_react adds its nods. Pitch follows show_react: negative tips the
@@ -320,6 +519,12 @@ LAYER = {
     "think": [("head", [(-.4, 0, 0), (0, -4, 0), (.75, -4, 0), (1.05, 0, 0)])],
     "cheer": [("spine03", [(-.3, 0, 0), (0, 3, 0), (.6, 2, 0), (.9, 0, 0)])],
     "flex": [("spine03", [(-.3, 0, 0), (0, 4, 0), (.7, 3, 0), (.95, 0, 0)])],
+    "pump": [("spine03", [(-.2, 0, 0), (0, -3, 0), (.4, -2, 0), (.75, 0, 0)])],
+    "facepalm": [("head", [(-.3, 0, 0), (0, -9, 0), (.4, -11, 0), (.85, -10, 0), (1.2, 0, 0)]),
+                 ("spine03", [(-.3, 0, 0), (0, -3, 0), (.85, -3, 0), (1.2, 0, 0)])],
+    "pound": [("head", [(-.3, 0, 0), (0, 5, 0), (.65, 4, 0), (.95, 0, 0)]),
+              ("spine03", [(-.3, 0, 0), (0, 3, 0), (.65, 2, 0), (.95, 0, 0)])],
+    "adjust": [("head", [(-.3, 0, 0), (0, 2, 0), (.4, 2, 0), (.85, 0, 0)])],
 }
 
 
@@ -342,6 +547,13 @@ FACE = {
     "rub": {"Grix_Smug": .45, "eyeSquintLeft": .15, "eyeSquintRight": .15},
     "point": {"browOuterUpLeft": .2, "mouthSmileLeft": .2, "mouthSmileRight": .2},
     "nod": {"mouthSmileLeft": .15, "mouthSmileRight": .15},
+    "pump": {"mouthSmileLeft": .45, "mouthSmileRight": .45, "Grix_Happy": .35, "Grix_EarPerk": .5, "cheekSquintLeft": .25,
+             "cheekSquintRight": .25},
+    # negative offsets take the show's grin off for the moment (the face keys clamp at 0)
+    "facepalm": {"eyeBlinkLeft": .55, "eyeBlinkRight": .55, "browInnerUp": .3, "mouthFrownLeft": .3, "mouthFrownRight": .3,
+                 "Grix_Happy": -.6, "Grix_Smug": -.4, "Grix_Laughing": -.5, "mouthSmileLeft": -.5, "mouthSmileRight": -.5},
+    "pound": {"browDownLeft": .3, "browDownRight": .3, "mouthPressLeft": .15, "mouthPressRight": .15},
+    "adjust": {"Grix_Smug": .35, "eyeSquintLeft": .15, "eyeSquintRight": .15},
 }
 FACE_IN, FACE_OUT = .25, .35
 
@@ -492,14 +704,26 @@ def _key_seq(scene, rig, H, lib, ev, polished_lib, solved_rest=None, floor=1):
     SH._key_pose(rig, sub("rest"), max(f0, 1, fr(land - before)), last)
     first = seq[0]
     # wind-up: the arm a third of the way there with the hand still relaxed, so nothing dips into the desk
-    prep = {b: rest[b].slerp(pose_of(first[1])[b], .35) if not b.startswith(("finger", "metacarpal")) else rest[b] for b in bones}
+    via = STAND_VIA.get(ev["emote"]) if ev.get("anchor") in STANDING else None
+    via = via[1] if via and lib.get(via[1]) else None
+    lift = lib.get("lift") if via else None
+    aim = pose_of(via) if via else pose_of(first[1])
+    if lift:   # standing: forward off the thigh first, then a third of the way on to the held-off pose
+        prep = {b: lift[b].slerp(aim[b], .3) if not b.startswith(("finger", "metacarpal")) else rest[b] for b in bones}
+        SH._key_pose(rig, sub("lift"), fr(land + first[0] - min(.3, before * .8)), last)
+    else:
+        prep = {b: rest[b].slerp(aim[b], .35) if not b.startswith(("finger", "metacarpal")) else rest[b] for b in bones}
     SH._key_pose(rig, prep, fr(land + first[0] - min(.22, before * .55)), last)
-    over = HP.overshoot(rest, sub(first[1]), 1.05) if ev["emote"] not in ("clap", "think", "salute") else sub(first[1])
+    over = HP.overshoot(rest, sub(first[1]), 1.05) if ev["emote"] not in ("clap", "think", "salute", "facepalm", "pound", "adjust") else sub(first[1])
     SH._key_pose(rig, over, fr(land + first[0]), last)
     for t, p in seq[1:]:
         SH._key_pose(rig, sub(p), fr(land + t), last)
     end = min(f1, fr(ev["end"]))
     home = max(end, fr(land + seq[-1][0]) + 6)
+    if via:   # leave the body by the held-off pose and the lift, on the way home
+        last_f = fr(land + seq[-1][0]); home = max(home, last_f + 12)
+        SH._key_pose(rig, sub(via), last_f + (home - last_f) // 3, last)
+        if lift: SH._key_pose(rig, sub("lift"), last_f + 2 * (home - last_f) // 3, last)
     SH._key_pose(rig, sub("rest"), home, last)
     return dict(side="".join(sorted(sides)), frames=(f0, max(f1, home)))
 
@@ -532,7 +756,7 @@ def apply_stage(scene, meta, rigs, cams=None, habits=None):
             cam = (cams or {}).get(a)
             # solved from the relaxed rest (hand_polish), as the show's gestures are; standing goblins keep their own rest
             pol = HP.library(H) if a not in STANDING else {"rest": rest0}
-            lib = library(H, cam)
+            lib = library(H, cam, standing=a in STANDING)
             # In the shared newsroom the desk is not the one the goblin was built at, so the emotes start from and come
             # home to the rest pose that is keyed, not one fitted again to a desk here.
             solved = pol["rest"]

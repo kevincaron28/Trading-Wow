@@ -1,16 +1,17 @@
 """When each GoldCandle show goes public (Kevin, Dec 22: "optimise release schedule with raid times and popular watch time
-periods, calculate the render time").
+periods, calculate the render time", then "some information will be out of date depending on the show and release times").
 
-Shows render as soon as their data is ready (studio3d/show_pick.py START: daily 7:30 AM, weekly Tuesday 10:30 AM, raid
-prep Tuesday and Friday 12:30 PM, faction show Sunday 12:30 PM, Toronto time), one at a time. Measured Dec 20 to 22, a
+Shows render as soon as their data is ready (studio3d/show_pick.py START: daily 7:30 AM, raid prep Tuesday and Friday
+9:30 AM, weekly Tuesday 10:30 AM, faction show Sunday 4:30 PM, Toronto time), one at a time. Measured Dec 20 to 22, a
 short show takes about 60 to 80 minutes from start to finished video with Kevin's PC helping (long ones took 100 to 190).
-So a show is ready hours before the evening, when Shorts are watched most: Buffer's study of 1.8 million YouTube videos
-puts Shorts' best hours at 6 to 11 PM (Friday also 4 PM), TikTok's 7.1 million posts peak 6 to 11 PM too, and raids start
-around 7 PM. Releasing at a set evening time instead of the moment the render ends also leaves hours for a failed part or
-a restart, so a slow render no longer changes when viewers see the show.
 
-RELEASE (Toronto time): raid prep at 4:30 PM, before raid night; the daily at 6 PM; the weekly recap Tuesday 8 PM; the
-faction show Sunday 7 PM. Price alerts and Blizzard news are news: they post the moment they are ready.
+RELEASE (Toronto time) keeps the figures fresh: the daily at 11 AM and raid prep at noon (both from the recap that ends at
+7 AM, so 4 to 5 hours old when they air, and raid prep is out well before raid night); the faction show Sunday 7 PM (its
+prices are read at 4:30 PM); the weekly recap Tuesday 8 PM (a reset-to-reset week, nothing in it says "today", so it keeps
+the evening, when Shorts are watched most: Buffer's study of 1.8 million YouTube videos puts Shorts' best hours at 6 to 11
+PM). Price alerts and Blizzard news are news: they post the moment they are ready. Before Dec 22 the daily aired at 6 PM
+(11 hours after its data) and raid prep at 4:30 PM (9 and a half). media/fresh_check.py still holds a show whose buy or
+sell call no longer matches the latest prices.
 A show whose release time has passed (a late render) posts at once. The publish job skips a show whose time hasn't come;
 the catch-up job (media/catch_up.py, every 30 minutes) posts it once its time has passed.
 
@@ -23,7 +24,7 @@ import datetime as dt, json, os, re, sys
 from zoneinfo import ZoneInfo
 
 TORONTO = ZoneInfo("America/Toronto")
-RELEASE = {"raid": (16, 30), "daily": (18, 0), "weekly": (20, 0), "gap": (19, 0)}   # Toronto time; alert and news: at once
+RELEASE = {"raid": (12, 0), "daily": (11, 0), "weekly": (20, 0), "gap": (19, 0)}   # Toronto time; alert and news: at once
 EP = re.compile(r"^goldcandle-\d+-([a-z]+)-(\d{4}-\d{2}-\d{2})")
 
 
@@ -34,7 +35,7 @@ def on(env=None):
 def release_at(kind, made_at, env=None):
     """When a show of this kind, finished (or picked) at made_at (aware datetime), goes public; None means at once.
     It is the first release time at or after the show's start day in Toronto: a daily finished at 8:40 AM goes out at
-    6 PM the same day; one finished at 7 PM (a late render) is already past its time and goes out at once."""
+    11 AM the same day; one finished at noon (a late render) is already past its time and goes out at once."""
     if not on(env) or kind not in RELEASE:
         return None
     local = made_at.astimezone(TORONTO)
@@ -61,7 +62,7 @@ def waiting(md, now, made_at=None, env=None):
 
 # When each regular show may start, in UTC (studio3d/show_pick.py: START and the recap times in candidates), and on which
 # weekdays (0 = Monday). The daily and the weekly start when their recap is ready.
-STARTS = {"daily": ((12, 30), range(7)), "weekly": ((15, 30), (1,)), "raid": ((17, 30), (1, 4)), "gap": ((17, 30), (6,))}
+STARTS = {"daily": ((12, 30), range(7)), "weekly": ((15, 30), (1,)), "raid": ((14, 30), (1, 4)), "gap": ((21, 30), (6,))}
 
 
 def schedule(now=None):

@@ -21,7 +21,7 @@ class Hub:
     def __init__(self, arts, records=None, runs=None, skip=()):
         self.arts, self.records, self.skip = arts, records or {}, set(skip)
         self.runs = runs or {1: {"event": "repository_dispatch", "status": "completed"}}
-        self.told, self.closed, self.eid = [], [], EID
+        self.told, self.closed, self.eid, self.holds, self.unholds = [], [], EID, [], []
     def artifacts(self, name): return self.arts.get(name, [])
     def run(self, i): return self.runs[i]
     def record(self, p, eid): return self.records.get((p, eid))
@@ -31,17 +31,43 @@ class Hub:
     def download(self, i, folder): pathlib.Path(folder, "publication.json").write_text(json.dumps({"episode_id": self.eid}))
     def tell(self, eid, p, why, retry): self.told.append((eid, p, retry)); return "told Kevin"
     def settled(self, eid, p): self.closed.append((eid, p))
+    gate = None
+    def held(self, eid): return self.gate
+    def hold(self, eid, lines): self.holds.append(eid); return "told Kevin"
+    def unhold(self, eid, lines): self.unholds.append(eid)
 
 
 class CatchUpTests(unittest.TestCase):
     def test_a_show_made_ahead_waits_for_its_release_time(self):
-        # Dec 22: the daily renders at 7:30 AM Toronto and goes public at 6 PM; a late one goes out at once.
+        # Dec 22: the daily renders at 7:30 AM Toronto and goes public at 11 AM; a late one goes out at once.
         hub = Hub({DAILY: [art()]})
         with mock.patch.dict(os.environ, {"GOLDCANDLE_RELEASE_TIMES": "on"}):
             sent, rep = self.sweep(hub)
-            self.assertEqual(sent, []); self.assertIn("goes public at 2026-12-19T23:00:00", rep[0])
-            sent, _ = self.sweep(hub, now=dt.datetime(2026, 12, 19, 23, 11, tzinfo=dt.timezone.utc))
+            self.assertEqual(sent, []); self.assertIn("goes public at 2026-12-19T16:00:00", rep[0])
+            sent, _ = self.sweep(hub, now=dt.datetime(2026, 12, 19, 16, 11, tzinfo=dt.timezone.utc))
             self.assertEqual(sent, [BOTH])
+
+    def test_an_out_of_date_call_holds_the_first_post(self):
+        # Audit P1 (Kevin, Dec 22): checked before the first post; held shows tell Kevin once and post when the call holds.
+        hub = Hub({DAILY: [art()]})
+        stale = lambda t, now: (True, ["Dummy: Grix says sell, aired at 6g 00s, now 4g 00s"])
+        fine = lambda t, now: (False, ["Dummy: sell still holds"])
+        sent, rep = self.sweep(hub, fresh=stale)
+        self.assertEqual(sent, []); self.assertEqual(hub.holds, [EID]); self.assertIn("held", rep[0])
+        hub.gate = "open"; sent, _ = self.sweep(hub, fresh=fine)
+        self.assertEqual(sent, [BOTH]); self.assertEqual(hub.unholds, [EID])
+
+    def test_kevin_can_post_or_skip_a_held_show(self):
+        stale = lambda t, now: (True, ["x"])
+        hub = Hub({DAILY: [art()]}); hub.gate = "go"
+        self.assertEqual(self.sweep(hub, fresh=stale)[0], [BOTH])
+        hub = Hub({DAILY: [art()]}); hub.gate = "skip"
+        sent, rep = self.sweep(hub, fresh=stale)
+        self.assertEqual(sent, []); self.assertIn("skip", rep[0])
+
+    def test_a_show_already_out_somewhere_is_never_held(self):
+        hub = Hub({DAILY: [art()]}, {("youtube", EID): "posted abc 2026-12-19 14:01Z"})
+        self.assertEqual(self.sweep(hub, fresh=lambda t, now: (True, ["x"]))[0], [("tiktok",)])
 
     def sweep(self, hub, result=None, now=NOW, **kw):
         sent = []

@@ -63,7 +63,7 @@ Size: **S** under half a day, **M** about a day, **L** several days, as rough gu
 - [ ] **17. Skin, cloth and light.** Zip's face is washed out by the wall screens in wide shots; suits are stiff; skin is smooth up close. Who: Claude; ChatGPT paints reference close-ups (brief A). Size: L. Status: open. Zip's face part merged Dec 21 (PR 223); suits and skin up close in progress Dec 21.
 - [x] **18. More varied talk.** At least 12 openings, tosses, reactions and sign-offs per goblin, so shows stop repeating. No numbers, prices, causes or advice in them. Who: Gemini or ChatGPT writes (brief C), Claude checks and adds tests. Size: S. Status: done, merged Dec 21 (PR 227) after Kevin's yes.
 - [ ] **19. More lively voices.** Excitement on big moves, a pause before the figure, small goblin sounds between lines. Timing must stay exact for the lips. Who: Claude. Size: M. Status: open
-- [ ] **20. Better lip movement.** Compare today's Rhubarb with NVIDIA's free [Audio2Face-3D](https://github.com/NVIDIA/Audio2Face-3D-SDK) on one sentence. Its code is MIT, its models have their own licence to read first. It asks for an NVIDIA card with CUDA 12.8 and 4 GB of memory; GitHub's free runners have no such card, so it could only run on Kevin's PC. Who: Claude. Size: L. Status: research only
+- [ ] **20. Better lip movement.** Compare today's Rhubarb with NVIDIA's free [Audio2Face-3D](https://github.com/NVIDIA/Audio2Face-3D-SDK) on one sentence. Its code is MIT, its models have their own licence to read first. It asks for an NVIDIA card with CUDA 12.8 and 4 GB of memory; GitHub's free runners have no such card, so it could only run on Kevin's PC. Dec 22: its SDK needs TensorRT 10.13 or later, and TensorRT 11 runs only on cards of compute capability 7.5 and up (RTX 20 series onward); the GTX 1060 is 6.1, so it very likely cannot run there (the 10.13 support page was not checked). A10's co-articulation was done instead, with no PC. Who: Claude. Size: L. Status: research only
 - [ ] **21. Thumbnails on every path.** The tap-to-post and catch-up paths set no picture yet. YouTube also refuses pictures until Kevin verifies the channel's phone number. Who: Claude, plus Kevin's click. Size: S. Status: done another way, Dec 21: YouTube Shorts can't take an uploaded cover even on a verified channel (Kevin verified it Dec 21), so each Short now opens on a 1 s title card that works as its cover (PR 237, merged).
 
 ### Phase 4: growth and speed
@@ -216,7 +216,7 @@ owner-dashboard PR 11 (real show names, all four socials, no stale cards, no Tik
 - [ ] **40. Package cache is used.** The first render part on each new GitHub image downloads from Ubuntu's mirror and saves the files (`studio-tools/debs`, cache key `render-debs-v1-<image>`); later parts should log "System packages installed from the kept copies". Check one show's part logs; if they still download, see `studio3d/ci/setup.sh`. Who: Claude. Size: S. Status: open.
 - [ ] **41. Dashboard screen tests.** The Playwright UI tests in owner-dashboard (`tests/*-ui.cjs`, `tests/ui-smoke.cjs`) could not run in the cloud session (no browser). Run them on the PC once and fix anything the hidden TikTok card or the new social cards broke. Who: Claude (PC session). Size: S. Status: open.
 - [ ] **42. Check the dashboard shows the next show right.** On the next alert or daily, the "being made" card should show the real name and YouTube title (from the run's `Show:` job), and the posted list should show YouTube, TikTok, Instagram and Facebook. Who: Kevin looks, Claude fixes. Size: S. Status: open.
-- [ ] **43. Release times and the show queue (Dec 22, live).** Kevin asked (Dec 22, about 02:59 UTC) to stagger the shows around raid nights and peak viewing, to see the shows waiting in line, and for the dashboard to list only real problems. Built: Trading-Wow PR 280 (`media/release.py`: shows render when their data is ready and go public at set Toronto times, raid prep 4:30 PM, daily 6 PM, weekly Tuesday 8 PM, faction show Sunday 7 PM, alerts and news at once; switch `GOLDCANDLE_RELEASE_TIMES=off`; the catch-up job posts at the time; `show-queue.json`; old render alerts close through the run's plan) and owner-dashboard PR 12 ("Waiting in line", start and public times, stopped shows only while their alert is open). Merged Dec 22 09:38 UTC on Kevin's "Merge both" (Trading-Wow 56d3751, dashboard 952dd01). Dashboard deployed 09:43 UTC by the PC session (Cloudflare version 40a90780, A1 files copied, old copies kept as `.before-952dd01`). The shows feed (dispatched 09:50 UTC because the :47 schedule lagged) wrote `schedule`, `release_times`, `queue` and `render_minutes` to goldcandle-status.json: daily starts 7:30 AM and goes public 6 PM, raid prep 12:30 PM and 4:30 PM, weekly Tuesday 10:30 AM and 8 PM, faction show Sunday 12:30 PM and 7 PM. Left: (a) check today's daily goes public at about 6:00 to 6:10 PM Toronto on YouTube, TikTok, Instagram and Facebook, and that the catch-up job posted it, not the show run; (b) `render_minutes` only had `alert` (32) on Dec 22, because recent runs of the other kinds failed or were re-runs, so the dashboard uses its 75 min default for them; check it fills in after a few good runs; (c) the first AUTO plan run writes `show-queue.json`, check the "Waiting in line" box then. Who: Claude. Size: S. Status: live, checks left.
+- [ ] **43. Release times and the show queue (Dec 22, live).** Kevin asked (Dec 22, about 02:59 UTC) to stagger the shows around raid nights and peak viewing, to see the shows waiting in line, and for the dashboard to list only real problems. Built: Trading-Wow PR 280 (`media/release.py`: shows render when their data is ready and go public at set Toronto times, raid prep 4:30 PM, daily 6 PM, weekly Tuesday 8 PM, faction show Sunday 7 PM, alerts and news at once; switch `GOLDCANDLE_RELEASE_TIMES=off`; the catch-up job posts at the time; `show-queue.json`; old render alerts close through the run's plan) and owner-dashboard PR 12 ("Waiting in line", start and public times, stopped shows only while their alert is open). Merged Dec 22 09:38 UTC on Kevin's "Merge both" (Trading-Wow 56d3751, dashboard 952dd01). Dashboard deployed 09:43 UTC by the PC session (Cloudflare version 40a90780, A1 files copied, old copies kept as `.before-952dd01`). The shows feed (dispatched 09:50 UTC because the :47 schedule lagged) wrote `schedule`, `release_times`, `queue` and `render_minutes` to goldcandle-status.json: daily starts 7:30 AM and goes public 6 PM, raid prep 12:30 PM and 4:30 PM, weekly Tuesday 10:30 AM and 8 PM, faction show Sunday 12:30 PM and 7 PM. Left: (a) check today's daily goes public at about 6:00 to 6:10 PM Toronto on YouTube, TikTok, Instagram and Facebook, and that the catch-up job posted it, not the show run; (b) `render_minutes` only had `alert` (32) on Dec 22, because recent runs of the other kinds failed or were re-runs, so the dashboard uses its 75 min default for them; check it fills in after a few good runs; (c) the first AUTO plan run writes `show-queue.json`, check the "Waiting in line" box then. Who: Claude. Size: S. Status: live, checks left. Dec 22 later: Kevin asked again for fresh figures ("some information will be out of date"), so PR 317 (merged on his "Merge 317") moved the times: daily 11 AM and raid prep noon (raid prep now starts 9:30 AM, after the daily), faction show starts 4:30 PM and airs 7 PM, weekly Tuesday 8 PM unchanged. Dashboard fallback in owner-dashboard PR 14. Check (a) now means today's or the next daily going public right when its render ends (11 AM had passed) and at 11 AM from Dec 23.
 
 ### Phase 8: sound and set (Dec 22)
 - [ ] **43. Softer goblin sound (Kevin, Dec 22: "the intro jiongle is a bit agressive", picked "A: Counting house").** Built in PR 276: the counting house opening (padded bell, lute over a squeezebox, coins) about 2.5 LU under the voice, gentler turns, coins, alarm, sign-off and bed in `media/goblin_audio.py`. Left: merge PR 276 on Kevin's word, then listen to the first real show with Grix's voice (the samples used a plain stand-in voice) and adjust `INTRO_GAIN` if the opening is too quiet or too loud. The two openings he didn't pick (`harbour_horn`, `tinker_box`) stay in the code (`GOLDCANDLE_INTRO`); `GOLDCANDLE_SOUND=classic` brings back the Dec 19 set. Samples: /mnt/project-files/goldcandle-audio-2026-12-21/. Who: Claude. Size: S. Status: PR open, waiting for Kevin's word to merge.
@@ -252,28 +252,56 @@ stage passes again on a saved scene (emotes, finish) needs no MPFB and no GitHub
 - [x] **A3. Edge light, eye light, brows.** `studio3d/anchor_finish.py`: a warm kicker behind each goblin's head and a
   small eye light by its own close-up camera, both light-linked to that goblin only; strand texture on the tube brows.
   Switch: `GOLDCANDLE_ANCHOR_FINISH=0`. Status: built Dec 22, same pull request.
-- [ ] **A4. Zip's standing emotes.** First step done Dec 22: `show_emotes` gives Zip cheer, wave, salute, point, clap, think, bow, nod and laugh from his hanging rest (stills `emotes-zip-standing.png`); flex, shrug and rub are left out standing. Still to do: check them against the wall and floor with `stand_wall.check`. Original note: Zip stands at the screen wall and keeps `stand_wall.py`'s gestures, so A1 skips him.
-  Next: standing versions of cheer, wave, salute, clap, point and shrug in `stand_wall.py`, using `show_emotes.plan()`
-  with Zip added to `seated` and a standing library (feet stay planted; elbows below the shoulder, `arm_checks`). Size: M.
-- [ ] **A5. Hands floating over the curved desk.** In the stage scenes of Dec 22 (run 50947102331) Fenwick's resting
-  hands are 10 to 13 cm over the desk on most checked frames and 25 vertices of his body are inside it
-  (`stage-checks.json`); on Dec 21 (run 50889712242) they were 1 cm. `show_stage.fit_seat` fits the seat to the lowest
-  quarter of frames. Seat and desk height belong to the studio set work, so check with that session first; a fix could
-  fit to the median frame and lower the resting hands at the stage (`hand_polish._rest_on_desk` against the curved desk
-  instead of the build desk). Size: M.
+- [ ] **A4. Zip's standing emotes.** Dec 22: `show_emotes` gives standing Zip cheer, wave, salute, point, clap, bow, nod and laugh from his hanging rest. A `stand_wall.check` pass on stage run 50933073543 found salute's fingers in his brow, think's fist in his mouth and the bow's hand inside his chest; each such pose now steps its hand out of the body (`STAND_PUSH`, `_clear_body`) and the bow comes and goes by a pose held off the body (`STAND_VIA`), so every checked frame of the eight moves is clear of the wall, the floor and his body (laugh grazes one vertex on 4 of 18 frames). Think is left out standing (fist still grazes the chin); flex, shrug and rub too. Branch `claude/goldcandle-zip-standing`; stills `zip-standing/`. Still to do: a standing think, and checks on a full rendered show. Size: S.
+- [x] **A5. Hands floating over the curved desk.** Built Dec 22 (`studio3d/stage_hands.py`, branch
+  `claude/goldcandle-guest-hands`; `GOLDCANDLE_GUEST_HANDS=0` off). Cause: each guest's rest pose comes from his own build
+  desk, where Fenwick sits so far back that his hands never reach over it, so on the curved desk his fingers hung 4-6 cm
+  and his cuffs 10-13 cm over the top (the Dec 21 "1 cm" was the cuffs on the back lip; his skin hands were 7-10 cm up).
+  `show_stage.py` now runs the pass after the habits and emotes: a new rest pose measured against the curved desk's own
+  ray-cast top (wrist reaches 13 cm in over the counter, palm flat, forearm on the rounded back edge, fingers down to the
+  top), every arm key carried to it by how close that arm is to rest (gestures and emotes keep their keys), then the
+  resting hands are held on the top on every resting frame while the body breathes and sways. Grix is left alone. Seat,
+  desk, cameras and lights are untouched. The stage check rows gain `skin` (both hands' skin and sleeves against the
+  real top), since `hands_gap` sees only Fenwick's sleeves against a flat top. Still open: the 25 "body in desk" points
+  are his tie, 1.2 cm into the desk's back face under the top (seat placement, studio set work). Status: merged Dec 22 (Kevin: "Merge all three").
 - [x] **A6. Emote faces.** Done Dec 22 (`show_emotes.FACE`, same pull request; `GOLDCANDLE_EMOTE_FACES=0` off): laugh squints into `Grix_Laughing`, cheer grins, think furrows, shrug lifts the brows; no jaw or viseme keys. Original note: The emotes move the body, chest and head; the face keeps the show's mood. A laugh should open
   the mouth (`Grix_Laughing` for Grix, ARKit `jawOpen`/`mouthSmile` for the team), a cheer should grin, think should
   narrow the eyes. Add them as offsets in `show_emotes`, like `show_react._add_face`, without keying the keys
   `grix_face` owns outside the emote's window. Size: S.
-- [ ] **A7. Grix's hair at the ears.** The `short04` hair leaves dark grey smudges where it meets the ear roots, and the
-  glasses' temple arms run through the hair to the ear. Trim the hair's lowest side strands and end the temple arms at
-  the hair line (`grix_look.py`, on the `studio3d-continue` branch that the shows use). Size: S.
-- [ ] **A8. Mags.** No show of Dec 21 or 22 had Mags, so A1 and A3 are untested on her. Her Dec 21 close-up held open
-  palms flat at the lens. Render a show with her (a raid prep day) and check her emotes and close-up. Size: S.
+- [ ] **A7. Grix's hair at the ears.** Built Dec 22 at stage time (`studio3d/grix_hair_ears.py`, run by
+  `grix_wow_look` after it raises the ears; the look files on `studio3d-continue` stay as they are): the skin's
+  hair-dark scalp paint fades off the raised ear roots and wherever no visible hair card covers it near the ears, the
+  hair cards fade out within 6 to 18 mm of the ear and the lowest side cards a little higher, and each glasses temple
+  arm ends 4 mm under the hair line with a capped end. Switch: `GOLDCANDLE_GRIX_HAIR_EARS=0` (or the whole look with
+  `GOLDCANDLE_WOW_LOOK=0`). Stills `goldcandle-anchors-2026-12-22/grix-hair-ears/`. Waits for Kevin's look.
+  Original note: The `short04` hair leaves dark grey smudges where it meets the ear roots, and the
+  glasses' temple arms run through the hair to the ear. Size: S.
+- [x] **A8. Mags.** Checked Dec 22 in a raid test show (run 51048273878, Grix and Mags, posted nowhere): his hands rest on the desk on every checked frame, his close-up is clean (no open palms at the lens) and no one passes through anyone. He got no emote in that show (the plan gave that show's moves to Grix), so his emotes are still unseen in a render. Kevin, Dec 22: "mags is a man" (he/him); his body (`news_team.py`, gender 1.0) and voice (Kokoro male blend) were already male, and the code notes that called him "her" are fixed. Size: S.
 - [x] **A9. Idle life.** First step done Dec 22 (`show_emotes.idle_arrays`, same pull request; `GOLDCANDLE_IDLE=0` off): a slow 1.6 degree weight shift of the chest all show, and a short glance down at the desk now and then while someone else talks; still to do: a hand moved from desk to lap. Original note: Between lines the goblins hold still apart from breathing and a finger tap. Add slow weight
   shifts, a glance at the desk or the wall now and then, and a hand moved from desk to lap, seeded per show. Size: M.
-- [ ] **A10. Lip sync.** Unchanged tonight. Item 20 (Audio2Face on Kevin's PC) is still the path to better mouths;
-  a cheaper step is co-articulation in `face_track.py` (blend each viseme 40 ms into the next). Size: M.
+- [ ] **A10. Lip sync.** First step done Dec 22 (`studio3d/coartic.py`, branch `claude/goldcandle-lip-sync`, not merged;
+  `GOLDCANDLE_COARTIC=0` brings back the old mouth exactly): every viseme cross-fades 40 ms each side of a cue boundary with
+  no lag (O and U round 70 ms early), M/B/P and F/V are held shut for their whole sound instead of one snapped frame,
+  the summed opening is capped at one Rhubarb shape (the old mouth went up to 1.4 on about 40% of frames), very short
+  vowels open only part way, and the jaw gets a small follow-through. Same timing as the audio (tested over 60 s). All
+  anchors get it (one face path). Before/after: Kevin's project files `goldcandle-anchors-2026-12-22/lip-sync/`. Next:
+  phoneme timings from the script text (all 15 visemes instead of Rhubarb's 9 shapes), free and on GitHub's CPU.
+  Item 20 is unlikely on the GTX 1060 (see there). Size: M.
+
+### Phase 8b: more moves (Kevin, Dec 22: "also plan and create more animation")
+Ranked by how much they add for the work. Labelled M1, M2 ... Moves come from the story, not only the script's tag.
+
+- [x] **M1. Big gain: fist pump.** `show_emotes` "pump": a fist yanked down to the ribs on a story or hook of 10% or more up. Built Dec 22, branch `claude/goldcandle-more-moves`.
+- [x] **M2. Crash: facepalm.** "facepalm": the palm on the brow and the head tipped into it on a story or hook of 10% or more down, in the speaker's own close-up only (in a two-shot he faces the partner, so a shrug plays there). Built Dec 22.
+- [x] **M3. Raid lines: chest pound.** "pound": Mags knocks a fist on his chest twice on his raid stories and replies (a raid leader rallying the guild). Built Dec 22.
+- [x] **M4. Grix's call: glasses push.** "adjust": Grix pushes his glasses up by the hinge as he says "Here's my call", in his close-up. Built Dec 22.
+- [ ] **M5. Zip's big moves at the wall.** Pump and facepalm for standing Zip (alerts are where the big moves are), checked with `stand_wall.check`. Size: S.
+- [ ] **M6. Listeners react with the body.** On a crash the listener leans back an inch, on a big gain leans in (`show_react`, chest layer like the emote layers). Size: S.
+- [ ] **M7. Hand to lap.** One hand leaves the desk for the lap while someone else talks for a while, and comes back before his line (A9's last part). Size: M.
+- [ ] **M8. Sign-off variety.** Grix's coin flip, a wave or a salute today; add a tip of two fingers off the desk and a "see you" point at the lens, never the same two shows running. Size: S.
+- [ ] **M9. Fenwick's dry moves.** A slow head shake on a crash ("young Grix...") and a raised finger on a patch note. Size: S.
+- [ ] **M10. Story beats on charts.** While a chart fills the screen the speaker is off camera; a quick reaction cut back to him on the figure (needs the studio's cut plan). Size: M, with the studio set work.
+Camera note: every move plays only while its goblin's body is on screen (`show_habits.on_screen`), and the face-touching ones only in his own close-up, so they fit the studio's cuts as they are.
 
 ### Phase 9: more to say (Kevin's Dec 22 notes)
 Kevin, Dec 22: "more script and maybe ai generated script for free?", "more angles", "more animations all in wow reference",
@@ -308,7 +336,8 @@ Ranked by look change for the effort.
   read as two shows. One kit for header, ticker, lower third and chart cards: brass, parchment and riveted-iron frames, a free
   (OFL) display font with character for headings (Inter stays for small figures), one in and out move for all (slide, small
   overshoot, settle). Original art only. Who: Claude; ChatGPT can mock frames (brief B). Size: L (M for header, ticker and
-  lower third first). Status: open.
+  lower third first). Status: Dec 22, built for the top strip, ticker, story strap and chart card frame (`media/goblin_kit.py`,
+  font Cinzel under the OFL); `GOLDCANDLE_GRAPHICS_KIT=off` restores the old look. Waits for Kevin's look check.
 - [ ] **V4. Grix beside the charts.** Same as item 13 (waist-up beside the card, pointing at the part being said); listed here
   for the ranking only. Status: see item 13.
 - [ ] **V5. The figure lands.** Each story's big number stamps in on the spoken word: a scale punch, a small gold-coin spark and
@@ -316,13 +345,141 @@ Ranked by look change for the effort.
   Size: S to M. Status: open.
 - [ ] **V6. Caption style.** One fixed band in the lower middle (above y 1390, clear of faces), 2 to 4 words at a time, item
   names and figures in gold, strong outline. Today the captions are plain white and move with the shot (on the desk in the
-  room shot). Belongs with the captions work (PR 287). Who: Claude. Size: S. Status: open, pass to the captions work.
+  room shot). Belongs with the captions work (PR 287). Who: Claude. Size: S. Status: built Dec 22 (branch
+  claude/goldcandle-captions, waits for Kevin's yes): `broadcast_v2.caption_styled`, singles and the room in the upper band
+  (404 to 580, above the eyes, so a cut between them keeps the words in place), chart and box shots in the lower band (1146 to
+  1318, under the card), the spoken word on a pill, names and figures in gold. GOLDCANDLE_CAPTION_STYLE=classic goes back.
 - [ ] **V7. Set surfaces and close-up backgrounds.** Stone floor and desk wood read as flat cartoon tiles next to the detailed
   goblins (`painted_textures.py`), and in close-ups floor tiles show above the desk behind Grix. Bevels, roughness and dirt,
   a darker floor, and close-up cameras framed so the screen wall, not the floor, sits behind heads. Who: Claude. Size: M.
-  Status: open; touches item 16 (desk front) and item 46 (Zip's shots).
+  Built Dec 22 (branch `claude/goldcandle-set-surfaces`): `studio3d/set_surfaces.py`, run once by `show_stage.py`. Floor:
+  procedural flagstones (warped 2D Voronoi on the floor plane), grout groove and chipped bevel by bump, dirt in the cracks,
+  grime patches, roughness 0.95 in the grout to worn smoother patches, about half the old albedo and nearly grey. Desk top
+  only (`Desk counter` and its curved copy; goblin_decor's beams keep their wood): boards along the curved desk's arc with staggered joints,
+  grain and figure, thin seams, varnish (smudged roughness, a light coat) and soft wear on the rounded edge. Close-ups:
+  every seated anchor's CLOSE, THREEQ and TIGHT camera casts 16 rays past the head and shoulders; if any land on the floor
+  the camera comes down in 10 cm steps (same aim, at most 60 cm, never within 20 cm of the counter top), and again after
+  show_stage's own checks move one, only if that keeps the shot clean. No new lights, no displacement, no image textures.
+  Switch: `GOLDCANDLE_SET_SURFACES=off` keeps today's painted floor, desk top and aims. Status: test render, waits for
+  Kevin's look; touches item 16 (desk front) and item 46 (Zip's shots, not changed here).
 - [ ] **V8. Smoother goblin motion.** Same as item 15 (RIFE in-betweens), plus light motion blur on the goblins. Listed here
   for the ranking only. Status: see item 15.
+
+### Phase 11: more WoW Forever (research, Dec 22)
+Kevin, Dec 22: "How can we include more world of warcraft forever into goldcandle? analysis and research?" Labelled F1, F2 ...
+so they never clash with other numbers. Research only: nothing here is built. Each item says what it is, why players would
+care, a rough size (S, M, L as above) and whether it runs free. Ranked by what players gain for the effort. Sources at the
+end of this phase; facts marked "reported" come from fan sites, not from Blizzard.
+
+**What GoldCandle already covers of WoW Forever (checked in this repo, Dec 22).** Prices from Blizzard's API every hour for
+all four regions (US, EU, KR, TW) and every launch ruleset (PvP, Normal, RP, RP-PvP; KR and TW have only PvP and Normal), each
+with its Alliance, Horde and Blackwater neutral house (`collector/regions.ts`); Goblin Ledger indexes and the Cooldown Crafts
+index (`docs/INDEXES.md`); 13 watchlists including Raid consumables, Camp & stations and Cooldown crafts; flips between a
+faction house and the neutral house; profitable crafts; weekly resets per region; the addon's 2,512 Forever recipes; news
+Shorts from Blizzard's forum and Wowhead (`media/news.py`, `media/wowhead.py`). Gaps found: the shows read US data only;
+nothing follows Hardcore (`KNOWN_RULESETS` only reports a new ruleset); no event calendar; no before/after check on a
+Blizzard change; no list of items new to the auction house; nothing on the Black Market Auction House or economy holds.
+
+- [ ] **F1. Hardcore from day one (Feb 4, 2027).** Blizzard opens Hardcore on February 4 at 3 PM PST as its own ruleset:
+  permadeath, Legacy points don't carry in, and Self-Found characters can't use the auction house, trade or mail. Its
+  market starts from nothing, which no other tool will have charted from hour one. Plan: confirm its houses on the API the
+  day it opens (the collector already flags a new ruleset), add it to the app's picker, keep its own history and indexes,
+  and a "Hardcore launch week" show (first prices, what doubled, what crashed). Blizzard doesn't say whether standard
+  Hardcore has its own auction houses, so check before promising anything. Size: M. Free.
+- [ ] **F2. Did the change move the market?** When Blizzard posts a class, raid or recipe change (already read for the news
+  Shorts), save the items it touches and, 24 hours and 7 days later, compare their prices with the week before. One app card
+  per change and a short "after the patch" segment for Fenwick. Uses only our own price history, so every figure stays
+  verified; it says what moved, never why. Size: M. Free.
+- [ ] **F3. Raid-night shopping by raid.** Raids opened Dec 9: Barrow Deeps (10), Hyjal Summit (20), Onyxia's Lair (40, needs
+  the Drakefire Amulet; Blizzard advises fire resistance). Split the Raid consumables list into one basket per raid (fire
+  resistance potions and gear for Onyxia, and so on), a "cheapest hour before reset" line in the app and addon, and Mags's
+  raid show led by the basket of the week. Item lists need an in-game check. Size: S to M. Free.
+- [ ] **F4. Event calendar with prices.** Feast of Winter Veil runs Dec 15 to Jan 2 in Forever, with new holiday patterns
+  and recipes and holiday reagents from vendors. Add an event strip in the app (dates from Blizzard's own posts only), an
+  "event basket" of the items each event touches, and a before/during/after comparison when it ends. Later events are added
+  only once Blizzard announces their dates. Size: M. Free.
+- [ ] **F5. New on the auction house.** Forever adds over 600 recipes and hundreds of new drops, and the spring 2027 update
+  brings two dungeons, two raids and a legendary questline (Blizzard roadmap, reported; no names yet). A daily list of items
+  seen on the auction house for the first time, with their first price and how fast it settles, in the app, the addon and
+  the daily show ("new this week"). When the spring patch lands, this is the first place its new items show. Size: M. Free.
+- [ ] **F6. Europe in the shows.** EU, KR and TW prices are already collected but every show reads the US. Start with one EU
+  card in the daily (the biggest EU move), then an EU daily if the results log shows it is watched. A full EU show is about
+  35 more render minutes on GitHub's free runners (item 25). Size: S for the card, M for a show. Free.
+- [ ] **F7. Campfire and Blueprint market.** Blizzard's campfire objects (Sharpening Wheel, Faction Banner, Incense Candle,
+  Tanning Rack and others) unlock at skill 20, and advanced ones come from Blueprints that dungeon bosses drop. Add a Camp
+  index next to Cooldown Crafts, and show Blueprint prices when they are listed. Whether Blueprints can be sold is not
+  confirmed, so check in game first. Size: S. Free.
+- [ ] **F8. Safer mail in the addon.** Blizzard can put a "Temporary Economy Hold" on accounts that receive gold it suspects
+  was bought (no trade, mail, guild bank or auction house, usually 72 hours), and players on the forums worry about being
+  sent gold on purpose. The addon's Open all could pause on gold from a character that isn't yours, a guildmate or a known
+  buyer, and ask first. It never blocks; it asks. Size: S. Free.
+- [ ] **F9. Legacy talents and supply.** Bountiful Harvest gives gatherers more herbs, ore and leather; Reagent Economy removes
+  reagent costs from class spells. A research note and one show segment on what our data shows for gathered materials and
+  vendor reagents since launch, with no cause claimed. Size: S. Free.
+- [ ] **F10. Weekly Forever economy report page.** A rival site already posts daily and weekly Forever reports for Europe and
+  the Americas. GoldCandle has the data for all four regions and the weekly recap file: one public web page per week (and the
+  podcast, item 28, can read from it). Size: M. Free (R2 or kcaron.top).
+- [ ] **F11. Black Market Auction House watch.** The BMAH sits at Powderfuse Port in the Riverglades and sells Dungeon Set 1
+  gear, pets and tabards. Blizzard's API doesn't list it as far as we know, so it would need players' addons to record what
+  they see and share it through Guilded. Size: L. Free, but depends on players opting in.
+- [ ] **F12. Transmog collectors.** Forever adds a transmogrifier, appearances from dungeon drops for the whole group, and some
+  rare cosmetic-only items. A Transmog watchlist of bind-on-equip items whose price sits well above their stats' value, once
+  we can tell which those are. Size: M. Free.
+
+**Suggested order:** F1 first, because February 4 is a fixed date and the first hours can't be collected later; then F2 and
+F3, which reuse what the news and raid shows already read; then F4 and F5. Nothing public changes until Kevin has seen a
+sample.
+
+**Sources (Phase 11, read Dec 22 unless noted):**
+- Blizzard, Hardcore rules and date: https://worldofwarcraft.blizzard.com/en-us/news/24319210
+- Blizzard, Deep Dive panel recap (campfires, Blueprints, 600 recipes, Legacy, rulesets, transmog), via Wowhead's blue tracker: https://www.wowhead.com/forever/blue-tracker/news/eu/24303313
+- Blizzard, Forever overview (setting, level 60, Skyborne, launch Nov 4): https://worldofwarcraft.blizzard.com/en-us/news/24302093
+- Blizzard, raids and resets (already in `docs/WOW_FOREVER_CONTEXT.md`): https://news.blizzard.com/en-us/article/24320506
+- Blizzard support, Temporary Economy Hold (as summarised by timesaver.gg; the support page itself was not opened): https://us.support.blizzard.com/en/help/article/386826
+- Wowhead, realmless rulesets: https://www.wowhead.com/forever/news/no-more-realms-in-wow-forever-382866
+- Wowhead, Black Market Auction House: https://www.wowhead.com/forever/news/buy-gear-pets-mounts-and-more-on-the-wow-forever-black-market-auction-house-383078
+- Warcraft Tavern, Winter Veil in Forever (Dec 15 to Jan 2): https://www.warcrafttavern.com/forever/news/the-feast-of-winter-veil-holiday-event-has-begun-in-wow-forever/
+- Spring and summer 2027 roadmap, reported from Blizzard's BlizzCon graphic: https://www.hardcorehelper.com/forever/guides/wow-forever-raids-roadmap
+- Rival economy reports: https://classicwowforever.com/economy/
+- Player views on TSM and the auction house (Blizzard forum, Oct 12): https://us.forums.blizzard.com/en/wow/t/tradeskillmaster-has-become-unhealthy-for-wow%E2%80%99s-economy-%E2%80%94-should-it-still-be-allowed/2379645
+- Players' addon list and mail worries (Blizzard EU forum): https://eu.forums.blizzard.com/en/wow/t/which-addons-and-tools-are-you-using-for-forever-i-made-a-list/637535?page=2
+
+### Phase 12: more WoW flavor (Kevin, Dec 22)
+Kevin, Dec 22: "How do we incorporate more wow elements or references in this project?" Phase 11 covers data features;
+this phase is words, names, set and sound. Labelled W1, W2 ... so they never clash with other numbers. Ranked by value
+for effort. Proposals: nothing is built until Kevin has seen the sample. Samples: Kevin's project files
+`goldcandle-wow-flavor-2026-12-22/`. Lore stays before The Burning Crusade: Bilgewater, Kezan, Undermine and Gallywix
+are later and stay refused by `show_lines.vet()`; the goblin world is the Steamwheedle Cartel's towns.
+
+- [ ] **W1. Winter Veil, not Christmas.** `line_bank.HOLIDAY` greets with real-world Christmas. While the in-game Feast of
+  Winter Veil runs (reported Dec 15 to Jan 2 for Forever; check a Blizzard source and add it to
+  `docs/WOW_FOREVER_CONTEXT.md` first), use Winter Veil hellos, sign-offs and a Fenwick reply. Needs "Winter", "Veil",
+  "Feast" in `show_lines.LORE`. Later holidays only on Blizzard-posted dates. Size: S.
+  Built Dec 22 in PR 323: `line_bank.EVENTS` (Dec 15 to Jan 2), 15 hellos and 9 sign-offs, Dec 24 and 25 greet with Winter Veil; order is holiday, Tuesday reset, event, mood. Status: waits on Kevin's yes.
+- [ ] **W2. In-world segment names.** The Gadgetzan Wire (alerts, Zip), Fenwick's Ledger (market index), Guild Bank Hour
+  (raid desk), Across the Counter (faction gap), Dockside Flip (flip of the day), The Workbench (top craft). On the strap,
+  in Grix's toss (`TOSS_LEAD`/`SEGMENT_TOSS`) and as the podcast's segment names. Size: S.
+  Built Dec 22 in PR 323 for the straps and Grix's tosses (BREAKING + ZIP • GADGETZAN WIRE, GUILD BANK HOUR + MAGS • RAID DESK, ACROSS THE COUNTER; Fenwick's Ledger was already there). Dockside Flip and the podcast's segment names are still open. Status: waits on Kevin's yes.
+- [ ] **W3. Mags names the raids.** Allow the phrases Barrow Deeps, Hyjal Summit and Onyxia's Lair, and Drakefire Amulet,
+  in `vet()` (the dragon's name alone stays refused), and give the raid desk parts that use them with the reviewed facts
+  (attunement, fire resistance). Size: S.
+  Built Dec 22 in PR 323: tosses, replies and Mags's tags. Status: waits on Kevin's yes.
+- [ ] **W4. Neutral goblins.** A running bit for the faction gap: Steamwheedle trades with both sides. Parts for Grix's
+  react and Zip's reply. Size: S.
+  Built Dec 22 in PR 323: Grix's reacts, tosses and Zip's replies. Status: waits on Kevin's yes.
+- [ ] **W5. Podcast by ear.** A harbour bed (waves, gulls, creaking dock) under the cold open only, one padded ship's bell
+  per segment change and a lower bell for the sign-off, from `goblin_audio.py`'s own sounds. Size: S.
+- [ ] **W6. Zeppelin past the window.** An original low-poly goblin zeppelin crossing the harbour window behind Mags now and
+  then. Stills first. Size: M.
+- [ ] **W7. Shark-jaw arch.** An original giant shark jaw around the vault door, a Booty Bay nod. Stills first. Size: M.
+- [ ] **W8. A sound tag per desk.** Steam whistle for the Wire, a far zeppelin horn for Across the Counter, a cash ratchet
+  for the Dockside Flip. Original synths, under 1 s. Size: S.
+- [ ] **W9. Sunday fishing.** If Forever keeps Booty Bay's Sunday fishing contest (check in game), a Sunday fish and cooking
+  line or card. Size: M.
+- [ ] **W10. Hardcore Day One.** A special name and hello lines for F1's launch week. Size: S.
+- [ ] **W11. Darkmoon Faire week.** Hello and card-collector segment, only on Blizzard-posted dates (with F4). Size: S.
+- [ ] **W12. Podcast item of the week.** One item told with its own tooltip facts from `item_info.py`, no drop-zone claims.
+  Size: S.
 
 ## Suggested order
 Items 2, 3 and 6 first (small and clearly wrong today), then 1, 4, 8 and 10 together as one sample for Kevin, then 7 so everything

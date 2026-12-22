@@ -63,9 +63,9 @@ class Moments(unittest.TestCase):
         self.assertEqual(self.beats[k]["role"], "reply")
         self.assertAlmostEqual(e - s, H.BOUNCE, places=3)
 
-    def test_mags_thumps_where_her_fist_shows(self):
+    def test_mags_thumps_where_his_fist_shows(self):
         s, e, k, why = H.moment(self.beats, "mags")
-        self.assertEqual((self.beats[k]["role"], self.beats[k]["shot"]), ("reply", "two"))   # not her close-up story
+        self.assertEqual((self.beats[k]["role"], self.beats[k]["shot"]), ("reply", "two"))   # not his close-up story
         lines = [("grix", "Mags, the raid table?", "two", "toss", 2.0, "raid", None),
                  ("mags", "Cheaper by 18 percent, Grix!", "two", "reply", 2.4, "raid", None)]
         b = show(lines=lines)["timeline"]

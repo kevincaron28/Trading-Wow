@@ -283,6 +283,10 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   time, alerts and news included (`studio3d-show-…-auto`). Earliest starts in `show_pick.START`, Toronto winter time: daily 8:30 AM,
   weekly Tue 10:30 AM, raid prep Tue/Fri 12:30 PM, faction show Sun 12:30 PM. Next is the show whose time runs out first
   (`make_by`: all but the daily must start by 00:00 UTC). Raid prep also no longer gets a second copy the evening before.
+- 2026-12-22 (Claude; Kevin: "some information will be out of date depending on the show and release times"): release times
+  (`media/release.py` RELEASE) now keep the figures at most about 5 hours old: daily 11 AM and raid prep noon (both from the
+  recap ending 7 AM; raid prep starts 9:30 AM, after the daily), faction show Sun 7 PM with its start moved to 4:30 PM (it
+  reads the latest prices when it starts), weekly Tue 8 PM unchanged (a whole week, no "today"). Alerts and news at once.
 - 2026-12-19 (Claude; Kevin: "do all 3", more of Mags and Fenwick): the daily and weekly shows have regular segments
   (`show_script.SEGMENT`): Fenwick's Ledger reads the market index, Mags's Workbench the flip, craft or flip scorecard, each
   after a toss from Grix. Same verified lines, word for word; about 9 s longer. Dropped when two or more desk episodes share
@@ -445,3 +449,10 @@ for layout work and ask Kevin to download artifacts.
 3. Match raid episode days to Kevin's raid schedule (decision 4).
 4. Optional human note per episode (a reviewed sentence) to add commentary without inventing causes.
 5. Real item icons from the GoldCandle app if licensing allows; otherwise keep text-only.
+- 2026-12-22 (Claude; Kevin picked audit fix P1, "P1, P2 and P3 first"): before a show's first post, `media/fresh_check.py` reads the
+  latest hourly prices (latest/113.json) and compares each of Grix's buy, sell and flip calls (the `verdict` beats in the show's
+  timeline.json) with the price the story aired. A call is out of date when the price gave back half the story's move and moved
+  10% or more (15% for a call with no move). Then the show is held: the show run's publish job skips the upload and the catch-up job
+  opens one issue (`<!-- goldcandle-held <episode> -->`, label goldcandle-render-alert), checks again every half hour, posts once the
+  call holds again or when Kevin closes the issue as completed, and skips the show when he closes it as not planned. Unreadable or
+  old prices never hold a show; a show already out on one platform is never held for the others. Off: `GOLDCANDLE_FRESH_CHECK=off`.

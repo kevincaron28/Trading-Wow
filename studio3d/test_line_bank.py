@@ -151,5 +151,59 @@ class GrowAndKnow(unittest.TestCase):
             self.assertGreater(spoke, 0, kind)
 
 
+class WowFlavor(unittest.TestCase):
+    """Kevin, Dec 22, "Build the top four" (ROADMAP W1 to W4)."""
+    def test_winter_veil_span_and_greetings(self):
+        self.assertEqual(B.event("2026-12-15"), "winter-veil"); self.assertEqual(B.event("2027-01-02"), "winter-veil")
+        self.assertIsNone(B.event("2026-12-14")); self.assertIsNone(B.event("2027-01-03")); self.assertIsNone(B.event("nope"))
+        self.assertIsNone(B.event_opens("2026-11-20")); self.assertIsNone(B.event_closes("2026-11-20"))
+        opens, closes = B.event_opens("2026-12-22"), B.event_closes("2026-12-22")
+        for p in B.EVENT_GREET["winter-veil"]: self.assertTrue(any(l.startswith(p) for l in opens), p)
+        for p in B.EVENT_CLOSE["winter-veil"]: self.assertTrue(any(l.startswith(p) for l in closes), p)
+        for l in closes: self.assertTrue(5 <= len(l.split()) <= 7 and "WoW Forever deals" in l, l)
+        # the game's holiday, not the real-world one
+        self.assertFalse([l for k in ("12-24", "12-25") for l in B.HOLIDAY[k] if "Christmas" in l])
+
+    def test_show_order_holiday_then_reset_then_event(self):
+        import json
+        ep = json.loads((HERE.parent / "media/ci/voice-samples/daily.json").read_text())
+        hello = lambda day: next(b["voice"] for b in S.build({"daily": dict(ep, key=day, date=day)})["beats"] if b["role"] == "open")
+        sign = lambda day: S.build({"daily": dict(ep, key=day, date=day)})["beats"][-1]["voice"]
+        self.assertTrue(any(hello("2026-12-23").startswith(p) for p in B.EVENT_GREET["winter-veil"]))   # a Wednesday in the span
+        self.assertTrue(any(sign("2026-12-23").startswith(p) for p in B.EVENT_CLOSE["winter-veil"]))
+        self.assertTrue(any(hello("2026-12-29").startswith(p) for p in B.GREET["reset"] + list(L.RESET_OPEN)))   # Tuesday: reset
+        self.assertFalse(any(hello("2027-01-06").startswith(p) for p in B.EVENT_GREET["winter-veil"]))     # after the span
+        self.assertFalse(any(sign("2027-01-06").startswith(p) for p in B.EVENT_CLOSE["winter-veil"]))
+
+    def test_raid_names_pass_but_the_dragon_alone_does_not(self):
+        self.assertEqual(L.vet("Onyxia's Lair raiders, listen up."), [])
+        self.assertEqual(L.vet("Barrow Deeps first, then Hyjal Summit."), [])
+        self.assertEqual(L.vet("Drakefire Amulet ready?"), [])
+        self.assertTrue(L.vet("Onyxia is waiting for you."))
+        self.assertTrue(L.vet("Watch out, Onyxia's breath burns."))
+
+    def test_new_parts_all_make_lines(self):
+        made = lambda lines, p: any(p.rstrip("!.") in l for l in lines)
+        tosses = [l for d in B.TOSS_LEAD for l in B.tosses(d)]
+        for p in ("Over to the Gadgetzan Wire.", "Time for Guild Bank Hour.", "Onyxia's Lair raiders, listen up.", "Across the counter now."):
+            self.assertTrue(made(tosses, p), p)
+        for p in ("Horde coin, Alliance coin, same shine.", "Steamwheedle doesn't pick sides.", "Goblins trade with both sides."):
+            self.assertTrue(made(B.reacts("gap"), p), p)
+        for p in ("See you in Barrow Deeps.", "Fire resistance for the Lair.", "Drakefire Amulet ready?"):
+            self.assertTrue(made(B.tags("mags"), p), p)
+        self.assertEqual((S.STRAP["raid"], S.STRAP["gap"], S.DESK_LABEL["zip"]), ("GUILD BANK HOUR", "ACROSS THE COUNTER", "GADGETZAN WIRE"))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
+
+
+class TimeWords(unittest.TestCase):
+    def test_hellos_and_fenwick_never_name_a_time_of_day(self):
+        # Audit P12 (Dec 22): Blizzard news posts the moment it is ready, at any hour, and every show opens with a hello;
+        # the other shows go public 4:30 to 8 PM, so "morning" never fits a line any show can say.
+        import re
+        T = re.compile(r"\b(?:tonight|evening|morning)\b", re.I)
+        for mood, lines in B.GREET.items():
+            self.assertEqual([l for l in lines if T.search(l)], [], mood)
+        self.assertEqual([l for g in (B.TAG_A, B.TAG_B) for ls in g.values() for l in ls if re.search(r"\bmorning\b", l, re.I)], [])

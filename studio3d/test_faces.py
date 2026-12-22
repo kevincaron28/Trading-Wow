@@ -17,6 +17,24 @@ def test_graphics_stay_off_eyes_and_mouth():
     assert e3.PLAY_BOX[0] >= 300 and e3.PLAY_BOX[2] <= v2.SAFE_R and e3.PLAY_BOX[3] <= v2.TICKER[1]  # right of the coin hand
 
 
+# The room (show_stage.py ESTABLISH and STAGE_WIDE): eyes to mouth of each anchor in the picture, read off the Dec 22 studio
+# stills at 1080x1920 (real-grix-establishing: Grix seated, Zip standing at the wall; the room wide: Grix seated).
+ROOM_FACES = {"establish grix": (1048, 1100), "establish zip": (952, 990), "room wide grix": (995, 1045)}
+
+
+def test_captions_stay_off_eyes_and_mouth_in_every_shot():
+    # Styled captions (media/ROADMAP.md V6): singles and the room use the upper band, its backing included.
+    up0, up1 = v2.CAPTION_BANDS["upper"]; lo0, lo1 = v2.CAPTION_BANDS["lower"]
+    assert D.caption_band("single") == "upper" and D.caption_band("room") == "upper"
+    for name, (v, eyes, mouth) in FACES.items():
+        head = (1 - v) * D.H
+        assert up1 <= head + (eyes - head) * D.PUSH_MAX, name     # also with the camera pushed in about the head
+    for name, (eyes, mouth) in ROOM_FACES.items():
+        assert up1 <= eyes - 200 and not (lo0 < eyes < lo1), name  # the drift and the crane move a room face a few px
+        assert D.caption_band("room", (eyes,)) == "upper", name
+    assert up0 >= 400 and lo1 < v2.TICKER[1] and lo0 > v2.CARD[3]  # under the header, over the ticker, under the card
+
+
 def plan_fn():
     tree = ast.parse((HERE / "grix_motion.py").read_text())   # the module needs Blender; this function doesn't
     import gesture_plan; ns = {"GP": gesture_plan}             # nor its wind-up constants (ROADMAP item 10)

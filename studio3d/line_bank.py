@@ -36,12 +36,12 @@ import show_lines as L
 # Greeting by the lead story's mood (show_script.lead_mood: up / down / gold, "_big" folded in), then who he is.
 GREET = {
     "up": ["Good news first, goblins.", "Green lights on the board.", "Shiny start today.", "Now that's how a day should start.",
-           "Somebody's purse got heavier.", "The coin is flowing.", "A happy floor tonight.", "Sellers are smiling.",
+           "Somebody's purse got heavier.", "The coin is flowing.", "A happy floor today.", "Sellers are smiling.",
            "Cheerful board today.", "Booty Bay will like that one.", "The counting house is humming.", "Bright day on the floor.",
            "Gadgetzan is buzzing.", "That's a lively start.", "Lanterns burn brighter today.", "The bell rang early today.",
            "Heh. A good one to open with.", "Somebody tell Ratchet.", "Coins are jingling.", "Big smiles on the floor.",
            "The ledger likes this.", "Fine start, traders.",
-           "Up we go, goblins.", "A shiny board tonight.", "Gold is glinting today.", "Coin purses are bulging.",
+           "Up we go, goblins.", "A shiny board today.", "Gold is glinting today.", "Coin purses are bulging.",
            "Heh. I like this board.", "Sellers, this one's for you.", "Even the auctioneers are grinning.", "A bright board, traders.",
            "Good things on the board.", "The vault door is open.", "Cheers from the counting house.", "Ratchet's docks are cheering.",
            "A golden start, goblins.", "Everlook will hear about this.", "The scales tipped up.", "Happy sellers today.",
@@ -64,7 +64,7 @@ GREET = {
              "Live from the floor.", "Lanterns lit from Booty Bay to Everlook.", "Fresh ledgers, fresh coin.",
              "Welcome back, goblins.", "Steamwheedle's finest, on the air.", "The auctioneers are warmed up.",
              "Grab a seat by the lantern.", "Ink's dry, ledgers open.", "The floor is open.", "Doors open, traders.",
-             "Hello, traders.", "Evening, goblins.", "Steamwheedle's floor is open.", "Bells rung, ledgers out.",
+             "Hello, traders.", "Hello, goblins.", "Steamwheedle's floor is open.", "Bells rung, ledgers out.",
              "The counting house is open.", "Gadgetzan to Ratchet, we're live.", "Coins stacked, quills sharp.",
              "Another bell, another board.", "The auctioneers are ready.", "Gather round, traders.", "Ledgers open, goblins.",
              "Fresh from the counting house.", "From the floor to your bags.", "Lanterns on, traders.", "Fresh board, fresh coin.",
@@ -82,12 +82,30 @@ GREET["reset"] = ["Reset day, goblins.", "Fresh week, fresh coin.", "It's reset 
 
 # Holidays by month and day: greetings only, said instead of the mood greeting. Real-world dates, no claims about
 # in-game events (the game's own holidays aren't in our data).
-HOLIDAY = {"12-24": ["Happy holiday eve, goblins.", "Holiday eve on the floor.", "Stockings hung on the counting house."],
-           "12-25": ["Merry Christmas, goblins.", "Happy holidays from the floor.", "Holiday lanterns are lit, traders."],
+# Dec 24 and 25 greet with the game's own Feast of Winter Veil, not real-world Christmas (Kevin, Dec 22, ROADMAP W1).
+HOLIDAY = {"12-24": ["Winter Veil eve, goblins.", "Winter Veil eve on the floor.", "Stockings hung on the counting house."],
+           "12-25": ["Happy Winter Veil, goblins.", "Feast of Winter Veil on the floor.", "Winter Veil lanterns are lit, traders."],
            "12-31": ["Last day of the year, goblins.", "Year's end on the trading floor.", "One more ledger before midnight."],
            "01-01": ["Happy New Year, goblins.", "A brand new year of coin.", "New year, new ledger."],
            "02-14": ["Happy Valentine's Day, traders.", "A floor full of love today.", "Roses are red, gold is gold."],
            "10-31": ["Happy Halloween, goblins.", "Spooky day on the floor.", "Mind the ghosts in the vault."]}
+
+# In-game events (Kevin, Dec 22: "Build the top four", ROADMAP W1): for the event's days the hello and the sign-off come
+# from its own lists, after a holiday and the Tuesday reset hello. Feast of Winter Veil in WoW: Forever runs Dec 15 to
+# Jan 2 (reported by Warcraft Tavern, Dec 15 2026; Blizzard's own Winter Veil post gives Dec 15 to Jan 2 for the main
+# game). A later event goes in only once Blizzard posts its dates. (name, first day, last day as MM-DD; a span may cross
+# the new year.)
+EVENTS = [("winter-veil", "12-15", "01-02")]
+EVENT_GREET = {"winter-veil": [
+    "Happy Winter Veil, goblins.", "Winter Veil lanterns are lit, traders.", "Feast of Winter Veil on the floor.",
+    "Snow on the docks, gold on the board.", "Even Everlook is merry this week.", "Stockings hung on the vault door.",
+    "Winter Veil shoppers, gather round.", "Holly on the counter, coin in the till.", "Ratchet's docks wear ribbons today.",
+    "Gadgetzan has snow? Heh. In my dreams.", "Winter Veil cheer from the counting house.", "Ribbons on every crate today.",
+    "Booty Bay hung its winter lanterns.", "Gifts wrapped, ledgers open.", "Cozy by the counting house fire."]}
+# Two words at most: the whole sign-off stays 5 to 7 words with the call to subscribe (MAX and _ok's close rule).
+EVENT_CLOSE = {"winter-veil": [
+    "Feast well.", "Warm feasting.", "Stay cozy.", "Snowy coins.", "Gifts wrapped.", "Merry feasting.", "Happy feasting.",
+    "Stay warm.", "Ribbons on."]}
 
 # ---------------------------------------------------------------------------------------------- sign-offs (Grix, short)
 # 5 to 7 words, "subscribe" and "WoW Forever deals" (ROADMAP item 36), about 2 s.
@@ -113,17 +131,21 @@ CLOSE_CTA = ["Subscribe for WoW Forever deals.", "More WoW Forever deals? Subscr
 # --------------------------------------------------------------------------------------------- handoffs (Grix to a desk)
 TOSS_LEAD = {
     "alert": ["Breaking news first.", "Hold everything.", "The wall is blinking.", "An alarm just rang.", "Quick one first.",
+              "Over to the Gadgetzan Wire.", "Fresh on the Gadgetzan Wire.", "The Gadgetzan Wire is buzzing.",
               "Something's moving.", "The bell's clanging.", "Stop the presses.", "Zip's waving again.", "Lights on the wall.",
               "Fresh off the wire.", "Heads up, traders."],
     "raid": ["Raid night shopping.", "Guild bank check.", "Raiders, gather round.", "Over to the raid desk.", "Flasks and potions.",
              "Raid prep time.", "Big raid ahead.", "Shopping list time.", "Raiders, listen up.", "Bags and bandoliers.",
-             "The guild bank is waiting.", "Before the raid."],
+             "The guild bank is waiting.", "Before the raid.",
+             "Guild Bank Hour.", "Time for Guild Bank Hour.", "Onyxia's Lair raiders, listen up.", "Hyjal Summit crews, gather round.",
+             "Barrow Deeps teams, this one's yours."],
     "news": ["News from Blizzard.", "Blizzard posted.", "The news desk is up.", "Fresh ink from Blizzard.", "Time for the news.",
              "A new post went up.", "Word from Blizzard.", "Over to the news desk.", "Paper's in.", "Bulletin time.",
              "The scroll arrived.", "Something official."],
     "gap": ["Every house, one wall.", "Faction check.", "Horde, Alliance, Blackwater.", "Same goods, different prices.",
             "Let's compare the houses.", "Over to the wall.", "Side by side now.", "Gap hunting time.",
-            "Shop around, they say.", "Across the factions.", "Let's line them up.", "Check both sides."]}
+            "Shop around, they say.", "Across the factions.", "Let's line them up.", "Check both sides.",
+            "Across the counter now.", "Both sides of the counter.", "Horde coin, Alliance coin."]}
 TOSS_ASK = {
     "alert": ["Zip, what's moving?", "Zip?", "Zip, talk to me.", "Zip, what've we got?", "Go ahead, Zip.", "Zip, what is it?",
               "Zip, what caught your eye?", "Zip, you're up.", "Zip, what's on the wall?", "What's jumping, Zip?"],
@@ -143,8 +165,10 @@ REPLY_A = {
               "Just came in!", "Hang on to your coins!", "This one's lively!", "All set!", "Whoa, check this!", "Wall's lit up!",
               "Ooh, a good one!", "Couldn't wait to show you!", "Right here!"],
     "gap": ["All three boards are up.", "Houses lined up.", "Boards are up.", "Side by side now.", "Wall's ready.",
+            "Both counters lit up!", "Horde side, Alliance side, ready!",
             "Here's the split.", "Comparing now.", "Got the factions here.", "Three houses, ready.", "Lined up and lit."],
     "raid": ["Right here.", "List's ready.", "Here we go.", "All written down.", "Ready when you are.", "Got it.",
+             "Onyxia's Lair list is ready.", "Barrow Deeps bags are counted.", "Hyjal Summit list is up.",
              "Bench is set.", "The list is long.", "Checked it twice.", "Guild bank's open.", "Bags are counted.",
              "Raid notes are ready.", "Flasks lined up.", "Supplies counted.", "Shelf is checked."],
     "raid_down": ["Good news for raiders.", "Cheaper night.", "Easier on the guild bank.", "Raiders will like this.",
@@ -191,7 +215,9 @@ REACT_B = {"up_big": ["Somebody's having a good day.", "That's a jump.", "That o
            "gap": ["Same goods, different prices.", "A goblin loves a gap.", "Pays to check both sides.", "The houses never agree.",
                    "That's why we check.", "Funny old market.", "The neutral house takes its cut.", "Shop around, they say.",
                    "Every faction has its price.", "Gadgetzan would approve.", "Steamwheedle loves a split.",
-                   "Booty Bay would be proud.", "Different house, different price."],
+                   "Booty Bay would be proud.", "Different house, different price.",
+                   "Horde coin, Alliance coin, same shine.", "Steamwheedle doesn't pick sides.", "Goblins trade with both sides.",
+                   "Both counters, one cartel.", "Blackwater sits in the middle.", "A goblin serves every faction."],
            "raid_down_big": ["Cheaper raid night, then.", "Raiders keep more gold tonight.", "A kind night for the guild bank.",
                              "Happy raiders, then.", "The guild bank can breathe.", "Good night to be a raider.",
                              "Fill those bags, raiders.", "Lighter raid bill, then.", "Raid night on a budget.",
@@ -262,10 +288,12 @@ TAG_A = {"zip": ["Back to my wall!", "Anytime, boss!", "On to the next one!", "H
                  "Wall's waiting!", "Yes, boss!", "Watching it all!"],
          "mags": ["Back to the bench.", "Anytime, Grix.", "Tools down.", "Bench is clear.", "Mags out.",
                   "The list never ends.", "Raiders, be ready.", "See you at the raid.", "Back to the guild bank.",
-                  "Good luck, raiders.", "Pack your bags.", "Bench is calling.", "Steady on."],
+                  "Good luck, raiders.", "Pack your bags.", "Bench is calling.", "Steady on.",
+                  "See you in Barrow Deeps.", "Hyjal Summit awaits.", "Amulets on, raiders.", "Fire resistance for the Lair.",
+                  "Drakefire Amulet ready?", "The Lair runs hot."],
          "fenwick": ["Always a pleasure.", "Back to my reading.", "Ahem. Quite so.", "Very good, very good.",
                      "Until next time, goblins.", "The ledger rests.", "Mind the fine print.", "Where are my spectacles?",
-                     "Back to my scrolls.", "Hmm, yes, quite.", "Off to the archive.", "Splendid, my boy.", "Quite the morning."]}
+                     "Back to my scrolls.", "Hmm, yes, quite.", "Off to the archive.", "Splendid, my boy.", "Quite the day."]}
 TAG_B = {"zip": ["", "The wall never rests!", "Keep watching!", "Lights still blinking!", "So much to watch!"],
          "mags": ["", "Guild bank thanks you.", "Bags packed.", "Raid night awaits.", "Flasks first."],
          "fenwick": ["", "In my day, the ledger was stone.", "I've read worse news.", "Now, where was I?",
@@ -395,8 +423,29 @@ def holiday(key):
     return w
 
 
+def event(key):
+    """The in-game event running on a dated key ("2026-12-22..." -> "winter-veil"), or None."""
+    md = str(key)[5:10]
+    if len(md) != 5 or md[2] != "-": return None
+    for name, a, b in EVENTS:
+        if (a <= md <= b) if a <= b else (md >= a or md <= b): return name
+    return None
+
+
+def event_opens(key):
+    """The event's hellos for a dated key in its span, else None. Walked one step a day like any small bank."""
+    e = event(key)
+    return walk("open", EVENT_GREET[e], IDENT, ("with",)) if e else None
+
+
 def closes():
     return walk("close", CLOSE_PRE, CLOSE_CTA)
+
+
+def event_closes(key):
+    """The event's sign-offs for a dated key in its span (its own short line, then the usual call to subscribe), else None."""
+    e = event(key)
+    return walk("close", EVENT_CLOSE[e], CLOSE_CTA) if e else None
 
 
 def tosses(desk):
@@ -466,6 +515,8 @@ def count_lines():
     out = {f"open-{m}": len(opens(m)) for m in GREET}
     out.update({f"holiday-{k}": len(holiday("2026-" + k)) for k in HOLIDAY})
     out["close"] = len(closes())
+    out.update({f"event-{e}": len(walk("open", EVENT_GREET[e], IDENT, ("with",))) for e, _, _ in EVENTS})
+    out.update({f"event-close-{e}": len(walk("close", EVENT_CLOSE[e], CLOSE_CTA)) for e, _, _ in EVENTS})
     out.update({f"toss-{d}": len(tosses(d)) for d in TOSS_LEAD})
     out.update({f"reply-{s}": len(replies(s)) for s in REPLY_A})
     out.update({f"react-{m}": len(reacts(m)) for m in REACT_A})
