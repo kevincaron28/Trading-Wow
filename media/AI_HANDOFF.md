@@ -195,6 +195,19 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-22 (Claude; Kevin: "the latest episodes seem to have little important information compared ro all the filler talk
+  or exhange"): tighter scripts, on by default; `GOLDCANDLE_TIGHT=0` gives back the looser show (both kept under test).
+  * Short: every desk Short goes the news Short's way (item 50): the hello names the guest, who reads the story right
+    after it (no toss, no reply, no "Thanks, Zip"). One tradeskill aside when it fits; the sign-off stays.
+  * Long: one short toss per desk (6 words at most), a reply only when it carries the news count, one reaction in the
+    show, no bridge, cross-desk link, guest tag or quip, and the hello doesn't list the team (each toss names its goblin).
+  * Both: Grix's call has no "My take." lead-in and takes a phrasing that doesn't say again a figure the show just said
+    (`show_verdicts.verdict(prefix=, avoid=)`, a few figure-free phrasings added); a bare label sentence ("Raid prep
+    report.", "Market alert.") is not read since the strap shows it; hellos, tosses, reactions and asides come from the
+    shorter lines of the same banks (`show_script.TIGHT_WORDS`), so Winter Veil, Hardcore week and reset-day hellos stay.
+  * Podcast: no warm-up line before a desk's first figure, no Zip hello, Zip reacts after the first item of each list only.
+  * Talk share on the sample data (before -> after): raid Short 58% -> 39%, alert Short 57% -> 34%, full team show 41% ->
+    26%, podcast 34% -> 24%. Every figure line is the same. Samples: Kevin's project files, goldcandle-tighter-scripts/.
 - 2026-12-22 (Claude; Kevin: "Fix Fenwick next", "mags fingers seem off, alot of animations have weird arm or hand mouvement
   or bending", "grix fingers also a couple are bending upwards", "Fix Mags's hands too", "Merge the batch"):
   * Fenwick: his resting hands were 16 cm behind the curved desk's back edge and `show_stage.fit_seat`'s "sit higher" step
