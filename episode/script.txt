@@ -1,66 +1,83 @@
 [cold open]
-GRIX: The biggest move of the week: Elixir of Wicked Regeneration. It jumped 96 percent, to 2 gold, 70 silver.
+GRIX: The biggest move of the week: Blue Sapphire. It jumped 81 percent, to 12 gold, 40 silver.
 
 [hello]
-GRIX: Steamwheedle smiles today. Grix here.
+GRIX: Even the auctioneers are grinning. Grix here.
 GRIX: Welcome to GoldCandle Weekly, the whole week of auction house prices, start to finish.
 GRIX: Zip, Fenwick and Mags are all at their desks, so let's get to it.
-ZIP: Zip here! So many lights to talk about!
+ZIP: Hello hello! I've been waiting all week for this!
 
 [market]
-GRIX: Fenwick, what does the ledger say about the whole market?
-FENWICK: The ledger, yes. Here we are.
-FENWICK: The GoldCandle one hundred index fell 20 percent this week.
-FENWICK: Elemental mats moved the most of the sector indexes: down 41 percent.
-FENWICK: Players traded about 1.05 million gold a day this week, up 24 percent on last week.
+GRIX: First, the big picture. Fenwick?
+FENWICK: Ah. Let me find the right page.
+FENWICK: The GoldCandle one hundred index fell 13 percent this week.
+FENWICK: Herbs moved the most of the sector indexes: down 44 percent.
+FENWICK: Players traded about 735 thousand gold a day this week, down 27 percent on last week.
 
 [risers]
 GRIX: Zip, what climbed this week?
 ZIP: Green lights everywhere, boss!
-GRIX: Back to Elixir of Wicked Regeneration: it jumped 96 percent, from 1 gold, 38 silver to 2 gold, 70 silver. About 264 sold a day.
-ZIP: Ooh. Shiny, shiny.
-GRIX: Superior Frenzy Potion jumped 80 percent this week, from 1 gold, 46 silver to 2 gold, 62 silver. About 345 sold a day.
-ZIP: Well, well. Somebody's smiling tonight.
-GRIX: Then Field Repair Bot 74A. It jumped 80 percent, and sits at 8 gold, 99 silver, from 5 gold. About 131 sold a day.
-ZIP: Wow. That's a climb.
-GRIX: Then Elixir of Brute Force. It jumped 46 percent, and sits at 2 gold, 92 silver, from 2 gold. About 506 sold a day.
-ZIP: Well, well. Somebody tell the cartel.
-GRIX: Blue Sapphire: jumped 38 percent. It started the week at 4 gold, 57 silver and ends at 6 gold, 31 silver. About 434 sold a day.
-ZIP: Heh. That's a jump.
+GRIX: Back to Blue Sapphire: it jumped 81 percent, from 6 gold, 85 silver to 12 gold, 40 silver. About 212 sold a day.
+ZIP: Would you look. Somebody's counting coins tonight.
+GRIX: Then Truesilver Transformer. It jumped 72 percent, and sits at 4 gold, 90 silver, from 2 gold, 85 silver. About 140 sold a day.
+ZIP: Wow. The board is glowing.
+GRIX: Fel Crystal: jumped 61 percent. It started the week at 11 gold, 48 silver and ends at 18 gold, 51 silver. About 169 sold a day.
+ZIP: Whoa. That one woke up hungry.
+GRIX: Cleric's Elixir: jumped 42 percent. It started the week at 1 gold, 3 silver and ends at 1 gold, 46 silver. About 839 sold a day.
+ZIP: Heh. Somebody's having a good day.
+GRIX: Expert Campfire Kit jumped 41 percent this week, from 13 gold, 20 silver to 18 gold, 66 silver. About 32 sold a day.
+ZIP: Well, well. That one woke up hungry.
 
 [fallers]
-GRIX: Now, what got cheaper this week?
+GRIX: Now the other side. What slid?
 ZIP: Some big slides on the wall!
-GRIX: Death Lotus lost more than half its value, down 58 percent this week, from 8 gold, 68 silver to 3 gold, 65 silver. About 1,365 sold a day.
-ZIP: Well, well. That's a big drop.
-GRIX: Loom lost more than half its value, down 54 percent this week, from 4 gold, 30 silver to 1 gold, 98 silver. About 391 sold a day.
-ZIP: Hmm. Bargain alert.
-GRIX: Sewing Machine: lost more than half its value, down 54 percent. It started the week at 4 gold, 10 silver and ends at 1 gold, 89 silver. That's its weekly low. About 805 sold a day.
-ZIP: Yikes. Straight off the cliff.
-GRIX: Then Master Forge. It lost more than half its value, down 53 percent, and sits at 2 gold, 31 silver, from 4 gold, 90 silver. About 369 sold a day.
-ZIP: Oof. That fell hard.
-GRIX: Elixir of Nature Power lost more than half its value, down 52 percent this week, from 2 gold, 50 silver to 1 gold, 20 silver. That's its weekly low. About 1,675 sold a day.
-ZIP: Hmm. Down it went.
+GRIX: Refined Deeprock Salt lost more than half its value, down 56 percent this week, from 25 gold, 94 silver to 11 gold, 38 silver. That's its weekly low. About 204 sold a day.
+ZIP: Hmm. Buyers, your turn.
+GRIX: Then Cured Rugged Hide. It lost more than half its value, down 55 percent, and sits at 6 gold, 24 silver, from 13 gold, 95 silver. That's its weekly low. About 903 sold a day.
+ZIP: Yikes. A bargain bin day.
+GRIX: Black Lotus lost more than half its value, down 53 percent this week, from 16 gold, 8 silver to 7 gold, 50 silver. About 1,439 sold a day.
+ZIP: Hmm. Straight off the cliff.
+GRIX: Elixir of the Owl: lost more than half its value, down 53 percent. It started the week at 3 gold, 34 silver and ends at 1 gold, 57 silver. About 1,829 sold a day.
+ZIP: Well, well. Down it went.
+GRIX: Then Flask of Supreme Power. It lost more than half its value, down 53 percent, and sits at 18 gold, 3 silver, from 38 gold, 15 silver. About 850 sold a day.
+ZIP: Oof. That's a big drop.
 
 [record highs]
-GRIX: Some items closed at their highest ever.
-GRIX: Flask of Supreme Power set a record, closing at 41 gold, 52 silver, past its old best of 37 gold, 30 silver.
-GRIX: Nexus Crystal set a record, closing at 72 gold, 62 silver, past its old best of 70 gold, 45 silver.
-GRIX: Major Mana Potion closed at 2 gold, 93 silver, the highest in 27 days of data. The old record was 1 gold, 86 silver.
-GRIX: Living Essence set a record, closing at 6 gold, 82 silver, past its old best of 3 gold, 76 silver.
-GRIX: Greater Mageblood Elixir closed at 3 gold, 67 silver, the highest in 27 days of data. The old record was 1 gold, 91 silver.
+GRIX: Record book time.
+GRIX: Elemental Earth set a record, closing at 1 gold, 35 silver, past its old best of 73 silver, 98 copper.
+GRIX: Blue Sapphire set a record, closing at 13 gold, 22 silver, past its old best of 11 gold, 20 silver.
+GRIX: Elemental Air closed at 1 gold, 37 silver, the highest in 40 days of data. The old record was 1 gold, 14 silver.
+GRIX: Truesilver Transformer set a record, closing at 5 gold, 46 silver, past its old best of 4 gold, 28 silver.
+GRIX: Field Repair Bot 74A closed at 11 gold, 99 silver, the highest in 28 days of data. The old record was 10 gold, 88 silver.
 
 [workbench]
-GRIX: Over to the workbench. Mags?
-MAGS: Good. Let's count it up.
-MAGS: GoldCandle flagged 43 flips this week, and 39 hit their target.
-MAGS: The best one was Flask of Natural Aggression, about 4 gold, 57 silver profit each.
-MAGS: Best craft at the end of the week: Forest Defender's Axe, about 268 gold profit each, a 60 percent margin after the auction house cut.
-MAGS: Then Mourning Handguards, about 105 gold each.
-MAGS: Then Ironwood Blade, about 80 gold, 19 silver each.
-GRIX: And for raid night?
-MAGS: Raid consumable sales rose 25 percent from last week.
+GRIX: Mags, what did the workbench find?
+MAGS: Right. Workbench report.
+MAGS: GoldCandle flagged 34 flips this week, and 28 hit their target.
+MAGS: The best one was Heavy Brown Bag, about 1 gold, 70 silver profit each.
+MAGS: Best craft at the end of the week: Handguards of Glory, about 90 gold, 47 silver profit each, a 22 percent margin after the auction house cut.
+MAGS: Then Greaves of Glory, about 35 gold, 95 silver each.
+MAGS: Then Hyper Deluxe Sniper Rifle Mk XVII, about 26 gold, 74 silver each.
+GRIX: Mags, anything for the raiders?
+MAGS: Raid consumable sales fell 4.2 percent from last week.
+
+[newsroom]
+GRIX: Fenwick, you've had your nose in the forums all week.
+FENWICK: Ah, yes. In my day we waited months for these.
+FENWICK: On Friday: news for WoW Forever, from Blizzard. Please change campfire buffs to not get wiped out by blessing of kings. In their words: With a hotfix that is now live, Camping buffs are no longer lost when a player receives a similar buff. The full post is on the Blizzard forums.
+FENWICK: On Saturday: blizzard has WoW Forever news. A Letter From the WoW Forever Team. In their words: It’s our intention that the magnitude and frequency of changes over the past month will not be the norm going forward. Full post on the Blizzard forums.
+FENWICK: On Monday: new WoW Forever class tuning from Blizzard. Mage Tuning Incoming - December 22. 7 changes are listed. Here they all are.
+FENWICK: Mage damage goes up: Pyroblast impact 11 percent, Fire Blast 9, Fireball impact 13, Scorch 12, Arcane Missiles 13, Arcane Blast 14, and Arcane Wrath 19 percent. For the auction house: stronger mages can mean more of them in raids, and more demand for their gear.
+
+[faction gap]
+GRIX: Zip, what's the gap between Horde and Alliance today?
+ZIP: Ooh, I love this part!
+ZIP: Fused Wiring: 2 gold, 19 silver on Alliance, 3 gold, 7 silver on Horde. That's 29 percent less on Alliance.
+ZIP: And the other way. SAF-T Ultra Precision Scope: 43 gold on Horde, 59 gold, 99 silver on Alliance. That's 28 percent less on Horde.
+ZIP: Now Blackwater, the neutral house. Elixir of the Owl: 1 gold, 45 silver on Alliance, 2 gold, 98 silver at Blackwater. After the 15 percent cut, that leaves 1 gold, 9 silver each, if it sells.
+ZIP: Also at Blackwater. Elixir of Sages: 1 gold, 65 silver on Alliance, 3 gold, 4 silver at Blackwater. After the cut, that leaves 93 silver each, if it sells.
+ZIP: Out of 61 items that sell well on both sides, 37 are cheaper on Alliance and 24 on Horde.
 
 [sign-off]
-GRIX: That's everything on the board this week.
+GRIX: And that's the whole week at the auction house.
 GRIX: Search GoldCandle, free on Google Play, for the live prices. See you next week, goblins.
