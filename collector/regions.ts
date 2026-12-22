@@ -114,3 +114,43 @@ export function discover(
     newHouses: [...new Set(listedHouses)].filter((id) => !known.has(id) && !EMPTY_HOUSES.includes(id) && !unused.includes(id)).sort((a, b) => a - b),
   };
 }
+
+/** One ruleset's auction house index, as `/data/wow/ruleset/{id}/auctions/index` lists it. */
+export interface RulesetHouses {
+  ruleset: { id: number; name?: unknown };
+  auctions: readonly { id: number; name?: unknown }[];
+}
+
+const text = (n: unknown): string => (typeof n === "string" ? n : n && typeof n === "object" ? String((n as Record<string, unknown>).en_US ?? "") : "");
+
+/** The faction a house's own name gives ("Alliance Auction House"), or null when it says none. */
+export function houseFaction(name: unknown): Faction | null {
+  const n = text(name).toLowerCase();
+  const found: Faction[] = [];
+  if (/\balliance\b/.test(n)) found.push("alliance");
+  if (/\bhorde\b/.test(n)) found.push("horde");
+  if (/\b(blackwater|neutral|steamwheedle)\b/.test(n)) found.push("blackwater");
+  return found.length === 1 ? found[0]! : null;
+}
+
+/**
+ * Hardcore from day one (media/ROADMAP.md F1). Blizzard opens Hardcore on 4 Feb 2027 at 3 PM PST as its own ruleset.
+ * When a new ruleset whose name says Hardcore (not Self-Found, which has no auction house) lists houses that no launch
+ * ruleset lists and GoldCandle does not collect, they are collected from that hour as realm "hc", so the market is
+ * charted from its first snapshot. Only when every such house names one faction and no faction comes twice: otherwise
+ * nothing is added and discovery keeps reporting the houses, as before. GOLDLINE_HARDCORE=off turns it off.
+ */
+export function hardcoreHouses(indexes: readonly RulesetHouses[], collected: readonly HouseDef[]): HouseDef[] {
+  const launch = new Set(indexes.filter((x) => KNOWN_RULESETS.includes(x.ruleset.id)).flatMap((x) => x.auctions.map((a) => a.id)));
+  const have = new Set(collected.map((h) => h.id));
+  const out: HouseDef[] = [];
+  for (const x of indexes) {
+    const name = text(x.ruleset.name).toLowerCase();
+    if (KNOWN_RULESETS.includes(x.ruleset.id) || !name.includes("hardcore") || /self.?found/.test(name)) continue;
+    const fresh = x.auctions.filter((a) => !launch.has(a.id) && !have.has(a.id) && !EMPTY_HOUSES.includes(a.id));
+    const defs = fresh.map((a) => ({ id: a.id, faction: houseFaction(a.name) }));
+    if (!defs.length || defs.some((d) => !d.faction) || new Set(defs.map((d) => d.faction)).size !== defs.length) continue;
+    for (const d of defs) if (!out.some((h) => h.id === d.id)) out.push({ id: d.id, realm: "hc", faction: d.faction! });
+  }
+  return out.sort((a, b) => a.id - b.id);
+}

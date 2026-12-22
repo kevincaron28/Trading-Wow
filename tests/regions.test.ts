@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
-import { REGION_HOUSES, REGION_UNUSED, discover, parseRegion, regionPrefix } from "../collector/regions";
+import { REGION_HOUSES, REGION_UNUSED, discover, hardcoreHouses, houseFaction, parseRegion, regionPrefix } from "../collector/regions";
 import { historyDueNow } from "../collector/r2-publish";
 import { houseKey, mergeMetas, r2Path, regionOfHouse, regionPath, type Meta } from "../src/data/live";
 import { houseId, houseSetting, linkState, realmGroupsOf } from "../src/app/store";
@@ -30,6 +30,24 @@ describe("regions (collector)", () => {
     expect(later.newHouses).toEqual([126, 127, 128]);
     // KR lists the roleplay houses too but has no roleplay ruleset: not news.
     expect(discover([{ id: 1 }, { id: 2 }], listed, REGION_HOUSES.kr, now, REGION_UNUSED.kr).newHouses).toEqual([]);
+  });
+
+  it("collects the Hardcore ruleset's own houses from its first hour, only when each names one faction", () => {
+    const launch = [110, 111, 113, 114, 116, 117, 119, 120, 121, 123, 124, 125].map((id) => ({ id, name: "Auction House" }));
+    const known = [1, 2, 3, 15].map((id) => ({ ruleset: { id }, auctions: launch }));
+    const hc = (auctions: { id: number; name?: unknown }[], name: unknown = { en_US: "Hardcore" }) => [...known, { ruleset: { id: 20, name }, auctions: [...launch, ...auctions] }];
+    const three = [{ id: 126, name: { en_US: "Alliance Auction House" } }, { id: 127, name: "Horde Auction House" }, { id: 128, name: "Blackwater Auction House" }];
+    expect(hardcoreHouses(hc(three), REGION_HOUSES.us)).toEqual([
+      { id: 126, realm: "hc", faction: "alliance" }, { id: 127, realm: "hc", faction: "horde" }, { id: 128, realm: "hc", faction: "blackwater" },
+    ]);
+    expect(hardcoreHouses(known, REGION_HOUSES.us)).toEqual([]);                                     // today: nothing new
+    expect(hardcoreHouses(hc(three, "Self-Found Hardcore"), REGION_HOUSES.us)).toEqual([]);           // no auction house there
+    expect(hardcoreHouses(hc(three, "Seasonal"), REGION_HOUSES.us)).toEqual([]);                      // not Hardcore: report only
+    expect(hardcoreHouses(hc([{ id: 126, name: "Auction House" }]), REGION_HOUSES.us)).toEqual([]);   // no faction in the name
+    expect(hardcoreHouses(hc([{ id: 126, name: "Horde" }, { id: 127, name: "Horde" }]), REGION_HOUSES.us)).toEqual([]); // twice
+    expect(hardcoreHouses(hc(three), [...REGION_HOUSES.us, { id: 126, realm: "hc", faction: "alliance" }]).map((h) => h.id)).toEqual([127, 128]);
+    expect(houseFaction("Neutral Auction House")).toBe("blackwater");
+    expect(houseFaction("Alliance and Horde")).toBeNull();
   });
 
   it("uploads another region's histories once every few hours", () => {

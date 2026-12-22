@@ -1,0 +1,177 @@
+"""GoldCandle Weekly podcast (media/podcast.py): every spoken figure from the recap, talk with no figures, all four anchors."""
+import unittest, datetime as dt, re
+import podcast as PC
+import produce as P
+UTC = dt.timezone.utc
+KEY = '2026-12-22'; END = dt.datetime(2026, 12, 22, 15, tzinfo=UTC).timestamp(); NOW = dt.datetime(2026, 12, 22, 16, tzinfo=UTC)
+CAT = {str(i): [f'Item {chr(64 + i)}', ''] for i in range(1, 27)}
+
+
+def week():
+    return dict(v=1, house=113, kind='weekly', key=KEY, start=END - 7 * 86400, end=END, salesKnown=True,
+                indexes=[['gl100', 100, 106, 6], ['herbs', 100, 60, -40], ['raidprep', 100, 70, -30]],
+                risers=[[i, 20000, 20000 * (1 + p / 100), p, 300 + i] for i, p in ((1, 140), (2, 60), (3, 35), (4, 12), (5, 8))],
+                fallers=[[i, 40000, 40000 * (1 + p / 100), p, 500 + i] for i, p in ((6, -55), (7, -30), (8, -20), (9, -10), (10, -6))],
+                sparks={},
+                flips=dict(found=10, paid=8, reached=7, rows=[[11, END - 3600, 10000, 20000, 8000, 19000, 90, 1, 50]]),
+                crafts=dict(found=4, rows=[[12, END, 50000, 40, 900000, 30], [13, END, 50000, 40, 400000, 20], [14, END, 1, 1, 70000, 5]]),
+                volume=dict(perDay=7_700_000_000, prevPerDay=7_000_000_000, change=10.0),
+                highs=[[15, 600000, END, 500000, 30, 40], [16, 90000, END, 80000, 30, 40]],
+                raid=dict(soldPerDay=222721, prevSoldPerDay=192000, change=16.0005))
+
+
+NUM_WORDS = r"\b(zero|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|million|percent|gold|silver|copper|doubled|tripled|half)\b"
+
+
+def numbers(text):
+    return re.findall(r"\d[\d,.]*\d|\d", text.replace("GoldCandle one hundred", ""))
+
+
+def allowed(r):
+    """Every spoken form a figure in the recap can take, made with produce.py's own speech helpers."""
+    out = set()
+    def add(s): out.update(numbers(s))
+    for rows in (r['risers'], r['fallers']):
+        for x in rows: add(P.speech_gold(x[1])); add(P.speech_gold(x[2])); add(P.speech_pct(x[3])); add(f"{round(x[4]):,}")
+    for x in r['indexes']: add(P.speech_pct(x[3]))
+    for x in r['highs']: add(P.speech_gold(x[1])); add(P.speech_gold(x[3])); add(str(x[4]))
+    for x in r['crafts']['rows']: add(P.speech_gold(x[4])); add(P.speech_pct(x[5]))
+    for x in r['flips']['rows']: add(P.speech_gold(x[4]))
+    add(str(r['flips']['found'])); add(str(r['flips']['reached']))
+    add(P.speech_amount(r['volume']['perDay'] / 10000)); add(P.speech_pct(r['volume']['change'])); add(P.speech_pct(r['raid']['change']))
+    return out
+
+
+class Podcast(unittest.TestCase):
+    def setUp(self):
+        self.segs = PC.build(week(), CAT, KEY, NOW)
+        self.lines = [l for s in self.segs for l in s['lines']]
+
+    def test_running_order_and_all_four_anchors(self):
+        self.assertEqual([s['name'] for s in self.segs],
+                         ['cold open', 'hello', 'market', 'risers', 'fallers', 'record highs', 'workbench', 'sign-off'])
+        self.assertEqual({l['who'] for l in self.lines}, set(PC.WHO))
+        self.assertIn('Item A', self.segs[0]['lines'][0]['text'])                 # biggest verified move first
+        self.assertIn('more than doubled', self.segs[0]['lines'][0]['text'])
+
+    def test_five_risers_and_fallers_each_with_a_reaction(self):
+        risers = next(s for s in self.segs if s['name'] == 'risers')['lines']
+        self.assertEqual(sum(l['fact'] for l in risers), 5)
+        self.assertGreaterEqual(sum(l['who'] == 'zip' for l in risers), 5)
+
+    def test_every_spoken_number_is_in_the_recap(self):
+        ok = allowed(week())
+        for l in self.lines:
+            for n in numbers(l['text']): self.assertIn(n, ok, l['text'])
+
+    def test_talk_has_no_figures_or_advice(self):
+        for l in self.lines:
+            if l['fact'] or l['text'] == PC.CTA: continue
+            self.assertFalse(numbers(l['text']), l['text'])
+            self.assertFalse(re.search(NUM_WORDS, l['text'], re.I), l['text'])
+            self.assertFalse(re.search(r"\b(buy|sell|invest|should|predict|tomorrow|guarantee|because)\b", l['text'], re.I), l['text'])
+
+    def test_newsroom_and_faction_gap_segments(self):
+        news = [('Monday', ['Blizzard posted new hotfixes for WoW Forever. Hotfixes.', 'Fixed a bug.'])]
+        gap = ["Item B: 2 gold on Horde, 3 gold on Alliance. That's 33 percent less on Horde."]
+        segs = PC.build(week(), CAT, KEY, NOW, news=news, gap=gap)
+        names = [s['name'] for s in segs]
+        self.assertEqual(names[-3:], ['newsroom', 'faction gap', 'sign-off'])
+        room = segs[names.index('newsroom')]['lines']
+        self.assertTrue(any(l['text'].startswith('From Monday: Blizzard posted') and l['who'] == 'fenwick' for l in room))
+        self.assertEqual(segs[names.index('faction gap')]['lines'][-1], dict(who='zip', text=gap[0], fact=True))
+        for s in segs:
+            for l in s['lines']:
+                if not l['fact'] and l['text'] != PC.CTA: self.assertFalse(numbers(l['text']), l['text'])
+
+    def test_news_week_keeps_the_latest_days_and_drops_just(self):
+        import news
+        keep = news.blizzard_episode
+        def fake(tracker, loader, catalog, prices, key, now, *a):
+            if key in ('2026-12-16', '2026-12-18', '2026-12-20', '2026-12-21'):
+                return dict(scenes=[dict(voice=f'Blizzard just posted news for {key}.')] + [dict(voice=f'Change {i}.') for i in range(4)])
+        news.blizzard_episode = fake
+        try: out = PC.news_week(week(), CAT, KEY, {}, None, {})
+        finally: news.blizzard_episode = keep
+        self.assertEqual([d for d, _ in out], ['Friday', 'Sunday', 'Monday'])
+        self.assertLessEqual(sum(len(s) for _, s in out), PC.NEWS_LINES)
+        self.assertTrue(all(s[0].startswith('Blizzard posted news') for _, s in out))
+
+    def test_no_line_twice(self):
+        texts = [l['text'] for l in self.lines]
+        self.assertEqual(len(texts), len(set(texts)))
+        zip_reacts = [l['text'].split('. ')[0] for l in self.lines if l['who'] == 'zip']
+        self.assertTrue(all(a != b for a, b in zip(zip_reacts, zip_reacts[1:])), zip_reacts)
+
+    def test_same_week_same_script_new_week_new_talk(self):
+        self.assertEqual(PC.text_of(self.segs), PC.text_of(PC.build(week(), CAT, KEY, NOW)))
+        r = week(); key2 = '2026-12-29'; end2 = END + 7 * 86400; r.update(key=key2, start=end2 - 7 * 86400, end=end2)
+        other = PC.build(r, CAT, key2, NOW + dt.timedelta(days=7))
+        talk = lambda segs: [l['text'] for s in segs for l in s['lines'] if not l['fact']]
+        self.assertNotEqual(talk(self.segs), talk(other))
+
+    def test_no_episode_without_a_verified_market(self):
+        r = week(); r['indexes'] = []
+        self.assertIsNone(PC.build(r, CAT, KEY, NOW))
+        r = week(); r['house'] = 110
+        with self.assertRaises(ValueError): PC.build(r, CAT, KEY, NOW)
+
+    def test_notes_list_figures_source_and_disclosure(self):
+        n = PC.notes(self.segs, week(), KEY)
+        self.assertIn('weekly-2026-12-22.json', n); self.assertIn('AI anchors with AI voices', n); self.assertIn('not advice', n)
+        self.assertIn('Item A. It more than doubled', n)
+
+    def test_length_fills_the_plan(self):
+        words = sum(len(l['text'].split()) for l in self.lines)
+        self.assertGreater(words / 150, 3.5)     # a full week reads for several minutes at about 150 words a minute
+
+
+if __name__ == '__main__':
+    unittest.main()
+
+
+class Voice(unittest.TestCase):
+    def test_natural_voice_has_no_pitch_or_formant_shift(self):
+        import os, voices
+        for a in voices.PROFILES:
+            self.assertTrue(all('rubberband' not in c and 'asetrate' not in c for c in voices.effect_chain(a, 24000, 'up')))
+        os.environ['GOLDCANDLE_VOICE'] = 'classic'
+        try: self.assertIn('rubberband', voices.effect_chain('grix', 24000)[0])
+        finally: del os.environ['GOLDCANDLE_VOICE']
+
+
+class Publish(unittest.TestCase):
+    def test_off_without_the_switch_file_and_settings(self):
+        import podcast_publish as PP
+        self.assertFalse(PP.SWITCH.exists())                      # merged off: posting needs Kevin's yes
+        ok, why = PP.ready({k: 'x' for k in PP.R2_KEYS} | {'PODCAST_EMAIL': 'a@b.c'})
+        self.assertFalse(ok); self.assertIn('GOLDCANDLE_PODCAST_AUTOPOST', why)
+        self.assertEqual(PP.email({}), 'kcaronprojects@gmail.com')               # Kevin's pick, public in the feed
+
+
+class PickedVoices(unittest.TestCase):
+    def test_kevins_picks_are_locked_to_the_samples_he_heard(self):
+        import os, voices, voice_compare
+        self.assertEqual(voices.QWEN_ANCHORS, ('grix', 'mags', 'fenwick'))          # Grix C, Mags C, Fenwick C; Zip A
+        for a in voices.QWEN_ANCHORS:
+            self.assertTrue((voices.VOICE_DIR / f'{a}.mp3').is_file())
+            self.assertEqual(voices.REF_TEXT[a], voice_compare.LINES[a])           # the words the sample says
+        os.environ.pop('QWEN_PYTHON', None)
+        self.assertFalse(voices.qwen_available('grix'))                            # no engine: Kokoro fallback
+        self.assertFalse(voices.qwen_available('zip'))
+
+
+class Feed(unittest.TestCase):
+    def test_feed_has_the_tags_apple_and_spotify_need(self):
+        import podcast_feed as F, xml.etree.ElementTree as ET
+        ep = dict(key=KEY, title='GoldCandle Weekly: Dec 22 & more', notes='Item A <b> more than doubled', file='ep.mp3',
+                  bytes=1234567, seconds=601.4, published=END)
+        xml = F.feed([ep], 'https://data.kcaron.top/podcast/', 'https://data.kcaron.top/podcast/cover.jpg', 'show@example.com')
+        root = ET.fromstring(xml); ch = root.find('channel'); it = '{http://www.itunes.com/dtds/podcast-1.0.dtd}'
+        for tag in ('title', 'description', 'language', f'{it}image', f'{it}category', f'{it}explicit'): self.assertIsNotNone(ch.find(tag), tag)
+        item = ch.find('item'); enc = item.find('enclosure')
+        self.assertEqual((enc.get('length'), enc.get('type')), ('1234567', 'audio/mpeg'))
+        self.assertEqual(item.find('guid').text, 'goldcandle-weekly-2026-12-22')
+        self.assertEqual(item.find(f'{it}duration').text, '00:10:01')
+        self.assertEqual(ch.find(f'{it}owner/{it}email').text, 'show@example.com')
+        self.assertIsNone(ET.fromstring(F.feed([ep], 'https://x/', 'https://x/c.jpg')).find(f'channel/{it}owner'))  # no email unless given

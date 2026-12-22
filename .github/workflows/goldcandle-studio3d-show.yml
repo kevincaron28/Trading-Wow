@@ -97,7 +97,7 @@ jobs:
     # Scheduled runs only when Kevin switched the posting format to the live show.
     if: ${{ (github.event_name != 'schedule' && github.event_name != 'repository_dispatch') || (vars.GOLDCANDLE_FORMAT || 'live') == 'live' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 75   # Qwen voices for Grix, Mags and Fenwick (Kevin, Dec 22) take longer to speak
     permissions:
       contents: read
       actions: read

@@ -17,4 +17,20 @@ then
 else
   echo "::warning::Anchor voices unavailable; narration uses the Piper voice with anchor effects"
 fi
+# Kevin's Dec 22 picks: Grix, Mags and Fenwick speak with Qwen3-TTS (Apache-2.0), cloned from media/assets/voices/*.mp3,
+# in its own virtual environment so torch never touches the renderer's packages (media/qwen_voice.py). Any failure leaves
+# QWEN_PYTHON unset, and those three anchors fall back to their Kokoro voices. GOLDCANDLE_QWEN=0 skips it.
+if [ "${GOLDCANDLE_QWEN:-1}" != "0" ]; then
+  Q="$PWD/voices/qwen"
+  if python3 -m venv "$Q" \
+    && "$Q/bin/pip" install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu \
+    && "$Q/bin/pip" install -q 'qwen-tts>=0.1' soundfile \
+    && "$Q/bin/python" -c "import qwen_tts"
+  then
+    echo "QWEN_PYTHON=$Q/bin/python" >> "${GITHUB_ENV:-/dev/null}"
+    echo "Picked anchor voices ready (Qwen3-TTS clones for Grix, Mags and Fenwick)"
+  else
+    echo "::warning::Qwen voices unavailable; Grix, Mags and Fenwick use their Kokoro voices"
+  fi
+fi
 exit 0
