@@ -395,7 +395,7 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
 - [ ] **F2. Did the change move the market?** When Blizzard posts a class, raid or recipe change (already read for the news
   Shorts), save the items it touches and, 24 hours and 7 days later, compare their prices with the week before. One app card
   per change and a short "after the patch" segment for Fenwick. Uses only our own price history, so every figure stays
-  verified; it says what moved, never why. Size: M. Free.
+  verified; it says what moved, never why. Size: M. Free. Status: the show part is built Dec 22 (branch `claude/goldcandle-after-the-patch`, waits for Kevin's yes): `media/after_patch.py`, an optional AFTER THE PATCH card in the daily that Fenwick reads, a day (20 to 30 h) and a week (6.5 to 7.5 days) after Blizzard's WoW Forever hotfixes, patch notes or class tuning: the sector index that moved most since the post's hour (3% or more) and the GoldCandle 100, from `index/113.json`. It compares indexes, not the items a post names (posts name spells more often than items). Left: the app card per change.
 - [ ] **F3. Raid-night shopping by raid.** Raids opened Dec 9: Barrow Deeps (10), Hyjal Summit (20), Onyxia's Lair (40, needs
   the Drakefire Amulet; Blizzard advises fire resistance). Split the Raid consumables list into one basket per raid (fire
   resistance potions and gear for Onyxia, and so on), a "cheapest hour before reset" line in the app and addon, and Mags's
