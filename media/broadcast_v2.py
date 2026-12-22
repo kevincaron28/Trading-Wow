@@ -647,6 +647,129 @@ def caption(im, group, now, presenter):
             x += d.textlength(w + " ", font=f)
         y += size + 12
 
+# ---------------------------------------------------------------- caption style (media/ROADMAP.md V6, Dec 22)
+# One look for every shot: 2 to 4 words in heavy type with a dark outline on a soft dark backing, the spoken word on a
+# lighter pill, item names and figures in gold. Each kind of shot keeps one band (studio3d/show3d.py caption_band), clear
+# of the speaker's eyes and mouth (studio3d/test_faces.py), below the top strip and above the ticker.
+# GOLDCANDLE_CAPTION_STYLE=classic brings back the plain white captions of caption() above.
+CAPTION_BANDS = {"upper": (404, 580),     # singles and the room: between the header and the eyes
+                 "lower": (1146, 1318)}   # chart and box shots: under the card, above the ticker (y 1334)
+CAP_PRESENTER_X = 250   # beside the chart shot's round picture of the anchor (episode3d.pip: x 58 to 302), not over it
+CAP_INK = (6, 10, 16); CAP_PILL = (84, 116, 160); CAP_BACK = 196   # outline, spoken-word pill, backing alpha
+_UNITS = {"gold", "silver", "copper", "g", "s", "c"}
+_SMALL = {"to", "at", "from", "of", "in", "on", "for", "by", "and", "or", "the", "a", "an", "with", "than", "is", "was"}
+
+def caption_style_on() -> bool:
+    import os
+    return os.environ.get("GOLDCANDLE_CAPTION_STYLE", "on").strip().lower() != "classic"
+
+def _bare(w):
+    return re.sub(r"[^\w%'.-]", "", w).strip(".'-").lower()
+
+def gold_marks(times, scene=None):
+    """True for each caption word drawn in gold: figures (digits, %, 41g 50s 11c, and the gold/silver/copper after a
+    number) and the story's item name where it is spoken in full (scene["title"])."""
+    words = [_bare(w) for _, _, w in times]; out = [False] * len(words)
+    for i, w in enumerate(words):
+        if re.search(r"\d", w) or w.endswith("%"): out[i] = True
+        elif w in _UNITS and i and re.search(r"\d", words[i - 1]): out[i] = True
+    title = (scene or {}).get("title") or ""
+    name = [_bare(x) for x in title.split() if _bare(x)]
+    if name and any(c.isupper() for c in title):
+        for i in range(len(words) - len(name) + 1):
+            if words[i:i + len(name)] == name:
+                for j in range(i, i + len(name)): out[j] = True
+    return out
+
+def chunks_styled(times, gold=None, max_words=3):
+    """Caption groups of 2 to 4 words as (start, end, word, gold): breaks after punctuation, never splits an item name of
+    up to 4 words or a figure from its unit, and moves a small word ("to", "of") that would end a full group to the next
+    one ("jumped 93%" / "to 5 gold.")."""
+    gold = gold or [False] * len(times)
+    items = [(a, b, w, bool(g)) for (a, b, w), g in zip(times, gold)]
+    runs = [0] * len(items)                 # length of the gold run starting at i (0 inside a run or outside)
+    i = 0
+    while i < len(items):
+        if items[i][3]:
+            j = i
+            while j < len(items) and items[j][3] and (j == i or items[j - 1][2][-1] not in ".,;:!?"): j += 1
+            runs[i] = j - i; i = j
+        else: i += 1
+    def bound(k):                           # word k belongs with word k - 1
+        if k <= 0 or k >= len(items) or items[k - 1][2][-1] in ".,;:!?": return False
+        if items[k][3] and items[k - 1][3] and runs[k] == 0: return True              # inside one gold run
+        return _bare(items[k][2]) in _UNITS and bool(re.search(r"\d", items[k - 1][2]))
+    groups, cur = [], []
+    for k, it in enumerate(items):
+        if cur and 1 < runs[k] <= 4 and len(cur) + runs[k] > 4: groups.append(cur); cur = []   # keep the name whole
+        cur.append(it)
+        nxt = bound(k + 1)
+        if it[2][-1] in ".,;:!?" or len(cur) >= 4 or (len(cur) >= max_words and not nxt):
+            if (len(cur) >= max_words and it[2][-1] not in ".,;:!?" and not it[3] and _bare(it[2]) in _SMALL
+                    and not bound(k) and k + 1 < len(items)):
+                groups.append(cur[:-1]); cur = [it]; continue
+            groups.append(cur); cur = []
+    if cur: groups.append(cur)
+    out = []
+    for g in groups:                        # a lone word joins the group before it when that one has room ("previous day.")
+        if out and len(g) == 1 and len(out[-1]) < 4 and out[-1][-1][2][-1] not in ".,;:!?": out[-1] = out[-1] + g
+        else: out.append(g)
+    return out
+
+def _cap_layout(d, words, maxw, maxh, padx, pady):
+    """(font, lines of word indices): one line as large as fits down to 56 px, else two balanced lines, else one smaller."""
+    def try_size(size, two):
+        f = font(size, "Black"); sp = d.textlength(" ", font=f); lh = int(size * 1.12)
+        ww = [d.textlength(w, font=f) for w in words]
+        wid = lambda a, b: sum(ww[a:b]) + sp * (b - a - 1) + 2 * padx
+        if not two:
+            return [list(range(len(words)))] if wid(0, len(words)) <= maxw and lh + 2 * pady <= maxh else None
+        if len(words) < 2 or 2 * lh + 2 * pady > maxh: return None
+        k = min(range(1, len(words)), key=lambda k: max(wid(0, k), wid(k, len(words))))
+        return [list(range(k)), list(range(k, len(words)))] if max(wid(0, k), wid(k, len(words))) <= maxw else None
+    for sizes, two in ((range(74, 55, -2), False), (range(66, 43, -2), True), (range(54, 31, -2), False)):
+        for size in sizes:
+            lines = try_size(size, two)
+            if lines: return font(size, "Black"), lines
+    return font(32, "Black"), [list(range(len(words)))]
+
+_cap_cache: dict = {}
+def caption_layer(group, now, band, presenter=False) -> tuple[Image.Image, int]:
+    """The styled caption as an RGBA strip the width of the frame and the height of the band, and the band's top."""
+    y0, y1 = CAPTION_BANDS[band] if isinstance(band, str) else band
+    active = max((i for i, (a, b, _, _) in enumerate(group) if a <= now < b + 0.05), default=-1)   # the later word wins
+    key = (tuple(group), active, y0, y1, presenter)
+    if key in _cap_cache: return _cap_cache[key], y0
+    if len(_cap_cache) > 48: _cap_cache.clear()
+    bh = y1 - y0; layer = Image.new("RGBA", (W, bh), (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
+    x0 = SAFE_L + (CAP_PRESENTER_X if presenter else 0); maxw = SAFE_R - x0; padx, pady = 22, 12
+    words = [w for _, _, w, _ in group]
+    f, lines = _cap_layout(d, words, maxw, bh - 4, padx, pady)
+    size = f.size; lh = int(size * 1.12); sp = d.textlength(" ", font=f)
+    asc, desc = f.getmetrics(); capH = asc - f.getbbox("H")[1]   # height of a capital above the baseline
+    block_h = len(lines) * lh + 2 * pady; top = (bh - block_h) // 2
+    widths = [sum(d.textlength(words[i], font=f) for i in ln) + sp * (len(ln) - 1) for ln in lines]
+    bw = max(widths) + 2 * padx; bx = x0 + (maxw - bw) / 2
+    # soft dark backing, one block behind all lines, blurred edges kept inside the band
+    m = Image.new("L", (W, bh), 0); ImageDraw.Draw(m).rounded_rectangle((bx, top, bx + bw, top + block_h), 22, fill=CAP_BACK)
+    m = m.filter(ImageFilter.GaussianBlur(4))
+    layer.paste(Image.new("RGBA", (W, bh), (*CAP_INK, 255)), (0, 0), m)
+    for li, ln in enumerate(lines):
+        x = x0 + (maxw - widths[li]) / 2; base = top + pady + li * lh + (lh - capH - desc) // 2 + capH
+        for i in ln:
+            a, b, w, g = group[i]; tw = d.textlength(w, font=f)
+            if i == active:
+                d.rounded_rectangle((x - 10, base - capH - 12, x + tw + 10, base + desc * 0.6 + 6), 12, fill=(*CAP_PILL, 255))
+            d.text((x, base), w, font=f, anchor="ls", fill=GOLD if g else WHITE, stroke_width=max(4, size // 12), stroke_fill=CAP_INK)
+            x += tw + sp
+    _cap_cache[key] = layer
+    return layer, y0
+
+def caption_styled(im, group, now, band, presenter=False):
+    """Draw the styled caption (groups from chunks_styled) into its band on im (RGB or RGBA)."""
+    layer, y0 = caption_layer(group, now, band, presenter)
+    im.paste(layer, (0, y0), layer)
+
 def presenter_bubble(host, level, t) -> Image.Image:
     from broadcast import SHOT
     frame = host.frame(level, t)

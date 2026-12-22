@@ -72,6 +72,10 @@ env:
   # Goblin graphics kit (media/ROADMAP.md V3, media/goblin_kit.py): brass and riveted-iron top strip, ticker, story strap and
   # chart card frame. Repository variable GOLDCANDLE_GRAPHICS_KIT=off brings back the old flat look.
   GOLDCANDLE_GRAPHICS_KIT: ${{ vars.GOLDCANDLE_GRAPHICS_KIT || 'on' }}
+  # Caption style (media/ROADMAP.md V6, media/broadcast_v2.py caption_styled): heavy words on a soft dark backing, the spoken
+  # word on a pill, item names and figures in gold, one band per kind of shot. Repository variable GOLDCANDLE_CAPTION_STYLE=classic
+  # brings back the plain white captions.
+  GOLDCANDLE_CAPTION_STYLE: ${{ vars.GOLDCANDLE_CAPTION_STYLE || 'on' }}
   # Episode length (Kevin, Dec 21; studio3d/show_script.py): short = one story, about 25 to 35 s (default); long = the full
   # news-team show (about 75 s). Set the repository variable GOLDCANDLE_LENGTH to long to go back.
   GOLDCANDLE_LENGTH: ${{ vars.GOLDCANDLE_LENGTH || 'short' }}
@@ -186,6 +190,7 @@ jobs:
           python studio3d/test_wall_gestures.py
           python studio3d/test_faces.py
           python studio3d/test_camera_life.py
+          python studio3d/test_caption_style.py
           python -m unittest discover -s studio3d -p "test_render_guard.py"
           python -m unittest discover -s studio3d -p "test_react.py"
           python -m unittest discover -s studio3d -p "test_render_split.py"

@@ -641,6 +641,31 @@ CREEP = 1.02           # a single with no figure creeps this much over its lengt
 DRIFT_ZOOM, DRIFT_X, DRIFT_Y, DRIFT_PERIOD = 1.035, 0.012, 0.005, 9.0   # team shots: a slow sway of about 13 px
 
 
+# Caption bands (media/ROADMAP.md V6, broadcast_v2.CAPTION_BANDS): one per kind of shot. Singles and the room use the upper
+# band, so a cut between them keeps the words in place; chart and box shots use the lower band under the card. In the room
+# a head that sits in the upper band (a camera framed higher than ESTABLISH or STAGE_WIDE) moves the words to the lower band.
+CAPTION_SHOT_BAND = {"single": "upper", "room": "upper", "chart": "lower", "side": "lower", "boxes": "lower"}
+HEAD_CLEAR = 40   # px between a band and a head point (the head point is about at the eyes; test_faces.py)
+
+
+def caption_band(where, heads_y=()):
+    """The band ("upper" or "lower") for this kind of shot. heads_y: screen rows of the heads in the room's camera."""
+    band = CAPTION_SHOT_BAND.get(where, "lower")
+    if where == "room":
+        def clear(b):
+            y0, y1 = v2.CAPTION_BANDS[b]
+            return all(not (y0 - HEAD_CLEAR < y < y1 + HEAD_CLEAR) for y in heads_y)
+        if not clear(band): band = next((b for b in ("upper", "lower") if clear(b)), band)
+    return band
+
+
+def room_heads_y(fr, now):
+    """Rows of the heads in the frame of the shared newsroom's live camera (show_stage.py head_uv), those in the picture."""
+    if not fr.stage: return ()
+    uv = fr.stage.get("head_uv", {}).get(fr.stage_cam(now), {})
+    return tuple((1 - v) * H for u, v in uv.values() if 0.0 < u < 1.0 and 0.0 < v < 1.0)
+
+
 def camera_life_on():
     import os
     return os.environ.get("GOLDCANDLE_CAMERA_LIFE", "on").strip().lower() not in ("off", "0", "false", "no")
@@ -842,8 +867,12 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
     meta = json.loads((plan_dir / "timeline.json").read_text()); episodes = json.loads((plan_dir / "episodes.json").read_text())
     beats, total, anchors, show = meta["timeline"], meta["total"], meta["anchors"], meta["show"]
     fr = Frames(frames, stills); fr.set_cams(plan_dir)
+    styled = v2.caption_style_on(); print("CAPTIONS:", "styled (V6)" if styled else "classic", flush=True)
     for b in beats:
         words = [tuple(w) for w in b["words"]]; b["groups"] = v2.chunks(v2.display_words(words))
+        if styled:
+            dw = v2.display_words(words)
+            b["sgroups"] = v2.chunks_styled(dw, v2.gold_marks(dw, b["scene"] if b["scene"] and b["kind"] != "news" else None))
         b["cues"] = v2.card_cues(b["scene"], words) if b["role"] == "story" and b["scene"] else []
     hdr = header(show); clock = data_clock(show)
     first_story = first_stories(beats)
@@ -880,11 +909,11 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
             main = fr.get(spk, now)
             if fr.stage and shot in ("quad", "two") and main is not None:
                 # Shared newsroom: the room and two-shots are real camera shots, no boxes.
-                im = e3.full_anchor(main)
+                where = "room"; im = e3.full_anchor(main)
                 if life: im = camera_apply(im, camera_move(shot, b, now, None, meta["seed"]))
                 im.paste(e3.SHADE_RGB, (0, 0, W, H), shade()); im.paste(hdr, (0, 0), hdr)
             elif shot == "single" and main is not None:
-                im = e3.full_anchor(main)
+                where = "single"; im = e3.full_anchor(main)
                 if life: im = camera_apply(im, camera_move(shot, b, now, figs[k]), fr.pip_uv(spk, now) if fr.stage else fr.uv[spk][fr.cam(spk, now)])
                 im.paste(e3.SHADE_RGB, (0, 0, W, H), shade()); im.paste(hdr, (0, 0), hdr)
                 stamp = None if stamps[k] is None else now - stamps[k]
@@ -896,7 +925,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                 elif b["role"] == "sign":
                     c = subscribe_card(t - sign_split(b)); im.paste(c, e3.PLAY_BOX[:2], c)
             elif shot == "chart" and main is not None and side and side[0] == k and side[1] <= now < side[2]:
-                im = side_picture(main, fr.pip_uv(spk, now) if fr.stage else fr.uv[spk][fr.cam(spk, now)], int(now * ANCHOR_FPS), hdr)
+                where = "side"; im = side_picture(main, fr.pip_uv(spk, now) if fr.stage else fr.uv[spk][fr.cam(spk, now)], int(now * ANCHOR_FPS), hdr)
                 tc = now - side[1]; cues = [(at - side[1], p) for at, p in b["cues"]]
                 card = v2.draw_card_dynamic(side_card[0], side_card[1], b["scene"], tc, False, cues)
                 slide, e = card_move(tc); card = fade(card, e)
@@ -904,14 +933,14 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                 mk = side_marker(side_card[1], cues, tc)
                 if mk and e >= 1 and slide == 0 and tc >= 0.3: draw_marker(im, *mk)
             elif shot == "chart" and main is not None:
-                im = e3.set_backdrop(main, int(now * ANCHOR_FPS), hdr)
+                where = "chart"; im = e3.set_backdrop(main, int(now * ANCHOR_FPS), hdr)
                 tc = t - (ls or 0.0)
                 card = v2.draw_card_dynamic(statics[k][0], statics[k][1], b["scene"], tc, False, [(at - b["start"] - (ls or 0.0), p) for at, p in b["cues"]])
                 slide, e = card_move(tc); card = fade(card, e)
                 im.paste(card, (v2.CARD[0] + slide, v2.CARD[1]), card)
                 p = e3.pip(main, fr.pip_uv(spk, now)); im.paste(p, (v2.SAFE_L - 6, v2.CAPTION_Y - 40), p)
             else:
-                im = backdrop(main if main is not None else Image.new("RGB", (W, H), v2.INK), meta["seed"])
+                where = "boxes"; im = backdrop(main if main is not None else Image.new("RGB", (W, H), v2.INK), meta["seed"])
                 im.paste(e3.SHADE_RGB, (0, 0, W, H), shade()); im.paste(hdr, (0, 0), hdr)
                 layout(im, fr, b, now, anchors)
             bug = on_air_bug(now, clock); im.paste(bug, (v2.SAFE_R + 150 - bug.width, 246), bug)
@@ -921,8 +950,12 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                 bb = breaking_banner(now - alert_start)
                 if bb: im.paste(bb, (0, 960), bb)
             im.paste(v2.ticker_strip(show.get("ticker") or [], now), (0, v2.TICKER[1]))
-            group = next((g for g in b["groups"] if g[0][0] - 0.05 <= now < g[-1][1] + 0.25), None)
-            if group and shot == "chart": v2.caption(im, group, now, not (side and side[0] == k and side[1] <= now < side[2]))
+            group = next((g for g in b.get("sgroups" if styled else "groups", []) if g[0][0] - 0.05 <= now < g[-1][1] + 0.25), None)
+            if styled:
+                if group and (shot == "chart" or b["role"] != "hook"):   # the hook's strap already shows what he says
+                    band = caption_band(where, room_heads_y(fr, now) if where == "room" else ())
+                    v2.caption_styled(im, group, now, band, where == "chart")
+            elif group and shot == "chart": v2.caption(im, group, now, not (side and side[0] == k and side[1] <= now < side[2]))
             elif b["role"] == "hook": pass   # the strap already shows what he says
             elif group and shot == "single":
                 ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); v2.caption(ov, group, now, False)
