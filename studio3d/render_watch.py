@@ -259,6 +259,15 @@ def scan(repo, owner, now=None, dry=False):
     return report
 
 
+def made(repo, kind, key):
+    """True when a scheduled run on main finished this show (its goldcandle-live-<kind>-<key> artifact exists)."""
+    try:
+        arts = (gh(f"repos/{repo}/actions/artifacts?name=goldcandle-live-{kind}-{key}&per_page=20") or {}).get("artifacts", [])
+    except RuntimeError:
+        return False
+    return any(not a.get("expired") and (a.get("workflow_run") or {}).get("head_branch") == "main" for a in arts)
+
+
 def missed(repo, owner, now=None, dry=False):
     """Starts a show that never posted, once, and tells Kevin (see the module notes)."""
     now = now or dt.datetime.now(dt.timezone.utc)
@@ -269,6 +278,8 @@ def missed(repo, owner, now=None, dry=False):
             gh(f"repos/{repo}/labels/" + urllib.parse.quote(name, safe="")); posted = True
         except RuntimeError:
             posted = False
+        # Made and waiting for its evening release time (media/release.py, Dec 22) counts as on time: the catch-up job posts it.
+        posted = posted or made(repo, kind, key)
         runs = (gh(f"repos/{repo}/actions/workflows/goldcandle-studio3d-show.yml/runs?branch=main&per_page=20") or {}).get("workflow_runs", [])
         running = False
         for r in runs:
@@ -333,6 +344,23 @@ def close_reason(issue, episode, posted, now):
     return None
 
 
+def plan_episode(repo, run_id):
+    """The episode a run planned, from its show-plan artifact's publication.json, or None (expired, or no plan)."""
+    import io, zipfile
+    try:
+        arts = (gh(f"repos/{repo}/actions/runs/{run_id}/artifacts?per_page=100") or {}).get("artifacts", [])
+        plan = next((a for a in arts if a["name"] == "show-plan" and not a.get("expired")), None)
+        if not plan:
+            return None
+        r = subprocess.run(["gh", "api", f"repos/{repo}/actions/artifacts/{plan['id']}/zip"], capture_output=True)
+        if r.returncode != 0:
+            return None
+        z = zipfile.ZipFile(io.BytesIO(r.stdout))
+        return json.loads(z.read("publication.json")).get("episode_id") if "publication.json" in z.namelist() else None
+    except (RuntimeError, ValueError, KeyError, zipfile.BadZipFile):
+        return None
+
+
 def tidy(repo, now=None, dry=False):
     """Closes alert issues that no longer need Kevin: the show posted, or the alert is old."""
     now = now or dt.datetime.now(dt.timezone.utc)
@@ -355,6 +383,7 @@ def tidy(repo, now=None, dry=False):
                     ep = show_of((gh(f"repos/{repo}/actions/runs/{m.group(1)}/jobs?per_page=100&filter=all") or {}).get("jobs", []))
                 except RuntimeError:
                     ep = None
+                ep = ep or plan_episode(repo, m.group(1))   # runs from before the Show job (Dec 22: alerts 226, 232, 233)
         why = close_reason(issue, ep, posted, now)
         out.append((issue["number"], why or "kept open"))
         if why and not dry:

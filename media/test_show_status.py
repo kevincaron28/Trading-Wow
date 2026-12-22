@@ -47,5 +47,20 @@ class StatusTest(unittest.TestCase):
         self.assertEqual(out["v"], 1); self.assertEqual(len(out["episodes"]), 2)
 
 
+class QueueAndTimesTest(unittest.TestCase):
+    def test_alert_run_and_typical_minutes(self):
+        self.assertEqual(ss.alert_run({"body": "x\n<!-- goldcandle-render-alert run=50933073543 -->"}), 50933073543)
+        self.assertEqual(ss.alert_run({"body": "<!-- goldcandle-render-alert missed=daily-2026-12-21 -->"}), 0)
+        self.assertEqual(ss.typical_minutes([("daily", 81), ("daily", 100), ("daily", 60), ("alert", 56)]), {"alert": 56, "daily": 81})
+
+    def test_build_carries_queue_and_schedule(self):
+        q = {"at": "2026-12-22T01:42:00+00:00", "run": 5, "queue": [{"kind": "news", "key": "2026-12-22", "story": "2026-12-22-w1", "title": "Barrow Deeps", "make_by": ""}]}
+        with tempfile.TemporaryDirectory() as d:
+            out = ss.build([], [], d, NOW, queue=q, durations=[("daily", 81)])
+        self.assertEqual(out["queue"]["queue"][0]["title"], "Barrow Deeps")
+        self.assertEqual(out["render_minutes"], {"daily": 81})
+        self.assertEqual([x["kind"] for x in out["schedule"]][:1], ["daily"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -5,6 +5,9 @@ from unittest import mock
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import catch_up as cu, publish
 
+# These tests are about posting; the release times (media/release.py) have their own test below.
+os.environ["GOLDCANDLE_RELEASE_TIMES"] = "off"
+
 NOW = dt.datetime(2026, 12, 19, 15, 0, tzinfo=dt.timezone.utc)
 BOTH = ("youtube", "tiktok")
 DAILY, EID = "goldcandle-live-daily-2026-12-19", "goldcandle-113-daily-2026-12-19"
@@ -31,11 +34,20 @@ class Hub:
 
 
 class CatchUpTests(unittest.TestCase):
-    def sweep(self, hub, result=None, **kw):
+    def test_a_show_made_ahead_waits_for_its_release_time(self):
+        # Dec 22: the daily renders at 7:30 AM Toronto and goes public at 6 PM; a late one goes out at once.
+        hub = Hub({DAILY: [art()]})
+        with mock.patch.dict(os.environ, {"GOLDCANDLE_RELEASE_TIMES": "on"}):
+            sent, rep = self.sweep(hub)
+            self.assertEqual(sent, []); self.assertIn("goes public at 2026-12-19T23:00:00", rep[0])
+            sent, _ = self.sweep(hub, now=dt.datetime(2026, 12, 19, 23, 11, tzinfo=dt.timezone.utc))
+            self.assertEqual(sent, [BOTH])
+
+    def sweep(self, hub, result=None, now=NOW, **kw):
         sent = []
         def post(folder, platforms):
             sent.append(platforms); return result if result is not None else {"posted": {p: {} for p in platforms}}
-        rep = cu.sweep(hub, BOTH, now=NOW, post=post, **kw)
+        rep = cu.sweep(hub, BOTH, now=now, post=post, **kw)
         return sent, rep
 
     def test_only_the_missing_platform_is_posted(self):

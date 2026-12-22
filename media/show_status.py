@@ -11,6 +11,8 @@ gone through; not retried". This reads those labels with the workflow's own toke
                                  "tiktok": {"state": "posted", "id": "...", "at": "..."}, ...}}, ...],
      "alerts": [{"number": 271, "title": "...", "url": "https://github.com/...", "created": "..."}]}
 
+Also: "queue", what was waiting when the newest show was picked; "schedule", the regular shows' next start and release
+(media/release.py); "render_minutes", the median minutes from start to finished video per kind from recent runs.
 Newest episodes first, the last 14 days. "tiktok"/"instagram"/"facebook" say how each platform posts now: "buffer"
 (automatic, through Buffer: the switch files GOLDCANDLE_TIKTOK_BUFFER and GOLDCANDLE_SOCIAL_BUFFER on main), or
 "direct"/"inbox" otherwise. "alerts" are the open goldcandle-render-alert issues (studio3d/render_watch.py). Uploaded to R2 next to
@@ -20,7 +22,9 @@ hourly allowance stays for the live progress. Never posts anything anywhere.
     python media/show_status.py --out goldcandle-status.json   (env GH_TOKEN, GITHUB_REPOSITORY)
 """
 from __future__ import annotations
-import argparse, datetime as dt, json, os, pathlib, re, subprocess, time
+import argparse, datetime as dt, json, os, pathlib, re, subprocess, sys, time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 R2_KEY = "goldcandle-status.json"
 PLATFORMS = ("youtube", "tiktok", "instagram", "facebook")
@@ -72,11 +76,32 @@ def routes(root="."):
     return {"tiktok": tiktok, "instagram": social, "facebook": social if social == "buffer" else "off"}
 
 
-def build(labels, alerts, root=".", now=None):
+def alert_run(issue):
+    """The show run a render alert is about (studio3d/render_watch.py marks it), or 0."""
+    m = re.search(r"<!-- goldcandle-render-alert run=(\d+) -->", issue.get("body") or "")
+    return int(m.group(1)) if m else 0
+
+
+def typical_minutes(durations):
+    """Median minutes from a show's start to its finished video, per kind, from recent runs [(kind, minutes)]."""
+    out = {}
+    for kind in sorted({k for k, _ in durations}):
+        xs = sorted(m for k, m in durations if k == kind)
+        out[kind] = xs[len(xs) // 2]
+    return out
+
+
+def build(labels, alerts, root=".", now=None, queue=None, durations=()):
+    import release
     now = now or dt.datetime.now(dt.timezone.utc)
     return {"v": 1, "updated": int(now.timestamp()), **routes(root), "episodes": episodes(labels, now),
             "alerts": [{"number": i["number"], "title": str(i.get("title", ""))[:140], "url": i.get("html_url", ""),
-                        "created": i.get("created_at", "")} for i in alerts if "pull_request" not in i][:10]}
+                        "created": i.get("created_at", ""), "run": alert_run(i)} for i in alerts if "pull_request" not in i][:10],
+            # What was waiting when the newest show was picked (studio3d/show_pick.py), the picked one first.
+            "queue": queue or {"at": "", "queue": []},
+            # The regular shows' next start and public release (media/release.py), and how long a show takes to make.
+            "schedule": release.schedule(now), "release_times": release.on(),
+            "render_minutes": typical_minutes(list(durations))}
 
 
 def gh_pages(path):
@@ -93,6 +118,48 @@ def gh_pages(path):
             return out
         page += 1
     return out
+
+
+def gh_json(path):
+    r = subprocess.run(["gh", "api", path], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(f"gh api {path}: {r.stderr.strip()[:200]}")
+    return json.loads(r.stdout)
+
+
+def recent_shows(repo, limit=40):
+    """(queue, durations) from the newest scheduled show runs on main: the newest show-queue artifact, and for each run
+    that made a show, its kind and minutes from start to finished video."""
+    import io, zipfile
+    runs = gh_json(f"repos/{repo}/actions/workflows/goldcandle-studio3d-show.yml/runs?branch=main&per_page={limit}")["workflow_runs"]
+    queue, durations = None, []
+    for r in runs:
+        if r.get("event") not in ("schedule", "repository_dispatch") or r["status"] == "pending":
+            continue
+        long_ = r["status"] == "completed" and (dt.datetime.fromisoformat(r["updated_at"].replace("Z", "+00:00"))
+                                                - dt.datetime.fromisoformat(r["created_at"].replace("Z", "+00:00"))).total_seconds() > 15 * 60
+        if queue is not None and not long_:
+            continue
+        arts = [a for a in gh_json(f"repos/{repo}/actions/runs/{r['id']}/artifacts?per_page=100").get("artifacts", []) if not a.get("expired")]
+        q = next((a for a in arts if a["name"] == "show-queue"), None)
+        if queue is None and q:
+            try:
+                z = subprocess.run(["gh", "api", f"repos/{repo}/actions/artifacts/{q['id']}/zip"], capture_output=True)
+                d = json.loads(zipfile.ZipFile(io.BytesIO(z.stdout)).read("show-queue.json"))
+                queue = {"at": str(d.get("at", ""))[:40], "run": r["id"], "queue": [
+                    {k: str(x.get(k, ""))[:120] for k in ("kind", "key", "story", "title", "make_by")} for x in d.get("queue", [])[:12]]}
+            except (zipfile.BadZipFile, KeyError, ValueError):
+                pass
+        made = next((a["name"] for a in arts if re.match(r"^goldcandle-live-[a-z]+-\d{4}-\d{2}-\d{2}$", a["name"])), None)
+        if made and r.get("conclusion") == "success":
+            jobs = gh_json(f"repos/{repo}/actions/runs/{r['id']}/jobs?per_page=100").get("jobs", [])
+            plan = next((j for j in jobs if j["name"] == "plan" and j.get("started_at")), None)
+            comp = next((j for j in jobs if j["name"] == "compose" and j.get("completed_at")), None)
+            if plan and comp:
+                mins = (dt.datetime.fromisoformat(comp["completed_at"].replace("Z", "+00:00"))
+                        - dt.datetime.fromisoformat(plan["started_at"].replace("Z", "+00:00"))).total_seconds() / 60
+                durations.append((made.split("-")[2], round(mins)))
+    return queue, durations
 
 
 def r2_put(text, env=None):
@@ -114,13 +181,15 @@ def main(argv=None):
     repo = os.environ["GITHUB_REPOSITORY"]
     labels = gh_pages(f"repos/{repo}/labels")
     alerts = gh_pages(f"repos/{repo}/issues?labels=goldcandle-render-alert&state=open")
-    text = json.dumps(build(labels, alerts), ensure_ascii=False, separators=(",", ":"))
+    try:
+        queue, durations = recent_shows(repo)
+    except (RuntimeError, KeyError, ValueError) as e:
+        print("could not read the show queue:", e); queue, durations = None, []
+    text = json.dumps(build(labels, alerts, queue=queue, durations=durations), ensure_ascii=False, separators=(",", ":"))
     pathlib.Path(a.out).write_text(text, encoding="utf-8")
     d = json.loads(text)
     print(f"{len(d['episodes'])} episodes, {len(d['alerts'])} open alerts, tiktok {d['tiktok']}, instagram {d['instagram']}")
     if a.r2:
-        import sys
-        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         if all(os.environ.get(k) for k in ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET")):
             r2_put(text); print("uploaded to R2")
         else:
