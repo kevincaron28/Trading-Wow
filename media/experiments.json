@@ -1,0 +1,4 @@
+{
+  "_how": "One test at a time (media/ROADMAP.md item 22). Add a test only after Kevin picks it. Each test: name, the one change it makes (and the switch that makes it, if any), start and end dates (YYYY-MM-DD, Toronto), and optionally the show kinds it applies to. media/results_log.py compares the Shorts during the test with the same number of days before it (at least 7). Tests may not overlap.",
+  "tests": []
+}
