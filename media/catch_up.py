@@ -14,7 +14,7 @@ Usage:  python media/catch_up.py [--dry]     (env GH_TOKEN, GITHUB_REPOSITORY, O
 import argparse, datetime as dt, io, json, os, pathlib, re, subprocess, sys, tempfile, zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import publish
+import publish, release
 
 SINCE = dt.datetime(2026, 12, 18, 11, 29, tzinfo=dt.timezone.utc)   # Kevin turned posting on; older renders were tests
 DAYS = 4                 # episode days looked back (a weekly: its last two resets)
@@ -170,6 +170,10 @@ def sweep(hub, places, now=None, dry=False, post=publish.run):
         if not art:
             continue
         handled.add(eid)
+        # A show made ahead of its release time waits for it (media/release.py, Kevin Dec 22), then posts here.
+        at = release.waiting({"episode_id": eid}, now, made_at=ts(art["created_at"]))
+        if at:
+            report.append(f"{eid}: ready, goes public at {at.isoformat()}"); continue
         todo = []
         for p in [p for p in places if (p in paced or eid in recent) and eid[-10:] >= FIRST_DAY.get(p, "")]:
             s = state(hub.record(p, eid), now)

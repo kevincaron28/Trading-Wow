@@ -137,6 +137,35 @@ class WatchTests(unittest.TestCase):
         self.assertEqual(rw.missed_step(False, False, mon_noon - dt.timedelta(minutes=20), mon_noon), "wait")
         self.assertEqual(rw.missed_step(False, False, mon_noon - dt.timedelta(minutes=70), mon_noon), "alert")
 
+    def test_alerts_from_before_the_show_job_find_their_show_in_the_plan(self):
+        # Dec 22: alerts 226, 232 and 233 came from runs with no "Show:" job, so they stayed open after the alert posted.
+        import io, zipfile
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z: z.writestr("publication.json", json.dumps({"episode_id": "goldcandle-113-alert-2026-12-21"}))
+        class R: returncode = 0; stdout = buf.getvalue()
+        with mock.patch.object(rw, "gh", return_value={"artifacts": [{"name": "show-plan", "id": 9, "expired": False}]}), \
+             mock.patch.object(rw.subprocess, "run", return_value=R()):
+            self.assertEqual(rw.plan_episode("x/y", 1), "goldcandle-113-alert-2026-12-21")
+        with mock.patch.object(rw, "gh", return_value={"artifacts": []}):
+            self.assertIsNone(rw.plan_episode("x/y", 1))
+
+    def test_a_show_made_ahead_of_its_release_is_not_missed(self):
+        arts = {"artifacts": [{"name": "goldcandle-live-daily-2026-12-22", "expired": False, "workflow_run": {"head_branch": "main"}}]}
+        with mock.patch.object(rw, "gh", return_value=arts):
+            self.assertTrue(rw.made("x/y", "daily", "2026-12-22"))
+        with mock.patch.object(rw, "gh", return_value={"artifacts": [{**arts["artifacts"][0], "workflow_run": {"head_branch": "dev"}}]}):
+            self.assertFalse(rw.made("x/y", "daily", "2026-12-22"))
+
+    def test_the_queue_lists_what_was_due_picked_first(self):
+        import show_pick as sp
+        with tempfile.TemporaryDirectory() as t:
+            out = pathlib.Path(t) / "eps"
+            sp.write_queue(out, NOW, [(("news", "2026-12-22-w123"), "Barrow Deeps", None),
+                                      (("daily", "2026-12-21"), "Gold News", NOW)])
+            q = json.loads((pathlib.Path(t) / "show-queue.json").read_text())
+            self.assertFalse(out.exists())   # never inside the episodes folder
+        self.assertEqual([(x["kind"], x["key"], x["title"]) for x in q["queue"]], [("news", "2026-12-22", "Barrow Deeps"), ("daily", "2026-12-21", "Gold News")])
+
     def test_cancelled_and_review_runs_are_left_alone(self):
         self.assertEqual(rw.problems(run("completed", "cancelled"), [job("render", "completed", "cancelled")], NOW), [])
         self.assertFalse(rw.watched(run(branch="claude/goldcandle-no-clipping"), NOW))

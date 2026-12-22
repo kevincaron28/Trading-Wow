@@ -150,6 +150,20 @@ def finish_first(now, eps):
     return kind, key
 
 
+def title_of(publication):
+    try: return " ".join(str(json.loads(pathlib.Path(publication).read_text()).get("youtube", {}).get("title", "")).split())[:120]
+    except (OSError, ValueError, AttributeError): return ""
+
+
+def write_queue(out, now, items):
+    """show-queue.json (next to the episodes folder, never inside it: the plan step reads every folder there) for the owner
+    dashboard: what was due when this run picked, the picked show first, each with its title and the time it should have
+    started by. The plan job uploads it as the show-queue artifact."""
+    rows = [{"kind": k, "key": key.split("-w")[0], "story": key, "title": t, "make_by": by.isoformat() if by else ""}
+            for (k, key), t, by in items]
+    (out.parent / "show-queue.json").write_text(json.dumps({"v": 1, "at": now.isoformat(), "queue": rows[:12]}, ensure_ascii=False))
+
+
 def main():
     p = argparse.ArgumentParser(); p.add_argument("--out", type=pathlib.Path, required=True)
     p.add_argument("--only", choices=ORDER, help="pick only this kind"); a = p.parse_args()
@@ -158,7 +172,7 @@ def main():
     if pathlib.Path("GOLDCANDLE_EPISODES_PAUSED").exists():
         print("Automatic episodes are paused (GOLDCANDLE_EPISODES_PAUSED on main); nothing scheduled.")
     else:
-        due = []; now = d.datetime.now(d.timezone.utc)
+        due = []; titles = {}; now = d.datetime.now(d.timezone.utc)
         left = None if a.only else finish_first(now, a.out)
         if left:
             kind, key = left
@@ -179,6 +193,7 @@ def main():
                 urgent = bool(ep.get("urgent"))
                 if urgent: by = min(by, now)
                 due.append((by, 0 if urgent else 1, ORDER.index(kind), -float(ep.get("snapshot") or 0) if urgent else 0, kind, key))
+                titles[(kind, key)] = title_of(out / "publication.json")
             else:
                 print("no verified story for", kind, key)
         if due:
@@ -192,6 +207,8 @@ def main():
                     shutil.rmtree(a.out / "news", ignore_errors=True); f.rename(a.out / "news")
                 else: shutil.rmtree(f)
             print("due, most urgent first:", [(x[-2], x[-1], x[0].isoformat()) for x in due])
+        write_queue(a.out, now, ([(pick, titles.get(pick, ""), None)] if left else [])
+                    + [((x[-2], x[-1]), titles.get((x[-2], x[-1]), ""), x[0]) for x in due])
     with open(out_file, "a") as f:
         f.write(f"go={'true' if pick else 'false'}\n"); f.write(f"kind={pick[0] if pick else ''}\n")
     if pick:

@@ -194,6 +194,13 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- 2026-12-22 (Claude, anchors overnight; Kevin: "more animations all in WoW reference", "looks professionally made"):
+  `studio3d/show_emotes.py` keys a WoW-style emote per line at the stage (cheer, laugh, shrug, point, rub, bow, flex, wave,
+  salute, nod, clap, think; from the beat's `emote`, scripts PR 279, else the line's role), on the stressed word, after
+  show_habits; `GOLDCANDLE_EMOTES=0` off. `studio3d/anchor_finish.py` adds a light-linked edge light and eye light per
+  goblin and strand brows after skin_cloth; `GOLDCANDLE_ANCHOR_FINISH=0` off. `grix_motion.Hands.pose()` keeps bone
+  location and scale (fingers had stretched up to 18%). Look-dev scenes: `studio3d-anchor-blends` branch, render them with
+  `pip install bpy==4.5.18` (see media/ROADMAP.md Phase 8). Don't key arm bones in an emote's window elsewhere.
 - 2026-12-21 (Claude; Kevin: "Build the title frame"): every GoldCandle Live Short opens on a 1 s still title frame
   (`studio3d/title_frame.py`, `TITLE_SECONDS`), frame 0 included, so the Shorts feed (which shows a frame, never a custom cover)
   shows the show's name, the hook's item or post, the hook card's own figure (the strap's `metric`, same string) and the data day,

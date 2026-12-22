@@ -1,0 +1,58 @@
+name: GoldCandle anchor scenes for look-dev (R&D)
+# Private R&D for the anchor polish (Dec 22): copies the finished, self-contained newsroom scenes (show_stage.py packs every
+# texture) of recent show runs to the studio3d-anchor-blends branch, so model, face and animation changes can be tried and
+# rendered as quick stills on another machine without building the anchors again or using the show render machines.
+# One small job, no Blender, no rendering. Never publishes, never touches a show or the studio3d-episodes branch.
+on:
+  push:
+    branches: ['claude/goldcandle-anchor-polish**']
+    paths: ['.github/workflows/goldcandle-anchor-blends.yml']
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: 'Show run ids, space separated (newest anchors first)'
+        default: ''
+
+permissions:
+  contents: write   # the studio3d-anchor-blends branch
+  actions: read     # artifacts of earlier show runs
+
+concurrency:
+  group: anchor-blends
+  cancel-in-progress: true
+
+jobs:
+  copy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUNS: ${{ github.event.inputs.runs || '50949152129 50947102331 50933073543 50889712242' }}
+    steps:
+      - name: Scenes and plans from the show runs
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
+          for id in $RUNS; do
+            for name in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts?per_page=100" \
+                --jq '.artifacts[] | select(.expired == false) | select(.name == "show-plan" or (.name | startswith("show-anchor-"))) | .name'); do
+              aid=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts?per_page=100" --jq ".artifacts[] | select(.name == \"$name\") | .id" | head -1)
+              mkdir -p "$id/$name" && gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$aid/zip" > "$id/$name.zip"
+              (cd "$id/$name" && unzip -q -o "../$name.zip") && rm "$id/$name.zip"
+              echo "run $id $name: $(du -sh "$id/$name" | cut -f1)"
+            done
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq '"\(.head_sha) \(.head_branch) \(.created_at)"' > "$id/run.txt"
+          done
+          # GitHub refuses files over 100 MB: split big ones into 90 MB parts (join with cat).
+          find . -type f -size +90M -print0 | while IFS= read -r -d '' f; do split -b 90M -d "$f" "$f.part-" && rm "$f"; done
+          # voices and plan audio aren't needed for stills
+          find . -name '*.wav' -delete
+          du -sh .
+      - name: Push to the studio3d-anchor-blends branch (R&D, not social media)
+        run: |
+          set -e
+          cd "$RUNNER_TEMP/out"
+          git init -q && git checkout -q -b studio3d-anchor-blends
+          echo "Copied by run ${GITHUB_RUN_NUMBER} from ${GITHUB_SHA}" > README.txt
+          git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "Anchor scenes run ${GITHUB_RUN_NUMBER}"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" studio3d-anchor-blends
