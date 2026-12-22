@@ -14,7 +14,9 @@ import datetime as dt, html, html.parser, json, re, time, urllib.request
 
 FORUM = "https://us.forums.blizzard.com/en/wow/"
 TRACKER = "groups/blizzard-tracker/posts.json"
-FOREVER_CATEGORIES = {346, 352}  # WoW: Forever and its Bug Report subcategory (seen on the hotfix threads)
+# WoW: Forever (346, 347: Kaivax's "Mage Tuning Incoming - December 22" and the Forever team's letter), its Bug Report
+# subcategory (352, the hotfix threads) and its PTR (355). Dec 21: the tracker showed 347 and 355, which were missed.
+FOREVER_CATEGORIES = {346, 347, 352, 355}
 UTC = dt.timezone.utc
 # Known Blizzard community managers on the WoW forums, used when the forum JSON carries no staff flag.
 BLUES = {"kaivax", "linxy", "aggrend", "randiri", "blizzard"}
@@ -237,8 +239,64 @@ def pick_changes(posts: list[dict], names: dict, limit: int = 3):
     return out, total
 
 def news_episode(tracker: dict, post_loader, catalog: dict, prices: dict, key: str, now: dt.datetime,
-                 base_episode, gold, speech_gold):
-    """The day's news episode, or None when Blizzard staff posted nothing in WoW: Forever this UTC day."""
+                 base_episode, gold, speech_gold, shape=None):
+    """The day's Blizzard forum news episode (key YYYY-MM-DD), or None when staff posted nothing in WoW: Forever.
+    shape(key, slot, n): produce.shape, which picks one of n sentence shapes per day (media/ROADMAP.md item 38); without
+    it every line keeps its first shape."""
+    return blizzard_episode(tracker, post_loader, catalog, prices, key, now, base_episode, gold, speech_gold, shape)
+
+def forum_has_post(tracker, day: dt.date) -> bool:
+    """Blizzard staff posted in WoW: Forever on the forum that UTC day (its own news show reads it)."""
+    start = dt.datetime.combine(day, dt.time(0), UTC)
+    return bool(forever_posts(tracker, start, start + dt.timedelta(days=1))) if isinstance(tracker, dict) else False
+
+def wowhead_episode(story: dict, catalog: dict, prices: dict, key: str, base_episode, speech_gold):
+    """One Short for one WoW Forever announcement Wowhead reported (Kevin, Dec 21), told in our words (media/wowhead.py).
+    key is YYYY-MM-DD-w<Wowhead news id>; the video description credits and links Wowhead (produce.metadata)."""
+    ep = base_episode("news", key, story["at"].timestamp())
+    ep["source"] = story["link"]; ep["post_ids"] = []; ep["wowhead"] = [story["link"]]
+    if story.get("urgent"): ep["urgent"] = True   # a nerf, buff or hotfix renders first (studio3d/show_pick.py)
+    scene = dict(label="WOWHEAD REPORTS", title=story["title"], metric=story["metric"], tone="gold",
+                 note=f"Reported by Wowhead • {story['at']:%H:%M} UTC", voice=story["voice"])
+    hit = item_in(story["text"], catalog_names(catalog))
+    if hit: add_price(scene, hit, prices, speech_gold)
+    ep["scenes"] = [scene]
+    return ep
+
+def catalog_names(catalog: dict) -> dict:
+    names = {}
+    for item, row in catalog.items():
+        if isinstance(row, list) and row and isinstance(row[0], str) and row[0].strip(): names[item] = row[0].strip()
+    return names
+
+def add_price(scene: dict, hit, prices: dict, speech_gold, pick=None):
+    """The item's current market price on the card and in the line, and how far it sits from its own week.
+    pick(options): which sentence shape the spoken line takes (media/ROADMAP.md item 38); without it, the first."""
+    pick = pick or (lambda options: options[0])
+    item, nm = hit
+    row = prices.get(item)
+    market = row[1] if isinstance(row, list) and len(row) > 1 and isinstance(row[1], (int, float)) and row[1] > 0 else None
+    if not market: return
+    g = market / 10000
+    scene["metric"] = f"{g:,.0f}g" if g >= 10 else f"{g:.2f}g" if g >= 1 else f"{market / 100:.0f}s"
+    scene["note"] = f"{nm}: market price now on US PvP Horde"
+    avg = row[5] if len(row) > 5 and isinstance(row[5], (int, float)) and row[5] > 0 else None
+    c = (market / avg - 1) * 100 if avg else 0
+    if abs(c) >= 5:
+        # The price and how far it sits from its own week, so viewers see whether the market already moved.
+        g = speech_gold(market)
+        week = f"{abs(c):.0f} percent {'above' if c > 0 else 'below'} its seven day average"
+        scene["voice"] += " " + pick([f"{nm} trades near {g}, {week}.", f"{nm}: about {g}, {week}.", f"Near {g} now: {nm}, {week}."])
+        scene["note"] += f" • {'+' if c > 0 else '−'}{abs(c):.0f}% vs 7-day average"
+    else:
+        g = speech_gold(market)
+        scene["voice"] += " " + pick([f"{nm} trades near {g} on the auction house right now.",
+                                      f"On the auction house, {nm} trades near {g} now.", f"{nm} is near {g} on the auction house now."])
+
+def blizzard_episode(tracker: dict, post_loader, catalog: dict, prices: dict, key: str, now: dt.datetime,
+                     base_episode, gold, speech_gold, shape=None):
+    """The day's episode from Blizzard's own forum posts, or None when staff posted nothing in WoW: Forever this UTC day."""
+    pick = (lambda slot, options: options[shape(key, slot, len(options))]) if shape else (lambda slot, options: options[0])
     day = dt.date.fromisoformat(key)
     start = dt.datetime.combine(day, dt.time(0), UTC)
     if not start <= now < start + dt.timedelta(days=1, hours=6): return None
@@ -258,47 +316,41 @@ def news_episode(tracker: dict, post_loader, catalog: dict, prices: dict, key: s
     newest = posts[-1]["_at"]
     title = re.sub(r"^(world of warcraft:?\s*|wow:?\s*)?forever\s*[:\-–]?\s*", "", str(topic.get("title") or ""), flags=re.I).strip() or "WoW Forever news"
     label = label_for(str(topic.get("title") or ""))
-    names = {}
-    for item, row in catalog.items():
-        if isinstance(row, list) and row and isinstance(row[0], str) and row[0].strip(): names[item] = row[0].strip()
+    names = catalog_names(catalog)
     changes, total = pick_changes(posts, names)
     url = f"{FORUM}t/{topic['id']}/{posts[-1].get('post_number', 1)}"
     ep = base_episode("news", key, newest.timestamp())
     stamp = newest.strftime("%H:%M UTC")
     count = f"{total}" if total >= 2 else "NEW"
-    intro = {"HOTFIXES": "Blizzard just posted new hotfixes for WoW Forever",
-             "PATCH NOTES": "Blizzard just posted patch notes for WoW Forever",
-             "SERVER NEWS": "Blizzard posted a server update for WoW Forever"}.get(label, "Blizzard posted news for WoW Forever")
+    # Sentence shapes (media/ROADMAP.md item 38): one per day, never more words than the first. "{total} changes are listed"
+    # stays word for word in every shape: studio3d/show_script.news_count reads the count from it.
+    intro = pick("news-intro", {"HOTFIXES": ["Blizzard just posted new hotfixes for WoW Forever", "New WoW Forever hotfixes from Blizzard",
+                                             "Fresh hotfixes for WoW Forever, from Blizzard"],
+                                "PATCH NOTES": ["Blizzard just posted patch notes for WoW Forever", "New WoW Forever patch notes from Blizzard",
+                                                "Fresh patch notes for WoW Forever, from Blizzard"],
+                                "SERVER NEWS": ["Blizzard posted a server update for WoW Forever", "A WoW Forever server update from Blizzard",
+                                                "Server news for WoW Forever, from Blizzard"]}.get(
+                                    label, ["Blizzard posted news for WoW Forever", "News for WoW Forever, from Blizzard",
+                                            "Blizzard has WoW Forever news"]))
     market_hit = any(hit for _, _, hit in changes)
-    voice = f"{intro}. {short(title, 14).rstrip('…')}." + (
-        (f" {total} changes are listed. Here is what matters for your gold." if market_hit else f" {total} changes are listed. Here are the main ones.")
-        if total >= 2 else "")
+    after = pick("news-after", ["Here is what matters for your gold.", "Here's what touches your gold.", "These matter for your gold."]
+                 if market_hit else ["Here are the main ones.", "The main ones follow.", "Here are the big ones."])
+    voice = f"{intro}. {short(title, 14).rstrip('…')}." + (f" {total} changes are listed. {after}" if total >= 2 else "")
     ep["scenes"] = [dict(label=label, title=short(title, 10), metric=count, tone="gold",
                          note=f"Official Blizzard forum post • {stamp}", voice=voice)]
     for head, text, hit in changes:
         scene = dict(label=(short(head, 3).rstrip("…").upper()[:22] or "CHANGE"), title=short(text, 11), metric=verb_tag(text),
                      tone="gold", note="Full post on the Blizzard forums", voice=spoken(text))
-        if hit:
-            item, nm = hit
-            row = prices.get(item)
-            market = row[1] if isinstance(row, list) and len(row) > 1 and isinstance(row[1], (int, float)) and row[1] > 0 else None
-            if market:
-                g = market / 10000
-                scene["metric"] = f"{g:,.0f}g" if g >= 10 else f"{g:.2f}g" if g >= 1 else f"{market / 100:.0f}s"
-                scene["note"] = f"{nm}: market price now on US PvP Horde"
-                avg = row[5] if len(row) > 5 and isinstance(row[5], (int, float)) and row[5] > 0 else None
-                c = (market / avg - 1) * 100 if avg else 0
-                if abs(c) >= 5:
-                    # The price and how far it sits from its own week, so viewers see whether the market already moved.
-                    scene["voice"] += f" {nm} trades near {speech_gold(market)}, {abs(c):.0f} percent {'above' if c > 0 else 'below'} its seven day average."
-                    scene["note"] += f" • {'+' if c > 0 else '−'}{abs(c):.0f}% vs 7-day average"
-                else:
-                    scene["voice"] += f" {nm} trades near {speech_gold(market)} on the auction house right now."
+        if hit: add_price(scene, hit, prices, speech_gold, lambda options, slot=f"news-item{len(ep['scenes'])}": pick(slot, options))
         ep["scenes"].append(scene)
     if not changes:
         gist = summary(posts)
-        ep["scenes"][0]["voice"] += (f" In their words: {gist} The full post is on the Blizzard forums." if gist else
-                                     " Check the full post on the Blizzard forums for the details.")
+        ep["scenes"][0]["voice"] += (" " + pick("news-gist", [f"In their words: {gist} The full post is on the Blizzard forums.",
+                                                               f"In their words: {gist} Full post on the Blizzard forums.",
+                                                               f"Their words: {gist} The full post is on the Blizzard forums."]) if gist else
+                                     " " + pick("news-gist0", ["Check the full post on the Blizzard forums for the details.",
+                                                               "The details are in the full post on the Blizzard forums.",
+                                                               "Read the full post on the Blizzard forums for details."]))
     ep["source"] = url
     ep["post_ids"] = [p.get("id") for p in posts]
     return ep

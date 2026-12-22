@@ -35,6 +35,8 @@ runs:
       shell: bash
       run: rm -rf "$WORK"
     - shell: bash
+      env:
+        SETUP_FRAMES_ONLY: '1'   # frames only: no ffmpeg (studio3d/ci/setup.sh)
       run: bash studio3d/ci/setup.sh --no-mpfb
     - uses: actions/download-artifact@v4
       with:

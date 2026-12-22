@@ -4,7 +4,7 @@ import { loadShows, loadCatalog, loadHistory, loadTip, type ItemTip, loadVariant
 import type { Quote } from "../lib/quotes";
 import type { Lang } from "../lib/i18n";
 import type { RecapFile, RecapKind, RecapList, WeeklyRecap } from "../lib/weekly";
-import { parseRecipes, type RecipeBook, type RecipeRow } from "../lib/crafting";
+import { parseRecipes, type RecipeBook, type RecipeFile } from "../lib/crafting";
 
 export interface Async<T> {
   data: T | null;
@@ -95,7 +95,7 @@ export function useRecap(house: number, kind: RecapKind, key: string | null): As
 let recipesPromise: Promise<RecipeBook> | null = null;
 /** WoW Forever recipes (shipped with the app, loaded on first use). */
 export function useRecipes(): Async<RecipeBook> {
-  recipesPromise ??= import("../data/recipes.json?raw").then((m) => parseRecipes(JSON.parse(m.default) as { recipes: RecipeRow[]; vendor: Record<string, number> }));
+  recipesPromise ??= import("../data/recipes.json?raw").then((m) => parseRecipes(JSON.parse(m.default) as RecipeFile));
   recipesPromise.catch(() => (recipesPromise = null));
   return useAsync(() => recipesPromise!, "recipes");
 }

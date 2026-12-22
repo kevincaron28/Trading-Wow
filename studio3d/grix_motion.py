@@ -224,6 +224,12 @@ def _plan(timeline, total, rnd, IN=.32, OUT=.36, master=None, polished=False):
     ev = []
     for i, sc in enumerate(timeline):
         t0, L, v = sc["start"], sc["length"], sc.get("vstart", sc["start"])
+        if sc.get("point_at"):
+            # Beside the chart card (show3d.py side_window, ROADMAP item 13): open the story, then point at the card as its
+            # figure is said. The hand is up before the word and holds through it.
+            if sc["shot"] == "anchor" and sc["point_at"][0] - (v + .35) > 2.4: ev.append((max(1.15, v + .35), "open", min(1.0, L * .2)))
+            for at in sc["point_at"]: ev.append((max(t0 + .1, at - IN - .15), "point", 1.1))
+            continue
         if sc["shot"] == "anchor":
             g = "shrug" if sc.get("tone") == "down" else "open"
             if words and sc.get("words"):
@@ -265,8 +271,13 @@ def animate(scene, rig, timeline, total, fps=30, seed=7, coin_material=None, mas
     fr = lambda t: 1 + round(t * fps)
     end = fr(total)
     scene.frame_set(1)
-    # Grix has his own polished hands (hand_polish.py); the news team (scene['anchor_id']) keeps the gestures below.
-    polished = not scene.get('anchor_id')
+    # Polished hands (hand_polish.py) for Grix and, since Dec 21, Mags and Fenwick at the desk (ROADMAP item 11).
+    # Zip at the screen wall gets his standing gestures from stand_wall.py, which replace these; GC_TEAM_HANDS=legacy
+    # gives the team the older gestures below.
+    import os, arm_checks
+    polished = arm_checks.polished_hands(scene.get('anchor_id'), bool(scene.get('gc_wall_library')),
+                                         os.environ.get('GC_TEAM_HANDS', ''))
+    print("MOTION hands for %s: %s" % (scene.get('anchor_id') or 'grix', 'polished' if polished else 'legacy'), flush=True)
     H = Hands(rig); lib = HP.library(H) if polished else _library(H)
     put = HP.key if polished else _key
     arm_bones = set(H.bones)
@@ -274,7 +285,7 @@ def animate(scene, rig, timeline, total, fps=30, seed=7, coin_material=None, mas
     events = _plan(timeline, total, rnd, IN, OUT, master, polished)
     arm_chain = {b for b in arm_bones if b.startswith(("upperarm", "lowerarm01", "clavicle"))}
     _key(rig, lib["rest"], 1)
-    busy = []
+    busy = []; over = {}
     for e in events:
         t, g, hold = e[:3]; lands = e[3] if len(e) > 3 else None
         a, b = fr(t), fr(t + IN)
@@ -284,7 +295,8 @@ def animate(scene, rig, timeline, total, fps=30, seed=7, coin_material=None, mas
             prep = {k: (q.slerp(lib[g][k], PREP_SHARE) if k in arm_chain else q) for k, q in lib["rest"].items()}
             put(rig, lib["rest"], a); put(rig, prep, fr(lands - STROKE[polished])); b = fr(lands)
             if polished:
-                put(rig, HP.overshoot(lib["rest"], lib[g]), b); put(rig, lib[g], fr(lands + HP.SETTLE))
+                if g not in over: over[g] = HP.safe_overshoot(H, lib["rest"], lib[g])   # elbow-checked, as below
+                put(rig, over[g], b); put(rig, lib[g], fr(lands + HP.SETTLE))
                 if hold > .7: put(rig, _mix(lib[g], lib["rest"], .09), fr(lands + hold * .6))
             else:
                 put(rig, lib[g], b)
@@ -308,7 +320,8 @@ def animate(scene, rig, timeline, total, fps=30, seed=7, coin_material=None, mas
             _coin(scene, rig, H, fps, t + IN + .27, .62, coin_material)
         elif polished:
             put(rig, lib["rest"], a)
-            put(rig, HP.overshoot(lib["rest"], lib[g]), b); put(rig, lib[g], fr(t + IN + HP.SETTLE))
+            if g not in over: over[g] = HP.safe_overshoot(H, lib["rest"], lib[g])
+            put(rig, over[g], b); put(rig, lib[g], fr(t + IN + HP.SETTLE))
             # the pose keeps drifting a little while he holds it, so it never freezes
             if hold > .7: put(rig, _mix(lib[g], lib["rest"], .09), fr(t + IN + hold * .6))
             c = fr(t + IN + hold); put(rig, lib[g], c)

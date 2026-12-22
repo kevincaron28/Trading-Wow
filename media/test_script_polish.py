@@ -43,8 +43,9 @@ class ScriptPolish(unittest.TestCase):
     def test_raid_prep(self):
         e=recap_episode(full(),CAT,'raid',KEY,NOW)
         self.assertEqual(e['scenes'][0]['label'],'RAID PREP INDEX')
-        self.assertIn('Raiders bought about 223 thousand',e['scenes'][1]['voice'])
-        self.assertIn('Item 1: 19 gold, 75 silver, down 46 percent.',[s['voice'] for s in e['scenes']])
+        self.assertIn('bout 223 thousand flasks, elixirs and potions',e['scenes'][1]['voice'])
+        self.assertIn('Item 1',[s['title'] for s in e['scenes']])
+        self.assertTrue(any('19 gold, 75 silver' in s['voice'] and 'down 46 percent' in s['voice'] for s in e['scenes']))
         self.assertLessEqual(words(e),WORD_BUDGET['raid'])
         self.assertEqual(e['anchor'],'mags')
     def test_no_advice_words(self):
@@ -79,7 +80,7 @@ class ScriptPolish(unittest.TestCase):
     def test_alert_detail(self):
         data={'t':NOW.timestamp(),'items':{'1':[10,40000,50,4,35000,20000,300]}}
         e=alert_episode(data,CAT,KEY,NOW)
-        self.assertIn('with 50 listed now',e['scenes'][1]['voice'])
+        self.assertIn('50 listed now',e['scenes'][1]['voice'])
         self.assertEqual(e['anchor'],'zip')
     def test_each_desk_has_its_own_voice(self):
         bases={tuple(p['kokoro']) for p in voices.PROFILES.values()}

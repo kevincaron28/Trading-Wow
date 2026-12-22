@@ -66,14 +66,23 @@ env:
   # Push runs render a short sample (cold open, toss to Zip, breaking alert and its chart, back to Grix).
   SAMPLE: ${{ github.event_name == 'push' && '19.5' || inputs.seconds }}
   LAYOUT: ${{ inputs.layout || 'newsroom' }}
+  # Camera life (media/ROADMAP.md item 14, studio3d/show3d.py): a slow push in on the big figure and a slight drift on team shots,
+  # done on the rendered picture (no render time). Repository variable GOLDCANDLE_CAMERA_LIFE=off turns it off.
+  GOLDCANDLE_CAMERA_LIFE: ${{ vars.GOLDCANDLE_CAMERA_LIFE || 'on' }}
   # Episode length (Kevin, Dec 21; studio3d/show_script.py): short = one story, about 25 to 35 s (default); long = the full
   # news-team show (about 75 s). Set the repository variable GOLDCANDLE_LENGTH to long to go back.
   GOLDCANDLE_LENGTH: ${{ vars.GOLDCANDLE_LENGTH || 'short' }}
   # Cycles samples per frame: quick samples look rough but come back fast; full shows keep full quality.
   RSAMPLES: '20'
+  # Goblin beside the chart (media/ROADMAP.md item 13, studio3d/show3d.py side_window): repository variable GOLDCANDLE_SIDE_CHART=on
+  # shows the lead story's chart with the anchor sharp beside a narrower card. Off by default; those frames render full size.
+  GOLDCANDLE_SIDE_CHART: ${{ vars.GOLDCANDLE_SIDE_CHART || 'off' }}
   # samples and push runs use the fast preview look (render_quality.py, PR 166); posted shows stay final
   GOLDCANDLE_RENDER_QUALITY: ${{ (github.event_name == 'push' || inputs.seconds != '') && 'preview' || 'final' }}
   PER_JOB: ${{ (github.event_name == 'push' || inputs.seconds != '') && '20' || '8' }}   # frames per GitHub render part: short parts, so a free runner always takes the next one (render_split.py)
+  # Smoother movement (media/ROADMAP.md item 15, studio3d/rife_frames.py): repository variable GOLDCANDLE_RIFE=on makes RIFE's
+  # halfway pictures so the goblins move at 30 pictures a second. Off by default; any failure composes the show as before.
+  GOLDCANDLE_RIFE: ${{ vars.GOLDCANDLE_RIFE || 'off' }}
 
 jobs:
   plan:
@@ -81,6 +90,10 @@ jobs:
     if: ${{ (github.event_name != 'schedule' && github.event_name != 'repository_dispatch') || (vars.GOLDCANDLE_FORMAT || 'live') == 'live' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      issues: write   # studio3d/show_pick.py: an alert issue when a news source can't be read (Dec 21)
     outputs:
       go: ${{ steps.pick.outputs.go }}
       kind: ${{ steps.pick.outputs.kind }}
@@ -106,7 +119,7 @@ jobs:
       - name: Anchor voices (Kokoro-82M, free and offline)
         run: bash media/ci/install_anchor_voices.sh
       - id: pick
-        name: Verified episodes for each desk (data.kcaron.top and Blizzard's own posts)
+        name: Verified episodes for each desk (data.kcaron.top, Blizzard's own posts and Wowhead's Forever news)
         env:
           INPUT_KEY: ${{ inputs.key }}
           GH_TOKEN: ${{ github.token }}
@@ -167,12 +180,16 @@ jobs:
           python studio3d/test_show_script.py
           python studio3d/test_wall_gestures.py
           python studio3d/test_faces.py
+          python studio3d/test_camera_life.py
           python -m unittest discover -s studio3d -p "test_render_guard.py"
+          python -m unittest discover -s studio3d -p "test_react.py"
           python -m unittest discover -s studio3d -p "test_render_split.py"
           python -m unittest discover -s studio3d -p "test_render_resume.py"
           python -m unittest discover -s studio3d -p "test_gesture_plan.py"
           python -m unittest discover -s studio3d -p "test_show_card.py"
+          python -m unittest discover -s studio3d -p "test_habits.py"
           python -m unittest discover -s studio3d -p "test_gaze.py"
+          python studio3d/test_side_chart.py
           python studio3d/show3d.py plan --episodes eps --out "$WORK/show" ${KIND:+--kinds "$KIND"}
           # the posting metadata (title, caption, data time) of the episode this show is
           [[ -z "$KIND" ]] || cp "eps/$KIND/publication.json" "$WORK/show/publication.json"
@@ -612,7 +629,7 @@ jobs:
     # A resumed show with every frame already rendered skips render.
     if: ${{ !cancelled() && (needs.render.result == 'success' || (needs.render.result == 'skipped' && needs.where.result == 'success' && needs.where.outputs.render == 'false')) && (needs.where.outputs.pc != 'true' || needs.pc-watch.result == 'success') && (needs.render-back.result == 'success' || needs.render-back.result == 'skipped') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: ${{ vars.GOLDCANDLE_RIFE == 'on' && 120 || 40 }}
     permissions:
       contents: write
       actions: read
@@ -662,6 +679,23 @@ jobs:
             # never compose (and post) a show with holes in it
             if [[ "$a" == stage ]]; then want=$(python studio3d/render_split.py count --ranges "$WORK/show/stage-ranges.json"); [[ "$got" == "$want" ]] || { echo "Expected $want frames"; exit 1; }; fi
           done
+      - uses: actions/cache@v4
+        if: env.GOLDCANDLE_RIFE == 'on'
+        with:
+          path: /home/runner/rife
+          key: practical-rife-4.26-v1
+      - name: Smoother movement (RIFE halfway pictures), only with GOLDCANDLE_RIFE=on
+        if: env.GOLDCANDLE_RIFE == 'on'
+        run: |
+          # All or nothing: on any failure or after 75 minutes the halfway pictures are removed and the show composes as before.
+          ok=true
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch torchvision && bash studio3d/ci/get_rife.sh /home/runner/rife || ok=false
+          if $ok; then
+            for d in "$WORK"/frames/*/; do
+              timeout 75m python studio3d/rife_frames.py run --frames "$d" --model /home/runner/rife --light "$WORK/show/light.json" || { ok=false; break; }
+            done
+          fi
+          if ! $ok; then find "$WORK/frames" -name 'mid-*.png' -delete; echo "RIFE step failed: the show composes at 15 pictures a second, as before." | tee -a "$GITHUB_STEP_SUMMARY"; fi
       - name: Compose the show (cuts, boxes, charts, captions, ticker, -14 LUFS)
         run: |
           END=(); [ -n "$SAMPLE" ] && END=(--end "$SAMPLE")
@@ -764,6 +798,7 @@ jobs:
           GOLDCANDLE_PUBLISH: live
           GOLDCANDLE_AUTOPUBLISH: ${{ vars.GOLDCANDLE_PUBLISH == 'auto' && 'on' || '' }}
           GOLDCANDLE_YT_PRIVACY: ${{ vars.GOLDCANDLE_YT_PRIVACY || 'private' }}
+          GOLDCANDLE_YT_CAPTIONS: ${{ vars.GOLDCANDLE_YT_CAPTIONS || 'on' }}  # captions file with each YouTube upload (media/captions.py)
           GOLDCANDLE_TIKTOK_PRIVACY: ${{ vars.GOLDCANDLE_TIKTOK_PRIVACY || 'SELF_ONLY' }}
           GOLDCANDLE_TIKTOK_MODE: ${{ hashFiles('GOLDCANDLE_TIKTOK_BUFFER') != '' && 'buffer' || vars.GOLDCANDLE_TIKTOK_MODE || 'direct' }}  # file GOLDCANDLE_TIKTOK_BUFFER on main = public posts through Buffer
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}

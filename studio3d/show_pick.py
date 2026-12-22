@@ -11,7 +11,7 @@ Writes eps/<kind>/episode.json + publication.json, and to $GITHUB_OUTPUT go=true
 SHOW_KEY=<key> to $GITHUB_ENV.
 Usage: python studio3d/show_pick.py --out eps
 """
-import argparse, datetime as d, json, os, pathlib, subprocess, sys
+import argparse, datetime as d, json, os, pathlib, shutil, subprocess, sys
 from zoneinfo import ZoneInfo
 
 # Tie-break order when two episodes' data would go stale at the same time (the most urgent one renders first).
@@ -24,6 +24,21 @@ ET = ZoneInfo("America/Toronto")
 ALERT_HOURS = (16, 20)
 # These can only be made on their own UTC day, so that day's end is their real limit. The daily has until the next one.
 SAME_DAY = ("alert", "raid", "weekly", "news", "gap")
+
+
+def wowhead_keys():
+    """Keys of the Wowhead WoW Forever stories due a Short now (media/wowhead.py due; Kevin, Dec 21). The feed being
+    unreadable is reported to Kevin (source_alert) and just leaves them out this hour."""
+    r = subprocess.run([sys.executable, "media/wowhead.py", "due"], capture_output=True, text=True)
+    print("wowhead due:", r.stdout.strip()[-400:], r.stderr.strip()[-400:])
+    day = d.datetime.now(d.timezone.utc).date().isoformat()
+    source_alert("news", day, r.stderr, r.stderr, False)   # a SOURCE DOWN line for the forum, if any
+    if r.returncode != 0:
+        source_alert("news", day, "SOURCE DOWN: wowhead " + (r.stderr.strip().splitlines() or ["no message"])[-1][:300], "", False)
+        return []
+    try: keys = json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError): return []
+    return [k for k in keys if isinstance(k, str) and len(k) <= 22]
 
 
 def candidates(now, only=None):
@@ -41,9 +56,10 @@ def candidates(now, only=None):
     return [(k, keys[k]) for k in kinds]
 
 
-def make_by(now, kind, post_by):
-    """When this show has to have started: its Post by time, or the end of the UTC day if it can't be made after that."""
-    if kind not in SAME_DAY: return post_by
+def make_by(now, kind, post_by, key=""):
+    """When this show has to have started: its Post by time, or the end of the UTC day if it can't be made after that.
+    A Wowhead story's Short (key ...-w<id>) can be made for a day after the story, so its Post by time is its limit."""
+    if kind not in SAME_DAY or "-w" in key: return post_by
     if kind == "alert":
         return min(post_by, d.datetime.combine(now.astimezone(ET).date(), d.time(ALERT_HOURS[1]), ET).astimezone(d.timezone.utc))
     return min(post_by, d.datetime.combine(now.date() + d.timedelta(days=1), d.time(0), d.timezone.utc))
@@ -66,10 +82,72 @@ def already_made(kind, key):
         print("could not check", name, e); return True
 
 
+def source_alert(kind, key, out, err, failed):
+    """Kevin, Dec 21: a news day must never be missed in silence. When produce.py can't read a news source (a SOURCE DOWN
+    line) or the news check fails outright, one alert issue a day (label goldcandle-alert, assigned to the owner, so
+    GitHub notifies him) says which source and why; later checks that day add only a source not named yet."""
+    if kind != "news": return
+    down = [l.split("SOURCE DOWN:", 1)[1].strip() for l in out.splitlines() if "SOURCE DOWN:" in l]
+    if failed: down.append("the news check stopped: " + (err.strip().splitlines() or ["no message"])[-1][:300])
+    if not down: return
+    repo = os.environ.get("GITHUB_REPOSITORY"); owner = (repo or "/").split("/")[0]
+    if not repo: print("news source alert (no repo):", down); return
+    mark = "goldcandle-alert"; marker = f"<!-- news-sources day={key} -->"
+    def gh(*args, body=None):
+        r = subprocess.run(["gh", "api", *args], input=body, capture_output=True, text=True)
+        if r.returncode != 0: raise RuntimeError(r.stderr[-300:])
+        return json.loads(r.stdout) if r.stdout.strip() else None
+    try:
+        names = sorted({d.split(" ", 1)[0] for d in down})
+        mine = [i for i in gh(f"repos/{repo}/issues?labels={mark}&state=all&per_page=50") or [] if marker in (i.get("body") or "")]
+        lines = "\n".join(f"- {d}" for d in down)
+        if not mine:
+            try: gh(f"repos/{repo}/labels", "-f", f"name={mark}", "-f", "color=d73a4a")
+            except RuntimeError: pass   # label exists
+            body = (f"The Blizzard News check for {key} could not read a news source, so a story may be missing:\n{lines}\n\n"
+                    "The check runs again every hour and uses whatever source it can read. Nothing was posted because of this.\n\n"
+                    + marker + "".join(f"<!-- src={n} -->" for n in names))
+            gh(f"repos/{repo}/issues", "--input", "-", body=json.dumps({"title": f"GoldCandle news source down ({key})", "body": body,
+                                                                         "labels": [mark], "assignees": [owner]}))
+            print("news source alert opened:", down); return
+        seen = (mine[0].get("body") or "") + "".join(c["body"] for c in gh(f"repos/{repo}/issues/{mine[0]['number']}/comments?per_page=100") or [])
+        new = [n for n in names if f"<!-- src={n} -->" not in seen]
+        if new:
+            gh(f"repos/{repo}/issues/{mine[0]['number']}/comments", "-f", "body=" + lines + "".join(f"<!-- src={n} -->" for n in new))
+            if mine[0].get("state") == "closed": gh("-X", "PATCH", f"repos/{repo}/issues/{mine[0]['number']}", "-f", "state=open")
+    except RuntimeError as e:
+        print("::warning::could not open the news source alert:", e, down)
+
+
 def post_by(publication, kind):
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "media"))
     import publish
     return publish.deadline(json.loads(pathlib.Path(publication).read_text()), kind)
+
+
+def finish_first(now, eps):
+    """A show an earlier run planned and started but never finished goes first, whatever its own start window says: the
+    plan job's resume step then picks it up from its finished parts (studio3d/render_resume.py). (kind, key) or None.
+    Writes eps/<kind>/publication.json from that run's plan, which is all the resume step reads."""
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    if not repo: return None
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); import render_resume as rr, urllib.parse
+    def posted(ep):
+        name = urllib.parse.quote(f"posted youtube {ep}", safe="")
+        return subprocess.run(["gh", "api", f"repos/{repo}/labels/{name}"], capture_output=True).returncode == 0
+    try:
+        runs = rr.api(f"repos/{repo}/actions/workflows/{rr.WORKFLOW}/runs?branch=main&per_page=30")["workflow_runs"]
+        left = rr.unfinished(runs, rr.artifacts_of(repo), rr.read_plan(repo), posted, now)
+    except (RuntimeError, KeyError, ValueError) as e:
+        print("could not look for an unfinished show:", e); return None
+    if not left: return None
+    parts = left["episode"].split("-", 3)          # goldcandle-113-<kind>-<key>
+    if len(parts) != 4 or parts[2] not in ORDER: return None
+    kind, key = parts[2], parts[3]
+    out = eps / kind; out.mkdir(parents=True, exist_ok=True)
+    for n, b in left["files"].items():
+        if n in ("publication.json", "episode.json"): (out / n).write_bytes(b)
+    return kind, key
 
 
 def main():
@@ -81,21 +159,39 @@ def main():
         print("Automatic episodes are paused (GOLDCANDLE_EPISODES_PAUSED on main); nothing scheduled.")
     else:
         due = []; now = d.datetime.now(d.timezone.utc)
-        for kind, key in candidates(now, a.only):
+        left = None if a.only else finish_first(now, a.out)
+        if left:
+            kind, key = left
+            pick = (kind, key); print("Finishing a show an earlier run started:", pick)
+        todo = [] if left else candidates(now, a.only)
+        if any(k == "news" for k, _ in todo): todo += [("news", k) for k in wowhead_keys()]
+        for kind, key in todo:
             if already_made(kind, key): print("already made", kind, key); continue
-            out = a.out / kind
+            out = a.out / (kind if "-w" not in key else f"{kind}-{key}")   # each Wowhead story plans in its own folder
             r = subprocess.run([sys.executable, "media/produce.py", "--kind", kind, "--key", key, "--out", str(out), "--plan-only"],
                                capture_output=True, text=True)
             print(kind, key, r.stdout[-800:], r.stderr[-800:])
+            source_alert(kind, key, r.stdout, r.stderr, r.returncode != 0)
             if (out / "episode.json").exists() and (out / "publication.json").exists():
-                due.append((make_by(now, kind, post_by(out / "publication.json", kind)), ORDER.index(kind), kind, key))
+                by = make_by(now, kind, post_by(out / "publication.json", kind), key)
+                # Kevin, Dec 21: a nerf, buff or hotfix ("urgent", media/wowhead.py) renders first, the newest first.
+                ep = json.loads((out / "episode.json").read_text() or "{}")
+                urgent = bool(ep.get("urgent"))
+                if urgent: by = min(by, now)
+                due.append((by, 0 if urgent else 1, ORDER.index(kind), -float(ep.get("snapshot") or 0) if urgent else 0, kind, key))
             else:
                 print("no verified story for", kind, key)
         if due:
             # The one whose time runs out first renders first (shows render one at a time); ties keep ORDER.
             # Nothing is skipped for being late (Kevin, Dec 19).
-            due.sort(); pick = (due[0][2], due[0][3])
-            print("due, most urgent first:", [(k, y, t.isoformat()) for t, _, k, y in due])
+            due.sort(); pick = (due[0][-2], due[0][-1])
+            # The plan step reads eps/<kind> (show3d.py plan keeps one episode per kind), so the picked Wowhead story
+            # moves there and the news stories not picked this hour are cleared away.
+            for f in sorted(a.out.glob("news-*")):
+                if pick[0] == "news" and f.name == f"news-{pick[1]}":
+                    shutil.rmtree(a.out / "news", ignore_errors=True); f.rename(a.out / "news")
+                else: shutil.rmtree(f)
+            print("due, most urgent first:", [(x[-2], x[-1], x[0].isoformat()) for x in due])
     with open(out_file, "a") as f:
         f.write(f"go={'true' if pick else 'false'}\n"); f.write(f"kind={pick[0] if pick else ''}\n")
     if pick:

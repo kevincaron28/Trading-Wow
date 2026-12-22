@@ -123,6 +123,22 @@ button { cursor: pointer; }
 .row-name { min-width: 0; display: flex; flex-direction: column; }
 .row-name .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row-name .sub { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-name .sub.up { color: var(--up); font-weight: 600; }
+/* Cooldown crafts: a transmute that shares its cooldown with a better one today. */
+.muted-row { opacity: 0.6; }
+.muted-row:has(.cd-detail) { opacity: 1; }
+.row.cd-open { flex-wrap: wrap; padding-right: 0; }
+.row.cd-open .cd-detail { flex: 1 0 calc(100% - 24px); box-sizing: border-box; margin: 0 12px 12px; }
+.row-price .per { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 1px; }
+.cd-detail .btn { width: 100%; margin-top: 8px; background: var(--surface); }
+.cd-bars { display: grid; gap: 6px; margin: 4px 0 10px; }
+.cd-bar { display: grid; grid-template-columns: 7.5em 1fr auto; align-items: center; gap: 8px; font-size: 12px; }
+.cd-bar-label { color: var(--muted); }
+.cd-bar-track { height: 10px; border-radius: 5px; background: var(--surface); overflow: hidden; }
+.cd-bar-fill { display: block; height: 100%; border-radius: 5px; }
+.cd-bar-fill.mats { background: #2dd4bf; }
+.cd-bar-fill.sell { background: var(--up); }
+.cd-bar-value { font-variant-numeric: tabular-nums; }
 .row-price { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 .pill { justify-self: end; min-width: 76px; text-align: center; padding: 5px 8px; border-radius: 6px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--surface-2); color: var(--muted); }
 .pill.up { background: var(--up); color: #fff; }

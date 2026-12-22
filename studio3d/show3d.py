@@ -29,8 +29,10 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "media")); sys.path.insert(0, str(HERE))
 import broadcast_v2 as v2, goblin_audio, shows  # noqa: E402
 import episode3d as e3  # noqa: E402
+import show_delivery as D  # noqa: E402
 import show_script as S  # noqa: E402
 import title_frame as TF  # noqa: E402
+import rife_frames as RF  # noqa: E402
 
 W, H, FPS, SR = v2.W, v2.H, v2.FPS, v2.SR
 ANCHOR_FPS = 15
@@ -52,19 +54,38 @@ def _gap(prev, b):
     return 0.2
 
 
+def line_key(b):
+    """Cache key of one spoken line: who, what, and how it is delivered (show_delivery.py)."""
+    d = json.dumps(b.get("delivery") or {}, sort_keys=True) if lively() else ""
+    return hashlib.sha1((b["speaker"] + "|" + b["voice"] + ("|" + d if d not in ("", "{}") else "")).encode()).hexdigest()[:12]
+
+
+def lively():
+    """Lively delivery (ROADMAP item 19) is on unless GOLDCANDLE_LIVELY=off."""
+    import os
+    return os.environ.get("GOLDCANDLE_LIVELY", "on").strip().lower() != "off"
+
+
 def _speak_all(beats, out, cache):
     from render import speak
+    import voices
     engines = set()
     for i, b in enumerate(beats):
-        h = hashlib.sha1((b["speaker"] + "|" + b["voice"]).encode()).hexdigest()[:12]
+        h = line_key(b)
         wav = out / "lines" / f"{h}.wav"
         if h not in cache:
             wav.parent.mkdir(parents=True, exist_ok=True)
-            txt = wav.with_suffix(".txt"); txt.write_text(b["voice"])
-            engines.add(speak(txt, wav, anchor=b["speaker"]) or "")
+            info = voices.perform(b["voice"], wav, b["speaker"], b["delivery"]) if lively() and b.get("delivery") else None
+            if info:
+                engines.add(info["engine"])
+            else:
+                txt = wav.with_suffix(".txt"); txt.write_text(b["voice"])
+                engines.add(speak(txt, wav, anchor=b["speaker"]) or "")
             x = v2.read_wav(wav); a, e = v2.speech_span(x)
-            cache[h] = (str(wav), a, e)
-        b["wav"], b["vin"], b["vout"] = cache[h]
+            cache[h] = (str(wav), a, e, info, (b["speaker"], b["voice"]))
+        b["wav"], b["vin"], b["vout"], b["performed"] = cache[h][:4]
+        if b["performed"]: b["said"] = b["performed"]["said"]
+        else: b.pop("said", None)
     return engines
 
 
@@ -73,8 +94,10 @@ def _time(beats):
     for i, b in enumerate(beats):
         lead = _gap(prev, b); dur = b["vout"] - b["vin"]
         length = max(MIN_LEN.get(b["role"], 0.9), lead + dur + TAIL.get(b["role"], 0.22))
+        info = b.get("performed")
+        rel = D.word_times(b["voice"], info, b["vin"], v2.word_times) if info else v2.word_times(b["voice"], 0, dur)
         b.update(index=i, start=round(at, 3), length=round(length, 3), vstart=round(at + lead, 3),
-                 words=[(at + lead + s0, at + lead + s1, w) for s0, s1, w in v2.word_times(b["voice"], 0, dur)])
+                 words=[(at + lead + s0, at + lead + s1, w) for s0, s1, w in rel])
         at += length; prev = b
     return at
 
@@ -134,14 +157,103 @@ def shot_at(beats, firsts, now):
     return k, shot, ls
 
 
-def chart_frames(beats, total):
+def chart_frames(beats, total, side=None):
     """Rendered frames only ever seen behind a chart card: blurred from a sixth of the size, plus the face in a 230 px
-    circle cut from 734 px. Half size is still more than the screen shows (render_ranges.py)."""
+    circle cut from 734 px. Half size is still more than the screen shows (render_ranges.py). side: the chart moment shown
+    with the goblin beside the card (side_window()), whose frames are seen sharp and stay full size."""
     firsts = first_stories(beats); chart, full = set(), set()
     for f in range(math.ceil(total * FPS)):
         now = f / FPS
-        (chart if shot_at(beats, firsts, now)[1] == "chart" else full).add(int(now * ANCHOR_FPS))
+        sharp = side is not None and side[1] <= now < side[2]
+        (chart if shot_at(beats, firsts, now)[1] == "chart" and not sharp else full).add(int(now * ANCHOR_FPS))
     return sorted(chart - full)
+
+# ----------------------------------------------------------------------------- goblin beside the chart (ROADMAP item 13)
+# One chart moment per show (the lead story's chart) shows the anchor sharp, waist up, on the left, beside a narrower card,
+# instead of the blurred room and the 230 px face circle. The anchor points at the card as its figure is said (grix_motion.py
+# "point", timed by point_at in the anchor's timeline), and a gold marker on the card's edge points at the part lit by the
+# voice. Those frames render at full size instead of half (chart_frames), so it costs render time: one story per show first.
+# Switch: GOLDCANDLE_SIDE_CHART=on (repository variable in the show workflow), off by default; read when the show is planned.
+SIDE_CARD = (360, v2.CARD[1], v2.SAFE_R, v2.CARD[3])   # the narrow card: text stays inside the phone-safe area (64 to 880)
+SIDE_SCALE = 0.6          # the rendered close-up at 60 percent: head, chest and hands on the desk fit left of the card
+SIDE_HEAD = (185, 640)    # where the speaker's head lands on screen
+SECONDS_FULL, SECONDS_HALF = 112.0, 36.0   # GitHub seconds a final frame (render_quality.py bench); half size is a guess (~a third)
+
+
+def side_chart_on():
+    import os
+    return os.environ.get("GOLDCANDLE_SIDE_CHART", "").strip().lower() in ("on", "1", "true", "lead")
+
+
+def side_window(beats):
+    """(beat index, start, end) of the show's first chart moment: the lead story's chart after its opening on the anchor,
+    else the first chart beat. None when the show has no chart."""
+    firsts = first_stories(beats)
+    for k, b in enumerate(beats):
+        ls = lead_split(b, firsts.get((b["kind"], b["speaker"])) == k)
+        if ls is not None: return (k, round(b["start"] + ls, 3), round(b["start"] + b["length"], 3))
+        if b["shot"] == "chart" and b.get("scene"): return (k, b["start"], round(b["start"] + b["length"], 3))
+    return None
+
+
+def side_points(b, side):
+    """Show seconds inside the side window when the card's figures are said (headline first): where the anchor points."""
+    if not side or not b.get("scene"): return []
+    cues = v2.card_cues(b["scene"], [tuple(w) for w in b["words"]])
+    at = [t for t, p in cues if p in ("metric", "after", "before") and side[1] + 0.3 <= t < side[2] - 0.9]
+    return sorted(set(round(t, 3) for t in at))[:2]
+
+
+def side_cost(beats, side):
+    """(frames that render full size instead of half, estimated extra GitHub runner minutes)."""
+    if not side: return 0, 0.0
+    n = len(set(range(int(side[1] * ANCHOR_FPS), math.ceil(side[2] * ANCHOR_FPS))))
+    return n, round(n * (SECONDS_FULL - SECONDS_HALF) / 60, 1)
+
+
+def _side_mask(cache={}):
+    if "m" not in cache:
+        x0 = SIDE_CARD[0] - 10; x1 = SIDE_CARD[0] + 70
+        xs = Image.new("L", (W, 1)); xs.putdata([255 if x < x0 else 0 if x > x1 else int(255 * (x1 - x) / (x1 - x0)) for x in range(W)])
+        ys = Image.new("L", (1, H)); ys.putdata([0 if y < 330 else 255 if y > 450 else int(255 * (y - 330) / 120) for y in range(H)])
+        from PIL import ImageChops
+        cache["m"] = ImageChops.multiply(xs.resize((W, H)), ys.resize((W, H)))
+    return cache["m"]
+
+
+def side_picture(main, uv, idx, hdr):
+    """The room blurred behind, and the anchor sharp on the left, head at SIDE_HEAD, fading out under the card's edge."""
+    im = e3.set_backdrop(main, idx, hdr)
+    w, h = main.size; sc = SIDE_SCALE * W / w
+    pic = main.resize((round(w * sc), round(h * sc)), Image.Resampling.LANCZOS)
+    ox, oy = round(SIDE_HEAD[0] - uv[0] * w * sc), round(SIDE_HEAD[1] - (1 - uv[1]) * h * sc)
+    mask = _side_mask().crop((ox, oy, ox + pic.width, oy + pic.height))
+    fade = Image.new("L", (1, pic.height)); fade.putdata([min(255, int(255 * (pic.height - y) / 60)) for y in range(pic.height)])
+    from PIL import ImageChops
+    im.paste(pic, (ox, oy), ImageChops.multiply(mask, fade.resize(pic.size)))   # the picture's own bottom edge fades too
+    im.paste(hdr, (0, 0), hdr)
+    return im
+
+
+def side_marker(geo, cues, tc):
+    """(y on screen, strength) of the gold marker on the card's left edge, at the part the voice lights now; None between."""
+    best = None
+    for at, part in cues:
+        a = v2.light_at(tc - at)
+        if a <= 0: continue
+        if part == "metric": box = (0, geo["metric_y"], 0, geo["metric_y"] + int(geo["metric_size"] * 1.02))
+        else: box = geo["boxes"].get(part)
+        if box and (best is None or a >= best[1]): best = (SIDE_CARD[1] + (box[1] + box[3]) / 2, a)
+    return best
+
+
+def draw_marker(im, y, a):
+    """A gold arrow in a dark disc on the card's left edge, pointing at the part being said."""
+    cx, r = SIDE_CARD[0] - 4, 30; y = int(y)
+    layer = Image.new("RGBA", (2 * r + 8, 2 * r + 8), (0, 0, 0, 0)); d = ImageDraw.Draw(layer); c = r + 4
+    d.ellipse((4, 4, 4 + 2 * r, 4 + 2 * r), fill=(*v2.INK, int(240 * a)), outline=(*v2.GOLD, int(255 * a)), width=4)
+    d.polygon([(c - 10, c - 16), (c + 14, c), (c - 10, c + 16)], fill=(*v2.GOLD, int(255 * a)))
+    im.paste(layer, (cx - c, y - c), layer)
 
 
 def _anchor_shot(b, who):
@@ -179,15 +291,17 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
     cache, engines = {}, set()
 
     def timing(b):  # real spoken length once a line has been voiced, plus its air; the word estimate before that
-        h = hashlib.sha1((b["speaker"] + "|" + b["voice"]).encode()).hexdigest()[:12]
-        if h not in cache: return S.seconds(b["voice"])
-        _, a, e = cache[h]
+        # (show_script asks before show_delivery has planned the line's delivery, so the longest voiced take of the same
+        # words stands in: with or without a goblin sound or a pause)
+        takes = [v for k, v in cache.items() if v[4:] == ((b["speaker"], b["voice"]),)]
+        if not takes: return S.seconds(b["voice"])
+        _, a, e, _, _ = max(takes, key=lambda v: v[2] - v[1])
         return max(MIN_LEN.get(b["role"], 0.9), (e - a) + (0.72 if b["role"] == "story" else 0.4))
 
     for attempt in range(5):
         aim = (budget - 1.5 * attempt) if mode == "short" else budget if attempt == 0 else min(CAP - title - 0.6, S.BUDGET + 4 - title)
         show = S.build(episodes, budget=aim, timing=timing, mode=mode); S.check(show, episodes)
-        beats = show["beats"]; engines |= _speak_all(beats, out, cache)
+        beats = show["beats"]; D.assign(beats, show["key"], mode); engines |= _speak_all(beats, out, cache)
         total = _time(beats)
         print(f"PLAN try {attempt + 1} ({mode}): budget {aim:.1f}s, estimate {show['estimate']}s, real {total:.2f}s + {title:.1f}s title, {len(beats)} beats", flush=True)
         if total <= cap: break
@@ -197,6 +311,10 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
         raise ValueError(f"show too long: {total + title:.1f}s (limit {cap + title:.0f}s)")
     seed = int(hashlib.sha1(show["key"].encode()).hexdigest()[:8], 16)
     anchors = [a for a in ("grix", "zip", "fenwick", "mags") if any(b["speaker"] == a for b in beats)]
+    side = side_window(beats) if side_chart_on() else None
+    if side:
+        n, extra = side_cost(beats, side)
+        print(f"SIDE chart: beat {side[0]} ({beats[side[0]]['speaker']}), {side[1]:.2f}-{side[2]:.2f}s, {n} frames full size instead of half, about +{extra} GitHub runner minutes", flush=True)
 
     # ---- master mix: the voices, then goblin_audio's bell-and-horn opening, steam-and-gear turns on each layout change,
     # coins or a slump on card reveals, the alarm bell on breaking news, a tavern bed and the trading hall behind
@@ -228,12 +346,14 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
             own = b["speaker"] == a
             tl.append(dict(index=b["index"], shot=_anchor_shot(b, a), start=b["start"], length=b["length"],
                            vstart=b["vstart"], cut=sign_split(b) if b["role"] == "sign" else 0.0, tone=b["tone"], voice=b["voice"] if own else "", words=b["words"] if own else []))
+            if own and side and side[0] == b["index"]: tl[-1]["point_at"] = side_points(b, side)
         a_seed = int(hashlib.sha1((show["key"] + a).encode()).hexdigest()[:8], 16)
         (d / "timeline.json").write_text(json.dumps(dict(total=total, fps=FPS, anchor_fps=ANCHOR_FPS, seed=a_seed,
                                                         frames_30=math.ceil(total * FPS), timeline=tl), indent=1))
         # grix_face reads the on-screen metric per timeline index for the mood (the scene each beat is about)
         (d / "episode.json").write_text(json.dumps(dict(kind="show", scenes=[dict(metric=(b["scene"] or {}).get("metric"), tone=b["tone"]) for b in beats]), indent=1))
-        (d / "dialog.txt").write_text(" ".join(b["voice"] for b in beats if b["speaker"] == a), encoding="utf-8")
+        # Rhubarb's hint text: what is really said, goblin sounds included (b["said"], from voices.perform)
+        (d / "dialog.txt").write_text(" ".join(b.get("said", b["voice"]) for b in beats if b["speaker"] == a), encoding="utf-8")
         (d / "cams.json").write_text(json.dumps(_cams(beats, a)))
         frames = set()
         for b in beats:
@@ -247,12 +367,12 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
         (d / "desk-episode.json").write_text(json.dumps(episodes[kind], indent=1, ensure_ascii=False))
         print(f"ANCHOR {a}: {sum(1 for b in beats if b['speaker'] == a)} lines, {len(frames)} frames on screen", flush=True)
 
-    for b in beats: b.pop("wav", None)
+    for b in beats: b.pop("wav", None); b.pop("performed", None)
     # total: the show's own clock (anchors, frames, timeline); title: seconds of title frame before it; video: the posted length
-    meta = dict(total=total, title=title, video=round(total + title, 3), fps=FPS, anchor_fps=ANCHOR_FPS, seed=seed, anchors=anchors, voice_engine=",".join(sorted(engines)),
+    meta = dict(total=total, title=title, video=round(total + title, 3), fps=FPS, anchor_fps=ANCHOR_FPS, seed=seed, anchors=anchors, voice_engine=",".join(sorted(engines)), side=list(side) if side else None,
                 frames_30=math.ceil(total * FPS), show={k: v for k, v in show.items() if k != "beats"}, timeline=beats)
     (out / "timeline.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False))
-    (out / "light.json").write_text(json.dumps(chart_frames(beats, total)))
+    (out / "light.json").write_text(json.dumps(chart_frames(beats, total, side)))
     (out / "episodes.json").write_text(json.dumps(episodes, indent=1, ensure_ascii=False))
     (out / "script.txt").write_text("\n".join(f"{b['start']:5.1f}  {b['speaker']:8s} {b['shot']:6s} {b['voice']}" for b in beats), encoding="utf-8")
     print(f"PLAN {len(beats)} beats, {total:.2f}s + {title:.1f}s title = {total + title:.2f}s video, anchors {anchors}, voice {meta['voice_engine']}", flush=True)
@@ -270,7 +390,7 @@ def data_moment(show):
         return dt.datetime.fromtimestamp(snap, dt.timezone.utc).astimezone(et)
     m = re.search(r"(\d{1,2}):(\d{2})\s*UTC", show.get("period", ""))
     if not m: raise ValueError("no data time")
-    d = dt.date.fromisoformat(show["key"])
+    d = dt.date.fromisoformat(show["key"][:10])   # a Wowhead news key carries -w<id> after the day
     return dt.datetime(d.year, d.month, d.day, int(m.group(1)), int(m.group(2)), tzinfo=dt.timezone.utc).astimezone(et)
 
 
@@ -414,6 +534,64 @@ def wipe(im, t):
     d.polygon([(x + 70, 0), (x + 110, 0), (x - 190, H), (x - 230, H)], fill=(*v2.INK, 200))
     im.paste(ov, (0, 0), ov)
 
+# ----------------------------------------------------------------------------- compose: camera life
+
+# ROADMAP item 14: the camera is never quite still. A 2D move on the rendered picture, so it costs no render time:
+# a slow push in on the anchor when the story's big figure is said, and a slight drift on the team shots. Captions,
+# straps, cards and the ticker stay where they are. GOLDCANDLE_CAMERA_LIFE=off turns it off.
+PUSH_MAX = 1.07        # at most 7 percent closer, about the head, so the mouth stays above the strap (test_camera_life.py)
+PUSH_SECONDS = 1.6     # the push takes this long, starting a little before the figure is said, then holds
+CREEP = 1.02           # a single with no figure creeps this much over its length
+DRIFT_ZOOM, DRIFT_X, DRIFT_Y, DRIFT_PERIOD = 1.035, 0.012, 0.005, 9.0   # team shots: a slow sway of about 13 px
+
+
+def camera_life_on():
+    import os
+    return os.environ.get("GOLDCANDLE_CAMERA_LIFE", "on").strip().lower() not in ("off", "0", "false", "no")
+
+
+def figure_time(b):
+    """Show second when the beat's big figure (the card's headline, else its first price) is first said, or None."""
+    if not b.get("scene") or not b.get("words"): return None
+    cues = v2.card_cues(b["scene"], [tuple(w) for w in b["words"]])
+    for want in ("metric", "after", "before"):
+        at = next((t for t, p in cues if p == want), None)
+        if at is not None: return at
+    return None
+
+
+def camera_move(shot, b, now, fig_at=None, seed=0):
+    """(zoom, dx, dy) for the full-frame picture at show second now: dx and dy are fractions of the frame."""
+    if b["role"] == "sign": return (1.0, 0.0, 0.0)     # the sign-off card sits under the chin: keep the face where it was
+    if shot == "single":
+        if fig_at is not None:
+            p = v2.ease(min(1.0, max(0.0, (now - fig_at + 0.3) / PUSH_SECONDS)))
+            return (1 + (PUSH_MAX - 1) * p, 0.0, 0.0)
+        p = min(1.0, max(0.0, (now - b["start"]) / max(1.0, b["length"])))
+        return (1 + (CREEP - 1) * p, 0.0, 0.0)
+    if shot in ("quad", "two"):
+        ph = (seed % 628) / 100
+        return (DRIFT_ZOOM, DRIFT_X * math.sin(2 * math.pi * now / DRIFT_PERIOD + ph),
+                DRIFT_Y * math.sin(2 * math.pi * now / (DRIFT_PERIOD * 1.37) + ph))
+    return (1.0, 0.0, 0.0)
+
+
+def camera_box(size, zoom, cx, cy, dx=0.0, dy=0.0):
+    """Source box (x0, y0, x1, y1) shown full frame: the point (cx, cy) lands (dx, dy) of the frame from where it was."""
+    w, h = size; zw, zh = w / zoom, h / zoom
+    x0 = min(max(0.0, cx - (cx + dx * w) / zoom), w - zw); y0 = min(max(0.0, cy - (cy + dy * h) / zoom), h - zh)
+    return (x0, y0, x0 + zw, y0 + zh)
+
+
+def camera_apply(img, move, head=None):
+    """The picture with the move applied. head: (u, v) of the speaker in this camera; the push is about the head."""
+    zoom, dx, dy = move
+    if zoom <= 1.0005 and not dx and not dy: return img
+    w, h = img.size
+    cx, cy = (head[0] * w, (1 - head[1]) * h) if head and zoom > 1 and not (dx or dy) else (w / 2, h / 2)
+    x0, y0, x1, y1 = camera_box((w, h), zoom, cx, cy, dx, dy)
+    return img.transform((w, h), Image.Transform.AFFINE, ((x1 - x0) / w, 0, x0, 0, (y1 - y0) / h, y0), resample=Image.Resampling.BICUBIC)
+
 # ----------------------------------------------------------------------------- compose: pictures
 
 class Frames:
@@ -421,6 +599,7 @@ class Frames:
     def __init__(self, frames=None, stills=None):
         self.files, self.idx, self.uv, self.cache = {}, {}, {}, {}
         self.stage = None   # shared newsroom (show_stage.py): one camera-cut picture for everyone
+        self.mids = {}      # RIFE's halfway pictures (rife_frames.py, ROADMAP item 15), only with GOLDCANDLE_RIFE=on
         if stills:
             for p in pathlib.Path(stills).glob("*.png"):
                 self.files[p.stem] = [p]; self.idx[p.stem] = [0]
@@ -435,6 +614,9 @@ class Frames:
                 sh = json.loads((d / "shots.json").read_text()) if (d / "shots.json").exists() else {}
                 self.uv[d.name] = sh.get("head_uv") or {c: sh.get("pip_head_uv", [0.5, 0.58]) for c in ("CAM_01", "CAM_02", "CAM_03")}
                 if sh.get("stage"): self.stage = sh
+                if RF.enabled():
+                    self.mids[d.name] = RF.find_mids(d)
+                    if self.mids[d.name]: print(f"SMOOTH {d.name}: {len(self.mids[d.name])} halfway pictures (RIFE)", flush=True)
             self.cams = {}
 
     def set_cams(self, plan_dir):
@@ -462,8 +644,12 @@ class Frames:
         if self.stage: a = "stage"
         idx = self.idx.get(a)
         if not idx: return None
-        i = int(now * ANCHOR_FPS); k = bisect.bisect_right(idx, i) - 1
-        k = max(0, min(len(idx) - 1, k)); f = self.files[a][k]
+        if self.mids.get(a):   # 30 pictures a second: the halfway picture on the frame that used to repeat
+            kind, i = RF.pick(now, idx, self.mids[a])
+            f = self.mids[a][i] if kind == "mid" else self.files[a][idx.index(i)]
+        else:
+            i = int(now * ANCHOR_FPS); k = bisect.bisect_right(idx, i) - 1
+            k = max(0, min(len(idx) - 1, k)); f = self.files[a][k]
         if self.cache.get(a, (None,))[0] != f:
             self.cache[a] = (f, Image.open(f).convert("RGB"))
         return self.cache[a][1]
@@ -537,10 +723,14 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
         b["cues"] = v2.card_cues(b["scene"], words) if b["role"] == "story" and b["scene"] else []
     hdr = header(show); clock = data_clock(show)
     first_story = first_stories(beats)
+    life = camera_life_on(); figs = [figure_time(b) for b in beats]
     statics = {}
     for k, b in enumerate(beats):
         if b["shot"] == "chart" or lead_split(b, first_story.get((b["kind"], b["speaker"])) == k) is not None:
             statics[k] = v2.card_static(episodes[b["kind"]], b["scene"])
+    side = meta.get("side")
+    if side:
+        b = beats[side[0]]; side_card = v2.card_static(episodes[b["kind"]], b["scene"], (SIDE_CARD[2] - SIDE_CARD[0], SIDE_CARD[3] - SIDE_CARD[1]))
     alert_start = next((b["start"] for b in beats if b["kind"] == "alert" and b["role"] == "story"), None)
     cuts = [b["start"] for k, b in enumerate(beats) if k and (b["shot"] != beats[k - 1]["shot"] or b["role"] == "toss")]
     cuts += [b["start"] + lead_split(b, first_story.get((b["kind"], b["speaker"])) == k) for k, b in enumerate(beats)
@@ -567,9 +757,11 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
             if fr.stage and shot in ("quad", "two") and main is not None:
                 # Shared newsroom: the room and two-shots are real camera shots, no boxes.
                 im = e3.full_anchor(main)
+                if life: im = camera_apply(im, camera_move(shot, b, now, None, meta["seed"]))
                 im.paste(e3.SHADE_RGB, (0, 0, W, H), e3.SHADE); im.paste(hdr, (0, 0), hdr)
             elif shot == "single" and main is not None:
                 im = e3.full_anchor(main)
+                if life: im = camera_apply(im, camera_move(shot, b, now, figs[k]), fr.pip_uv(spk, now) if fr.stage else fr.uv[spk][fr.cam(spk, now)])
                 im.paste(e3.SHADE_RGB, (0, 0, W, H), e3.SHADE); im.paste(hdr, (0, 0), hdr)
                 if b["role"] == "hook":   # the lead figure from the very first frame, under his face
                     st = strap(b, t, False); im.paste(st, (0, 1070), st)
@@ -578,6 +770,15 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                     st = strap(b, now - beats[k0]["start"], k == k0); im.paste(st, (0, 1070), st)
                 elif b["role"] == "sign":
                     c = subscribe_card(t - sign_split(b)); im.paste(c, e3.PLAY_BOX[:2], c)
+            elif shot == "chart" and main is not None and side and side[0] == k and side[1] <= now < side[2]:
+                im = side_picture(main, fr.pip_uv(spk, now) if fr.stage else fr.uv[spk][fr.cam(spk, now)], int(now * ANCHOR_FPS), hdr)
+                tc = now - side[1]; cues = [(at - side[1], p) for at, p in b["cues"]]
+                card = v2.draw_card_dynamic(side_card[0], side_card[1], b["scene"], tc, False, cues)
+                e = v2.ease(tc / 0.32); slide = int(90 * (1 - e))
+                if e < 1: card.putalpha(card.getchannel("A").point(lambda q: int(q * e)))
+                im.paste(card, (SIDE_CARD[0] + slide, SIDE_CARD[1]), card)
+                mk = side_marker(side_card[1], cues, tc)
+                if mk and e >= 1: draw_marker(im, *mk)
             elif shot == "chart" and main is not None:
                 im = e3.set_backdrop(main, int(now * ANCHOR_FPS), hdr)
                 tc = t - (ls or 0.0)
@@ -596,7 +797,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                 if bb: im.paste(bb, (0, 960), bb)
             im.paste(v2.ticker_strip(show.get("ticker") or [], now), (0, v2.TICKER[1]))
             group = next((g for g in b["groups"] if g[0][0] - 0.05 <= now < g[-1][1] + 0.25), None)
-            if group and shot == "chart": v2.caption(im, group, now, True)
+            if group and shot == "chart": v2.caption(im, group, now, not (side and side[0] == k and side[1] <= now < side[2]))
             elif b["role"] == "hook": pass   # the strap already shows what he says
             elif group and shot == "single":
                 ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); v2.caption(ov, group, now, False)

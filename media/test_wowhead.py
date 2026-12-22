@@ -1,0 +1,106 @@
+import unittest, datetime as dt
+import news, wowhead
+from produce import base_episode, gold, speech_gold, metadata, news_ticker
+UTC = dt.timezone.utc
+NOW = dt.datetime(2026, 12, 21, 19, 30, tzinfo=UTC)
+
+def item(title, desc, at, cat="Forever", n=1):
+    return (f"<item><title>{title}</title><link>https://www.wowhead.com/news={384300 + n}/story-{n}</link>"
+            f"<description>{desc}&lt;br&gt;&lt;em&gt;&lt;a href=\"https://www.wowhead.com/news=1\"&gt;Continue reading »&lt;/a&gt;&lt;/em&gt;</description>"
+            f"<category>{cat}</category><pubDate>{at}</pubDate><guid>{n}</guid></item>")
+# Shaped like Wowhead's real feed of Dec 21 2026 (https://www.wowhead.com/news/rss/forever).
+FEED = ("<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>Wowhead News</title>"
+        + item("Mage Buffs Coming Tomorrow with Weekly Reset in WoW: Forever",
+               "Blizzard has announced that mages are getting buffs with the weekly maintenance tomorrow!", "Mon, 21 Dec 2026 12:59:46 -0600", n=17)
+        + item("Blizzard Once Again Confirms No Plans for WoW Token or Boost in Forever",
+               "Blizzard has addressed the rumors on social media regarding the WoW Token in Forever, once again confirming that there are no plans for the token to be added to the game.",
+               "Mon, 21 Dec 2026 12:18:59 -0600", n=16)
+        + item("Everything About Tier 1 Tokens in WoW: Forever - Boss Drops and Required Dungeons",
+               "Six Tier Tokens can be obtained across the three raids in WoW: Forever.", "Mon, 21 Dec 2026 09:00:00 -0600", n=15)
+        + item("Xbox Announces Warcraft Television Series in Development", "Xbox has announced a series.", "Mon, 21 Dec 2026 08:00:00 -0600", cat="WoW", n=14)
+        + item("Another Secret Quest Chain Discovered in WoW: Forever", "Players found a quest.", "Mon, 21 Dec 2026 07:00:00 -0600", n=13)
+        + item("Paladin Fixed in Yesterday's WoW: Forever Hotfixes", "The latest Forever hotfixes have been announced.", "Sun, 20 Dec 2026 12:00:00 -0600", n=12)
+        + "</channel></rss>").encode()
+
+ITEMS = wowhead.parse(FEED)
+DAY = dt.date(2026, 12, 21)
+
+def make(k="2026-12-21-w384317", now=NOW, forum_post=False, cat=None, prices=None):
+    story = wowhead.find(ITEMS, k, now, forum_post)
+    return story and news.wowhead_episode(story, cat or {"1": ["Arcane Powder"]}, prices or {}, k, base_episode, speech_gold)
+
+class WowheadTests(unittest.TestCase):
+    def test_todays_two_announcements_each_get_a_short(self):
+        self.assertEqual(wowhead.due(ITEMS, NOW), ["2026-12-21-w384316", "2026-12-21-w384317"])
+        mage, token = make(), make("2026-12-21-w384316")
+        self.assertEqual(mage["scenes"][0]["title"], "Mage buffs tomorrow")
+        self.assertEqual(token["scenes"][0]["title"], "No WoW Token for Forever")
+        self.assertEqual((mage["kind"], mage["key"], mage["filename"]), ("news", "2026-12-21-w384317", "goldcandle-113-news-2026-12-21-w384317"))
+        self.assertEqual(mage["scenes"][0]["label"], "WOWHEAD REPORTS")
+        self.assertIn("Reported by Wowhead • 18:59 UTC", mage["scenes"][0]["note"])
+
+    def test_own_words_never_wowhead_text(self):
+        said = " ".join(s["voice"] + " " + s["title"] for k in ("2026-12-21-w384317", "2026-12-21-w384316") for s in make(k)["scenes"]).lower()
+        for copied in ("addressed the rumors", "getting buffs with the weekly maintenance", "once again confirms", "coming tomorrow with weekly reset"):
+            self.assertNotIn(copied, said)
+        self.assertIn("mage players, buffs are on the way with tomorrow's weekly reset", said)
+        self.assertIn("blizzard says it again", said)
+
+    def test_only_forever_announcements_and_capped(self):
+        titles = " ".join(s["title"] for s in wowhead.day_stories(ITEMS, DAY, cap=9))
+        for skipped in ("Tier", "Television", "Quest"):
+            self.assertNotIn(skipped, titles)
+        # other news (not a nerf, buff or hotfix): oldest first, at most CAP a day, however the feed is ordered
+        ah = lambda n, h: item(f"Auction House Change {n} in WoW: Forever", "Blizzard announced an auction house change.", f"Mon, 21 Dec 2026 {h}:00:00 -0600", n=20 + n)
+        more = wowhead.parse(FEED.replace(b"</channel>", (ah(1, "13") + ah(2, "10")).encode() + b"</channel>"))
+        other = [wowhead.key(s) for s in wowhead.day_stories(more, DAY) if not s["urgent"]]
+        self.assertEqual(other, ["2026-12-21-w384322", "2026-12-21-w384316"])
+        self.assertIsNone(wowhead.find(more, "2026-12-21-w384321", NOW))
+        self.assertIsNotNone(wowhead.find(more, "2026-12-21-w384317", NOW))   # the mage buffs are a balance change: always in
+
+    def test_hotfix_write_up_dropped_when_blizzard_posted(self):
+        extra = wowhead.parse(FEED.replace(b"Sun, 20 Dec", b"Mon, 21 Dec"))
+        self.assertIn("hotfix", [s["kind"] for s in wowhead.day_stories(extra, DAY, cap=9)])
+        self.assertNotIn("hotfix", [s["kind"] for s in wowhead.day_stories(extra, DAY, forum_post=True, cap=9)])
+
+    def test_a_day_to_make_it_then_gone(self):
+        self.assertIsNotNone(make(now=dt.datetime(2026, 12, 22, 18, 0, tzinfo=UTC)))
+        self.assertIsNone(make(now=dt.datetime(2026, 12, 22, 19, 30, tzinfo=UTC)))
+        self.assertEqual(wowhead.due(ITEMS, dt.datetime(2026, 12, 23, 0, 0, tzinfo=UTC)), [])
+        self.assertIsNone(make("2026-12-21-w999999"))
+        with self.assertRaises(ValueError): wowhead.find(ITEMS, "2026-12-21", NOW)
+
+    def test_description_credits_wowhead_and_ticker(self):
+        e = make(); md = metadata(e); d = md["youtube"]["description"]
+        self.assertIn("News reported by Wowhead (wowhead.com)", d)
+        self.assertIn("https://www.wowhead.com/news=384317/story-17", d)
+        self.assertNotIn("Full official post from Blizzard", d)
+        self.assertTrue(news_ticker(e, None, {}, "2026-12-20", NOW)[0][0].startswith("WOWHEAD: "))
+        self.assertTrue(md["episode_id"].endswith("-w384317"))
+
+    def test_topics_say_nothing_they_cannot(self):
+        self.assertIsNone(wowhead.topic(dict(text="A fun look at the best transmog sets. Blizzard fans love them.")))
+        t = wowhead.topic(dict(text="Warlock Nerfs Coming Today in WoW: Forever. Blizzard announced warlock nerfs."))
+        self.assertEqual((t["title"], t["metric"]), ("Warlock nerfs today", "NERF"))
+
+    def test_artifact_names_accept_story_keys(self):
+        import ready_post
+        self.assertTrue(ready_post.ARTIFACT_RE.match("goldcandle-live-news-2026-12-21-w384317"))
+        self.assertFalse(ready_post.ARTIFACT_RE.match("goldcandle-live-news-2026-12-21-x1"))
+
+    def test_balance_changes_always_qualify_and_go_first(self):
+        # Dec 21, 22:40 UTC: Wowhead's "Eighth Boss of Barrow Deeps Nerfed" (no "Blizzard" in it) came after the day's 2.
+        nerf = item("Eighth Boss of Barrow Deeps Nerfed in WoW: Forever",
+                    "The raid nerfs continue, as the eighth boss of Barrow Deeps has just been nerfed!", "Mon, 21 Dec 2026 16:40:30 -0600", n=18)
+        items = wowhead.parse(FEED.replace(b"</channel>", nerf.encode() + b"</channel>"))
+        later = dt.datetime(2026, 12, 22, 1, 10, tzinfo=UTC)
+        self.assertEqual(wowhead.due(items, later), ["2026-12-21-w384316", "2026-12-21-w384317", "2026-12-21-w384318"])
+        s = wowhead.find(items, "2026-12-21-w384318", later)
+        self.assertEqual((s["title"], s["metric"], s["urgent"]), ("Barrow Deeps nerfed", "NERF", True))
+        self.assertIn("just made Barrow Deeps easier", s["voice"])
+        ep = news.wowhead_episode(s, {}, {}, "2026-12-21-w384318", base_episode, speech_gold)
+        self.assertTrue(ep["urgent"])
+        self.assertFalse(wowhead.find(items, "2026-12-21-w384316", later)["urgent"])   # no token: news, not a balance change
+
+if __name__ == "__main__":
+    unittest.main()

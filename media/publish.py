@@ -27,7 +27,7 @@ import argparse, base64, datetime as dt, hashlib, json, os, pathlib, subprocess,
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import instagram
+import instagram, captions
 
 MODES = ("off", "dry-run", "live")
 PLATFORMS = ("youtube", "tiktok")            # posted when no platform is named
@@ -42,6 +42,11 @@ MAX_AGE = {"alert": dt.timedelta(hours=6), "daily": dt.timedelta(hours=24),
 TORONTO = ZoneInfo("America/Toronto")
 YT_TOKEN = "https://oauth2.googleapis.com/token"
 YT_UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status"
+# Captions (media/ROADMAP.md item 24): captions.insert needs one of these permissions on the YouTube sign-in. The sign-in made
+# from media/PUBLISHING_SETUP.md before Dec 21 has only youtube.upload, so captions are skipped (logged) until Kevin signs in
+# again with youtube.force-ssl added. A captions problem never stops or fails a post.
+YT_CAPTIONS = "https://www.googleapis.com/upload/youtube/v3/captions?uploadType=multipart&part=snippet"
+YT_CAPTION_SCOPES = ("https://www.googleapis.com/auth/youtube.force-ssl", "https://www.googleapis.com/auth/youtubepartner")
 TT_TOKEN = "https://open.tiktokapis.com/v2/oauth/token/"
 TT_INIT = "https://open.tiktokapis.com/v2/post/publish/video/init/"
 TT_INBOX = "https://open.tiktokapis.com/v2/post/publish/inbox/video/init/"
@@ -141,10 +146,21 @@ def tiktok_request(md, size):
             "source_info": source}
     return {"url": TT_INIT, "body": body}
 
+def captions_request(md, folder):
+    """The captions upload for an episode folder, or None: switched off (GOLDCANDLE_YT_CAPTIONS=off) or no show timeline."""
+    if os.environ.get("GOLDCANDLE_YT_CAPTIONS", "on").strip().lower() == "off": return None
+    text = captions.for_episode(folder)
+    if not text: return None
+    lang = md.get("youtube", {}).get("language", "en")
+    return {"url": YT_CAPTIONS, "snippet": {"language": lang, "name": "English" if lang == "en" else lang, "isDraft": False}, "srt": text}
+
 def plan(md, video, platforms):
     size = video.stat().st_size if video.exists() else 0
     out = {"episode_id": md["episode_id"], "sha256": md.get("sha256"), "platforms": {}}
-    if "youtube" in platforms: out["platforms"]["youtube"] = youtube_request(md)
+    if "youtube" in platforms:
+        out["platforms"]["youtube"] = youtube_request(md)
+        cap = captions_request(md, video.parent)
+        if cap: out["platforms"]["youtube"]["captions"] = cap
     if "tiktok" in platforms: out["platforms"]["tiktok"] = tiktok_request(md, size)
     if "instagram" in platforms:
         out["platforms"]["instagram"] = buffer_request("instagram", md) if instagram_route() == "buffer" else instagram.request(md)
@@ -186,7 +202,7 @@ def upload_youtube(req, data, send):
     s, _, b = send("POST", YT_TOKEN, {"Content-Type": "application/x-www-form-urlencoded"},
                    form({"client_id": cid, "client_secret": secret, "refresh_token": refresh, "grant_type": "refresh_token"}))
     if s != 200: raise NotSent(f"YouTube token refresh failed ({s})")
-    auth = {"Authorization": "Bearer " + json.loads(b)["access_token"]}
+    tok = json.loads(b); auth = {"Authorization": "Bearer " + tok["access_token"]}
     s, h, _ = send("POST", req["url"], {**auth, "Content-Type": "application/json; charset=UTF-8",
                    "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(len(data))},
                    json.dumps(req["body"]).encode())
@@ -194,7 +210,34 @@ def upload_youtube(req, data, send):
     if s != 200 or not location: raise NotSent(f"YouTube upload session failed ({s})")
     s, _, b = send("PUT", location, {**auth, "Content-Type": "video/mp4"}, data)
     if s not in (200, 201): raise NotSent(f"YouTube upload failed ({s})")
-    return {"video_id": json.loads(b)["id"]}
+    out = {"video_id": json.loads(b)["id"]}
+    if req.get("captions"):
+        out["captions"] = youtube_captions(req["captions"], out["video_id"], auth, tok.get("scope"), send)
+    return out
+
+def youtube_captions(cap, video_id, auth, granted, send):
+    """Upload the captions file to a video just posted. Returns "uploaded" or "skipped: <why>"; never raises, because the
+    video is already up and a captions problem must not mark the post as failed or unclear."""
+    try:
+        if granted is not None and not any(sc in str(granted).split() for sc in YT_CAPTION_SCOPES):
+            why = ("skipped: the YouTube sign-in has no captions permission (youtube.force-ssl); "
+                   "sign in again with it added (media/PUBLISHING_SETUP.md, Captions)")
+            print("YouTube captions " + why, flush=True); return why
+        edge = "gc" + hashlib.sha256(video_id.encode()).hexdigest()[:24]
+        meta = json.dumps({"snippet": dict(cap["snippet"], videoId=video_id)})
+        body = (f"--{edge}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{meta}\r\n"
+                f"--{edge}\r\nContent-Type: application/octet-stream\r\n\r\n{cap['srt']}\r\n--{edge}--\r\n").encode("utf-8")
+        s, _, b = send("POST", cap["url"], {**auth, "Content-Type": f"multipart/related; boundary={edge}"}, body)
+        if s in (200, 201): return "uploaded"
+        try: reason = json.loads(b)["error"]["errors"][0]["reason"]
+        except Exception: reason = ""
+        why = f"skipped: YouTube refused the captions ({s}{' ' + reason if reason else ''})"
+        if s == 403:
+            why += "; the YouTube sign-in may need youtube.force-ssl (media/PUBLISHING_SETUP.md, Captions)"
+    except Exception as e:
+        why = f"skipped: captions upload error ({type(e).__name__})"
+    print("YouTube captions " + why, flush=True)
+    return why
 
 def save_tiktok_refresh(new, old, run=None):
     return save_secret("TIKTOK_REFRESH_TOKEN", new, old, "TikTok", run)
@@ -426,6 +469,7 @@ def main():
     print(r["message"] if "message" in r else f"Posted {r['episode_id']}: {json.dumps(r['posted'])}")
     yt = r.get("posted", {}).get("youtube", {})
     if yt.get("video_id"): print(f"YouTube: https://youtu.be/{yt['video_id']}")
+    if yt.get("captions"): print(f"YouTube captions: {yt['captions']}")
     ig = r.get("posted", {}).get("instagram", {})
     if ig: print(f"Instagram: {ig.get('link') or 'posted'}")
     if r.get("posted", {}).get("facebook"): print("Facebook: posted on the GoldCandle Page through Buffer")
