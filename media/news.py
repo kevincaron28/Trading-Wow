@@ -295,7 +295,16 @@ def group_card(head: str, steps: list, total: int) -> dict:
     span = fmt(ns[0]) if ns[0] == ns[-1] else f"{fmt(ns[0])} to {fmt(ns[-1])}"
     tag = ("BUFF" if up else "NERF") if is_class(head) else ("UP" if up else "DOWN")
     return dict(label=(short(head, 3).rstrip("…").upper()[:22] or "CHANGE"), title=f"{noun.capitalize()} {'up' if up else 'down'} {span}",
-                metric=tag, tone="gold", note=f"{len(steps)} of {total} changes • full post on the Blizzard forums")
+                metric=tag, tone="up" if up else "down", note=f"{len(steps)} of {total} changes • full post on the Blizzard forums",
+                rows=step_rows(steps))
+
+
+def step_rows(steps: list) -> list:
+    """One card row per change (Kevin, Dec 22: "can we add visual for the alersts also"): the ability as said, its percent in
+    green for a buff or red for a nerf, a bar as long as the change. group_line says "percent" after the first and last
+    figure only, so the rows between are marked bare (broadcast_v2.card_cues lights them on the plain number)."""
+    return [dict(key=ab, label=f"{'+' if up else '−'}{n}%", value=float(n), tone="up" if up else "down", bare=0 < i < len(steps) - 1)
+            for i, (ab, _, up, n) in enumerate(steps)]
 
 
 def entries(posts: list[dict], names: dict, limit: int = 3, only=None):
@@ -343,6 +352,8 @@ def change_scenes(changes, total, prices, speech_gold, pick, first_slot=1):
         else:
             sc = dict(label=(short(head, 3).rstrip("…").upper()[:22] or "CHANGE"), title=short(text, 11), metric=verb_tag(text),
                       tone="gold", note="Full post on the Blizzard forums", voice=spoken(text, 30))
+            st = None if hit else step(text)
+            if st: sc.update(rows=step_rows([st]), tone="up" if st[2] else "down")
             if hit: add_price(sc, hit, prices, speech_gold, lambda options, slot=f"news-item{first_slot + len(out)}": pick(slot, options))
         out.append(sc)
     return out

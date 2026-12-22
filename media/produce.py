@@ -466,7 +466,9 @@ def alert_episode(latest,catalog,key,now,history_loader=None,recent=()):
               f"About {n_sold} sold in the last twenty four hours, and {n_listed} listed now. Its seven day average is {avg_g}."][shape(key,"activity",3)]
     ep["scenes"]=[compare("PRICE WATCH",title,avg,market,c,watch,price=True,note="Current market vs 7-day average"),
        dict(label="MARKET ACTIVITY",title=title,metric=f"{sold:,.0f} sold",tone="gold",note=f"Estimated sales in the last 24 hours • {listed:,.0f} listed now",
-            voice=f"{activity} Check the auction house before you trade.")]
+            voice=f"{activity} Check the auction house before you trade.",
+            # Kevin, Dec 22 ("can we add visual for the alersts also"): sold and listed as two bars, the figures the voice says
+            rows=[dict(key="SOLD IN 24H",label=f"{sold:,.0f}",value=float(sold),best=True),dict(key="LISTED NOW",label=f"{listed:,.0f}",value=float(listed))])]
     ep["scenes"][0]["before_key"]="7D AVERAGE";ep["scenes"][0]["after_key"]="MARKET NOW"
     ep["ticker"]=[(f"7D AVG {gold(avg)}","gold"),(f"NOW {gold(market)}",tone(c)),(f"SOLD 24H {sold:,.0f}","gold"),(f"LISTED {listed:,.0f}","gold")]
     ep["item"]=ep["scenes"][0]["item"]=item;return sign_off(ep)
