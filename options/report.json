@@ -14,7 +14,7 @@
    "name": "Fast-talking auctioneer",
    "engine": "kokoro",
    "file": "grix-B-fast-talking-auctioneer.mp3",
-   "naturalness_1_to_5": 3.33
+   "naturalness_1_to_5": 3.85
   },
   {
    "anchor": "grix",
@@ -22,7 +22,7 @@
    "name": "Booty Bay showman",
    "engine": "qwen",
    "file": "grix-C-booty-bay-showman.mp3",
-   "naturalness_1_to_5": 4.1
+   "naturalness_1_to_5": 3.74
   },
   {
    "anchor": "zip",
@@ -38,7 +38,7 @@
    "name": "Squeaky gearhead",
    "engine": "kokoro",
    "file": "zip-B-squeaky-gearhead.mp3",
-   "naturalness_1_to_5": 2.62
+   "naturalness_1_to_5": 4.4
   },
   {
    "anchor": "zip",
@@ -46,7 +46,7 @@
    "name": "Tinker apprentice",
    "engine": "qwen",
    "file": "zip-C-tinker-apprentice.mp3",
-   "naturalness_1_to_5": 2.45
+   "naturalness_1_to_5": 3.71
   },
   {
    "anchor": "mags",
@@ -62,7 +62,7 @@
    "name": "Gruff quartermaster",
    "engine": "kokoro",
    "file": "mags-B-gruff-quartermaster.mp3",
-   "naturalness_1_to_5": 2.85
+   "naturalness_1_to_5": 4.24
   },
   {
    "anchor": "mags",
@@ -70,7 +70,7 @@
    "name": "Guild bank keeper",
    "engine": "qwen",
    "file": "mags-C-guild-bank-keeper.mp3",
-   "naturalness_1_to_5": 4.11
+   "naturalness_1_to_5": 4.33
   },
   {
    "anchor": "fenwick",
@@ -78,7 +78,7 @@
    "name": "Old scholar",
    "engine": "kokoro",
    "file": "fenwick-A-old-scholar.mp3",
-   "naturalness_1_to_5": 4.04
+   "naturalness_1_to_5": 4.03
   },
   {
    "anchor": "fenwick",
@@ -86,7 +86,7 @@
    "name": "Dusty archivist",
    "engine": "kokoro",
    "file": "fenwick-B-dusty-archivist.mp3",
-   "naturalness_1_to_5": 2.9
+   "naturalness_1_to_5": 3.89
   },
   {
    "anchor": "fenwick",
@@ -94,7 +94,7 @@
    "name": "Ancient chronicler",
    "engine": "qwen",
    "file": "fenwick-C-ancient-chronicler.mp3",
-   "naturalness_1_to_5": 4.43
+   "naturalness_1_to_5": 3.61
   }
  ],
  "closest_pairs": []
