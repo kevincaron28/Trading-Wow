@@ -1,0 +1,236 @@
+[INFO ] services.locationservice ...............: Not adding link to MakeHuman user data, since neither explicit path nor auto-discovery is set in preferences.
+[INFO ] mpfb.init ..............................: Build info 20261010
+[INFO ] mpfb.init ..............................: Online access preference is not enabled. Not checking if MakeHuman is online.
+[INFO ] mpfb.init ..............................: MPFB initialization has finished.
+ANCHOR mags Mags GoldCandle - Raid prep correspondent
+ANCHOR macro {'gender': 1.0, 'age': 0.55, 'muscle': 0.9, 'weight': 0.7, 'proportions': 0.8, 'height': 0.2, 'cupsize': 0.5, 'firmness': 0.5, 'race': {'asian': 0.33, 'caucasian': 0.33, 'african': 0.33}}
+[WARN ] services.targetservice .................: Did not find matching target for head-invertedtriangle
+Missing target: head-invertedtriangle
+[WARN ] services.targetservice .................: Did not find matching target for cheek-bones-incr
+Missing target: cheek-bones-incr
+[WARN ] services.targetservice .................: Did not find matching target for cheek-trans-up-incr
+Missing target: cheek-trans-up-incr
+[WARN ] services.targetservice .................: Did not find matching target for cheek-volume-incr
+Missing target: cheek-volume-incr
+Applied targets: ['mouth-scale-horiz-incr', 'head-scale-vert-incr', 'l-eye-scale-incr', 'r-eye-scale-incr', 'l-ear-shape-pointed', 'r-ear-shape-pointed', 'l-ear-scale-incr', 'r-ear-scale-incr', 'l-ear-scale-vert-incr', 'r-ear-scale-vert-incr', 'head-scale-horiz-incr', 'nose-scale-depth-incr', 'nose-scale-vert-incr', 'chin-height-incr', 'forehead-scale-vert-incr', 'chin-prominent-incr', 'nose-hump-incr', 'nose-point-width-decr', 'eyebrows-trans-forward', 'eyebrows-angle-down', 'nose-flaring-incr', 'nose-scale-horiz-incr', 'chin-width-incr', 'head-square', 'head-fat-incr']
+ANCHOR chin {'wide': 0, 'fwd': 0, 'down': 0, 'jaw': 0, 'u': 0, 'blunt': 0, 'hook': 0.042, 'curl': 0.016, 'jowl': 0.008, 'under': 0}
+GOBLIN ear side 1: 495 vertices, skull x 0.071, tip x 0.091
+GOBLIN ear side -1: 495 vertices, skull x 0.071, tip x 0.091
+ART V6 l eye landmark [0.03305170909903079, -0.12910339046427713, 1.42251187631589]
+ART V6 r eye landmark [-0.03305140927202211, -0.1291041467535846, 1.422510398266442]
+ART V11 chin {'wide': 0, 'fwd': 0, 'down': 0, 'jaw': 0, 'u': 0, 'blunt': 0, 'hook': 0.042, 'curl': 0.016, 'jowl': 0.008, 'under': 0}
+ART V10 lip column: 76 vertices, 62 near the mouth
+ART V10 lip seam z 1.3405 (gap 2.66 mm), parted
+ART V6 sampled neutral clearance before -2.87 mm, after 3.22 mm
+GOBLIN shape: 4432 vertices moved, max 0.1256 m
+ANCHOR SHAPE head [1.12, 1.02, 0.92]
+ANCHOR SHAPE ear side 1: 495 verts, angle 10, length 1.15
+ANCHOR SHAPE ear side -1: 495 verts, angle 10, length 1.15
+ANCHOR SHAPE: 5340 vertices moved, max 0.0635 m
+GOBLIN POLISH brow 1.0 over 114 vertices, eyes -0.25 of the eye target
+GOBLIN POLISH ears: 990 ear vertices, broad 1.28, long 1.06, tilt -5.0, max move 0.0187 m
+RIG Mags GoldCandle / adaptable face mesh.rig
+ANCHOR suit choices ['female_casualsuit01.mhclo', 'female_casualsuit02.mhclo', 'female_elegantsuit01.mhclo', 'female_sportsuit01.mhclo', 'male_casualsuit01.mhclo', 'male_casualsuit02.mhclo', 'male_casualsuit03.mhclo', 'male_casualsuit04.mhclo', 'male_casualsuit05.mhclo', 'male_casualsuit06.mhclo', 'male_elegantsuit01.mhclo', 'male_worksuit01.mhclo', 'toigo_female_double-breasted_suit.mhclo', 'toigo_female_suit.mhclo', 'toigo_female_suit_2.mhclo', 'toigo_male_double-breasted_suit.mhclo', 'toigo_male_suit_3.mhclo', 'toigo_male_suit_tie_and_jacket.mhclo', 'toigo_suit_with_dinner_jacket.mhclo', 'toigo_suit_with_jacket_and_bowtie.mhclo']
+suit: /home/runner/studio-tools/blender-user/extensions/.user/user_default/mpfb/data/clothes/toigo_male_suit_tie_and_jacket/toigo_male_suit_tie_and_jacket.mhclo
+[WARN ] material.mhmaterial ....................: Patching input material line to cater for non-normalized key ('bumpTexture', 'bumpmapTexture')
+[WARN ] material.mhmaterial ....................: Not a valid key:  specularTexture
+Eyes high-poly.mhclo
+Teeth teeth_base.mhclo
+PREMADE loaded ponytail01.mhclo
+PREMADE loaded mindfront_eyebrows_03.mhclo
+PREMADE loaded toigo_ankle_boots_male.mhclo
+VIS:  ['viseme_aa', 'viseme_CH', 'viseme_DD', 'viseme_E', 'viseme_FF', 'viseme_I', 'viseme_kk', 'viseme_nn', 'viseme_O', 'viseme_PP', 'viseme_RR', 'viseme_sil', 'viseme_SS', 'viseme_TH', 'viseme_U'] FACE:  52
+ART V6 CLEARANCE {'status': 'sampled', 'nose_points': 133, 'lip_points': 198, 'note': 'Support-patch geometric proxies only; inspect actual moving mouth and fitted teeth.', 'states': [{'key': 'neutral', 'projected_gap_mm': -2.036, 'nearest_surface_sample_mm': 3.263, 'inspect': True}, {'key': 'viseme_aa', 'projected_gap_mm': -0.855, 'nearest_surface_sample_mm': 3.661, 'inspect': True}, {'key': 'viseme_CH', 'projected_gap_mm': -2.332, 'nearest_surface_sample_mm': 3.167, 'inspect': True}, {'key': 'viseme_DD', 'projected_gap_mm': -2.43, 'nearest_surface_sample_mm': 2.934, 'inspect': True}, {'key': 'viseme_E', 'projected_gap_mm': -4.02, 'nearest_surface_sample_mm': 2.652, 'inspect': True}, {'key': 'viseme_FF', 'projected_gap_mm': -2.546, 'nearest_surface_sample_mm': 3.004, 'inspect': True}, {'key': 'viseme_I', 'projected_gap_mm': -1.698, 'nearest_surface_sample_mm': 3.447, 'inspect': True}, {'key': 'viseme_kk', 'projected_gap_mm': -2.396, 'nearest_surface_sample_mm': 3.135, 'inspect': True}, {'key': 'viseme_nn', 'projected_gap_mm': -2.484, 'nearest_surface_sample_mm': 2.834, 'inspect': True}, {'key': 'viseme_O', 'projected_gap_mm': -1.915, 'nearest_surface_sample_mm': 3.041, 'inspect': True}, {'key': 'viseme_PP', 'projected_gap_mm': -2.462, 'nearest_surface_sample_mm': 4.04, 'inspect': True}, {'key': 'viseme_RR', 'projected_gap_mm': -3.601, 'nearest_surface_sample_mm': 3.023, 'inspect': True}, {'key': 'viseme_sil', 'projected_gap_mm': -2.036, 'nearest_surface_sample_mm': 3.263, 'inspect': True}, {'key': 'viseme_SS', 'projected_gap_mm': -2.402, 'nearest_surface_sample_mm': 2.96, 'inspect': True}, {'key': 'viseme_TH', 'projected_gap_mm': -1.959, 'nearest_surface_sample_mm': 3.11, 'inspect': True}, {'key': 'viseme_U', 'projected_gap_mm': -2.332, 'nearest_surface_sample_mm': 2.835, 'inspect': True}, {'key': 'jawOpen', 'projected_gap_mm': 0.141, 'nearest_surface_sample_mm': 4.317, 'inspect': True}], 'min_sample_distance_mm': 2.652, 'min_projected_gap_mm': -4.02}
+SUIT ATLAS Suit-tie-Jacket-diff.png tie px 351361 shirt px 238438 cloth px 3604505
+DRESS [('skin', 'Mags GoldCandle skin', 0), ('eyes', 'Mags GoldCandle / adaptable face mesh.high-poly', 1), ('hair', 'Mags GoldCandle / adaptable face mesh.mindfront_eyebrows_03', 0), ('teeth', 'Mags GoldCandle / adaptable face mesh.teeth_base', 1), ('suit-atlas', 'Mags GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j', 1)]
+ANCHOR POSE {'spine02': -0.02, 'spine01': -0.04, 'neck': -0.1, 'head_tilt': 0.06, 'head_scale': 1.42, 'shoulders': 1.0} ['spine02', 'spine01', 'upperarm01.L', 'lowerarm01.L', 'wrist.L', 'upperarm01.R', 'lowerarm01.R', 'wrist.R', 'neck01', 'head']
+GRIX REST HANDS {'L': {'finger_bones': 15, 'palm_roll_deg': 75.48, 'relative_floor_m': -0.0031, 'endpoint_clearance_ok': True}, 'R': {'finger_bones': 15, 'palm_roll_deg': -75.48, 'relative_floor_m': -0.0031, 'endpoint_clearance_ok': True}}
+GRIX WARDROBE {'hands': {'L': {'finger_bones': 15, 'palm_roll_deg': 75.48, 'relative_floor_m': -0.0031, 'endpoint_clearance_ok': True}, 'R': {'finger_bones': 15, 'palm_roll_deg': -75.48, 'relative_floor_m': -0.0031, 'endpoint_clearance_ok': True}}, 'garments': [{'object': 'Mags GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j', 'status': 'corrective_smooth', 'shoulder_vertices': 1111, 'seam_clusters': 0, 'seam_vertices': 0}], 'materials': 1, 'face_keys_preserved': 121, 'bones_preserved': 163}
+LOOK V11 head top 1.534 eye z 1.421 front -0.209 back 0.073 skull x 0.065 unit 0.89
+LOOK V11 premade brows hidden for this variant
+ANCHOR look step brows ok
+LOOK V11 tube brows ['Grix bushy brow l', 'Grix bushy brow r'] radius 0.0042
+ANCHOR look step tube brows ok
+LOOK V11 premade shoes Mags GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+ANCHOR look step shoes ok
+LOOK V11 earring L lobe (0.108 -0.037 1.365) band 0.18 coin x 0.108 neck x 0.090
+LOOK V11 earring R lobe (-0.108 -0.037 1.365) band 0.18 coin x 0.108 neck x 0.090
+LOOK V11 coin earrings ['Grix coin earring ring L', 'Grix coin earring bail L', 'Grix GoldCandle coin earring L', 'Grix coin earring ring R', 'Grix coin earring bail R', 'Grix GoldCandle coin earring R']
+ANCHOR look step earrings ok
+LOOK V11 teeth moved forward 0.0037, scaled; gold tooth faces 134
+ANCHOR look step teeth ok
+LOOK V11 expression Grix_Happy keys 15 missing []
+LOOK V11 expression Grix_Shocked keys 11 missing []
+LOOK V11 expression Grix_Smug keys 11 missing []
+LOOK V11 expression Grix_Angry keys 17 missing []
+LOOK V11 expression Grix_Laughing keys 14 missing []
+ANCHOR look step expressions ok
+LOOK V11 suit classes cloth 8186 shirt 772 tie 1022
+LOOK V11 suit vest verts 344, trim verts 1326 (open edges 760)
+LOOK V11 suit extras ['Grix vest button 1', 'Grix vest button 2', 'Grix vest button 3', 'Grix gold pocket square']
+ANCHOR look step suit details ok
+LOOK V11 hands scaled 1.5 ['wrist.L', 'wrist.R']
+ANCHOR look step hands ok
+LOOK head top 1.534 eye z 1.421 front -0.209 back 0.073 skull x 0.065 unit 0.89
+LOOK premade brows hidden for this variant
+LOOK tube brows ['Grix bushy brow l', 'Grix bushy brow r'] radius 0.0042
+LOOK premade shoes Mags GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+LOOK earring L lobe (0.108 -0.037 1.365) band 0.18 coin x 0.108 neck x 0.090
+LOOK earring R lobe (-0.108 -0.037 1.365) band 0.18 coin x 0.108 neck x 0.090
+LOOK coin earrings ['Grix coin earring ring L', 'Grix coin earring bail L', 'Grix GoldCandle coin earring L', 'Grix coin earring ring R', 'Grix coin earring bail R', 'Grix GoldCandle coin earring R']
+LOOK teeth moved forward 0.0037, scaled; gold tooth faces 134
+LOOK expression Grix_Happy keys 15 missing []
+LOOK expression Grix_Shocked keys 11 missing []
+LOOK expression Grix_Smug keys 11 missing []
+LOOK expression Grix_Angry keys 17 missing []
+LOOK expression Grix_Laughing keys 14 missing []
+LOOK suit classes cloth 8186 shirt 772 tie 1022
+LOOK suit vest verts 344, trim verts 1326 (open edges 760)
+LOOK suit extras ['Grix vest button 1', 'Grix vest button 2', 'Grix vest button 3', 'Grix gold pocket square']
+LOOK hands scaled 1.5 ['wrist.L', 'wrist.R']
+GOBLIN POLISH teeth: 32 teeth pointed (amount 0.75), 33 islands
+GOBLIN POLISH hands scaled 1.32 ['wrist.L', 'wrist.R']
+Info: Saved as "grix-mpfb-face-base.blend"
+SAVED MODEL:  /home/runner/studio-work/mags/model/grix-mpfb-face-base.blend
+Blender 4.5.18 LTS (hash 4b433dc91dcc built 2026-12-15 01:32:49)
+OBJ import of 'base.obj' took 13.38 ms
+OBJ import of 'jacket_tie_pants.obj' took 7.25 ms
+OBJ import of 'high-poly.obj' took 1.67 ms
+OBJ import of 'teeth_base.obj' took 2.88 ms
+OBJ import of 'ponytail01.obj' took 2.10 ms
+OBJ import of 'mind_eyebrows_03.obj' took 6.27 ms
+OBJ import of 'boots_ankle_male.obj' took 1.62 ms
+Fra:1 Mem:127.49M (Peak 131.38M) | Time:00:00.02 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Mags GoldCandle / adaptable face mesh
+Fra:1 Mem:136.25M (Peak 136.25M) | Time:00:00.16 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Mags GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:145.50M (Peak 146.64M) | Time:00:00.17 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Mags GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:150.35M (Peak 150.35M) | Time:00:00.29 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Mags GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:154.88M (Peak 154.88M) | Time:00:00.38 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Mags GoldCandle / adaptable face mesh.ponytail01
+Fra:1 Mem:158.24M (Peak 158.24M) | Time:00:00.42 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Mags GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:158.24M (Peak 158.24M) | Time:00:00.42 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix bushy brow l
+Fra:1 Mem:158.44M (Peak 158.44M) | Time:00:00.42 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix bushy brow r
+Fra:1 Mem:158.45M (Peak 158.45M) | Time:00:00.42 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:158.99M (Peak 158.99M) | Time:00:00.42 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:159.13M (Peak 159.13M) | Time:00:00.42 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:159.33M (Peak 159.33M) | Time:00:00.42 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:159.36M (Peak 159.36M) | Time:00:00.42 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:159.38M (Peak 159.38M) | Time:00:00.42 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:159.43M (Peak 159.43M) | Time:00:00.42 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:159.67M (Peak 159.67M) | Time:00:00.42 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:159.71M (Peak 159.71M) | Time:00:00.42 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:160.09M (Peak 160.09M) | Time:00:00.42 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Initializing
+Fra:1 Mem:138.11M (Peak 160.09M) | Time:00:00.43 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Images | Loading Suit-tie-Jacket-diff.png
+Fra:1 Mem:123.93M (Peak 160.09M) | Time:00:00.44 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:123.93M (Peak 160.09M) | Time:00:00.44 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:123.93M (Peak 160.09M) | Time:00:00.44 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:123.93M (Peak 160.09M) | Time:00:00.44 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Loading render kernels (may take a few minutes the first time)
+Fra:1 Mem:124.03M (Peak 160.09M) | Time:00:00.44 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Procedurals
+Fra:1 Mem:124.03M (Peak 160.09M) | Time:00:00.44 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:124.03M (Peak 160.09M) | Time:00:00.44 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:124.03M (Peak 160.09M) | Time:00:00.44 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:124.03M (Peak 160.09M) | Time:00:00.44 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:124.03M (Peak 160.09M) | Time:00:00.44 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:124.04M (Peak 160.09M) | Time:00:00.44 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:124.04M (Peak 160.09M) | Time:00:00.44 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Particle Systems | Copying Particles to device
+Fra:1 Mem:124.04M (Peak 160.09M) | Time:00:00.44 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:124.04M (Peak 160.09M) | Time:00:00.44 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:124.04M (Peak 160.09M) | Time:00:00.44 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:129.21M (Peak 160.09M) | Time:00:00.44 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:129.21M (Peak 160.09M) | Time:00:00.44 | Mem:21.20M, Peak:21.20M | Scene, ViewLayer | Updating Geometry BVH base 2/1 | Building BVH
+Fra:1 Mem:129.21M (Peak 160.09M) | Time:00:00.44 | Mem:21.66M, Peak:21.66M | Scene, ViewLayer | Updating Geometry BVH base 2/1 | Building BVH 0%
+Fra:1 Mem:129.21M (Peak 160.09M) | Time:00:00.44 | Mem:22.22M, Peak:22.69M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:129.21M (Peak 160.09M) | Time:00:00.44 | Mem:22.22M, Peak:22.69M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:129.21M (Peak 160.09M) | Time:00:00.46 | Mem:32.38M, Peak:37.24M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:129.21M (Peak 160.09M) | Time:00:00.46 | Mem:32.38M, Peak:37.24M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:133.96M (Peak 160.09M) | Time:00:00.46 | Mem:32.38M, Peak:37.24M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:133.96M (Peak 160.09M) | Time:00:00.46 | Mem:37.13M, Peak:37.24M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:133.96M (Peak 160.09M) | Time:00:00.46 | Mem:37.13M, Peak:37.24M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:133.96M (Peak 160.09M) | Time:00:00.46 | Mem:37.13M, Peak:37.24M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:133.96M (Peak 160.09M) | Time:00:00.46 | Mem:37.13M, Peak:37.24M | Scene, ViewLayer | Updating Images | Loading Suit-tie-Jacket-bump.png
+Fra:1 Mem:133.96M (Peak 160.09M) | Time:00:00.46 | Mem:37.13M, Peak:37.24M | Scene, ViewLayer | Updating Images | Loading ponytail01_diffuse.png
+Fra:1 Mem:133.96M (Peak 160.09M) | Time:00:00.46 | Mem:37.13M, Peak:37.24M | Scene, ViewLayer | Updating Images | Loading teeth.png
+Fra:1 Mem:185.96M (Peak 185.96M) | Time:00:00.54 | Mem:89.13M, Peak:89.13M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:185.96M (Peak 185.96M) | Time:00:00.54 | Mem:89.13M, Peak:89.13M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:185.96M (Peak 185.96M) | Time:00:00.54 | Mem:89.21M, Peak:89.21M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:185.96M (Peak 185.96M) | Time:00:00.54 | Mem:89.21M, Peak:89.21M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:185.96M (Peak 185.96M) | Time:00:00.54 | Mem:89.21M, Peak:89.21M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:185.96M (Peak 185.96M) | Time:00:00.54 | Mem:89.21M, Peak:89.21M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:185.96M (Peak 185.96M) | Time:00:00.54 | Mem:89.13M, Peak:89.21M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:185.96M (Peak 185.96M) | Time:00:00.54 | Mem:89.21M, Peak:89.21M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:185.96M (Peak 185.96M) | Time:00:00.54 | Mem:89.21M, Peak:89.21M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:185.97M (Peak 185.97M) | Time:00:00.54 | Mem:89.21M, Peak:89.21M | Scene, ViewLayer | Loading denoising kernels (may take a few minutes the first time)
+Fra:1 Mem:185.97M (Peak 185.97M) | Time:00:00.54 | Mem:89.21M, Peak:89.21M | Scene, ViewLayer | Sample 0/16
+Fra:1 Mem:211.06M (Peak 211.06M) | Time:00:00.68 | Remaining:00:02.10 | Mem:114.27M, Peak:114.27M | Scene, ViewLayer | Sample 1/16
+Fra:1 Mem:221.61M (Peak 237.43M) | Time:00:04.44 | Mem:114.27M, Peak:114.27M | Scene, ViewLayer | Sample 16/16
+Fra:1 Mem:221.61M (Peak 237.43M) | Time:00:04.44 | Mem:114.27M, Peak:114.27M | Scene, ViewLayer | Finished
+Saved: '/home/runner/studio-work/team/body/mags-body-front.png'
+Time: 00:04.52 (Saving: 00:00.07)
+
+Fra:1 Mem:129.60M (Peak 133.49M) | Time:00:00.02 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Mags GoldCandle / adaptable face mesh
+Fra:1 Mem:138.35M (Peak 138.35M) | Time:00:00.16 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Mags GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j
+Fra:1 Mem:147.61M (Peak 148.75M) | Time:00:00.18 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Mags GoldCandle / adaptable face mesh.high-poly
+Fra:1 Mem:150.46M (Peak 150.46M) | Time:00:00.29 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Mags GoldCandle / adaptable face mesh.teeth_base
+Fra:1 Mem:154.99M (Peak 154.99M) | Time:00:00.39 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Mags GoldCandle / adaptable face mesh.ponytail01
+Fra:1 Mem:158.35M (Peak 158.35M) | Time:00:00.43 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Mags GoldCandle / adaptable face mesh.toigo_ankle_boots_male
+Fra:1 Mem:158.35M (Peak 158.35M) | Time:00:00.43 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix bushy brow l
+Fra:1 Mem:158.55M (Peak 158.55M) | Time:00:00.43 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix gold pocket square
+Fra:1 Mem:158.58M (Peak 158.58M) | Time:00:00.43 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix bushy brow r
+Fra:1 Mem:159.20M (Peak 159.20M) | Time:00:00.43 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 3
+Fra:1 Mem:159.40M (Peak 159.40M) | Time:00:00.43 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 2
+Fra:1 Mem:159.43M (Peak 159.43M) | Time:00:00.43 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix vest button 1
+Fra:1 Mem:159.42M (Peak 159.43M) | Time:00:00.43 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring L
+Fra:1 Mem:159.44M (Peak 159.44M) | Time:00:00.43 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail L
+Fra:1 Mem:159.49M (Peak 159.49M) | Time:00:00.43 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring R
+Fra:1 Mem:159.57M (Peak 159.57M) | Time:00:00.43 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring bail R
+Fra:1 Mem:159.66M (Peak 159.66M) | Time:00:00.43 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix GoldCandle coin earring L
+Fra:1 Mem:159.70M (Peak 159.70M) | Time:00:00.43 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Synchronizing object | Grix coin earring ring R
+Fra:1 Mem:160.09M (Peak 160.09M) | Time:00:00.44 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Initializing
+Fra:1 Mem:138.11M (Peak 160.09M) | Time:00:00.44 | Mem:0.00M, Peak:0.00M | Scene, ViewLayer | Updating Images | Loading Suit-tie-Jacket-diff.png
+Fra:1 Mem:123.93M (Peak 160.09M) | Time:00:00.45 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Waiting for render to start
+Fra:1 Mem:123.93M (Peak 160.09M) | Time:00:00.45 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Updating Scene
+Fra:1 Mem:123.93M (Peak 160.09M) | Time:00:00.45 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Updating Shaders
+Fra:1 Mem:123.93M (Peak 160.09M) | Time:00:00.45 | Mem:16.00M, Peak:16.00M | Scene, ViewLayer | Loading render kernels (may take a few minutes the first time)
+Fra:1 Mem:124.03M (Peak 160.09M) | Time:00:00.45 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Procedurals
+Fra:1 Mem:124.03M (Peak 160.09M) | Time:00:00.45 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Background
+Fra:1 Mem:124.03M (Peak 160.09M) | Time:00:00.45 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Camera
+Fra:1 Mem:124.03M (Peak 160.09M) | Time:00:00.45 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Meshes Flags
+Fra:1 Mem:124.03M (Peak 160.09M) | Time:00:00.45 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Objects
+Fra:1 Mem:124.03M (Peak 160.09M) | Time:00:00.45 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:1 Mem:124.04M (Peak 160.09M) | Time:00:00.45 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Particle Systems
+Fra:1 Mem:124.04M (Peak 160.09M) | Time:00:00.45 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Particle Systems | Copying Particles to device
+Fra:1 Mem:124.04M (Peak 160.09M) | Time:00:00.45 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Meshes
+Fra:1 Mem:124.04M (Peak 160.09M) | Time:00:00.45 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:1 Mem:124.04M (Peak 160.09M) | Time:00:00.45 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:1 Mem:129.21M (Peak 160.09M) | Time:00:00.45 | Mem:16.02M, Peak:16.02M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:1 Mem:129.21M (Peak 160.09M) | Time:00:00.45 | Mem:21.20M, Peak:21.20M | Scene, ViewLayer | Updating Geometry BVH base 2/1 | Building BVH
+Fra:1 Mem:129.21M (Peak 160.09M) | Time:00:00.45 | Mem:21.66M, Peak:21.66M | Scene, ViewLayer | Updating Geometry BVH base 2/1 | Building BVH 0%
+Fra:1 Mem:129.21M (Peak 160.09M) | Time:00:00.45 | Mem:22.22M, Peak:22.69M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:1 Mem:129.21M (Peak 160.09M) | Time:00:00.45 | Mem:22.22M, Peak:22.69M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:1 Mem:129.21M (Peak 160.09M) | Time:00:00.47 | Mem:32.38M, Peak:37.24M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:1 Mem:129.21M (Peak 160.09M) | Time:00:00.47 | Mem:32.38M, Peak:37.24M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:1 Mem:133.96M (Peak 160.09M) | Time:00:00.47 | Mem:32.38M, Peak:37.24M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:1 Mem:133.96M (Peak 160.09M) | Time:00:00.47 | Mem:37.13M, Peak:37.24M | Scene, ViewLayer | Updating Objects Flags
+Fra:1 Mem:133.96M (Peak 160.09M) | Time:00:00.47 | Mem:37.13M, Peak:37.24M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:1 Mem:133.96M (Peak 160.09M) | Time:00:00.47 | Mem:37.13M, Peak:37.24M | Scene, ViewLayer | Updating Images
+Fra:1 Mem:133.96M (Peak 160.09M) | Time:00:00.47 | Mem:37.13M, Peak:37.24M | Scene, ViewLayer | Updating Images | Loading Suit-tie-Jacket-bump.png
+Fra:1 Mem:149.96M (Peak 160.09M) | Time:00:00.47 | Mem:37.13M, Peak:37.24M | Scene, ViewLayer | Updating Images | Loading brown_eye.png
+Fra:1 Mem:149.96M (Peak 160.09M) | Time:00:00.47 | Mem:37.13M, Peak:37.24M | Scene, ViewLayer | Updating Images | Loading ponytail01_diffuse.png
+Fra:1 Mem:185.96M (Peak 185.96M) | Time:00:00.55 | Mem:89.13M, Peak:89.13M | Scene, ViewLayer | Updating Camera Volume
+Fra:1 Mem:185.96M (Peak 185.96M) | Time:00:00.55 | Mem:89.13M, Peak:89.13M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:185.96M (Peak 185.96M) | Time:00:00.55 | Mem:89.21M, Peak:89.21M | Scene, ViewLayer | Updating Lights
+Fra:1 Mem:185.96M (Peak 185.96M) | Time:00:00.55 | Mem:89.21M, Peak:89.21M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:1 Mem:185.96M (Peak 185.96M) | Time:00:00.55 | Mem:89.21M, Peak:89.21M | Scene, ViewLayer | Updating Integrator
+Fra:1 Mem:185.96M (Peak 185.96M) | Time:00:00.55 | Mem:89.21M, Peak:89.21M | Scene, ViewLayer | Updating Film
+Fra:1 Mem:185.96M (Peak 185.96M) | Time:00:00.55 | Mem:89.13M, Peak:89.21M | Scene, ViewLayer | Updating Lookup Tables
+Fra:1 Mem:185.96M (Peak 185.96M) | Time:00:00.55 | Mem:89.21M, Peak:89.21M | Scene, ViewLayer | Updating Baking
+Fra:1 Mem:185.96M (Peak 185.96M) | Time:00:00.55 | Mem:89.21M, Peak:89.21M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:1 Mem:185.97M (Peak 185.97M) | Time:00:00.55 | Mem:89.21M, Peak:89.21M | Scene, ViewLayer | Loading denoising kernels (may take a few minutes the first time)
+Fra:1 Mem:185.97M (Peak 185.97M) | Time:00:00.55 | Mem:89.21M, Peak:89.21M | Scene, ViewLayer | Sample 0/16
+Fra:1 Mem:211.06M (Peak 211.06M) | Time:00:00.65 | Remaining:00:01.44 | Mem:114.27M, Peak:114.27M | Scene, ViewLayer | Sample 1/16
+Fra:1 Mem:221.61M (Peak 237.43M) | Time:00:03.79 | Mem:114.27M, Peak:114.27M | Scene, ViewLayer | Sample 16/16
+Fra:1 Mem:221.61M (Peak 237.43M) | Time:00:03.79 | Mem:114.27M, Peak:114.27M | Scene, ViewLayer | Finished
+Saved: '/home/runner/studio-work/team/body/mags-body-side.png'
+Time: 00:03.82 (Saving: 00:00.03)
+
+GOBLIN POLISH body stills ['/home/runner/studio-work/team/body/mags-body-front.png', '/home/runner/studio-work/team/body/mags-body-side.png'] height 1.616
+
+Blender quit

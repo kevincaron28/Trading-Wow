@@ -1,0 +1,13 @@
+{
+  "anchor": "mags",
+  "name": "Mags GoldCandle",
+  "changed": [
+    "hands lowest hand 1.266, counter 1.225, lowered 0.037 m",
+    "skin Mags GoldCandle skin {'hue': 0.6, 'sat': 1.2, 'val': 0.55}",
+    "skin smooth Mags GoldCandle skin BUMP",
+    "suit Mags GoldCandle / adaptable face mesh.toigo_male_suit_tie_and_j",
+    "eyes Mags GoldCandle / adaptable face mesh.high-poly (1.0, 0.7, 0.1, 1)",
+    "hair Mags GoldCandle / adaptable face mesh.ponytail01 (0.035, 0.012, 0.006, 1)",
+    "brows Grix bushy brows"
+  ]
+}
