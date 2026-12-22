@@ -440,14 +440,18 @@ are later and stay refused by `show_lines.vet()`; the goblin world is the Steamw
   Winter Veil runs (reported Dec 15 to Jan 2 for Forever; check a Blizzard source and add it to
   `docs/WOW_FOREVER_CONTEXT.md` first), use Winter Veil hellos, sign-offs and a Fenwick reply. Needs "Winter", "Veil",
   "Feast" in `show_lines.LORE`. Later holidays only on Blizzard-posted dates. Size: S.
+  Built Dec 22 in PR 323: `line_bank.EVENTS` (Dec 15 to Jan 2), 15 hellos and 9 sign-offs, Dec 24 and 25 greet with Winter Veil; order is holiday, Tuesday reset, event, mood. Status: waits on Kevin's yes.
 - [ ] **W2. In-world segment names.** The Gadgetzan Wire (alerts, Zip), Fenwick's Ledger (market index), Guild Bank Hour
   (raid desk), Across the Counter (faction gap), Dockside Flip (flip of the day), The Workbench (top craft). On the strap,
   in Grix's toss (`TOSS_LEAD`/`SEGMENT_TOSS`) and as the podcast's segment names. Size: S.
+  Built Dec 22 in PR 323 for the straps and Grix's tosses (BREAKING + ZIP • GADGETZAN WIRE, GUILD BANK HOUR + MAGS • RAID DESK, ACROSS THE COUNTER; Fenwick's Ledger was already there). Dockside Flip and the podcast's segment names are still open. Status: waits on Kevin's yes.
 - [ ] **W3. Mags names the raids.** Allow the phrases Barrow Deeps, Hyjal Summit and Onyxia's Lair, and Drakefire Amulet,
   in `vet()` (the dragon's name alone stays refused), and give the raid desk parts that use them with the reviewed facts
   (attunement, fire resistance). Size: S.
+  Built Dec 22 in PR 323: tosses, replies and Mags's tags. Status: waits on Kevin's yes.
 - [ ] **W4. Neutral goblins.** A running bit for the faction gap: Steamwheedle trades with both sides. Parts for Grix's
   react and Zip's reply. Size: S.
+  Built Dec 22 in PR 323: Grix's reacts, tosses and Zip's replies. Status: waits on Kevin's yes.
 - [ ] **W5. Podcast by ear.** A harbour bed (waves, gulls, creaking dock) under the cold open only, one padded ship's bell
   per segment change and a lower bell for the sign-off, from `goblin_audio.py`'s own sounds. Size: S.
 - [ ] **W6. Zeppelin past the window.** An original low-poly goblin zeppelin crossing the harbour window behind Mags now and

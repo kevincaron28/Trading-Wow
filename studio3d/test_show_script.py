@@ -347,7 +347,8 @@ def test_sign_off_takes_about_two_seconds():
     # about 5 s; the subscribe line is about 2 s at the anchors' speaking speed.
     for kinds in combos():
         sign = S.build(load(kinds))["beats"][-1]
-        assert sign["role"] == "sign" and sign["voice"] in S.CLOSE, sign
+        event = S.LB.event_closes(load(kinds)[kinds[0]].get("key", load(kinds)[kinds[0]].get("date", ""))) or []   # ROADMAP W1
+        assert sign["role"] == "sign" and (sign["voice"] in S.CLOSE or sign["voice"] in event), sign
         assert "{" not in sign["voice"] and S.words(sign["voice"]) / S.WPS <= 2.6, sign["voice"]
 
 

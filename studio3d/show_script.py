@@ -22,10 +22,13 @@ import hashlib, os, re
 from datetime import date as _date
 
 NAMES = {"grix": "Grix", "zip": "Zip", "mags": "Mags", "fenwick": "Fenwick"}
-DESK_LABEL = {"grix": "LEAD ANCHOR", "zip": "ALERTS DESK", "mags": "RAID PREP", "fenwick": "BLIZZARD NEWS"}
+# In-world segment names (Kevin, Dec 22: "Build the top four", ROADMAP W2): Zip's alerts are the Gadgetzan Wire, Mags's raid
+# show is Guild Bank Hour, the faction gap is Across the Counter. Fenwick's news keeps BLIZZARD NEWS (it is Blizzard's word).
+DESK_LABEL = {"grix": "LEAD ANCHOR", "zip": "GADGETZAN WIRE", "mags": "RAID DESK", "fenwick": "BLIZZARD NEWS"}
 DESK = {"daily": "grix", "weekly": "grix", "alert": "zip", "raid": "mags", "news": "fenwick", "gap": "zip"}
 KIND_LABEL = {"gap": "MARKET WALL"}   # desk line for a show that isn't that anchor's usual desk
-STRAP = {"daily": "TOP STORY", "weekly": "WEEK IN GOLD", "alert": "BREAKING", "raid": "RAID PREP", "news": "BLIZZARD NEWS", "gap": "FACTION GAP"}
+STRAP = {"daily": "TOP STORY", "weekly": "WEEK IN GOLD", "alert": "BREAKING", "raid": "GUILD BANK HOUR", "news": "BLIZZARD NEWS",
+         "gap": "ACROSS THE COUNTER"}
 # Regular segments inside Grix's own daily and weekly show (Kevin, Dec 19: more of Mags and Fenwick). Each takes one of the
 # host episode's verified scenes, word for word: Fenwick reads the index, Mags the flip, craft or flip scorecard.
 SEGMENT = {"MARKET INDEX": "fenwick", "FLIP OF THE DAY": "mags", "TOP CRAFT": "mags", "FLIP SCORECARD": "mags"}
@@ -543,7 +546,8 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     hkey = host.get("key", host.get("date", ""))
     m = lead_mood(card) if card else "gold"
     opens = LB.holiday(hkey) or (LB.merged(LB.opens("reset"), L.RESET_OPEN) if L.is_tuesday(hkey) else   # US weekly reset day
-             COLD_OPEN if not m.startswith(("up", "down")) else LB.opens(m))
+             LB.event_opens(hkey) or   # an in-game event's days (Feast of Winter Veil; ROADMAP W1)
+             (COLD_OPEN if not m.startswith(("up", "down")) else LB.opens(m)))
     beat("grix", pick("open", opens).format(**{"with": (", with " + team_phrase(others)) if others else ""}),
          "quad", "open", kind=meta_kind, scene=host["scenes"][0])
     chosen_items = {}; reacted = [0]; called = set()
@@ -633,7 +637,8 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     if flags.get("quip") and not asided[0]:   # long show with no item of a known kind: one goblin line before the close
         q = pick("quip", L.texts(L.GOBLIN)); beat("grix", q, "single", "aside", kind=meta_kind, emote=L.emote_of(L.GOBLIN, q))
     team = team_phrase(others) if others else ""
-    beat("grix", pick("sign", (SIGN_ONE if len(others) == 1 else SIGN) if others else SIGN_SOLO).format(team=team), "quad", "sign", kind=meta_kind)
+    signs = LB.event_closes(hkey) or ((SIGN_ONE if len(others) == 1 else SIGN) if others else SIGN_SOLO)   # ROADMAP W1
+    beat("grix", pick("sign", signs).format(team=team), "quad", "sign", kind=meta_kind)
 
     for b in beats:   # every line names a WoW-style emote the animation can play (show_lines.EMOTES)
         if "emote" not in b:
