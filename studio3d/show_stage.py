@@ -381,13 +381,21 @@ centre = sum(everyone, Vector()) / len(everyone)
 xs = [v.x for v in everyone]; span = max(xs) - min(xs) + 1.2
 # The room: everyone across the frame, aimed at the desk so the floor stays a band at the bottom (Dec 18 stills
 # showed half a frame of floor).
-half_w = 36 * 9 / 16 / 2 / 28; ay = sum(heads[g].y for g in seated) / len(seated)
-aim('STAGE_WIDE', Vector((centre.x, ay - span / 2 / half_w, TOP + 1.4)), Vector((centre.x, ay, TOP + 0.35)), 28, 8.0)
+# Dec 22 (Kevin: "make sure we have the best angles"): the solo show (the short format, which posts by default) has one
+# head, so the old head-span framing put this "wide" 1.7 m from Grix, looking down at the desk top. The room shot now
+# always frames at least ROOM_SPAN of the set at the anchors' depth, from head height plus a little, on a 32 mm lens:
+# desk in the bottom third, anchors in the middle, the lead chart, header and arch above (show_shots.py has the grammar).
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); import show_shots as SH
+ay = sum(heads[g].y for g in seated) / len(seated)
+SH.room_wide(aim, centre, ay, span, TOP)
+SH.establish(aim, centre, ay, TOP)
 for gid, h in heads.items():
     aim(f'CLOSE_{gid}', h + off2, h - Vector((0, 0, 0.27)), lens2, 2.4)
     o3 = Matrix.Rotation(rigs[gid][0].rotation_euler.z - host_rig.rotation_euler.z, 3, 'Z') @ off3
     aim(f'THREEQ_{gid}', h + o3, h - Vector((0, 0, 0.55)), lens2, 3.2)
     if gid != 'grix': frame_pair(f'TWO_{gid}', heads['grix'], h)
+# Big moments (Grix's verdict): a tighter single from the close-up's own direction. Over-the-shoulder from behind Grix to an
+# anchor at the screen wall, for the toss and reply (the front two-shot had to be moved 2.5 m to see past Grix, Dec 22 lab).
 # Zip at the wall reads best a little wider: knees up, wall charts beside, shot straight through the gap
 # between Grix and the guest on his side of the curved desk (check_cameras() below moves it if anyone is in frame).
 for gid in standing:
@@ -396,6 +404,13 @@ for gid in standing:
 for gid, ph in seated.items():
     if gid == 'grix': continue
     h = heads[gid]; aim(f'CLOSE_{gid}', h + Matrix.Rotation(-ph, 3, 'Z') @ off2, h - Vector((0, 0, 0.27)), lens2, 2.4)
+# Big moments (Grix's verdict): a tighter single along each close-up's own line (after the guests' turn above).
+# Over-the-shoulder from behind Grix to an anchor at the screen wall, for the toss and reply (the front two-shot had to
+# be moved 2.5 m to see past Grix, Dec 22 set lab).
+for gid, h in heads.items():
+    SH.tight(aim, gid, h, cams_now=bpy.data.objects.get(f'CLOSE_{gid}'))
+for gid in standing:
+    SH.over_shoulder(aim, gid, heads[gid], heads['grix'])
 
 # Everyone in their place: listeners look at whoever talks, a speaker looks at the person they name ("Thanks, Zip"),
 # eyes first and the head after (show_gaze.py, media/ROADMAP.md item 8). Before the checks below, so they see the turns.
@@ -442,7 +457,10 @@ def own_cam(gid, t):
 plan = []
 for b in beats:
     spk, t0, t1 = b['speaker'], b['start'], b['start'] + b['length']
-    if b['shot'] == 'quad': plan.append((t0, 'STAGE_WIDE', spk))
+    special = SH.cut(b, heads, standing)          # the cut plan per segment (show_shots.CUTS): None = the usual camera
+    if special:
+        plan.append((t0, special, spk))
+    elif b['shot'] == 'quad': plan.append((t0, 'STAGE_WIDE', spk))
     elif b['shot'] == 'two':
         guest = b['speaker'] if b['speaker'] != 'grix' else (b.get('partner') or 'grix')
         plan.append((t0, f'TWO_{guest}' if guest in heads and guest != 'grix' else 'STAGE_WIDE', spk))
@@ -460,6 +478,12 @@ scene.timeline_markers.clear()
 for t, c, s in merged:
     m = scene.timeline_markers.new(c, frame=fr(t)); m.camera = bpy.data.objects[c]
 scene.camera = bpy.data.objects[merged[0][1]]
+# The establishing shot is a crane move over its segment (show_shots.crane), after the cut list is final.
+for i, (t, c, s_) in enumerate(merged):
+    if c == 'ESTABLISH':
+        t_end = merged[i + 1][0] if i + 1 < len(merged) else t + 3.0
+        print('STAGE crane ESTABLISH %.2f-%.2f s: %s m' % (t, t_end, SH.crane(bpy.data.objects['ESTABLISH'], fr(t), fr(t_end))), flush=True)
+        break
 
 # ---- Checks before anyone sees a frame (Kevin, Dec 18: "make sure news room is perfect and no elements seem off").
 def in_frame(P, T, lens, pts):
@@ -481,8 +505,8 @@ def blocked(P, gid, frame):
 
 
 def subjects(cam):
-    if cam == 'STAGE_WIDE': return set(heads)
-    if cam.startswith('TWO_'): return {'grix', cam[4:]}
+    if cam in ('STAGE_WIDE', 'ESTABLISH'): return set(heads)
+    if cam.startswith(('TWO_', 'OTS_')): return {'grix', cam[4:]}
     return {cam.split('_', 1)[1]} if cam.split('_', 1)[1] in heads else set(heads)
 
 
@@ -523,7 +547,7 @@ for cam, frames in cut_frames.items():
     T = P0 + (ob.matrix_world.to_3x3() @ Vector((0, 0, -1))) * (ob.data.dof.focus_distance or 4.0)
     intr = others(P0, T, lens0, cam, frames); blk = faces_blocked(P0, cam, frames)
     P, ln = P0, lens0
-    if (intr or blk) and cam != 'STAGE_WIDE':
+    if (intr or blk) and cam not in ('STAGE_WIDE', 'ESTABLISH'):
         # Someone else is in the shot or in front of the face: try camera spots around this one, same aim and
         # framing (lens follows the distance), nearest clean spot wins.
         d0 = (T - P0).length; cands = []
@@ -593,9 +617,9 @@ uv = {}
 for c in [o for o in scene.objects if o.type == 'CAMERA']:
     uv[c.name] = {g: [round(v, 4) for v in world_to_camera_view(scene, c, h)[:2]] for g, h in heads.items()}
 # Stop before hours of rendering if a shot misses the face it is about.
-lost = [f'{g} in {c}' for c in cut_frames if c != 'STAGE_WIDE' for g in sorted(subjects(c))
+lost = [f'{g} in {c}' for c in cut_frames if c not in ('STAGE_WIDE', 'ESTABLISH') for g in sorted(SH.must_see(c, subjects(c)))
         if not (0.05 < uv[c][g][0] < 0.95 and 0.2 < uv[c][g][1] < 0.95)]
-print('STAGE check faces in frame: %s' % ({c: {g: uv[c][g] for g in sorted(subjects(c))} for c in cut_frames if c != 'STAGE_WIDE'}), flush=True)
+print('STAGE check faces in frame: %s' % ({c: {g: uv[c][g] for g in sorted(subjects(c))} for c in cut_frames if c not in ('STAGE_WIDE', 'ESTABLISH')}), flush=True)
 if lost: raise SystemExit('STAGE ERROR: face out of frame: ' + ', '.join(lost))
 a.shots.write_text(json.dumps(dict(stage=True, cameras=[dict(start=t, camera=c, speaker=s) for t, c, s in merged], head_uv=uv), indent=2))
 # Goblin-tech atmosphere (wow_look.py): lantern light, steam, turning gears, weathered skin. WOW_LOOK=0 turns it off.
