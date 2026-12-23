@@ -31,7 +31,7 @@ STRAP = {"daily": "TOP STORY", "weekly": "WEEK IN GOLD", "alert": "BREAKING", "r
          "gap": "ACROSS THE COUNTER"}
 # Regular segments inside Grix's own daily and weekly show (Kevin, Dec 19: more of Mags and Fenwick). Each takes one of the
 # host episode's verified scenes, word for word: Fenwick reads the index, Mags the flip, craft or flip scorecard.
-SEGMENT = {"MARKET INDEX": "fenwick", "FLIP OF THE DAY": "mags", "TOP CRAFT": "mags", "FLIP SCORECARD": "mags",
+SEGMENT = {"MARKET INDEX": "fenwick", "INDEX BOARD": "fenwick", "FLIP OF THE DAY": "mags", "TOP CRAFT": "mags", "FLIP SCORECARD": "mags",
            "AFTER THE PATCH": "fenwick",   # ROADMAP F2: Fenwick reads how the market moved since Blizzard's post
            "GATHERED MATS": "fenwick"}     # ROADMAP F9: Fenwick reads the three gathered-material indexes (media/gathering.py)
 SEGMENT_STRAP = {"fenwick": "FENWICK'S LEDGER", "mags": "MAGS'S WORKBENCH"}
@@ -74,6 +74,30 @@ LONG_TARGET = {"gap": 45.0, "weekly": 45.0}
 # The news Short keeps up to three changes (Kevin, Dec 22, media/ROADMAP.md item 50: "it mentions there are mage buffs but doesnt
 # say what are the actuall buffs ... while also reducing the amount of wasted air time"): the length budget still trims them.
 SHORT_KEEP = {"daily": 2, "weekly": 2, "alert": 2, "raid": 2, "news": 3, "gap": 1}
+# More information (Kevin, Dec 23: "can we include more information in some shows? ... a couple items, or see more indexes";
+# he picked all five suggestions): the daily and weekly Short say the lead mover, the biggest mover the other way, the
+# index board (produce.py INDEX BOARD: the GoldCandle 100 and the sectors that moved most, in place of the GoldCandle 100
+# card) and one money tip (flip of the day, flip scorecard or top craft);
+# raid prep says its index and one shopping list card with the top three items (produce.py raid_list). To make room, a Short
+# has no tradeskill aside and a shorter hello. These shows get their own length; GOLDCANDLE_MORE_INFO=off gives back the old.
+MORE_KEEP = {"daily": 4, "weekly": 4}
+# (aim by word estimate, hard maximum of the real voiced show) in seconds; real voices run about a fifth over the estimate
+MORE_LENGTH = {"daily": (40.0, 48.0), "weekly": (40.0, 48.0), "raid": (30.0, 36.0)}
+TIP = ("FLIP OF THE DAY", "FLIP SCORECARD", "TOP CRAFT")
+
+
+def more_info(value=None):
+    v = str(value if value is not None else os.environ.get("GOLDCANDLE_MORE_INFO", "on")).strip().lower()
+    return v not in ("0", "off", "no", "false")
+
+
+def short_keep(kind):
+    return MORE_KEEP.get(kind, SHORT_KEEP.get(kind, 1)) if more_info() else SHORT_KEEP.get(kind, 1)
+
+
+def _one_kind(kinds):
+    ks = list(kinds or [])
+    return ks[0] if len(ks) == 1 else None
 
 # Tighter shows (Kevin, Dec 22: "the latest episodes seem to have little important information compared to all the filler
 # talk or exchange"). On by default; GOLDCANDLE_TIGHT=0 gives back the looser show of the morning of Dec 22. Facts first,
@@ -108,6 +132,15 @@ def shorter(options, slot):
     return keep
 
 
+def shortest(options, most=5):
+    """The hellos of a bank with at most `most` words (placeholders not counted), else the tight ones (TIGHT_WORDS)."""
+    keep = [o for o in options if len(re.sub(r"\{\w+\}", "", o).split()) <= most]
+    if not keep: return shorter(options, "open")
+    if isinstance(options, LB.Walk):
+        out = LB.Walk(keep); out.per = getattr(options, "per", 1); return out
+    return keep
+
+
 def unlabel(voice):
     """A story line without its bare label sentence, when tight; the rest is the scene's own words."""
     return LABEL_LEAD.sub("", voice, count=1) if tight() else voice
@@ -127,13 +160,16 @@ def target(kinds, mode=None):
         return LIST_BUDGET
     kinds = list(kinds)
     if length(mode) == "short":
-        return SHORT_BUDGET
+        k = _one_kind(kinds)
+        return MORE_LENGTH[k][0] if more_info() and k in MORE_LENGTH else SHORT_BUDGET
     return max(LONG_TARGET[k] for k in kinds) if kinds and all(k in LONG_TARGET for k in kinds) else BUDGET
 
 
 def hard_max(mode=None, episodes=None):
     """Seconds a show may never run past (show3d.py plans again with the real line lengths until it fits)."""
     if length(mode) == "short" and full_list(episodes): return LIST_MAX
+    k = _one_kind(episodes)
+    if length(mode) == "short" and more_info() and k in MORE_LENGTH: return MORE_LENGTH[k][1]
     return SHORT_MAX if length(mode) == "short" else 90.0
 
 
@@ -451,7 +487,26 @@ def items_named(ep, idx):
     return out
 
 
+def more_order(kind, ep, skip_lead=False):
+    """Scene order for the more-information shows, by label (produce.py's scene order differs from day to day): the lead,
+    the biggest mover the other way, the index board (else the GoldCandle 100), one money tip, then the rest. Raid prep: its
+    index, the shopping list card, then the rest."""
+    sc = ep["scenes"]; n = range(len(sc)); lab = lambda i: sc[i].get("label")
+    if kind == "raid":
+        first = [i for i in n if lab(i) == "RAID PREP INDEX"] + [i for i in n if lab(i) == "SHOPPING LIST" and sc[i].get("rows")]
+        out = first + [i for i in n if i not in first]
+    else:
+        tip = ([i for i in n if lab(i) in PAYDAY] or [i for i in n if lab(i) in TIP])[:1]   # a paying cooldown is the day's tip
+        board = [i for i in n if lab(i) == "INDEX BOARD"]
+        groups = [[0], [i for i in n if i and lab(i) in ("TOP GAINER", "TOP FALLER")][:1], board or [i for i in n if lab(i) == "MARKET INDEX"], tip]
+        out = list(dict.fromkeys(i for g in groups for i in g))
+        out += [i for i in n if i not in out and lab(i) not in TIP + PAYDAY and not (board and lab(i) == "MARKET INDEX")]
+    return [i for i in out if not (skip_lead and i == 0)]
+
+
 def segment_scenes(kind, ep, keep, skip_lead=False):
+    if more_info() and (kind in MORE_KEEP or kind == "raid") and (kind != "raid" or any(s.get("rows") for s in ep["scenes"])):
+        return more_order(kind, ep, skip_lead)[:keep]
     order = [i for i in PRIORITY.get(kind, range(len(ep["scenes"]))) if i < len(ep["scenes"]) and not (skip_lead and i == 0)]
     if kind in ("daily", "weekly"):
         early = [i for i, s in enumerate(ep["scenes"]) if s.get("label") in EARLY and not (skip_lead and i == 0)]
@@ -494,7 +549,7 @@ def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timin
     # line when the long show has no aside (show_lines.py, Kevin Dec 22: "more script"). They are the first lines cut.
     flags = dict(react=2, link=True, bridge=True, segments=True, aside=True, tag=True, quip=True)
     if mode == "short":   # one story: no segments, bridge or cross-desk link; one reaction if it fits; straight from toss to story
-        keep = {k: len(episodes[k]["scenes"]) if (k == "news" and episodes[k].get("full_list")) else min(SHORT_KEEP.get(k, 1), len(episodes[k]["scenes"])) for k in keep}
+        keep = {k: len(episodes[k]["scenes"]) if (k == "news" and episodes[k].get("full_list")) else min(short_keep(k), len(episodes[k]["scenes"])) for k in keep}
         # quick: the desk's own short reply after Grix's toss (Zip, Mags), so a guest says a word of their own in a Short
         # too (media/ROADMAP.md item 49); cut before the aside when the show runs long.
         flags = dict(react=1, link=False, bridge=False, segments=False, reply=False, aside=True, tag=False, quip=False, quick=True)
@@ -502,6 +557,8 @@ def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timin
             flags.update(react=0, toss=False)   # straight away: no "Fenwick?", no "7 changes, Grix" again, no "Noted. Thanks"
         if tight():   # every Short goes the news Short's way: the hello names the guest, who reads the story straight away
             flags.update(react=0, toss=False, quick=False)
+        if more_info():   # room for the facts: no tradeskill aside, and the shortest hellos of the bank
+            flags.update(aside=False, short_open=True)
     elif tight():     # long: one short toss per desk, a reply only with the news count, one reaction, no bridge/link/tag/quip
         flags.update(react=1, link=False, bridge=False, tag=False, quip=False, reply="count")
     if not extras:   # the show with no extra lines at all (test_show_lines.py compares against it)
@@ -601,7 +658,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
              LB.event_opens(hkey) or   # an in-game event's days (Feast of Winter Veil; ROADMAP W1)
              (COLD_OPEN if not m.startswith(("up", "down")) else LB.opens(m)))
     named = others if (not tight() or not flags.get("toss", True)) else []   # tight long: each toss names its goblin
-    beat("grix", pick("open", shorter(opens, "open")).format(**{"with": (", with " + team_phrase(named)) if named else ""}),
+    beat("grix", pick("open", shortest(opens) if flags.get("short_open") else shorter(opens, "open")).format(**{"with": (", with " + team_phrase(named)) if named else ""}),
          "quad", "open", kind=meta_kind, scene=host["scenes"][0])
     chosen_items = {}; reacted = [0]; called = set()
 

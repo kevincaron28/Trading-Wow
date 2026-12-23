@@ -118,13 +118,15 @@ def caption(im,voice):
     d.rounded_rectangle((68,1388,914,1556),radius=16,fill='#101721',outline='#34465C',width=2)
     for i,l in enumerate(lines[:4]):label(d,88,1404+i*35,l,size,WHITE,maxw=800)
 
-def speak(txt,wav, fallback='slt', anchor=None):
+def speak(txt,wav, fallback='slt', anchor=None, lang="en"):
     """Narrate one scene. With an anchor, that anchor's goblin voice (media/voices.py: Kokoro, else Piper, plus
-    pitch and tone effects that keep the timing); without one, the original Piper voice; flite as the last resort."""
-    if anchor or os.environ.get("KOKORO_MODEL"):
+    pitch and tone effects that keep the timing); without one, the original Piper voice; flite as the last resort.
+    lang "fr" (the French weekly): a French voice or an error, never an English voice reading French."""
+    if anchor or os.environ.get("KOKORO_MODEL") or lang=="fr":
         import voices
-        engine=voices.say(txt,wav,anchor or "grix")
+        engine=voices.say(txt,wav,anchor or "grix",lang=lang)
         if engine:return engine
+        if lang=="fr":raise RuntimeError("no French voice (Kokoro) available; the French show is not made with an English voice")
     voice=os.environ.get("PIPER_VOICE")
     if voice and not anchor:
         try:

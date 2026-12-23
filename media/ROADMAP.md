@@ -79,7 +79,7 @@ Size: **S** under half a day, **M** about a day, **L** several days, as rough gu
 Kevin asked for these on Dec 20 as plans for a future update. Nothing here is built, and nothing goes public until Kevin
 has seen or heard a first private sample. The hard rules in `media/AI_HANDOFF.md` apply as for every other item.
 
-- [ ] **28. Weekly GoldCandle podcast on Spotify.** An 8 to 12 minute audio version of the weekly reset: Grix hosts, Zip reacts, made from the same weekly recap file as the Tuesday Short, with no video render. Free tools and free hosting only. Who: Claude builds; Kevin answers the questions below and owns the Spotify account. Size: L. Status: planned (Kevin, Dec 20: "plan the podcast and add to roadmap for a future update"). Dec 22: step 1 built (Kevin: "start the weekly podcast in parallel"): `media/podcast.py` (Grix hosts, Zip reacts, Fenwick reads the market index, Mags the flips, crafts and raid supplies), `podcast_cover.py` (3000 px), `podcast_feed.py` (RSS for hosting B, not uploaded), `voice_compare.py` (Kevin: "refine voices before the podcast ... less robot") and two private workflows; a full week reads in about 5 minutes until the news and faction gap segments are added. Next: Kevin picks the voice and answers the questions below; the suggested defaults are 8 to 12 min, Grix and Zip with Fenwick on news weeks, hosting B, Tuesday noon, Spotify first, "GoldCandle Weekly", kcaronprojects@gmail.com
+- [ ] **28. Weekly GoldCandle podcast on Spotify.** An 8 to 12 minute audio version of the weekly reset: Grix hosts, Zip reacts, made from the same weekly recap file as the Tuesday Short, with no video render. Free tools and free hosting only. Who: Claude builds; Kevin answers the questions below and owns the Spotify account. Size: L. Status: planned (Kevin, Dec 20: "plan the podcast and add to roadmap for a future update"). Dec 22: step 1 built (Kevin: "start the weekly podcast in parallel"): `media/podcast.py` (Grix hosts, Zip reacts, Fenwick reads the market index, Mags the flips, crafts and raid supplies), `podcast_cover.py` (3000 px), `podcast_feed.py` (RSS for hosting B, not uploaded), `voice_compare.py` (Kevin: "refine voices before the podcast ... less robot") and two private workflows; a full week reads in about 5 minutes until the news and faction gap segments are added. Next: Kevin picks the voice and answers the questions below; the suggested defaults are 8 to 12 min, Grix and Zip with Fenwick on news weeks, hosting B, Tuesday noon, Spotify first, "GoldCandle Weekly", kcaronprojects@gmail.com Dec 23: a private episode passed every Apple and Spotify check and the feed fixes merged (PR 391); Kevin: "i love the podcast", "Start posting": posting on (switch file `GOLDCANDLE_PODCAST_AUTOPOST`, PR 395), first public episode Tuesday Dec 29 at noon Toronto. Spotify step: N5.
 - [ ] **29. Grix and the show inside the GoldCandle app.** The latest episode, Grix's weekly take and Grix as the app's guide, inside the app (this repo: `src/`, Android through Capacitor, version 1.7.0). Who: Claude builds; Kevin picks the pieces and approves screenshots. Size: M for the first app update, L for everything. Status: planned (Kevin, Dec 20: "a way to integrate grix and this project in the goldcandle app"). Dec 22: piece 1 is done another way (the app's Today's show card and episode list read `shows.json`, Dec 21). Next step: pieces 2 and 3 together in one app update (Grix's weekly take on the recap screen, Grix on the welcome tour and empty screens), English Grix lines, linking out to YouTube so the privacy policy stays as it is; screenshots for Kevin before any release
 
 #### Plan for item 28: the weekly podcast
@@ -252,6 +252,7 @@ or Windows box with Python 3.11: `pip install bpy==4.5.18` (Blender 4.5 as a Pyt
 stage passes again on a saved scene (emotes, finish) needs no MPFB and no GitHub runner.
 
 - [x] **P12 (Kevin, Dec 23 morning, on the merged trading floor: "I really dont like it, it looks AI made with unclear background, shapes that dont really represent anything except confusion as to what they are, we need to create a replica of the image i sent you to the best we can")** New set style `replica`, now the default (`studio3d/studio_replica.py`): the old wall of small screens and every prop that isn't in his picture leave the render (crates, barrels, coins, ticker machine, ropes, palms, lanterns, notices, cogs, side towers, desk monitors, coin press, balance, overhead rig); one big curved emerald candle-chart screen in a thick bolted brass frame with an emerald crystal cage, green lamp tubes, copper pipes, a gauge, a gear and chimney stacks on top; square brass goods panels either side (ore, potions, cloth, gold bars / gems, silver bars, a hide, a coin sack) with green lanterns and hanging lamps; tall arched multi-pane harbour windows with green banners; a big arched sky window above the screen; dark iron walls; the desk front in dark wood between brass posts with a gold candlestick cartouche; a polished dark platform with brass rings. Set lab: every camera passes. Pass 2 (Kevin chose "Keep refining"): taller screen with a chunkier riveted frame, goods panels 1.6 times bigger with glowing gold and brighter silver, brighter brass, brighter harbour windows, brass studs along the desk, a buttoned leather chair behind Grix, steam over the chimney stacks, four lantern posts on the platform. Claude test branches never render on Kevin's PC (workflow guard). Pass 3 (Kevin: "keep refining the studio, also make sure the screen in back works to visually show information or charts"): the big screen now shows the episode's own lead story, the real candles, item name, price and move built from the episode data (newsroom_trading_floor's lead screen moved onto it, 1.5 times brighter), on a plain emerald ground; flat screen so the content sits right on it. Later idea: switch the big screen to each story's chart as the show moves through its stories. Big screen shows a fixed rising chart for now (could follow the story's own prices later). Who: Claude. Size: M. Status: merged Dec 23 on Kevin's word ("Merge it") after a private test with the real anchors passed every camera check. Still open, as its own item: the big screen switching to each story's chart, and a brighter emerald look.
+- [ ] **P14 (Kevin, Dec 23, on the price cards: "Add it", then "Make it bigger")** The price cards already draw the item's real 24-hour price line (market_chart / line_chart), but it sat in a thin strip, smallest on the narrow card beside the anchor. The big number gives up height (104 px on the full card, 84 on the narrow one, from 124) and the line takes it: about a quarter taller on the full card, about half again on the narrow one, label inside the chart, "Prices as of" line kept. No line is drawn without real price history, as before. Who: Claude. Size: S. Status: PR open with before/after stills, waiting for Kevin's word to merge.
 - [x] **A1. Twelve WoW-style emotes.** `studio3d/show_emotes.py`: cheer, laugh, shrug, point, rub, bow, flex, wave,
   salute, nod, clap and think, one per line on its stressed word, from the script's `emote` field (scripts PR 279) or the
   line's role. Never twice in a row, at most twice a show, never over the habit or the coin flip. Seated goblins only.
@@ -545,6 +546,45 @@ are later and stay refused by `show_lines.vet()`; the goblin world is the Steamw
 - [x] **W12. Podcast item of the week.** One item told with its own tooltip facts from `item_info.py`, no drop-zone claims.
   Size: S. Done: merged Dec 23 (PR 368): Fenwick reads the busiest riser or faller of the week with up to three lines of its own tooltip (`tip/`), its kind and vendor price; lines that fail `podcast.tooltip_ok` (show_lines refusals plus drop, zone and vendor words) are dropped, no lines means no segment. Switch `GOLDCANDLE_PODCAST_ITEM=off`. Check the first real episode's script.txt.
 
+### Phase 14: new formats (Kevin, Dec 23)
+Kevin, Dec 23: "Should we add shows for the other auction houses or a french show ... should we use AI to generate script or
+ideas to make this polished and professional? (free ai)", then "Start both" (French weekly and the AI pass) and "Build both"
+(playlists and a long weekly). Labelled N1, N2 ... so they never clash with other numbers.
+
+- [ ] **N1. French weekly recap, "Semaine en Or".** The same verified week as Week in Gold, in standard French: French
+  script and gated French line bank (`studio3d/show_fr.py`), Kokoro French voices, French captions and screen words,
+  Blizzard's French item names, g/s/c kept. One render a week, only 2:00 to 8:30 UTC after the English weekly is made and
+  when nothing else is due; public at 7 AM Toronto. YouTube only, into the French playlist; no new social accounts.
+  Switch file `GOLDCANDLE_FRENCH_WEEKLY` (off). Who: Claude. Size: L. Status: built and merged Dec 23 (PR 390), off.
+  Kevin, Dec 23: "we continue working on french weekly tomorrow, change the voices and names" (he loves the podcast). Left,
+  when Kevin picks it up: new French voices and new place names (he steers), a Blender look at the hook, index chart and
+  sign-off, his OK of the first episode, then the switch file on main. Samples: `goldcandle-roadmap-2026-12-23/french-weekly/`.
+- [ ] **N2. Free AI wording pass.** `studio3d/script_polish.py` rewords each English show's lines once at plan time, before
+  voicing, with a free open model on the plan runner (llama.cpp and Qwen2.5-1.5B-Instruct, Apache-2.0; GitHub Models closed
+  July 30, 2026). Hard gate per line: figures unchanged and in order, names kept and none added, up/down and fact words kept,
+  `vet()` rules, at most 10 percent longer, the show no longer, `show_script.check()`. A line that fails keeps its original;
+  any error or timeout means the original script. Sign-off, verdicts and Blizzard news are never sent. Log: `polish.json` and
+  the job summary. Switch: repository variable `GOLDCANDLE_AI_POLISH=on` (default off). Who: Claude. Size: M. Status: merged
+  Dec 23 (PR 387), off. Next: one run of `goldcandle-ai-polish-preview.yml` (private, posts nothing) to check speed, memory
+  and wording; then Kevin decides whether to turn it on. Sample with a stand-in model: `goldcandle-roadmap-2026-12-23/ai-polish/`.
+- [ ] **N3. YouTube playlists per show.** Gold News (daily, Price Alert and Faction Gap), Week in Gold, Raid Prep, Blizzard
+  News and Semaine en Or. New videos join their playlist after upload (`media/playlists.py`, `publish.py`; never fails a post;
+  `GOLDCANDLE_YT_PLAYLISTS=off` turns it off). One-time setup: workflow "GoldCandle YouTube playlists setup", dry run then
+  apply, creates the five public playlists, sorts the videos already posted and saves the ids as the goldcandle-publish
+  variable `GOLDCANDLE_YT_PLAYLISTS`. The YouTube sign-in already has youtube.force-ssl (Dec 23). Who: Claude. Size: M.
+  Status: PR 393.
+- [ ] **N4. Long weekly on YouTube.** The weekly recap as an 8-minute 1920x1080 video drawn in 2D over the week's podcast
+  episode (no 3D render, about 12 to 22 minutes of one GitHub machine a week, outside the show queue): the speaker's framed
+  portrait and the crew, the weekly Short's own verified cards or cards built only from the spoken words, captions, W2
+  segment names, chapters, the title-card thumbnail and an end card with that week's Short (`media/long_weekly.py`; workflow
+  `goldcandle-long-weekly.yml` after the Tuesday podcast run). The 3D weekly Short stays the Short (TikTok, Instagram,
+  Facebook, Shorts). Posting: YouTube only, once the switch file `GOLDCANDLE_LONG_WEEKLY` is on main (off). Who: Claude;
+  Kevin watches the first one and says yes. Size: M. Status: PR 394. Samples: `goldcandle-roadmap-2026-12-23/long-weekly/`.
+- [ ] **N5. Spotify for the podcast.** After the first public episode (Tuesday Dec 29), claim the show on Spotify for
+  Creators with the feed `https://data.kcaron.top/podcast/feed.xml` and the code Spotify emails to kcaronprojects@gmail.com.
+  Kevin, Dec 23: he'll connect that Gmail so a session can paste the feed and read the code; accepting Spotify's terms stays
+  his tap. Then Apple Podcasts (optional, free). Who: Claude, with Kevin's one tap. Size: S. Status: waits for Dec 29.
+
 ### Phase 13: whole-show audit for a professional finish (Kevin, Dec 22)
 Kevin, Dec 22: "a total system audit with your recommendations after todays work, go over all animation, scripts, decore,
 models and make sure everything is perfect and ready to call professional". Labelled P1, P2 ... so they never clash with other
@@ -623,7 +663,15 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   longer fits made shows wait. Now: every price card and every description and caption say "Prices as of 7:00 AM ET"; a call
   whose price moved posts anyway with "Price has moved since this show: <item> is now <price>" in the description, caption and
   a comment from the channel (YouTube can't pin it by app: one tap in Studio); a show waits only when the price data can't be
-  read or is over 6 hours old. Status: PR open, waits for Kevin's merge. Before that (PR 385, Dec 23) the check never ran.
+  read or is over 6 hours old. Status: merged Dec 23 (PR 389). Before that (PR 385, Dec 23) the check never ran.
+- [ ] **P21. More information in each show (Kevin, Dec 23: "a couple items, or see more indexes ... analyse if we can improve
+  usefulness of shows"; he picked all five).** Before: every Short named one item and the GoldCandle 100; a sector only when
+  it moved 5% or more; raid prep one flask of three. Now: the daily and weekly Short say the lead mover, the biggest mover the
+  other way, an index board (GoldCandle 100 plus the three sector indexes that moved most) and one money tip (cooldown pick,
+  flip of the day, flip scorecard or top craft); raid prep says its index and one card with the top three items and prices;
+  no tradeskill aside and the shortest hellos. Length: daily and weekly aim 40 s by estimate (about 45 s voiced), raid 30 s;
+  each extra second posts about 3 to 4 minutes later. `GOLDCANDLE_MORE_INFO=off` gives back the old Shorts. The long
+  horizontal weekly (roadmap thread) reads the same index board, second mover and flip scorecard. Status: PR open.
 
 What already holds up: every spoken figure is checked against its data; 1,680 bank lines name no later-expansion place or
 character; loudness is on target; captions, cards and the coin stay clear of faces (items 2 and 3); the studio set reads as a

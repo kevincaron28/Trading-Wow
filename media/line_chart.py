@@ -17,6 +17,7 @@ later frames (only the reveal, the pulse and the lights change from frame to fra
 from __future__ import annotations
 import datetime as dt, math
 from zoneinfo import ZoneInfo
+import french as FR   # its fixed words in French while a French show is composed (FR.ACTIVE)
 
 GAP = 3                                                     # hours: a longer gap breaks the line
 TEXT = 28                                                   # smallest chart text at 1080 wide (about 10 px on a phone)
@@ -114,7 +115,7 @@ def time_scale(d, g, kind, font):
         if t.minute or t.hour % every: continue
         x = g["x"](h)
         for yy in range(int(py0), int(py1), 12): d.line((x, yy, x, yy + 4), fill=GRID, width=2)
-        word = f"{t:%b} {t.day}" if t.hour == 0 else f"{t.hour % 12 or 12} {'AM' if t.hour < 12 else 'PM'}"
+        word = FR.chart_time(t, every == 24) if FR.ACTIVE else f"{t:%b} {t.day}" if t.hour == 0 else f"{t.hour % 12 or 12} {'AM' if t.hour < 12 else 'PM'}"
         if x - lastx > 112 and px0 + 50 < x < px1 - 56: d.text((x, py1 + 10), word, font=f, fill=AXIS, anchor="ma"); lastx = x
 
 
@@ -146,7 +147,7 @@ def draw(im, box, c, reveal, font, pulse=0.0):
     if cut > 0: im.alpha_composite(layer.crop((0, 0, cut, layer.height)), dest=(int(ox), int(oy)))
     d = ImageDraw.Draw(im)
     if start is not None:
-        nf = font(TEXT, "SemiBold"); name = c.get("start_name") or "START"
+        nf = font(TEXT, "SemiBold"); name = FR.tr(c.get("start_name") or "START")
         at = clear_spot(d, name, nf, ys, px0, px1, py0, py1, marks); tw = d.textlength(name, font=nf)
         _blend(im, lambda ld: ld.rounded_rectangle((at[0] - 8, at[1] - 3, at[0] + tw + 8, at[1] + nf.size + 7), radius=8, fill=NAVY + (180,)))
         d = ImageDraw.Draw(im); d.text(at, name, font=nf, fill=AXIS)
@@ -162,7 +163,7 @@ def draw(im, box, c, reveal, font, pulse=0.0):
         a, b = (g["x"](hh) for hh in c["end_hours"])
         _blend(im, lambda ld: ld.rounded_rectangle((a - 4, ye - 6, b + 4, ye + 6), radius=6, fill=LEVEL + (70,)))
         d = ImageDraw.Draw(im); d.line((a, ye, b, ye), fill=LEVEL, width=4)
-        nf = font(TEXT, "Bold"); name = c.get("end_name") or "END PRICE"; tw = d.textlength(name, font=nf)
+        nf = font(TEXT, "Bold"); name = FR.tr(c.get("end_name") or "END PRICE"); tw = d.textlength(name, font=nf)
         # Its name beside its bar: above or below it, or just left of it, wherever the line and the dot stay furthest away.
         spots = [(b - tw, ye - nf.size - 14), (b - tw, ye + 12), (a - 18 - tw, ye - nf.size / 2 - 2), (a - tw / 2, ye + 12),
                  (a - tw / 2, ye - nf.size - 14), (b - tw, ye - 2 * nf.size - 26), (b - tw, ye + nf.size + 24)]
@@ -194,6 +195,7 @@ def draw(im, box, c, reveal, font, pulse=0.0):
             boxes["change"] = (r[0] - 6, r[1] - 6, min(im.width - 18, r[2] + 6), r[3] + 6)
     # The tag: the spoken figure, filled in the card's colour, pointing at its level.
     text = c["end_text"]; tf = font(30, "Black")
+    if FR.ACTIVE: text = text.replace(".", ",")   # an index level, written the French way (25,67)
     while tf.size > TEXT and d.textlength(text, font=tf) > AXIS_W - 18: tf = font(tf.size - 1, "Black")
     tx0, tx1 = px1 + 6, x1 + 8; ty = min(max(ye, py0 + 4), py1 + 20)
     d.polygon(((tx0 - 11, ty), (tx0 + 2, ty - 12), (tx0 + 2, ty + 12)), fill=col)

@@ -99,9 +99,13 @@ def facts(show, date):
     story, span = (title, strap[len(title) + 2:]) if title and strap.startswith(title + ", ") else (strap, "")
     way = "down" if s.get("tone") == "down" else "up"
     look = {"raid": "raid", "news": "news", "gap": "daily-up"}.get(kind, f"{kind}-{way}")
-    return dict(kind=kind, show=shows.name(kind).upper(), story=story, span=span.upper(), big=str(s.get("metric", "")).strip(),
+    french = show.get("lang") == "fr"   # the French weekly (media/french.py): its own show name and the French ruleset names
+    import french as FR
+    pills = realm(show.get("house", ""))
+    if french: pills = [(FR.RULESETS.get(l, l), c) for l, c in pills]
+    return dict(kind=kind, show=(FR.SHOW_NAME if french else shows.name(kind)).upper(), story=story, span=span.upper(), big=str(s.get("metric", "")).strip(),
                 tone=s.get("tone", "gold"), date=f"WOW FOREVER  •  {date}" if date else "WOW FOREVER", look=look,
-                realm=realm(show.get("house", "")))
+                realm=pills)
 
 
 # ---------------------------------------------------------------- ruleset and faction (Kevin, Dec 22: "add the ruleset and
@@ -202,6 +206,11 @@ def _block(d, f, sizes, width, lettered):
     if not lettered: rows.append((f["show"], v2.fit(d, f["show"], show, width, "Black", 72), v2.GOLD, 9, 30, "show"))
     sf = v2.font(story, "Black")
     lines = _lines(d, f["story"], sf, width)
+    # Dec 23 (Kevin: "make sure we see full item names"): "Major Rejuvenation Potion" took three lines and ended in "…" on the
+    # title card. A name gets a smaller size (down to 70%) before it is ever cut; only a longer post title still ends in "…".
+    size = story
+    while len(lines) > 2 and size > story * 0.7:
+        size -= 4; sf = v2.font(size, "Black"); lines = _lines(d, f["story"], sf, width)
     if len(lines) > 2:   # two lines at most; a longer post title ends in "…" (words only, never a figure cut short)
         last = " ".join(lines[1:])
         while last and d.textlength(last + "…", font=sf) > width: last = last[:last.rfind(" ")] if " " in last else last[:-1]

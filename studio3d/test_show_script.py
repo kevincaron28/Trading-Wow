@@ -388,7 +388,9 @@ def test_one_change_is_singular():
 def test_short_is_the_default_and_one_switch_changes_it():
     was = os.environ.pop("GOLDCANDLE_LENGTH", None)
     try:
-        assert S.length() == "short" and S.target(["daily"]) == S.SHORT_BUDGET and S.hard_max() == S.SHORT_MAX
+        assert S.length() == "short" and S.target(["alert"]) == S.SHORT_BUDGET and S.hard_max() == S.SHORT_MAX
+        # Dec 23: the daily, weekly and raid prep Shorts carry more information and get their own length (MORE_LENGTH)
+        assert S.target(["daily"]) == S.MORE_LENGTH["daily"][0] and S.hard_max(None, {"daily": {}}) == S.MORE_LENGTH["daily"][1]
         os.environ["GOLDCANDLE_LENGTH"] = "long"
         assert S.length() == "long" and S.target(["daily"]) == S.BUDGET and S.length("short") == "short"
         os.environ["GOLDCANDLE_LENGTH"] = "medium"
@@ -411,14 +413,15 @@ def test_short_show_is_one_story_in_35_seconds():
             show = S.build(eps, mode="short"); S.check(show, eps); beats = show["beats"]
             kind = next(k for k in ("alert", "weekly", "daily", "news", "raid", "gap") if k in kinds)   # the most urgent one
             assert show["desks"] == [kind] and show["host"] == kind and show["length"] == "short", (kinds, show["desks"])
-            assert show["estimate"] <= S.SHORT_MAX, (key, kinds, show["estimate"])
+            assert show["estimate"] <= S.hard_max("short", {kind: eps[kind]}), (key, kinds, show["estimate"])
             stories = [b for b in beats if b["role"] == "story"]
-            assert 1 <= len(stories) <= S.SHORT_KEEP[kind] and all(b["kind"] == kind for b in stories), (kinds, stories)
+            assert 1 <= len(stories) <= S.short_keep(kind) and all(b["kind"] == kind for b in stories), (kinds, stories)
             assert beats[0]["role"] == "hook" and beats[1]["role"] == "open" and beats[-1]["role"] == "sign", kinds
             assert not {b["role"] for b in beats} & {"link"} and not any(b["strap"] in S.SEGMENT_STRAP.values() for b in beats), kinds
             assert sum(b["role"] == "toss" for b in beats) <= 1 and sum(b["role"] == "react" for b in beats) <= 1, kinds
-            items = {b["scene"].get("title") for b in stories if b["scene"].get("label") not in ("MARKET INDEX", "RAID PREP INDEX", "HOTFIXES")}
-            assert len(items) <= 1 or kind == "news", (kinds, items)                  # one item per Short (news: one post's changes)
+            items = {b["scene"].get("title") for b in stories if b["scene"].get("label") not in ("MARKET INDEX", "RAID PREP INDEX", "HOTFIXES", "INDEX BOARD", "SHOPPING LIST") + S.TIP}
+            # one item per Short (news: one post's changes); Dec 23: the daily and weekly add the biggest mover the other way
+            assert len(items) <= (2 if kind in S.MORE_KEEP else 1) or kind == "news", (kinds, items)
             if kind == "news" or (S.tight() and kind in ("alert", "raid", "gap")):
                 # item 50, and every desk Short since the tight show (Kevin, Dec 22: less filler): the hello names the desk,
                 # which reads its story right after it; no toss, reply or "Thanks"
@@ -462,7 +465,7 @@ def test_a_paying_cooldown_airs_as_grix_chart_story():
         show = S.build({"daily": ep}, mode=mode); S.check(show, {"daily": ep})
         aired = [b for b in show["beats"] if b["role"] == "story" and b["scene"] is card]
         assert len(aired) == 1 and aired[0]["speaker"] == "grix" and aired[0]["shot"] == "chart", (mode, [b["scene"]["label"] for b in show["beats"] if b["role"] == "story"])
-        assert show["estimate"] <= S.hard_max(mode), (mode, show["estimate"])
+        assert show["estimate"] <= S.hard_max(mode, {"daily": ep}), (mode, show["estimate"])
     # Without the card the show is as before.
     plain = load(["daily"])
     assert S.build(plain, mode="short")["beats"] == S.build(load(["daily"]), mode="short")["beats"]
@@ -494,4 +497,33 @@ def test_lead_figure_is_said_once():
         assert story["voice"] == S.unlabel(eps[kind]["scenes"][0]["voice"]), (kind, story["voice"])
     # A story that is not the lead keeps its own full line.
     eps = load(["daily"]); beats = S.build(eps)["beats"]
-    assert any(b["voice"] == eps["daily"]["scenes"][1]["voice"] for b in beats if b["role"] == "story")
+    assert any(b["voice"] == sc["voice"] for sc in eps["daily"]["scenes"][1:] for b in beats if b["role"] == "story")
+
+
+def test_more_information_daily_weekly_and_raid():
+    # Kevin, Dec 23 ("include more information"), all five picks: the other mover, the sector board, the full raid
+    # shopping list, a money tip, and no aside with a shorter hello.
+    import re as _re
+    for kind, want in (("daily", ["TOP GAINER", "TOP FALLER", "INDEX BOARD", "FLIP OF THE DAY"]),
+                       ("weekly", ["TOP GAINER", "TOP FALLER", "INDEX BOARD", "FLIP SCORECARD"]),
+                       ("raid", ["RAID PREP INDEX", "SHOPPING LIST"])):
+        eps = load([kind]); show = S.build(eps, mode="short"); S.check(show, eps)
+        stories = [b["scene"]["label"] for b in show["beats"] if b["role"] == "story"]
+        assert stories == want, (kind, stories)
+        assert "aside" not in {b["role"] for b in show["beats"]}, kind
+        hello = next(b for b in show["beats"] if b["role"] == "open")["voice"]
+        assert len(S.re.sub(r", with \w+", "", hello).split()) <= 7, hello   # the hello names its guest, if any
+        assert show["estimate"] <= S.MORE_LENGTH[kind][0] + 0.01, (kind, show["estimate"])
+    said = " ".join(b["voice"] for b in S.build(load(["raid"]), mode="short")["beats"])
+    for item in ("Flask of Supreme Power", "Major Mana Potion", "Flask of the Titans"):
+        assert item in said, said
+
+
+def test_more_information_switch_gives_back_the_old_shorts():
+    os.environ["GOLDCANDLE_MORE_INFO"] = "off"
+    try:
+        show = S.build(load(["daily"]), mode="short")
+        assert [b["scene"]["label"] for b in show["beats"] if b["role"] == "story"] == ["TOP GAINER", "MARKET INDEX"]
+        assert S.target(["daily"], "short") == S.SHORT_BUDGET
+    finally:
+        os.environ.pop("GOLDCANDLE_MORE_INFO", None)

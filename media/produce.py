@@ -1,6 +1,6 @@
 """Generate English GoldCandle video episodes from its public, versioned JSON feed."""
 from __future__ import annotations
-import argparse, datetime as dt, hashlib, json, re, math, pathlib, time, urllib.request
+import argparse, datetime as dt, hashlib, json, os, re, math, pathlib, time, urllib.request
 from zoneinfo import ZoneInfo
 from render import render
 
@@ -161,8 +161,13 @@ SECTORS={"herbs":"Herbs","ores":"Ore","cloth":"Cloth","leather":"Leather","encha
 # near 45 s (Shorts research in AI_HANDOFF.md). The lowest-priority scenes drop first when a day runs long.
 # Daily 70 -> 85 on Dec 21 for the ruleset card (media/rulesets.py); the live show (studio3d/show_script.py) still trims
 # to its own length, so this only keeps the flip and craft as candidates next to it.
-WORD_BUDGET={"daily":85,"weekly":92,"raid":70,"alert":45,"news":80}
+# Dec 23 (Kevin, "include more information"): +15 for the sector board on the daily and weekly.
+WORD_BUDGET={"daily":100,"weekly":107,"raid":70,"alert":45,"news":80}
 def words(text):return len(str(text).split())
+def more_info():
+    """Kevin, Dec 23 ("include more information in some shows"): the sector board on the daily and weekly, and one raid
+    shopping list card with the top three items. GOLDCANDLE_MORE_INFO=off gives back the shows of before."""
+    return os.environ.get("GOLDCANDLE_MORE_INFO","on").strip().lower() not in ("off","0","no","false")
 def speech_amount(g):
     """A large gold amount, spoken: 'about 770 thousand', 'about 1.05 million'."""
     if g>=1_000_000:return "about "+f"{g/1e6:.2f}".rstrip("0").rstrip(".")+" million"
@@ -182,6 +187,24 @@ def short_gold(copper):
     return f"{max(1,round(copper/100))}s"
 def index_row(r,iid):
     return next((x for x in r.get("indexes") or [] if isinstance(x,list) and len(x)>=4 and x[0]==iid and consistent(x[1],x[2],x[3])),None)
+def sector_rows(r,exclude=("raidprep",),n=3,floor=1.0):
+    """The sector indexes that moved most, biggest move first: [(id, before, after, change)], at least `floor` percent each."""
+    rows=[x for x in r.get("indexes") or [] if isinstance(x,list) and len(x)>=4 and x[0] in SECTORS and x[0] not in exclude
+          and consistent(x[1],x[2],x[3]) and number(x[3]) and abs(x[3])>=floor]
+    return sorted(rows,key=lambda x:-abs(x[3]))[:n]
+def sector_board(r,window,market):
+    """INDEX BOARD (Kevin, Dec 23: "we see the GoldCandle 100 but not other indexes that moved a lot"): the GoldCandle 100
+    and the three sector indexes that moved most, one row each. None with fewer than two sectors that moved 1% or more.
+    The sectors after the first are said as plain numbers ("herbs up 3.1"), once "percent" has been heard."""
+    rows=sector_rows(r)
+    if len(rows)<2 or not market:return None
+    said=", ".join(f"{SECTORS[x[0]].lower()} {'up' if x[3]>0 else 'down'} "+(speech_pct(x[3]) if not i else speech_pct(x[3]).replace(" percent",""))
+                   for i,x in enumerate(rows))
+    return dict(label="INDEX BOARD",title="GoldCandle indexes",metric=pct(market[3]),tone=tone(market[3]),
+                note=f"GoldCandle indexes, {'7 days' if window=='this week' else '24 hours'} • biggest sector moves",
+                rows=[dict(key="GoldCandle 100",label=pct(market[3]),value=abs(market[3]),tone=tone(market[3]),best=True)]+
+                     [dict(key=SECTORS[x[0]],label=pct(x[3]),value=abs(x[3]),tone=tone(x[3]),bare=i>0) for i,x in enumerate(rows)],
+                voice=f"The GoldCandle one hundred {direction(market[3])} {speech_pct(market[3])} {window}. Sectors: {said}.")
 def biggest_sector(r,exclude=()):
     rows=[x for x in r.get("indexes") or [] if isinstance(x,list) and len(x)>=4 and x[0] in SECTORS and x[0] not in exclude and consistent(x[1],x[2],x[3])]
     return max(rows,key=lambda x:abs(x[3]),default=None)
@@ -270,10 +293,13 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None,hardcore=Non
            f"Market wide, the GoldCandle one hundred {direction(market[3])} {speech_pct(market[3])} {window}.",
            f"{window[0].upper()+window[1:]}, the GoldCandle one hundred index {direction(market[3])} {speech_pct(market[3])}."][shape(key,"index",3)]
     sector=biggest_sector(r,exclude=("raidprep",))
+    board=sector_board(r,window,market) if more_info() else None
+    if board:sector=None   # the board says every sector that moved; the index line keeps to the GoldCandle 100
     if sector and abs(sector[3])>=5 and abs(sector[3])>abs(market[3]):
         voice+=f" {SECTORS[sector[0]]} moved most: {'up' if sector[3]>0 else 'down'} {speech_pct(sector[3])}."
     index=dict(compare("MARKET INDEX","GoldCandle 100",*market[1:4],voice,note="100 most-traded items"+(f" • {SECTORS[sector[0]]} {pct(sector[3])}" if sector else "")),index_id="gl100")
     ep["scenes"].append(index)
+    if board:ep["scenes"].append(board)
     optional=[]
     # 3. The other side of the market.
     if len(top)>1:
@@ -442,7 +468,12 @@ def raid_episode(r,catalog,key,ep,sparks):
     rows=[x for x in raid.get("rows",[]) if isinstance(x,list) and len(x)>=4 and name(catalog,x[0]) and positive(x[2])]
     # Busiest first by gold spent (the collector's order): what raiders actually buy, with today's price. Each place on the
     # list walks its shapes from its own start, so the three items of one show are not read the same way either.
-    for k,(item,sold,price,c) in enumerate(rows[:3]):
+    if more_info() and len(rows)>=2:
+        ep["scenes"].append(raid_list(rows[:3],catalog,idx,key))
+        rows_said=[]
+    else:
+        rows_said=rows[:3]
+    for k,(item,sold,price,c) in enumerate(rows_said):
         nm=name(catalog,item);g=speech_gold(price)
         if number(c) and abs(c)>=1:
             move=f"{'up' if c>0 else 'down'} {speech_pct(c)}{'' if idx else ' in 24 hours'}"
@@ -458,10 +489,22 @@ def raid_episode(r,catalog,key,ep,sparks):
         sc=dict(compare("ALCHEMY MATS","Herb index",*herbs[1:4],[f"Herbs, the mats behind them, {d} {p}.",
             f"The herbs behind them {d} {p}.",f"Herb prices {d} {p}."][shape(key,"herbs",3)],note="GoldCandle herb index, 24 hours"),index_id="herbs")
         ep["scenes"].append(sc)
-    trim(ep,"raid",[s for s in ep["scenes"] if s["label"]=="ALCHEMY MATS"]+[s for s in ep["scenes"][::-1] if s["label"]=="SHOPPING LIST"][:1])
+    trim(ep,"raid",[s for s in ep["scenes"] if s["label"]=="ALCHEMY MATS"]+[s for s in ep["scenes"][::-1] if s["label"]=="SHOPPING LIST" and not s.get("rows")][:1])
     ep["ticker"]=[(f"{name(catalog,x[0]).upper()} {gold(x[2])}",tone(x[3]) if number(x[3]) else "gold") for x in rows[3:9]]
     if len(ep["scenes"])<2:return None
     return sign_off(ep)
+def raid_list(rows,catalog,idx,key):
+    """One SHOPPING LIST card with the busiest raid consumables and today's price each (Kevin, Dec 23: the show named one
+    flask of the three). Grix's call on it goes by the raid prep index, the move of the whole basket."""
+    parts=[]
+    for item,sold,price,c in rows:
+        parts.append(f"{name(catalog,item)}, {speech_gold(price)}")
+    c=idx[3] if idx else None
+    return dict(label="SHOPPING LIST",title="Tonight's shopping list",metric=f"TOP {len(rows)}",tone=tone(c) if number(c) else "gold",
+                note=("Busiest first" if not number(c) else f"Raid prep index {pct(c)} in 24h • busiest first"),
+                rows=[dict(key=name(catalog,item),label=gold(price),value=float(price),nobar=True,tone=(tone(ch) if number(ch) and abs(ch)>=1 else None))
+                      for item,sold,price,ch in rows],
+                voice=["Busiest on the list: ","Top of the list: ","Raiders buy most: "][shape(key,"shoplist",3)]+"; ".join(parts)+".")
 def alert_window(now):
     """Alerts start from 4 PM and before 8 PM Eastern."""
     return ALERT_FROM<=now.astimezone(ET).hour<ALERT_UNTIL
@@ -572,7 +615,9 @@ def metadata(ep):
     day=dt.date.fromisoformat(ep["key"][:10]);local=dt.datetime.combine(day,dt.time(12 if kind=="weekly" else 17 if kind in ("alert","raid","news") else 19),ET)
     return {"episode_id":ep["filename"],"source":ep["source"],"data_timestamp_utc":dt.datetime.fromtimestamp(ep["snapshot"],UTC).isoformat(),"proposed_publish_at":local.isoformat(),"youtube":{"title":title,"description":desc,"tags":tags,"language":"en","made_for_kids":False},"tiktok":{"caption":tiktok,"language":"en","own_brand":True,"synthetic_narration":True,"ai_generated_content_label":True},"thumbnail":thumbnail.hook(ep),"alert_item":ep.get("item"),"approval_required":True,"publication_status":"awaiting_review","play_store":PLAY}
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--kind",choices=["daily","weekly","alert","raid","news","gap"],required=True);p.add_argument("--key");p.add_argument("--manual",action="store_true");p.add_argument("--out",type=pathlib.Path,default=pathlib.Path("media-output"));p.add_argument("--fixtures",type=pathlib.Path);p.add_argument("--now");p.add_argument("--capture",type=pathlib.Path);p.add_argument("--plan-only",action="store_true");args=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--kind",choices=["daily","weekly","alert","raid","news","gap"],required=True);p.add_argument("--key");p.add_argument("--manual",action="store_true");p.add_argument("--out",type=pathlib.Path,default=pathlib.Path("media-output"));p.add_argument("--fixtures",type=pathlib.Path);p.add_argument("--now");p.add_argument("--capture",type=pathlib.Path);p.add_argument("--plan-only",action="store_true")
+    # The French weekly (media/french.py, Kevin Dec 23): the same week in French, key <reset day>-fr. Only with --kind weekly.
+    p.add_argument("--lang",choices=["en","fr"],default="en");args=p.parse_args()
     now=dt.datetime.fromisoformat(args.now).astimezone(UTC) if args.now else dt.datetime.now(UTC);key=args.key or key_for(args.kind,now)
     # Valid ISO date only; prevents path traversal from dispatch inputs.
     # A Wowhead story's news Short is keyed by its day and Wowhead's news id (2026-12-21-w384317, media/wowhead.py).
@@ -585,6 +630,15 @@ def main():
     if args.kind=="alert" and not args.manual and not alert_window(now):print("Alerts start between 4 PM and 8 PM Eastern");return
     if not args.manual and args.kind not in ("alert","news") and key!=key_for(args.kind,now):print("Event outside current period; skipped");return
     if args.kind=="news" and not wh_key and key!=key_for("news",now):raise ValueError("news episodes are made the same UTC day")
+    if args.lang=="fr":
+        import french
+        if args.kind!="weekly":raise ValueError("only the weekly has a French episode")
+        if not french.on():print("The French weekly is off (GOLDCANDLE_FRENCH_WEEKLY); nothing planned");return
+        get=lambda f:json.loads((args.fixtures/f).read_text()) if args.fixtures else fetch(f)
+        catalog=get("items.json")
+        ep=french.weekly_episode(get(f"recap/{HOUSE}/weekly-{key}.json"),catalog,key,now,args.manual)
+        if ep:add_index_charts(ep,lambda:get(f"index/{HOUSE}.json"))
+        return finish(ep,args,french.metadata)
     if args.kind=="gap":
         import faction_gap as fg
         if key!=key_for("gap",now):raise ValueError("a faction gap episode compares the houses now; no past days")
@@ -749,9 +803,9 @@ def add_index_charts(ep,load):
     for s in scenes:
         try:print("index chart",s["title"],index_chart.attach(s,ep["kind"],(series.get(s["index_id"]) or {}).get("hourly"),start,end))
         except (ValueError,TypeError,KeyError,IndexError,AttributeError) as e:print("no index chart for",s["title"],e)
-def finish(ep,args):
+def finish(ep,args,meta=None):
     if ep is None: print("No verified qualifying story");return
-    args.out.mkdir(parents=True,exist_ok=True);md=metadata(ep)
+    args.out.mkdir(parents=True,exist_ok=True);md=(meta or metadata)(ep)
     if args.capture and args.capture.is_file():ep["capture"]=str(args.capture.resolve())
     (args.out/"episode.json").write_text(json.dumps(ep,indent=2,ensure_ascii=False))
     if not args.plan_only:
