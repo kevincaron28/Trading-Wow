@@ -42,7 +42,7 @@ CRAFT_THIN = 10% margin, RAID_MOVE = 10%.
                          down RAID_MOVE or more                         raid_down       stock up
                          up RAID_MOVE or more                           raid_up         wait: buy only what tonight needs
                          otherwise                                      raid_steady     buy what you need, no rush
-  Index cards, totals (gold traded, raid sales, who's cheaper, flip scorecard), ALL RULESETS, HARDCORE WEEK and Blizzard news: no verdict.
+  Index cards, totals (gold traded, raid sales, who's cheaper, flip scorecard), ALL RULESETS, HARDCORE WEEK, EUROPE, NEW THIS WEEK, AFTER THE PATCH and Blizzard news: no verdict.
 
 Pure Python (no bpy). Tests: studio3d/test_show_script.py (test_verdict_*).
 """
@@ -76,7 +76,8 @@ PHRASES = {
                   "Thin market, about {sold} a day: sell a few, not a stack."],
     "sell_up": ["Up {pct} percent: a good day to sell; buyers, wait.",
                 "Up big, with about {sold} selling a day: sellers, list now.",
-                "About {sold} sell a day at this price: sell yours now. Buyers, wait."],
+                "About {sold} sell a day at this price: sell yours now. Buyers, wait.",
+                "A good day to sell: about {sold} go a day. Buyers, wait."],
     "sell_record": ["A new record: if you have some, list now.",
                     "Record high: sellers, this is your moment. Buyers, wait.",
                     "New record close: sell what you have, don't buy."],
@@ -97,10 +98,13 @@ PHRASES = {
                    "That's far above normal: sell what you have, don't buy."],
     "alert_buy": ["{pct} percent under its average: buyers, stock up now.",
                   "Well below normal: a good time to buy, not to sell.",
-                  "Under its average by {pct} percent: buy now, hold off selling."],
+                  "Under its average by {pct} percent: buy now, hold off selling.",
+                  "Under its average: buyers, stock up now."],
     "gap_buy": ["Buy on {side}: it's {pct} percent less there.",
                 "Shopping for it? Buy on {side}.",
-                "{side} is cheaper by {pct} percent: buy there."],
+                "{side} is cheaper by {pct} percent: buy there.",
+                "Buy it on {side}: it's cheaper there.",
+                "Shop on {side} for this one."],
     "bw_flip": ["Buy on {side}, sell at Blackwater: {gain} each after the cut.",
                 "Worth the trip: {gain} each after the cut, if it sells.",
                 "{side} to Blackwater pays {gain} each: worth a try."],
@@ -124,10 +128,16 @@ PHRASES = {
                  "Raiders, it's at its daily low. Buy now."],
     "raid_down": ["Down {pct} percent: raiders, stock up before raid night.",
                   "Raiders, it's down {pct} percent: buy now.",
-                  "Down {pct} percent: a good night to fill the guild bank."],
+                  "Down {pct} percent: a good night to fill the guild bank.",
+                  "Cheaper tonight: raiders, stock up before raid night.",
+                  "A good night to fill the guild bank: buy now.",
+                  "Raiders, it's cheaper tonight: buy now."],
     "raid_up": ["Up {pct} percent: buy only what tonight needs.",
                 "Pricier by {pct} percent: buy just tonight's share, no stockpiling.",
-                "Up {pct} percent: don't stock up, buy what you need."],
+                "Up {pct} percent: don't stock up, buy what you need.",
+                "Pricier tonight: buy only what tonight needs.",
+                "Dearer tonight: buy just tonight's share.",
+                "Up tonight: buy what you need, no stockpiling."],
     "raid_steady": ["Steady price: buy what you need, no rush.",
                     "Little change: buy for tonight, no need to stock up.",
                     "No big move: buy what tonight needs."],
@@ -240,9 +250,11 @@ def _source_numbers(scenes):
     return set(NUM.findall(" ".join(f"{s.get('voice', '')} {s.get('metric', '')} {s.get('title', '')} {s.get('note', '')}" for s in scenes)))
 
 
-def verdict(kind, scene, aired=(), pick=None, nth=0):
+def verdict(kind, scene, aired=(), pick=None, nth=0, prefix=True, avoid=()):
     """Grix's call on one story scene, or None (no rule, or a figure it cannot trace to the scene).
-    pick(slot, options): show_script.Picker; nth: how many calls the show already made (each gets its own lead-in)."""
+    pick(slot, options): show_script.Picker; nth: how many calls the show already made (each gets its own lead-in).
+    prefix: say a lead-in ("My take.") when it fits; avoid: figures the show already said, so a phrasing that doesn't say
+    one of them again is taken when the rule has one (the tight show, Kevin Dec 22: less filler)."""
     pick = pick or (lambda slot, options: options[0])
     r = rule(kind, scene, aired)
     if not r: return None
@@ -250,9 +262,12 @@ def verdict(kind, scene, aired=(), pick=None, nth=0):
     have = {k for k, v in fields.items() if v not in (None, "")}
     options = [p for p in PHRASES[name] if set(re.findall(r"{(\w+)}", p)) <= have]   # only phrasings whose facts we have
     if not options: return None
+    if avoid:   # (the "Dec 22 tight" phrasings without a figure exist so a call can skip one the story just said)
+        fresh = [p for p in options if not set(NUM.findall(p.format(**fields))) & set(avoid)]
+        options = fresh if len(fresh) >= 2 else options
     line = pick("verdict-" + name, options).format(**fields)
     lead = pick(f"verdict-lead-{nth}", PREFIX)
-    if _words(lead) + _words(line) <= MAX_WORDS:
+    if prefix and _words(lead) + _words(line) <= MAX_WORDS:
         line = lead + " " + line
     if not set(NUM.findall(line)) <= _source_numbers([scene, *aired]):
         return None

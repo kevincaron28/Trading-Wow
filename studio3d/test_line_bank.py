@@ -146,7 +146,9 @@ class GrowAndKnow(unittest.TestCase):
                 day = (DAY0 + dt.timedelta(days=i)).isoformat()
                 ep = dict(json.loads((HERE.parent / f"media/ci/voice-samples/{kind}.json").read_text()), key=day, date=day)
                 show = S.build({kind: ep}, mode="short")
-                spoke += any(b["role"] == "reply" and b["speaker"] == who for b in show["beats"])
+                # the tight show (default since Dec 22): the desk reads its own story right after the hello, so it always
+                # speaks; the looser show (GOLDCANDLE_TIGHT=0) gives it a quick reply when it fits
+                spoke += any(b["role"] == ("story" if S.tight() else "reply") and b["speaker"] == who for b in show["beats"])
                 self.assertLessEqual(show["estimate"], S.SHORT_BUDGET)
             self.assertGreater(spoke, 0, kind)
 

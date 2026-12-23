@@ -298,7 +298,10 @@ def item_head(im, s, w, size, two_lines):
         if d.textlength(t, font=tf) > w - 32 - tx and cur: lines.append(cur); cur = word
         else: cur = t
     if cur: lines.append(cur)
-    if not two_lines: lines = [" ".join(lines)]
+    # Kevin, Dec 22: "make sure we see full item names". A one-line title that would still be cut at the smallest size (the
+    # narrow card beside the anchor) goes on two lines instead of ending in an ellipsis.
+    if not two_lines and d.textlength(" ".join(lines), font=fit(d, " ".join(lines), size, w - 32 - tx, "ExtraBold", minsize=40)) <= w - 32 - tx:
+        lines = [" ".join(lines)]
     elif len(lines) > 2: lines = [lines[0], " ".join(lines[1:])]
     y = 104
     for line in lines:

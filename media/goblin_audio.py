@@ -405,9 +405,46 @@ OPENINGS = dict(counting_house=opening_counting_house, harbour_horn=opening_harb
 INTRO_GAIN = dict(counting_house=.59, harbour_horn=.42, tinker_box=.63)
 
 
+# ------------------------------------------------------------------ desk sound tags (ROADMAP W8)
+# One short original sound when a desk's strap comes up, under 1 s each: a steam whistle for the Gadgetzan Wire (alerts),
+# a far zeppelin horn for Across the Counter (the faction gap) and a till's ratchet for the Dockside Flip. Synthesized
+# here like every other cue; nothing sampled. GOLDCANDLE_DESK_TAGS=off leaves them out.
+def whistle(seed=0, seconds=0.62):
+    """A small steam whistle: two pipes a sixth apart, a breathy start, a slight droop as the steam runs out."""
+    t = _t(seconds); u = t / seconds; r = np.random.default_rng(seed)
+    bend = 1 + 0.025 * np.clip(u / 0.12, 0, 1) - 0.04 * u ** 2
+    tone = sum(a * np.sin(2 * np.pi * f * np.cumsum(bend) / SR) for f, a in ((1180.0, 1.0), (1980.0, 0.55), (2360.0, 0.2)))
+    air = _band(r.standard_normal(len(t)), 1500, 6000) * (0.5 * np.exp(-u * 9) + 0.12)
+    env = np.clip(u / 0.06, 0, 1) * np.clip((1 - u) / 0.25, 0, 1)
+    return _norm(_edge((tone * 0.7 + air) * env, 0.005, 0.05), 0.5)
+
+
+def zeppelin_horn(seed=0, seconds=0.92):
+    """A zeppelin's horn far across the harbour: a low reedy note, its top rolled off by the distance."""
+    t = _t(seconds); u = t / seconds; f = hz(43) * (1 + 0.004 * np.sin(2 * np.pi * 4.5 * t))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    tone = np.sin(ph) + 0.5 * np.sin(2 * ph) + 0.3 * np.sin(3 * ph) + 0.15 * np.sin(5 * ph)
+    env = np.clip(u / 0.18, 0, 1) ** 1.5 * np.clip((1 - u) / 0.35, 0, 1)
+    return _norm(_edge(_lowpass(tone * env, 900), 0.02, 0.08), 0.5)
+
+
+def till(seed=0):
+    """A goblin till: the ratchet of the drawer handle, then a small bell. About 0.7 s."""
+    out = np.zeros(int(0.75 * SR), np.float32)
+    place(out, ratchet(seed, clicks=7, seconds=0.26), 0, 0.8); place(out, soft_bell(1318.0, 0.42), 0.3, 0.45)
+    return _norm(out, 0.55)
+
+
+DESK_TAGS = {"BREAKING": "whistle", "ACROSS THE COUNTER": "zephorn", "DOCKSIDE FLIP": "till"}
+TAG_GAIN = dict(whistle=.4, zephorn=.5, till=.5)
+def desk_tags_on(): return os.environ.get("GOLDCANDLE_DESK_TAGS", "on").strip().lower() != "off"
+
+
 # ------------------------------------------------------------------ the mix
-FXS = dict(turn=turn, up=lambda s: coins(s, 5), down=slump, flat=tick, gold=purse, alarm=alarm, tick=tick, ding=ding)
-FXS_SOFT = dict(turn=turn_soft, up=lambda s: soft_coins(s, 4), down=slump, flat=tick_soft, gold=purse_soft, alarm=alarm_soft, tick=tick_soft, ding=ding_soft)
+FXS = dict(turn=turn, up=lambda s: coins(s, 5), down=slump, flat=tick, gold=purse, alarm=alarm, tick=tick, ding=ding,
+           whistle=whistle, zephorn=zeppelin_horn, till=till)
+FXS_SOFT = dict(turn=turn_soft, up=lambda s: soft_coins(s, 4), down=slump, flat=tick_soft, gold=purse_soft, alarm=alarm_soft, tick=tick_soft, ding=ding_soft,
+                whistle=whistle, zephorn=zeppelin_horn, till=till)
 # GOLDCANDLE_SOUND=classic brings back the Dec 19 set (bright horn call, drums with slap, six-strike alarm).
 # GOLDCANDLE_INTRO picks the opening from OPENINGS.
 DEFAULT_INTRO = "counting_house"   # Kevin, Dec 22: "A: Counting house"
@@ -429,6 +466,16 @@ def duck(voice, low, attack=0.05, hold=0.22):
     return np.interp(np.arange(len(voice)), np.arange(m) * hop, g).astype(np.float32)
 
 
+# Kevin, Dec 22: "grix voice starts of un audible with the intro sound". The 2.25 s opening plays under the title second and
+# was still ringing through Grix's first words (ducked only to half). It now fades to OPEN_UNDER and is down before the
+# first word, so the hook is heard clearly and the opening's tail stays as a faint ring under it.
+OPEN_UNDER, OPEN_FADE, OPEN_CLEAR = 0.08, 0.35, 0.05
+def open_under(n, first):
+    """Gain for the opening: 1, then a smooth OPEN_FADE fade to OPEN_UNDER that ends OPEN_CLEAR before the first word."""
+    t = np.arange(n) / SR; end = first - OPEN_CLEAR; u = np.clip((t - (end - OPEN_FADE)) / OPEN_FADE, 0, 1)
+    return (1 - (1 - OPEN_UNDER) * (0.5 - 0.5 * np.cos(np.pi * u))).astype(np.float32)
+
+
 def mix(voice, events, total, seed=0, sound=None, intro=None):
     """voice: float mono, already placed on the show clock. events: (name, seconds) with names from FXS.
     Returns the mix at the voice's length; loudness is set afterwards by the encoder's measured gain."""
@@ -440,9 +487,12 @@ def mix(voice, events, total, seed=0, sound=None, intro=None):
     music = fit(bed(total, seed, soft)); t = np.arange(n) / SR
     music *= np.interp(t, [0, .5, 1.3, max(1.31, total - 1.6), max(1.32, total - .7)], [0, 0, 1, 1, 0]).astype(np.float32)   # opening and closing play alone
     said = np.flatnonzero(np.abs(speech) > .03); last = said[-1] / SR if len(said) else 0.0
-    fx = np.zeros(n, np.float32); place(fx, open_fn(key, seed), 0, (INTRO_GAIN[intro_name(intro)] if soft else .95) if not len(said) or said[0] / SR > .4 else .4)     # under the voice when the news opens the show
+    fx = np.zeros(n, np.float32); op = np.zeros(n, np.float32)
+    place(op, open_fn(key, seed), 0, (INTRO_GAIN[intro_name(intro)] if soft else .95) if not len(said) or said[0] / SR > .4 else .4)     # under the voice when the news opens the show
+    if len(said): op *= open_under(n, said[0] / SR)
+    fx += op
     place(fx, close_fn(key, seed), max(0, min(last + .05, total - 1.0) - .32), .6)     # its chord lands as the last word ends
-    for k, (name, at) in enumerate(events): place(fx, fxs[name](seed % 9973 + k), at, dict(turn=.5, tick=.5, flat=.6, alarm=.9, ding=DING).get(name, .75))
+    for k, (name, at) in enumerate(events): place(fx, fxs[name](seed % 9973 + k), at, dict(turn=.5, tick=.5, flat=.6, alarm=.9, ding=DING, **TAG_GAIN).get(name, .75))
     out = speech + BED * music * duck(voice, DUCK_BED) + HALL * fit(hall(total, seed)) * duck(voice, DUCK_HALL) + FX * fx * duck(voice, DUCK_FX)
     f = np.interp(t, [0, max(.01, total - .25), max(.02, total)], [1, 1, 0]).astype(np.float32)
     out = out * f; peak = float(np.abs(out).max())
