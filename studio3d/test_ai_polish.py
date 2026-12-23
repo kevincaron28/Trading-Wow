@@ -33,8 +33,18 @@ class Gate(unittest.TestCase):
         return P.gate(orig or self.STORY, new, role, self.K)
 
     def test_good_rewrite_kept(self):
-        self.assertEqual(self.why("EZ-Thro Shell led the gainers in 24 hours. It jumped 84 percent, to 3 gold, 51 silver."), [])
+        self.assertEqual(self.why("EZ-Thro Shell, the biggest gainer in 24 hours. It jumped 84 percent, to 3 gold, 51 silver."), [])
         self.assertEqual(P.gate("The bell's clanging. Zip, tell us.", "Bell's ringing! Zip, tell us.", "toss", self.K), [])
+
+    def test_cut_words_refused(self):
+        # Dec 23 preview with the real model (Qwen2.5-7B): kept by the first gate, refused now
+        self.assertTrue(any("drops words" in w for w in P.gate("Down 36 percent in a day: Flasks, elixirs and potions.",
+                                                                 "Down 36 percent in a day: Flasks.", "hook", self.K)))
+        self.assertTrue(any("drops words" in w for w in P.gate("Raid consumable prices rose 0.7 percent in 24 hours.",
+                                                                 "Raid consumables rose 0.7 percent in 24 hours.", "story", self.K)))
+        self.assertIn("only cuts words from the line", P.gate("Gap hunting time. Zip, show me.", "Gap hunting time. Zip, show.", "toss", self.K))
+        self.assertEqual(P.gate("Ratchet's docks wear ribbons today. Grix here, with Zip.",
+                                "Grix here, with Zip. Ratchet's docks wear ribbons today.", "open", self.K), [])
 
     def test_changed_number_refused(self):
         self.assertTrue(any("figures" in w for w in self.why("Biggest gainer in 24 hours: EZ-Thro Shell. It jumped 85 percent, to 3 gold, 51 silver.")))
