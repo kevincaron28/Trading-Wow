@@ -208,6 +208,9 @@ def main():
         for kind, key in todo:
             story = kind == "news" and "-w" in key
             if (kind, key) in made: continue
+            # Kevin, Dec 23 ("Daily first"): a weekly recap that missed its own day waits until today's daily is made.
+            if kind == "weekly" and key < now.date().isoformat() and not already_made("daily", now.date().isoformat()):
+                print("late weekly waits for today's daily:", key); continue
             out = a.out / (kind if "-w" not in key else f"{kind}-{key}")   # each Wowhead story plans in its own folder
             r = subprocess.run([sys.executable, "media/produce.py", "--kind", kind, "--key", key, "--out", str(out), "--plan-only"],
                                capture_output=True, text=True)
