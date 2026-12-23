@@ -71,7 +71,8 @@ jobs:
           shows_feed.r2_put(open(sys.argv[1], encoding="utf-8").read()); print("uploaded shows.json to R2")
           PY
       - name: What posted where, for the owner dashboard (goldcandle-status.json on R2; media/show_status.py)
-        if: github.event_name != 'pull_request'
+        # Runs even when YouTube's feed is down (Dec 23, 05:06 to 06:00 UTC: HTTP 503 every run): it reads GitHub only.
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
         continue-on-error: true   # never holds up the app's episode list
         env:
           GH_TOKEN: ${{ github.token }}
