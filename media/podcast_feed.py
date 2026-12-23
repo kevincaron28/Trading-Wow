@@ -37,6 +37,11 @@ def fit(notes, limit=DESCRIPTION_MAX):
     return text if len(text) <= limit else text[:limit - 1].rstrip() + "\u2026"
 
 
+def plain(text):
+    """No < or > in a title or description: YouTube's RSS import refuses them, even escaped."""
+    return str(text).replace("<", "(").replace(">", ")")
+
+
 def rfc822(ts): return email.utils.format_datetime(dt.datetime.fromtimestamp(ts, dt.timezone.utc))
 
 
@@ -49,9 +54,9 @@ def feed(episodes, base_url, cover_url, email=None, owner="GoldCandle", self_url
     eps = sorted(episodes, key=lambda e: e["published"], reverse=True)
     for e in eps:
         items.append(f"""    <item>
-      <title>{escape(e['title'])}</title>
-      <itunes:title>{escape(e['title'])}</itunes:title>
-      <description>{escape(fit(e['notes']))}</description>
+      <title>{escape(plain(e['title']))}</title>
+      <itunes:title>{escape(plain(e['title']))}</itunes:title>
+      <description>{escape(fit(plain(e['notes'])))}</description>
       <enclosure url={quoteattr(base_url + e['file'])} length="{int(e['bytes'])}" type="audio/mpeg"/>
       <guid isPermaLink="false">goldcandle-weekly-{escape(e['key'])}</guid>
       <pubDate>{rfc822(e['published'])}</pubDate>

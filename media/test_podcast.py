@@ -356,6 +356,7 @@ class Feed(unittest.TestCase):
         self.assertLessEqual(len(cut), F.DESCRIPTION_MAX); self.assertIn('AI anchors with AI voices', cut); self.assertIn('Data: source line.', cut)
         self.assertRegex(cut, r'- and \d+ more figures in the episode\.')
         self.assertEqual(F.fit('short'), 'short')
+        self.assertNotIn('<', ET.fromstring(F.feed([dict(key=KEY, title='a <b>', notes='x <i> y', file='e.mp3', bytes=1, seconds=60, published=END)], 'https://x/', 'https://x/c.jpg')).find('channel/item/description').text)
         ep = dict(key=KEY, title=PP.title(KEY), notes=notes, file='ep.mp3', bytes=10, seconds=600, published=END)
         xml = F.feed([ep], 'https://data.kcaron.top/podcast/', 'https://data.kcaron.top/podcast/cover.jpg', 'show@example.com')
         self.assertEqual(PP.check_feed(xml), [])
