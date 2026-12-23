@@ -33,10 +33,11 @@ STRAP = {"daily": "TOP STORY", "weekly": "WEEK IN GOLD", "alert": "BREAKING", "r
 # host episode's verified scenes, word for word: Fenwick reads the index, Mags the flip, craft or flip scorecard.
 SEGMENT = {"MARKET INDEX": "fenwick", "INDEX BOARD": "fenwick", "FLIP OF THE DAY": "mags", "TOP CRAFT": "mags", "FLIP SCORECARD": "mags",
            "AFTER THE PATCH": "fenwick",   # ROADMAP F2: Fenwick reads how the market moved since Blizzard's post
-           "GATHERED MATS": "fenwick"}     # ROADMAP F9: Fenwick reads the three gathered-material indexes (media/gathering.py)
+           "GATHERED MATS": "fenwick",     # ROADMAP F9: Fenwick reads the three gathered-material indexes (media/gathering.py)
+           "IN-GAME EVENT": "fenwick"}     # Kevin, Dec 23: Fenwick reads an in-game event's Blizzard dates (media/game_events.py)
 SEGMENT_STRAP = {"fenwick": "FENWICK'S LEDGER", "mags": "MAGS'S WORKBENCH"}
 # A segment's own name by its card, ahead of the reader's (ROADMAP W2): Mags's flip of the day is the Dockside Flip.
-LABEL_STRAP = {"FLIP OF THE DAY": "DOCKSIDE FLIP"}
+LABEL_STRAP = {"FLIP OF THE DAY": "DOCKSIDE FLIP", "IN-GAME EVENT": "EVENT CALENDAR"}
 # Host cards kept right after the lead and the index whenever the host has them (they come late in produce.py's list).
 # The daily's ALL RULESETS card (Kevin, Dec 21; media/rulesets.py) is Grix's own chart story: a segment would show the
 # reader full screen with a strap, and the four prices are the point, so the card has to be on screen.

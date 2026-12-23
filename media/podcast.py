@@ -11,6 +11,7 @@ Rules, as for the Shorts:
 * Nothing is posted: the script, notes, MP3 and cover go to --out. Publishing waits for Kevin's yes (ROADMAP item 28 step 3).
 
 GOLDCANDLE_PODCAST_ITEM=off: no item of the week (ROADMAP W12).
+GOLDCANDLE_EVENTS=off: no in-game event segment (media/game_events.py, Kevin Dec 23).
 Usage: python podcast.py --out podcast-out [--key 2026-12-22] [--manual] [--wait MINUTES] [--fixtures DIR] [--script-only]
 Voice engine: GOLDCANDLE_PODCAST_VOICE = picked (default, Kevin's Dec 22 picks) | natural | now | chatterbox.
 GOLDCANDLE_PODCAST_EAR=off: the Dec 22 stings instead of the harbour bed and ship's bells (ROADMAP W5).
@@ -105,12 +106,14 @@ def warm(who, slot, options, key, used):
     return [] if tight() else [line(who, pick(key, slot, options, used))]
 
 
-def build(r, catalog, key, now, manual=False, news=None, gap=None, tips=None):
+def build(r, catalog, key, now, manual=False, news=None, gap=None, tips=None, event=None):
     """The episode script: a list of segments, each a list of lines {who, text, fact}. None when the week has no
     verified market or movers (the same rule as the weekly Short).
     news: [(day name, [Fenwick's lines])] from the week's Blizzard posts (news_week); gap: Zip's faction gap lines (gap_now).
     Both come from their own verified Short builders (news.py, faction_gap.py), so their figures are checked there.
-    tips: item id -> its tooltip entry from tip/<id % 64>.json (or None), for the item of the week (item_week)."""
+    tips: item id -> its tooltip entry from tip/<id % 64>.json (or None), for the item of the week (item_week).
+    event(pick) -> the in-game event segment or None (game_events.podcast_segment, through event_week); pick(slot, lines)
+    picks its talk lines with this episode's key, never a line already said."""
     P.check_recap(r, "weekly", key, now, manual)
     market = P.index_row(r, "gl100")
     risers = P.valid_movers(r.get("risers"), catalog, 1)[:LIMIT]
@@ -212,6 +215,12 @@ def build(r, catalog, key, now, manual=False, news=None, gap=None, tips=None):
         for day, said in news:
             for k, t in enumerate(said): lines.append(line("fenwick", f"From {day}: {t}" if k == 0 else t, True))
         segs.append(dict(name="newsroom", sting="turn", lines=lines))
+    # 8b. The in-game calendar (Kevin, Dec 23): an event on this week or starting within seven days, its Blizzard dates and
+    # highlights, the thing not to miss before it ends, and its basket's seven-day moves from our prices.
+    if event:
+        try: ev = event(lambda slot, lst: pick(key, slot, lst, used))
+        except Exception as e: print("no event segment:", type(e).__name__, e); ev = None  # noqa: BLE001 - never no episode
+        if ev: segs.append(ev)
     if gap:
         segs.append(dict(name="faction gap", sting="coins", lines=[line("grix", pick(key, "to-gap", TO_GAP, used))]
                          + warm("zip", "zip-gap", ZIP_GAP, key, used) + [line("zip", t, True) for t in gap]))
@@ -343,6 +352,9 @@ def notes(segs, r, key):
                       f"Source: {P.BASE}recap/{P.HOUSE}/weekly-{key}.json",
                       *[f"Item of the week: the game's own tooltip text (Blizzard's item data), {P.BASE}tip/{int(s['item']) % 64}.json"
                         for s in segs if s.get("item") is not None],
+                      *[f"In-game event: dates and highlights from Blizzard's own post, {s['source']}"
+                        + (f"; its basket's prices: {P.BASE}latest/{P.HOUSE}.json and {P.BASE}h64/{P.HOUSE}/" if s.get("basket") else "")
+                        for s in segs if s.get("event")],
                       "Prices are auction house estimates in game gold, not advice. Grix, Zip, Fenwick and Mags are AI anchors with AI voices.",
                       f"GoldCandle on Google Play: {P.PLAY}"])
 
@@ -367,6 +379,20 @@ def news_week(r, catalog, key, tracker, post_loader, prices):
     while sum(len(s) for _, s in out) > NEWS_LINES and any(len(s) > 1 for _, s in out):
         d, s = max(out, key=lambda x: len(x[1])); s.pop()
     return out
+
+
+def event_week(get, catalog, key, now):
+    """The event segment's builder for the week that opens on `key` (media/game_events.py), or None when the switch is off.
+    The snapshot and the item histories are read only when an event is on that week or starts within seven days."""
+    import game_events as GE
+    if not GE.on(): return None
+    start = dt.date.fromisoformat(key); shards = {}
+    def history(item):
+        at = int(item) % 64
+        if at not in shards: shards[at] = get(f"h64/{P.HOUSE}/{at}.json")
+        return (shards[at].get("items") or {}).get(str(item), {}).get("h", [])
+    fmt = dict(name=P.name, gold=P.gold, speech_gold=P.speech_gold)
+    return lambda pk: GE.podcast_segment(start, now, lambda: get(f"latest/{P.HOUSE}.json"), history, catalog, fmt, pk)
 
 
 def gap_now(get, catalog, now):
@@ -561,7 +587,7 @@ def main():
             try: shards[at] = get(f"tip/{at}.json")
             except (OSError, ValueError) as e: print("No tooltips in shard", at, type(e).__name__, e); shards[at] = {}
         return (shards[at].get("items") or {}).get(str(item))
-    segs = build(r, catalog, key, now, a.manual, news=news_lines, gap=gap_lines, tips=tips)
+    segs = build(r, catalog, key, now, a.manual, news=news_lines, gap=gap_lines, tips=tips, event=event_week(get, catalog, key, now))
     if not segs: print("No verified market this week; no episode"); return
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "script.txt").write_text(text_of(segs)); (a.out / "script.json").write_text(json.dumps(segs, indent=1))

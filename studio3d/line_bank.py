@@ -482,8 +482,36 @@ def event(key):
     return None
 
 
+# An event's first and last day get their own hello (Kevin, Dec 23: "mention in game wow events ... when they start when
+# they end"), so even a one-story Short says it on those days; the dates and Blizzard's highlights are the IN-GAME EVENT
+# card's (media/game_events.py). Only on a span the shared calendar gives with a Blizzard source (Winter Veil: Blizzard's
+# post 24315750, Dec 15 to Jan 2). GOLDCANDLE_EVENTS=off leaves them out.
+EVENT_EDGE = {"winter-veil": {"first": ["Winter Veil starts today, goblins.", "First day of Winter Veil, traders.",
+                                        "Feast of Winter Veil begins today."],
+                              "last": ["Last day of Winter Veil, goblins.", "Final day of Winter Veil, traders.",
+                                       "Winter Veil ends today, traders."]},
+              "darkmoon-faire": {"first": ["The Darkmoon Faire opens today, goblins.", "First day of the Darkmoon Faire."],
+                                 "last": ["Last day of the Darkmoon Faire, goblins.", "Final day of the Darkmoon Faire."]}}
+
+
+def event_edge(key):
+    """'first' or 'last' when a dated key is an event's first or last day on the calendar's Blizzard-sourced spans, with
+    the event: (event, edge), else None."""
+    import os
+    if os.environ.get("GOLDCANDLE_EVENTS", "on").strip().lower() in ("0", "off", "no", "false"): return None
+    day = str(key)[:10]
+    for e in EVENT_EDGE:
+        for _, a, b in _calendar_spans(e):
+            if day == b: return e, "last"
+            if day == a: return e, "first"
+    return None
+
+
 def event_opens(key):
-    """The event's hellos for a dated key in its span, else None. Walked one step a day like any small bank."""
+    """The event's hellos for a dated key in its span, else None. Walked one step a day like any small bank. On the event's
+    first and last day, that day's own hellos (EVENT_EDGE)."""
+    edge = event_edge(key)
+    if edge: return walk("open", EVENT_EDGE[edge[0]][edge[1]], IDENT, ("with",))
     e = event(key)
     return walk("open", EVENT_GREET[e], IDENT, ("with",)) if e else None
 
