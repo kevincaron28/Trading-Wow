@@ -70,5 +70,14 @@ class Kit(unittest.TestCase):
             self.assertGreaterEqual(box[0], v2.SAFE_L); self.assertLessEqual(box[2], v2.SAFE_R + 1); self.assertLessEqual(box[3], 253)
 
 
+    def test_shutter_hides_only_the_cut(self):
+        # Audit P4: the brass shutter shuts on the cut frame and leaves the picture alone outside its 0.2 s.
+        base = Image.new("RGB", (1080, 1920), (10, 200, 30))
+        def changed(t):
+            im = base.copy(); kit.shutter(im, t); return sum(1 for p in im.resize((54, 96)).getdata() if p != (10, 200, 30)) / (54 * 96)
+        self.assertEqual(changed(-0.2), 0); self.assertEqual(changed(0.11), 0)
+        self.assertGreater(changed(0.0), 0.95)                          # shut on the cut
+        self.assertLess(changed(-0.067), 0.6); self.assertLess(changed(0.067), 0.6)   # mostly open two frames either side
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -340,3 +340,39 @@ def _figure(im, xy, anchor, metric, font, tone, stamp, max_w, stroke):
         return False
     FS.draw(im, xy, metric, font, tuple(tone), stamp, max_w, anchor=anchor, stroke_width=stroke, stroke_fill=EDGE)
     return True
+
+
+# ----------------------------------------------------------------------------- the cut (audit P4)
+# Kevin's audit, Dec 22 (P4): the flat gold diagonal swipe between shots read as an app, not the goblin world. A brass
+# shutter replaces it: two ribbed brass leaves close from the top and bottom, meet on the cut with a small cog at the seam,
+# and open again. SHUTTER_S long in all, centred on the cut, so it hides the cut and costs no render time.
+SHUTTER_S = 0.20   # 6 frames at 30 fps; only the cut frame itself is fully shut
+
+
+@functools.lru_cache(maxsize=4)
+def _leaf(w: int, h: int, top: bool) -> Image.Image:
+    """One shutter leaf, w x h: brushed brass, a dark lip and a row of rivets along the edge that meets the other leaf."""
+    face = _brass(w, h, 21 if top else 23)
+    if not top: face = face[::-1]                             # the shine sits away from the seam on both leaves
+    im = Image.fromarray(np.clip(face, 0, 255).astype(np.uint8), "RGB").convert("RGBA"); d = ImageDraw.Draw(im)
+    lip = h - 18 if top else 0
+    d.rectangle((0, lip, w, lip + 18), fill=BRASS_DK); d.line((0, lip + (0 if top else 17), w, lip + (0 if top else 17)), fill=BRASS_HI, width=2)
+    for k in range(9):                                        # raised ribs, like a roller shutter's slats
+        y = int(h * (k + 1) / 10); d.line((0, y, w, y), fill=BRASS_LO + (150,), width=3); d.line((0, y + 3, w, y + 3), fill=BRASS_HI + (90,), width=1)
+    ry = lip + 9
+    for x in range(40, w, 120): rivet(d, x, ry, 6)
+    return im
+
+
+def shutter(im: Image.Image, t: float) -> None:
+    """Draw the brass shutter on im for time t from the cut (closing before 0, open again after)."""
+    half = SHUTTER_S / 2
+    if not -half <= t < half: return
+    w, h = im.size; hh = h // 2 + 12
+    u = 1 - abs(t) / half                                   # 0 open .. 1 shut on the cut
+    c = u ** 0.85                                            # nearly even, so the frames either side stay mostly open
+    y = int(-hh + c * hh)
+    top, bot = _leaf(w, hh, True), _leaf(w, hh, False)      # paste with a mask: the composed frame may be RGB
+    im.paste(top, (0, y), top); im.paste(bot, (0, h - hh - y), bot)
+    if c > 0.85:                                             # the cog on the seam while it is shut
+        d = ImageDraw.Draw(im); gear(d, w // 2, h // 2, 46, teeth=10); d.ellipse((w // 2 - 10, h // 2 - 10, w // 2 + 10, h // 2 + 10), fill=BRASS_HI)
