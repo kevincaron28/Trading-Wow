@@ -577,8 +577,8 @@ from today's `main` with the studio, emotes and line bank together; the first ar
 - [ ] **P10. Skin and faces.** Grix's skin is one flat lime, his nose reads as a separate beige piece, and Fenwick's head is large
   for his shoulders in his close-up. The Grix friendly-look work (anchors thread, Dec 22) covers Grix; check Fenwick, Zip and Mags
   against the same look once it lands. Severity: medium. Size: M. Status: note for the anchors work.
-- [ ] **P11. 15 pictures a second.** Goblins still move at 15 shown twice while graphics move at 30. Item 15 (RIFE) is merged
-  behind a switch; Kevin compares 10 s both ways. Severity: medium. Size: S to decide. Status: waiting on Kevin (item 15).
+- [x] **P11. 15 pictures a second.** Goblins still move at 15 shown twice while graphics move at 30. Item 15 (RIFE) is merged
+  behind a switch; Kevin compares 10 s both ways. Severity: medium. Size: S to decide. Status: on since Dec 23 (Kevin: "yees dadd the smoother motion"); about 25 more minutes per show; `GOLDCANDLE_RIFE=off` turns it off.
 - [x] **P12. Time words that don't fit the posting time.** Banks say "tonight", "Evening, goblins" and "Quite the morning", but
   alerts and news post the moment they are ready, at any hour. Tag such parts with a time of day and pick them only for shows
   that air then. Severity: low. Size: S. Status: merged Dec 22 (PR 305). Done (Dec 23 check).
