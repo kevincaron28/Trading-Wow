@@ -587,11 +587,20 @@ def main():
             try:tracker=forum(news.TRACKER)
             except (OSError,ValueError) as e:tracker=None;print("SOURCE DOWN: blizzard-forum",e)
             story=wowhead.find(wowhead.parse(feed),key,now,news.forum_has_post(tracker,dt.date.fromisoformat(key[:10])))
-            ep=story and news.wowhead_episode(story,catalog,prices,key,base_episode,speech_gold,tracker,lambda pid:news.load_post(pid,forum))
+            # Kevin, Dec 23: the story's own article lists every change; it is read too (wowhead.article_parts).
+            article=None
+            if story:
+                page=args.fixtures/f"wowhead-article-{key}.html" if args.fixtures else None
+                try:article=wowhead.article_parts(page.read_text() if page else wowhead.fetch_article(story["link"])) if (page is None or page.exists()) else None
+                except (OSError,ValueError) as e:print("SOURCE DOWN: wowhead-article",key,e)
+            ep=story and news.wowhead_episode(story,catalog,prices,key,base_episode,speech_gold,tracker,lambda pid:news.load_post(pid,forum),article=article)
+            if story and not ep:print(f"SOURCE DOWN: wowhead-changes {key}: the story is about a change but lists none we can read, so no Short was made")
         else:ep=news.news_episode(forum(news.TRACKER),lambda pid:news.load_post(pid,forum),catalog,prices,key,now,base_episode,gold,speech_gold,shape=shape)
         # Newest changes stay; later ones drop if the narration runs past the news budget.
         if ep:
-            trim(ep,"news",ep["scenes"][:0:-1]);sign_off(ep)
+            # Every listed change is said (Kevin, Dec 23), so a full list isn't trimmed to the usual news length.
+            if not ep.get("full_list"):trim(ep,"news",ep["scenes"][:0:-1])
+            sign_off(ep)
             try:recap=get(f"recap/{HOUSE}/daily-{key_for('daily',now)}.json")
             except (OSError,ValueError):recap=None
             ep["ticker"]=news_ticker(ep,recap,catalog,key_for("daily",now),now)

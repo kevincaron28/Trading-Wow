@@ -59,6 +59,14 @@ BIG = 30.0          # a move this size (percent) gets the bigger reaction
 #         own (Kevin's 45 s pick of Dec 20, PR 215).
 LENGTHS = ("short", "long")
 SHORT_BUDGET, SHORT_MAX = 32.0, 35.0
+# A news Short that reads a full change list (media/news.py full_list; Kevin, Dec 23: "the rogue hotfix video still doesnt have
+# details on what the hotfixes are") gets the time to say every change. Shorts may run up to three minutes.
+LIST_BUDGET, LIST_MAX = 55.0, 62.0
+
+
+def full_list(episodes) -> bool:
+    """A show made of one news episode that must say every change it lists."""
+    return isinstance(episodes, dict) and set(episodes) == {"news"} and bool(episodes["news"].get("full_list"))
 LONG_TARGET = {"gap": 45.0, "weekly": 45.0}
 # Scenes of the one story a short show keeps: the alert's move and its sales, the raid's price index and its busiest item.
 # The daily and weekly add the GoldCandle 100 line after their item as context (not a second item) when it fits the budget.
@@ -114,14 +122,17 @@ def length(value=None):
 
 def target(kinds, mode=None):
     """Seconds a show made of these episodes aims for."""
+    if length(mode) == "short" and full_list(kinds):
+        return LIST_BUDGET
     kinds = list(kinds)
     if length(mode) == "short":
         return SHORT_BUDGET
     return max(LONG_TARGET[k] for k in kinds) if kinds and all(k in LONG_TARGET for k in kinds) else BUDGET
 
 
-def hard_max(mode=None):
+def hard_max(mode=None, episodes=None):
     """Seconds a show may never run past (show3d.py plans again with the real line lengths until it fits)."""
+    if length(mode) == "short" and full_list(episodes): return LIST_MAX
     return SHORT_MAX if length(mode) == "short" else 90.0
 
 
@@ -482,7 +493,7 @@ def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timin
     # line when the long show has no aside (show_lines.py, Kevin Dec 22: "more script"). They are the first lines cut.
     flags = dict(react=2, link=True, bridge=True, segments=True, aside=True, tag=True, quip=True)
     if mode == "short":   # one story: no segments, bridge or cross-desk link; one reaction if it fits; straight from toss to story
-        keep = {k: min(SHORT_KEEP.get(k, 1), len(episodes[k]["scenes"])) for k in keep}
+        keep = {k: len(episodes[k]["scenes"]) if (k == "news" and episodes[k].get("full_list")) else min(SHORT_KEEP.get(k, 1), len(episodes[k]["scenes"])) for k in keep}
         # quick: the desk's own short reply after Grix's toss (Zip, Mags), so a guest says a word of their own in a Short
         # too (media/ROADMAP.md item 49); cut before the aside when the show runs long.
         flags = dict(react=1, link=False, bridge=False, segments=False, reply=False, aside=True, tag=False, quip=False, quick=True)

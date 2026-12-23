@@ -296,7 +296,8 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
     # the real line lengths, a little tighter each time, until it is within its hard maximum (35 s). The title frame
     # (title_frame.TITLE_SECONDS, before the hook) counts inside both, so the posted video never runs past the maximum.
     title = TF.TITLE_SECONDS
-    mode = S.length(); budget, cap = S.target(S.short_pick(episodes) if mode == "short" else episodes, mode) - title, S.hard_max(mode) - title
+    mode = S.length(); pick = S.short_pick(episodes) if mode == "short" else episodes
+    budget, cap = S.target(pick, mode) - title, S.hard_max(mode, pick) - title
     cache, engines = {}, set()
 
     def timing(b):  # real spoken length once a line has been voiced, plus its air; the word estimate before that

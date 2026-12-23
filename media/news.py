@@ -375,7 +375,43 @@ def forum_has_post(tracker, day: dt.date) -> bool:
     start = dt.datetime.combine(day, dt.time(0), UTC)
     return bool(forever_posts(tracker, start, start + dt.timedelta(days=1))) if isinstance(tracker, dict) else False
 
-def wowhead_episode(story: dict, catalog: dict, prices: dict, key: str, base_episode, speech_gold, tracker=None, post_loader=None):
+def article_scenes(lines: list[str]) -> list[dict]:
+    """Cards and lines for the changes a Wowhead article lists (wowhead.article_changes), every one said (Kevin, Dec 23).
+    Changes of one kind ("... spell power coefficient removed (was 0.56)") make one card with a row each and one line that
+    names every thing with its old value; any other change is its own card, said as written."""
+    rows = []
+    for line in lines:
+        old = re.search(r"\(was ([^)]+)\)", line)
+        core = re.sub(r"\s*\(was [^)]+\)", "", line).strip().rstrip(".")
+        name, rest = core.split(" - ", 1) if " - " in core else ("", core)
+        rows.append(dict(line=line, name=name.strip(), rest=rest.strip(), old=old.group(1).strip() if old else "",
+                         key=" ".join(rest.lower().split()[-4:])))
+    count = {}
+    for r in rows: count[r["key"]] = count.get(r["key"], 0) + 1
+    out, done = [], set()
+    for r in rows:
+        if count[r["key"]] > 1 and len(r["key"].split()) >= 2:
+            if r["key"] in done: continue
+            done.add(r["key"])
+            group = [g for g in rows if g["key"] == r["key"]]
+            what = lambda g: g["name"] or re.sub(re.escape(g["key"]) + r"$", "", g["rest"], flags=re.I).strip() or g["rest"]
+            tail = r["key"][0].upper() + r["key"][1:]
+            said = [f"{what(g)}, was {g['old']}" if g["old"] else what(g) for g in group]
+            num = lambda v: float(v) if re.fullmatch(r"-?\d+(\.\d+)?", v) else 1.0
+            out.append(dict(label="CHANGES", title=short(tail, 8), metric=str(len(group)), tone="down" if re.search(r"remov|reduc|nerf|lower", tail, re.I) else "gold",
+                            note="Every change, from Wowhead's write-up", voice=f"{tail} for {len(group)}: " + "; ".join(said) + ".",
+                            rows=[dict(key=what(g)[:28], label=(f"was {g['old']}" if g["old"] else "changed"), value=num(g["old"]) if g["old"] else 1.0,
+                                       tone="down", bare=True) for g in group[:12]]))
+        else:
+            text = re.sub(r"^Effect #(\d+)\s*:", r"Effect \1:", r["line"]).replace(" : ", ": ")
+            text = text if text.endswith((".", "!")) else text + "."
+            out.append(dict(label="CHANGE", title=short(text, 11), metric=verb_tag(text), tone="gold",
+                            note="From Wowhead's write-up", voice=text))
+    return out
+
+
+def wowhead_episode(story: dict, catalog: dict, prices: dict, key: str, base_episode, speech_gold, tracker=None, post_loader=None,
+                    article=None):
     """One Short for one WoW Forever announcement Wowhead reported (Kevin, Dec 21), told in our words (media/wowhead.py).
     key is YYYY-MM-DD-w<Wowhead news id>; the video description credits and links Wowhead (produce.metadata).
 
@@ -396,7 +432,7 @@ def wowhead_episode(story: dict, catalog: dict, prices: dict, key: str, base_epi
         found = blizzard_post(story, tracker, post_loader)
         if found:
             post, url, only = found
-            changes, total = entries([post], names, only=only)
+            changes, total = entries([post], names, limit=8, only=only)
             if changes:
                 first = re.split(r"(?<=[.!?])\s+", story["voice"].strip())
                 scene["voice"] = first[0]
@@ -404,11 +440,28 @@ def wowhead_episode(story: dict, catalog: dict, prices: dict, key: str, base_epi
                 more = change_scenes(changes, total, prices, speech_gold, lambda slot, options: options[0])
                 if not any("For the auction house" in sc["voice"] for sc in more) and len(first) > 1:
                     more[-1]["voice"] += " " + " ".join(first[1:])
-                ep["scenes"] += more; ep["blizzard"] = url; ep["post_ids"] = [post.get("id")]
-        if not ep.get("blizzard") and not story.get("what"):
-            scene["voice"] += " The exact changes aren't on Blizzard's forums yet."
+                ep["scenes"] += more; ep["blizzard"] = url; ep["post_ids"] = [post.get("id")]; ep["full_list"] = True
+    # Kevin, Dec 23: "the rogue hotfix video still doesnt have details on what the hotfixes are". Wowhead's own article lists
+    # them (article: wowhead.article_parts of its page); every listed change is read, and a story about a change with none
+    # listed anywhere makes no Short (produce.py names it in the day's news alert).
+    listed = wowhead_lines(article)
+    if listed and not ep.get("blizzard"):
+        first = re.split(r"(?<=[.!?])\s+", scene["voice"].strip())
+        scene["voice"] = first[0]
+        scene["note"] += " • every change from the write-up"
+        ep["scenes"] += article_scenes(listed); ep["full_list"] = True
+    elif story.get("kind") in DETAIL_KINDS and not ep.get("blizzard"):
+        return None
     if hit: add_price(scene, hit, prices, speech_gold)
     return ep
+
+
+def wowhead_lines(article):
+    """The change lines of an article (markup, names), or []."""
+    if not article: return []
+    import wowhead
+    markup, names = article
+    return wowhead.article_changes(markup, names)
 
 
 DETAIL_KINDS = ("class", "raid", "hotfix", "craft", "gear")   # stories we can match to one post by a name in it

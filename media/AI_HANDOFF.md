@@ -313,6 +313,13 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   (`make_by`: all but the daily must start by 00:00 UTC). Raid prep also no longer gets a second copy the evening before.
 - 2026-12-23 (Claude): `studio3d/show_pick.py` skips a Wowhead news story whose Short title a Short of the same day
   already has, made or picked (Dec 22: w384328 and w384329 were both "New Forever hotfixes", read with one fixed line).
+- 2026-12-23 (Claude; Kevin: "the rogue hotfix video still doesnt have details on what the hotfixes are ... on wow head sites
+  all patch notes changes etc are always shown"): a Wowhead news Short now reads every change its article lists
+  (`wowhead.article_parts`: the post's BBCode from WH.markup.printHtml and names from WH.Gatherer.addData; `article_changes`:
+  each [li] of its [quote] blocks; `news.article_scenes`: changes of one kind on one card, e.g. "Spell power coefficient
+  removed for 12: Shadow Oil, was 0.56; ..."). A story about a change with no list anywhere makes no Short and produce.py
+  prints a SOURCE DOWN line, so the day's news alert names it. A full list isn't trimmed: the Short may run to 62 s
+  (`show_script.LIST_MAX`). The old rule "nothing from Wowhead's text" now means: only the listed facts, never its prose.
 - 2026-12-23 (Claude; Kevin: "the patch notes and updates episodes actually list the updates or notes"): Wowhead hotfix,
   crafting and gear stories name the changed thing and direction from the headline (`wowhead.subject`, `card_title` fits
   26 letters) and read Blizzard's own hotfix lines about it (`news.blizzard_post`, two telling words of the name). No
