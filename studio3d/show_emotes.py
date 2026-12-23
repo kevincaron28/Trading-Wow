@@ -18,8 +18,8 @@ it has one, else a choice from the line's role and tone (fallback()). A story li
   else a long word); greetings (wave, salute, bow, nod) land as the line starts, a sign-off's salute or bow on its last
   word;
 * only while that goblin's body is on screen in its own line (show_habits.on_screen); Zip, standing at the screen wall,
-  gets the moves that read standing (STANDING_MOVES) from his own hanging rest, and keeps stand_wall.py's gestures
-  on his other lines;
+  gets the moves that read standing (standing_moves(): STANDING_MOVES, and the pump and facepalm since Dec 23) from his
+  own hanging rest, and keeps stand_wall.py's gestures on his other lines;
 * never the same emote twice in a row for one goblin, and no emote more than twice in one show (the next free one in
   ALTERNATES takes its place);
 * never over the show's signature habit (show_habits.py) or Grix's coin flip.
@@ -45,6 +45,24 @@ SEATED = ("grix", "mags", "fenwick")
 STANDING = ("zip",)      # at the screen wall (stand_wall.py): the same moves from his hanging rest, no desk fitting
 # think is left out standing for now (Dec 22 stand_wall checks: his fist still grazes the chin on a few frames).
 STANDING_MOVES = ("cheer", "wave", "salute", "point", "clap", "bow", "nod", "laugh")
+# Zip's big moves at the wall (roadmap M5, Dec 23): alerts are where the big moves are, so the fist pump on a big gain and
+# the facepalm on a crash (in his own close-up only, as at the desk) play standing too. Their poses go through the same
+# body test as the others (stand_wall.check's, in library(standing=True)): the pump's low fist is pushed off his hip, the
+# palm comes off the brow until no hand skin is inside the head, and the facepalm comes and goes by a pose held off the
+# face (STAND_VIA). GOLDCANDLE_STAND_BIG=0 keeps them for the seated goblins only.
+STAND_BIG = ("pump", "facepalm")
+
+
+def standing_moves():
+    """The emotes Zip plays at the screen wall."""
+    big = STAND_BIG if os.environ.get("GOLDCANDLE_STAND_BIG", "1") != "0" else ()
+    return STANDING_MOVES + big
+
+
+def keep_standing(events):
+    """plan()'s events without the moves that don't read standing, for a goblin at the wall."""
+    ok = standing_moves()
+    return [e for e in events if e["anchor"] not in STANDING or e["emote"] in ok]
 # how long each emote takes around its landing: (seconds before the word, seconds after it, arms used?)
 SPAN = {"cheer": (.42, .9, True), "laugh": (.25, 1.15, True), "shrug": (.4, .85, True), "point": (.38, .8, True),
         "rub": (.4, 1.2, True), "bow": (.35, 1.0, True), "flex": (.45, .95, True), "wave": (.35, 1.0, True),
@@ -239,13 +257,18 @@ def _clear_head(H, spec, centre, radius, keep=1.0):
 # away from the middle on the hand's own side) a step at a time until no hand skin is inside the body or head skin,
 # then CLEAR_EXTRA steps more, so the overshoot and the bow's chest tip do not carry it back in.
 STAND_PUSH = {"salute": (.55, -.8, .1), "saluteOff": (.55, -.8, 0), "think": (.1, -.85, -.5), "heart": (0, -1, .05)}
+# M5: the facepalm's palm straight forward off the brow (and its lift-off with it), the pump's low fist out and forward
+# off the hip it is yanked down to.
+STAND_PUSH.update({"facepalm": (.15, -1, .05), "facepalmVia": (.15, -1, .05), "pumpDown": (.6, -.75, .15)})
 CLEAR_STEP, CLEAR_STEPS, CLEAR_EXTRA = .02, 20, 2      # step in arm lengths, most steps, extra steps once clear
 EXTRA = {"think": 5}     # think holds the fist under the chin while the head tips down 4 degrees and turns to the speaker
+EXTRA["facepalm"] = 1     # the palm rests on the brow: one step clear of the skin, not a hand's width in front of it
 # The hanging arm swings up to a pose on the body and back down by blending each bone's rotation, which sweeps the hand
 # through the belly (Dec 22 checks: the bow's wind-up and return). Standing, these emotes come and go by a pose held off
 # the body (`via`, the pose pushed VIA_OUT arm lengths further along its way out): the wind-up aims at it and the arm
 # passes it on the way home.
 STAND_VIA = {"bow": ("heart", "heartOff"), "think": ("think", "thinkOff")}
+STAND_VIA["facepalm"] = ("facepalm", "facepalmVia")   # M5: up to the brow and away from it in front of the face
 VIA_OUT = .16
 # ... and between the hanging rest and the via pose the hand first swings forward off the thigh ("lift": the wrist a
 # quarter arm in front of where it hangs and a little up, the hand still relaxed), instead of sweeping across the hip.
@@ -475,7 +498,7 @@ def _library(H, cam, HP, Vector, body=None):
                              curl=(.2, .25, .3, .35), thumb=.15)}
         lib["lift"] = fit("lift", lift_spec)
         for pose_name, via in STAND_VIA.values():
-            src = {"heart": {R: ht}, "think": {R: th}}[pose_name]
+            src = {"heart": {R: ht}, "think": {R: th}, "facepalm": {R: fp}}[pose_name]
             spec = {s: dict(h, target=h["target"] + Vector(push_dir(STAND_PUSH[pose_name], s)) * (VIA_OUT * H.arm[s]))
                     for s, h in src.items()}
             lib[via] = fit(via, spec)
@@ -739,8 +762,7 @@ def apply_stage(scene, meta, rigs, cams=None, habits=None):
     for c in (habits or {}).get("choices") or []:
         if c: avoid.append((c["start"], c["end"], c["anchor"]))
     seated = tuple(a for a in SEATED + STANDING if a in rigs)
-    events = [e for e in plan(meta, list(rigs), seated, avoid)
-              if e["anchor"] not in STANDING or e["emote"] in STANDING_MOVES]
+    events = keep_standing(plan(meta, list(rigs), seated, avoid))
     print('STAGE emotes: plan %s' % [(e["anchor"], e["emote"], e["land"], e["why"]) for e in events], flush=True)
     n = scene.frame_end; total = (n - 1) / FPS
     rep = dict(events=events, keyed=[])
