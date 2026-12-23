@@ -1,4 +1,4 @@
-name: GoldCandle light look stills (one-off check)
+name: "GoldCandle look stills (one-off check, 20 vs 12 samples)"
 # Kevin, Dec 22 ("do all four", render speed fix 2): before any show uses the lighter final settings (render_quality.py
 # "light"), he looks at the same frames in both looks. Three frames of the Dec 22 news Short (run 51156335965): a Grix
 # close-up, the wide establishing shot and a Fenwick close-up, rendered final and light on one machine, with the time
@@ -31,29 +31,14 @@ jobs:
           grix_ref: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
           run_id: ${{ env.SHOW_RUN }}
           token: ${{ github.token }}
-      - name: Where one frame's time goes (Grix close-up, final look, full Blender log)
-        run: |
-          echo '[7]' > "$WORK/one.json"
-          run1() {  # $1 label, rest: render_ranges args
-            local label=$1; shift
-            "$BLENDER" -b "$WORK/a/performed.blend" --python studio3d/render_ranges.py -- --ranges "$WORK/one.json" \
-              --shard 0 --shards 1 --out "$WORK/diag-$label" "$@" > "$WORK/diag-$label.log" 2>&1 || true
-            echo "== $label: $(grep -E '^RANGES 0: 1/1' "$WORK/diag-$label.log" | sed 's/.*% //')" | tee -a "$WORK/diag.txt"
-            grep -oE '\| (Synchronizing|Updating|Loading|Rendered|Sample|Denois|Finished|Compil|Waiting)[^|]*' "$WORK/diag-$label.log" \
-              | sed -E 's/[0-9]+\/[0-9]+//g' | sort | uniq -c | sort -rn | head -12 >> "$WORK/diag.txt" || true
-            grep -E 'Time:[0-9:.]+' "$WORK/diag-$label.log" | grep -oE 'Time:[0-9:.]+ \| [^|]+' | awk 'NR%40==1' | head -40 >> "$WORK/diag.txt" || true
-          }
-          run1 full-1080 --size 1080 --samples 20 --quality final
-          run1 half-540 --size 540 --samples 20 --quality final
-          run1 samples-4 --size 1080 --samples 4 --quality final
-          cat "$WORK/diag.txt"; { echo '```'; cat "$WORK/diag.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - name: The same three frames, final and light
+      - name: The same three frames, final look at 20 and at 12 samples (Kevin, Dec 22 "Render the test")
         run: |
           pip install -q Pillow
           echo '[7, 66, 95]' > "$WORK/pick.json"
           for q in final light; do
+            n=20; [[ $q == light ]] && n=12   # "light" folder = 12 samples here, same final look otherwise
             "$BLENDER" -b "$WORK/a/performed.blend" --python studio3d/render_ranges.py -- --ranges "$WORK/pick.json" \
-              --shard 0 --shards 1 --size 1080 --samples 20 --quality "$q" --out "$WORK/$q" 2>&1 | grep -E "RANGES|rror" | tee "$WORK/$q.log"
+              --shard 0 --shards 1 --size 1080 --samples $n --quality final --out "$WORK/$q" 2>&1 | grep -E "RANGES|rror" | tee "$WORK/$q.log"
           done
       - name: Side by side, with the time each frame took
         run: |
@@ -74,19 +59,19 @@ jobs:
               a = Image.open(w / "final" / f"frame-{f:05d}.png").convert("RGB"); b = Image.open(w / "light" / f"frame-{f:05d}.png").convert("RGB")
               both = Image.new("RGB", (a.width * 2 + 20, a.height), "black"); both.paste(a, (0, 0)); both.paste(b, (a.width + 20, 0))
               d = ImageDraw.Draw(both); cam, ta = times.get(("final", f), ("?", 0)); _, tb = times.get(("light", f), ("?", 0))
-              d.text((30, 30), f"FINAL {ta:.0f} s", fill="yellow", font=font, stroke_width=3, stroke_fill="black")
-              d.text((a.width + 50, 30), f"LIGHT {tb:.0f} s", fill="yellow", font=font, stroke_width=3, stroke_fill="black")
+              d.text((30, 30), f"20 SAMPLES {ta:.0f} s", fill="yellow", font=font, stroke_width=3, stroke_fill="black")
+              d.text((a.width + 50, 30), f"12 SAMPLES {tb:.0f} s", fill="yellow", font=font, stroke_width=3, stroke_fill="black")
               both.save(out / f"frame-{f:03d}-{cam}.jpg", quality=88)
               for q, img in (("final", a), ("light", b)):   # face crops at full size, where a difference would show
                   img.crop((img.width // 6, img.height // 5, img.width * 5 // 6, img.height * 3 // 5)).save(out / f"crop-{f:03d}-{q}.jpg", quality=92)
-              lines.append(f"frame {f} {cam}: final {ta:.0f} s, light {tb:.0f} s ({(1 - tb / ta) * 100 if ta else 0:.0f}% less)")
+              lines.append(f"frame {f} {cam}: 20 samples {ta:.0f} s, 12 samples {tb:.0f} s ({(1 - tb / ta) * 100 if ta else 0:.0f}% less)")
           (out / "times.txt").write_text("\n".join(lines) + "\n"); print("\n".join(lines))
           PY
-          cat "$WORK/out/times.txt" >> "$GITHUB_STEP_SUMMARY"; cp "$WORK/diag.txt" "$WORK/out/"
-      - name: Copy the stills to the review branch (studio3d-episodes, branches/claude-render-light-look/light-look)
+          cat "$WORK/out/times.txt" >> "$GITHUB_STEP_SUMMARY"
+      - name: Copy the stills to the review branch (studio3d-episodes, branches/claude-render-light-look/samples-12)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash studio3d/ci/push_review.sh "$WORK/out" "branches/claude-render-light-look/light-look" "Light look stills (run ${GITHUB_RUN_NUMBER})"
+        run: bash studio3d/ci/push_review.sh "$WORK/out" "branches/claude-render-light-look/samples-12" "20 vs 12 samples stills (run ${GITHUB_RUN_NUMBER})"
       - uses: actions/upload-artifact@v4
         with:
           name: light-look-stills
