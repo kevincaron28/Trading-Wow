@@ -346,7 +346,9 @@ def chart_card(im, d, s, w, h, right, c, unit="", ep=None):
     if d.textlength(pw, font=font(SMALL, "Bold")) > w - 34 - right - 16: pw = SHORT_PERIOD.get(pw, pw)   # a narrow card
     d.text((w - 34, 63), pw, font=font(SMALL, "Bold"), fill=WHITE, anchor="rm")
     y, title_box, _ = item_head(im, s, w, 56, False); d = ImageDraw.Draw(im)
-    size = 124; my = y + 2; ly = my + int(size * 1.02) + 4
+    # Kevin, Dec 23: "Make it bigger" (the card's 24-hour price line). The big number gives up some height, most of all on
+    # the narrow card beside the anchor, and the line takes it: about half again as tall there, a quarter on the full card.
+    size = 84 if w < 700 else 104; my = y + 2; ly = my + int(size * 1.02) + 4
     # A recap airs hours after its period ended, so only an alert says "now".
     keys = ("7-day avg", "now") if c["kind"] == "alert" else ("start", "end")
     kf, vf, af = font(SMALL, "SemiBold"), font(38, "ExtraBold"), font(34, "Bold")
@@ -372,7 +374,7 @@ def chart_card(im, d, s, w, h, right, c, unit="", ep=None):
     lift = (SMALL + 6) if stamp and note else 0
     b = draw_lines(d, 40, h - 50 - lift, note + stamp, MUTED); boxes["note"] = (26, b[1] - 8, w - 26, h - 10)
     return {"metric_y": my, "col": col, "metric_size": size, "metric_w": w - 64 - int(36 + size * .5 + 14), "arrow": 1 if up else -1,
-            "chart": False, "line_box": (44, ly + 76, w - 44, h - 72 - lift), "boxes": boxes}
+            "chart": False, "line_box": (44, ly + 62, w - 44, h - 60 - lift), "boxes": boxes}
 
 def price_line_static(d, s, w, h, right, im=None, ep=None):
     """A price card that gives its room to the chart (market_chart.py, drawn by line_chart.py). Item, big number, the two
