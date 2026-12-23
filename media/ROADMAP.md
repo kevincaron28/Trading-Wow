@@ -567,6 +567,18 @@ ideas to make this polished and professional? (free ai)", then "Start both" (Fre
   Kevin, Dec 23: "we continue working on french weekly tomorrow, change the voices and names" (he loves the podcast). Left,
   when Kevin picks it up: new French voices and new place names (he steers), a Blender look at the hook, index chart and
   sign-off, his OK of the first episode, then the switch file on main. Samples: `goldcandle-roadmap-2026-12-23/french-weekly/`.
+  Dec 23 evening (Kevin: "lets start tommroows work for the french show"), branch `claude/goldcandle-french-voices`, not
+  merged: (a) the host has a French name of his own (`media/french.HOST_OPTIONS`: Gaspard Grippesou, Ti-Gus Lingot, Fernand
+  Ferraille, Léon Liard), said in the hello and the close and drawn on the strap; the French show never says "Grix"; (b) a
+  French voice of his own: `media/voice_options_fr.py` (workflow "GoldCandle French voice options") made four free voices
+  (A today's Kokoro blend, B Quebec showman, C France radio host, D Quebec old auctioneer, all Qwen3-TTS VoiceDesign but A;
+  clips on the voice-previews branch `options-fr/`); the picked clip goes in `media/assets/voices/fr/grix.mp3` and Qwen clones
+  it for every French line (B is a stand-in on the branch until he picks); (c) French lip sync uses Rhubarb's phonetic
+  recogniser; (d) hand-started show runs take kind `weekly-fr` for a private sample. Left: [ ] Kevin picks the name and the
+  voice, [ ] his look at the private sample, [ ] merge, [ ] a Blender look at the hook, index chart and sign-off, [ ] his OK of
+  the first episode, then the switch file on main. Later ideas: [ ] a French look for the host's model (a different jacket or
+  hat, so French viewers meet their own goblin), [ ] the in-game event card (N6) in French, [ ] a second French voice if the
+  show ever gets a co-host. Samples: `goldcandle-french-weekly/`.
 - [ ] **N2. Free AI wording pass.** `studio3d/script_polish.py` rewords each English show's lines once at plan time, before
   voicing, with a free open model on the plan runner (llama.cpp and Qwen2.5-1.5B-Instruct, Apache-2.0; GitHub Models closed
   July 30, 2026). Hard gate per line: figures unchanged and in order, names kept and none added, up/down and fact words kept,
