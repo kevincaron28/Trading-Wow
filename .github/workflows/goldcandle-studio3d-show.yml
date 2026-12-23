@@ -85,10 +85,11 @@ env:
   # shows the lead story's chart with the anchor sharp beside a narrower card. On since Dec 22 (audit P2, Kevin's pick);
   # GOLDCANDLE_SIDE_CHART=off turns it off. Those frames render full size.
   GOLDCANDLE_SIDE_CHART: ${{ vars.GOLDCANDLE_SIDE_CHART || 'on' }}
-  # Qwen voices for Grix, Mags and Fenwick (PR 321, media/ci/install_anchor_voices.sh): the first two shows planned with them
-  # (Dec 22, review runs of the daily and raid prep) both lost their runner about 14 minutes into speaking, so shows stay on the
-  # Kokoro voices until a Qwen show finishes. Repository variable GOLDCANDLE_QWEN=1 turns Qwen back on.
-  GOLDCANDLE_QWEN: ${{ vars.GOLDCANDLE_QWEN || '0' }}
+  # Qwen voices for Grix, Mags and Fenwick (Kevin's Dec 22 picks, PR 321). The first Qwen shows lost their runner: a test in
+  # the plan step started a second 7 GB model while one was loaded. Fixed Dec 22 (tests speak with Kokoro; one model at a
+  # time, media/qwen_voice.py), and a private daily show then planned with Qwen in 12 minutes. On by default again;
+  # repository variable GOLDCANDLE_QWEN=0 turns the shows back to the Kokoro voices.
+  GOLDCANDLE_QWEN: ${{ vars.GOLDCANDLE_QWEN || '1' }}
   # samples and push runs use the fast preview look (render_quality.py, PR 166); posted shows stay final
   GOLDCANDLE_RENDER_QUALITY: ${{ (github.event_name == 'push' || inputs.seconds != '') && 'preview' || 'final' }}
   PER_JOB: ${{ (github.event_name == 'push' || inputs.seconds != '') && '20' || '8' }}   # frames per GitHub render part: short parts, so a free runner always takes the next one (render_split.py)
@@ -191,6 +192,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [[ -z "$RESUME" ]]; then
+          # The tests plan shows of their own: they speak with the Kokoro voices, so they don't each load the 7 GB Qwen model
+          # (Dec 22: that is what filled the runner's memory). The real show below uses Kevin's picked voices.
+          QWEN_SAVED="${QWEN_PYTHON:-}"; unset QWEN_PYTHON
           # Posting shows skip the code tests when "GoldCandle checks" already passed on this exact commit (Kevin, Dec 22:
           # a few minutes per show). They test the code, not this show or its posting; any other commit runs them here.
           tested=""
@@ -218,6 +222,7 @@ jobs:
           python -m unittest discover -s studio3d -p "test_gaze.py"
           python studio3d/test_side_chart.py
           fi
+          [[ -z "$QWEN_SAVED" ]] || export QWEN_PYTHON="$QWEN_SAVED"
           python studio3d/show3d.py plan --episodes eps --out "$WORK/show" ${KIND:+--kinds "$KIND"}
           # the posting metadata (title, caption, data time) of the episode this show is
           [[ -z "$KIND" ]] || cp "eps/$KIND/publication.json" "$WORK/show/publication.json"

@@ -23,6 +23,17 @@ class StatusTest(unittest.TestCase):
         self.assertEqual(ss.state_of("posted  2026-12-21 18:36Z"), {"state": "posted", "id": "", "at": "2026-12-21 18:36Z"})  # Buffer
         self.assertEqual(ss.state_of("posted 33kD1W_GP-o (recorded 2026-12-19 from the run log)")["id"], "33kD1W_GP-o")
 
+    def test_long_episode_ids_are_read_from_their_hashed_records(self):
+        # Dec 22: a Wowhead news Short's id is over 50 characters, so publish.py keeps its record under a hash.
+        import hashlib
+        ep = "goldcandle-113-news-2026-12-21-w384316"; h = hashlib.sha256(ep.encode()).hexdigest()[:16]
+        labels = [{"name": f"posted youtube {h}", "description": "posted a9ZOQeAUAeg 2026-12-22 06:24Z"},
+                  {"name": "posted youtube 0123456789abcdef", "description": "posted zzz 2026-12-22 06:24Z"}]
+        eps = ss.episodes(labels, NOW, known=[ep])
+        self.assertEqual([(e["episode"], e["kind"], e["key"], e["platforms"]["youtube"]["id"]) for e in eps],
+                         [(ep, "news", "2026-12-21-w384316", "a9ZOQeAUAeg")])
+        self.assertEqual(ss.episodes(labels, NOW), [])   # without the id the record can't be named
+
     def test_episodes_newest_first_with_every_platform(self):
         eps = ss.episodes(LABELS, NOW)
         self.assertEqual([e["episode"] for e in eps], ["goldcandle-113-daily-2026-12-21", "goldcandle-113-raid-2026-12-18"])

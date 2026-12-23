@@ -22,13 +22,17 @@ hourly allowance stays for the live progress. Never posts anything anywhere.
     python media/show_status.py --out goldcandle-status.json   (env GH_TOKEN, GITHUB_REPOSITORY)
 """
 from __future__ import annotations
-import argparse, datetime as dt, json, os, pathlib, re, subprocess, sys, time
+import argparse, datetime as dt, hashlib, json, os, pathlib, re, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 R2_KEY = "goldcandle-status.json"
 PLATFORMS = ("youtube", "tiktok", "instagram", "facebook")
 LABEL = re.compile(r"^posted (youtube|tiktok|instagram|facebook) (goldcandle-\d+-([a-z]+)-(\d{4}-\d{2}-\d{2}(?:-[\w-]+)?))$")
+# An episode id too long for a GitHub label (over 50 characters, like a Wowhead story's news Short) is recorded under the
+# first 16 hex digits of its SHA-256 (media/publish.py record_name); EPISODE matches the ids it can be.
+HASHED = re.compile(r"^posted (youtube|tiktok|instagram|facebook) ([0-9a-f]{16})$")
+EPISODE = re.compile(r"^goldcandle-\d+-([a-z]+)-(\d{4}-\d{2}-\d{2}(?:-[\w-]+)?)$")
 KEEP_DAYS = 14
 
 
@@ -51,16 +55,23 @@ def state_of(description):
     return {"state": "unclear", "id": "", "at": ""}
 
 
-def episodes(labels, now=None):
-    """Episodes from the labels, newest day first; each lists only the platforms that have a record."""
+def episodes(labels, now=None, known=()):
+    """Episodes from the labels, newest day first; each lists only the platforms that have a record. known: episode ids
+    whose records may be under a hashed name (Dec 22: three news Shorts posted but read "not seen on YouTube")."""
     now = now or dt.datetime.now(dt.timezone.utc)
     cut = (now - dt.timedelta(days=KEEP_DAYS)).date().isoformat()
+    hashed = {hashlib.sha256(e.encode()).hexdigest()[:16]: e for e in known if EPISODE.match(e)}
     out = {}
     for lb in labels:
-        m = LABEL.match(lb.get("name", ""))
-        if not m:
+        name = lb.get("name", "")
+        m, h = LABEL.match(name), HASHED.match(name)
+        if m:
+            platform, ep, kind, key = m.groups()
+        elif h and h.group(2) in hashed:
+            platform, ep = h.group(1), hashed[h.group(2)]
+            kind, key = EPISODE.match(ep).groups()
+        else:
             continue
-        platform, ep, kind, key = m.groups()
         if key[:10] < cut:
             continue
         e = out.setdefault(ep, {"episode": ep, "kind": kind, "key": key, "platforms": {}})
@@ -91,10 +102,10 @@ def typical_minutes(durations):
     return out
 
 
-def build(labels, alerts, root=".", now=None, queue=None, durations=()):
+def build(labels, alerts, root=".", now=None, queue=None, durations=(), known=()):
     import release
     now = now or dt.datetime.now(dt.timezone.utc)
-    return {"v": 1, "updated": int(now.timestamp()), **routes(root), "episodes": episodes(labels, now),
+    return {"v": 1, "updated": int(now.timestamp()), **routes(root), "episodes": episodes(labels, now, known),
             "alerts": [{"number": i["number"], "title": str(i.get("title", ""))[:140], "url": i.get("html_url", ""),
                         "created": i.get("created_at", ""), "run": alert_run(i)} for i in alerts if "pull_request" not in i][:10],
             # What was waiting when the newest show was picked (studio3d/show_pick.py), the picked one first.
@@ -127,12 +138,14 @@ def gh_json(path):
     return json.loads(r.stdout)
 
 
-def recent_shows(repo, limit=40):
-    """(queue, durations) from the newest scheduled show runs on main: the newest show-queue artifact, and for each run
-    that made a show, its kind and minutes from start to finished video."""
+def recent_shows(repo, limit=100):
+    """(queue, durations, known) from the newest scheduled show runs on main: the newest show-queue artifact, for each run
+    that made a show its kind and minutes from start to finished video, and the episode ids those runs made (from their
+    goldcandle-live-<kind>-<key> artifacts; house 113, media/produce.py HOUSE), so records kept under a hashed name can be
+    read back."""
     import io, zipfile
     runs = gh_json(f"repos/{repo}/actions/workflows/goldcandle-studio3d-show.yml/runs?branch=main&per_page={limit}")["workflow_runs"]
-    queue, durations = None, []
+    queue, durations, known = None, [], set()
     for r in runs:
         if r.get("event") not in ("schedule", "repository_dispatch") or r["status"] == "pending":
             continue
@@ -141,6 +154,9 @@ def recent_shows(repo, limit=40):
         if queue is not None and not long_:
             continue
         arts = [a for a in gh_json(f"repos/{repo}/actions/runs/{r['id']}/artifacts?per_page=100").get("artifacts", []) if not a.get("expired")]
+        for a in arts:
+            m = re.match(r"^goldcandle-live-([a-z]+)-(\d{4}-\d{2}-\d{2}(?:-[\w-]+)?)$", a["name"])
+            if m: known.add(f"goldcandle-113-{m.group(1)}-{m.group(2)}")
         q = next((a for a in arts if a["name"] == "show-queue"), None)
         if queue is None and q:
             try:
@@ -159,7 +175,7 @@ def recent_shows(repo, limit=40):
                 mins = (dt.datetime.fromisoformat(comp["completed_at"].replace("Z", "+00:00"))
                         - dt.datetime.fromisoformat(plan["started_at"].replace("Z", "+00:00"))).total_seconds() / 60
                 durations.append((made.split("-")[2], round(mins)))
-    return queue, durations
+    return queue, durations, sorted(known)
 
 
 def r2_put(text, env=None):
@@ -182,10 +198,10 @@ def main(argv=None):
     labels = gh_pages(f"repos/{repo}/labels")
     alerts = gh_pages(f"repos/{repo}/issues?labels=goldcandle-render-alert&state=open")
     try:
-        queue, durations = recent_shows(repo)
+        queue, durations, known = recent_shows(repo)
     except (RuntimeError, KeyError, ValueError) as e:
-        print("could not read the show queue:", e); queue, durations = None, []
-    text = json.dumps(build(labels, alerts, queue=queue, durations=durations), ensure_ascii=False, separators=(",", ":"))
+        print("could not read the show queue:", e); queue, durations, known = None, [], []
+    text = json.dumps(build(labels, alerts, queue=queue, durations=durations, known=known), ensure_ascii=False, separators=(",", ":"))
     pathlib.Path(a.out).write_text(text, encoding="utf-8")
     d = json.loads(text)
     print(f"{len(d['episodes'])} episodes, {len(d['alerts'])} open alerts, tiktok {d['tiktok']}, instagram {d['instagram']}")
