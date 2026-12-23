@@ -99,6 +99,9 @@ env:
   # pictures a second. On since Dec 23 (Kevin, audit P11: "yees dadd the smoother motion", about 25 more minutes a show);
   # repository variable GOLDCANDLE_RIFE=off turns it off. Any failure composes the show as before.
   GOLDCANDLE_RIFE: ${{ vars.GOLDCANDLE_RIFE || 'on' }}
+  # Gathered materials (media/ROADMAP.md F9, media/gathering.py): the daily's GATHERED MATS card, on a day herbs, ore and leather
+  # all moved the same way by 5% or more in seven days. Repository variable GOLDCANDLE_GATHERING=off turns it off.
+  GOLDCANDLE_GATHERING: ${{ vars.GOLDCANDLE_GATHERING || 'on' }}
 
 jobs:
   plan:

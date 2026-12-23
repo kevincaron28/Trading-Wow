@@ -32,7 +32,8 @@ STRAP = {"daily": "TOP STORY", "weekly": "WEEK IN GOLD", "alert": "BREAKING", "r
 # Regular segments inside Grix's own daily and weekly show (Kevin, Dec 19: more of Mags and Fenwick). Each takes one of the
 # host episode's verified scenes, word for word: Fenwick reads the index, Mags the flip, craft or flip scorecard.
 SEGMENT = {"MARKET INDEX": "fenwick", "FLIP OF THE DAY": "mags", "TOP CRAFT": "mags", "FLIP SCORECARD": "mags",
-           "AFTER THE PATCH": "fenwick"}   # ROADMAP F2: Fenwick reads how the market moved since Blizzard's post
+           "AFTER THE PATCH": "fenwick",   # ROADMAP F2: Fenwick reads how the market moved since Blizzard's post
+           "GATHERED MATS": "fenwick"}     # ROADMAP F9: Fenwick reads the three gathered-material indexes (media/gathering.py)
 SEGMENT_STRAP = {"fenwick": "FENWICK'S LEDGER", "mags": "MAGS'S WORKBENCH"}
 # A segment's own name by its card, ahead of the reader's (ROADMAP W2): Mags's flip of the day is the Dockside Flip.
 LABEL_STRAP = {"FLIP OF THE DAY": "DOCKSIDE FLIP"}
