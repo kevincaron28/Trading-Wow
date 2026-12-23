@@ -142,5 +142,55 @@ class React(unittest.TestCase):
             self.assertAlmostEqual(R.envelope(s, e, k, e - 1e-4), 0.0, places=2)
 
 
+class Lean(unittest.TestCase):
+    """Listeners react with the body (roadmap M6, Dec 23): back on a crash, in on a big gain, while in the shot."""
+    def setUp(self):
+        self.beats, self.total = show()
+        self.ev = R.plan(self.beats, ANCHORS, seed=11)
+        self.lean = R.leans(self.beats, self.ev)
+
+    def test_zip_leans_back_on_ouch_in_the_two_shot(self):
+        react = self.beats[5]                         # "Ouch. Thanks, Zip." (two-shot, Zip's crash)
+        got = [w for s, e, w in self.lean["zip"] if react["start"] <= s < react["start"] + react["length"]]
+        self.assertEqual(got, ["back"])
+
+    def test_only_while_in_the_shot_and_never_while_talking(self):
+        for a, evs in self.lean.items():
+            for s, e, w in evs:
+                b = next(x for x in self.beats if x["start"] <= s < x["start"] + x["length"])
+                self.assertTrue(b["shot"] == "quad" or (b["shot"] == "two" and a in (b["speaker"], b["partner"])), (a, s))
+                self.assertIn((s, e), [(x, y) for x, y, _ in self.ev[a]])      # rides on a face reaction
+        story = self.beats[3]                         # Zip's crash story is his close-up: nobody else is on screen
+        for a in ("grix", "fenwick", "mags"):
+            self.assertFalse([s for s, e, w in self.lean[a] if story["start"] <= s < story["start"] + story["length"]])
+
+    def test_leans_in_on_a_big_gain(self):
+        BIG = dict(tone="up", metric="+35%", title="Arcane Crystal")
+        beats = [beat("grix", "Zip, what's moving?", "two", "toss", 0, 2.0, partner="zip"),
+                 beat("zip", "Arcane Crystal is up 35 percent, Grix!", "two", "reply", 2.0, 3.0, partner="grix", kind="alert",
+                      scene=BIG)]
+        ev = R.plan(beats, ["grix", "zip"], seed=3)
+        self.assertEqual([w for s, e, w in R.leans(beats, ev)["grix"]], ["in"])
+
+    def test_about_an_inch_and_back_to_zero(self):
+        for way, sign in (("back", 1), ("in", -1)):
+            c = R.lean_curve([(1.0, 1.0 + R.LEAN[way][-1][0], way)], 4.0)
+            peak = max(c, key=abs)
+            self.assertEqual(peak > 0, sign > 0)
+            self.assertTrue(1.5 <= abs(peak) <= 3.5, peak)      # about 5 cm at the head of a twice-life-size goblin
+            self.assertEqual(c[0], 0.0); self.assertEqual(c[-1], 0.0)
+        short = R.lean_curve([(1.0, 1.5, "back")], 3.0)           # a reaction cut short squeezes the lean too
+        self.assertEqual(short[int(1.6 * R.FPS)], 0.0)
+
+    def test_switch_off(self):
+        import os
+        for var in ("GOLDCANDLE_REACT_LEAN", "GOLDCANDLE_EMOTES"):
+            os.environ[var] = "0"
+            try:
+                self.assertFalse(any(R.leans(self.beats, self.ev).values()), var)
+            finally:
+                del os.environ[var]
+
+
 if __name__ == "__main__":
     unittest.main()

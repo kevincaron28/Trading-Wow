@@ -68,6 +68,16 @@ HEAD = {
     "shake": [(0.0, 0, 0), (0.14, 3.2, 0), (0.34, -3.2, 0), (0.54, 2.2, 0), (0.74, 0, 0)],
 }
 NECK_SHARE = 0.3
+# Listeners react with the body too (roadmap M6, Dec 23): on a crash the listener leans back about an inch, on a big gain
+# leans in, the chest turning about the hips (spine03, as show_emotes' chest layers) with the face's wince or grin. The
+# goblins are built at twice life size and spine03 sits about 0.9 m under the top of the head, so 3 degrees back moves
+# the head about 5 cm (an inch at life size); in is a little less, because a chest tipped forward carries the hands
+# toward the desk. Only where the listener's body is on screen: a two-shot they are in, or the room shot. (bone degrees,
+# positive back, as show_emotes.LAYER; waypoints in seconds after the reaction starts, squeezed like HEAD.)
+# GOLDCANDLE_REACT_LEAN=0 (or GOLDCANDLE_EMOTES=0, every move off) keeps the reactions to the face and head.
+LEAN = {"back": [(0.0, 0.0), (0.22, 3.0), (0.9, 2.6), (1.35, 0.0)],
+        "in": [(0.0, 0.0), (0.3, -2.2), (0.95, -2.0), (1.4, 0.0)]}
+LEAN_BONE = "spine03"
 
 GOOD = {"sell", "flip", "craft"}                 # show_verdicts actions that read as good news for a seller
 SKIP = {"skip"}
@@ -234,6 +244,47 @@ def plan(beats, anchors, seed=7):
     return out
 
 
+def lean_on():
+    """The lean is one of the body moves: GOLDCANDLE_EMOTES=0 (every move off) stops it too."""
+    return os.environ.get('GOLDCANDLE_REACT_LEAN', '1') != '0' and os.environ.get('GOLDCANDLE_EMOTES', '1') != '0'
+
+
+def _in_shot(b, a):
+    """True when listener a's body is in the beat's shot: a two-shot of speaker and partner, or the room."""
+    return b.get("shot") == "quad" or (b.get("shot") == "two" and a in (b.get("speaker"), b.get("partner")))
+
+
+def leans(beats, events):
+    """{anchor: [(start, end, 'back' or 'in')]}: a lean with each listener reaction to a crash or a big gain (mood bad or
+    good), while that listener is in the shot. events: plan()'s reactions; the lean starts and ends with the reaction."""
+    out = {a: [] for a in events}
+    if not lean_on(): return out
+    for a, evs in events.items():
+        for s, e, kind in evs:
+            b = next((x for x in beats if float(x["start"]) <= s < float(x["start"]) + float(x["length"])), None)
+            if kind in ("nod", "shake") or b is None or b["speaker"] == a or not _in_shot(b, a): continue
+            m = mood(b)
+            first = _bare((b.get("words") or [[0, 0, ""]])[0][2])
+            if m == "bad" or (b.get("role") == "react" and first in BAD_WORDS and kind == "wince"): way = "back"
+            elif m == "good" or (b.get("role") == "react" and first in GOOD_WORDS and kind == "grin"): way = "in"
+            else: continue
+            out[a].append((s, e, way))   # with the reaction, so it too is gone before the listener's next line
+    return out
+
+
+def lean_curve(events, total, fps=FPS):
+    """Chest pitch per frame (index 0 = frame 1) for one listener's leans, degrees (positive back)."""
+    n = 1 + round(total * fps); out = [0.0] * n
+    for s, e, way in events:
+        pts = LEAN[way]; k = min(1.0, (e - s) / pts[-1][0])
+        for i in range(max(0, int(s * fps)), min(n, int(math.ceil(e * fps)) + 1)):
+            u = (i / fps - s) / k
+            for (t0, v0), (t1, v1) in zip(pts, pts[1:]):
+                if t0 <= u <= t1:
+                    out[i] += v0 + (v1 - v0) * _ease((u - t0) / max(1e-6, t1 - t0)); break
+    return [round(v, 3) for v in out]
+
+
 def _ease(u):
     u = max(0.0, min(1.0, u)); return u * u * (3 - 2 * u)
 
@@ -335,6 +386,7 @@ def apply(scene, meta, rigs, heads, cams=None):
     anchors = [a for a in heads if rigs.get(a)]
     n = scene.frame_end; total = (n - 1) / FPS
     events = plan(beats, anchors, meta.get('seed', 7))
+    body = leans(beats, events)               # roadmap M6: lean back on a crash, in on a big gain
     up = Vector((0, 0, 1)); rep = {}
     for a in anchors:
         rig, face = rigs[a]
@@ -353,7 +405,13 @@ def apply(scene, meta, rigs, heads, cams=None):
                 bones.append('neck01')
             if show_gaze._turn(rig, 'head', [v * k for v in c['yaw'][:n]], [v * k for v in c['pitch'][:n]], up, side, n):
                 bones.append('head')
-        rep[a] = dict(summary(events[a]), keys=len(done), bones=bones,
+        lean = lean_curve(body[a], total) if body.get(a) else None
+        if lean and rig.type == 'ARMATURE' and any(lean) and rig.pose.bones.get(LEAN_BONE) is not None:
+            bf = rig.matrix_world.to_3x3() @ Vector((0, -1, 0)); bf.z = 0     # the body's own forward, as show_emotes
+            bf = bf.normalized() if bf.length > 1e-6 else fwd
+            if show_gaze._turn(rig, LEAN_BONE, [0.0] * n, lean[:n], up, bf.cross(up).normalized(), n):
+                bones.append(LEAN_BONE)
+        rep[a] = dict(summary(events[a]), keys=len(done), bones=bones, leans=[(s, w) for s, _, w in body.get(a, [])][:6],
                       first=[(s, k) for s, _, k in events[a][:6]])
         print('STAGE react %s: %s' % (a, rep[a]), flush=True)
     scene.frame_set(1)
