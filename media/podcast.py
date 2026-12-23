@@ -11,7 +11,7 @@ Rules, as for the Shorts:
 * Nothing is posted: the script, notes, MP3 and cover go to --out. Publishing waits for Kevin's yes (ROADMAP item 28 step 3).
 
 GOLDCANDLE_PODCAST_ITEM=off: no item of the week (ROADMAP W12).
-Usage: python podcast.py --out podcast-out [--key 2026-12-22] [--manual] [--fixtures DIR] [--script-only]
+Usage: python podcast.py --out podcast-out [--key 2026-12-22] [--manual] [--wait MINUTES] [--fixtures DIR] [--script-only]
 Voice engine: GOLDCANDLE_PODCAST_VOICE = picked (default, Kevin's Dec 22 picks) | natural | now | chatterbox.
 GOLDCANDLE_PODCAST_EAR=off: the Dec 22 stings instead of the harbour bed and ship's bells (ROADMAP W5).
 """
@@ -483,22 +483,53 @@ def render(segs, out, key, engine):
     m = json.loads(log[log.rindex("{"):log.rindex("}") + 1])
     af = (f"loudnorm={target}:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
           f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
-    sp.run(["ffmpeg", "-y", "-v", "error", *src, "-af", af, "-ar", "44100", "-ac", "1", "-b:a", "128k",
-            "-metadata", f"title={SHOW} {key}", "-metadata", "artist=GoldCandle", str(mp3)], check=True, timeout=600)
+    enc = lambda chain: sp.run(["ffmpeg", "-y", "-v", "error", *src, "-af", chain, "-ar", "44100", "-ac", "1", "-b:a", "128k",
+                                "-metadata", f"title={SHOW} {key}", "-metadata", "artist=GoldCandle", str(mp3)], check=True, timeout=600)
+    enc(af)
+    # loudnorm's linear mode never lifts the level past the true-peak ceiling, so a peaky week can land up to a dB low
+    # (Dec 22 sample: -16.7 LUFS). Lift the rest of the way under a limiter that keeps the peaks 2 dB under full scale.
+    i, tp = measure(mp3)
+    if i < -16.4:
+        enc(f"{af},volume={-16 - i:.2f}dB,alimiter=limit=0.79:level=disabled:attack=2:release=60")
+        i2, tp2 = measure(mp3)
+        if abs(i2 + 16) > abs(i + 16) or tp2 > -1.0: enc(af)   # never worse than the plain two-pass result
     raw.unlink(missing_ok=True)
     return mp3
+
+
+def measure(mp3):
+    """(integrated LUFS, true peak dBTP) of a finished file, by ffmpeg's ebur128."""
+    log = sp.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(mp3), "-af", "ebur128=peak=true", "-f", "null", "-"],
+                 capture_output=True, text=True, timeout=600).stderr
+    tail = log[log.rindex("Summary:"):]
+    return (float(re.search(r"I:\s+(-?[\d.]+) LUFS", tail).group(1)), float(re.search(r"Peak:\s+(-?[\d.]+) dBFS", tail).group(1)))
+
+
+def wait_for(read, minutes, every=300, sleep=None, clock=None):
+    """read(), tried again every `every` seconds for up to `minutes` while it fails. The Tuesday run waits for the US reset
+    recap this way (Dec 22 it was out about 16:15 UTC), so a late recap delays the episode instead of airing last week's."""
+    import time
+    sleep, clock = sleep or time.sleep, clock or time.monotonic
+    end = clock() + minutes * 60
+    while True:
+        try: return read()
+        except (OSError, ValueError) as e:
+            if clock() + every > end: raise
+            print(f"This week's recap is not out yet ({type(e).__name__}); trying again in {every // 60} minutes", flush=True)
+            sleep(every)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=pathlib.Path, default=pathlib.Path("podcast-out")); ap.add_argument("--key"); ap.add_argument("--now")
     ap.add_argument("--manual", action="store_true"); ap.add_argument("--fixtures", type=pathlib.Path); ap.add_argument("--script-only", action="store_true")
+    ap.add_argument("--wait", type=float, default=0, help="minutes to wait for this week's recap before using last week's")
     a = ap.parse_args()
     now = dt.datetime.fromisoformat(a.now).astimezone(P.UTC) if a.now else dt.datetime.now(P.UTC)
     key = a.key or P.key_for("weekly", now)
     if dt.date.fromisoformat(key).isoformat() != key: raise ValueError("invalid key")
     get = (lambda f: json.loads((a.fixtures / f).read_text())) if a.fixtures else P.fetch
-    try: r = get(f"recap/{P.HOUSE}/weekly-{key}.json")
+    try: r = wait_for(lambda: get(f"recap/{P.HOUSE}/weekly-{key}.json"), 0 if a.key else a.wait)
     except (OSError, ValueError) as e:
         if a.key: raise
         # No week asked for and this week's recap isn't out yet (it follows the US reset): use the newest one out.
