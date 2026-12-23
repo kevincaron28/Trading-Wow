@@ -633,7 +633,9 @@ def card_move(tc):
 
 
 def wipe(im, t):
-    """Gold diagonal wipe over a cut: a band sweeps across in 0.24 s centred on the cut (t is time from the cut)."""
+    """The transition over a cut (t is time from the cut): the kit's brass shutter (goblin_kit.shutter, audit P4), or, with the
+    kit off (GOLDCANDLE_GRAPHICS_KIT=off), the old gold diagonal band that sweeps across in 0.24 s."""
+    if v2.kit(): v2.kit().shutter(im, t); return
     if not -0.12 <= t < 0.12: return
     p = (t + 0.12) / 0.24; x = int(-500 + p * (W + 1000))
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
