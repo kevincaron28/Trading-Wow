@@ -16,7 +16,7 @@ it has one, else a choice from the line's role and tone (fallback()). A story li
 (gesture_plan.py) unless the script names an emote for it. Rules, all in plan():
 * at most one emote per line, landing on its stressed word (gesture_plan.stressed: the first figure, else the item,
   else a long word); greetings (wave, salute, bow, nod) land as the line starts, a sign-off's salute or bow on its last
-  word;
+  word (Grix's own sign-off goes round four goodbyes on its last words: SIGN_MOVES, roadmap M8);
 * only while that goblin's body is on screen in its own line (show_habits.on_screen); Zip, standing at the screen wall,
   gets the moves that read standing (standing_moves(): STANDING_MOVES, and the pump and facepalm since Dec 23) from his
   own hanging rest, and keeps stand_wall.py's gestures on his other lines;
@@ -79,6 +79,65 @@ ALTERNATES = {"cheer": ("flex", "clap", "rub"), "flex": ("cheer", "clap"), "clap
 MOST_PER_SHOW = 2
 LEAD = 0.05
 FIGURE = re.compile(r"\d|percent", re.I)
+
+# Sign-off variety (roadmap M8, Dec 23). Grix's goodbye was the coin flip (the show's habit, show_habits.py), else the
+# script's wave, which fell back to a salute nearly every show (he had just waved hello, or the wave didn't fit after
+# the cut to him alone). Now the sign-off
+# move goes round four: a wave, a tip of two fingers off the desk ("tip"), a salute, and a "see you" point at the lens
+# with a wink ("seeyou"). Shows of one kind take the next place each day (each week for the weekly kinds), and when the
+# place's move doesn't fit the line, the move two places on plays instead: a show only ever plays its place's move or
+# the one opposite it, the next show of that kind the other two, so no two shows running sign off the same way. On
+# the habit's days the coin flip is the sign-off (the move doesn't fit around it). The sign-off keeps its move even if
+# Grix waved hello or someone saluted earlier: it is the show's goodbye. GOLDCANDLE_SIGNOFF_ROTATION=0 goes back to
+# the script's move.
+SIGN_MOVES = ("wave", "tip", "salute", "seeyou")   # neighbours differ, and so do moves two apart
+SIGN_NEW = ("tip", "seeyou")
+SIGN_SHIFT = {"daily": 0, "alert": 1, "news": 2, "raid": 3, "weekly": 1, "gap": 2}
+SIGN_WEEKLY = ("weekly", "gap")
+MORE += SIGN_NEW
+SPAN.update({"tip": (.4, .8, True), "seeyou": (.4, .85, True)})
+ALTERNATES.update({"tip": ("salute",), "seeyou": ("point",)})
+
+
+def sign_rotation():
+    return os.environ.get("GOLDCANDLE_SIGNOFF_ROTATION", "1") != "0"
+
+
+def sign_place(meta):
+    """The show's place in SIGN_MOVES: its day (week for a weekly kind) plus its kind's offset; a second show of a kind
+    on one day (a key with more after the date) takes the place after the first's."""
+    show = meta.get("show") or {}
+    key = str(show.get("key") or show.get("date") or "")
+    m = re.match(r"(\d{4}-\d{2}-\d{2})(.*)", key)
+    if m:
+        import datetime as dt
+        day = dt.date.fromisoformat(m.group(1)).toordinal()
+        extra = 1 if m.group(2).strip("-_ ") else 0
+    else:
+        import hashlib
+        day = int(hashlib.sha1(str(meta.get("seed", 7)).encode()).hexdigest()[:6], 16); extra = 0
+    beats = meta.get("timeline") or []
+    kind = show.get("host") or (beats[0].get("kind") if beats else "daily")
+    step = day // 7 if kind in SIGN_WEEKLY else day
+    return step + SIGN_SHIFT.get(kind, 0) + extra
+
+
+def sign_options(meta, b):
+    """[move, the move opposite] for Grix's sign-off line, or None (another line, or the rotation is off)."""
+    if not sign_rotation() or b.get("role") != "sign" or b.get("speaker") != "grix": return None
+    p = sign_place(meta) % len(SIGN_MOVES)
+    return [SIGN_MOVES[p], SIGN_MOVES[(p + 2) % len(SIGN_MOVES)]]
+
+
+def sign_landing(b, emote, t0, t1):
+    """A sign-off move lands on the line's last words (the goodbye), inside [t0, t1], or None."""
+    before, after, _ = SPAN[emote]
+    ws = [(float(w0), float(w1), w) for w0, w1, w in b.get("words") or []]
+    lo, hi = t0 + before - 0.25, t1 - after + 0.35
+    cand = [w0 - LEAD for w0, _, _ in ws[::-1][:3]] + [(t0 + t1) / 2]
+    for c in cand:
+        if lo <= c <= hi: return round(max(c, t0 + before - 0.25), 3)
+    return None
 
 
 def on():
@@ -183,16 +242,18 @@ def plan(meta, anchors=None, seated=SEATED, avoid=()):
         if a not in anchors or a not in seated or k not in vis: continue
         want = emote_of(b)
         if want == "point" and b.get("role") in ("toss", "handoff"): want = "nod"   # point aims at the viewer, not the partner
+        sign = sign_options(meta, b)                  # Grix's goodbye goes round the sign-off moves (roadmap M8)
+        if sign: want = sign[0]
         if want is None: continue
-        why = ("script" if b.get("emote") == want else "story" if mood_move(b) == want or want == "adjust"
-               else "role %s" % b.get("role"))
-        options = [want] + [x for x in ALTERNATES.get(want, ()) if x != want]
+        why = ("sign-off rotation" if sign else "script" if b.get("emote") == want
+               else "story" if mood_move(b) == want or want == "adjust" else "role %s" % b.get("role"))
+        options = sign or [want] + [x for x in ALTERNATES.get(want, ()) if x != want]
         t0, t1 = vis[k]
         pick = None
         for e in options:
-            if e == last.get(a) or used.get(e, 0) >= MOST_PER_SHOW: continue
+            if not sign and (e == last.get(a) or used.get(e, 0) >= MOST_PER_SHOW): continue
             if e in FACE_TOUCH and b.get("shot") != "single": continue
-            land = landing(b, e, t0, t1)
+            land = sign_landing(b, e, t0, t1) if sign else landing(b, e, t0, t1)
             if land is None: continue
             s, f = land - SPAN[e][0], land + SPAN[e][1]
             if any(a2 == a and s < e2 + 0.15 and f > s2 - 0.15 for s2, e2, a2 in avoid): continue
@@ -493,6 +554,21 @@ def _library(H, cam, HP, Vector, body=None):
               curl=(0, 1.1, 1.2, 1.25), thumb=.7)
     lib["adjust"] = fit("adjust", {R: ad}, keep=.9)
     lib["adjustUp"] = fit("adjustUp", {R: dict(ad, target=ad_at + Vector((0, 0, .02 * A)))}, keep=.9)
+    # tip (roadmap M8): the right hand comes up off the desk, index and middle finger together and straight, the others
+    # curled, fingertips up, then flicked forward to the lens (a casual two-finger "so long")
+    tp_at = H.rest_wrist[R] + Vector((x * .06 * sw, -.12 * A, .42 * rise))
+    tp = dict(target=tp_at, pole=Vector((x, .3, -1)), along=Vector((-x * .12, -.35, 1)), normal=Vector((0, -1, .1)),
+              curl=(0, 0, 1.05, 1.15), thumb=.65)
+    lib["tipUp"] = fit("tipUp", {R: tp}, keep=1.2)
+    lib["tipOff"] = fit("tipOff", {R: dict(tp, target=tp_at + Vector((x * .05 * A, -.10 * A, -.03 * A)),
+                                           along=Vector((-x * .05, -1, .5)))}, keep=1.2)
+    # seeyou (roadmap M8): "see you": the index finger points at the lens with the arm out at shoulder height, a little
+    # higher and further out than "point", one small poke, and a wink (FACE)
+    sy_at = Vector((x * .34 * sw, mid.y - .62 * A, desk + .68 * rise))
+    sy = dict(target=sy_at, pole=Vector((x, .3, -1)), along=Vector((-x * .15, -1, .2)), normal=Vector((-x * .3, 0, -1)),
+              curl=(0, 1.0, 1.1, 1.15), thumb=.6)
+    lib["seeYou"] = fit("seeYou", {R: sy})
+    lib["seeYouPoke"] = fit("seeYouPoke", {R: dict(sy, target=sy_at + Vector((0, -.06 * A, .01 * A)))})
     if body is not None:   # standing: the off-the-body poses the arm comes and goes by (STAND_VIA, LIFT)
         lift_spec = {R: dict(target=H.rest_wrist[R] + Vector((x * LIFT[0] * sw, LIFT[1] * A, LIFT[2] * A)),
                              pole=Vector((x, .3, -1)), along=Vector((x * .1, -.35, -1)), normal=Vector((-x, .1, 0)),
@@ -580,6 +656,16 @@ FACE = {
     "adjust": {"Grix_Smug": .35, "eyeSquintLeft": .15, "eyeSquintRight": .15},
 }
 FACE_IN, FACE_OUT = .25, .35
+
+# the sign-off moves (roadmap M8): keyed sequences, a small dip of the head, and their faces (a smug grin; a wink)
+SEQ.update({"tip": [(0, "tipUp"), (.18, "tipOff"), (.45, "tipOff")],
+            "seeyou": [(0, "seeYou"), (.14, "seeYouPoke"), (.3, "seeYou"), (.6, "seeYou")]})
+LAYER.update({"tip": [("head", [(-.2, 0, 0), (0, -4, 0), (.4, -3, 0), (.8, 0, 0)])],
+              "seeyou": [("head", [(-.2, 0, 0), (.05, 3, 0), (.5, 2, 0), (.85, 0, 0)]),
+                         ("spine03", [(-.3, 0, 0), (0, -2, 0), (.6, -2, 0), (.85, 0, 0)])]})
+FACE.update({"tip": {"Grix_Smug": .4, "mouthSmileLeft": .3, "mouthSmileRight": .3, "browOuterUpRight": .12},
+             "seeyou": {"eyeBlinkLeft": .7, "cheekSquintLeft": .3, "mouthSmileLeft": .4, "mouthSmileRight": .3,
+                        "Grix_Happy": .3, "Grix_EarPerk": .4}})
 
 
 def face_arrays(events, total, fps=FPS):
