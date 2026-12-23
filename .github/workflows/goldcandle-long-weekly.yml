@@ -1,0 +1,181 @@
+name: GoldCandle Weekly long video (YouTube)
+# Kevin, Dec 23 ("Build both"): the weekly recap as a 5 to 8 minute horizontal YouTube video. media/long_weekly.py draws it
+# in 2D over the week's podcast episode (no Blender, no 3D render), so it costs about 10 to 20 minutes of one GitHub machine
+# a week. It runs after the Tuesday podcast run, in its own concurrency group: it never joins or waits in the show queue
+# (goldcandle-studio3d-show.yml), so it can't delay any show. The 3D weekly Short keeps posting as before (TikTok,
+# Instagram, Facebook, YouTube Shorts); this video is YouTube only.
+# Posting: off until the empty switch file GOLDCANDLE_LONG_WEEKLY is on main (Kevin's yes after he has watched the first
+# one). Until then each video is a private artifact plus review stills on the podcast-previews branch (long-weekly/).
+# Repo variable GOLDCANDLE_LONG_WEEKLY=off stops building it.
+on:
+  workflow_run:
+    workflows: ['GoldCandle Weekly podcast (private episode)']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      key:
+        description: 'Week (the US reset day, YYYY-MM-DD) the podcast-previews episode must be; empty = whatever is there'
+        required: false
+
+permissions:
+  contents: write   # review stills on the podcast-previews branch
+  actions: read
+
+concurrency:
+  group: goldcandle-long-weekly
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') && vars.GOLDCANDLE_LONG_WEEKLY != 'off' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      key: ${{ steps.ep.outputs.key }}
+    env:
+      EP: /home/runner/long-weekly/episode
+      OUT: /home/runner/long-weekly/out
+      IN: /home/runner/long-weekly/in
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: ffmpeg, the show's fonts, Pillow, numpy
+        run: |
+          sudo rm -f /var/lib/man-db/auto-update
+          for try in 1 2 3; do
+            sudo timeout 420 apt-get update -qq && sudo timeout 420 apt-get install -y -qq --no-install-recommends ffmpeg fonts-inter fonts-dejavu-core >/dev/null && break
+            echo "::warning::apt try $try stalled or failed; trying again"; sleep 20
+          done
+          command -v ffmpeg >/dev/null || { echo "::error::ffmpeg did not install"; exit 1; }
+          pip install -q Pillow numpy
+      - name: The week's podcast episode (podcast-previews branch, episode/)
+        id: ep
+        env:
+          WANT_KEY: ${{ github.event.inputs.key }}
+          WANT_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$EP" "$OUT" "$IN"
+          git fetch -q --depth 1 origin podcast-previews
+          git archive FETCH_HEAD episode | tar -x -C "$EP" --strip-components=1
+          # The run that just finished must be the one that left this episode (a test run on another branch can't slip in).
+          if [[ -n "$WANT_SHA" ]] && ! grep -q "^$WANT_SHA " "$EP/commit.txt"; then
+            echo "::error::podcast-previews holds another run's episode ($(cat "$EP/commit.txt")); nothing built"; exit 1
+          fi
+          key=$(python -c "import json;print(json.load(open('$EP/episode.json'))['key'])")
+          [[ "$key" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "::error::bad week key"; exit 1; }
+          if [[ -n "$WANT_KEY" && "$WANT_KEY" != "$key" ]]; then echo "::error::the episode there is $key, not $WANT_KEY"; exit 1; fi
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+      - name: The weekly Short's verified cards (produce.py's plan, real price and index lines; no render)
+        continue-on-error: true
+        env:
+          KEY: ${{ steps.ep.outputs.key }}
+        run: python media/produce.py --kind weekly --key "$KEY" --plan-only --manual --out "$IN/plan"
+      - name: The recap and the item list (weekly lines on the other mover and record cards)
+        continue-on-error: true
+        env:
+          KEY: ${{ steps.ep.outputs.key }}
+        run: |
+          python - <<'PY'
+          import json, os, sys
+          sys.path.insert(0, "media"); import produce as P
+          d = os.environ["IN"]
+          json.dump(P.fetch(f"recap/{P.HOUSE}/weekly-{os.environ['KEY']}.json"), open(f"{d}/recap.json", "w"))
+          json.dump(P.fetch("items.json"), open(f"{d}/items.json", "w"))
+          PY
+      - name: This week's Short title card (studio3d-episodes live/weekly), for the end card when it is the same week
+        continue-on-error: true
+        run: |
+          mkdir -p "$IN/short"
+          git fetch -q --depth 1 origin studio3d-episodes && git archive FETCH_HEAD live/weekly/title-frame.jpg live/weekly/commit.txt | tar -x -C "$IN/short" --strip-components=2
+      - name: Build the video (media/long_weekly.py)
+        run: |
+          python media/long_weekly.py build --episode "$EP" --out "$OUT" --cards "$IN/plan/episode.json" \
+            --recap "$IN/recap.json" --items "$IN/items.json" --short "$IN/short"
+          python media/captions.py "$OUT"
+          id=$(python -c "import json;print(json.load(open('$OUT/publication.json'))['episode_id'])")
+          for t in 1 40 90 180 300; do ffmpeg -v error -y -ss "$t" -i "$OUT/$id.mp4" -frames:v 1 -vf scale=960:-1 "$OUT/still-$t.jpg" || true; done
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          md = json.load(open(os.path.join(os.environ["OUT"], "publication.json")))
+          print(f"### Long weekly {md['episode_id']} ({md['seconds']} s)\n\nYouTube title: {md['youtube']['title']}\n\nsha256 `{md['sha256']}`\n")
+          print("Chapters:\n" + "\n".join(f"- {c['start']} s {c['title']}" for c in md["chapters"]))
+          print("\nPosting: " + ("on (GOLDCANDLE_LONG_WEEKLY)" if os.path.exists("GOLDCANDLE_LONG_WEEKLY") else "off; private artifact only"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: goldcandle-long-weekly-${{ steps.ep.outputs.key }}
+          path: ${{ env.OUT }}
+          retention-days: 30
+      - name: Review stills on the podcast-previews branch (long-weekly/; the video stays in the artifact)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -e
+          url="https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git"
+          for attempt in 1 2 3; do
+            D="$RUNNER_TEMP/pub"; rm -rf "$D" && mkdir -p "$D" && cd "$D"
+            git init -q && git checkout -q -b podcast-previews
+            git pull -q "$url" podcast-previews || true
+            rm -rf long-weekly && mkdir -p long-weekly
+            cp "$OUT"/still-*.jpg "$OUT"/thumbnail.jpg "$OUT"/publication.json "$OUT"/captions.srt long-weekly/ 2>/dev/null || true
+            echo "${GITHUB_SHA} run ${GITHUB_RUN_NUMBER}" > long-weekly/commit.txt
+            git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "long weekly review run ${GITHUB_RUN_NUMBER}" || exit 0
+            git push -q "$url" podcast-previews && exit 0
+            sleep $((attempt * 15))
+          done
+          exit 1
+
+  publish:
+    # YouTube only, and only once the switch file GOLDCANDLE_LONG_WEEKLY is on main (checked below; job-level if can't read files).
+    needs: build
+    if: ${{ needs.build.result == 'success' && github.ref == 'refs/heads/main' && (vars.GOLDCANDLE_PUBLISH == 'manual' || vars.GOLDCANDLE_PUBLISH == 'auto') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: goldcandle-publish
+    permissions:
+      contents: read
+      actions: read
+      issues: write   # media/publish.py's once-only record ("posted youtube goldcandle-long-weekly-<week>")
+    concurrency:
+      group: publish-goldcandle-long-weekly-${{ needs.build.outputs.key }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Switch (GOLDCANDLE_LONG_WEEKLY on main)
+        id: switch
+        run: |
+          if [[ -f GOLDCANDLE_LONG_WEEKLY ]]; then echo "on=true" >> "$GITHUB_OUTPUT"
+          else echo "on=false" >> "$GITHUB_OUTPUT"; echo "Posting is off (no GOLDCANDLE_LONG_WEEKLY on main): the video stays a private artifact." | tee -a "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/download-artifact@v4
+        if: steps.switch.outputs.on == 'true'
+        id: get
+        with:
+          name: goldcandle-long-weekly-${{ needs.build.outputs.key }}
+          path: episode
+      - name: Upload to YouTube (guards in media/publish.py)
+        if: steps.switch.outputs.on == 'true' && hashFiles('GOLDCANDLE_LONG_WEEKLY') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GOLDCANDLE_PUBLISH: live
+          GOLDCANDLE_AUTOPUBLISH: 'on'   # the switch file is Kevin's standing yes for this video
+          GOLDCANDLE_YT_PRIVACY: ${{ vars.GOLDCANDLE_YT_PRIVACY || 'private' }}
+          GOLDCANDLE_YT_CAPTIONS: ${{ vars.GOLDCANDLE_YT_CAPTIONS || 'on' }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: python media/publish.py episode --platform youtube | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Thumbnail (the title card) on the new video; never fails the post
+        if: steps.switch.outputs.on == 'true' && steps.get.outcome == 'success'
+        continue-on-error: true
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: python media/set_thumbnail.py episode | tee -a "$GITHUB_STEP_SUMMARY"

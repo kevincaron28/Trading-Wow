@@ -459,18 +459,24 @@ def render(segs, out, key, engine):
     sil = lambda s: np.zeros(int(s * sr), np.float32)
     before, after = cues(segs); harbour = after is not None and bool(segs) and segs[0]["name"] == "cold open"
     if harbour: parts.append(sil(HARBOUR_LEAD))
-    cold_end = 0
+    cold_end = 0; at = lambda: sum(len(p) for p in parts) / sr; timed = []
     for si, s in enumerate(segs):
+        seg = dict(name=s["name"], start=round(at(), 3), lines=[])
         if before[si]: parts += [sfx[before[si]], sil(0.25)]
         for li, l in enumerate(s["lines"]):
             w = tmp / f"{si:02d}-{li:02d}-{l['who']}.wav"
             if not (w.exists() and os.environ.get("GOLDCANDLE_PODCAST_REUSE")): speak(l["text"], w, l["who"], engine, out)
             x = read(w); peak = float(np.abs(x).max()) if len(x) else 0
-            parts += [x / peak * 0.9 if peak > 0 else x, sil(PAUSE_LINE)]; made.append(w)
-        parts.append(sil(PAUSE_SEGMENT))
+            t0 = at(); parts += [x / peak * 0.9 if peak > 0 else x]
+            seg["lines"].append(dict(who=l["who"], text=l["text"], fact=bool(l.get("fact")), start=round(t0, 3), end=round(at(), 3)))
+            parts.append(sil(PAUSE_LINE)); made.append(w)
+        parts.append(sil(PAUSE_SEGMENT)); seg["end"] = round(at(), 3); timed.append(seg)
         if si == 0: cold_end = sum(len(p) for p in parts)
     if after: parts += [sfx[after], sil(0.6)]
     mix = np.concatenate(parts)
+    # When each line is said, on the MP3's clock (loudness changes no timing): the long YouTube weekly (media/long_weekly.py)
+    # times its pictures and captions from it.
+    (out / "timeline.json").write_text(json.dumps(dict(key=key, seconds=round(len(mix) / sr, 3), segments=timed), indent=1))
     if harbour: mix = add_harbour(mix, cold_end, seed, sr)
     raw = out / "mix.f32"; mix.astype("<f4").tofile(raw)
     mp3 = out / f"goldcandle-weekly-{key}.mp3"
