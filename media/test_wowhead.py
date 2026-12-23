@@ -1,4 +1,4 @@
-import unittest, datetime as dt
+import unittest, datetime as dt, pathlib
 import news, wowhead
 from produce import base_episode, gold, speech_gold, metadata, news_ticker
 UTC = dt.timezone.utc
@@ -25,9 +25,13 @@ FEED = ("<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>Wowhead New
 ITEMS = wowhead.parse(FEED)
 DAY = dt.date(2026, 12, 21)
 
-def make(k="2026-12-21-w384317", now=NOW, forum_post=False, cat=None, prices=None):
+# A Wowhead article's own change list (wowhead.article_parts of its page): markup with [spell=ID] and the page's names.
+ARTICLE = ("Intro text.[quote][ul][li][spell=133] base damage increased by 13%[/li][/ul][/quote]", {("spell", "133"): "Fireball"})
+
+
+def make(k="2026-12-21-w384317", now=NOW, forum_post=False, cat=None, prices=None, article=ARTICLE):
     story = wowhead.find(ITEMS, k, now, forum_post)
-    return story and news.wowhead_episode(story, cat or {"1": ["Arcane Powder"]}, prices or {}, k, base_episode, speech_gold)
+    return story and news.wowhead_episode(story, cat or {"1": ["Arcane Powder"]}, prices or {}, k, base_episode, speech_gold, article=article)
 
 # Kaivax's real post of Dec 21 2026 (us.forums.blizzard.com/en/wow/t/2457893/1), the source behind Wowhead's mage story.
 MAGE_POST = {"id": 31414124, "topic_id": 2457893, "post_number": 1, "username": "Kaivax", "user_title": "Community Manager",
@@ -55,11 +59,12 @@ class WowheadTests(unittest.TestCase):
         self.assertEqual((buffs["label"], buffs["title"], buffs["metric"]), ("MAGE", "Damage up 9% to 19%", "BUFF"))
         self.assertEqual(ep["blizzard"], "https://us.forums.blizzard.com/en/wow/t/2457893/1")
         self.assertIn("Full official post from Blizzard: https://us.forums.blizzard.com/en/wow/t/2457893/1", metadata(ep)["youtube"]["description"])
-        # no matching post (another class, or none at all): one honest line, no guessing
+        # no matching post (another class, or none at all) and no list in the article: no Short (Kevin, Dec 23: no filler)
         for tr in (None, {"posts": [dict(MAGE_TRACKER["posts"][0], topic_title="Warrior Tuning")]}):
             post = dict(MAGE_POST, cooked=MAGE_POST["cooked"].replace("Mage", "Warrior").replace("Pyroblast", "Execute"))
-            e = news.wowhead_episode(story, {}, {}, "2026-12-21-w384317", base_episode, speech_gold, tr, {31414124: post}.get)
-            self.assertEqual(len(e["scenes"]), 1); self.assertTrue(e["scenes"][0]["voice"].endswith("The exact changes aren't on Blizzard's forums yet."))
+            self.assertIsNone(news.wowhead_episode(story, {}, {}, "2026-12-21-w384317", base_episode, speech_gold, tr, {31414124: post}.get))
+            e = news.wowhead_episode(story, {}, {}, "2026-12-21-w384317", base_episode, speech_gold, tr, {31414124: post}.get, article=ARTICLE)
+            self.assertEqual(e["scenes"][1]["voice"], "Fireball base damage increased by 13%.")
 
     def test_todays_two_announcements_each_get_a_short(self):
         self.assertEqual(wowhead.due(ITEMS, NOW), ["2026-12-21-w384316", "2026-12-21-w384317"])
@@ -129,7 +134,7 @@ class WowheadTests(unittest.TestCase):
         s = wowhead.find(items, "2026-12-21-w384318", later)
         self.assertEqual((s["title"], s["metric"], s["urgent"]), ("Barrow Deeps nerfed", "NERF", True))
         self.assertIn("just made the eighth boss of Barrow Deeps easier", s["voice"])   # which boss (item 50)
-        ep = news.wowhead_episode(s, {}, {}, "2026-12-21-w384318", base_episode, speech_gold)
+        ep = news.wowhead_episode(s, {}, {}, "2026-12-21-w384318", base_episode, speech_gold, article=ARTICLE)
         self.assertTrue(ep["urgent"])
         self.assertFalse(wowhead.find(items, "2026-12-21-w384316", later)["urgent"])   # no token: news, not a balance change
 
@@ -180,8 +185,66 @@ class SaysTheChangeTests(unittest.TestCase):
         voices = " ".join(sc["voice"] for sc in ep["scenes"])
         self.assertIn("12 spell power", voices); self.assertNotIn("Dire Maul", voices)
         self.assertEqual(ep["blizzard"], "https://us.forums.blizzard.com/en/wow/t/2403040/30")
-        ep = news.wowhead_episode(s, {}, {}, "2026-12-22-w384328", base_episode, speech_gold, {"posts": []}, {}.get)
-        self.assertTrue(ep["scenes"][0]["voice"].startswith("In a Forever hotfix, Blizzard buffed Arcanum of Rapidity Enchant for casters."))
+        self.assertIsNone(news.wowhead_episode(s, {}, {}, "2026-12-22-w384328", base_episode, speech_gold, {"posts": []}, {}.get))
+
+
+FIX = pathlib.Path(__file__).resolve().parent / "fixtures"
+
+
+def dec22(key, title, desc, at):
+    s = dict(title=title, text=title + ". " + desc, link=f"https://www.wowhead.com/news={key[-6:]}/x", cats=["Forever"],
+             at=dt.datetime.fromisoformat(at))
+    s.update(wowhead.topic(s)); return s
+
+
+DEC22 = {
+    "2026-12-22-w384329": ("Nerfs to Dragonbreath Chili and Oil Consumables in WoW: Forever",
+                           "There are some nerfs to Dragonbreath Chili and Oil consumables in WoW: Forever.", "2026-12-22T20:31:02+00:00"),
+    "2026-12-22-w384327": ("Another Solo Farm Bites the Dust - Rogue DMT Nerfed",
+                           "Another solo farm nerf has been reported, this time targeting Rogues soloing the Dire Maul Tribute run.", "2026-12-22T18:40:03+00:00"),
+    "2026-12-22-w384328": ("Arcanum of Rapidity Enchant Buffed for Casters in WoW: Forever Hotfix",
+                           "In the latest hotfixes, the Arcanum of Rapidity enchant has been buffed for casters!", "2026-12-22T19:20:00+00:00"),
+}
+
+
+class ArticleChangesTests(unittest.TestCase):
+    """Kevin, Dec 23: "the rogue hotfix video still doesnt have details on what the hotfixes are ... on wow head sites all
+    patch notes changes etc are always shown". The test pages keep only the articles' [quote] change lists and the names."""
+    def episode(self, key):
+        page = (FIX / f"wowhead-article-{key}.html").read_text()
+        return news.wowhead_episode(dec22(key, *DEC22[key]), {}, {}, key, base_episode, speech_gold, {"posts": []}, {}.get,
+                                    article=wowhead.article_parts(page))
+
+    def test_names_come_from_the_page(self):
+        markup, names = wowhead.article_parts((FIX / "wowhead-article-2026-12-22-w384329.html").read_text())
+        self.assertEqual(names[("item", "3824")], "Shadow Oil"); self.assertEqual(names[("npc", "14324")], "Cho'Rush the Observer")
+        self.assertIn("[quote]", markup)
+
+    def test_dragonbreath_short_says_all_twelve_changes(self):
+        ep = self.episode("2026-12-22-w384329")
+        self.assertTrue(ep["full_list"])
+        voices = " ".join(sc["voice"] for sc in ep["scenes"])
+        for thing in ("Shadow Oil, was 0.56", "Dragonbreath Chili, was 1", "Frost Oil, was 0.269", "Arcane Infused Gem, was 1",
+                      "Venomhide Poison, was 0.25", "Lightning Shield, was 0.267", "Zulian Slice", "Bloodfang", "Serpent's Hiss",
+                      "Fireball", "Blessing of Shahram", "Chain Lightning"):
+            self.assertIn(thing, voices)
+        card = ep["scenes"][1]
+        self.assertEqual((card["label"], card["metric"]), ("CHANGES", "12")); self.assertEqual(len(card["rows"]), 12)
+        self.assertNotIn("Wowhead has", voices)
+
+    def test_rogue_short_says_what_changed(self):
+        ep = self.episode("2026-12-22-w384327")
+        self.assertEqual(ep["scenes"][0]["voice"], "Rogue players, nerfs just went live.")
+        self.assertEqual(ep["scenes"][1]["voice"], "Cho'Rush the Observer is now immune to Sap.")
+
+    def test_arcanum_short_says_old_and_new(self):
+        voices = " ".join(sc["voice"] for sc in self.episode("2026-12-22-w384328")["scenes"])
+        self.assertIn("Enchant Text: from Attack Speed +1% to Haste +1%.", voices)
+
+    def test_no_listed_change_means_no_short(self):
+        s = dec22("2026-12-22-w384327", *DEC22["2026-12-22-w384327"])
+        self.assertIsNone(news.wowhead_episode(s, {}, {}, "2026-12-22-w384327", base_episode, speech_gold, {"posts": []}, {}.get,
+                                               article=("No quote block here.", {})))
 
 if __name__ == "__main__":
     unittest.main()
