@@ -39,7 +39,14 @@ jobs:
           python-version: '3.11'
       - name: Install ffmpeg and the anchor voices
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          # Dec 23 run 8 spent 14.5 minutes here (run 7: under 2). Skip the man-db rebuild apt runs after every install on
+          # these runners, skip recommended extras, and retry a stalled mirror instead of waiting on it.
+          sudo rm -f /var/lib/man-db/auto-update
+          for try in 1 2 3; do
+            sudo timeout 420 apt-get update -qq && sudo timeout 420 apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null && break
+            echo "::warning::apt try $try stalled or failed; trying again"; sleep 20
+          done
+          command -v ffmpeg >/dev/null || { echo "::error::ffmpeg did not install"; exit 1; }
           pip install -q numpy soundfile Pillow
           bash media/ci/install_anchor_voices.sh
       - name: Chatterbox-Turbo (only for voice=chatterbox)
