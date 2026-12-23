@@ -2,7 +2,8 @@
  * The AdMob banner (loaded only by the Android app's bundle, see ads.ts).
  *
  * Order, always: Google's UMP consent first; only when it says ads may be requested, start the ads SDK (content rated
- * "Teen" at most) and ask for one standard 320x50 banner (BANNER, owner 4 Dec 2026: the adaptive one was too tall). The banner is a native view over the page, just above the tab bar;
+ * "Teen" at most) and ask for one full-width adaptive banner (ADAPTIVE_BANNER, owner 23 Dec 2026: earns more per ad; it replaced the
+ * 320x50 one chosen on 4 Dec). Google sizes it to the screen width, about 50 to 65 px tall on most phones. The banner is a native view over the page, just above the tab bar;
  * the page keeps that space free (--ad-h) only while an ad is really there, so nothing shows when none loads.
  */
 import { AdMob, BannerAdPluginEvents, BannerAdPosition, BannerAdSize, MaxAdContentRating, RewardAdPluginEvents } from "@capacitor-community/admob";
@@ -184,7 +185,7 @@ async function apply(): Promise<void> {
     exists = visible = true;
     await AdMob.showBanner({
       adId: bannerUnit,
-      adSize: BannerAdSize.BANNER,
+      adSize: BannerAdSize.ADAPTIVE_BANNER,
       position: BannerAdPosition.BOTTOM_CENTER,
       margin,
       npa: nonPersonalized(consent.status),

@@ -50,10 +50,10 @@ describe("consent and retries", () => {
     expect(code).toContain("MaxAdContentRating.Teen");
   });
 
-  it("asks for the small 320x50 banner and keeps only the 12 px gaps around it (owner, 4 Dec 2026)", () => {
+  it("asks for the full-width adaptive banner and keeps only the 12 px gaps around it (owner, 23 Dec 2026)", () => {
     const code = read("src/app/adsNative.ts");
-    expect(code).toContain("adSize: BannerAdSize.BANNER,");
-    expect(code).not.toContain("ADAPTIVE_BANNER");
+    expect(code).toContain("adSize: BannerAdSize.ADAPTIVE_BANNER,");
+    expect(code).not.toContain("adSize: BannerAdSize.BANNER,");
     expect(code).toContain("const GAP = 12;");
     expect(code).toContain("height + 2 * GAP");
     expect(read("src/styles.css")).toContain(".ad-slot { flex: none; height: var(--ad-h, 0px); }");
