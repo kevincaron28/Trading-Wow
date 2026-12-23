@@ -1,6 +1,7 @@
 """GoldCandle Live in French: the script of the French weekly Short, "Semaine en Or" (media/french.py; Kevin, Dec 23).
 
-Same shape as the English Week in Gold Short (show_script.build, short and tight): Grix says the week's figure, hello, the
+Same shape as the English Week in Gold Short (show_script.build, short and tight): the French host (Grix's model under his own French
+name, media/french.HOST) says the week's figure, hello, the
 week's biggest move, the GoldCandle 100 when it fits, one goblin line when it fits, and the close. Pure Python, so the
 planner (show3d.py) and the tests import it; show3d.plan uses it for an episode with lang "fr".
 
@@ -30,7 +31,7 @@ WPS = 3.0            # spoken words a second before the real clips are measured 
 MAX_WORDS = 14
 
 # ---------------------------------------------------------------- the French banks (parts; every joined line is vetted)
-# Hello: a greeting (by the week's mood) and Grix's name. Standard French that reads naturally in Quebec ("le parquet": the
+# Hello: a greeting (by the week's mood) and the French host's name. Standard French that reads naturally in Quebec ("le parquet": the
 # trading floor; "l'hôtel des ventes": the game's own French name for the auction house).
 GREET = {
     "up": ["Belle semaine sur le parquet.", "Ça bouge à l'hôtel des ventes.", "Les lanternes brillent cette semaine.",
@@ -40,8 +41,10 @@ GREET = {
     "gold": ["Bonjour, les gobelins.", "Bienvenue sur le parquet.", "Salut, les marchands.", "Bonsoir, l'hôtel des ventes.",
              "Les lanternes sont allumées.", "Le parquet est ouvert."],
 }
-IDENT = ["Ici Grix, sur GoldCandle.", "C'est Grix, en direct de GoldCandle.", "Je suis Grix. Voici la Semaine en Or.",
-         "Grix au micro, pour la Semaine en Or.", "Ici Grix. Place à la Semaine en Or.", "C'est Grix, sur le parquet de GoldCandle."]
+# The host's French name (media/french.HOST, Kevin's pick; Dec 23: "change the voices and names"), never Grix's.
+IDENT = [f"Ici {F.HOST_SHORT}, sur GoldCandle.", f"C'est {F.HOST}, en direct de GoldCandle.",
+         f"Je suis {F.HOST}. Voici la Semaine en Or.", f"{F.HOST_SHORT} au micro, pour la Semaine en Or.",
+         f"Ici {F.HOST_SHORT}. Place à la Semaine en Or.", f"C'est {F.HOST_SHORT}, sur le parquet de GoldCandle."]
 # One goblin line when the Short has room (the English show's aside or quip). WoW: Forever places only, by the French
 # client's names (Booty Bay = Baie-du-Butin, Ratchet = Cabestan, Steamwheedle Cartel = Cartel Gentepression).
 QUIP = ["À Baie-du-Butin, on recompte toujours ses pièces.", "Un bon gobelin garde sa bourse bien fermée.",
@@ -51,7 +54,7 @@ QUIP = ["À Baie-du-Butin, on recompte toujours ses pièces.", "Un bon gobelin g
         "Ici, chaque pièce a sa place dans le coffre.", "Orgrimmar ou Hurlevent, l'or parle la même langue."]
 QUIP_EMOTE = ["rub", "think", "nod", "laugh", "wave", "point", "point", "clap", "rub", "shrug"]
 # The close: a goblin sign-off and the call to subscribe (media/french.CLOSE_CTA).
-CLOSE_PRE = ["Lanternes éteintes.", "Pièces comptées.", "Grix, terminé.", "Registre fermé.", "Bonne route, les gobelins.",
+CLOSE_PRE = ["Lanternes éteintes.", "Pièces comptées.", f"{F.HOST_SHORT}, terminé.", "Registre fermé.", "Bonne route, les gobelins.",
              "C'est tout pour le parquet."]
 CLOSE_CTA = F.CLOSE_CTA
 
@@ -82,9 +85,9 @@ BANNED = [r"\d", r"%", r"\b(%s)\b" % "|".join(NUMBER_WORDS), r"\bpour\s*cent\b",
 _BAN = [re.compile(p, re.I) for p in BANNED]
 # Names a French line may use: the team, the show, the game, the factions, WoW: Forever's goblin towns and capitals (French
 # client names), and the show's own words.
-VOCAB = {"Grix", "Zip", "Mags", "Fenwick", "GoldCandle", "Blizzard", "WoW", "Forever", "Horde", "Alliance", "Semaine", "Or",
+VOCAB = {"Zip", "Mags", "Fenwick", "GoldCandle", "Blizzard", "WoW", "Forever", "Horde", "Alliance", "Semaine", "Or",
          "Baie-du-Butin", "Gadgetzan", "Cabestan", "Cartel", "Gentepression", "Orgrimmar", "Hurlevent", "Forgefer", "Tanaris",
-         "Azeroth", "Kalimdor", "Place", "C'est", "Ici", "Je"}
+         "Azeroth", "Kalimdor", "Place", "C'est", "Ici", "Je"} | {w for n in F.HOST_OPTIONS for w in n.split()}
 
 
 def proper_names(text):
@@ -192,7 +195,8 @@ def _assemble(ep, flags):
     key = ep.get("key", ""); beats = []
     def beat(voice, shot, role, scene=None, strap=None, emote=None):
         b = dict(speaker="grix", voice=voice.strip(), shot=shot, role=role, kind="weekly", partner=None, scene=scene,
-                 tone=(scene or {}).get("tone", "gold"), strap=strap, desk=F.DESK_LABEL["grix"], lang=LANG)
+                 tone=(scene or {}).get("tone", "gold"), strap=strap, desk=F.DESK_LABEL["grix"], lang=LANG,
+                 name=F.HOST)   # the strap shows the French host's name (show3d.strap)
         if emote: b["emote"] = emote
         beats.append(b)
     line, card = hook(ep)
@@ -211,7 +215,7 @@ def _assemble(ep, flags):
     ticker = [t for t in (ep.get("ticker") or []) if not any(n and str(t[0]).startswith(n + " ") for n in spoken)]
     return dict(kind="show", host="weekly", lang=LANG, length="short", key=key, date=ep.get("date"), period=ep.get("period"),
                 house=ep.get("house"), house_fr=ep.get("house_fr", F.HOUSE), snapshot=ep.get("snapshot"), source=ep.get("source"),
-                type="GOLDCANDLE EN DIRECT", desks=["weekly"], anchors=["grix"], ticker=ticker[:12], beats=beats,
+                type="GOLDCANDLE EN DIRECT", desks=["weekly"], anchors=["grix"], host_name=F.HOST, ticker=ticker[:12], beats=beats,
                 sources={"weekly": ep.get("source")})
 
 

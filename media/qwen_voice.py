@@ -51,18 +51,23 @@ def main():
     import torch, soundfile as sf
     from qwen_tts import Qwen3TTSModel
     sys.path.insert(0, str(HERE))
-    from voices import QWEN_MODEL, REF_TEXT, VOICE_DIR   # voices.py imports nothing heavy at module level
+    from voices import QWEN_MODEL, REF_TEXT, VOICE_DIR, FR_REF_LINE, french_ref, french_mode   # voices.py imports nothing heavy at module level
     torch.set_num_threads(os.cpu_count() or 4)
     model = Qwen3TTSModel.from_pretrained(QWEN_MODEL, device_map="cpu", dtype=torch.float32)
     prompts = {}
     print(json.dumps({"ready": True}), file=proto, flush=True)
     for raw in sys.stdin:
         try:
-            req = json.loads(raw); a = req["anchor"]
-            if a not in prompts:
-                prompts[a] = model.create_voice_clone_prompt(ref_audio=str(VOICE_DIR / f"{a}.mp3"), ref_text=REF_TEXT[a])
+            req = json.loads(raw); a = req["anchor"]; lang = req.get("language") or "English"
+            # A French line of an anchor with a picked French voice clones that French clip (voices.french_ref), not
+            # his English one, unless GOLDCANDLE_FRENCH_VOICE=qwen asks for the older English-clone try.
+            fr = lang == "French" and french_mode() != "qwen" and french_ref(a) is not None
+            key = (a, "fr") if fr else (a, "en")
+            if key not in prompts:
+                prompts[key] = (model.create_voice_clone_prompt(ref_audio=str(french_ref(a)), ref_text=FR_REF_LINE) if fr else
+                                model.create_voice_clone_prompt(ref_audio=str(VOICE_DIR / f"{a}.mp3"), ref_text=REF_TEXT[a]))
             torch.manual_seed(int.from_bytes(a.encode(), "little") % 2**31)
-            wavs, sr = model.generate_voice_clone(text=req["text"], language=req.get("language") or "English", voice_clone_prompt=prompts[a])   # "French" for the French weekly
+            wavs, sr = model.generate_voice_clone(text=req["text"], language=lang, voice_clone_prompt=prompts[key])   # "French" for the French weekly
             sf.write(req["out"], wavs[0], sr)
             print(json.dumps({"ok": True}), file=proto, flush=True)
         except Exception as e:  # noqa: BLE001 - the caller falls back to Kokoro for this line

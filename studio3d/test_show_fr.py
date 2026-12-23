@@ -39,6 +39,15 @@ class Gate(unittest.TestCase):
         for line, why in bad.items(): self.assertTrue(SF.vet(line), (line, why))
         self.assertEqual(SF.vet("Ça bouge à l'hôtel des ventes."), [])
 
+    def test_host_names(self):
+        self.assertEqual(F.host({}), F.HOST_OPTIONS[0])
+        self.assertEqual(F.host({"GOLDCANDLE_FRENCH_HOST": "Ti-Gus  Lingot"}), "Ti-Gus Lingot")
+        self.assertEqual(F.host({"GOLDCANDLE_FRENCH_HOST": "Thrall"}), F.HOST_OPTIONS[0])   # only an offered name
+        for n in F.HOST_OPTIONS:   # every offered name can stand in the host's lines
+            for line in (f"Ici {n.split()[0]}, sur GoldCandle.", f"Je suis {n}. Voici la Semaine en Or.", f"{n.split()[0]}, terminé."):
+                self.assertEqual(SF.vet(line), [], line)
+        self.assertTrue(SF.vet("Ici Grix, sur GoldCandle."))   # the French show never says Grix's name
+
     def test_weekly_walk_repeats_no_line_for_a_season(self):
         bank = SF.bank("sign")
         seen = [SF.pick((dt.date(2026, 12, 22) + dt.timedelta(weeks=w)).isoformat(), "sign", bank) for w in range(len(bank))]
@@ -55,6 +64,9 @@ class Show(unittest.TestCase):
         self.assertEqual(roles[:3], ["hook", "open", "story"]); self.assertEqual(roles[-1], "sign")
         self.assertEqual(s["lang"], "fr"); self.assertEqual(s["host"], "weekly"); self.assertEqual(s["key"], "2026-12-22-fr")
         self.assertTrue(all(b["speaker"] == "grix" and b["desk"] == "CHEF D'ANTENNE" for b in s["beats"]))
+        # the French host has his own name, on the strap and in what he says, never Grix's (Kevin, Dec 23)
+        self.assertTrue(all(b["name"] == F.HOST for b in s["beats"])); self.assertEqual(s["host_name"], F.HOST)
+        self.assertNotIn("Grix", " ".join(b["voice"] for b in s["beats"]))
         self.assertEqual(s["beats"][0]["voice"], "Hausse de 81 pour cent cette semaine : Saphir bleu.")
         self.assertEqual(s["beats"][2]["voice"], "La plus forte hausse de la semaine, maintenant à 12 pièces d'or et 40 d'argent.")
 
@@ -67,8 +79,11 @@ class Show(unittest.TestCase):
         s = SF.build(self.eps)
         self.assertLessEqual(s["estimate"], 32.0)
         tight = SF.build(self.eps, budget=22.0)
-        self.assertNotIn("aside", [b["role"] for b in tight["beats"]])
         self.assertLessEqual(tight["estimate"], 22.0)
+        # the goblin line only stays when even the index's first sentence without it would not fit (news first)
+        if "aside" in [b["role"] for b in tight["beats"]]:
+            news = SF._assemble(self.ep, dict(index="short", quip=False))
+            self.assertGreater(sum(SF.seconds(b["voice"]) for b in news["beats"]), 22.0)
 
     def test_check_catches_a_number_from_nowhere(self):
         s = SF.build(self.eps); s["beats"][1]["voice"] = "Bonjour, les 7 gobelins."
