@@ -90,6 +90,19 @@ def test_a_short_lead_story_still_gets_its_chart():
     assert D.lead_split(dict(b, length=3.0), True) is None
 
 
+def test_narrow_card_shows_the_whole_item_name():
+    # Kevin, Dec 22: "make sure we see full item names in video": the narrow card cut "Masterwork Target Dummy".
+    from PIL import ImageDraw
+    from unittest.mock import patch
+    w, h = D.SIDE_CARD[2] - D.SIDE_CARD[0], D.SIDE_CARD[3] - D.SIDE_CARD[1]
+    texts, real = [], ImageDraw.ImageDraw.text
+    def spy(d, xy, text, *a, **k): texts.append(str(text)); return real(d, xy, text, *a, **k)
+    for title in ("Masterwork Target Dummy", "Flask of Distilled Wisdom", "Greater Arcane Protection Potion"):
+        texts.clear()
+        with patch.object(ImageDraw.ImageDraw, "text", spy): v2.item_head(v2.Image.new("RGBA", (w, h)), dict(SCENE, title=title), w, 56, False)
+        assert " ".join(texts).split() == title.split() and not any("…" in t for t in texts), (title, texts)
+
+
 if __name__ == "__main__":
     fails = 0
     for name, fn in list(globals().items()):
