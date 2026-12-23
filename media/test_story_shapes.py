@@ -83,7 +83,8 @@ class StoryShapes(unittest.TestCase):
 
     def test_alert(self):
         said = self.walk(alert, "alert"); self.assert_varied(said, "alert")
-        for _, _, v in said[1]: self.assertTrue(v.endswith("Check the auction house before you trade."))
+        # script research idea 8 (Dec 23): no fixed "Check the auction house" ending, and "seven day average" said once
+        for _, _, v in said[1]: self.assertNotIn("Check the auction house", v); self.assertNotIn("seven day average", v.lower())
 
     def test_news_keeps_its_count_words(self):
         # The change lines are Blizzard's own words (news.spoken), read as posted; only our lines around them vary: the

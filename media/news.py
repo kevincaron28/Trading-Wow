@@ -469,7 +469,11 @@ def article_scenes(changes: list[dict], subject: str = "") -> list[dict]:
             who = f"{NUMBER_WORDS.get(n, str(n))} {'items' if all(c['item'] for c in group) else 'effects'}"
         else:
             who = f"{NUMBER_WORDS.get(n, str(n))} more effects"
-        said = "; ".join(f"{_label(c)}, {c['value']}" if c["value"] else _label(c) for c in group)
+        # Script research idea 2 (Kevin, Dec 23: "Ideas 1, 2, 3 and 8"): the line names every thing, but not its old value
+        # ("was 0.56" means nothing to a listener); the card keeps each old value on its row. Each thing keeps its full
+        # name (Shadow Oil's Shadow Bolt), so the line has every detail but the coefficients (Kevin, Dec 23: details).
+        names = list(dict.fromkeys(_label(c) for c in group))
+        said = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
         voice = f"{who} {plain}: {said}."
         if means and kind not in meant: voice += " " + means; meant.add(kind)
         tone = "down" if re.search(r"remov|reduc|nerf|lower|no longer", plain, re.I) else "up" if re.search(r"increas|buff", plain, re.I) else "gold"
@@ -595,16 +599,21 @@ def add_price(scene: dict, hit, prices: dict, speech_gold, pick=None):
     scene["note"] = f"{nm}: market price now on US PvP Horde"
     avg = row[5] if len(row) > 5 and isinstance(row[5], (int, float)) and row[5] > 0 else None
     c = (market / avg - 1) * 100 if avg else 0
+    # Script research idea 2: the item was just named by the change itself, so the price line says "It", not the name again.
+    it = bool(re.search(r"\b" + re.escape(nm) + r"\b", scene.get("voice", "")))
     if abs(c) >= 5:
         # The price and how far it sits from its own week, so viewers see whether the market already moved.
         g = speech_gold(market)
         week = f"{abs(c):.0f} percent {'above' if c > 0 else 'below'} its seven day average"
-        scene["voice"] += " " + pick([f"{nm} trades near {g}, {week}.", f"{nm}: about {g}, {week}.", f"Near {g} now: {nm}, {week}."])
+        scene["voice"] += " " + (pick([f"It trades near {g}, {week}.", f"It's about {g} now, {week}.", f"It's near {g} now, {week}."]) if it else
+                                 pick([f"{nm} trades near {g}, {week}.", f"{nm}: about {g}, {week}.", f"Near {g} now: {nm}, {week}."]))
         scene["note"] += f" • {'+' if c > 0 else '−'}{abs(c):.0f}% vs 7-day average"
     else:
         g = speech_gold(market)
-        scene["voice"] += " " + pick([f"{nm} trades near {g} on the auction house right now.",
-                                      f"On the auction house, {nm} trades near {g} now.", f"{nm} is near {g} on the auction house now."])
+        scene["voice"] += " " + (pick([f"It trades near {g} on the auction house right now.", f"On the auction house, it trades near {g} now.",
+                                       f"It's near {g} on the auction house now."]) if it else
+                                 pick([f"{nm} trades near {g} on the auction house right now.",
+                                       f"On the auction house, {nm} trades near {g} now.", f"{nm} is near {g} on the auction house now."]))
 
 def blizzard_episode(tracker: dict, post_loader, catalog: dict, prices: dict, key: str, now: dt.datetime,
                      base_episode, gold, speech_gold, shape=None):

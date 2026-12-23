@@ -566,12 +566,15 @@ def alert_episode(latest,catalog,key,now,history_loader=None,recent=()):
     watch=[f"Market alert. {title} is {p} {side} its seven day average, at {now_g}.",
            f"Market alert: {title}, {p} {side} its seven day average, at {now_g}.",
            f"Price alert. {title} trades at {now_g}, {p} {side} its seven day average."][shape(key,"alert",3)]
-    activity=[f"Its seven day average is {avg_g}. About {n_sold} sold in the last twenty four hours, with {n_listed} listed now.",
-              f"Seven day average: {avg_g}. About {n_sold} sold in the last twenty four hours; {n_listed} listed now.",
-              f"About {n_sold} sold in the last twenty four hours, and {n_listed} listed now. Its seven day average is {avg_g}."][shape(key,"activity",3)]
+    # Script research idea 8 (Kevin, Dec 23: "Ideas 1, 2, 3 and 8"): the hook and the first line already said "seven day
+    # average", so the second line says the same figure as the item's usual price this week, and the fixed "Check the
+    # auction house before you trade." that ended every alert is gone (the verdict right after says what to do).
+    activity=[f"Its usual price this week is {avg_g}. About {n_sold} sold in the last twenty four hours, with {n_listed} listed now.",
+              f"Usual price this week: {avg_g}. About {n_sold} sold in the last twenty four hours; {n_listed} listed now.",
+              f"About {n_sold} sold in the last twenty four hours, and {n_listed} listed now. Its usual price this week is {avg_g}."][shape(key,"activity",3)]
     ep["scenes"]=[compare("PRICE WATCH",title,avg,market,c,watch,price=True,note="Current market vs 7-day average"),
        dict(label="MARKET ACTIVITY",title=title,metric=f"{sold:,.0f} sold",tone="gold",note=f"Estimated sales in the last 24 hours • {listed:,.0f} listed now",
-            voice=f"{activity} Check the auction house before you trade.",
+            voice=activity,
             # Kevin, Dec 22 ("can we add visual for the alersts also"): sold and listed as two bars, the figures the voice says
             rows=[dict(key="SOLD IN 24H",label=f"{sold:,.0f}",value=float(sold),best=True),dict(key="LISTED NOW",label=f"{listed:,.0f}",value=float(listed))])]
     ep["scenes"][0]["before_key"]="7D AVERAGE";ep["scenes"][0]["after_key"]="MARKET NOW"

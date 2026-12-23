@@ -227,15 +227,15 @@ class ArticleChangesTests(unittest.TestCase):
         ep = self.episode("2026-12-22-w384329")
         self.assertTrue(ep["full_list"])
         items, others = ep["scenes"][1], ep["scenes"][2]
-        self.assertEqual(items["voice"], "Four items no longer scale with spell power: Shadow Oil's Shadow Bolt, was 0.56; "
-                         "Dragonbreath Chili, was 1; Frost Oil's Frostbolt, was 0.269; Arcane Infused Gem's Arcane Detonation, was 1. "
-                         "Spell power gear and consumables no longer make them hit harder.")
+        # Script research idea 2 (Dec 23): the line names the items, the rows keep the old values
+        self.assertEqual(items["voice"], "Four items no longer scale with spell power: Shadow Oil's Shadow Bolt, Dragonbreath Chili, "
+                         "Frost Oil's Frostbolt and Arcane Infused Gem's Arcane Detonation. Spell power gear and consumables no longer make them hit harder.")
         self.assertEqual([(r["key"], r["label"]) for r in items["rows"]],
                          [("Shadow Oil · Shadow Bolt", "was 0.56"), ("Dragonbreath Chili", "was 1"), ("Frost Oil · Frostbolt", "was 0.269"),
                           ("Arcane Infused Gem · Arcane Detonation", "was 1")])
-        self.assertEqual(others["voice"], "Eight more effects no longer scale with spell power: Venomhide Poison, was 0.25; "
-                         "Lightning Shield, was 0.267; Zulian Slice, was 1; Bloodfang, was 1; Serpent's Hiss, was 1; Fireball, was 1; "
-                         "Blessing of Shahram, was 1; Chain Lightning, was 1.")
+        self.assertEqual(others["voice"], "Eight more effects no longer scale with spell power: Venomhide Poison, Lightning Shield, "
+                         "Zulian Slice, Bloodfang, Serpent's Hiss, Fireball, Blessing of Shahram and Chain Lightning.")
+        self.assertNotIn("was 0", items["voice"] + others["voice"])
         self.assertEqual(len(others["rows"]), 8)
 
     def test_rogue_short_says_what_changed(self):
@@ -293,7 +293,9 @@ class EveryKindTests(unittest.TestCase):
                 ep = news.wowhead_episode(s, {}, {}, key, base_episode, speech_gold, {"posts": []}, {}.get, article=(markup, names))
                 if kind in news.DETAIL_KINDS and not listed:
                     self.assertIsNone(ep); continue
-                said = " ".join(f"{sc['voice']} {' '.join(r['key'] for r in sc.get('rows', []))}" for sc in ep["scenes"])
+                # every thing is said or on a row, and every old value is on its row (script research idea 2, Dec 23: the
+                # line names the things, the card's rows keep each old value)
+                said = " ".join(f"{sc['voice']} {' '.join(r['key'] + ' ' + str(r.get('label', '')) for r in sc.get('rows', []))}" for sc in ep["scenes"])
                 for c in listed:
                     for part in (c["thing"], c["spell"], c["value"].replace("was ", "").replace("by ", "").rstrip("%")):
                         if part and not c["effect"]: self.assertIn(part, said, c["text"])
