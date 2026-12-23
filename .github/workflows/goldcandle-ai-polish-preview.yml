@@ -11,6 +11,10 @@ on:
         description: 'Model address (blank: Qwen2.5-1.5B-Instruct Q4_K_M)'
         required: false
         default: ''
+      timeout:
+        description: 'Seconds for the whole pass per show (a bigger model needs more)'
+        required: false
+        default: '90'
       real:
         description: 'Also try the real episodes (daily, weekly, raid prep, news) from the live data, as a show would plan them'
         type: boolean
@@ -29,6 +33,7 @@ jobs:
       OUT: ${{ github.workspace }}/ai-polish-preview
       GH_TOKEN: ${{ github.token }}
       GOLDCANDLE_AI_POLISH_GGUF: ${{ inputs.gguf }}
+      GOLDCANDLE_AI_POLISH_TIMEOUT: ${{ inputs.timeout }}
     steps:
       - name: Where the model goes
         run: echo "AI_DIR=$RUNNER_TEMP/ai-polish" >> "$GITHUB_ENV"
@@ -59,6 +64,7 @@ jobs:
       - name: Real episodes from the live data (today's daily, the latest weekly, raid prep and news)
         if: inputs.real
         run: |
+          pip install -q Pillow numpy
           python - <<'PY'
           import datetime as d, subprocess, pathlib, zoneinfo
           now = d.datetime.now(d.timezone.utc)
