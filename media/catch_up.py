@@ -6,8 +6,10 @@ media/publish.py. The record is what keeps it to once: publish.py claims it befo
   - A platform that said no (TikTok sign-in, too many drafts) is tried again every time, and Kevin gets one issue about
     it, closed by itself once the video is up.
   - An upload that may have gone through is never repeated; Kevin gets an issue to look at the channel.
-  - Before the first post of a show, Grix's calls are checked against the latest prices (media/fresh_check.py). An out of
-    date call holds the show and opens one issue; it posts once prices come back or Kevin closes the issue as completed.
+  - Before each post, Grix's calls are checked against the latest prices (media/fresh_check.py): the copy says when the
+    prices are from, and a call whose price moved gets a note; it never holds the show. Only bad price data (unreadable,
+    or over 6 hours old) holds the first post and opens one issue; it posts once fresh prices can be read or Kevin closes
+    the issue as completed.
 Left alone: runs still working, samples and other branches, episodes Kevin skipped ("Close as not planned"), and
 everything while GOLDCANDLE_EPISODES_PAUSED exists or GOLDCANDLE_PUBLISH isn't auto.
 
@@ -169,18 +171,18 @@ class GitHub:
         kind, day = eid.split("-", 3)[2:]
         if not self.api(f"labels/{MARK}", missing_ok=True):
             self.api("labels", "-f", f"name={MARK}", "-f", "color=d73a4a")
-        body = (f"@{self.owner} the GoldCandle {kind} show for {day} is finished, but a call in it no longer matches today's prices, "
-                "so it is held (media/fresh_check.py).\n\n" + "\n".join("- " + l for l in lines) +
-                "\n\nIt is checked again every half hour and posts by itself if the price comes back.\n"
+        body = (f"@{self.owner} the GoldCandle {kind} show for {day} is finished, but the latest prices can't be trusted, "
+                "so its buy and sell calls can't be checked and it is held (media/fresh_check.py).\n\n" + "\n".join("- " + l for l in lines) +
+                "\n\nIt is checked again every half hour and posts by itself once fresh prices can be read.\n"
                 "- To post it anyway: close this issue as completed.\n- To skip it: close it as not planned.\n\n" + marker + "\n")
-        self.api("issues", "--input", "-", body=json.dumps({"title": f"GoldCandle {kind} {day} held: a call is out of date",
+        self.api("issues", "--input", "-", body=json.dumps({"title": f"GoldCandle {kind} {day} held: price data is bad",
                  "body": body, "labels": [MARK], "assignees": [self.owner]}).encode())
         return "told Kevin"
 
     def unhold(self, eid, lines):
         _, issue = self._held(eid)
         if issue and issue["state"] == "open":
-            self.api(f"issues/{issue['number']}/comments", "-f", "body=Prices came back, so the calls hold again. Posting now.\n\n" + "\n".join("- " + l for l in lines))
+            self.api(f"issues/{issue['number']}/comments", "-f", "body=Fresh prices can be read again, so the show posts now.\n\n" + "\n".join("- " + l for l in lines))
             self.api(f"issues/{issue['number']}", "-X", "PATCH", "-f", "state=closed", "-f", "state_reason=completed")
 
     def settled(self, eid, platform):
@@ -223,7 +225,7 @@ def sweep(hub, places, now=None, dry=False, post=publish.run, fresh=fresh_check.
                     eid, p, "The upload was cut off, so it may or may not have gone through.", retry=False) + ")"))
         if not todo:
             continue
-        # The first post of a show is held while one of Grix's calls is out of date (media/fresh_check.py, audit P1).
+        # The first post of a show waits while the price data is bad (media/fresh_check.py, audit P1, Kevin Dec 23).
         first = all(state(hub.record(p, eid), now) == "missing" for p in every)
         gate = hub.held(eid) if first else None
         if gate == "skip":
@@ -237,10 +239,12 @@ def sweep(hub, places, now=None, dry=False, post=publish.run, fresh=fresh_check.
                 md, _ = publish.load(t)
                 if md["episode_id"] != eid:
                     raise publish.Refused(f"the file is {md['episode_id']}, not {eid}")
+                # Every post gets the "Prices as of" line and any moved-price note (fresh_check.annotate); only the first post
+                # of a show waits, and only for bad price data (Kevin, Dec 23).
+                stuck, lines = fresh(t, now=now)
                 if first and gate != "go":
-                    stuck, lines = fresh(t, now=now)
                     if stuck:
-                        report.append(f"{eid}: held, a call is out of date (" + hub.hold(eid, lines) + "): " + "; ".join(lines)); continue
+                        report.append(f"{eid}: held, the price data is bad (" + hub.hold(eid, lines) + "): " + "; ".join(lines)); continue
                     if gate == "open":
                         hub.unhold(eid, lines)
                 r = post(t, tuple(todo))

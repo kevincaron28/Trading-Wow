@@ -1,32 +1,55 @@
-# GoldCandle Weekly: going live (Kevin's one-time steps)
+# GoldCandle Weekly: going live
 
-The show builds itself every Tuesday at noon Toronto (`.github/workflows/goldcandle-podcast.yml`) and stays private until
-these steps are done. Opening accounts and accepting each service's terms are Kevin's to do; everything else is ready.
+The show builds itself every Tuesday at noon Toronto (`.github/workflows/goldcandle-podcast.yml`, on main). It waits up
+to 90 minutes for the US reset recap, reads it with Grix, Zip, Fenwick and Mags, mixes the MP3 at -16 LUFS, makes the
+3000 px cover, and checks everything the way Apple and Spotify will (`media/podcast_publish.py --check`). Until posting is
+switched on, nothing is uploaded to the feed: each run leaves its episode on the `podcast-previews` branch (`episode/`)
+and as a run artifact, for review.
 
-## Before anything is public
-1. **Approve the four voices.** Pick one option per goblin from `voice-options/` (Grix, Zip, Mags, Fenwick). The picks go
-   into `media/voices.py` for the podcast and the Shorts together.
-2. **Feed email:** kcaronprojects@gmail.com (Kevin, Dec 22), set in `media/podcast_publish.py`. It is printed in the feed
-   for anyone to read, and Spotify, Amazon and YouTube send their one-time ownership code to it.
-3. **Turn posting on** by adding an empty file `GOLDCANDLE_PODCAST_AUTOPOST` at the repository root (deleting it turns
-   posting off again). The next Tuesday run uploads the episode, cover and `https://data.kcaron.top/podcast/feed.xml`.
+## Already done
+- **Voices:** Kevin's Dec 22 picks, locked in `media/voices.py`: Grix C, Mags C and Fenwick C (Qwen3-TTS clones of the
+  samples he heard) and Zip A (Kokoro). A line the Qwen voice can't read falls back to that goblin's Kokoro voice.
+- **Feed email:** kcaronprojects@gmail.com (Kevin, Dec 22). It is printed in the feed for anyone to read, and Spotify,
+  Amazon and YouTube send their one-time ownership code there.
+- **Name, day, hosting:** "GoldCandle Weekly", Tuesday noon Toronto, our own free feed on R2 at
+  `https://data.kcaron.top/podcast/feed.xml`.
+- **Checks every run:** MP3 at 44.1 kHz, 128 kbps, -16 LUFS within 1 LU, true peak at most -1 dBTP; cover 3000 x 3000
+  RGB JPEG; feed with title, description, language, link, itunes:image, category (Leisure > Video Games), explicit
+  (false), author, owner email, and per episode a title (without the show's name, as Apple asks), guid, date, duration
+  and an https `audio/mpeg` enclosure with its length; descriptions cut to 4,000 characters, with no `<` or `>` (YouTube
+  refuses them). A failed check stops the run before any upload.
+- **Safe feed updates:** the episode list is read straight from R2, and a failed read stops the publish, so an old
+  episode can never drop out of the feed. A rebuilt week keeps its first date and guid (apps don't show it twice) and
+  gets a new file name (no app keeps the old audio). Each MP3 is uploaded as `audio/mpeg`; after the upload the run
+  checks that it answers a byte range with `206` (Apple needs this; R2's public address does it).
 
-## Submitting the feed (once each, after the first episode is in the feed)
-| Service | Account | Steps | Then |
-|---|---|---|---|
-| Spotify | Spotify for Creators (free) | Get started > "Find an existing show" > "Somewhere else" > paste the feed address > enter the 8-digit code sent to the feed email | New episodes appear by themselves |
-| Apple Podcasts | Apple ID, Apple Podcasts Connect (free) | add a new show by its RSS feed address > submit for review | Apple reviews the show once |
-| YouTube | the existing GoldCandle channel | YouTube Studio > Create > New podcast > "Submit RSS feed" > code sent to the feed email. Set the start date to the first podcast episode | Each episode uploads as a still-image video, public by default |
-| Amazon Music / Audible | Amazon account | podcasters.amazon.com > Add or claim a podcast > feed address > code sent to the feed email | Automatic |
-| Pocket Casts | none | pocketcasts.com/submit > paste the feed address > Public | Automatic |
+## Kevin's steps
+1. **Listen to the sample** (project files, `goldcandle-roadmap-2026-12-23/podcast-live/`) and say yes, or what to change.
+2. **Say "turn the podcast on".** Claude adds the empty switch file `GOLDCANDLE_PODCAST_AUTOPOST` at the repository root
+   (deleting it turns posting off again). The next Tuesday run puts the episode, cover and feed on data.kcaron.top. To
+   go out before Tuesday, Claude starts one run on main after the switch is in.
+3. **Spotify, once, after the first episode is in the feed** (about 5 minutes, phone or computer): creators.spotify.com
+   > log in > "Find an existing show" > "Somewhere else" > paste `https://data.kcaron.top/podcast/feed.xml` > Spotify
+   emails an 8-digit code to kcaronprojects@gmail.com > paste it > accept Spotify's terms. New episodes then appear on
+   Spotify by themselves.
 
-Most other podcast apps (Overcast, Castro and others) find shows through Apple's directory.
+That is all Spotify needs. The rest is optional, each once, and free:
+
+| Service | Steps | Then |
+|---|---|---|
+| Apple Podcasts | podcastsconnect.apple.com with an Apple ID > "+" > New show > "Add a show with an RSS feed" > paste the feed address > submit | Apple reviews the show once (a few days). Overcast, Castro and most other apps find shows through Apple. |
+| YouTube (open in Canada) | YouTube Studio on the GoldCandle channel > Content > Podcasts > the podcast's Details > "Connect to RSS feed" > code sent to the feed email > Verify. Set the start date to the first episode | Episodes upload as private until "Default RSS video visibility" is set to Public on the podcast's details page |
+| Amazon Music / Audible | podcasters.amazon.com > Add or claim a podcast > feed address > code sent to the feed email | Automatic |
+| Pocket Casts | pocketcasts.com/submit > paste the feed address | Automatic |
+
+Opening an account and accepting each service's terms are Kevin's; Claude can't do those for him.
 
 ## What it costs
-Nothing. The MP3s and feed live in the Cloudflare R2 storage that already serves data.kcaron.top (free tier: 10 GB stored,
-downloads free; a year of episodes is about 0.4 GB). Spotify for Creators, Apple Podcasts Connect and YouTube are free.
+Nothing. The MP3s and feed live in the Cloudflare R2 storage that already serves data.kcaron.top (free tier: 10 GB
+stored, downloads free; one episode is about 7 to 10 MB, a year about 0.5 GB). Spotify for Creators, Apple Podcasts
+Connect and YouTube are free.
 
-## Checks before the first public episode
-- `curl -I -r 0-99 https://data.kcaron.top/podcast/<episode>.mp3` answers `206` (Apple needs byte ranges).
-- The feed passes a podcast validator (for example Podbase or Cast Feed Validator).
-- The cover is 3000 x 3000 RGB JPEG (`media/podcast_cover.py`).
+## If something goes wrong
+- A run that fails a check posts nothing, and the run names the check (for example the loudness).
+- Posting off: delete `GOLDCANDLE_PODCAST_AUTOPOST`. Episodes already in the feed stay up.
+- Rebuild a week by hand: Actions > "GoldCandle Weekly podcast" > Run workflow on main, with the week's date as key.

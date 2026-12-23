@@ -320,6 +320,19 @@ def item_head(im, s, w, size, two_lines):
         y = draw_lines(d, ax, y + 2, lines_for(d, s["about"], SMALL, w - 34 - ax, "SemiBold"), MUTED)[3] + 2
     return y, box, len(lines)
 
+def prices_as_of(ep, s):
+    """'Prices as of 7:00 AM ET' for a card that shows prices, from its episode's snapshot; '' for news, a card without
+    prices, or no snapshot. Kevin, Dec 23: WoW Forever prices move fast, so every price card says when its prices are from
+    (the posting copy says the same, media/fresh_check.py). GOLDCANDLE_PRICE_STAMP=off leaves it off."""
+    import datetime as dt, os
+    if os.environ.get("GOLDCANDLE_PRICE_STAMP", "on").strip().lower() == "off": return ""
+    if (ep or {}).get("kind") == "news" or not any(k in s for k in ("before", "after", "price", "rows", "market", "index_chart")): return ""
+    snap = (ep or {}).get("snapshot")
+    if not isinstance(snap, (int, float)) or isinstance(snap, bool) or not math.isfinite(snap) or snap <= 0: return ""
+    from zoneinfo import ZoneInfo
+    t = dt.datetime.fromtimestamp(snap, dt.timezone.utc).astimezone(ZoneInfo("America/New_York"))
+    return "Prices as of " + t.strftime("%-I:%M %p") + " ET"
+
 def with_unit(label, unit):
     """'27.60' -> '27.60 pts'; a label that already names its unit (produce.py writes '27.60 pts' since Dec 19) stays as it is."""
     label = str(label)
@@ -331,7 +344,7 @@ def period_words(kind):
     """What the big percent covers, in a few big words."""
     return FR.tr("VS 7-DAY AVERAGE" if kind == "alert" else "IN 7 DAYS" if kind == "weekly" else "IN 24 HOURS")
 
-def chart_card(im, d, s, w, h, right, c, unit=""):
+def chart_card(im, d, s, w, h, right, c, unit="", ep=None):
     """Shared layout of the item price-line and index cards: the item, the big number with an arrow, the two figures it is made of
     in one line under it, the chart, and one line of small print. The chart needs no key: its colours are the number's."""
     up = s["after"] >= s["before"]; col = TONE[s["tone"]]
@@ -361,21 +374,23 @@ def chart_card(im, d, s, w, h, right, c, unit=""):
     boxes["before"] = (26, ly - 6, spans[arrow_at][0] + 10, ly + 48)
     boxes["after"] = (spans[arrow_at][1] - 10, ly - 6, min(w - 20, x + 14), ly + 48)
     note = lines_for(d, s.get("note"), SMALL, w - 80, "Medium")
-    b = draw_lines(d, 40, h - 50, note, MUTED); boxes["note"] = (26, b[1] - 8, w - 26, h - 10)
+    stamp = lines_for(d, prices_as_of(ep, s), SMALL, w - 80, "Medium")
+    lift = (SMALL + 6) if stamp and note else 0
+    b = draw_lines(d, 40, h - 50 - lift, note + stamp, MUTED); boxes["note"] = (26, b[1] - 8, w - 26, h - 10)
     return {"metric_y": my, "col": col, "metric_size": size, "metric_w": w - 64 - int(36 + size * .5 + 14), "arrow": 1 if up else -1,
-            "chart": False, "line_box": (44, ly + 76, w - 44, h - 72), "boxes": boxes}
+            "chart": False, "line_box": (44, ly + 76, w - 44, h - 72 - lift), "boxes": boxes}
 
-def price_line_static(d, s, w, h, right, im=None):
+def price_line_static(d, s, w, h, right, im=None, ep=None):
     """A price card that gives its room to the chart (market_chart.py, drawn by line_chart.py). Item, big number, the two
     prices behind it and the real hourly price line; the chart's only words are its times, the start line's name and the
     spoken price on the scale."""
     import market_chart
-    return chart_card(im, d, s, w, h, right, market_chart.chart(s))
+    return chart_card(im, d, s, w, h, right, market_chart.chart(s), ep=ep)
 
-def index_static(d, s, w, h, right, im=None):
+def index_static(d, s, w, h, right, im=None, ep=None):
     """An index card with the line chart of the index over the period (index_chart.py), laid out like a price card. Index
     levels are points, not gold, and say so."""
-    geo = chart_card(im, d, s, w, h, right, s["index_chart"], " pts"); geo["index"] = True
+    geo = chart_card(im, d, s, w, h, right, s["index_chart"], " pts", ep=ep); geo["index"] = True
     return geo
 
 def card_static(ep, s, size=None) -> tuple[Image.Image, dict]:
@@ -390,8 +405,8 @@ def card_static(ep, s, size=None) -> tuple[Image.Image, dict]:
         d.rounded_rectangle((0, 0, w - 1, 14), radius=7, fill=col)
     right = label_pill(d, s, col)
     import market_chart
-    if market_chart.chart(s): return im, price_line_static(d, s, w, h, right, im)
-    if s.get("index_chart"): return im, index_static(d, s, w, h, right, im)
+    if market_chart.chart(s): return im, price_line_static(d, s, w, h, right, im, ep)
+    if s.get("index_chart"): return im, index_static(d, s, w, h, right, im, ep)
     y, title_box, nlines = item_head(im, s, w, 66, True); d = ImageDraw.Draw(im)
     boxes = {"title": title_box}
     geo = {"metric_y": y + 2, "col": col, "metric_size": 176 if nlines == 1 else 140, "boxes": boxes}
@@ -400,7 +415,7 @@ def card_static(ep, s, size=None) -> tuple[Image.Image, dict]:
     spark = [v for v in (s.get("spark") or []) if isinstance(v, (int, float)) and math.isfinite(v) and v > 0]
     geo["chart"] = len(spark) >= 4 and max(spark) > min(spark)
     cy = geo["metric_y"] + int(geo["metric_size"] * 1.1)
-    note = lines_for(d, s.get("note"), SMALL, w - 80, "Medium", 2)
+    note = lines_for(d, s.get("note"), SMALL, w - 80, "Medium", 2) + lines_for(d, prices_as_of(ep, s), SMALL, w - 80, "Medium")
     note_h = len(note) * (SMALL + 6) + 6
     if geo["chart"]:
         bottom = h - 24 - note_h - (62 if "before" in s else 0)

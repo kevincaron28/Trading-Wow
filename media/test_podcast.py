@@ -300,9 +300,6 @@ class ByEar(unittest.TestCase):
             PC.speak = keep; os.environ.pop('GOLDCANDLE_PODCAST_EAR', None)
 
 
-if __name__ == '__main__':
-    unittest.main()
-
 
 class Voice(unittest.TestCase):
     def test_natural_voice_has_no_pitch_or_formant_shift(self):
@@ -349,3 +346,70 @@ class Feed(unittest.TestCase):
         self.assertEqual(item.find(f'{it}duration').text, '00:10:01')
         self.assertEqual(ch.find(f'{it}owner/{it}email').text, 'show@example.com')
         self.assertIsNone(ET.fromstring(F.feed([ep], 'https://x/', 'https://x/c.jpg')).find(f'channel/{it}owner'))  # no email unless given
+
+    def test_titles_leave_out_the_show_name_and_descriptions_fit_4000(self):
+        import podcast_feed as F, podcast_publish as PP, xml.etree.ElementTree as ET
+        self.assertEqual(PP.title(KEY), 'The week of December 22, 2026')
+        notes = 'Head\n\nThis week\'s figures:\n' + '\n'.join(f'- Item {i} rose {i} percent, a long figure line ' + 'x' * 80 for i in range(80)) + \
+                '\n\nData: source line.\nPrices are auction house estimates in game gold, not advice. AI anchors with AI voices.'
+        cut = F.fit(notes)
+        self.assertLessEqual(len(cut), F.DESCRIPTION_MAX); self.assertIn('AI anchors with AI voices', cut); self.assertIn('Data: source line.', cut)
+        self.assertRegex(cut, r'- and \d+ more figures in the episode\.')
+        self.assertEqual(F.fit('short'), 'short')
+        self.assertNotIn('<', ET.fromstring(F.feed([dict(key=KEY, title='a <b>', notes='x <i> y', file='e.mp3', bytes=1, seconds=60, published=END)], 'https://x/', 'https://x/c.jpg')).find('channel/item/description').text)
+        ep = dict(key=KEY, title=PP.title(KEY), notes=notes, file='ep.mp3', bytes=10, seconds=600, published=END)
+        xml = F.feed([ep], 'https://data.kcaron.top/podcast/', 'https://data.kcaron.top/podcast/cover.jpg', 'show@example.com')
+        self.assertEqual(PP.check_feed(xml), [])
+        self.assertEqual(ET.fromstring(xml).find('channel/{http://www.w3.org/2005/Atom}link').get('href'), F.FEED_URL)
+
+    def test_check_feed_names_what_apple_and_spotify_would_refuse(self):
+        import podcast_feed as F, podcast_publish as PP
+        ep = dict(key=KEY, title='GoldCandle Weekly: week', notes='n', file='ep.mp3', bytes=0, seconds=600, published=END)
+        bad = PP.check_feed(F.feed([ep, dict(ep)], 'http://x/', 'https://x/c.gif'))
+        for want in ('no owner email', 'itunes:image', 'share a guid', 'repeats the show', 'no length', 'not https'):
+            self.assertTrue(any(want in b for b in bad), (want, bad))
+        self.assertIn('not valid XML', PP.check_feed('<rss')[0])
+
+
+class PublishSafety(unittest.TestCase):
+    def test_a_week_already_in_the_feed_keeps_its_first_date_and_a_new_file_name(self):
+        import json, tempfile, pathlib, podcast_publish as PP
+        with tempfile.TemporaryDirectory() as tmp:
+            out = pathlib.Path(tmp); (out / 'ep.mp3').write_bytes(b'abc'); (out / 'notes.txt').write_text('n')
+            (out / 'episode.json').write_text(json.dumps(dict(key=KEY, file='ep.mp3', bytes=3, seconds=500)))
+            e = PP.entry(out, [dict(key=KEY, published=123), dict(key='2026-12-15', published=99)])
+            self.assertEqual(e['published'], 123)
+            self.assertRegex(e['file'], r'^goldcandle-weekly-2026-12-22-[0-9a-f]{8}\.mp3$')
+            (out / 'ep.mp3').write_bytes(b'abcd'); self.assertNotEqual(PP.entry(out)['file'], e['file'])
+            self.assertGreater(PP.entry(out)['published'], 10 ** 9)
+
+    def test_a_failed_read_of_the_episode_list_stops_the_publish(self):
+        import io, urllib.error, podcast_publish as PP
+        env = dict(R2_ACCOUNT_ID='a', R2_ACCESS_KEY_ID='b', R2_SECRET_ACCESS_KEY='c', R2_BUCKET='d')
+        def missing(url, timeout=0): raise urllib.error.HTTPError(url, 404, 'nf', {}, io.BytesIO())
+        def down(url, timeout=0): raise urllib.error.HTTPError(url, 503, 'down', {}, io.BytesIO())
+        self.assertEqual(PP.listed(env, get=missing), [])
+        with self.assertRaises(urllib.error.HTTPError): PP.listed(env, get=down)
+
+    def test_byte_ranges_and_type_are_checked_after_an_upload(self):
+        import podcast_publish as PP
+        class R:
+            def __init__(s, status, ctype): s.status, s.headers = status, {'Content-Type': ctype}
+            def __enter__(s): return s
+            def __exit__(s, *a): return False
+        self.assertEqual(PP.served('https://x/e.mp3', get=lambda req, timeout=0: R(206, 'audio/mpeg')), [])
+        self.assertEqual(len(PP.served('https://x/e.mp3', get=lambda req, timeout=0: R(200, 'application/octet-stream'))), 2)
+
+    def test_the_tuesday_run_waits_for_this_weeks_recap(self):
+        t = [0.0]; tries = []
+        def read():
+            tries.append(t[0])
+            if len(tries) < 3: raise OSError('404')
+            return 'recap'
+        self.assertEqual(PC.wait_for(read, 90, sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0]), 'recap')
+        self.assertEqual(tries, [0, 300, 600])
+        with self.assertRaises(OSError): PC.wait_for(lambda: (_ for _ in ()).throw(OSError('404')), 0)
+
+
+if __name__ == '__main__':
+    unittest.main()
