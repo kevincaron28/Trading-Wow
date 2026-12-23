@@ -47,6 +47,22 @@ BACKDROP_AT = 1.0
 _made = []
 
 
+def backdrop_at():
+    """Where the vault door and the harbour window sit along the angled walls: 1.0 m from the screen wall in the arch set,
+    2.45 m in the clear set (the tall side screens take the first metre)."""
+    return BACKDROP_AT if set_style() == "arch" else (2.2 if set_style() == "floor" else 2.45)
+
+
+def set_style():
+    """GOLDCANDLE_STUDIO_SET: "clear" (default since Dec 23) or "arch" (the Dec 22 proscenium). Kevin, Dec 23: "I dont
+    understand the arch and background ... that hides the screens": the iron columns stood right in front of the two
+    tower screens, the arch across the header, and lanterns, steam and notices hung over the screen wall."""
+    # "floor" (default since Dec 23, late): the clear set built toward Kevin's inspiration picture, "GoldCandle News, the
+    # Goblin Trading Floor": a heavy brass frame and an emerald crystal on the screen wall, display cases of auction goods,
+    # arched harbour windows on both sides with green banners, pipes and gauges overhead, a desk emblem, a round platform
+    return os.environ.get("GOLDCANDLE_STUDIO_SET", "floor").strip().lower()
+
+
 # ------------------------------------------------------------------ materials
 def _mat(name, base, metal=0.0, rough=.6, emit=None, strength=0.0):
     m = bpy.data.materials.get(name)
@@ -301,7 +317,7 @@ def proscenium(m):
 def vault_door(m, s=-1):
     """A round goblin vault door set into the angled wall behind Fenwick's seat: steel, a spoked wheel, locking bolts,
     big hinges. Placed where his close-up and three-quarter shots look past his head (measured, Dec 22)."""
-    c, rz, inw = side_wall_frame(s, BACKDROP_AT)
+    c, rz, inw = side_wall_frame(s, backdrop_at())
     p = Piece("Studio vault door", m); R = .98; zc = 2.55
     W = Matrix.Translation((c.x, c.y, zc)) @ Matrix.Rotation(rz, 4, "Z")           # local x along the wall, -y into the room
     D = W @ Matrix.Rotation(FACE, 4, "X")
@@ -337,7 +353,7 @@ def harbour_window(m, s=1):
     """A big round harbour window in the angled wall behind Mags's seat: brass ring, bolts, a cross of iron glazing bars
     and the sunset sea of goblin_decor's portholes, so his shots look out over the harbour."""
     import goblin_decor
-    c, rz, inw = side_wall_frame(s, BACKDROP_AT)
+    c, rz, inw = side_wall_frame(s, backdrop_at())
     p = Piece("Studio harbour window", m); R = .95; zc = 2.65
     W = Matrix.Translation((c.x, c.y, zc)) @ Matrix.Rotation(rz, 4, "Z"); D = W @ Matrix.Rotation(FACE, 4, "X")
     p.cyl("iron", D @ Matrix.Translation((0, 0, .02)), R + .20, .05, 48)
@@ -362,10 +378,10 @@ def wall_lamps(m):
     dark corners showed in the side seats' three-quarter shots. Emission only (no extra Cycles lights)."""
     p = Piece("Studio wall lamps", m); spots = []
     for s in (-1, 1):
-        c, rz, inw = side_wall_frame(s, 3.0); spots.append((c, rz))
+        c, rz, inw = side_wall_frame(s, 3.0 if set_style() == "arch" else 3.72); spots.append((c, rz))
         ox = s * (SIDE_C.x + SIDE_LEN / 2 * math.cos(SIDE_ANG))
-        for y in (-.4, -3.4):
-            spots.append((Vector((ox - s * .02, y)), s * math.pi / 2))
+        for y in (-.4, -3.4):      # the side walls: local -y must point into the room (was s * pi / 2, lamps inside the wall)
+            spots.append((Vector((ox - s * .14, y)), -s * math.pi / 2 if set_style() != "arch" else s * math.pi / 2))
     for c, rz in spots:
         W = Matrix.Translation((c.x, c.y, 3.95)) @ Matrix.Rotation(rz, 4, "Z")   # above the seated heads in every shot
         p.box("brass", W @ Matrix.Translation((0, -.03, 0)), (.22, .06, .34))
@@ -386,7 +402,9 @@ def studio_lights(window_at=None):
         L = bpy.data.lights.new(f"Studio arch wash {'L' if s < 0 else 'R'}", "SPOT"); L.energy = 600
         L.color = (1.0, .74, .48); L.spot_size = math.radians(30); L.spot_blend = .7; L.shadow_soft_size = .3
         o = bpy.data.objects.new(L.name, L); bpy.context.scene.collection.objects.link(o)
-        o.location = (s * 1.7, -2.6, 6.4); tgt = Vector((s * COL_X, COL_Y, 3.1))
+        o.location = (s * 1.7, -2.6, 6.4)
+        # the arch columns (old set), or the timber of the angled walls beside the screens (the clear set): never the screens
+        tgt = Vector((s * COL_X, COL_Y, 3.1)) if set_style() == "arch" else Vector((s * 3.9, 1.05, 4.2))
         o.rotation_euler = (tgt - o.location).to_track_quat("-Z", "Y").to_euler(); o[TAG] = True; made.append(o)
     if window_at is not None:
         L = bpy.data.lights.new("Studio window glow", "AREA"); L.shape = "DISK"; L.size = 1.4; L.energy = 300
@@ -401,16 +419,372 @@ def studio_lights(window_at=None):
     return len(made)
 
 
+# ------------------------------------------------------------------ the clear set (Dec 23)
+BEAM_Y, BEAM_Z = 2.30, 5.42     # the header beam: just in front of the wall, above the header display (top 5.14)
+
+
+def header_beam(m):
+    """What a business channel hangs over its video wall (Bloomberg's header element, CNBC's lighting truss), in goblin
+    iron and brass: one riveted box beam across the whole wall above the header display, on iron hangers to the ceiling,
+    the GoldCandle gear and candle in its middle. Nothing comes down in front of a screen."""
+    p = Piece("Studio header beam", m); half = 4.05
+    p.box("iron", T(0, BEAM_Y, BEAM_Z), (2 * half, .34, .30))
+    for dz in (-.16, .16):
+        p.box("brass", T(0, BEAM_Y - .175, BEAM_Z + dz), (2 * half, .02, .04))
+    p.rivets("brass", (-half + .1, BEAM_Y - .19, BEAM_Z), (half - .1, BEAM_Y - .19, BEAM_Z), 34, .018)
+    for x in (-3.6, -1.2, 1.2, 3.6):
+        p.rod("iron", (x, BEAM_Y, BEAM_Z + .15), (x, BEAM_Y, CEIL_Z - .38), .028)
+        p.box("brass", T(x, BEAM_Y, BEAM_Z + .2), (.16, .30, .08))
+    for sx in (-1, 1):                                        # end caps where the beam meets the angled walls
+        p.box("iron", T(sx * half, BEAM_Y, BEAM_Z), (.20, .44, .44))
+        p.box("brass", T(sx * half, BEAM_Y - .225, BEAM_Z), (.16, .02, .36))
+    p.done()
+    if set_style() == "floor": return          # the emerald crystal stands here instead (screen_frame)
+    k = Piece("Studio keystone gear", m); cz = BEAM_Z + .52; G = T(0, BEAM_Y - .22, cz, 0, FACE)
+    k.cyl("brass", G, .36, .09, 36); k.cyl("iron", G @ Matrix.Translation((0, 0, -.05)), .28, .05, 32)
+    for j in range(14):
+        a = 2 * math.pi * j / 14
+        k.box("brass", G @ Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((.40, 0, 0)), (.10, .09, .09))
+    k.cyl("candle", T(0, BEAM_Y - .32, cz - .05), .045, .24, 16)
+    k.ball("flame", T(0, BEAM_Y - .32, cz + .13) @ Matrix.Diagonal((1, 1, 1.9, 1)), .03, 10)
+    k.done()
+
+
+def clear_wall():
+    """Moves the pieces that hung over the screen wall to the angled walls beside it, where a lamp or a notice belongs on
+    a real set: wow_look's four lanterns (two hung in front of the charts, two sat on the old columns), goblin_decor's two
+    notices (over the header's ends); wow_look's steam wisps rose in front of the charts and are left out of the render.
+    Idempotent (gc_studio_cleared)."""
+    moved, hidden = 0, 0
+    def move_group(prefix, anchor_name, c, rz, z):
+        nonlocal moved
+        a = bpy.data.objects.get(anchor_name)
+        if a is None or a.get("gc_studio_cleared"): return
+        P = a.matrix_world.translation.copy()
+        M = Matrix.Translation((c.x, c.y, z)) @ Matrix.Rotation(rz, 4, "Z") @ Matrix.Translation(-P)
+        for o in [o for o in bpy.data.objects if o.name.startswith(prefix) and o.parent is None]:
+            o.matrix_world = M @ o.matrix_world; o["gc_studio_cleared"] = True; moved += 1
+    # lanterns 0 and 1: on the angled walls between the tall side screen and the door or window, above head height;
+    # lanterns 2 and 3 and the two notices: on the side walls running toward the cameras
+    for k, (sx, along, z) in enumerate(((-1, 1.27, 4.05), (1, 1.27, 4.05))):
+        c, rz, inw = side_wall_frame(sx, along); c = c + inw * .30
+        move_group(f"WOW lantern {k} ", f"WOW lantern {k} glass", c, rz, z)
+    ox = lambda sx: sx * (SIDE_C.x + SIDE_LEN / 2 * math.cos(SIDE_ANG)) - sx * .14
+    for k, sx in ((2, -1), (3, 1)):
+        move_group(f"WOW lantern {k} ", f"WOW lantern {k} glass", Vector((ox(sx) - sx * .30, -1.9)), -sx * math.pi / 2, 3.7)
+    for k, sx in enumerate((-1, 1)):
+        move_group(f"Goblin notice {k}", f"Goblin notice {k}", Vector((ox(sx) - sx * .02, -2.6)), -sx * math.pi / 2, 2.9)
+    for o in bpy.data.objects:
+        if o.name.startswith("WOW steam") and not o.hide_render:
+            o.hide_render = True; o.hide_viewport = True; hidden += 1
+    return dict(moved=moved, steam_hidden=hidden)
+
+
+# ------------------------------------------------------------------ the clear set, part 2 (Kevin, Dec 23: "All three together")
+def _picture_material(name, arr, strength=1.0):
+    """An emissive material showing a picture painted in code (studio_pictures.py), packed into the .blend."""
+    img = bpy.data.images.get(name)
+    if img is None:
+        h, w = arr.shape[:2]
+        img = bpy.data.images.new(name, w, h, alpha=False); img.pixels.foreach_set(arr.astype("float32").ravel())
+        img.file_format = "PNG"; img.pack()
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial"); em = nt.nodes.new("ShaderNodeEmission"); tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = img; tex.interpolation = "Linear"; em.inputs["Strength"].default_value = strength
+    nt.links.new(tex.outputs["Color"], em.inputs["Color"]); nt.links.new(em.outputs[0], out.inputs["Surface"])
+    try: m.cycles.emission_sampling = "NONE"      # a picture, not a lamp: no light-sampling cost
+    except Exception: pass
+    return m
+
+
+def _picture_plane(name, mat, W, w, h):
+    """A w x h picture standing in a wall frame W (local x along the wall, local -y into the room), its UVs filling it."""
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([(-w / 2, 0, -h / 2), (w / 2, 0, -h / 2), (w / 2, 0, h / 2), (-w / 2, 0, h / 2)], [], [(0, 1, 2, 3)])
+    uv = me.uv_layers.new()
+    for li, (u, v) in zip(range(4), ((0, 0), (1, 0), (1, 1), (0, 1))): uv.data[li].uv = (u, v)
+    me.materials.append(mat)
+    o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); o.matrix_world = W; o[TAG] = True
+    try: o.visible_shadow = False
+    except Exception: pass
+    _made.append(o); return o
+
+
+def seamless_wall(m):
+    """The screen wall as one surface, the way a business channel's LED wall reads (Bloomberg): the wood between the
+    screens turns to a deep, glossy black glass, every screen gets a thin brass frame in place of the dark iron bezel, and
+    the copper pipe and valves that ran across the charts come off. Returns what it changed."""
+    led = bpy.data.materials.get("Studio LED black") or bpy.data.materials.new("Studio LED black")
+    led.use_nodes = True; b = led.node_tree.nodes.get("Principled BSDF")
+    if b:
+        b.inputs["Base Color"].default_value = (.010, .013, .020, 1); b.inputs["Roughness"].default_value = .28
+        b.inputs["Emission Color"].default_value = (.02, .05, .10, 1); b.inputs["Emission Strength"].default_value = .25
+    n_bg = n_frame = n_pipe = 0
+    for o in bpy.data.objects:
+        nm = o.name
+        if nm.startswith("Market video wall") and o.type == "MESH":
+            for sl in o.material_slots: sl.link = "OBJECT"; sl.material = led
+            n_bg += 1
+        elif (nm.startswith("Wall tile") and "bezel" in nm) or nm.startswith("Wall lead bezel"):
+            for sl in o.material_slots: sl.link = "OBJECT"; sl.material = m["brass"]
+            n_frame += 1
+        elif nm.startswith(("Copper pipe", "Copper riser", "Goblin valve")) and not o.hide_render:
+            o.hide_render = True; o.hide_viewport = True; n_pipe += 1
+    return dict(backing=n_bg, brass_frames=n_frame, pipes_off=n_pipe)
+
+
+SIDE_SCREEN = (.62, .90, 1.45, 4.45)    # along the angled wall from its inner end (m), width, bottom and top z
+
+
+def side_screens(m):
+    """Tall portrait screens on the angled walls right beside the screen wall, like the video panels a business channel
+    puts on its pillars (CNBC): a market column on each, in a thin brass frame with rivets top and bottom."""
+    import studio_pictures as SP
+    along, w, z0, z1 = SIDE_SCREEN; h = z1 - z0; out = []
+    p = Piece("Studio side screen frames", m)
+    for k, s_ in enumerate((-1, 1)):
+        c, rz, inw = side_wall_frame(s_, along)
+        W = Matrix.Translation((c.x, c.y, (z0 + z1) / 2)) @ Matrix.Rotation(rz, 4, "Z")
+        mat = _picture_material(f"Studio side screen {k}", SP.ticker_column(256, 900, seed=11 + k), 1.1)
+        _picture_plane(f"Studio side screen {k}", mat, W @ Matrix.Translation((0, -.035, 0)), w, h)
+        p.box("iron", W @ Matrix.Translation((0, -.012, 0)), (w + .12, .04, h + .12))          # backing in the wall
+        for dx in (-(w / 2 + .03), w / 2 + .03):
+            p.box("brass", W @ Matrix.Translation((dx, -.04, 0)), (.03, .03, h + .06))
+        for dz in (-(h / 2 + .03), h / 2 + .03):
+            p.box("brass", W @ Matrix.Translation((0, -.04, dz)), (w + .09, .03, .03))
+            p.rivets("brass", W @ Vector((-w / 2, -.06, dz)), W @ Vector((w / 2, -.06, dz)), 6, .014, normal=tuple(inw.to_3d()))
+        out.append(tuple(round(v, 2) for v in c))
+    p.done()
+    return out
+
+
+def big_window(m, s=1):
+    """A big window onto a goblin harbour town at dusk (studio_pictures.harbour_dusk) in the angled wall behind the
+    right-hand seat, as Bloomberg and CNBC put their city behind the desk: an iron frame with brass edging, glazing bars
+    in a 3 x 2 grid and a timber sill."""
+    import studio_pictures as SP
+    c, rz, inw = side_wall_frame(s, backdrop_at()); w, h, zc = 2.05, 2.15, 2.68
+    W = Matrix.Translation((c.x, c.y, zc)) @ Matrix.Rotation(rz, 4, "Z")
+    mat = _picture_material("Studio harbour town", SP.harbour_dusk(1024, 768), 1.15)
+    _picture_plane("Studio harbour town", mat, W @ Matrix.Translation((0, -.03, 0)), w, h)
+    p = Piece("Studio big window", m)
+    for dx in (-(w / 2 + .07), w / 2 + .07):
+        p.box("iron", W @ Matrix.Translation((dx, -.06, 0)), (.14, .12, h + .28))
+        p.box("brass", W @ Matrix.Translation((dx, -.125, 0)), (.05, .02, h + .22))
+    for dz in (-(h / 2 + .07), h / 2 + .07):
+        p.box("iron", W @ Matrix.Translation((0, -.06, dz)), (w + .28, .12, .14))
+        p.box("brass", W @ Matrix.Translation((0, -.125, dz)), (w + .22, .02, .05))
+    for dx in (-w / 6, w / 6):                                         # glazing bars
+        p.box("iron", W @ Matrix.Translation((dx, -.05, 0)), (.045, .05, h))
+    p.box("iron", W @ Matrix.Translation((0, -.05, h * .08)), (w, .05, .045))
+    p.box("timber", W @ Matrix.Translation((0, -.20, -h / 2 - .16)), (w + .4, .34, .10))     # sill
+    p.rivets("brass", W @ Vector((-w / 2, -.13, h / 2 + .07)), W @ Vector((w / 2, -.13, h / 2 + .07)), 10, .016, normal=tuple(inw.to_3d()))
+    p.done()
+    return c
+
+
+# ------------------------------------------------------------------ the trading floor (Kevin's inspiration picture, Dec 23)
+def floor_materials(m):
+    get = bpy.data.materials.get
+    return dict(m,
+        emerald=_mat("Studio emerald", (.05, .55, .22), 0, .08, (.10, 1.0, .35), 4.5),
+        green_glass=_mat("Studio green lantern glass", (.1, .7, .3), 0, .2, (.15, 1.0, .40), 6.0),
+        banner=_painted("Studio green banner", (.03, .20, .09), (.06, .30, .13), 6, rough=.9, bump=.15),
+        silver=_mat("Studio silver bar", (.75, .76, .78), 1, .25),
+        ore=_painted("Studio ore", (.18, .16, .15), (.42, .30, .20), 9, rough=.8, metal=.3, bump=.5),
+        cloth_red=_mat("Studio cloth red", (.45, .05, .05), 0, .85),
+        cloth_blue=_mat("Studio cloth blue", (.08, .12, .45), 0, .85),
+        leather=_painted("Studio leather", (.20, .10, .04), (.30, .16, .07), 7, rough=.7, bump=.3),
+        potion_red=_mat("Studio potion red", (.8, .05, .08), 0, .1, (.9, .05, .08), 2.5),
+        potion_blue=_mat("Studio potion blue", (.1, .2, .9), 0, .1, (.15, .3, 1.0), 2.5),
+        potion_violet=_mat("Studio potion violet", (.5, .1, .8), 0, .1, (.6, .15, .9), 2.5),
+        case_back=_painted("Studio case lining", (.03, .12, .06), (.05, .18, .09), 5, rough=.9, bump=.1),
+        platform=_mat("Studio polished platform", (.05, .045, .05), .2, .12),
+    )
+
+
+def screen_frame(m):
+    """The heavy brass frame round the whole screen wall in the picture: thick bolted bars, angled corner plates, and an
+    emerald crystal standing on the header beam where the gear was (the gear moves to the overhead machinery)."""
+    p = Piece("Studio screen frame", m); x0, x1, z0, z1, y = 3.80, 3.80, 1.50, 5.22, 2.38
+    for sx in (-1, 1):
+        p.box("brass", T(sx * x0, y, (z0 + z1) / 2), (.20, .14, z1 - z0 + .2))
+        p.rivets("brass", (sx * x0, y - .08, z0), (sx * x0, y - .08, z1), 14, .02)
+    p.box("brass", T(0, y, z0 - .02), (2 * x0 + .2, .14, .16))
+    for sx in (-1, 1):
+        for sz, z in ((-1, z0), (1, z1)):
+            p.box("brass", T(sx * (x0 - .18), y - .05, z - sz * .18) @ Matrix.Rotation(sx * sz * math.pi / 4, 4, "Y"), (.46, .06, .16))
+            p.ball("brass", T(sx * x0, y - .09, z), .07, 10)
+    p.done()
+    c = Piece("Studio emerald crystal", m); cz = BEAM_Z + .78
+    c.box("brass", T(0, BEAM_Y - .05, BEAM_Z + .22), (.62, .30, .14))                    # its brass cradle
+    for sx in (-1, 1):
+        c.box("brass", T(sx * .26, BEAM_Y - .05, BEAM_Z + .40) @ Matrix.Rotation(sx * .4, 4, "Y"), (.06, .2, .36))
+    c.cyl("emerald", T(0, BEAM_Y - .05, cz) @ Matrix.Diagonal((.75, .75, 1, 1)), .42, .80, 6, r2=.0, smooth=False)
+    c.cyl("emerald", T(0, BEAM_Y - .05, cz - .55) @ Matrix.Rotation(math.pi, 4, "X") @ Matrix.Diagonal((.75, .75, 1, 1)), .42, .30, 6, r2=.0, smooth=False)
+    c.done(shadows=False)
+
+
+def overhead_machinery(m):
+    """Copper pipes along the top of the screen wall that turn up into the ceiling, two pressure gauges on the beam,
+    gears beside them and two vent stacks at the corners: the goblin works above the screens, never across them."""
+    p = Piece("Studio overhead machinery", m); y = BEAM_Y - .02
+    for z, r in ((BEAM_Z + .34, .07), (BEAM_Z + .52, .05)):
+        p.rod("copper", (-3.7, y + .1, z), (3.7, y + .1, z), r, 14)
+    for x in (-3.1, -1.9, 1.9, 3.1):
+        p.rod("copper", (x, y + .1, BEAM_Z + .34), (x, y + .1, CEIL_Z - .35), .06, 12)
+        p.cyl("brass", T(x, y + .1, BEAM_Z + .34), .09, .10, 14)
+    for x in (-1.15, 1.15):                                                    # gauges on the beam
+        G = T(x, BEAM_Y - .20, BEAM_Z + .06, 0, FACE)
+        p.cyl("brass", G, .20, .06, 28); p.cyl("onair_off", G @ Matrix.Translation((0, 0, .035)), .16, .01, 28)
+        p.box("onair", G @ Matrix.Translation((.05, 0, .045)) @ Matrix.Rotation(.6, 4, "Z"), (.12, .015, .01))
+    for x, r in ((-2.35, .34), (2.45, .28)):                                   # gears (the old keystone gear's company)
+        G = T(x, BEAM_Y - .1, BEAM_Z + .60, 0, FACE)
+        p.cyl("brass", G, r, .06, 32); p.cyl("iron", G @ Matrix.Translation((0, 0, .04)), r * .35, .06, 16)
+        for j in range(12):
+            a = 2 * math.pi * j / 12
+            p.box("brass", G @ Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((r + .04, 0, 0)), (.08, .07, .06))
+    for sx in (-1, 1):                                                         # vent stacks
+        p.cyl("iron", T(sx * 3.55, y + .05, BEAM_Z + .75), .11, .65, 16); p.cyl("brass", T(sx * 3.55, y + .05, BEAM_Z + 1.08), .14, .06, 16)
+    p.done()
+
+
+def display_cases(m):
+    """The auction goods on show either side of the screen wall: a glass-fronted brass case on each angled wall with a
+    green lining and three shelves of the trade, ore and gold bars, potions and gems, cloth, leather and coin bags, and
+    a green lantern on top. Our own little models, in code."""
+    import random as _r
+    along, w, z0, z1 = SIDE_SCREEN[0], 1.0, 1.55, 3.55; h = z1 - z0; out = []
+    p = Piece("Studio display cases", m)
+    for k, s_ in enumerate((-1, 1)):
+        rnd = _r.Random(20 + k)
+        c, rz, inw = side_wall_frame(s_, along)
+        W = Matrix.Translation((c.x, c.y, (z0 + z1) / 2)) @ Matrix.Rotation(rz, 4, "Z")
+        L = lambda x, y_, z: W @ Matrix.Translation((x, y_, z))
+        p.box("case_back", L(0, -.02, 0), (w, .04, h)); p.box("timber", L(0, -.20, -h / 2 + .03), (w + .08, .40, .06))
+        p.box("timber", L(0, -.20, h / 2 - .03), (w + .08, .40, .06))
+        for sx in (-1, 1): p.box("brass", L(sx * (w / 2 + .02), -.20, 0), (.06, .42, h + .06))
+        p.box("brass", L(0, -.41, h / 2 + .01), (w + .14, .04, .06)); p.box("brass", L(0, -.41, -h / 2 - .01), (w + .14, .04, .06))
+        shelves = [-h / 2 + .06 + i * (h - .12) / 3 for i in range(3)]
+        for z in shelves[1:]: p.box("brass", L(0, -.20, z), (w, .38, .03))
+        z = shelves[0] + .03                                                   # bottom: ore and gold bars
+        for i in range(3): p.ball("ore", L(-.32 + i * .14, -.20, z + .07) @ Matrix.Diagonal((1, .8, .7, 1)), .08, 6)
+        for i in range(3):
+            for j in range(2 - (i == 2)):
+                p.box("gold", L(.12 + i * .11, -.20 + j * .02, z + .03 + j * .05), (.10, .16, .045))
+        z = shelves[1] + .02                                                   # middle: potions and gems
+        for i, key in enumerate(("potion_red", "potion_blue", "potion_violet")):
+            x = -.36 + i * .13
+            p.cyl(key, L(x, -.20, z + .07), .045, .12, 12); p.ball(key, L(x, -.20, z + .16), .05, 10)
+            p.cyl("cloth_red" if i == 0 else "timber", L(x, -.20, z + .23), .015, .04, 8)
+        for i in range(3):
+            p.cyl("emerald", L(.12 + i * .12, -.20, z + .07) @ Matrix.Diagonal((1, 1, 1.4, 1)), .05, .1, 6, r2=0, smooth=False)
+            p.cyl("emerald", L(.12 + i * .12, -.20, z + .03) @ Matrix.Rotation(math.pi, 4, "X") @ Matrix.Diagonal((1, 1, .8, 1)), .05, .06, 6, r2=0, smooth=False)
+        z = shelves[2] + .02                                                   # top: cloth, leather, coin bags
+        for i, key in enumerate(("cloth_red", "cloth_blue")):
+            p.cyl(key, L(-.30 + i * .17, -.20, z + .08) @ Matrix.Rotation(math.pi / 2, 4, "X"), .07, .30, 16)
+        p.box("leather", L(.05, -.20, z + .02), (.22, .26, .03)); p.box("leather", L(.06, -.21, z + .05), (.20, .24, .025))
+        for i in range(2):
+            p.ball("leather", L(.30 + i * .12 * (-1 if i else 1) * 0 + i * .0, -.20 + i * .06, z + .09) @ Matrix.Diagonal((1, 1, 1.15, 1)), .085, 10)
+            p.cyl("gold", L(.30, -.30 + i * .06, z + .02 + i * .02), .035, .012, 12)
+        # green lantern on top
+        p.cyl("brass", L(0, -.20, h / 2 + .06), .10, .04, 16)
+        p.lathe("green_glass", L(0, -.20, h / 2 + .08), [(.07, 0), (.09, .08), (.08, .22), (.05, .26), (0, .27)], 16)
+        p.lathe("brass", L(0, -.20, h / 2 + .34), [(.11, 0), (.06, .07), (.015, .11), (0, .11)], 16)
+        out.append(tuple(round(v, 2) for v in c))
+    p.done()
+    return out
+
+
+def _arched_picture(name, mat, W, w, h, segs=16):
+    """A picture with a round top (an arched window): straight sides h tall, then a half circle of radius w / 2."""
+    r = w / 2; pts = [(-r, -h / 2), (r, -h / 2)]
+    pts += [(r * math.cos(math.pi * i / segs), h / 2 + r * math.sin(math.pi * i / segs)) for i in range(segs + 1)]
+    H = h + r
+    me = bpy.data.meshes.new(name); me.from_pydata([(x, 0, z) for x, z in pts], [], [tuple(range(len(pts)))])
+    uv = me.uv_layers.new()
+    for li, vi in enumerate(me.polygons[0].vertices):
+        x, z = pts[vi]; uv.data[li].uv = (x / w + .5, (z + h / 2) / H)
+    me.materials.append(mat)
+    o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); o.matrix_world = W; o[TAG] = True
+    try: o.visible_shadow = False
+    except Exception: pass
+    _made.append(o); return o
+
+
+def arched_window(m, s):
+    """A tall arched window onto the harbour town at dusk (both angled walls in the picture), iron frame with brass
+    edging and rivets, glazing bars, a timber sill, and a green banner with the gold candle hanging beside it."""
+    import studio_pictures as SP
+    c, rz, inw = side_wall_frame(s, backdrop_at()); w, h, zb = 1.75, 1.75, 1.45
+    zc = zb + h / 2; W = Matrix.Translation((c.x, c.y, zc)) @ Matrix.Rotation(rz, 4, "Z"); r = w / 2
+    mat = _picture_material(f"Studio harbour town {'L' if s < 0 else 'R'}", SP.harbour_dusk(1024, 900, seed=7 + (s > 0)), 1.15)
+    _arched_picture(f"Studio harbour town {'L' if s < 0 else 'R'}", mat, W @ Matrix.Translation((0, -.03, 0)), w, h)
+    p = Piece(f"Studio arched window {'L' if s < 0 else 'R'}", m)
+    L = lambda x, y_, z: W @ Matrix.Translation((x, y_, z))
+    for sx in (-1, 1):
+        p.box("iron", L(sx * (r + .07), -.06, 0), (.14, .12, h)); p.box("brass", L(sx * (r + .07), -.125, 0), (.05, .02, h))
+    n = 14
+    for i in range(n):
+        a0, a1 = math.pi * i / n, math.pi * (i + 1) / n; am = (a0 + a1) / 2; rr = r + .07
+        P = Vector((rr * math.cos(am), 0, h / 2 + rr * math.sin(am))); seg = 2 * rr * math.sin((a1 - a0) / 2) + .02
+        R = Matrix.Rotation(-(am - math.pi / 2), 4, "Y")
+        p.box("iron", W @ Matrix.Translation((P.x, -.06, P.z)) @ R, (seg, .12, .14))
+        p.box("brass", W @ Matrix.Translation((P.x, -.125, P.z)) @ R, (seg, .02, .05))
+    p.box("iron", L(0, -.05, 0), (.045, .05, h + r * .95))                      # glazing bars
+    for z in (-h / 4, h / 4): p.box("iron", L(0, -.05, z), (w, .05, .04))
+    p.box("timber", L(0, -.20, -h / 2 - .08), (w + .4, .34, .10))
+    p.done()
+    # green banner on the outer side of the window, gold candle on it
+    b = Piece(f"Studio banner {'L' if s < 0 else 'R'}", m)
+    cb, rzb, inwb = side_wall_frame(s, min(SIDE_LEN - .3, backdrop_at() + 1.25))
+    B = Matrix.Translation((cb.x, cb.y, 3.3)) @ Matrix.Rotation(rzb, 4, "Z")
+    b.rod("brass", B @ Vector((-.32, -.10, 1.05)), B @ Vector((.32, -.10, 1.05)), .02)
+    b.box("banner", B @ Matrix.Translation((0, -.08, .1)), (.56, .02, 1.9))
+    b.box("banner", B @ Matrix.Translation((0, -.08, -.92)) @ Matrix.Rotation(math.pi / 4, 4, "Y"), (.40, .02, .40))
+    b.box("brass", B @ Matrix.Translation((0, -.095, .1)), (.48, .01, .02)); b.box("brass", B @ Matrix.Translation((0, -.095, .85)), (.48, .01, .02))
+    b.box("gold", B @ Matrix.Translation((0, -.10, .35)), (.07, .01, .42)); b.box("gold", B @ Matrix.Translation((0, -.10, .62)), (.015, .01, .16))
+    b.done()
+    return c
+
+
+def desk_emblem(m):
+    """The golden candlestick emblem on the desk's front (the picture's centrepiece of the desk): a brass plate with a
+    bevelled edge and six gold candles of rising height, on the front face below the desk's own logo."""
+    p = Piece("Studio desk emblem", m); y, z = -1.80, .30
+    p.box("iron", T(0, y + .02, z), (.86, .03, .20)); p.box("brass", T(0, y, z), (.80, .02, .16))
+    for sx in (-1, 1): p.box("brass", T(sx * .47, y, z) @ Matrix.Rotation(math.pi / 4, 4, "Y"), (.12, .02, .12))
+    for i, hgt in enumerate((.05, .07, .06, .09, .08, .11)):
+        x = -.25 + i * .1; p.box("gold", T(x, y - .015, z - .05 + hgt / 2), (.035, .01, hgt))
+        p.box("gold", T(x, y - .015, z - .05 + hgt / 2), (.006, .012, hgt + .04))
+    p.done()
+
+
+def round_platform(m, arc):
+    """A polished round platform under the desk and the seats, edged in brass (the picture's floor): 3 cm high so chairs and
+    feet stay put, centred on the desk's curve."""
+    cy = (arc["cy"] if isinstance(arc, dict) else -4.29) + 2.9; R = 4.2
+    p = Piece("Studio round platform", m)
+    p.cyl("platform", T(0, cy, .015), R, .03, 96)
+    p.torus("inlay", T(0, cy, .03), R, .03, 96, 6)
+    p.torus("inlay", T(0, cy, .031), R - .35, .012, 96, 4)
+    p.done()
+
+
 # ------------------------------------------------------------------ studio signs and floor
 def on_air(m):
     """The ON AIR box over the arch, screen right, lit red: every live studio has one."""
     import goblin_decor
     x, y, z = 1.80, COL_Y - .45, SPRING_Z + .25          # hung under the arch, right of the keystone: in every room shot
+    if set_style() != "arch":
+        x, y, z = 2.55, BEAM_Y - .30, BEAM_Z + .55        # standing on the header beam, screen right, above the header display
     p = Piece("Studio on air box", m)
     p.box("onair_off", T(x, y, z), (1.25, .22, .40)); p.box("brass", T(x, y - .115, z), (1.31, .02, .46))
     p.box("onair_off", T(x, y - .12, z), (1.19, .02, .34))
-    for dx in (-.4, .4):                                  # two chains up to the arch
-        p.rod("iron", (x + dx, y, z + .2), (x + dx, y + .40, z + .75), .012)
+    for dx in (-.4, .4):                                  # two chains up to the arch (old set) or two brackets down to the beam
+        if set_style() == "arch": p.rod("iron", (x + dx, y, z + .2), (x + dx, y + .40, z + .75), .012)
+        else: p.rod("iron", (x + dx, y, z - .2), (x + dx, y + .30, z - .5), .016)
     p.done()
     t = goblin_decor.text("Studio on air letters", "ON AIR", (x, y - .14, z - .01), .25, m["onair"], font="sans")
     t[TAG] = True; _made.append(t)
@@ -419,7 +793,8 @@ def on_air(m):
 def floor_inlay(m, arc):
     """A brass compass rose with a coin at its heart, set into the floor in front of the desk."""
     cx, cy = 0.0, arc["cy"] - .35
-    p = Piece("Studio floor inlay", m); M = T(cx, cy, .004)
+    # on the trading floor's platform (3 cm) the inlay sits on its top
+    p = Piece("Studio floor inlay", m); M = T(cx, cy, .034 if set_style() == "floor" else .004)
     p.torus("inlay", M, 1.55, .035, 72, 6); p.torus("inlay", M, 1.30, .02, 72, 6)
     p.cyl("inlay", M, .42, .012, 40); p.cyl("stone", M @ Matrix.Translation((0, 0, .004)), .34, .012, 40)
     p.torus("inlay", M @ Matrix.Translation((0, 0, .01)), .26, .015, 40, 6)
@@ -515,11 +890,26 @@ def apply(scene=None):
     import desk_life
     scene = scene or bpy.context.scene; arc = desk_life.desk_arc(scene); m = materials(); _made.clear(); rep = {}
     rep["tidy"] = tidy()
-    shell(m); proscenium(m)
-    rep["vault door"] = tuple(round(v, 2) for v in vault_door(m, -1))
-    rep["harbour window"] = tuple(round(v, 2) for v in harbour_window(m, 1))
+    shell(m)
+    if set_style() == "arch":
+        proscenium(m)
+    else:
+        header_beam(m); rep["clear wall"] = clear_wall()
+    if set_style() == "floor":
+        m = floor_materials(m)
+        rep["seamless wall"] = seamless_wall(m); screen_frame(m); overhead_machinery(m)
+        rep["display cases"] = display_cases(m)
+        rep["windows"] = [tuple(round(v, 2) for v in arched_window(m, sx)) for sx in (-1, 1)]
+        desk_emblem(m); round_platform(m, arc)
+    else:
+        rep["vault door"] = tuple(round(v, 2) for v in vault_door(m, -1))
+    if set_style() == "arch":
+        rep["harbour window"] = tuple(round(v, 2) for v in harbour_window(m, 1))
+    elif set_style() == "clear":
+        rep["seamless wall"] = seamless_wall(m); rep["side screens"] = side_screens(m)
+        rep["harbour window"] = tuple(round(v, 2) for v in big_window(m, 1))
     if os.environ.get("GOLDCANDLE_STUDIO_LIGHTS", "1") != "0":
-        rep["lights"] = studio_lights(side_wall_frame(1, BACKDROP_AT))
+        rep["lights"] = studio_lights(side_wall_frame(1, backdrop_at()))
     on_air(m); floor_inlay(m, arc); palms(m)
     rep["wall lamps"] = wall_lamps(m)[1]
     # cargo: back corners beside the desk's wings, below the counter top, clear of the seats' sight lines

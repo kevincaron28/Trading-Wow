@@ -54,6 +54,40 @@ def test_built_with_bmesh_not_one_object_per_bolt():
     assert "bpy.ops.mesh" not in SRC
 
 
+def test_clear_set_keeps_the_screens_free():
+    # Kevin, Dec 23: "I dont understand the arch and background ... that hides the screens"
+    src = (HERE / "goblin_studio.py").read_text()
+    assert 'os.environ.get("GOLDCANDLE_STUDIO_SET", "floor")' in src
+    assert "def header_beam(" in src and "def clear_wall(" in src
+    import re
+    by = float(re.search(r"BEAM_Y, BEAM_Z = ([0-9.]+), ([0-9.]+)", src).group(2))
+    assert by - .15 > 5.14, "the header beam must sit above the header display (top 5.14 m)"
+
+
+def test_clear_set_part_two():
+    # Kevin, Dec 23: "All three together": seamless wall, tall side screens, a harbour window
+    for k in ("def seamless_wall(", "def side_screens(", "def big_window(", "import studio_pictures"):
+        assert k in SRC, k
+    try:
+        import numpy  # noqa: F401
+    except ImportError:
+        return
+    import sys; sys.path.insert(0, str(HERE)); import studio_pictures as SP
+    t = SP.ticker_column(64, 220); w = SP.harbour_dusk(160, 120)
+    assert t.shape == (220, 64, 4) and w.shape == (120, 160, 4)
+    assert 0 <= t.min() and t.max() <= 1 and 0 <= w.min() and w.max() <= 1
+    assert w[-1].mean() < w[60].mean() + .5            # a real picture, not blank: sky and sea differ
+    assert abs(w[-5, :, :3].mean() - w[5, :, :3].mean()) > .02
+
+
+def test_trading_floor_pieces():
+    # Kevin, Dec 23: his inspiration picture (brass-framed emerald chart wall, auction goods in cases, arched harbour
+    # windows, green banners and lanterns, pipes and gauges overhead, a golden desk emblem, a round polished platform)
+    for k in ("def screen_frame(", "def overhead_machinery(", "def display_cases(", "def arched_window(",
+              "def desk_emblem(", "def round_platform(", "def floor_materials("):
+        assert k in SRC, k
+
+
 if __name__ == "__main__":
     for k, fn in list(globals().items()):
         if k.startswith("test_"):
