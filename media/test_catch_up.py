@@ -84,19 +84,32 @@ class CatchUpTests(unittest.TestCase):
         self.assertEqual(self.sweep(hub)[0], [("tiktok",)])
         self.assertEqual(hub.closed, [(EID, "tiktok")])
 
-    def test_instagram_catches_up_one_at_a_time_oldest_first(self):
-        days = ("2026-12-18", "2026-12-19"); hub = Hub({f"goldcandle-live-daily-{d}": [art()] for d in days})
+    def test_instagram_catches_up_one_at_a_time_newest_first(self):
+        # Dec 23: newest first, three hours after the last Reel, in four windows a day
+        days = ("2026-12-18", "2026-12-19")
+        hub = Hub({f"goldcandle-live-daily-{d}": [art()] for d in days},
+                  {("youtube", f"goldcandle-113-daily-{d}"): "posted abc 2026-12-19 14:01Z" for d in days})   # out on YouTube already
         slot = NOW.replace(hour=16)
         def go(now=slot):
             sent = []
             def post(folder, platforms): sent.append(platforms); return {"posted": {p: {} for p in platforms}}
-            cu.sweep(hub, ("instagram",), now=now, post=post); return sent
-        hub.eid = "goldcandle-113-daily-2026-12-18"
-        self.assertEqual(go(), [("instagram",)]); self.assertEqual(hub.closed, [(hub.eid, "instagram")])
-        hub.last = slot - dt.timedelta(hours=5); self.assertEqual(go(), [])          # too soon after the last Reel
-        hub.last = slot - dt.timedelta(hours=7); self.assertEqual(len(go()), 1)
-        self.assertEqual(go(slot + dt.timedelta(hours=2)), [])                      # outside the two windows nothing is tried
-        self.assertEqual(len(go(slot + dt.timedelta(days=9))), 1)                    # still caught up after the others' four days
+            return sent, cu.sweep(hub, ("youtube", "instagram"), now=now, post=post)
+        hub.eid = "goldcandle-113-daily-2026-12-19"
+        self.assertEqual(go()[0], [("instagram",)]); self.assertEqual(hub.closed, [(hub.eid, "instagram")])
+        hub.last = slot - dt.timedelta(hours=2)
+        sent, report = go(); self.assertEqual(sent, [])                              # too soon after the last Reel
+        self.assertIn("waiting for Instagram's next turn", report[-1])               # and it says so
+        hub.last = slot - dt.timedelta(hours=4); self.assertEqual(len(go()[0]), 1)
+        self.assertEqual(go(slot + dt.timedelta(hours=1))[0], [])                    # outside the windows nothing is tried
+        self.assertEqual(len(go(slot + dt.timedelta(days=9))[0]), 1)                 # still caught up after the others' four days
+
+    def test_a_show_released_at_its_time_takes_instagram_with_it(self):
+        # Dec 22: the daily, held for its release time, went out on YouTube, TikTok and Facebook at 17:19 UTC (not an
+        # Instagram window, and a Reel had gone out less than six hours before); Instagram never got it
+        hub = Hub({DAILY: [art()]}); hub.last = NOW - dt.timedelta(minutes=30)
+        sent = []
+        cu.sweep(hub, BOTH + ("instagram",), now=NOW.replace(hour=17, minute=19), post=lambda f, p: sent.append(p) or {"posted": {}})
+        self.assertEqual(sent, [("youtube", "tiktok", "instagram")])
 
     def test_old_videos_stay_off_the_other_platforms(self):
         hub = Hub({DAILY: [art()]}); hub.last = None

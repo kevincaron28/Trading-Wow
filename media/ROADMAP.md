@@ -491,6 +491,12 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   news Short never waits behind a 45-minute show and the reverse. Needs a lane per run (concurrency group, show_pick
   --lane, the resume and render watch logic) and care that both lanes never pick the same show. Size: M. Free.
 
+- [x] **F19. Instagram never skipped (Kevin, Dec 23: "fix the instagram").** The Dec 22 daily, held for its release time,
+  went out on YouTube, TikTok and Facebook from the catch-up job at 17:19 UTC; Instagram was paced (two windows a day, six
+  hours after the last Reel), and with every new show posting its Reel at once the six hours never passed, so missed videos
+  waited for days. Now a show's first release takes Instagram with it, missed videos go newest first three hours after the
+  last Reel in four windows a day, and the catch-up report names every video still waiting (`media/catch_up.py`).
+
 **Suggested order:** F1 first, because February 4 is a fixed date and the first hours can't be collected later; then F2 and
 F3, which reuse what the news and raid shows already read; then F4 and F5. Nothing public changes until Kevin has seen a
 sample.

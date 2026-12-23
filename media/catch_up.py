@@ -23,9 +23,12 @@ import french, fresh_check, publish, release
 SINCE = dt.datetime(2026, 12, 18, 11, 29, tzinfo=dt.timezone.utc)   # Kevin turned posting on; older renders were tests
 DAYS = 4                 # episode days looked back (a weekly: its last two resets)
 # Instagram is a new account, so missed videos go up one at a time, hours after its last Reel, never in a burst (Kevin, Dec 20).
-# Only in two short windows a day (late morning and early evening Eastern), so a refusal isn't knocked on every half hour either.
-PACE_HOURS = {"instagram": 6}
-PACED_WINDOWS = (16, 23)   # UTC hours
+# Only in a few short windows a day (8 AM, 11 AM, 2 PM and 6 PM Eastern), so a refusal isn't knocked on every half hour either.
+# Dec 23 (Kevin: "fix the instagram"): every new show posts its Reel the moment it goes public, so the six hours after the
+# last Reel almost never passed and missed videos waited for days (the Dec 22 daily). Now three hours, newest first, and a
+# show's first release always takes Instagram with it (sweep).
+PACE_HOURS = {"instagram": 3}
+PACED_WINDOWS = (13, 16, 19, 23)   # UTC hours
 # Facebook Reels started on 21 Dec 2026 (PR 241): only episodes from that day on are caught up there, never older ones.
 FIRST_DAY = {"facebook": "2026-12-21"}
 PACED_DAYS = 14          # a paced platform needs longer to catch up, so it looks back further
@@ -204,7 +207,9 @@ def sweep(hub, places, now=None, dry=False, post=publish.run, fresh=fresh_check.
     every = tuple(places)
     paced = {p for p in places if p in PACE_HOURS}; places = [p for p in places if due(p)]
     recent = {eid for _, eid in wanted(now)}
-    for name, eid in wanted(now, PACED_DAYS if paced & set(places) else DAYS):
+    waiting = []   # paced platforms' missing videos not posted this turn, named in the report (never skipped in silence)
+    # newest first (Dec 23): a fresh show is worth more on a catching-up account than an old one
+    for name, eid in reversed(wanted(now, PACED_DAYS if paced else DAYS)):
         if eid in handled or name in skip:
             continue
         art = pick(hub.artifacts(name), hub.run)
@@ -215,8 +220,16 @@ def sweep(hub, places, now=None, dry=False, post=publish.run, fresh=fresh_check.
         at = release.waiting({"episode_id": eid}, now, made_at=ts(art["created_at"]))
         if at:
             report.append(f"{eid}: ready, goes public at {at.isoformat()}"); continue
+        # A show's first release (made ahead and held for its time, media/release.py) is a new show, not a missed one: it
+        # takes Instagram with it, as a show posted the moment it is made does (Dec 22: the daily went out at its release
+        # time on YouTube, TikTok and Facebook, and Instagram waited behind the pacing).
+        first = all(state(hub.record(p, eid), now) == "missing" for p in every)
+        mine = list(places) + ([p for p in every if p in paced and p not in places] if first else [])
+        if any(p in paced and p not in mine and eid[-10:] >= FIRST_DAY.get(p, "") and state(hub.record(p, eid), now) == "missing"
+               for p in every):
+            waiting.append(eid)
         todo = []
-        for p in [p for p in places if (p in paced or eid in recent) and eid[-10:] >= FIRST_DAY.get(p, "")]:
+        for p in [p for p in mine if (p in paced or eid in recent) and eid[-10:] >= FIRST_DAY.get(p, "")]:
             s = state(hub.record(p, eid), now)
             if s == "missing":
                 todo.append(p)
@@ -226,7 +239,6 @@ def sweep(hub, places, now=None, dry=False, post=publish.run, fresh=fresh_check.
         if not todo:
             continue
         # The first post of a show waits while the price data is bad (media/fresh_check.py, audit P1, Kevin Dec 23).
-        first = all(state(hub.record(p, eid), now) == "missing" for p in every)
         gate = hub.held(eid) if first else None
         if gate == "skip":
             report.append(f"{eid}: held, and Kevin chose to skip it"); continue
@@ -257,6 +269,8 @@ def sweep(hub, places, now=None, dry=False, post=publish.run, fresh=fresh_check.
         for p, why in r.get("failed", {}).items():
             unclear = "may have gone through" in why
             report.append(f"{eid} {p}: not posted, {why} (" + hub.tell(eid, p, why, retry=not unclear) + ")")
+    if waiting:
+        report.append(f"waiting for Instagram's next turn (one Reel at a time): {', '.join(dict.fromkeys(waiting))}")
     return report
 
 
