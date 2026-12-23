@@ -473,6 +473,12 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   while late or stuck (`render_watch.py pipelines`). Open: the dashboard panel that shows `pipelines` (dashboard repo);
   a free outside check-in service (healthchecks.io) as a third clock if both GitHub's schedule and the collector stop.
 
+- [x] **F16. Use GitHub Pro's extra machines (Kevin upgraded Dec 23: "videos keep failing").** Pro runs 40 jobs at once
+  across Kevin's repos (free: 20; a 30-job test ran 34 together on Dec 23). Actions minutes stay free (public repository),
+  artifact storage goes from 500 MB to 1 GB. A posting show now renders on 30 machines (29 with the PC on), its redo pass
+  on 30, PC fallback parts on 12, leaving 10 for posting, alerts, watchdogs and other repos (`render_budget.GITHUB_SLOTS`,
+  `render_split.estimate` lanes). A 62-part show takes two rounds of machines instead of four.
+
 **Suggested order:** F1 first, because February 4 is a fixed date and the first hours can't be collected later; then F2 and
 F3, which reuse what the news and raid shows already read; then F4 and F5. Nothing public changes until Kevin has seen a
 sample.
