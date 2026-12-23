@@ -38,6 +38,8 @@ RED = (1.0, .16, .14)
 CYAN = (.18, .62, 1.0)
 GREY = (.42, .50, .62)
 GOLD = (1.0, .66, .18)
+BAR_BEFORE = (.16, .22, .28)    # the BEFORE bar: dim slate, so it never reads as a blank white panel (Dec 23 polish)
+BAR_GLOW = (1.1, 1.6)           # emission strength of the BEFORE and NOW bars
 
 
 # ------------------------------------------------------------------ episode data
@@ -399,6 +401,13 @@ def chart_tile(sc, s, ep, mats, big=False):
             v = box[1] + (box[3] - box[1]) * k / 4
             sc.text("Axis label", fmt_gold(p), box[2] + w * .015, v, h * .032, g, kind="mono", max_w=w * .11)
         sc.text("Axis caption", "24H  1H CANDLES", box[0], -h / 2 + h * .045, h * .03, g, kind="mono")
+    elif index_rows(s):
+        lo, hi = index_line(sc, index_rows(s), box, tone)
+        g = _emit("Grey text", GREY, 2.2)
+        for k, p in ((0, lo), (2, (lo + hi) / 2), (4, hi)):
+            v = box[1] + (box[3] - box[1]) * k / 4
+            sc.text("Axis label", f"{p:.2f}", box[2] + w * .015, v, h * .032, g, kind="mono", max_w=w * .11)
+        sc.text("Axis caption", "INDEX  HOURLY", box[0], -h / 2 + h * .045, h * .03, g, kind="mono")
     elif s.get("before") is not None and s.get("after") is not None:
         bars(sc, s, box, tone)
     else:
@@ -406,13 +415,60 @@ def chart_tile(sc, s, ep, mats, big=False):
                 align="CENTER", kind="black", max_w=w * .8)
 
 
+def index_rows(s):
+    """The index card's published hourly series ([[hour, value]], media/index_chart.attach: it starts on the card's BEFORE
+    figure and ends on its NOW figure, or the scene has none), or None. The scene can carry it as a dict or, from an older
+    plan, as its text."""
+    c = s.get("index_chart")
+    if isinstance(c, str):
+        import ast
+        try: c = ast.literal_eval(c)
+        except Exception: return None
+    rows = (c or {}).get("rows") if isinstance(c, dict) else None
+    try: rows = [(float(r[0]), float(r[1])) for r in rows or [] if len(r) >= 2]
+    except Exception: return None
+    return rows if len(rows) >= 6 and rows[-1][0] > rows[0][0] else None
+
+
+def index_line(sc, rows, box, tone, gap=3):
+    """The index as a glowing line over the period with a faint dashed start level, broken where more than `gap` hours
+    have no value (as index_chart.py draws it on the 2D card). Dec 23 polish: the raid and market index stories showed
+    two flat bars, the BEFORE one a light slab that read as a blank panel behind the anchors."""
+    u0, v0, u1, v1 = box
+    vals = [v for _, v in rows]; lo, hi = min(vals), max(vals)
+    pad = (hi - lo) * .15 or max(.05, abs(hi) * .01); lo -= pad; hi += pad
+    h0, h1 = rows[0][0], rows[-1][0]
+    def U(hr): return u0 + (hr - h0) / (h1 - h0) * (u1 - u0)
+    def V(p): return v0 + (p - lo) / (hi - lo) * (v1 - v0)
+    grid = [(u0, v0 + (v1 - v0) * k / 4 - .0012, u1, v0 + (v1 - v0) * k / 4 + .0012) for k in range(5)]
+    grid += [(u0 + (u1 - u0) * k / 6 - .0012, v0, u0 + (u1 - u0) * k / 6 + .0012, v1) for k in range(7)]
+    sc.rects("Chart grid", grid, _emit("Chart grid", (.08, .20, .40), .9), 1)
+    sv = V(rows[0][1]); dash = (u1 - u0) / 40
+    sc.rects("Start level", [(u0 + k * dash, sv - .0011, u0 + k * dash + dash * .55, sv + .0011) for k in range(40)],
+             _emit("Grey text", GREY, 1.4), 2)
+    seg = [rows[0]]
+    for r in rows[1:]:
+        if r[0] - seg[-1][0] > gap:
+            if len(seg) > 1: sc.line("Index line", [(U(a), V(b)) for a, b in seg], .006, _emit("Index line " + str(tone), tone, 2.8), 3)
+            seg = []
+        seg.append(r)
+    if len(seg) > 1: sc.line("Index line", [(U(a), V(b)) for a, b in seg], .006, _emit("Index line " + str(tone), tone, 2.8), 3)
+    lv = V(rows[-1][1])
+    sc.rects("Last dot", [(u1 - .007, lv - .007, u1 + .007, lv + .007)], _emit("Index line " + str(tone), tone, 2.8), 3)
+    return lo, hi
+
+
 def bars(sc, s, box, tone):
     u0, v0, u1, v1 = box; b, a = float(s["before"]), float(s["after"]); top = max(b, a) * 1.15 or 1.0
     bw = (u1 - u0) * .26
-    for k, (val, lab, key, col) in enumerate(((b, s.get("before_label", ""), s.get("before_key", "BEFORE"), GREY),
+    for k, (val, lab, key, col) in enumerate(((b, s.get("before_label", ""), s.get("before_key", "BEFORE"), BAR_BEFORE),
                                               (a, s.get("after_label", ""), s.get("after_key", "NOW"), tone))):
         uc = u0 + (u1 - u0) * (.3 + .4 * k); vt = v0 + (v1 - v0) * val / top
-        sc.rects("Bar", [(uc - bw / 2, v0, uc + bw / 2, vt)], _emit("Bar " + str(col), col, 2.2), 2)
+        # Dec 23 polish: the BEFORE bar was a light grey slab that read as a blank white panel behind the anchors once the
+        # emerald screen's glow boost landed (PR 383). It is now a dim slate bar with a lit top edge, the NOW bar a little
+        # softer too, and studio_replica leaves bars out of its boost (BAR_GLOW).
+        sc.rects("Bar", [(uc - bw / 2, v0, uc + bw / 2, vt)], _emit("Bar " + str(col), col, BAR_GLOW[k]), 2)
+        sc.rects("Bar top", [(uc - bw / 2, vt - .004, uc + bw / 2, vt)], _emit("Bar top " + str(col), col, 2.4), 3)
         sc.text("Bar value", str(lab), uc, vt + (v1 - v0) * .07, (v1 - v0) * .085, _emit("White text", WHITE, 2.4), align="CENTER",
                 kind="mono", max_w=bw * 1.6)
         sc.text("Bar key", str(key or ""), uc, v0 - (v1 - v0) * .07, (v1 - v0) * .06, _emit("Grey text", GREY, 2.2), align="CENTER",

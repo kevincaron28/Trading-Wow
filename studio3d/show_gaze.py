@@ -39,6 +39,8 @@ NAME_EARLY = 1.6        # a partner named this soon after the line starts is loo
 NAME_GAP = 1.5          # names closer together than this (a roll call) get one look, at the first
 PARTNER_LOOK = 1.0      # seconds a toss / reply / reaction looks at its partner when the line names nobody
 ADDRESS = ("toss", "reply", "react", "link")
+TURN_LEAD = 0.45        # seconds before their line a speaker starts turning to the lens (Dec 23 polish)
+SOLO_SHOTS = ("single", "tight", "close", "side")   # shots that cut to the speaker alone
 
 CAMERA = "camera"
 
@@ -78,11 +80,11 @@ def plan(beats, anchors, seed=7):
     for a in anchors:
         rnd = random.Random("%s|%s" % (seed, a))
         ev = [(0.0, CAMERA)]
+        prev_t0, prev_spk = 0.0, None
         for b in beats:
             t0, t1 = float(b["start"]), float(b["start"]) + float(b["length"])
             spk = b["speaker"]
             if spk == a:
-                ev.append((t0, CAMERA))
                 looks = [(max(t0, w0 - NAME_BEFORE), min(t1, max(w1 + NAME_AFTER, w0 + NAME_HOLD)), who)
                          for w0, w1, who in named(b, anchors)]
                 partner = b.get("partner")
@@ -90,6 +92,12 @@ def plan(beats, anchors, seed=7):
                 if looks and looks[0][2] == partner and looks[0][0] - vs < NAME_EARLY:
                     # "On it, Grix.": a name early in the line keeps the eye contact from the first word
                     looks[0] = (max(t0, vs - 0.15),) + looks[0][1:]
+                # Dec 23 polish: the cut to a speaker lands on the first frame of their line, and the turn to the lens took
+                # about 0.4 s, so the shot opened on a head in profile still looking at the last speaker. A line shot on the
+                # speaker alone, after someone else's line, that doesn't open on a look at someone now starts its turn
+                # TURN_LEAD before the line (never before the previous line has run 0.3 s): the head is on the lens at the cut.
+                lead = t0 if (b.get("shot") not in SOLO_SHOTS or prev_spk in (None, a) or (looks and looks[0][0] - t0 < 0.5)) else max(prev_t0 + 0.3, t0 - TURN_LEAD)
+                ev.append((min(t0, lead), CAMERA))
                 if looks and b.get("role") == "toss" and looks[-1][2] == partner:
                     looks[-1] = looks[-1][:1] + (t1, partner)      # a toss that names its partner hands over: hold to the end
                 if not looks and b.get("role") in ADDRESS and partner in anchors and partner != a:
@@ -122,6 +130,7 @@ def plan(beats, anchors, seed=7):
                     budget -= d
             else:
                 ev.append((t0, CAMERA))
+            prev_t0, prev_spk = t0, spk
         # later entries at the same moment win; drop repeats
         ev.sort(key=lambda x: x[0])
         clean = []

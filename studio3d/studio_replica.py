@@ -208,6 +208,7 @@ def _emeraldize(objs, boost=1.6):
             if not mt or mt.name in seen or not mt.use_nodes: continue
             seen.add(mt.name)
             col = next((c for k, c in EMERALD.items() if mt.name.startswith(k)), None)
+            if mt.name.startswith("Bar "): continue   # bars keep their own strength (Dec 23 polish: the BEFORE bar went white)
             for nd in mt.node_tree.nodes:
                 if nd.type == "EMISSION":
                     nd.inputs["Strength"].default_value *= boost

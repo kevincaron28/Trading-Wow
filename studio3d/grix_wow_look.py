@@ -160,6 +160,38 @@ def _face(body):
     return n
 
 
+PIGMENT_SOFTEN = 8      # smoothing passes on the face pigment's strength (Dec 23 polish)
+
+
+def feather(alpha, edges, n, passes=PIGMENT_SOFTEN):
+    """The face pigment's strength (per vertex), smoothed over the mesh's edges `passes` times, half its own value and half
+    its neighbours' mean each pass. Dec 23 polish: the peach nose went from 0 to 0.8 across one ring of edges, so in close
+    shots it read as a separate beige piece stuck on the face; it now fades into the cheeks and brow over a few rings and
+    keeps its colour in the middle."""
+    import numpy as np
+    s = np.asarray(alpha, float).copy(); e = np.asarray(edges, int).reshape(-1, 2)
+    if not len(e) or passes <= 0: return s
+    deg = np.bincount(e.ravel(), minlength=n).astype(float)
+    for _ in range(int(passes)):
+        acc = np.zeros(n); np.add.at(acc, e[:, 0], s[e[:, 1]]); np.add.at(acc, e[:, 1], s[e[:, 0]])
+        s = .5 * s + .5 * np.where(deg > 0, acc / np.maximum(deg, 1), s)
+    return s
+
+
+def _soft_pigment(body):
+    """Feathers the edge of Grix's peach nose and pink inner ears (feather); GOLDCANDLE_SOFT_NOSE=0 off."""
+    import os, numpy as np
+    if os.environ.get("GOLDCANDLE_SOFT_NOSE", "1") == "0": return None
+    me = body.data; a = me.color_attributes.get("GC face pigment")
+    if a is None or a.domain != "POINT": return None
+    n = len(a.data); c = np.empty(n * 4, np.float32); a.data.foreach_get("color", c); c = c.reshape(-1, 4)
+    ed = np.empty(len(me.edges) * 2, int); me.edges.foreach_get("vertices", ed)
+    s = feather(c[:, 3], ed, n)
+    before = int((c[:, 3] > .05).sum()); c[:, 3] = s
+    a.data.foreach_set("color", c.ravel()); me.update()
+    return dict(before=before, after=int((s > .05).sum()))
+
+
 def apply(rigs):
     """rigs: show_stage's {id: (rig, face)}."""
     if not on(): print("WOW LOOK off", flush=True); return {}
@@ -168,6 +200,8 @@ def apply(rigs):
     body = _body(rig) if rig else None
     if body is None: print("WOW LOOK skipped: no Grix", flush=True); return {}
     out = dict(ears=_ears(body), skin=_skin(body), face=_face(body))
+    try: out["soft_nose"] = _soft_pigment(body)
+    except Exception as e: print("SOFT NOSE skipped:", e, flush=True)
     try:   # hair and glasses at the raised ears (grix_hair_ears.py, ROADMAP A7); GOLDCANDLE_GRIX_HAIR_EARS=0 off
         import grix_hair_ears
         out["hair_ears"] = grix_hair_ears.apply(body, KEY_NAME)

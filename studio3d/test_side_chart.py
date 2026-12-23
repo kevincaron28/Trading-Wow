@@ -124,6 +124,27 @@ def test_names_stay_whole_with_the_item_icon_and_on_the_title_card():
     assert " ".join(story) == "Major Rejuvenation Potion" and len(story) <= 2, story
 
 
+def test_long_names_split_evenly_even_with_a_wider_font():
+    # Dec 23 polish: main's check cut "Arcane Protection…" on GitHub's machine; the old split put one word on the first
+    # line and three on the second. The split now evens the two lines, so a wider font still fits without an ellipsis.
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(v2.Image.new("RGB", (10, 10)))
+    f = v2.font(56, "ExtraBold")
+    assert v2.balanced_two(d, "Greater Arcane Protection Potion".split(), f) == ["Greater Arcane", "Protection Potion"]
+    assert v2.balanced_two(d, ["Elixir"], f) == ["Elixir"]
+    from unittest.mock import patch
+    from PIL import ImageDraw as ID
+    w, h = D.SIDE_CARD[2] - D.SIDE_CARD[0], D.SIDE_CARD[3] - D.SIDE_CARD[1]
+    texts, real = [], ID.ImageDraw.text
+    def spy(dd, xy, text, *a, **k): texts.append(str(text)); return real(dd, xy, text, *a, **k)
+    wide = lambda size, weight="Bold": v2.ImageFont.truetype(str(next(iter(__import__("pathlib").Path("/usr/share/fonts").rglob("DejaVuSans-Bold.ttf")))), size)
+    try: wide(20)
+    except Exception: return   # no DejaVu here
+    with patch.object(ID.ImageDraw, "text", spy), patch.object(v2, "item_icon", lambda *a: 70), patch.object(v2, "font", wide):
+        v2.item_head(v2.Image.new("RGBA", (w, h)), dict(SCENE, title="Greater Arcane Protection Potion"), w, 56, False)
+    assert " ".join(texts).split() == "Greater Arcane Protection Potion".split() and not any("…" in t for t in texts), texts
+
+
 if __name__ == "__main__":
     fails = 0
     for name, fn in list(globals().items()):
