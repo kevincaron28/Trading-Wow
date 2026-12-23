@@ -19,7 +19,8 @@ const AdConfig = registerPlugin<{ get(): Promise<{ bannerUnit: string; rewardedU
 /** Space between the banner and the tab bar, and above the banner, so a tap meant for one does not hit the other
  * (AdMob policy: no ad right against buttons). 12 px, was 4 (audit 3 Dec 2026, S9). */
 const GAP = 12;
-const BILLING_WAIT_MS = 4000;
+/** How long the first banner waits for Google Play's purchase answer (2 s, was 4 s, owner 22 Dec 2026: ads sooner). */
+const BILLING_WAIT_MS = 2000;
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Set once consent allows ad requests and the SDK has started. */
@@ -41,6 +42,7 @@ function wanted(): boolean {
     onboarded: s.onboarded,
     covered: !!document.querySelector(COVERS),
     typing: document.documentElement.hasAttribute("data-keyboard"),
+    playing: s.tab === "shows" && !!s.showVideo,
     // A watched rewarded video hides the banner like Remove ads does, but only for 24 hours (adBreak.ts).
     removed: adsRemoved() || adBreakActive(),
   });
@@ -202,7 +204,7 @@ function schedule(): void {
 
 export async function runBanner(): Promise<void> {
   // Ask Play first, so a supporter on a new phone is not shown an ad (or asked about ad consent) before the answer.
-  // At most a few seconds: ads do not wait for a slow Play.
+  // At most 2 seconds: ads do not wait for a slow Play.
   await Promise.race([startBilling(), pause(BILLING_WAIT_MS)]);
   onRemoveAds(schedule);
   onAdBreak(schedule);
