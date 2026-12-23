@@ -111,7 +111,9 @@ def build(labels, alerts, root=".", now=None, queue=None, durations=(), known=()
             # What was waiting when the newest show was picked (studio3d/show_pick.py), the picked one first.
             "queue": queue or {"at": "", "queue": []},
             # The regular shows' next start and public release (media/release.py), and how long a show takes to make.
-            "schedule": release.schedule(now), "release_times": release.on(),
+            "schedule": release.schedule(now, typical_minutes(list(durations))), "release_times": release.on(),
+            # Dec 23: regular shows go public when finished, held to 7 AM Toronto in the night (owner dashboard reads this).
+            "release_rule": {"at": "finished", "hold_until": list(release.HOLD)} if release.on() else {"at": "finished"},
             "render_minutes": typical_minutes(list(durations))}
 
 

@@ -311,6 +311,11 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   time, alerts and news included (`studio3d-show-…-auto`). Earliest starts in `show_pick.START`, Toronto winter time: daily 8:30 AM,
   weekly Tue 10:30 AM, raid prep Tue/Fri 12:30 PM, faction show Sun 12:30 PM. Next is the show whose time runs out first
   (`make_by`: all but the daily must start by 00:00 UTC). Raid prep also no longer gets a second copy the evening before.
+- 2026-12-23 (Claude; Kevin: "the weekly recap should go out a lot sooner, data will be stale if we push release times far
+  from when videos finish rendering"): the set release times are gone. Regular shows go public the moment they are
+  finished; one finished between midnight and 7 AM Toronto waits for 7 AM (`media/release.py` HOLD). Alerts and news at
+  once as before. `GOLDCANDLE_RELEASE_TIMES=off` drops the night hold too. goldcandle-status.json `schedule` now gives
+  each show's start plus its usual render minutes as its release, and `release_rule` says how releases work.
 - 2026-12-22 (Claude; Kevin: "some information will be out of date depending on the show and release times"): release times
   (`media/release.py` RELEASE) now keep the figures at most about 5 hours old: daily 11 AM and raid prep noon (both from the
   recap ending 7 AM; raid prep starts 9:30 AM, after the daily), faction show Sun 7 PM with its start moved to 4:30 PM (it

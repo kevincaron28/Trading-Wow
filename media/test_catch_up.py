@@ -38,13 +38,16 @@ class Hub:
 
 
 class CatchUpTests(unittest.TestCase):
-    def test_a_show_made_ahead_waits_for_its_release_time(self):
-        # Dec 22: the daily renders at 7:30 AM Toronto and goes public at 11 AM; a late one goes out at once.
-        hub = Hub({DAILY: [art()]})
+    def test_a_show_finished_in_the_night_waits_for_7_am(self):
+        # Dec 23: shows go public when finished; one finished at 4 AM Toronto waits for 7 AM (media/release.py).
+        hub = Hub({DAILY: [art(created="2026-12-19T09:00:00Z")]})
         with mock.patch.dict(os.environ, {"GOLDCANDLE_RELEASE_TIMES": "on"}):
-            sent, rep = self.sweep(hub)
-            self.assertEqual(sent, []); self.assertIn("goes public at 2026-12-19T16:00:00", rep[0])
-            sent, _ = self.sweep(hub, now=dt.datetime(2026, 12, 19, 16, 11, tzinfo=dt.timezone.utc))
+            sent, rep = self.sweep(hub, now=dt.datetime(2026, 12, 19, 10, 0, tzinfo=dt.timezone.utc))
+            self.assertEqual(sent, []); self.assertIn("goes public at 2026-12-19T12:00:00", rep[0])
+            sent, _ = self.sweep(hub, now=dt.datetime(2026, 12, 19, 12, 11, tzinfo=dt.timezone.utc))
+            self.assertEqual(sent, [BOTH])
+            hub = Hub({DAILY: [art()]})   # finished at 9 AM Toronto: out at once
+            sent, _ = self.sweep(hub)
             self.assertEqual(sent, [BOTH])
 
     def test_an_out_of_date_call_holds_the_first_post(self):
