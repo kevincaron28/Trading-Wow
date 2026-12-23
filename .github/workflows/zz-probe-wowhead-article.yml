@@ -13,19 +13,11 @@ jobs:
         run: |
           python3 - <<'PY'
           import re, urllib.request
-          urls = ["https://www.wowhead.com/forever/news/nerfs-to-dragonbreath-chili-and-oil-consumables-in-wow-forever-384329",
-                  "https://www.wowhead.com/news=384327", "https://www.wowhead.com/news=384328"]
-          for u in urls:
-              try:
-                  req = urllib.request.Request(u, headers={"User-Agent": "GoldCandleMedia/1.0 (+https://kcaron.top/goldcandle/)"})
-                  with urllib.request.urlopen(req, timeout=30) as r:
-                      h = r.read().decode("utf-8", "replace"); print("URL", u, "->", r.geturl(), r.status, len(h))
-              except Exception as e:
-                  print("FAIL", u, e); continue
-              for k in ("news-post-content", "news-post", "markup", "WH.markup", "WH.Markup", "printHtml", "data-body", "articleBody"):
-                  print("  KEY", k, h.find(k))
-              i = max(h.find("news-post-content"), h.find("articleBody"))
-              print("  AROUND", re.sub(r"\s+", " ", h[i:i+5000]))
-              m = re.search(r"WH\.markup\.printHtml\((.{0,6000})", h, re.S)
-              if m: print("  MARKUP", m.group(1)[:5000])
+          for u, ids in [("https://www.wowhead.com/news=384329", ["3824", "350026", "14795", "23580"]), ("https://www.wowhead.com/news=384327", ["14324", "6770"]), ("https://www.wowhead.com/news=384328", ["18329"])]:
+              req = urllib.request.Request(u, headers={"User-Agent": "GoldCandleMedia/1.0 (+https://kcaron.top/goldcandle/)"})
+              h = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", "replace")
+              print("URL", u)
+              for m in re.finditer(r"WH\.Gatherer\.addData\((\d+),\s*(\d+),", h): print("  ADD", m.group(1), m.group(2), h[m.end():m.end()+400].replace("\n", " "))
+              for i in ids:
+                  for m in list(re.finditer(r'"%s"\s*:\s*\{' % i, h))[:2]: print("  ID", i, h[m.start():m.start()+250].replace("\n", " "))
           PY
