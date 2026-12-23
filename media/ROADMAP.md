@@ -691,7 +691,8 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   (c) long item names split into two even lines before any smaller size or ellipsis (main's check cut "Arcane
   Protection..." on GitHub's machine after PR 383); (d) Grix's peach nose and pink inner ears fade into the skin over a
   few edge rings (`grix_wow_look.feather`, `GOLDCANDLE_SOFT_NOSE=0` off), so the nose no longer reads as a separate piece.
-  Stills: `goldcandle-polish-2026-12-23/`. Left for later: the room shot (open, team quad) shows the anchors at about a
+  Checked in a private raid test on GitHub (run 51438456749, 24 s, posted nowhere): the screen shows the index line, Mags
+  faces the lens from the first frame of his shot, the nose edge is softer. Stills: `goldcandle-polish-2026-12-23/`. Left for later: the room shot (open, team quad) shows the anchors at about a
   tenth of the frame height with the lower third dark floor; Grix's glasses arms reach out to his raised ear roots, which
   reads as a wire past his face from the front (checked: moving them in against the head changes nothing from the front,
   so it needs a look change, such as shorter arms that end at the hair line, for Kevin to pick); Grix's skin is still one
