@@ -313,6 +313,10 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   (`make_by`: all but the daily must start by 00:00 UTC). Raid prep also no longer gets a second copy the evening before.
 - 2026-12-23 (Claude): `studio3d/show_pick.py` skips a Wowhead news story whose Short title a Short of the same day
   already has, made or picked (Dec 22: w384328 and w384329 were both "New Forever hotfixes", read with one fixed line).
+- 2026-12-23 (Claude; Kevin: "the patch notes and updates episodes actually list the updates or notes"): Wowhead hotfix,
+  crafting and gear stories name the changed thing and direction from the headline (`wowhead.subject`, `card_title` fits
+  26 letters) and read Blizzard's own hotfix lines about it (`news.blizzard_post`, two telling words of the name). No
+  subject means no Short; Wowhead's patch-note write-ups get none (the forum post has its own show).
 - 2026-12-23 (Claude; Kevin: "the weekly recap should go out a lot sooner, data will be stale if we push release times far
   from when videos finish rendering"): the set release times are gone. Regular shows go public the moment they are
   finished; one finished between midnight and 7 AM Toronto waits for 7 AM (`media/release.py` HOLD). Alerts and news at
