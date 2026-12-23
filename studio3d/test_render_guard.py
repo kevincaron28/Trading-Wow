@@ -479,9 +479,31 @@ class ScheduledFirstTests(unittest.TestCase):
         self.assertEqual(P.latest_start("weekly", "2026-12-22"), dt.datetime(2026, 12, 22, 17, 30, tzinfo=UTC))
         self.assertEqual(P.latest_start("daily", "2026-12-23"), dt.datetime(2026, 12, 23, 14, 30, tzinfo=UTC))
         self.assertIsNone(P.latest_start("news", "2026-12-22-w384329"))
-        # at 20:02 the weekly (latest start 17:30) now sorts before an urgent news Short (due now)
-        now = dt.datetime(2026, 12, 22, 20, 2, tzinfo=UTC)
-        self.assertLess(P.latest_start("weekly", "2026-12-22"), now)
+
+    def test_late_weekly_goes_before_urgent_news(self):
+        # Dec 22, 20:02 UTC: the weekly (normal start 15:30) was waiting when the Dragonbreath nerfs news came in
+        import show_pick
+        def fake_run(cmd, **kw):
+            if "media/wowhead.py" in cmd:
+                return mock.Mock(stdout='["2026-12-22-w384329"]', stderr="", returncode=0)
+            kind, out = cmd[cmd.index("--kind") + 1], pathlib.Path(cmd[cmd.index("--out") + 1])
+            if kind in ("weekly", "news") and (kind == "weekly" or "-w" in str(out)):
+                out.mkdir(parents=True, exist_ok=True)
+                (out / "episode.json").write_text(json.dumps({"urgent": kind == "news", "snapshot": 1797969000}))
+                (out / "publication.json").write_text(json.dumps({"episode_id": f"goldcandle-113-{kind}-2026-12-22", "title": kind,
+                                                                  "data_timestamp_utc": "2026-12-22T15:30:00+00:00"}))
+            return mock.Mock(stdout="", stderr="", returncode=0)
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(show_pick, "already_made", return_value=False), \
+                mock.patch.object(show_pick, "made_title", return_value=""), \
+                mock.patch.object(show_pick, "source_alert"), mock.patch.object(show_pick, "skip_alert"), \
+                mock.patch.object(show_pick.subprocess, "run", side_effect=fake_run), \
+                mock.patch.object(show_pick.d, "datetime", wraps=dt.datetime) as fake_dt, \
+                mock.patch.dict("os.environ", {"GITHUB_OUTPUT": f"{t}/out", "GITHUB_ENV": f"{t}/env"}), \
+                mock.patch.object(sys, "argv", ["show_pick.py", "--out", f"{t}/eps"]):
+            fake_dt.now.return_value = dt.datetime(2026, 12, 22, 20, 2, tzinfo=UTC); fake_dt.combine = dt.datetime.combine
+            show_pick.main()
+            out = pathlib.Path(f"{t}/out").read_text()
+        self.assertIn("kind=weekly", out)
 
 
 if __name__ == "__main__":

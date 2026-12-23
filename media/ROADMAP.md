@@ -482,7 +482,7 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
 - [x] **F17. Scheduled shows can't be starved, and posting shows don't wait on the PC (Dec 23).** The Dec 22 weekly sat 18
   hours: it lost the queue to raid prep, then to two news Shorts (urgent news counted as due "now", the weekly only by
   midnight), then its own day ended. Now a daily, weekly or raid prep counts as due two hours after its normal start at the
-  latest (`show_pick.latest_start`), so news can't keep jumping it. Posting shows render on GitHub only (30 machines on Pro):
+  latest and then goes before any news Short (`show_pick.latest_start`), the soonest deadline first among late shows. Posting shows render on GitHub only (30 machines on Pro):
   the Dec 22 Dragonbreath Short took 6.5 hours when the PC stopped part-way. The file GOLDCANDLE_SHOW_USE_PC brings the PC back.
 - [ ] **F18. Two queues: news and alerts in one, scheduled shows in the other (Dec 23, from Kevin's ask to run the late
   weekly beside the daily).** With 40 machines on Pro, two posting shows could render at once (about 20 machines each), so a
