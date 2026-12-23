@@ -47,6 +47,13 @@ BACKDROP_AT = 1.0
 _made = []
 
 
+def set_style():
+    """GOLDCANDLE_STUDIO_SET: "clear" (default since Dec 23) or "arch" (the Dec 22 proscenium). Kevin, Dec 23: "I dont
+    understand the arch and background ... that hides the screens": the iron columns stood right in front of the two
+    tower screens, the arch across the header, and lanterns, steam and notices hung over the screen wall."""
+    return os.environ.get("GOLDCANDLE_STUDIO_SET", "clear").strip().lower()
+
+
 # ------------------------------------------------------------------ materials
 def _mat(name, base, metal=0.0, rough=.6, emit=None, strength=0.0):
     m = bpy.data.materials.get(name)
@@ -386,7 +393,9 @@ def studio_lights(window_at=None):
         L = bpy.data.lights.new(f"Studio arch wash {'L' if s < 0 else 'R'}", "SPOT"); L.energy = 600
         L.color = (1.0, .74, .48); L.spot_size = math.radians(30); L.spot_blend = .7; L.shadow_soft_size = .3
         o = bpy.data.objects.new(L.name, L); bpy.context.scene.collection.objects.link(o)
-        o.location = (s * 1.7, -2.6, 6.4); tgt = Vector((s * COL_X, COL_Y, 3.1))
+        o.location = (s * 1.7, -2.6, 6.4)
+        # the arch columns (old set), or the timber of the angled walls beside the screens (the clear set): never the screens
+        tgt = Vector((s * COL_X, COL_Y, 3.1)) if set_style() == "arch" else Vector((s * 3.9, 1.05, 4.2))
         o.rotation_euler = (tgt - o.location).to_track_quat("-Z", "Y").to_euler(); o[TAG] = True; made.append(o)
     if window_at is not None:
         L = bpy.data.lights.new("Studio window glow", "AREA"); L.shape = "DISK"; L.size = 1.4; L.energy = 300
@@ -401,16 +410,75 @@ def studio_lights(window_at=None):
     return len(made)
 
 
+# ------------------------------------------------------------------ the clear set (Dec 23)
+BEAM_Y, BEAM_Z = 2.30, 5.42     # the header beam: just in front of the wall, above the header display (top 5.14)
+
+
+def header_beam(m):
+    """What a business channel hangs over its video wall (Bloomberg's header element, CNBC's lighting truss), in goblin
+    iron and brass: one riveted box beam across the whole wall above the header display, on iron hangers to the ceiling,
+    the GoldCandle gear and candle in its middle. Nothing comes down in front of a screen."""
+    p = Piece("Studio header beam", m); half = 4.05
+    p.box("iron", T(0, BEAM_Y, BEAM_Z), (2 * half, .34, .30))
+    for dz in (-.16, .16):
+        p.box("brass", T(0, BEAM_Y - .175, BEAM_Z + dz), (2 * half, .02, .04))
+    p.rivets("brass", (-half + .1, BEAM_Y - .19, BEAM_Z), (half - .1, BEAM_Y - .19, BEAM_Z), 34, .018)
+    for x in (-3.6, -1.2, 1.2, 3.6):
+        p.rod("iron", (x, BEAM_Y, BEAM_Z + .15), (x, BEAM_Y, CEIL_Z - .38), .028)
+        p.box("brass", T(x, BEAM_Y, BEAM_Z + .2), (.16, .30, .08))
+    for sx in (-1, 1):                                        # end caps where the beam meets the angled walls
+        p.box("iron", T(sx * half, BEAM_Y, BEAM_Z), (.20, .44, .44))
+        p.box("brass", T(sx * half, BEAM_Y - .225, BEAM_Z), (.16, .02, .36))
+    p.done()
+    k = Piece("Studio keystone gear", m); cz = BEAM_Z + .52; G = T(0, BEAM_Y - .22, cz, 0, FACE)
+    k.cyl("brass", G, .36, .09, 36); k.cyl("iron", G @ Matrix.Translation((0, 0, -.05)), .28, .05, 32)
+    for j in range(14):
+        a = 2 * math.pi * j / 14
+        k.box("brass", G @ Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((.40, 0, 0)), (.10, .09, .09))
+    k.cyl("candle", T(0, BEAM_Y - .32, cz - .05), .045, .24, 16)
+    k.ball("flame", T(0, BEAM_Y - .32, cz + .13) @ Matrix.Diagonal((1, 1, 1.9, 1)), .03, 10)
+    k.done()
+
+
+def clear_wall():
+    """Moves the pieces that hung over the screen wall to the angled walls beside it, where a lamp or a notice belongs on
+    a real set: wow_look's four lanterns (two hung in front of the charts, two sat on the old columns), goblin_decor's two
+    notices (over the header's ends); wow_look's steam wisps rose in front of the charts and are left out of the render.
+    Idempotent (gc_studio_cleared)."""
+    moved, hidden = 0, 0
+    def move_group(prefix, anchor_name, c, rz, z):
+        nonlocal moved
+        a = bpy.data.objects.get(anchor_name)
+        if a is None or a.get("gc_studio_cleared"): return
+        P = a.matrix_world.translation.copy()
+        M = Matrix.Translation((c.x, c.y, z)) @ Matrix.Rotation(rz, 4, "Z") @ Matrix.Translation(-P)
+        for o in [o for o in bpy.data.objects if o.name.startswith(prefix) and o.parent is None]:
+            o.matrix_world = M @ o.matrix_world; o["gc_studio_cleared"] = True; moved += 1
+    for k, (sx, along, z) in enumerate(((-1, .9, 3.45), (1, .9, 3.40), (-1, 2.7, 3.70), (1, 2.7, 3.70))):
+        c, rz, inw = side_wall_frame(sx, along); c = c + inw * .30
+        move_group(f"WOW lantern {k} ", f"WOW lantern {k} glass", c, rz, z)
+    for k, sx in enumerate((-1, 1)):
+        c, rz, inw = side_wall_frame(sx, 1.75); c = c + inw * .03
+        move_group(f"Goblin notice {k}", f"Goblin notice {k}", c, rz, 3.05)
+    for o in bpy.data.objects:
+        if o.name.startswith("WOW steam") and not o.hide_render:
+            o.hide_render = True; o.hide_viewport = True; hidden += 1
+    return dict(moved=moved, steam_hidden=hidden)
+
+
 # ------------------------------------------------------------------ studio signs and floor
 def on_air(m):
     """The ON AIR box over the arch, screen right, lit red: every live studio has one."""
     import goblin_decor
     x, y, z = 1.80, COL_Y - .45, SPRING_Z + .25          # hung under the arch, right of the keystone: in every room shot
+    if set_style() != "arch":
+        x, y, z = 2.55, BEAM_Y - .30, BEAM_Z + .55        # standing on the header beam, screen right, above the header display
     p = Piece("Studio on air box", m)
     p.box("onair_off", T(x, y, z), (1.25, .22, .40)); p.box("brass", T(x, y - .115, z), (1.31, .02, .46))
     p.box("onair_off", T(x, y - .12, z), (1.19, .02, .34))
-    for dx in (-.4, .4):                                  # two chains up to the arch
-        p.rod("iron", (x + dx, y, z + .2), (x + dx, y + .40, z + .75), .012)
+    for dx in (-.4, .4):                                  # two chains up to the arch (old set) or two brackets down to the beam
+        if set_style() == "arch": p.rod("iron", (x + dx, y, z + .2), (x + dx, y + .40, z + .75), .012)
+        else: p.rod("iron", (x + dx, y, z - .2), (x + dx, y + .30, z - .5), .016)
     p.done()
     t = goblin_decor.text("Studio on air letters", "ON AIR", (x, y - .14, z - .01), .25, m["onair"], font="sans")
     t[TAG] = True; _made.append(t)
@@ -515,7 +583,11 @@ def apply(scene=None):
     import desk_life
     scene = scene or bpy.context.scene; arc = desk_life.desk_arc(scene); m = materials(); _made.clear(); rep = {}
     rep["tidy"] = tidy()
-    shell(m); proscenium(m)
+    shell(m)
+    if set_style() == "arch":
+        proscenium(m)
+    else:
+        header_beam(m); rep["clear wall"] = clear_wall()
     rep["vault door"] = tuple(round(v, 2) for v in vault_door(m, -1))
     rep["harbour window"] = tuple(round(v, 2) for v in harbour_window(m, 1))
     if os.environ.get("GOLDCANDLE_STUDIO_LIGHTS", "1") != "0":

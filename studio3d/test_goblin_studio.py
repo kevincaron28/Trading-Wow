@@ -54,6 +54,16 @@ def test_built_with_bmesh_not_one_object_per_bolt():
     assert "bpy.ops.mesh" not in SRC
 
 
+def test_clear_set_keeps_the_screens_free():
+    # Kevin, Dec 23: "I dont understand the arch and background ... that hides the screens"
+    src = (HERE / "goblin_studio.py").read_text()
+    assert 'os.environ.get("GOLDCANDLE_STUDIO_SET", "clear")' in src
+    assert "def header_beam(" in src and "def clear_wall(" in src
+    import re
+    by = float(re.search(r"BEAM_Y, BEAM_Z = ([0-9.]+), ([0-9.]+)", src).group(2))
+    assert by - .15 > 5.14, "the header beam must sit above the header display (top 5.14 m)"
+
+
 if __name__ == "__main__":
     for k, fn in list(globals().items()):
         if k.startswith("test_"):
