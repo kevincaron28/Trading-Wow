@@ -268,6 +268,33 @@ class PickOrderTests(unittest.TestCase):
             self.assertEqual(show_pick.made_title("news", "2026-12-22-w384329"), "Blizzard News | New Forever hotfixes | WoW Forever, Dec 22")
             self.assertEqual(show_pick.made_title("news", "2026-12-22-w1"), "")
 
+    def test_a_late_weekly_waits_for_todays_daily(self):
+        # Kevin, Dec 23: "Daily first". The Dec 22 weekly is made only once the Dec 23 daily is.
+        import show_pick
+        def fake_run(cmd, **kw):
+            if "media/wowhead.py" in cmd: return mock.Mock(stdout="[]", stderr="", returncode=0)
+            kind, key, out = cmd[cmd.index("--kind") + 1], cmd[cmd.index("--key") + 1], pathlib.Path(cmd[cmd.index("--out") + 1])
+            out.mkdir(parents=True, exist_ok=True)
+            (out / "episode.json").write_text(json.dumps({"key": key}))
+            (out / "publication.json").write_text(json.dumps({"episode_id": f"goldcandle-113-{kind}-{key}", "data_timestamp_utc": "2026-12-22T15:00:00+00:00"}))
+            return mock.Mock(stdout="", stderr="", returncode=0)
+        def pick(made, now):
+            with tempfile.TemporaryDirectory() as t, mock.patch.object(show_pick, "already_made", side_effect=lambda k, key: (k, key) in made), \
+                    mock.patch.object(show_pick.subprocess, "run", side_effect=fake_run), \
+                    mock.patch.object(show_pick, "candidates", return_value=[("weekly", "2026-12-22"), ("daily", now.date().isoformat() if now.hour >= 13 else "2026-12-22")]), \
+                    mock.patch.object(show_pick.d, "datetime", wraps=dt.datetime) as fake_dt, \
+                    mock.patch.dict("os.environ", {"GITHUB_OUTPUT": f"{t}/out", "GITHUB_ENV": f"{t}/env"}), \
+                    mock.patch.object(sys, "argv", ["show_pick.py", "--out", f"{t}/eps"]):
+                fake_dt.now.return_value = now; fake_dt.combine = dt.datetime.combine; fake_dt.fromisoformat = dt.datetime.fromisoformat
+                show_pick.main()
+                env = pathlib.Path(f"{t}/env")
+                return env.read_text() if env.exists() else ""
+        early = dt.datetime(2026, 12, 23, 11, 0, tzinfo=UTC)
+        self.assertEqual(pick({("daily", "2026-12-22")}, early), "")                       # before the daily: nothing, not the weekly
+        later = dt.datetime(2026, 12, 23, 13, 0, tzinfo=UTC)
+        self.assertIn("SHOW_KEY=2026-12-23", pick({("daily", "2026-12-22")}, later))       # the daily goes first
+        self.assertIn("SHOW_KEY=2026-12-22", pick({("daily", "2026-12-22"), ("daily", "2026-12-23")}, later))   # then the weekly
+
     def test_wowhead_story_short_is_planned_from_eps_news(self):
         import show_pick
         def fake_run(cmd, **kw):

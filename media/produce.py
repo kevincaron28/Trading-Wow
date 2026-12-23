@@ -564,7 +564,9 @@ def main():
     # A Wowhead story's news Short is keyed by its day and Wowhead's news id (2026-12-21-w384317, media/wowhead.py).
     wh_key=args.kind=="news" and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}-w\d{1,9}",key))
     if dt.date.fromisoformat(key[:10]).isoformat()!=key[:10] or (len(key)!=10 and not wh_key):raise ValueError("invalid key")
-    if not args.manual and args.kind in ("weekly","raid") and (now.date().weekday() not in ((RESET_WEEKDAY,) if args.kind=="weekly" else (1,4))):print("No episode scheduled today");return
+    # The show's own day is its key's day, not today's (Dec 23: the Dec 22 weekly was still waiting behind news Shorts at
+    # midnight UTC, and from then on "Wednesday" kept it from ever being made). A late show is still made (Kevin, Dec 19).
+    if not args.manual and args.kind in ("weekly","raid") and (dt.date.fromisoformat(key[:10]).weekday() not in ((RESET_WEEKDAY,) if args.kind=="weekly" else (1,4))):print("No episode scheduled today");return
     if args.kind=="alert" and key!=key_for("alert",now):raise ValueError("historical price watches require a historical snapshot")
     if args.kind=="alert" and not args.manual and not alert_window(now):print("Alerts start between 4 PM and 8 PM Eastern");return
     if not args.manual and args.kind not in ("alert","news") and key!=key_for(args.kind,now):print("Event outside current period; skipped");return
