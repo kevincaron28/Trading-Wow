@@ -102,5 +102,13 @@ class PipelineHealthTest(unittest.TestCase):
         self.assertEqual(ss.build([], [], pipelines=rows)["pipelines"], rows)
 
 
+    def test_a_run_going_within_its_limit_is_not_late(self):
+        # Dec 23, 15:38 UTC: the weekly was rendering, the last successful show run was at 12:35
+        h = ss.pipeline_health({"goldcandle-studio3d-show.yml": [
+            self.mk(status="in_progress", conclusion=None, at="2026-12-23T11:02:00Z"),
+            self.mk(conclusion="failure", at="2026-12-23T10:20:00Z"), self.mk(at="2026-12-23T07:35:00Z")]}, self.NOW)
+        self.assertEqual(h[0]["state"], "ok")
+
+
 if __name__ == "__main__":
     unittest.main()
