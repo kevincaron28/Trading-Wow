@@ -14,15 +14,23 @@ show artifact carries), compares the item's price now with the price the story a
   * Only calls that tell the viewer to act now are checked: sell, buy and flip. "Wait" and "skip" can't go stale in a way
     that costs anyone gold, and crafts and the faction gap need prices this snapshot doesn't carry.
 
-When a call is out of date the show is held, not changed: the video stays as rendered, the catch-up job (media/catch_up.py)
-opens one issue for Kevin saying which call and both prices, and checks again every half hour. It posts by itself once the
-price comes back, or when Kevin closes the issue as completed ("post it anyway"); "close as not planned" skips the show.
-If the snapshot can't be read or is more than MAX_AGE_H hours old, nothing is held (shows always go through, Phase 7).
-A show that has already gone out on one platform is never held for the others.
+Kevin, Dec 23: "the post shouldn't hold because price movement is very rapid in WoW Forever". So a call that no longer fits
+never holds a show. The show posts on time, and the posting copy says what changed (annotate):
+
+  * every YouTube description and TikTok caption says when the show's prices are from ("Prices as of 7:00 AM ET, Dec 23"),
+    the same moment the price cards show (media/broadcast_v2.py prices_as_of);
+  * a call whose price has moved adds "Price has moved since this show: <item> is now <price> (the show had <price>)" to the
+    description and caption, and the same words as a comment from the channel under the YouTube video (media/publish.py).
+    YouTube offers no way for an app to pin a comment, so pinning it stays a tap in YouTube Studio.
+
+A show is held only when the price data itself is bad: the latest snapshot can't be read, or it is more than MAX_AGE_H
+hours old. Then the catch-up job (media/catch_up.py) opens one issue for Kevin and checks again every half hour; it posts
+by itself once prices can be read again, or when Kevin closes the issue as completed ("post it anyway"); "close as not
+planned" skips the show. A show that has already gone out on one platform is never held for the others.
 
 The repository variable GOLDCANDLE_FRESH_CHECK=off turns it off.
 
-    python media/fresh_check.py episode/      -> exit 0 (fine or not checkable), 3 (held), prints why
+    python media/fresh_check.py episode/      -> exit 0 (posts; notes written into publication.json), 3 (held), prints why
 """
 from __future__ import annotations
 import datetime as dt, json, os, pathlib, sys
@@ -30,7 +38,7 @@ import datetime as dt, json, os, pathlib, sys
 GIVE_BACK = 0.5        # share of the story's move given back
 MIN_SHIFT = 10.0       # percent from the aired price, so small moves on a quiet item never hold a show
 NO_MOVE_SHIFT = 15.0   # percent, for a call with no "before" price
-MAX_AGE_H = 3          # an older snapshot proves nothing either way
+MAX_AGE_H = 6          # older than this, the price data is broken: the show waits (Kevin, Dec 23)
 CHECKED = ("sell", "buy", "flip")
 HELD = 3               # exit code
 SIDE_BY_SIDE = ("CHEAPER ON", "THROUGH BLACKWATER")
@@ -85,26 +93,27 @@ def stale(action, before, after, now):
 
 
 def check(timeline, latest, now):
-    """(held, lines). latest: the snapshot {"t": unix seconds, "items": {id: [_, market, ...]}}; None if unreadable."""
+    """(held, lines, moved). latest: the snapshot {"t": unix seconds, "items": {id: [_, market, ...]}}; None if unreadable.
+    held is True only for bad price data. moved: [(title, action, aired copper, copper now)] for calls that no longer fit."""
     todo = calls(timeline)
-    if not todo:
-        return False, ["no buy, sell or flip call in this show"]
+    if not todo:   # a show with no call to check (news, or wait and skip calls) never waits for prices
+        return False, ["no buy, sell or flip call in this show"], []
     if not latest or not _num(latest.get("t")):
-        return False, ["prices could not be read, so the calls were not checked (posted anyway)"]
+        return True, ["the latest prices could not be read, so the show waits until they can (bad price data)"], []
     age = now.timestamp() - latest["t"]
-    if not 0 <= age <= MAX_AGE_H * 3600:
-        return False, [f"the latest prices are {age / 3600:.1f} h old, so the calls were not checked (posted anyway)"]
-    items, lines, held = latest.get("items") or {}, [], False
+    if not -600 <= age <= MAX_AGE_H * 3600:
+        return True, [f"the latest prices are {age / 3600:.1f} h old, so the show waits for fresh ones (bad price data)"], []
+    items, lines, moved = latest.get("items") or {}, [], []
     for action, item, title, before, after in todo:
         row = items.get(item)
         price = row[1] if isinstance(row, list) and len(row) > 1 else None
         why = stale(action, before, after, price)
         if why:
-            held = True
-            lines.append(f"{title}: Grix says {action}, aired at {_gold(after)}, now {_gold(price)} ({why})")
+            moved.append((title, action, after, price))
+            lines.append(f"{title}: Grix says {action}, aired at {_gold(after)}, now {_gold(price)} ({why}); posted with a price note")
         else:
             lines.append(f"{title}: {action} still holds" + (f" ({_gold(after)} aired, {_gold(price)} now)" if _num(price) else " (no price now)"))
-    return held, lines
+    return False, lines, moved
 
 
 def _gold(copper):
@@ -143,23 +152,67 @@ def latest_prices():
         return None
 
 
-def check_folder(folder, now=None, latest=None, env=None):
-    """(held, lines) for a downloaded show artifact (publication.json + timeline.json)."""
-    if not on(env):
-        return False, ["fresh check is off (GOLDCANDLE_FRESH_CHECK=off)"]
-    tl = pathlib.Path(folder) / "timeline.json"
-    if not tl.exists():
-        return False, ["no timeline.json in the show, so the calls were not checked"]
-    timeline = json.loads(tl.read_text())
-    if not calls(timeline):
-        return False, ["no buy, sell or flip call in this show"]
-    return check(timeline, latest if latest is not None else latest_prices(), now or dt.datetime.now(dt.timezone.utc))
+def as_of(md):
+    """'Prices as of 7:00 AM ET, Dec 23' from publication.json's data_timestamp_utc, or '' when it has none."""
+    if str(md.get("episode_id", "")).split("-")[2:3] == ["news"]:   # Blizzard news has no prices
+        return ""
+    try:
+        from zoneinfo import ZoneInfo
+        t = dt.datetime.fromisoformat(md["data_timestamp_utc"]).astimezone(ZoneInfo("America/New_York"))
+    except Exception:
+        return ""
+    return f"Prices as of {t.strftime('%-I:%M %p')} ET, {t.strftime('%b')} {t.day}"
+
+
+def moved_line(title, after, now):
+    return f"Price has moved since this show: {title} is now {_gold(now)} (the show had {_gold(after)})."
+
+
+MARK = "Prices as of "
+
+
+def annotate(md, moved):
+    """Add the posting notes to publication.json's copy (once, so a retry doesn't add them twice). Returns md."""
+    notes = [moved_line(t, a, n) for t, _, a, n in moved]
+    stamp = as_of(md)
+    y, tt = md.get("youtube") or {}, md.get("tiktok") or {}
+    if y.get("description") and MARK not in y["description"] and (stamp or notes):
+        first, _, rest = y["description"].partition("\n")
+        y["description"] = "\n".join([first] + notes + ([stamp + "."] if stamp else []) + ([rest] if rest else []))
+    if tt.get("caption") and MARK not in tt["caption"] and (stamp or notes):
+        add = " ".join(notes + ([stamp + "."] if stamp else []))
+        cap = tt["caption"]; at = cap.find(" #")
+        tt["caption"] = (cap[:at] + " " + add + cap[at:]) if at >= 0 else (cap + " " + add)
+    if notes:
+        y["comment"] = " ".join(notes) + (f" {stamp}." if stamp else "")
+    return md
+
+
+def check_folder(folder, now=None, latest=None, env=None, write=True):
+    """(held, lines) for a downloaded show artifact (publication.json + timeline.json). A show that posts gets its notes
+    written into its publication.json (annotate) unless write is False; a held one too, so it carries them if it posts
+    anyway (Kevin closed the issue, or it went out somewhere else first)."""
+    folder = pathlib.Path(folder)
+    tl = folder / "timeline.json"
+    if not on(env):   # the check is off; the "Prices as of" line still goes in
+        held, lines, moved = False, ["fresh check is off (GOLDCANDLE_FRESH_CHECK=off)"], []
+    elif not tl.exists():
+        held, lines, moved = False, ["no timeline.json in the show, so the calls were not checked"], []
+    else:
+        held, lines, moved = check(json.loads(tl.read_text()), latest if latest is not None else latest_prices(),
+                                   now or dt.datetime.now(dt.timezone.utc))
+    pub = folder / "publication.json"
+    if write and pub.exists():
+        md = json.loads(pub.read_text())
+        pub.write_text(json.dumps(annotate(md, moved), indent=2, ensure_ascii=False))
+        if as_of(md): lines.append(as_of(md) + " (in the description and caption)")
+    return held, lines
 
 
 def main():
     folder = sys.argv[1] if len(sys.argv) > 1 else "episode"
     held, lines = check_folder(folder)
-    print(("HELD: a call is out of date." if held else "Calls checked.") + "\n" + "\n".join("- " + l for l in lines))
+    print(("HELD: the price data is bad." if held else "Calls checked.") + "\n" + "\n".join("- " + l for l in lines))
     sys.exit(HELD if held else 0)
 
 

@@ -46,6 +46,9 @@ YT_UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resu
 # from media/PUBLISHING_SETUP.md before Dec 21 has only youtube.upload, so captions are skipped (logged) until Kevin signs in
 # again with youtube.force-ssl added. A captions problem never stops or fails a post.
 YT_CAPTIONS = "https://www.googleapis.com/upload/youtube/v3/captions?uploadType=multipart&part=snippet"
+# A note from the channel under a video whose call's price moved after the show (media/fresh_check.py, Kevin Dec 23). Needs the
+# same youtube.force-ssl permission as captions. YouTube's API can't pin a comment, so pinning it is a tap in YouTube Studio.
+YT_COMMENT = "https://www.googleapis.com/youtube/v3/commentThreads?part=snippet"
 YT_CAPTION_SCOPES = ("https://www.googleapis.com/auth/youtube.force-ssl", "https://www.googleapis.com/auth/youtubepartner")
 TT_TOKEN = "https://open.tiktokapis.com/v2/oauth/token/"
 TT_INIT = "https://open.tiktokapis.com/v2/post/publish/video/init/"
@@ -116,7 +119,9 @@ def youtube_request(md):
             "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": bool(y.get("made_for_kids", False)),
                        "containsSyntheticMedia": os.environ.get("GOLDCANDLE_YT_SYNTHETIC", "off") == "on",
                        "embeddable": True}}
-    return {"url": YT_UPLOAD, "body": body}
+    out = {"url": YT_UPLOAD, "body": body}
+    if y.get("comment"): out["comment"] = str(y["comment"])[:2000]
+    return out
 
 def tiktok_mode():
     m = os.environ.get("GOLDCANDLE_TIKTOK_MODE", "direct")
@@ -213,7 +218,25 @@ def upload_youtube(req, data, send):
     out = {"video_id": json.loads(b)["id"]}
     if req.get("captions"):
         out["captions"] = youtube_captions(req["captions"], out["video_id"], auth, tok.get("scope"), send)
+    if req.get("comment"):
+        out["comment"] = youtube_comment(req["comment"], out["video_id"], auth, tok.get("scope"), send)
     return out
+
+def youtube_comment(text, video_id, auth, granted, send):
+    """Post the moved-price note as a comment from the channel. Returns "posted" or "skipped: <why>"; never raises, because
+    the video is already up (same rule as captions)."""
+    try:
+        if granted is not None and not any(sc in str(granted).split() for sc in YT_CAPTION_SCOPES):
+            why = "skipped: the YouTube sign-in has no comment permission (youtube.force-ssl)"
+        else:
+            body = {"snippet": {"videoId": video_id, "topLevelComment": {"snippet": {"textOriginal": text}}}}
+            s, _, _ = send("POST", YT_COMMENT, {**auth, "Content-Type": "application/json; charset=UTF-8"}, json.dumps(body).encode())
+            if s in (200, 201): return "posted"
+            why = f"skipped: YouTube refused the comment ({s})"
+    except Exception as e:
+        why = f"skipped: comment error ({type(e).__name__})"
+    print("YouTube price note " + why, flush=True)
+    return why
 
 def youtube_captions(cap, video_id, auth, granted, send):
     """Upload the captions file to a video just posted. Returns "uploaded" or "skipped: <why>"; never raises, because the
@@ -470,6 +493,7 @@ def main():
     yt = r.get("posted", {}).get("youtube", {})
     if yt.get("video_id"): print(f"YouTube: https://youtu.be/{yt['video_id']}")
     if yt.get("captions"): print(f"YouTube captions: {yt['captions']}")
+    if yt.get("comment"): print(f"YouTube price note comment: {yt['comment']}")
     ig = r.get("posted", {}).get("instagram", {})
     if ig: print(f"Instagram: {ig.get('link') or 'posted'}")
     if r.get("posted", {}).get("facebook"): print("Facebook: posted on the GoldCandle Page through Buffer")

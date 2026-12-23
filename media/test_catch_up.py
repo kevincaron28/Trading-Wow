@@ -51,7 +51,7 @@ class CatchUpTests(unittest.TestCase):
             self.assertEqual(sent, [BOTH])
 
     def test_an_out_of_date_call_holds_the_first_post(self):
-        # Audit P1 (Kevin, Dec 22): checked before the first post; held shows tell Kevin once and post when the call holds.
+        # Audit P1 (Kevin, Dec 22, changed Dec 23): only bad price data holds the first post; Kevin is told once, it posts when prices are fresh.
         hub = Hub({DAILY: [art()]})
         stale = lambda t, now: (True, ["Dummy: Grix says sell, aired at 6g 00s, now 4g 00s"])
         fine = lambda t, now: (False, ["Dummy: sell still holds"])
