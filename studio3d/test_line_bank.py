@@ -191,6 +191,35 @@ class WowFlavor(unittest.TestCase):
         for l in closes: self.assertTrue(5 <= len(l.split()) <= 7 and "WoW Forever deals" in l, l)
         for l in opens: self.assertEqual(L.vet(l, ("with",)), [], l)
 
+    def test_darkmoon_faire_hook_waits_for_blizzard_dates(self):
+        """ROADMAP W11: the Faire's lines air only on spans the shared calendar (src/data/events.json) gives it with a
+        Blizzard source. None is posted for Forever yet (Dec 23, 2026), so no day is a Faire day."""
+        import json, tempfile
+        self.assertFalse([e for e in B.EVENTS if e[0] == "darkmoon-faire"])
+        for day in ("2026-12-23", "2027-01-08", "2027-02-07"): self.assertNotEqual(B.event(day), "darkmoon-faire")
+        for line in B.EVENT_GREET["darkmoon-faire"] + B.EVENT_CLOSE["darkmoon-faire"]:
+            self.assertEqual(L.vet(line), [], line)
+            self.assertFalse(any(ch.isdigit() for ch in line), line)
+        self.assertTrue(all(len(x.split()) <= 2 for x in B.EVENT_CLOSE["darkmoon-faire"]))
+        self.assertEqual(len(B.EVENT_GREET["darkmoon-faire"]), 15)
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / "events.json"
+            span = {"start": "2027-01-04", "end": "2027-01-10", "source": "https://worldofwarcraft.blizzard.com/news/1"}
+            path.write_text(json.dumps({"events": [{"id": "darkmoon-faire", "spans": [span, dict(span, start="2027-02-01", end="2027-02-07", source="")]}]}))
+            spans = B._calendar_spans("darkmoon-faire", path)
+            self.assertEqual(spans, [("darkmoon-faire", "2027-01-04", "2027-01-10")])   # no source, no span
+            old = list(B.EVENTS)
+            try:
+                B.EVENTS += spans
+                self.assertEqual(B.event("2027-01-06"), "darkmoon-faire")
+                self.assertIsNone(B.event("2027-02-03"))
+                opens, closes = B.event_opens("2027-01-06"), B.event_closes("2027-01-06")
+                for l in opens: self.assertEqual(L.vet(l, ("with",)), [], l)
+                for l in closes: self.assertTrue(5 <= len(l.split()) <= 7 and "WoW Forever deals" in l, l)
+            finally:
+                B.EVENTS[:] = old
+        self.assertEqual(B._calendar_spans("darkmoon-faire", pathlib.Path("/nonexistent/events.json")), [])
+
     def test_raid_names_pass_but_the_dragon_alone_does_not(self):
         self.assertEqual(L.vet("Onyxia's Lair raiders, listen up."), [])
         self.assertEqual(L.vet("Barrow Deeps first, then Hyjal Summit."), [])
