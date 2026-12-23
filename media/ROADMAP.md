@@ -681,6 +681,23 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   each extra second posts about 3 to 4 minutes later. `GOLDCANDLE_MORE_INFO=off` gives back the old Shorts. The long
   horizontal weekly (roadmap thread) reads the same index board, second mover and flip scorecard. Status: PR open.
 
+- [ ] **P22. Polish round (Kevin, Dec 23: "another polish round of the video rendering and models").** Looked at: the
+  Dec 23 private raid test (the newest code, PR 383) frame by frame, today's daily check copy, and Grix's close-ups in a
+  local Blender 4.5 render of a saved stage scene. Built on branch `claude/goldcandle-polish-dec23` (PR waiting for
+  Kevin's word): (a) index stories on the big screen draw the published hourly index as a line instead of two flat bars,
+  whose light grey BEFORE bar read as a blank white panel behind the anchors once the emerald glow boost landed;
+  (b) a line shot on the speaker alone, after someone else's line, starts the turn to the lens 0.45 s early
+  (`show_gaze.TURN_LEAD`), because the raid verdict's tight shot opened on Grix in profile still looking at Mags;
+  (c) long item names split into two even lines before any smaller size or ellipsis (main's check cut "Arcane
+  Protection..." on GitHub's machine after PR 383); (d) Grix's peach nose and pink inner ears fade into the skin over a
+  few edge rings (`grix_wow_look.feather`, `GOLDCANDLE_SOFT_NOSE=0` off), so the nose no longer reads as a separate piece.
+  Checked in a private raid test on GitHub (run 51438456749, 24 s, posted nowhere): the screen shows the index line, Mags
+  faces the lens from the first frame of his shot, the nose edge is softer. Stills: `goldcandle-polish-2026-12-23/`. Left for later: the room shot (open, team quad) shows the anchors at about a
+  tenth of the frame height with the lower third dark floor; Grix's glasses arms reach out to his raised ear roots, which
+  reads as a wire past his face from the front (checked: moving them in against the head changes nothing from the front,
+  so it needs a look change, such as shorter arms that end at the hair line, for Kevin to pick); Grix's skin is still one
+  yellow-lime next to Mags's grass green (P10). Size: M.
+
 What already holds up: every spoken figure is checked against its data; 1,680 bank lines name no later-expansion place or
 character; loudness is on target; captions, cards and the coin stay clear of faces (items 2 and 3); the studio set reads as a
 real goblin room.

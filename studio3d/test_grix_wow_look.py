@@ -67,5 +67,18 @@ class Face(unittest.TestCase):
         finally: del os.environ["GOLDCANDLE_WOW_LOOK"]
 
 
+class SoftNose(unittest.TestCase):
+    def test_the_nose_edge_fades_over_a_few_rings_and_keeps_its_middle(self):
+        # a strip of 40 vertices in a row; the "nose" is 15 to 25 at 0.8, the rest 0 (one-edge jump, as on Grix)
+        n = 40; edges = [(i, i + 1) for i in range(n - 1)]
+        a = np.zeros(n); a[15:26] = .8
+        s = W.feather(a, edges, n)
+        self.assertGreater(s[20], .6)                      # the middle keeps most of its colour
+        self.assertTrue(0 < s[13] < s[15] < s[17])         # a ramp, not a step, on the way in
+        self.assertLess(abs(s[15] - s[14]), .8 * .5)       # no jump across one edge
+        self.assertLess(s[5], .01)                         # far away stays skin
+        self.assertTrue(np.allclose(W.feather(a, edges, n, passes=0), a))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -112,6 +112,21 @@ class Gaze(unittest.TestCase):
         self.assertEqual(self.ev, G.plan(self.beats, ANCHORS, seed=11))
         self.assertEqual(G.plan(self.beats, ["grix"], seed=11)["grix"], [(0.0, G.CAMERA)])   # alone: nobody to look at
 
+    def test_a_speaker_is_on_the_lens_when_their_shot_cuts_in(self):
+        # Dec 23 polish: the raid show's verdict tight shot opened on Grix in profile, still looking at Mags, for about
+        # 0.4 s. A line after someone else's that doesn't open on a look starts its turn TURN_LEAD before it.
+        beats = [beat("mags", "Flask of Supreme Power, up four percent, seventeen gold seventy silver.", "chart", "story", 0.0, 5.0),
+                 beat("grix", "No big move: buy what tonight needs.", "single", "verdict", 5.0, 2.5)]
+        ev = G.plan(beats, ["grix", "mags"])["grix"]
+        self.assertEqual(G.target_at(ev, 4.9), "camera")
+        self.assertEqual(G.target_at(ev, 3.0), "mags")
+        a = {"mags": (70.0, 0.0)}
+        c = G.curves(ev, a, 7.5)
+        self.assertLess(abs(c["head_yaw"][G.fr(5.0) - 1]), 12.0)   # most of the way round when the shot opens
+        # a line that follows the same anchor's own line, or opens on a name, keeps its timing
+        ev2 = G.plan(self.beats, ANCHORS)["grix"]
+        self.assertEqual(G.target_at(ev2, self.beats[4]["start"] - 0.2), "zip")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -294,6 +294,14 @@ def label_pill(d, s, col):
     d.text((48, 63), s["label"], font=f, fill=col, anchor="lm")
     return 32 + lw + 32
 
+def balanced_two(d, words, f):
+    """Two lines from `words`, split where the longer line is shortest ("Greater Arcane / Protection Potion", not
+    "Greater / Arcane Protection Potion"), so neither line needs a smaller size or an ellipsis first (Dec 23 polish)."""
+    if len(words) < 2: return [" ".join(words)]
+    best = min(range(1, len(words)), key=lambda i: (max(d.textlength(" ".join(words[:i]), font=f),
+                                                        d.textlength(" ".join(words[i:]), font=f)), -i))
+    return [" ".join(words[:best]), " ".join(words[best:])]
+
 def item_head(im, s, w, size, two_lines):
     """Icon, name and the item's one short line (kind, and what a consumable does) under the name. Returns (bottom y, title
     box, number of title lines)."""
@@ -309,7 +317,7 @@ def item_head(im, s, w, size, two_lines):
     # narrow card beside the anchor) goes on two lines instead of ending in an ellipsis.
     if not two_lines and d.textlength(" ".join(lines), font=fit(d, " ".join(lines), size, w - 32 - tx, "ExtraBold", minsize=40)) <= w - 32 - tx:
         lines = [" ".join(lines)]
-    elif len(lines) > 2: lines = [lines[0], " ".join(lines[1:])]
+    elif len(lines) > 2 or (len(lines) == 2 and len(words) > 2): lines = balanced_two(d, words, tf)
     y = 104
     for line in lines:
         f = fit(d, line, size, w - 32 - tx, "ExtraBold", minsize=40)
