@@ -19,8 +19,12 @@ if [ -z "$server" ]; then
   [ -n "${LLAMA_CPP_TAG:-}" ] && tag=("$LLAMA_CPP_TAG")
   rm -rf "$DIR/llama" "$DIR/dl"; mkdir -p "$DIR/llama" "$DIR/dl"
   # The release's CPU build for Linux x64: a .zip in older releases, a .tar.gz in newer ones (Dec 23: the zip pattern found nothing).
-  gh release download "${tag[@]}" -R ggml-org/llama.cpp --pattern '*-bin-ubuntu-x64.zip' --pattern '*-bin-ubuntu-x64.tar.gz' -D "$DIR/dl" \
-    || fail "llama.cpp download"
+  # Pick the plain CPU build by name (no GPU back end), since the release's file names change from time to time.
+  names=$(gh release view "${tag[@]}" -R ggml-org/llama.cpp --json assets -q '.assets[].name' 2>/dev/null)
+  asset=$(printf '%s\n' "$names" | grep -iE 'ubuntu' | grep -iE 'x64|x86_64|amd64' | grep -viE 'vulkan|cuda|rocm|hip|sycl|openvino|kompute|musa|arm|aarch64|s390' | grep -E '\.(zip|tar\.gz)$' | head -n1)
+  [ -n "$asset" ] || { echo "llama.cpp release files:"; printf '%s\n' "$names" | head -60; fail "no CPU build for Linux x64 in the release"; }
+  echo "llama.cpp: $asset"
+  gh release download "${tag[@]}" -R ggml-org/llama.cpp --pattern "$asset" -D "$DIR/dl" || fail "llama.cpp download"
   for f in "$DIR"/dl/*; do
     case "$f" in
       *.zip) unzip -q "$f" -d "$DIR/llama" ;;
