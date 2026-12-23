@@ -10,8 +10,10 @@ Rules, as for the Shorts:
   causes or advice. test_podcast.py checks both.
 * Nothing is posted: the script, notes, MP3 and cover go to --out. Publishing waits for Kevin's yes (ROADMAP item 28 step 3).
 
+GOLDCANDLE_PODCAST_ITEM=off: no item of the week (ROADMAP W12).
 Usage: python podcast.py --out podcast-out [--key 2026-12-22] [--manual] [--fixtures DIR] [--script-only]
 Voice engine: GOLDCANDLE_PODCAST_VOICE = picked (default, Kevin's Dec 22 picks) | natural | now | chatterbox.
+GOLDCANDLE_PODCAST_EAR=off: the Dec 22 stings instead of the harbour bed and ship's bells (ROADMAP W5).
 """
 from __future__ import annotations
 import argparse, datetime as dt, hashlib, json, os, pathlib, re, subprocess as sp, sys
@@ -103,11 +105,12 @@ def warm(who, slot, options, key, used):
     return [] if tight() else [line(who, pick(key, slot, options, used))]
 
 
-def build(r, catalog, key, now, manual=False, news=None, gap=None):
+def build(r, catalog, key, now, manual=False, news=None, gap=None, tips=None):
     """The episode script: a list of segments, each a list of lines {who, text, fact}. None when the week has no
     verified market or movers (the same rule as the weekly Short).
     news: [(day name, [Fenwick's lines])] from the week's Blizzard posts (news_week); gap: Zip's faction gap lines (gap_now).
-    Both come from their own verified Short builders (news.py, faction_gap.py), so their figures are checked there."""
+    Both come from their own verified Short builders (news.py, faction_gap.py), so their figures are checked there.
+    tips: item id -> its tooltip entry from tip/<id % 64>.json (or None), for the item of the week (item_week)."""
     P.check_recap(r, "weekly", key, now, manual)
     market = P.index_row(r, "gl100")
     risers = P.valid_movers(r.get("risers"), catalog, 1)[:LIMIT]
@@ -179,6 +182,10 @@ def build(r, catalog, key, now, manual=False, news=None, gap=None):
                                        f"{name(h[0])} set a record, closing at {P.speech_gold(h[1])}, past its old best of {P.speech_gold(h[3])}."][P.shape(key, f"high{k}", 2)], True))
         segs.append(dict(name="record highs", sting="coins", lines=lines))
 
+    # 6b. Item of the week (ROADMAP W12): the busiest item read this week, told with its own tooltip text.
+    iw = item_week(risers + fallers, catalog, tips, sales, key, used)
+    if iw: segs.append(iw)
+
     # 7. Mags's workbench: the flip scorecard and the best crafts.
     lines = []
     flips = r.get("flips") or {}
@@ -214,6 +221,114 @@ def build(r, catalog, key, now, manual=False, news=None, gap=None):
     return segs
 
 
+# ---------------------------------------------------------------------------------------------- item of the week (W12)
+# One item a week, told with the game's own tooltip text (tip/<id % 64>.json, Blizzard's item API, the same text the app
+# shows) and its kind from items.json: nothing about where it drops, no advice, every figure copied from those files or
+# the recap. The item is the busiest of the week's risers and fallers the episode reads (most estimated sales a day; the
+# biggest move when the week has no sales figures) that has tooltip text of its own; no such item, no segment.
+TO_ITEM = ["Time for the item of the week. Fenwick?", "Now, the item of the week. Fenwick?",
+           "Fenwick, read us the item of the week."]
+ITEM_LINES = 3               # tooltip lines read at most (on use or equip, requirement, reagent, flavour text)
+ITEM_WORDS = 30              # a tooltip line longer than this is cut to its first sentence, or skipped
+# Words of the game's own tooltips a line may use besides show_lines.VOCAB: stats, schools, resources, creature types,
+# professions. Any other capitalised word (a place, a person) drops that tooltip line.
+GAME_WORDS = set("""Strength Agility Stamina Intellect Spirit Armor Health Mana Rage Energy Fire Frost Nature Shadow Arcane Holy
+Physical Resistance Resistances Attack Power Spell Spells Damage Healing Defense Critical Strike Hit Dodge Parry Block Ranged
+Melee Undead Demon Demons Beast Beasts Elemental Elementals Dragonkin Giant Giants Humanoid Humanoids Mechanical Critter
+Use Equip Chance Requires Level Crafting Reagent Engineering Alchemy Blacksmithing Enchanting Leatherworking Tailoring
+Mining Herbalism Skinning Cooking Fishing First Aid Well Fed""".split())
+NOT_FROM_TOOLTIP = re.compile(r"\b(drops?|dropped|found|loot\w*|zones?|located|vendors?|sold|buy|sell)\b", re.I)
+COOLDOWN = re.compile(r"\s*\((\d+(?:\.\d+)?) (Secs?|Mins?|Hours?|Hrs?|Days?) Cooldown\)\s*$", re.I)
+ANY_COOLDOWN = re.compile(r"\s*\([^)]*Cooldown\)\s*$", re.I)   # "(1 Hour, 30 Min Cooldown)": left out, not read
+UNITS = dict(sec="second", secs="second", min="minute", mins="minute", hour="hour", hours="hour", hr="hour", hrs="hour",
+             day="day", days="day")
+ON = (("Use: ", "on use"), ("Equip: ", "when equipped"), ("Chance on hit: ", "chance on hit"))
+
+
+def item_week_on():
+    return str(os.environ.get("GOLDCANDLE_PODCAST_ITEM", "on")).strip().lower() not in ("0", "off", "no", "false")
+
+
+def _bans():
+    """show_lines' own refusals for later-expansion places and people, buy/sell advice and real money (the same patterns
+    vet() uses on every banter line), found by what they refuse so a new pattern there is picked up here too."""
+    import show_lines as SL
+    return [p for p in SL._BAN if any(p.search(w) for w in ("kezan", "thrall", "buy", "cash"))]
+
+
+def _spoken(text):
+    """The tooltip's short units in words ("2 hrs" -> "2 hours", "30 sec." -> "30 seconds"); nothing else changes."""
+    def unit(m):
+        n, u = m.group(1), UNITS[m.group(2).lower()]
+        return f"{n} {u}" + ("" if n == "1" else "s")
+    return re.sub(r"\b(\d+(?:\.\d+)?) (secs?|mins?|hrs?|hours?|days?)\b\.?(?=\s|$|[,;])", unit, text, flags=re.I)
+
+
+def tooltip_ok(text, item_name):
+    """True when a tooltip-made sentence may air: no later-expansion name, advice or money (show_lines' bans), nothing
+    about drops, zones or vendors, and no capitalised name outside show_lines.VOCAB, the game's tooltip words and the
+    item's own name."""
+    import show_lines as SL
+    if any(p.search(text) for p in _bans()) or NOT_FROM_TOOLTIP.search(text): return False
+    ok = SL.VOCAB | GAME_WORDS | set(re.findall(r"[A-Za-z][\w'&-]*", item_name or ""))
+    return all(n in ok or re.sub(r"'s$", "", n) in ok for n in SL.proper_names(text))
+
+
+def tooltip_facts(row, tip, name):
+    """Fenwick's sentences from one item's tooltip entry, in the tooltip's own order: what it does on use or equip (the
+    game's words, with its cooldown), its level requirement, the crafting reagent mark and its flavour text, then the
+    vendor price; at most ITEM_LINES tooltip lines. Each sentence passes tooltip_ok or is left out."""
+    lines = [" ".join(l[0].split()) for l in (tip or {}).get("en") or [] if isinstance(l, list) and l and isinstance(l[0], str)]
+    out = []
+    def add(t):
+        if len(out) < ITEM_LINES and tooltip_ok(t, name): out.append(t)
+    for text in lines:
+        for lead, said in ON:
+            if text.startswith(lead):
+                body = text[len(lead):].strip(); cd = COOLDOWN.search(body); body = ANY_COOLDOWN.sub("", body).strip()
+                if len(body.split()) > ITEM_WORDS: body = re.split(r"(?<=[a-z0-9])\.\s", body + " ", maxsplit=1)[0].strip()
+                if not body or len(body.split()) > ITEM_WORDS: break
+                t = f"Its tooltip says, {said}: {_spoken(body.rstrip('.'))}."
+                if cd: n = cd.group(1); t += f" The cooldown is {n} {UNITS[cd.group(2).lower()]}{'' if n == '1' else 's'}."
+                add(t)
+                break
+    for text in lines:
+        m = re.fullmatch(r"Requires Level (\d+)", text)
+        if m: add(f"It requires level {m.group(1)}.")
+        elif text == "Crafting Reagent": add("The game marks it as a crafting reagent.")
+        elif len(text) > 2 and text[0] == text[-1] == '"' and len(text.split()) <= ITEM_WORDS:
+            inner = text[1:-1].strip()
+            if inner: add(f"And its flavour text reads: {inner}" + ("" if re.search(r"[.!?]$", inner) else "."))
+    vendor = (tip or {}).get("s")
+    facts = list(out)
+    if out and P.positive(vendor): facts.append(f"A vendor pays {P.speech_gold(vendor)} for one.")
+    return facts
+
+
+def item_week(movers, catalog, tips, sales, key, used):
+    """The item of the week segment, or None (switch off, no tooltips given, or no mover with tooltip text of its own)."""
+    if not item_week_on() or not tips or not movers: return None
+    from item_info import KIND
+    order = sorted(movers, key=lambda x: (-x[4], -abs(x[3]), x[0])) if sales else sorted(movers, key=lambda x: (-abs(x[3]), x[0]))
+    for rank, row in enumerate(order):
+        item = row[0]; name = P.name(catalog, item)
+        try: facts = tooltip_facts(catalog.get(str(item)), tips(item), name)
+        except Exception as e: print("no tooltip for", name, type(e).__name__, e); continue  # noqa: BLE001 - no segment, never no episode
+        if not facts: continue
+        crow = catalog.get(str(item))
+        kind = KIND.get((crow[3], crow[4])) if isinstance(crow, list) and len(crow) >= 5 else None
+        if sales:
+            who = "the busiest of this week's risers and fallers" if rank == 0 else "one of the busiest of this week's risers and fallers"
+            intro = f"This week it's {name}, {who}, with about {round(row[4]):,} sold a day."
+        else:
+            intro = f"This week it's {name}, one of the week's movers."
+        lines = [line("grix", pick(key, "to-item", TO_ITEM, used)), line("fenwick", intro, True)]
+        if kind: lines.append(line("fenwick", f"The game files it under {kind.replace('&', 'and')}.", True))
+        lines += [line("fenwick", t, True) for t in facts]
+        return dict(name="item of the week", sting="turn", item=item, lines=lines)
+    return None
+
+
 def text_of(segs):
     return "\n\n".join(f"[{s['name']}]\n" + "\n".join(f"{l['who'].upper()}: {l['text']}" for l in s["lines"]) for s in segs)
 
@@ -226,6 +341,8 @@ def notes(segs, r, key):
                       "", "This week's figures:", *[f"- {f}" for f in facts], "",
                       f"Data: GoldCandle weekly recap, US weekly reset to reset, ending {end:%Y-%m-%d %H:%M} UTC. "
                       f"Source: {P.BASE}recap/{P.HOUSE}/weekly-{key}.json",
+                      *[f"Item of the week: the game's own tooltip text (Blizzard's item data), {P.BASE}tip/{int(s['item']) % 64}.json"
+                        for s in segs if s.get("item") is not None],
                       "Prices are auction house estimates in game gold, not advice. Grix, Zip, Fenwick and Mags are AI anchors with AI voices.",
                       f"GoldCandle on Google Play: {P.PLAY}"])
 
@@ -287,7 +404,43 @@ def speak(text, wav, who, engine, refs):
 def stings(seed):
     import numpy as np, goblin_audio as G
     return {"opening": G.opening(G.key_of(seed), seed), "closing": G.closing(G.key_of(seed), seed),
-            "coins": 0.55 * G.coins(seed, 4), "turn": 0.7 * G.turn(seed)}, G.SR
+            "coins": 0.55 * G.coins(seed, 4), "turn": 0.7 * G.turn(seed),
+            "bell": BELL * G.ship_bell(seed), "bell_low": BELL_LOW * G.ship_bell(seed, low=True)}, G.SR
+
+
+# ---------------------------------------------------------------------------------------------- by ear (ROADMAP W5)
+# A harbour bed (waves, gulls, a creaking dock) under the cold open only, one padded ship's bell at each segment change in
+# place of the steam/coins sting, and a lower bell before the sign-off, with the closing tune moved after the last word.
+# All from goblin_audio.py's own synths. GOLDCANDLE_PODCAST_EAR=off brings back the Dec 22 stings exactly.
+HARBOUR_LEAD = 2.2            # seconds of harbour alone before the first word
+HARBOUR_TAIL = 1.6            # it fades out over this, as the opening tune comes in
+HARBOUR_GAP, HARBOUR_UNDER = 0.5, 0.11   # its level in the lead, and under the voice (a line peaks at 0.9)
+BELL, BELL_LOW = 0.5, 0.55
+
+
+def by_ear():
+    return str(os.environ.get("GOLDCANDLE_PODCAST_EAR", "on")).strip().lower() not in ("0", "off", "no", "false")
+
+
+def cues(segs, ear=None):
+    """(the sound before each segment, the sound after the last line). With W5 off: each segment's own sting, nothing after."""
+    if not (by_ear() if ear is None else ear): return [s.get("sting") for s in segs], None
+    before = [None if s["name"] == "cold open" else "bell_low" if s["name"] == "sign-off" else
+              "opening" if s.get("sting") == "opening" else "bell" for s in segs]
+    return before, "closing"
+
+
+def add_harbour(mix, cold_end, seed, sr):
+    """The harbour bed from the start to cold_end (samples), ducked under the voice, then faded out over HARBOUR_TAIL.
+    Nothing after that is touched."""
+    import numpy as np, goblin_audio as G
+    n = min(len(mix), cold_end + int(HARBOUR_TAIL * sr))
+    if n <= 0: return mix
+    bed = G.harbour(n / sr, seed)[:n]
+    g = HARBOUR_GAP * G.duck(mix[:n], HARBOUR_UNDER / HARBOUR_GAP)
+    t = np.arange(n); g *= np.clip((n - t) / max(1, n - cold_end), 0, 1) ** 1.5
+    out = mix.copy(); out[:n] += bed[:len(g)] * g
+    return out
 
 
 def render(segs, out, key, engine):
@@ -304,15 +457,21 @@ def render(segs, out, key, engine):
         return np.frombuffer(raw, np.float32)
     parts, made = [], []
     sil = lambda s: np.zeros(int(s * sr), np.float32)
+    before, after = cues(segs); harbour = after is not None and bool(segs) and segs[0]["name"] == "cold open"
+    if harbour: parts.append(sil(HARBOUR_LEAD))
+    cold_end = 0
     for si, s in enumerate(segs):
-        if s.get("sting"): parts += [sfx[s["sting"]], sil(0.25)]
+        if before[si]: parts += [sfx[before[si]], sil(0.25)]
         for li, l in enumerate(s["lines"]):
             w = tmp / f"{si:02d}-{li:02d}-{l['who']}.wav"
             if not (w.exists() and os.environ.get("GOLDCANDLE_PODCAST_REUSE")): speak(l["text"], w, l["who"], engine, out)
             x = read(w); peak = float(np.abs(x).max()) if len(x) else 0
             parts += [x / peak * 0.9 if peak > 0 else x, sil(PAUSE_LINE)]; made.append(w)
         parts.append(sil(PAUSE_SEGMENT))
+        if si == 0: cold_end = sum(len(p) for p in parts)
+    if after: parts += [sfx[after], sil(0.6)]
     mix = np.concatenate(parts)
+    if harbour: mix = add_harbour(mix, cold_end, seed, sr)
     raw = out / "mix.f32"; mix.astype("<f4").tofile(raw)
     mp3 = out / f"goldcandle-weekly-{key}.mp3"
     # Podcast loudness: -16 LUFS integrated, true peak at most -1 dBTP (Apple's spec); 44.1 kHz mono 128 kbps MP3.
@@ -358,7 +517,14 @@ def main():
     except Exception as e: print("SOURCE DOWN: blizzard-forum, no newsroom segment:", type(e).__name__, e)  # noqa: BLE001
     try: gap_lines = gap_now(get, catalog, now)
     except Exception as e: print("No faction gap segment:", type(e).__name__, e)  # noqa: BLE001
-    segs = build(r, catalog, key, now, a.manual, news=news_lines, gap=gap_lines)
+    shards = {}
+    def tips(item):   # the item's tooltip entry, one shard file per 64 items, read once
+        at = int(item) % 64
+        if at not in shards:
+            try: shards[at] = get(f"tip/{at}.json")
+            except (OSError, ValueError) as e: print("No tooltips in shard", at, type(e).__name__, e); shards[at] = {}
+        return (shards[at].get("items") or {}).get(str(item))
+    segs = build(r, catalog, key, now, a.manual, news=news_lines, gap=gap_lines, tips=tips)
     if not segs: print("No verified market this week; no episode"); return
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "script.txt").write_text(text_of(segs)); (a.out / "script.json").write_text(json.dumps(segs, indent=1))

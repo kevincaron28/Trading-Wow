@@ -100,6 +100,31 @@ EVENTS = [("winter-veil", "12-15", "01-02"),
           # Feb 4, 2027 at 3 PM PST, after that day's shows, so its week runs from the Feb 5 show to the Feb 11 one. A
           # one-time span: its days carry the year (YYYY-MM-DD) and match only that year.
           ("hardcore", "2027-02-05", "2027-02-11")]
+
+
+def _calendar_spans(event_id, path=None):
+    """(event, first day, last day) for each span the shared event calendar (src/data/events.json, ROADMAP F4) gives an
+    event, only spans with a Blizzard source. A missing or broken file gives none, so the show never depends on it."""
+    import json, os, pathlib
+    if os.environ.get("GOLDCANDLE_DARKMOON", "").strip().lower() in ("off", "0", "false", "no") and event_id == "darkmoon-faire":
+        return []
+    path = path or pathlib.Path(__file__).resolve().parent.parent / "src" / "data" / "events.json"
+    try: events = json.loads(pathlib.Path(path).read_text(encoding="utf-8")).get("events") or []
+    except (OSError, ValueError): return []
+    out = []
+    for e in events:
+        if not isinstance(e, dict) or e.get("id") != event_id: continue
+        for sp in e.get("spans") or []:
+            a, b = str((sp or {}).get("start", "")), str((sp or {}).get("end", ""))
+            if (sp or {}).get("source") and len(a) == len(b) == 10 and a <= b: out.append((event_id, a, b))
+    return out
+
+
+# Darkmoon Faire week (ROADMAP W11): its hellos and sign-offs air only on the days the shared calendar gives it, and the
+# calendar takes a span only from Blizzard's own post. On 23 Dec 2026 Blizzard has posted no WoW Forever Faire dates, so
+# the calendar has none and these lines never air yet: the hook is ready for the day a Blizzard span is added.
+# GOLDCANDLE_DARKMOON=off leaves them out.
+EVENTS += _calendar_spans("darkmoon-faire")
 EVENT_GREET = {"winter-veil": [
     "Happy Winter Veil, goblins.", "Winter Veil lanterns are lit, traders.", "Feast of Winter Veil on the floor.",
     "Snow on the docks, gold on the board.", "Even Everlook is merry this week.", "Stockings hung on the vault door.",
@@ -112,13 +137,22 @@ EVENT_GREET = {"winter-veil": [
     "Fresh Hardcore market, fresh ledger.", "Hardcore week. Tread carefully, goblins.", "Hardcore traders, welcome in.",
     "One life to live, coin to count.", "Hardcore week, and the counter is busy.", "New Hardcore realm, new ledger.",
     "Brave goblins only. Hardcore week.", "Hardcore week at the counting house.", "Careful out there. It's Hardcore week.",
-    "Hardcore is live, ledgers ready.", "No second chances. Hardcore week.", "Welcome, Hardcore heroes."]}
+    "Hardcore is live, ledgers ready.", "No second chances. Hardcore week.", "Welcome, Hardcore heroes."],
+    # No market claims: the DARKMOON CARDS card (media/darkmoon.py) says the prices, from verified data.
+    "darkmoon-faire": [
+    "Darkmoon Faire week, goblins.", "The Darkmoon Faire is in town.", "Faire week on the trading floor.",
+    "Tents up, the Darkmoon Faire is here.", "Darkmoon Faire week. Mind your cards.", "Card collectors, it's Faire week.",
+    "Faire lanterns are lit, traders.", "Step right up, it's Darkmoon week.", "Darkmoon week at the counting house.",
+    "The Faire rolled in, ledgers ready.", "Darkmoon week. Decks on the counter.", "Fortune tellers and traders, welcome.",
+    "Darkmoon Faire week, coin in hand.", "Faire week, and the cards are out.", "Welcome to Darkmoon week, traders."]}
 # Two words at most: the whole sign-off stays 5 to 7 words with the call to subscribe (MAX and _ok's close rule).
 EVENT_CLOSE = {"winter-veil": [
     "Feast well.", "Warm feasting.", "Stay cozy.", "Snowy coins.", "Gifts wrapped.", "Merry feasting.", "Happy feasting.",
     "Stay warm.", "Ribbons on."],
     "hardcore": ["Stay alive.", "Play safe.", "Tread carefully.", "Live long.", "Stay healthy.", "Don't die.",
-                 "Survive, goblins.", "Careful now.", "Stay sharp."]}
+                 "Survive, goblins.", "Careful now.", "Stay sharp."],
+    "darkmoon-faire": ["Shuffle well.", "Lucky draws.", "Cards ready.", "Card luck.", "Deal well.", "Happy collecting.",
+                       "Draw well.", "Fortune favors.", "Good fortune."]}
 
 # ---------------------------------------------------------------------------------------------- sign-offs (Grix, short)
 # 5 to 7 words, "subscribe" and "WoW Forever deals" (ROADMAP item 36), about 2 s.

@@ -95,9 +95,10 @@ env:
   # samples and push runs use the fast preview look (render_quality.py, PR 166); posted shows stay final
   GOLDCANDLE_RENDER_QUALITY: ${{ (github.event_name == 'push' || inputs.seconds != '') && 'preview' || 'final' }}
   PER_JOB: ${{ (github.event_name == 'push' || inputs.seconds != '') && '20' || '8' }}   # frames per GitHub render part: short parts, so a free runner always takes the next one (render_split.py)
-  # Smoother movement (media/ROADMAP.md item 15, studio3d/rife_frames.py): repository variable GOLDCANDLE_RIFE=on makes RIFE's
-  # halfway pictures so the goblins move at 30 pictures a second. Off by default; any failure composes the show as before.
-  GOLDCANDLE_RIFE: ${{ vars.GOLDCANDLE_RIFE || 'off' }}
+  # Smoother movement (media/ROADMAP.md item 15, studio3d/rife_frames.py): RIFE's halfway pictures so the goblins move at 30
+  # pictures a second. On since Dec 23 (Kevin, audit P11: "yees dadd the smoother motion", about 25 more minutes a show);
+  # repository variable GOLDCANDLE_RIFE=off turns it off. Any failure composes the show as before.
+  GOLDCANDLE_RIFE: ${{ vars.GOLDCANDLE_RIFE || 'on' }}
   # Gathered materials (media/ROADMAP.md F9, media/gathering.py): the daily's GATHERED MATS card, on a day herbs, ore and leather
   # all moved the same way by 5% or more in seven days. Repository variable GOLDCANDLE_GATHERING=off turns it off.
   GOLDCANDLE_GATHERING: ${{ vars.GOLDCANDLE_GATHERING || 'on' }}
@@ -813,7 +814,7 @@ jobs:
     # rendered the ones that didn't. Compose still refuses a show with a frame missing.
     if: ${{ !cancelled() && ((needs.redo.result == 'success' && (needs.redo.outputs.any != 'true' || needs.render-again.result == 'success')) || (needs.render.result == 'skipped' && needs.where.result == 'success' && needs.where.outputs.render == 'false')) && (needs.where.outputs.pc != 'true' || needs.pc-watch.result == 'success') && (needs.render-back.result == 'success' || needs.render-back.result == 'skipped') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ vars.GOLDCANDLE_RIFE == 'on' && 120 || 40 }}
+    timeout-minutes: ${{ (vars.GOLDCANDLE_RIFE || 'on') == 'on' && 120 || 40 }}
     permissions:
       contents: write
       actions: read
@@ -952,6 +953,7 @@ jobs:
     # !cancelled() and the explicit check: a skipped render-back upstream would otherwise skip this job too.
     if: ${{ !cancelled() && needs.compose.result == 'success' && (vars.GOLDCANDLE_FORMAT || 'live') == 'live' && needs.plan.outputs.kind != '' && (vars.GOLDCANDLE_PUBLISH == 'manual' || (vars.GOLDCANDLE_PUBLISH == 'auto' && vars.GOLDCANDLE_SHOW != '2d')) && (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 60   # Dec 23: no job may hang the queue (GitHub's default is 6 hours)
     environment: goldcandle-publish
     permissions:
       contents: read

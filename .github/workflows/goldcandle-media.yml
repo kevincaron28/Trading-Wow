@@ -33,6 +33,7 @@ permissions:
 jobs:
   plan:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15   # Dec 23: no job may hang the queue (GitHub's default is 6 hours)
     outputs:
       matrix: ${{ steps.select.outputs.matrix }}
     steps:
@@ -86,6 +87,7 @@ jobs:
           PY
   tests:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20   # Dec 23: no job may hang the queue (GitHub's default is 6 hours)
     if: github.event_name == 'pull_request'
     steps:
       - uses: actions/checkout@v4
@@ -212,6 +214,7 @@ jobs:
       matrix:
         episode: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 45   # Dec 23: no job may hang the queue (GitHub's default is 6 hours)
     environment: goldcandle-publish
     permissions:
       contents: read

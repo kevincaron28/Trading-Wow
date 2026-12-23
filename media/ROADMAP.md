@@ -47,7 +47,7 @@ Size: **S** under half a day, **M** about a day, **L** several days, as rough gu
 - [x] **4. Charts that keep moving.** After the reveal, light up each part as it is spoken: first price, second price, then the difference. Word times are already in `timeline.json`. Who: Claude. Size: M. Done when: no card is still for more than 3 s. Status: done, merged Dec 21 (PR 213) after Kevin's yes.
 - [x] **5. Shorter faction and weekly shows.** Cut the weakest story rather than speed up. Who: Claude, Kevin picks the length. Size: S. Done when: Kevin has chosen between a 45 s and a 65 s version. Status: replaced by item 37 (PR 234, merged Dec 21); PR 215 closed.
 - [x] **6. Matching dates.** The faction show's YouTube title said Dec 20 while the video said DEC 19 (data from 6 PM Eastern). Use the data date in both. Who: Claude. Size: S. Status: done, merged Dec 21 (PR 213) after Kevin's yes.
-- [x] **7. Results log.** A daily job that saves views, average percentage watched and engaged views per Short, so later choices rest on numbers. `averageViewPercentage` and `engagedViews` exist in the [YouTube Analytics API](https://developers.google.com/youtube/analytics/metrics); "viewed or swiped away" is not listed there, so Kevin would read that in YouTube Studio. Needs one more YouTube permission from Kevin. Who: Claude, plus Kevin's click. Size: M. Status: built Dec 22 (branch `claude/goldcandle-results-log`, waits for Kevin's yes to merge): `media/results_log.py` and `.github/workflows/goldcandle-results-log.yml` run daily at 8:20 AM Toronto, log public views from the channel feed with no new permission, and add YouTube's views, engaged views, minutes watched, average seconds and average % watched per Short once the permission is there. Output: `goldcandle-results.json` on R2 and `results-log.csv` on the `results` branch (one row per Short per day). The permission (`yt-analytics.readonly`) rides on the captions sign-in (issue 289, `media/youtube_signin.py`), so Kevin presses Allow once for both. Left: (a) Kevin's one Allow, after this merges so the new link asks for both; (b) if the log says `api_off`, turn on the YouTube Analytics API in the GoldCandle Google Cloud project (APIs & Services → Library → YouTube Analytics API → Enable); (c) a results card on the owner dashboard Done: merged Dec 22 (PR 304) after Kevin's yes. Left: Kevin's one Allow on the captions sign-in link turns on the watch-time numbers.
+- [x] **7. Results log.** A daily job that saves views, average percentage watched and engaged views per Short, so later choices rest on numbers. `averageViewPercentage` and `engagedViews` exist in the [YouTube Analytics API](https://developers.google.com/youtube/analytics/metrics); "viewed or swiped away" is not listed there, so Kevin would read that in YouTube Studio. Needs one more YouTube permission from Kevin. Who: Claude, plus Kevin's click. Size: M. Status: done Dec 23. PR 304 merged Dec 22 on Kevin's word; his Allow (issue 363, Dec 23) added captions and the watch-time permission; the YouTube Analytics API was turned on in the GoldCandle Publisher Cloud project on his yes (Dec 23, 7:26 AM Toronto). The 12:27 UTC run logged 15 Shorts with watch time on, to `goldcandle-results.json` on R2 and `results-log.csv` on the `results` branch. Left as an idea: a results card on the owner dashboard.
 
 ### Phase 2: goblins that feel alive
 - [x] **8. Look at each other.** In team shots the listener looks at the speaker most of the time, with glances away; the speaker looks at the person they name, then back to the camera. Eyes move first, the head follows. Who: Claude. Size: M. Render cost: none. Done when: "Thanks, Zip" is said to Zip. Status: done, merged Dec 21 (PR 229) after Kevin's yes.
@@ -461,6 +461,18 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   no post text) in the news source alert. Open: a Blizzard hotfix post with more than six changes says six and the card
   gives the full count; a Short can't fit 26.
 
+- [x] **F15. Nothing gets stuck, frozen or stopped (Kevin, Dec 23: "reserach how autopmatic video piplines operate and try to
+  improve oour pipline").** Done Dec 23, after reading how unattended pipelines are kept running (watchdogs, time limits,
+  resume from the last finished step, deadline checks, an alert when work keeps being skipped). Already in place: retries,
+  resume from finished render parts, one show at a time soonest deadline first, post-once records, news that fails loudly.
+  Added: (1) the missed-show check watches the last days too, not only today, and starts a still-missing show again once a
+  day (`render_watch.due_shows`, LOOKBACK_D); (2) a scheduled show skipped two hours past its normal start alerts with the
+  reason produce.py gave (`show_pick.skip_alert`; the Dec 22 weekly's "not reset day" loop); (3) every job of the posting
+  pipelines has a time limit, so a frozen machine can't hold the one-at-a-time queue for GitHub's default six hours;
+  (4) each automatic pipeline's health (ok, late, stuck) is in goldcandle-status.json for the dashboard and alerts once
+  while late or stuck (`render_watch.py pipelines`). Open: the dashboard panel that shows `pipelines` (dashboard repo);
+  a free outside check-in service (healthchecks.io) as a third clock if both GitHub's schedule and the collector stop.
+
 **Suggested order:** F1 first, because February 4 is a fixed date and the first hours can't be collected later; then F2 and
 F3, which reuse what the news and raid shows already read; then F4 and F5. Nothing public changes until Kevin has seen a
 sample.
@@ -565,8 +577,8 @@ from today's `main` with the studio, emotes and line bank together; the first ar
 - [ ] **P10. Skin and faces.** Grix's skin is one flat lime, his nose reads as a separate beige piece, and Fenwick's head is large
   for his shoulders in his close-up. The Grix friendly-look work (anchors thread, Dec 22) covers Grix; check Fenwick, Zip and Mags
   against the same look once it lands. Severity: medium. Size: M. Status: note for the anchors work.
-- [ ] **P11. 15 pictures a second.** Goblins still move at 15 shown twice while graphics move at 30. Item 15 (RIFE) is merged
-  behind a switch; Kevin compares 10 s both ways. Severity: medium. Size: S to decide. Status: waiting on Kevin (item 15).
+- [x] **P11. 15 pictures a second.** Goblins still move at 15 shown twice while graphics move at 30. Item 15 (RIFE) is merged
+  behind a switch; Kevin compares 10 s both ways. Severity: medium. Size: S to decide. Status: on since Dec 23 (Kevin: "yees dadd the smoother motion"); about 25 more minutes per show; `GOLDCANDLE_RIFE=off` turns it off.
 - [x] **P12. Time words that don't fit the posting time.** Banks say "tonight", "Evening, goblins" and "Quite the morning", but
   alerts and news post the moment they are ready, at any hour. Tag such parts with a time of day and pick them only for shows
   that air then. Severity: low. Size: S. Status: merged Dec 22 (PR 305). Done (Dec 23 check).

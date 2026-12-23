@@ -42,6 +42,96 @@ def allowed(r):
     return out
 
 
+TIPS = {10: {'en': [['Requires Level 49'], ['Use: Restores 1,350 to 2,250 mana. (2 Min Cooldown)', 'g'], ['"Tastes like old boots."', 'y']], 's': 2500},
+        9: {'en': [['Crafting Reagent', 'b']]},
+        8: {'en': [['Use: Teleports you to Shattrath City.', 'g']]},          # later expansion: never aired
+        7: {'en': [['Use: Summons the banner of Grommash.', 'g']]},           # a name no list knows: never aired
+        6: {'en': [['Use: Dropped by the pirates of Stranglethorn.', 'g']]},  # a drop claim: never aired
+        1: {'en': [['Use: Increases Agility by 25 for 1 hr.', 'g']], 's': 120}}
+
+
+class ItemOfTheWeek(unittest.TestCase):
+    """ROADMAP W12: the busiest item read this week, told with its own tooltip text and nothing else."""
+    def cat(self):
+        c = dict(CAT); c['10'] = ['Item J', '', 1, 0, 1, '134856']; return c
+
+    def build(self, tips=TIPS, r=None):
+        return PC.build(r or week(), self.cat(), KEY, NOW, tips=lambda i: tips.get(int(i)))
+
+    def seg(self, segs):
+        return next((s for s in segs if s['name'] == 'item of the week'), None)
+
+    def test_busiest_item_with_its_own_tooltip_after_the_record_highs(self):
+        segs = self.build(); names = [s['name'] for s in segs]
+        self.assertEqual(names[names.index('record highs') + 1:names.index('workbench') + 1], ['item of the week', 'workbench'])
+        seg = self.seg(segs); said = [l['text'] for l in seg['lines']]
+        self.assertEqual(seg['item'], 10); self.assertEqual(seg['lines'][0]['who'], 'grix')
+        self.assertTrue(all(l['who'] == 'fenwick' and l['fact'] for l in seg['lines'][1:]))
+        self.assertEqual(said[1:], ["This week it's Item J, the busiest of this week's risers and fallers, with about 510 sold a day.",
+                                    'The game files it under Potion.',
+                                    'Its tooltip says, on use: Restores 1,350 to 2,250 mana. The cooldown is 2 minutes.',
+                                    'It requires level 49.', 'And its flavour text reads: Tastes like old boots.',
+                                    'A vendor pays 25 silver for one.'])
+
+    def test_every_figure_is_from_the_recap_or_the_tooltip(self):
+        ok = allowed(week()) | set(numbers(str(TIPS[10]['en']))) | set(numbers(P.speech_gold(TIPS[10]['s'])))
+        for l in self.seg(self.build())['lines']:
+            for n in numbers(l['text']): self.assertIn(n, ok, l['text'])
+
+    def test_the_next_busiest_when_the_busiest_has_no_tooltip(self):
+        seg = self.seg(self.build({k: v for k, v in TIPS.items() if k != 10}))
+        self.assertEqual(seg['item'], 9)
+        self.assertIn("one of the busiest of this week's risers and fallers, with about 509 sold a day", seg['lines'][1]['text'])
+        self.assertEqual(seg['lines'][-1]['text'], 'The game marks it as a crafting reagent.')     # no vendor price in its tooltip
+
+    def test_skipped_without_tooltip_facts_or_when_switched_off(self):
+        self.assertIsNone(self.seg(self.build({k: TIPS[k] for k in (8, 7, 6)})))     # only lines that can't air
+        self.assertIsNone(self.seg(self.build({})))
+        self.assertIsNone(self.seg(PC.build(week(), self.cat(), KEY, NOW)))           # no tooltips given
+        import os
+        os.environ['GOLDCANDLE_PODCAST_ITEM'] = 'off'
+        try: self.assertIsNone(self.seg(self.build()))
+        finally: os.environ.pop('GOLDCANDLE_PODCAST_ITEM')
+        def broken(i): raise OSError('offline')
+        self.assertIsNone(self.seg(PC.build(week(), self.cat(), KEY, NOW, tips=broken)))
+
+    def test_the_gate_refuses_later_lore_unknown_names_drops_and_advice(self):
+        self.assertFalse(PC.tooltip_ok('Its tooltip says, on use: Teleports you to Shattrath City.', 'Item'))
+        self.assertFalse(PC.tooltip_ok('Its tooltip says, on use: Summons the banner of Grommash.', 'Item'))
+        self.assertFalse(PC.tooltip_ok('Its tooltip says, on use: Dropped by pirates.', 'Item'))
+        self.assertFalse(PC.tooltip_ok('And its flavour text reads: Buy low, sell high.', 'Item'))
+        self.assertFalse(PC.tooltip_ok('And its flavour text reads: A gift from Gallywix.', 'Item'))
+        self.assertTrue(PC.tooltip_ok('Its tooltip says, on use: Increases Agility by 25 for 1 hour.', 'Item'))
+        self.assertTrue(PC.tooltip_ok('And its flavour text reads: Brewed in Booty Bay.', 'Item'))          # Forever-era place
+        self.assertTrue(PC.tooltip_ok("Its tooltip says, on use: Restores the Sapphire's shine.", 'Blue Sapphire'))  # its own name
+        import show_lines
+        for t in PC.TO_ITEM: self.assertEqual(show_lines.vet(t), [], t)
+
+    def test_no_sales_figures_means_the_biggest_move(self):
+        r = week(); r['salesKnown'] = False
+        seg = self.seg(self.build(r=r))
+        self.assertEqual(seg['item'], 1)
+        self.assertEqual(seg['lines'][1]['text'], "This week it's Item A, one of the week's movers.")
+        self.assertIn('Its tooltip says, on use: Increases Agility by 25 for 1 hour.', [l['text'] for l in seg['lines']])
+        self.assertNotIn('sold', ' '.join(l['text'] for l in seg['lines']))
+
+    def test_long_lines_are_cut_to_the_first_sentence_and_short_units_said_in_words(self):
+        long = 'Increases damage done by magical spells and effects by up to 150 for 2 hrs. ' + 'You can only have one of these at a time and it stays through death as well. ' * 2
+        facts = PC.tooltip_facts(None, {'en': [['Use: ' + long, 'g']]}, 'Flask')
+        self.assertEqual(facts, ['Its tooltip says, on use: Increases damage done by magical spells and effects by up to 150 for 2 hours.'])
+        self.assertEqual(PC._spoken('Heals for 30 sec. and 1 min'), 'Heals for 30 seconds and 1 minute')
+        self.assertEqual(PC.tooltip_facts(None, {'en': [['Use: Restores 640 to 960 health.  Tastes good. (30 Mins Cooldown)', 'g']]}, 'Bread'),
+                         ['Its tooltip says, on use: Restores 640 to 960 health. Tastes good. The cooldown is 30 minutes.'])
+        self.assertEqual(PC.tooltip_facts(None, {'en': [['Use: Restores 640 health. (1 Hour, 30 Min Cooldown)', 'g']]}, 'Bread'),
+                         ['Its tooltip says, on use: Restores 640 health.'])
+
+    def test_notes_name_the_tooltip_source(self):
+        segs = self.build()
+        self.assertIn('tip/10.json', PC.notes(segs, week(), KEY))
+        texts = [l['text'] for s in segs for l in s['lines']]
+        self.assertEqual(len(texts), len(set(texts)))
+
+
 class Podcast(unittest.TestCase):
     def setUp(self):
         self.segs = PC.build(week(), CAT, KEY, NOW)
@@ -138,6 +228,76 @@ class Podcast(unittest.TestCase):
         words = sum(len(l['text'].split()) for l in self.lines)
         # a full week reads for several minutes at about 150 words a minute (3 in the tight episode, which keeps every figure)
         self.assertGreater(words / 150, 3.0 if PC.tight() else 3.5)
+
+
+def fake_voice(text, wav, who, engine, refs):
+    """A stand-in voice for the render tests: a buzzy tone with syllables, about as long as the line would read."""
+    import wave, numpy as np
+    sr = 24000; secs = 0.3 + 0.33 * len(text.split()); t = np.arange(int(secs * sr)) / sr
+    f0 = dict(grix=120, zip=210, fenwick=105, mags=95)[who]
+    y = sum(np.sin(2 * np.pi * f0 * k * t) / k for k in range(1, 12)) * (0.55 + 0.45 * np.sin(2 * np.pi * 4.2 * t)) ** 2
+    y = (0.5 * y / np.abs(y).max() * 32767).astype('<i2')
+    with wave.open(str(wav), 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(y.tobytes())
+
+
+class ByEar(unittest.TestCase):
+    """ROADMAP W5: the harbour under the cold open only, one padded ship's bell per segment change, a lower bell before the
+    sign-off; GOLDCANDLE_PODCAST_EAR=off gives back the Dec 22 stings."""
+    def setUp(self):
+        self.segs = PC.build(week(), CAT, KEY, NOW)
+
+    def test_one_bell_per_segment_change_and_a_low_bell_to_sign_off(self):
+        before, after = PC.cues(self.segs, ear=True)
+        names = [s['name'] for s in self.segs]
+        self.assertIsNone(before[0]); self.assertEqual(names[0], 'cold open')
+        self.assertEqual(before[names.index('hello')], 'opening')
+        self.assertEqual(before[-1], 'bell_low'); self.assertEqual(after, 'closing')
+        self.assertEqual(before.count('bell'), len(self.segs) - 3)
+        self.assertNotIn('turn', before); self.assertNotIn('coins', before)
+
+    def test_switch_off_keeps_the_old_stings(self):
+        import os
+        self.assertEqual(PC.cues(self.segs, ear=False), ([s['sting'] for s in self.segs], None))
+        os.environ['GOLDCANDLE_PODCAST_EAR'] = 'off'
+        try: self.assertFalse(PC.by_ear()); self.assertEqual(PC.cues(self.segs)[1], None)
+        finally: os.environ.pop('GOLDCANDLE_PODCAST_EAR')
+        self.assertTrue(PC.by_ear())
+
+    def test_harbour_stays_under_the_voice_and_stops_after_the_cold_open(self):
+        import numpy as np, goblin_audio as G
+        sr = G.SR; lead = int(PC.HARBOUR_LEAD * sr); t = np.arange(4 * sr) / sr
+        voice = (0.9 * np.sin(2 * np.pi * 150 * t) * (np.sin(2 * np.pi * 3 * t) > -0.5)).astype(np.float32)
+        later = (0.5 * np.sin(2 * np.pi * 300 * np.arange(6 * sr) / sr)).astype(np.float32)
+        mix = np.concatenate([np.zeros(lead, np.float32), voice, later]); cold_end = lead + len(voice)
+        out = PC.add_harbour(mix, cold_end, 7, sr)
+        tail = cold_end + int(PC.HARBOUR_TAIL * sr)
+        np.testing.assert_array_equal(out[tail:], mix[tail:])                         # nothing after the cold open
+        rms = lambda x: float(np.sqrt(np.mean(np.square(x))))
+        self.assertGreater(rms(out[:lead]), 0.02)                                     # heard alone before the first word
+        under = out[lead:cold_end] - mix[lead:cold_end]
+        self.assertGreater(20 * np.log10(rms(voice) / rms(under)), 18)               # well under the voice
+
+    def test_render_keeps_podcast_loudness(self):
+        """-16 LUFS integrated (within 1 LU) and true peak at or under -1 dBTP, measured with ffmpeg's ebur128, with the
+        harbour and bells on and off."""
+        import os, re, subprocess as sp, tempfile
+        segs = [dict(name='cold open', sting=None, lines=[PC.line('grix', self.segs[0]['lines'][0]['text'], True)]),
+                dict(name='hello', sting='opening', lines=[PC.line('grix', PC.INTRO[0])]),
+                dict(name='market', sting='turn', lines=[PC.line('fenwick', 'The GoldCandle one hundred index rose 6 percent this week.', True)]),
+                dict(name='sign-off', sting='closing', lines=[PC.line('grix', PC.OUTRO[0]), PC.line('grix', PC.CTA)])]
+        keep = PC.speak; PC.speak = fake_voice
+        try:
+            for ear in ('on', 'off'):
+                os.environ['GOLDCANDLE_PODCAST_EAR'] = ear
+                with tempfile.TemporaryDirectory() as tmp:
+                    mp3 = PC.render(segs, tmp, KEY, 'natural')
+                    log = sp.run(['ffmpeg', '-hide_banner', '-nostats', '-i', str(mp3), '-af', 'ebur128=peak=true', '-f', 'null', '-'],
+                                 capture_output=True, text=True).stderr
+                    summary = log[log.rindex('Summary:'):]
+                    i = float(re.search(r'I:\s+(-?[\d.]+) LUFS', summary).group(1)); tp = float(re.search(r'Peak:\s+(-?[\d.]+) dBFS', summary).group(1))
+                    self.assertLess(abs(i + 16), 1.0, (ear, i)); self.assertLessEqual(tp, -1.0, (ear, tp))
+        finally:
+            PC.speak = keep; os.environ.pop('GOLDCANDLE_PODCAST_EAR', None)
 
 
 if __name__ == '__main__':
