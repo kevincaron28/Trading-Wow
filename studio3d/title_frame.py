@@ -202,6 +202,11 @@ def _block(d, f, sizes, width, lettered):
     if not lettered: rows.append((f["show"], v2.fit(d, f["show"], show, width, "Black", 72), v2.GOLD, 9, 30, "show"))
     sf = v2.font(story, "Black")
     lines = _lines(d, f["story"], sf, width)
+    # Dec 23 (Kevin: "make sure we see full item names"): "Major Rejuvenation Potion" took three lines and ended in "…" on the
+    # title card. A name gets a smaller size (down to 70%) before it is ever cut; only a longer post title still ends in "…".
+    size = story
+    while len(lines) > 2 and size > story * 0.7:
+        size -= 4; sf = v2.font(size, "Black"); lines = _lines(d, f["story"], sf, width)
     if len(lines) > 2:   # two lines at most; a longer post title ends in "…" (words only, never a figure cut short)
         last = " ".join(lines[1:])
         while last and d.textlength(last + "…", font=sf) > width: last = last[:last.rfind(" ")] if " " in last else last[:-1]
