@@ -148,6 +148,22 @@ current prices (`src/lib/cooldowns.ts`).
 | **Worth doing** | The first craft by gold a day with at least 1 gold and 10% over the materials, the output listed in at least 2 auctions and selling at least once a day. The daily recap stores the table (`cooldowns`, recap format 1.6) and the daily show mentions the best one only on a day one is worth doing. |
 | **Watchlist** | The ready-made "Cooldown crafts" list holds every cooldown craft's output and materials (20 items). |
 
+### Camp index
+
+WoW Forever's camp objects (23 Dec 2026, ROADMAP F7): the items placed by a campfire (Sharpening Wheel, Faction Banner,
+Incense Candle, Tanning Rack, the campfire kits and the rest). Like the Cooldown Crafts index this is a table, not a level
+(`src/lib/camp.ts`, the app's Explore > Markets > Camp).
+
+| Part | Rule |
+|---|---|
+| **Which items** | The game's own item texts decide (`collector/build-camp.ts`, written into `src/data/camp.ts`): an item whose tooltip says it is a camp feature ("All camping features share a cooldown", "additional camp features", "Requires a Campfire nearby"). 39 objects on 23 Dec 2026. |
+| **Blueprints** | An item whose "Use:" line "Teaches you how to place ... at a campsite"; the object it teaches is its tooltip's created-item line. 26 Blueprints, each teaching one advanced object; the 13 others (the skill 20 ones and the basic kit) need none. Blueprints are listed and sold on every US house (checked on the published prices, 23 Dec 2026), so the table shows a Blueprint's price whenever one is listed. |
+| **Profit per craft** | The object's price after the house cut, minus its materials priced as on the Crafts list (the cheapest recipe when there are several). Deposits are not included. |
+| **Watchlist** | The ready-made "Camp & stations" list holds every camp object and Blueprint (65 items; list version 4 adds the 31 the first list missed). |
+
+To refresh the list after a game update: copy `items.json` and `tip/` from the data branch to a folder and run
+`node collector/build-camp.ts <folder>`, then update the watchlist if the test says so.
+
 ## Français
 
 Goblin Ledger publie des indices du marché pour chaque hôtel des ventes, à la manière des indices boursiers et de
@@ -204,3 +220,11 @@ les matériaux. Dix transmutations partagent une même recharge (47 heures pour 
 autres) : seule la meilleure compte un jour donné. La liste est classée par or par jour (profit par recharge × 24 ÷ les heures de la recharge), le profit par recharge reste affiché. Une création « vaut la peine » à partir de 1 pièce d’or et 10 % au-dessus
 des matériaux, si elle se vend chaque jour ; l’émission quotidienne n’en parle que ces jours-là. La liste toute prête
 « Créations à recharge » regroupe leurs productions et matériaux (20 objets).
+
+### Indice du camp
+
+Les objets de camp de WoW Forever (23 déc. 2026) : ce qu’on place près d’un feu de camp (meule à aiguiser, bannière de
+faction, bougie d’encens, râtelier de tannage, kits de feu de camp…). Comme l’indice des recharges, c’est un tableau : pour
+chaque objet, le coût de ses matériaux, son prix après commission et le profit d’une fabrication. Les objets et les plans
+viennent des textes du jeu (`collector/build-camp.ts`) : 39 objets, dont 26 s’apprennent avec un plan. Les plans se vendent
+à l’hôtel des ventes; leur prix s’affiche quand il y en a un en vente. La liste « Camp et ateliers » regroupe objets et plans.
