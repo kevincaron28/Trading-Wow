@@ -32,8 +32,8 @@ class Plan(unittest.TestCase):
         self.assertTrue(ev)
         kinds = {(e["anchor"], e["emote"]) for e in ev}
         self.assertIn(("grix", "wave"), kinds)          # "I'm Grix, with Zip, Fenwick and Mags."
-        self.assertTrue(any(e["emote"] == "salute" and e["anchor"] == "grix" for e in ev))   # sign-off
-        for e in ev: self.assertTrue(e["why"].startswith(("role", "story")), e)   # no script tags: role or story
+        self.assertTrue(any(e["emote"] in E.SIGN_MOVES and e["anchor"] == "grix" for e in ev))   # sign-off
+        for e in ev: self.assertTrue(e["why"].startswith(("role", "story", "sign-off")), e)   # no script tags: role, story or the sign-off
 
     def test_script_emote_is_used(self):
         meta = with_emotes(show(), ["cheer", "wave", "point", "laugh", "think", "clap", "nod", "bow"])
@@ -88,7 +88,7 @@ class Plan(unittest.TestCase):
     def test_avoids_the_habit_and_overlaps(self):
         meta = show()
         ev = E.plan(meta)
-        sign = [e for e in ev if e["emote"] == "salute"][0]
+        sign = [e for e in ev if meta["timeline"][e["index"]]["role"] == "sign"][0]
         ev2 = E.plan(meta, avoid=[(sign["start"] - .5, sign["end"] + .5, "grix")])
         self.assertFalse([e for e in ev2 if e["index"] == sign["index"]])
         for a in {e["anchor"] for e in ev}:
@@ -181,6 +181,74 @@ class Idle(unittest.TestCase):
         busy = [(i / 30 - 1, i / 30 + 1, "mags")]
         held = E.idle_arrays(meta, ["mags"], meta["total"], busy=busy)[("mags", "head")][1]
         self.assertEqual(held[i], 0.0)
+
+
+def sign_move(meta, avoid=()):
+    return next((e["emote"] for e in E.plan(meta, avoid=avoid) if meta["timeline"][e["index"]]["role"] == "sign"), None)
+
+
+class SignOff(unittest.TestCase):
+    """Sign-off variety (roadmap M8, Dec 23): four goodbyes, never the same two shows running."""
+    def test_four_moves_with_sequences_and_faces(self):
+        self.assertEqual(len(set(E.SIGN_MOVES)), 4)
+        for m in E.SIGN_NEW:
+            self.assertIn(m, E.MORE); self.assertIn(m, E.SEQ); self.assertIn(m, E.SPAN); self.assertIn(m, E.FACE)
+
+    def test_every_move_in_four_days_and_never_two_days_running(self):
+        import datetime as dt
+        day0 = dt.date(2026, 12, 1); seen = []
+        for d in range(70):
+            seen.append(sign_move(show(key=(day0 + dt.timedelta(d)).isoformat())))
+        self.assertNotIn(None, seen)
+        self.assertEqual(set(seen[:4]), set(E.SIGN_MOVES))
+        for x, y in zip(seen, seen[1:]): self.assertNotEqual(x, y)
+
+    def test_a_move_that_does_not_fit_gives_way_to_the_opposite_one_and_still_never_repeats(self):
+        # whatever each show could fit, a show plays its place's move or the one two places on, the next show the other two
+        for p in range(8):
+            today = {E.SIGN_MOVES[p % 4], E.SIGN_MOVES[(p + 2) % 4]}
+            tomorrow = {E.SIGN_MOVES[(p + 1) % 4], E.SIGN_MOVES[(p + 3) % 4]}
+            self.assertFalse(today & tomorrow)
+        meta = show(key="2026-12-10")
+        first, other = E.sign_options(meta, meta["timeline"][-1])
+        b = meta["timeline"][-1]
+        import show_habits as SH
+        t0, t1 = SH.on_screen(meta["timeline"])[len(meta["timeline"]) - 1]
+        land = E.sign_landing(b, first, t0, t1)
+        blocked = [(land - .1, land + .1, "grix")]         # something else of Grix's on the first move's word
+        got = sign_move(meta, avoid=blocked)
+        self.assertIn(got, (other, None))
+
+    def test_weekly_shows_move_one_place_a_week_and_kinds_differ_on_a_day(self):
+        a, b = show(key="2026-12-07"), show(key="2026-12-14")
+        for m in (a, b): m["show"]["host"] = "weekly"
+        self.assertNotEqual(E.sign_place(a) % 4, E.sign_place(b) % 4)
+        d, al = show(key="2026-12-07"), show(key="2026-12-07")
+        al["show"]["host"] = "alert"
+        self.assertNotEqual(sign_move(d), sign_move(al))
+
+    def test_lands_on_the_goodbye_after_the_cut_to_grix(self):
+        meta = show(key="2026-12-03")
+        ev = [e for e in E.plan(meta) if meta["timeline"][e["index"]]["role"] == "sign"][0]
+        b = meta["timeline"][ev["index"]]
+        import show_habits as SH
+        self.assertGreaterEqual(ev["land"], b["start"] + SH.sign_split(b))
+        self.assertGreater(ev["land"], b["words"][len(b["words"]) // 2][0])   # the last words, not the first
+        self.assertEqual(ev["why"], "sign-off rotation")
+
+    def test_the_coin_flip_day_keeps_the_flip(self):
+        import show_habits as SH
+        meta = show(key="2026-12-03")
+        s, e, k, why = SH.moment(meta["timeline"], "grix")
+        self.assertIsNone(sign_move(meta, avoid=[(s, e, "grix")]))
+
+    def test_switch_off_goes_back_to_the_script(self):
+        os.environ["GOLDCANDLE_SIGNOFF_ROTATION"] = "0"
+        try:
+            self.assertIsNone(E.sign_options(show(), show()["timeline"][-1]))
+            self.assertEqual(sign_move(show()), "salute")
+        finally:
+            del os.environ["GOLDCANDLE_SIGNOFF_ROTATION"]
 
 
 class Layers(unittest.TestCase):
