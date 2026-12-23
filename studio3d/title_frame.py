@@ -99,9 +99,13 @@ def facts(show, date):
     story, span = (title, strap[len(title) + 2:]) if title and strap.startswith(title + ", ") else (strap, "")
     way = "down" if s.get("tone") == "down" else "up"
     look = {"raid": "raid", "news": "news", "gap": "daily-up"}.get(kind, f"{kind}-{way}")
-    return dict(kind=kind, show=shows.name(kind).upper(), story=story, span=span.upper(), big=str(s.get("metric", "")).strip(),
+    french = show.get("lang") == "fr"   # the French weekly (media/french.py): its own show name and the French ruleset names
+    import french as FR
+    pills = realm(show.get("house", ""))
+    if french: pills = [(FR.RULESETS.get(l, l), c) for l, c in pills]
+    return dict(kind=kind, show=(FR.SHOW_NAME if french else shows.name(kind)).upper(), story=story, span=span.upper(), big=str(s.get("metric", "")).strip(),
                 tone=s.get("tone", "gold"), date=f"WOW FOREVER  •  {date}" if date else "WOW FOREVER", look=look,
-                realm=realm(show.get("house", "")))
+                realm=pills)
 
 
 # ---------------------------------------------------------------- ruleset and faction (Kevin, Dec 22: "add the ruleset and

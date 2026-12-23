@@ -1,0 +1,59 @@
+name: GoldCandle AI polish preview (before and after, private)
+# Kevin, Dec 23 ("Start both": a free AI pass tightens each script before it renders, figures always from the real data).
+# Runs studio3d/script_polish.py with the real free model (llama.cpp + Qwen2.5-1.5B-Instruct on this runner) on the sample
+# episodes, records how long it takes and how much memory it uses, and uploads before/after as a private artifact.
+# Hand-started only; plans no video, voices nothing and posts nothing. The live shows use the pass only when repository
+# variable GOLDCANDLE_AI_POLISH=on.
+on:
+  workflow_dispatch:
+    inputs:
+      gguf:
+        description: 'Model address (blank: Qwen2.5-1.5B-Instruct Q4_K_M)'
+        required: false
+        default: ''
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: goldcandle-ai-polish-preview
+  cancel-in-progress: true
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      OUT: ${{ github.workspace }}/ai-polish-preview
+      GH_TOKEN: ${{ github.token }}
+      GOLDCANDLE_AI_POLISH_GGUF: ${{ inputs.gguf }}
+    steps:
+      - name: Where the model goes
+        run: echo "AI_DIR=$RUNNER_TEMP/ai-polish" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Free model (llama.cpp and the GGUF)
+        run: |
+          [[ -n "$GOLDCANDLE_AI_POLISH_GGUF" ]] || unset GOLDCANDLE_AI_POLISH_GGUF
+          GITHUB_ENV="$RUNNER_TEMP/ai.env" bash studio3d/ci/install_ai_polish.sh
+          cat "$RUNNER_TEMP/ai.env" >> "$GITHUB_ENV"
+          grep -q GOLDCANDLE_AI_POLISH_SERVER "$RUNNER_TEMP/ai.env" || { echo "::error::the free model did not install"; exit 1; }
+      - name: Before and after on the sample episodes (short and long shows)
+        run: |
+          mkdir -p "$OUT"
+          for case in "daily" "alert" "raid" "gap" "weekly" "daily alert raid news"; do
+            name=$(echo "$case" | tr ' ' '-')
+            for mode in short long; do
+              /usr/bin/time -v -o "$OUT/$name-$mode.time" \
+                python studio3d/script_polish.py try --episodes media/ci/voice-samples --kinds $case --mode $mode \
+                  --out "$OUT/$name-$mode.json" > "$OUT/$name-$mode.txt" 2>&1 || true
+              grep -E "Elapsed|Maximum resident" "$OUT/$name-$mode.time" | sed "s/^/$name $mode: /"
+              python studio3d/script_polish.py summary "$OUT/$name-$mode.json" > "$OUT/$name-$mode.md" 2>/dev/null || true
+              { echo "### $case ($mode)"; cat "$OUT/$name-$mode.md"; echo; } | tee -a "$GITHUB_STEP_SUMMARY"
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-polish-preview
+          path: ai-polish-preview
+          retention-days: 14

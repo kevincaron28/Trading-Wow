@@ -16,6 +16,7 @@ import math, pathlib, re, subprocess as sp, tempfile, wave
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 import figure_stamp
+import french as FR   # the French weekly's words and numbers while it is composed (FR.ACTIVE)
 
 W, H, FPS, SR = 1080, 1920, 30, 48000
 TEMPLATE = "broadcast-v2"
@@ -82,12 +83,17 @@ def word_times(text: str, start: float, end: float) -> list[tuple[float, float, 
     return out
 
 def display_words(times):
-    """Captions show figures the way the screen does: '44 percent' -> '44%', 'one hundred' -> '100'."""
+    """Captions show figures the way the screen does: '44 percent' -> '44%', 'one hundred' -> '100'; in French
+    '44 pour cent' -> '44 %', and a lone ':' (French spacing) stays with the word before it."""
     out = []
     for a, b, w in times:
         bare = w.rstrip(".,;:!?"); tail = w[len(bare):]
         if bare == "percent" and out and re.match(r"^[\d.,]+$", out[-1][2]):
             out[-1] = (out[-1][0], b, out[-1][2] + "%" + tail); continue
+        if bare == "cent" and len(out) > 1 and out[-1][2] == "pour" and re.match(r"^[\d.,]+$", out[-2][2]):
+            out.pop(); out[-1] = (out[-1][0], b, out[-1][2] + FR.NBSP + "%" + tail); continue
+        if not bare and w in (":", ";", "!", "?") and out:
+            out[-1] = (out[-1][0], b, out[-1][2] + FR.NBSP + w); continue
         if bare == "hundred" and out and out[-1][2] == "one":
             out[-1] = (out[-1][0], b, "100" + tail); continue
         out.append((a, b, w))
@@ -339,7 +345,7 @@ SHORT_PERIOD = {"VS 7-DAY AVERAGE": "VS 7-DAY AVG", "IN 24 HOURS": "24 HOURS", "
 
 def period_words(kind):
     """What the big percent covers, in a few big words."""
-    return "VS 7-DAY AVERAGE" if kind == "alert" else "IN 7 DAYS" if kind == "weekly" else "IN 24 HOURS"
+    return FR.tr("VS 7-DAY AVERAGE" if kind == "alert" else "IN 7 DAYS" if kind == "weekly" else "IN 24 HOURS")
 
 def chart_card(im, d, s, w, h, right, c, unit="", ep=None):
     """Shared layout of the item price-line and index cards: the item, the big number with an arrow, the two figures it is made of
@@ -353,7 +359,7 @@ def chart_card(im, d, s, w, h, right, c, unit="", ep=None):
     # the narrow card beside the anchor, and the line takes it: about half again as tall there, a quarter on the full card.
     size = 84 if w < 700 else 104; my = y + 2; ly = my + int(size * 1.02) + 4
     # A recap airs hours after its period ended, so only an alert says "now".
-    keys = ("7-day avg", "now") if c["kind"] == "alert" else ("start", "end")
+    keys = ("7-day avg", "now") if c["kind"] == "alert" else (FR.tr("start"), FR.tr("end"))
     kf, vf, af = font(SMALL, "SemiBold"), font(38, "ExtraBold"), font(34, "Bold")
     parts = [(keys[0].capitalize() + " ", kf, MUTED), (with_unit(s["before_label"], unit), vf, MUTED), ("   →   ", af, MUTED),
              (keys[1].capitalize() + " ", kf, MUTED), (with_unit(s["after_label"], unit), vf, WHITE)]
@@ -431,7 +437,7 @@ def card_static(ep, s, size=None) -> tuple[Image.Image, dict]:
         geo["bars"] = (40, top, w - 40, step)
         if s["label"] in INDEX_LABELS and not s.get("before_key"):   # an index card without its line: points, from start to end
             span = "WEEK" if ep.get("kind") == "weekly" else "DAY"
-            geo["bar_keys"], geo["unit"] = (f"START OF {span}", f"END OF {span}"), " pts"
+            geo["bar_keys"], geo["unit"] = (FR.tr(f"START OF {span}"), FR.tr(f"END OF {span}")), " pts"
         boxes.update(before=(26, top - 10, w - 26, top + 84), after=(26, top + step - 10, w - 26, top + step + 84))
     else:
         d.line((40, cy + 30, w - 40, cy + 30), fill=LINE, width=2)
@@ -446,18 +452,32 @@ def card_static(ep, s, size=None) -> tuple[Image.Image, dict]:
     b = draw_lines(d, 40, h - 24 - note_h + 6, note, MUTED); boxes["note"] = (26, b[1] - 8, w - 26, h - 12)
     return im, geo
 
-MONEY = re.compile(r"(?:([\d,]+)g)?\s*(?:(\d+)s)?\s*(?:(\d+)c)?")
+MONEY = re.compile(r"(?:([\d,\u00a0]+)g)?\s*(?:(\d+)s)?\s*(?:(\d+)c)?")
 def _copper(text):
-    """Copper in a card label like '3g 12s 99c', '+46s' or '19g'; None for anything else."""
+    """Copper in a card label like '3g 12s 99c', '+46s', '19g' or the French '1 234g'; None for anything else."""
     m = MONEY.fullmatch(str(text or "").strip().lstrip("+−-").strip())
     if not m or not any(m.groups()): return None
-    g, s, c = (int((x or "0").replace(",", "")) for x in m.groups()); return g * 10000 + s * 100 + c
+    g, s, c = (int((x or "0").replace(",", "").replace("\u00a0", "")) for x in m.groups()); return g * 10000 + s * 100 + c
+
+def _fr_num(w):
+    """A French spoken number: '81', '4,5' (decimal comma); None for anything else."""
+    return float(w.replace(",", ".")) if re.fullmatch(r"\d+(?:,\d{1,2})?", w) else None
 
 def spoken_figures(words):
     """(start, kind, value) for every figure in a line's timed words: money in copper, percent, or a plain number."""
     out, i, n = [], 0, len(words); bare = [w.strip(".,;:!?") for _, _, w in words]
     num = lambda w: float(w.replace(",", "")) if re.fullmatch(r"[\d,]*\.?\d+", w) else None
     while i < n:
+        if FR.ACTIVE:   # the French weekly: '81 pour cent', '12 pièces d'or et 40 d'argent', '57 pièces d'argent'
+            v = _fr_num(bare[i]); unit = bare[i + 1] if i + 1 < n else ""; nxt = bare[i + 2] if i + 2 < n else ""
+            if v is None: i += 1; continue
+            if unit == "pour" and nxt == "cent": out.append((words[i][0], "percent", v)); i += 3; continue
+            if unit in ("pièce", "pièces") and nxt in ("d'or", "d'argent"):
+                copper = v * (10000 if nxt == "d'or" else 100); j = i + 3
+                if j + 2 < n and bare[j] == "et" and _fr_num(bare[j + 1]) is not None and bare[j + 2] in ("d'argent", "de"):
+                    copper += _fr_num(bare[j + 1]) * (100 if bare[j + 2] == "d'argent" else 1); j += 3 + (bare[j + 2] == "de")
+                out.append((words[i][0], "money", copper)); i = j; continue
+            out.append((words[i][0], "number", v)); i += 1; continue
         v = num(bare[i]); unit = bare[i + 1] if i + 1 < n else ""
         if v is None: i += 1; continue
         if unit in ("gold", "silver"):
@@ -482,10 +502,11 @@ def card_cues(s, words):
     for at, kind, v in spoken_figures(words):
         for part, label in parts:
             if part in lit: continue
-            text = str(label or ""); c = _copper(text); m = re.fullmatch(r"[+−-]?([\d,.]*\d)(%?)(?: LESS| items)?", text.strip())
+            text = str(label or ""); c = _copper(text); m = re.fullmatch(r"[+−-]?([\d,.]*\d)\u00a0?(%?)(?: LESS| items)?", text.strip())
+            val = (lambda x: float(x.replace(",", ".")) if FR.ACTIVE else float(x.replace(",", "")))
             ok = (kind == "money" and c is not None and abs(c - v) < 100) or \
                  (kind != "money" and m and ((m.group(2) == "%") == (kind == "percent") or (part in bare and kind == "number"))
-                  and float(m.group(1).replace(",", "")) == v)
+                  and val(m.group(1)) == v)
             if ok:
                 cues.append((at, part))
                 if part.startswith("row"): lit.add(part)
@@ -559,7 +580,7 @@ def draw_card_dynamic(card, geo, s, t, lead, cues=()):
         x0, y, x1, step = geo["bars"]; vals = [s["before"], s["after"]]; m = max(vals) * 1.05
         for i, v in enumerate(vals):
             yy = y + i * step
-            key = geo.get("bar_keys", (s.get("before_key", "BEFORE"), s.get("after_key", "NOW")))[i]
+            key = geo.get("bar_keys", (s.get("before_key", FR.tr("BEFORE")), s.get("after_key", FR.tr("NOW"))))[i]
             val = with_unit([s["before_label"], s["after_label"]][i], geo.get("unit", ""))
             for vs in (42, 38, 34, 30):   # a narrow card (beside a goblin) shrinks the figure before the key overlaps it
                 vf = font(vs, "ExtraBold")
@@ -649,7 +670,7 @@ def ticker_strip(items, t, speed=170) -> Image.Image:
                 d.ellipse((x + wdt - 42, 24, x + wdt - 32, 34), fill=(70, 90, 112))
             x += wdt
     d.rectangle((0, 0, L - 14, im.height), fill=GOLD)
-    d.text((SAFE_L - 40, 14), "MARKET WIRE", font=fit(d, "MARKET WIRE", 25, L - 40, "Black"), fill=INK)
+    d.text((SAFE_L - 40, 14), FR.tr("MARKET WIRE"), font=fit(d, FR.tr("MARKET WIRE"), 25, L - 40, "Black"), fill=INK)
     d.line((0, 0, W, 0), fill=LINE, width=2)
     return im
 

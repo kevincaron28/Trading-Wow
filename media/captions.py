@@ -15,12 +15,16 @@ MIN_SECONDS = 0.7     # a cue stays at least this long, unless the next one star
 
 
 def _display(words):
-    """(start, end, word) with figures as on screen: '44 percent' -> '44%', 'one hundred' -> '100'."""
+    """(start, end, word) with figures as on screen: '44 percent' -> '44%', 'one hundred' -> '100', '44 pour cent' -> '44 %'."""
     out = []
     for a, b, w in words:
         bare = w.rstrip(".,;:!?"); tail = w[len(bare):]
         if bare == "percent" and out and re.match(r"^[+\-]?[\d.,]+$", out[-1][2]):
             out[-1] = (out[-1][0], b, out[-1][2] + "%" + tail); continue
+        if bare == "cent" and len(out) > 1 and out[-1][2] == "pour" and re.match(r"^[+\-]?[\d.,]+$", out[-2][2]):
+            out.pop(); out[-1] = (out[-1][0], b, out[-1][2] + "\u00a0%" + tail); continue   # French: '81 pour cent' -> '81 %'
+        if not bare and w in (":", ";", "!", "?") and out:   # French spacing: the sign stays with the word before it
+            out[-1] = (out[-1][0], b, out[-1][2] + "\u00a0" + w); continue
         if bare == "hundred" and out and out[-1][2] == "one":
             out[-1] = (out[-1][0], b, "100" + tail); continue
         out.append((a, b, w))
