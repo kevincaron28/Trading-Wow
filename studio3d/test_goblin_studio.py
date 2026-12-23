@@ -93,13 +93,17 @@ def test_replica_set():
     # panels, arched windows, a clean room; nothing from any game
     src = (HERE / "studio_replica.py").read_text()
     for k in ("def big_screen(", "def top_works(", "def goods_panels(", "def arched_windows(", "def desk_front(",
-              "def platform(", "def clear_out(", "def back_window(", "def build("):
+              "def platform(", "def clear_out(", "def back_window(", "def build(", "def live_screen("):
         assert k in src, k
     import studio_pictures as SP
     if SP.np is not None:
         a = SP.emerald_chart(256, 110)
         assert a.shape == (110, 256, 4) and 0 <= a.min() and a.max() <= 1
         assert a[..., 1].mean() > a[..., 0].mean()          # green
+        b = SP.emerald_backdrop(128, 64); assert b.shape == (64, 128, 4) and b[..., 1].mean() > b[..., 0].mean()
+    # Kevin, Dec 23: "make sure the screen in back works to visually show information or charts": the episode's own lead
+    # screen (real candles, title, move) is moved onto the big screen, not left out
+    assert 'LIVE_ROOT = "Wall lead"' in src and "live_screen()" in src
 
 
 if __name__ == "__main__":

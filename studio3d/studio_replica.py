@@ -24,7 +24,7 @@ from mathutils import Matrix, Vector
 import goblin_studio as G
 from goblin_studio import Piece, T, FACE, side_wall_frame
 
-SCREEN_Y, SCREEN_HALF, SCREEN_Z0, SCREEN_Z1, SCREEN_SAG = 2.40, 2.90, 1.45, 4.25, .34
+SCREEN_Y, SCREEN_HALF, SCREEN_Z0, SCREEN_Z1, SCREEN_SAG = 2.40, 2.90, 1.45, 4.25, 0.0
 PANEL = (.82, .95, 2.475, 3.525)    # local units, shown PANEL_SCALE times bigger (so the goods grow with the frame)
 PANEL_SCALE = 1.6        # along the angled wall from its inner end, width, bottom z, top z
 WINDOW = (2.75, 2.10, .85, 3.55)       # along, width, sill z, straight height (the arch adds width / 2)
@@ -46,6 +46,17 @@ KEEP_WORDS = ("grix", "mags", "fenwick", "zip", "camera", "cam_", "armature", "r
               "goldcandle candle", "candle flame")
 
 
+LIVE_ROOT = "Wall lead"          # newsroom_trading_floor.video_wall's lead screen: the episode's own chart and numbers
+
+
+def _in_live_screen(o):
+    p = o
+    while p is not None:
+        if p.name == LIVE_ROOT or p.name.startswith(LIVE_ROOT + "."): return True
+        p = p.parent
+    return False
+
+
 def _is_anchor(o):
     n = o.name.lower(); p = o
     while p is not None:
@@ -60,6 +71,7 @@ def clear_out():
     gone = 0
     for o in list(bpy.context.scene.objects):
         if _is_anchor(o) or o.name.startswith("Replica"): continue
+        if _in_live_screen(o) and not o.name.startswith(("Wall lead bezel", "Wall lead bolt", "Wall lead panel")): continue
         out = o.name.startswith(OUT_PREFIX)
         if not out and not o.get(G.TAG) and o.type in ("MESH", "FONT", "CURVE", "LIGHT"):
             try:
@@ -114,7 +126,9 @@ def _curve_point(u):
 
 def big_screen(m):
     import studio_pictures as SP
-    mat = G._picture_material("Replica emerald chart", SP.emerald_chart(2048, 880), 2.6)
+    live = live_screen()
+    pic = SP.emerald_backdrop(1024, 512) if live else SP.emerald_chart(2048, 880)
+    mat = G._picture_material("Replica emerald backdrop" if live else "Replica emerald chart", pic, 2.0 if live else 2.6)
     me = bpy.data.meshes.new("Replica emerald screen"); vs, fs, uvs = [], [], []
     n = 32
     for i in range(n + 1):
@@ -150,6 +164,31 @@ def big_screen(m):
     # a dark iron surround behind it all, so the frame reads against the wall
     p.box("screen_iron", T(0, SCREEN_Y + .12, (SCREEN_Z0 + SCREEN_Z1) / 2 + .2), (2 * SCREEN_HALF + 1.2, .06, SCREEN_Z1 - SCREEN_Z0 + 1.6))
     p.done()
+
+
+def live_screen():
+    """Moves the episode's own lead screen (its story's real candles, title, move, note and price axis, built from the
+    episode data by newsroom_trading_floor.py) onto the big emerald screen, scaled to fill it, and returns whether it was
+    there. Without it (an older newsroom file) the screen shows a fixed chart picture instead."""
+    root = bpy.data.objects.get(LIVE_ROOT)
+    if root is None: return False
+    w0, h0 = 1.80, 1.0125                                  # video_wall's lead screen size
+    k = min(2 * SCREEN_HALF * .92 / w0, (SCREEN_Z1 - SCREEN_Z0) * .90 / h0)
+    root.matrix_world = Matrix.Translation((0, SCREEN_Y - .025, (SCREEN_Z0 + SCREEN_Z1) / 2)) @ Matrix.Diagonal((k, k, k, 1))
+    root[G.TAG + "_live"] = True
+    # a touch brighter than on the old wall: the big screen reads across the room, as the picture's glowing chart does
+    seen = set()
+    for o in bpy.context.scene.objects:
+        if not _in_live_screen(o): continue
+        for sl in getattr(o, "material_slots", []):
+            mt = sl.material
+            if not mt or mt.name in seen or not mt.use_nodes: continue
+            seen.add(mt.name)
+            for nd in mt.node_tree.nodes:
+                if nd.type == "EMISSION": nd.inputs["Strength"].default_value *= 1.5
+                elif nd.type == "BSDF_PRINCIPLED" and nd.inputs["Emission Strength"].default_value > 0:
+                    nd.inputs["Emission Strength"].default_value *= 1.5
+    return True
 
 
 def top_works(m):
@@ -494,7 +533,7 @@ def platform_lanterns(m, arc):
 def build(m, arc):
     """The whole replica set; returns a short report for goblin_studio's log."""
     m = replica_materials(m); rep = {"cleared": clear_out(), "dark room": dark_room(m)}
-    big_screen(m); top_works(m); back_window(m); rep["lamps"] = warm_lamps(m)
+    big_screen(m); rep["live screen"] = bool(bpy.data.objects.get(LIVE_ROOT)); top_works(m); back_window(m); rep["lamps"] = warm_lamps(m)
     rep["goods panels"] = goods_panels(m)
     rep["windows"] = arched_windows(m)
     rep["desk wood"] = desk_front(m, arc)

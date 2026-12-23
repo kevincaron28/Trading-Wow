@@ -147,3 +147,14 @@ def emerald_chart(w=2048, h=900, seed=11):
             yy = y0 + (y1 - y0) * t; xx = x0 + (x1 - x0) * t
             _box(img, xx - .002, yy - .004, xx + .002, yy + .004, (1.0, 0.95, 0.30), .95)
     return np.clip(img, 0, 1)
+
+
+def emerald_backdrop(w=1024, h=512):
+    """The big screen's ground behind the live chart: deep emerald, a faint grid, darker toward the edges."""
+    img = np.zeros((h, w, 4)); img[..., 3] = 1
+    ys = np.linspace(-1, 1, h)[:, None]; xs = np.linspace(-1, 1, w)[None, :]
+    v = 1 - .35 * (xs ** 2) - .25 * (ys ** 2)
+    img[..., 0] = .006 * v; img[..., 1] = .085 * v; img[..., 2] = .040 * v
+    for k in range(1, 10): _box(img, 0, k / 10 - .0012, 1, k / 10 + .0012, (0.10, 0.40, 0.20), .25)
+    for k in range(1, 20): _box(img, k / 20 - .0007, 0, k / 20 + .0007, 1, (0.10, 0.40, 0.20), .18)
+    return np.clip(img, 0, 1)
