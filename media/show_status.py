@@ -137,6 +137,11 @@ def pipeline_health(runs_by_file, now=None):
             row["running_since"] = since.isoformat().replace("+00:00", "Z") if since else ""
             if since and (now - since).total_seconds() > stuck_h * 3600:
                 row["state"], row["note"] = "stuck", f"a run has been going for over {stuck_h:g} h"
+            elif since:
+                # Dec 23: a run going within its limit is working, not late (a show that renders for hours leaves no
+                # successful run behind meanwhile, and a show whose one render part was redone ends as "failure" though
+                # it posted: the Dec 23 daily raised a false "late" while the weekly was rendering)
+                row["state"] = "ok"
             elif not last_ok or (now - last_ok).total_seconds() > late_h * 3600:
                 row["state"], row["note"] = "late", f"no successful run in the last {late_h:g} h"
             else:
