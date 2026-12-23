@@ -30,8 +30,8 @@ class Rulesets(unittest.TestCase):
         self.assertEqual([r["key"] for r in s["rows"]], ["PvP", "Normal", "RP", "RP-PvP"])
         self.assertEqual([r["best"] for r in s["rows"]], [False, False, True, False])
         self.assertEqual([r["label"] for r in s["rows"]], ["4g 77s 34c", "6g 28s 41c", "2g 84s 95c", "4g 5c"])
-        self.assertEqual(s["voice"], "One item, four rulesets, Horde side. On RP, Living Essence costs 2 gold, 85 silver. "
-                                     "On Normal, 6 gold, 28 silver. That's 55 percent less on RP.")
+        self.assertEqual(s["voice"], "One item across the rulesets, Horde side. Cheapest is RP, where Living Essence costs 2 gold, 85 silver. "
+                                     "Priciest is Normal, at 6 gold, 28 silver. That's 55 percent less on RP.")
         self.assertNotIn("item", s)   # add_candles would turn it into a one-house candle card
 
     def test_small_spreads_and_odd_hours_make_no_card(self):

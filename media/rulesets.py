@@ -56,6 +56,7 @@ def scene(snaps, catalog, now, fmt, in_snapshot=None, skip=()):
                     rows=[dict(key=title[k], value=rows[k][1], label=gold(rows[k][1]), best=k == lo) for k, _, _ in RULESETS],
                     strap_title=f"{nm}, on every ruleset",
                     note=f"Horde market price, same hour • {title[lo]} is cheapest",
-                    voice=f"One item, four rulesets, Horde side. On {title[lo]}, {nm} costs {speech_gold(rows[lo][1])}. "
-                          f"On {title[hi]}, {speech_gold(rows[hi][1])}. That's {less} percent less on {title[lo]}.")
+                    # Script research idea 8: the line said "four rulesets" and named two; it now says which two it names.
+                    voice=f"One item across the rulesets, Horde side. Cheapest is {title[lo]}, where {nm} costs {speech_gold(rows[lo][1])}. "
+                          f"Priciest is {title[hi]}, at {speech_gold(rows[hi][1])}. That's {less} percent less on {title[lo]}.")
     return None

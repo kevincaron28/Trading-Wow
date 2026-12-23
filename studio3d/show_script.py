@@ -443,6 +443,11 @@ def hook(ep):
     if kind == "news":
         n = news_count(ep); what = {"HOTFIXES": "hotfixes", "PATCH NOTES": "patch notes"}.get(label)
         card.update(metric=(f"{n} CHANGE" + ("S" if n != 1 else "")) if n else "JUST POSTED", strap_title=f"Blizzard {what}" if what else name)
+        # Script research idea 2 (Kevin, Dec 23: "Ideas 1, 2, 3 and 8"): when the post lists more changes than the show reads
+        # (produce.py keeps the ones that touch an item with a price), the hook says so in the post's own words, so it never
+        # promises a change the viewer doesn't hear.
+        read = sum(1 for sc in ep["scenes"][1:] if sc.get("voice"))
+        if n and read < n: return f"{n} change{'s' if n != 1 else ''} from Blizzard, and here's what matters for your gold.", card
         if n: return f"{n} change{'s' if n != 1 else ''} from Blizzard: {'the ' + what + ' are out' if what else name}.", card
         if label == "WOWHEAD REPORTS":   # a Blizzard announcement Wowhead reported (media/wowhead.py), in our words
             card.update(metric="JUST IN"); return f"Forever news: {name}.", card
