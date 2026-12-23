@@ -69,5 +69,23 @@ class FreshCheckTests(unittest.TestCase):
             self.assertFalse(F.check_folder(t, NOW, latest(4 * G), env={"GOLDCANDLE_FRESH_CHECK": "off"})[0])
 
 
+    def test_prices_read_without_pillow(self):
+        # Dec 23: the publish job has no Pillow; reading prices through produce (which imports render) failed there.
+        import subprocess, textwrap
+        code = textwrap.dedent("""
+            import io, json, sys, urllib.request
+            sys.modules["PIL"] = None                      # as on the publish runner: importing Pillow fails
+            sys.path.insert(0, "media")
+            import fresh_check as f
+            class R(io.BytesIO):
+                def __enter__(self): return self
+                def __exit__(self, *a): return False
+            urllib.request.urlopen = lambda req, timeout=0: R(json.dumps({"items": {"1": [1, 2]}}).encode())
+            print(json.dumps(f.latest_prices()))
+        """)
+        out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=str(pathlib.Path(__file__).resolve().parent.parent))
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(json.loads(out.stdout.strip().splitlines()[-1]), {"items": {"1": [1, 2]}}, out.stdout)
+
 if __name__ == "__main__":
     unittest.main()

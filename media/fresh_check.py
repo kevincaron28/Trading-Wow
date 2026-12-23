@@ -113,11 +113,31 @@ def _gold(copper):
     return f"{g}g {s:02d}s" if g else f"{s}s {c:02d}c"
 
 
+# The same data file produce.py reads (produce.BASE, produce.HOUSE). Read here with the standard library only: the publish
+# and catch-up jobs install no Pillow, and importing produce (which imports render, which needs Pillow) failed there on
+# Dec 23 with ModuleNotFoundError, so no call was checked.
+DATA_BASE, HOUSE = "https://data.kcaron.top/", 113
+MAX_BYTES = 24 * 1024 * 1024
+
+
+def _fetch(path):
+    import time, urllib.request
+    for i in range(3):
+        try:
+            req = urllib.request.Request(DATA_BASE + path + "?t=" + str(int(time.time()) // 60),
+                                         headers={"User-Agent": "GoldCandleMedia/1.0", "Accept": "application/json"})
+            with urllib.request.urlopen(req, timeout=35) as res:
+                data = res.read(MAX_BYTES + 1)
+            if len(data) > MAX_BYTES: raise ValueError("data file too large")
+            return json.loads(data)
+        except (OSError, ValueError):
+            if i == 2: raise
+            time.sleep(2 ** i)
+
+
 def latest_prices():
-    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
     try:
-        import produce
-        return produce.fetch(f"latest/{produce.HOUSE}.json")
+        return _fetch(f"latest/{HOUSE}.json")
     except Exception as e:   # network, JSON or size: post anyway, say why
         print(f"::warning::Could not read the latest prices ({type(e).__name__}); calls not checked.")
         return None
