@@ -6,9 +6,12 @@ import { SALES_STEPS, loadFilters, saveFilters, type MoneyFilters } from "../app
 import { houseId, openChart, setState, useStore, type Faction } from "../app/store";
 import { clearCache } from "../data/live";
 import { PullToRefresh } from "./PullToRefresh";
-import { bumpRefresh, useCatalog, useMeta, useQuotes, useRecipes } from "./data";
+import { bumpRefresh, useCatalog, useHistories, useMeta, useQuotes, useRecipes } from "./data";
 import { PROFESSIONS, craftGoldPerDay, profitableCrafts, type CraftSort } from "../lib/crafting";
 import { bestCooldown, cooldownCrafts, cooldownHours, type CooldownRow } from "../lib/cooldowns";
+import { RAIDS, basketGear, basketItems, basketPrice, cheapestHour, type Raid } from "../lib/raids";
+import { BUILT_IN_WATCHLISTS } from "../data/watchlists";
+import { activeZone } from "../lib/time";
 import { ChangePill, ErrorMsg, ItemIcon, Loading, Money, formatPct } from "./parts";
 import { HouseBadge } from "./WatchlistScreen";
 import { BrowseView } from "./BrowseView";
@@ -16,8 +19,10 @@ import { lazyScreen } from "./lazy";
 
 const IndexesView = lazyScreen(() => import("./IndexesView").then((m) => m.IndexesView));
 
-type View = "gainers" | "losers" | "topSellers" | "mostListed" | "deals" | "flips" | "crafts" | "cooldowns";
-const VIEWS: View[] = ["gainers", "losers", "topSellers", "mostListed", "deals", "flips", "crafts", "cooldowns"];
+type View = "gainers" | "losers" | "topSellers" | "mostListed" | "deals" | "flips" | "crafts" | "cooldowns" | "raids";
+const VIEWS: View[] = ["gainers", "losers", "topSellers", "mostListed", "deals", "flips", "crafts", "cooldowns", "raids"];
+/** The built-in Raid consumables list as shipped: every raid basket starts from it (ROADMAP F3). */
+const RAID_LIST = BUILT_IN_WATCHLISTS.find((w) => w.id === "raid")?.items ?? [];
 /** Professions offered as filters on Profitable crafts (the ones whose recipes make tradable items). */
 const CRAFT_PROFESSIONS = [171, 164, 185, 333, 202, 129, 165, 186, 197];
 /** Item class of recipes, patterns, plans, formulas and schematics. */
@@ -110,6 +115,9 @@ export function ExploreScreen() {
     return { rows, best: bestCooldown(rows, quotes.data) };
   }, [view, recipes.data, quotes.data, s.priceField, s.faction]);
 
+  // Raid night (23 Dec 2026, ROADMAP F3): one basket per raid, priced now; opening one reads its hourly history.
+  const [openRaid, setOpenRaid] = useState<Raid["id"] | null>(null);
+
   const factionName = (f: Faction) => t(s.lang, f === "blackwater" ? "blackwaterShort" : f);
   const name = (id: number) => catalog.data?.get(id)?.name[s.lang] ?? `#${id}`;
   const num = (n: number) => n.toLocaleString(localeOf(s.lang));
@@ -164,6 +172,7 @@ export function ExploreScreen() {
         </div>
       )}
       {view === "cooldowns" && <p class="hint">{t(s.lang, "cooldownsHint")}</p>}
+      {view === "raids" && <p class="hint">{t(s.lang, "raidsHint")}</p>}
       {view === "flips" && (
         <div class="hint">
           <p>{t(s.lang, "flipsHint")}</p>
@@ -229,6 +238,26 @@ export function ExploreScreen() {
             </li>
           ))}
           {cooldowns.rows.length === 0 && <p class="state-msg">{recipes.data ? t(s.lang, "noResults") : t(s.lang, "loading")}</p>}
+        </ul>
+      ) : view === "raids" ? (
+        <ul class="rows">
+          {RAIDS.map((r) => {
+            const items = basketItems(r, RAID_LIST);
+            const price = basketPrice(items, quotes.data!, s.priceField);
+            return (
+              <li key={r.id} class={`row${openRaid === r.id ? " cd-open" : ""}`}>
+                <button type="button" class="row-main no-pill" aria-expanded={openRaid === r.id} onClick={() => setOpenRaid(openRaid === r.id ? null : r.id)}>
+                  <span class="row-name">
+                    <span class="name">{r.name}</span>
+                    <span class="sub">{t(s.lang, "raidPlayers").replace("{n}", String(r.players))}{r.fire ? ` · ${t(s.lang, "raidFireAdded")}` : ""}</span>
+                    <span class="sub">{t(s.lang, "raidBasketCount").replace("{n}", String(price.priced))}{price.missing ? ` · ${t(s.lang, "raidNotListed").replace("{n}", String(price.missing))}` : ""}</span>
+                  </span>
+                  <span class="row-price"><Money copper={price.priced ? price.total : null} lang={s.lang} short /></span>
+                </button>
+                {openRaid === r.id && <RaidDetail raid={r} items={items} house={house} />}
+              </li>
+            );
+          })}
         </ul>
       ) : view === "flips" ? (
         <ul class="rows">
@@ -321,6 +350,52 @@ function CooldownDetail({ row, cut }: { row: CooldownRow; cut: number }) {
         <div><dt>{t(s.lang, "soldDay")}</dt><dd>{row.soldPerDay == null ? "–" : `~${Math.round(row.soldPerDay).toLocaleString(localeOf(s.lang))}`}</dd></div>
       </dl>
       <button type="button" class="btn ghost" onClick={() => openChart(row.item)}>{t(s.lang, "cooldownChart")}</button>
+    </div>
+  );
+}
+
+/**
+ * One raid basket opened in Raid night: the cheapest hour of the raid week before reset (from the items' hourly
+ * history), the basket's items, and for Onyxia's Lair the fire resistance gear listed now.
+ */
+function RaidDetail({ raid, items, house }: { raid: Raid; items: number[]; house: number }) {
+  const s = useStore();
+  const catalog = useCatalog();
+  const meta = useMeta();
+  const quotes = useQuotes(house);
+  const histories = useHistories(house, items);
+  const cheapest = useMemo(() => {
+    if (!histories.data) return undefined;
+    const field = s.priceField === "min" ? "minBuyout" : "market";
+    const series = new Map([...histories.data].map(([id, h]) => [id, h.hourly.map((p) => ({ time: p.time, price: p[field] }))]));
+    return cheapestHour(series, Math.floor(Date.now() / 1000), s.region);
+  }, [histories.data, s.priceField, s.region]);
+  const when = (t0: number) => new Date(t0 * 1000).toLocaleString(localeOf(s.lang), { weekday: "long", hour: "numeric", timeZone: activeZone() });
+  const gear = basketGear(raid).filter(([id]) => (quotes.data?.get(id)?.auctions ?? 0) > 0);
+  const row = (id: number, extra?: string) => {
+    const q = quotes.data?.get(id);
+    const price = q && q.auctions > 0 ? q[s.priceField] : null;
+    return (
+      <li key={id}>
+        <button type="button" class="reagent" onClick={() => openChart(id)}>
+          <ItemIcon item={catalog.data?.get(id)} meta={meta.data} size={20} />
+          <span class="reagent-name">{catalog.data?.get(id)?.name[s.lang] ?? `#${id}`}{extra ? <span class="tag">{extra}</span> : null}</span>
+          <span class="reagent-price">{price == null ? <span class="muted">{t(s.lang, "notListed")}</span> : <Money copper={price} lang={s.lang} short />}</span>
+        </button>
+      </li>
+    );
+  };
+  return (
+    <div class="craft-card cd-detail">
+      <p class="sheet-label">
+        {cheapest === undefined ? t(s.lang, "loading") : cheapest == null ? t(s.lang, "raidCheapestNone") : t(s.lang, "raidCheapest").replace("{when}", when(cheapest.next)).replace("{pct}", formatPct(cheapest.pct, s.lang)).replace("{n}", String(cheapest.weeks))}
+      </p>
+      <ul class="reagents">{items.map((id) => row(id))}</ul>
+      {gear.length > 0 && (<>
+        <p class="sheet-label">{t(s.lang, "raidFireGear")}</p>
+        <ul class="reagents">{gear.map(([id, fr]) => row(id, `+${fr}`))}</ul>
+      </>)}
+      <p class="muted">{t(s.lang, "raidInGameCheck")}</p>
     </div>
   );
 }
