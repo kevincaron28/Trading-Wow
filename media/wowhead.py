@@ -82,6 +82,41 @@ def parse(data: bytes) -> list[dict]:
     return out
 
 
+VERB = r"(buffed|nerfed|hotfixed|fixed|removed|renamed|reduced|increased|changed|adjusted|disabled|reverted)"
+SMALL = {"and", "of", "the", "a", "an", "to", "for", "in", "on", "with", "&"}
+CARD = 26   # the title card fits two lines of about 13 letters
+
+
+def subject(title: str) -> dict | None:
+    """What changed and how, from the story's headline (Kevin, Dec 22: "the patch notes and updates episodes actually list
+    the updates"): {"what": "Arcanum of Rapidity Enchant", "verb": "buffed", "extra": "for casters"}, or None. Only the
+    changed thing's name and the direction are kept; Wowhead's own sentences are never read out."""
+    t = re.sub(r"\s+in\s+(wow:\s*)?forever(\s+hotfix(es)?)?\s*$|\s+(wow:\s*)?forever\s+hotfix(es)?\s*$", "", title.strip(), flags=re.I)
+    parts = [x.strip() for x in re.split(r"\s+[-\u2013\u2014:]\s+", t) if x.strip()]
+    for part in reversed(parts):
+        m = re.match(r"^(nerfs?|buffs?|changes?|fix(?:es)?)\s+(?:coming\s+)?to\s+(?:the\s+)?(.+)$", part, re.I)
+        if m:
+            verb = {"n": "nerfed", "b": "buffed", "c": "changed", "f": "fixed"}[m.group(1)[0].lower()]
+            return dict(what=m.group(2).strip(), verb=verb, extra="")
+        m = re.match(rf"^(?:another\s+)?(?:the\s+)?(.+?)\s+(?:has\s+been\s+|have\s+been\s+|being\s+)?{VERB}\b\s*(.*)$", part, re.I)
+        if m and len(m.group(1).split()) <= 8:
+            what = re.sub(r"^(another|new)\s+", "", m.group(1), flags=re.I).strip()
+            extra = m.group(3).strip()
+            extra = extra if (re.match(r"^(for|in|on|at|with)\b", extra, re.I) and len(extra.split()) <= 5
+                              and not re.search(r"yesterday|today|latest|'s\b|\bforever\b", extra, re.I)) else ""
+            return dict(what=what, verb=m.group(2).lower(), extra=extra.lower())
+    return None
+
+
+def card_title(what: str, verb: str) -> str:
+    """'<what> <verb>' cut by whole words to fit the title card, never ending on 'and', 'of' and the like."""
+    words = what.split()
+    while len(words) > 1 and (len(" ".join(words + [verb])) > CARD or words[-1].lower() in SMALL):
+        words.pop()
+    while len(words) > 1 and words[-1].lower() in SMALL: words.pop()
+    return " ".join(words + [verb])
+
+
 def topic(story: dict) -> dict | None:
     """The story told in GoldCandle's own words, or None when it fits no topic we can say ourselves.
 
@@ -114,17 +149,28 @@ def topic(story: dict) -> dict | None:
             extra = f"If you play a {c}, check the details before you spend gold on new gear."
         return dict(kind="class", title=f"{C} {way} {short_when}".replace(" soon", ""), metric={"buffs": "BUFF", "nerfs": "NERF"}.get(way, "CHANGE"),
                     voice=(f"{C} players, {way} just went live. {extra}" if live else f"{C} players, {way} are on the way {when}. {extra}"))
-    if re.search(r"\bhotfix", low):
-        return dict(kind="hotfix", title="New Forever hotfixes", metric="HOTFIX",
-                    voice="Blizzard pushed new hotfixes for Forever. Wowhead has the full list, linked below.")
+    # Kevin, Dec 22: "the patch notes and updates episodes actually list the updates": a hotfix or patch story names what
+    # changed (from its headline, and Blizzard's own lines when the forum has them, media/news.py), or it gets no Short.
+    sub = subject(story.get("title") or t.split(". ")[0])
+    if re.search(r"\bhotfix", low) or (sub and sub["verb"] in ("hotfixed", "fixed", "removed", "disabled", "reverted")):
+        if not sub: return None
+        what, verb = sub["what"], sub["verb"]
+        tail = f" {sub['extra']}" if sub["extra"] else ""
+        said = {"hotfixed": "hotfixed", "fixed": "fixed"}.get(verb, verb)
+        return dict(kind="hotfix", title=card_title(what, verb), metric={"buffed": "BUFF", "nerfed": "NERF"}.get(verb, "HOTFIX"),
+                    what=what, voice=f"In a Forever hotfix, Blizzard {said} {what}{tail}." + {
+                        "buffed": " Buffed items can jump in price, so check yours before you sell.",
+                        "nerfed": " Nerfed items can lose value fast, so think twice before you buy."}.get(verb, ""))
     if re.search(r"\bpatch notes\b|\bdevelopment notes\b|\bptr\b", low):
-        return dict(kind="patch", title="New Forever patch notes", metric="PATCH",
-                    voice="New patch notes are out for Forever. Wowhead has the full write-up, linked below.")
+        return None   # the patch notes' own forum post has its news show (media/news.py), which reads the changes
     if re.search(r"\bauction house\b", low):
         return dict(kind="ah", title="Auction house news", metric="AH",
                     voice="Blizzard has news about the Forever auction house. Check the details, linked below, before you list anything big.")
     if re.search(r"\bherbalism|\bmining\b|\balchemy|\bprofessions?\b|\brecipes?\b|\bcrafting\b|\bpotions?\b|\bflasks?\b|\bconsumables?\b", low) \
             and (buff or nerf or re.search(r"\bchanges?\b|\bnew\b", low)):
+        if sub and sub["verb"] in ("buffed", "nerfed", "changed", "reduced", "increased", "adjusted"):
+            return dict(kind="craft", title=card_title(sub["what"], sub["verb"]), metric={"buffed": "BUFF", "nerfed": "NERF"}.get(sub["verb"], "CHANGE"),
+                        what=sub["what"], voice=f"Blizzard {sub['verb']} {sub['what']} in Forever. Changes like these move herb, potion and flask prices fast, so keep an eye on the market.")
         return dict(kind="craft", title=f"Crafting {way} {short_when}".replace(" soon", ""), metric={"buffs": "BUFF", "nerfs": "NERF"}.get(way, "CHANGE"),
                     voice=f"Crafting and gathering {way} are coming {when}. Changes like these move herb, potion and flask prices fast, so keep an eye on the market.")
     if re.search(r"\braids?\b|\bboss(es)?\b|\bencounters?\b", low) and (buff or nerf):
@@ -143,6 +189,10 @@ def topic(story: dict) -> dict | None:
         else:
             voice = f"Blizzard is changing {where} {when}. Check what changed before raid night."
         return dict(kind="raid", title=title, metric="NERF" if easier else "CHANGE", voice=voice)
+    if sub and sub["verb"] in ("buffed", "nerfed") and re.search(r"\benchant|\bgear\b|\bitems?\b|\bweapon|\barmor\b|\btrinket|\bset\b", low):
+        return dict(kind="gear", title=card_title(sub["what"], sub["verb"]), metric="BUFF" if sub["verb"] == "buffed" else "NERF", what=sub["what"],
+                    voice=f"Blizzard {sub['verb']} {sub['what']}{' ' + sub['extra'] if sub['extra'] else ''} in Forever. "
+                          + ("Buffed items can jump in price, so check yours before you sell." if sub["verb"] == "buffed" else "Prices for it may drop, so think before you buy."))
     if re.search(r"\b(gear|items?)\b", low) and buff:
         return dict(kind="gear", title=f"Gear buffs {short_when}".replace(" soon", ""), metric="BUFF",
                     voice=f"Blizzard is buffing gear in Forever {when}. Buffed items can jump in price, so check yours before you sell.")

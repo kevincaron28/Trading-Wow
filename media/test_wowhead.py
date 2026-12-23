@@ -133,5 +133,55 @@ class WowheadTests(unittest.TestCase):
         self.assertTrue(ep["urgent"])
         self.assertFalse(wowhead.find(items, "2026-12-21-w384316", later)["urgent"])   # no token: news, not a balance change
 
+
+def story(title, desc, at="2026-12-22T19:20:00+00:00"):
+    return dict(title=title, text=title + ". " + desc, link="https://www.wowhead.com/news=384328/x", cats=["Forever"],
+                at=dt.datetime.fromisoformat(at))
+
+
+class SaysTheChangeTests(unittest.TestCase):
+    """Kevin, Dec 22: "the patch notes and updates episodes actually list the updates or notes, latest episode didnt
+    state the patch notes" (the Short read "Blizzard pushed new hotfixes for Forever. Wowhead has the full list")."""
+    def test_the_headline_names_what_changed(self):
+        self.assertEqual(wowhead.subject("Arcanum of Rapidity Enchant Buffed for Casters in WoW: Forever Hotfix"),
+                         {"what": "Arcanum of Rapidity Enchant", "verb": "buffed", "extra": "for casters"})
+        self.assertEqual(wowhead.subject("Nerfs to Dragonbreath Chili and Oil Consumables in WoW: Forever")["what"], "Dragonbreath Chili and Oil Consumables")
+        self.assertEqual(wowhead.subject("Another Mage Gold Farm Removed - Shaper's Terrace Hotfixed in WoW: Forever")["what"], "Shaper's Terrace")
+        self.assertEqual(wowhead.subject("Paladin Fixed in Yesterday's WoW: Forever Hotfixes")["extra"], "")
+        self.assertIsNone(wowhead.subject("New Forever Hotfixes for December 22"))
+
+    def test_a_hotfix_short_says_the_change_or_is_not_made(self):
+        tp = wowhead.topic(story("Arcanum of Rapidity Enchant Buffed for Casters in WoW: Forever Hotfix",
+                                 "In the latest hotfixes, the Arcanum of Rapidity enchant has been buffed for casters!"))
+        self.assertEqual((tp["kind"], tp["title"], tp["metric"]), ("hotfix", "Arcanum of Rapidity buffed", "BUFF"))
+        self.assertTrue(tp["voice"].startswith("In a Forever hotfix, Blizzard buffed Arcanum of Rapidity Enchant for casters. "))
+        self.assertNotIn("Wowhead", tp["voice"])
+        self.assertLessEqual(len(tp["title"]), wowhead.CARD)
+        self.assertIsNone(wowhead.topic(story("New Forever Hotfixes for December 22", "Blizzard has deployed new hotfixes.")))
+        self.assertIsNone(wowhead.topic(story("WoW: Forever Patch 1.60.2 Patch Notes", "Blizzard posted the patch notes.")))
+
+    def test_a_crafting_story_names_the_thing(self):
+        tp = wowhead.topic(story("Nerfs to Dragonbreath Chili and Oil Consumables in WoW: Forever",
+                                 "There are some nerfs to Dragonbreath Chili and Oil consumables in WoW: Forever."))
+        self.assertEqual((tp["kind"], tp["title"]), ("craft", "Dragonbreath Chili nerfed"))
+        self.assertIn("Blizzard nerfed Dragonbreath Chili and Oil Consumables", tp["voice"])
+
+    def test_blizzards_own_line_is_read_when_the_hotfix_thread_has_it(self):
+        s = story("Arcanum of Rapidity Enchant Buffed for Casters in WoW: Forever Hotfix",
+                  "In the latest hotfixes, the Arcanum of Rapidity enchant has been buffed for casters!")
+        s.update(wowhead.topic(s))
+        cooked = ("<p><strong>December 22, 2026</strong></p><p><strong>Items</strong></p><ul>"
+                  "<li>Arcanum of Rapidity now also grants 12 spell power, up from 0.</li>"
+                  "<li>Fixed an issue where Dire Maul Tribute chests could be looted twice.</li></ul>")
+        post = {"id": 9, "topic_id": 2403040, "post_number": 30, "username": "Kaivax", "staff": True, "created_at": "2026-12-22T19:00:00Z", "cooked": cooked}
+        tr = {"posts": [{"id": 9, "topic_id": 2403040, "topic_title": "WoW: Forever Hotfixes - December 22, 2026",
+                         "created_at": "2026-12-22T19:00:00Z", "category_id": 352}]}
+        ep = news.wowhead_episode(s, {"1": ["Arcanum of Rapidity"]}, {}, "2026-12-22-w384328", base_episode, speech_gold, tr, {9: post}.get)
+        voices = " ".join(sc["voice"] for sc in ep["scenes"])
+        self.assertIn("12 spell power", voices); self.assertNotIn("Dire Maul", voices)
+        self.assertEqual(ep["blizzard"], "https://us.forums.blizzard.com/en/wow/t/2403040/30")
+        ep = news.wowhead_episode(s, {}, {}, "2026-12-22-w384328", base_episode, speech_gold, {"posts": []}, {}.get)
+        self.assertTrue(ep["scenes"][0]["voice"].startswith("In a Forever hotfix, Blizzard buffed Arcanum of Rapidity Enchant for casters."))
+
 if __name__ == "__main__":
     unittest.main()
