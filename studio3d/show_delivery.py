@@ -45,9 +45,10 @@ def figure_at(text):
     """Index of the word that starts the line's figure: the first number read before "percent", else before "gold".
     None when the figure is the first word (there is nothing to pause after)."""
     w = str(text).split()
-    for unit in ("percent", "gold"):
+    # "pour" (pour cent) and "pièces" (pièces d'or): the French weekly's figures (studio3d/show_fr.py)
+    for units in (("percent", "pour"), ("gold", "pièces", "pièce")):
         for i in range(1, len(w)):
-            if re.fullmatch(r"[\d][\d.,]*", w[i]) and i + 1 < len(w) and w[i + 1].strip(".,;:!?") == unit:
+            if re.fullmatch(r"[\d][\d.,]*", w[i]) and i + 1 < len(w) and w[i + 1].strip(".,;:!?") in units:
                 return i
     return None
 

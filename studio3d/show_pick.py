@@ -13,6 +13,8 @@ Usage: python studio3d/show_pick.py --out eps
 """
 import argparse, datetime as d, json, os, pathlib, re, shutil, subprocess, sys
 from zoneinfo import ZoneInfo
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "media"))
+import french  # noqa: E402  the French weekly (media/french.py): switch, key suffix, start window
 
 # Tie-break order when two episodes' data would go stale at the same time (the most urgent one renders first).
 ORDER = ("alert", "raid", "weekly", "daily", "news", "gap")
@@ -56,6 +58,28 @@ def candidates(now, only=None):
     kinds = [only] if only else [k for k in ORDER if (now.hour, now.minute) >= START.get(k, (0, 0))
                                   and (k != "alert" or ALERT_HOURS[0] <= now.astimezone(ET).hour < ALERT_HOURS[1])]
     return [(k, keys[k]) for k in kinds]
+
+
+def french_key(now):
+    """("weekly", "<reset day>-fr"): the French weekly of the latest reset whose recap is ready (candidates' weekly key)."""
+    return "weekly", dict(candidates(now, "weekly"))["weekly"] + french.SUFFIX
+
+
+def french_ready(now, key, made, due, on=None):
+    """Whether the French weekly (Kevin, Dec 23: "Start both") may be made this run. It never delays an English show: the
+    switch is on (media/french.py), it is the overnight start window (french.WINDOW, UTC), that week's English weekly is
+    already made (made: a set of (kind, key) made on main, or a function), the recap is still within french.MAX_AGE_H
+    hours of its reset, and nothing else is due (due: the shows this run could make, English or not). A reason string when
+    it may not, "" when it may."""
+    if not (french.on() if on is None else on): return "the French weekly is off"
+    if not french.in_window(now): return "outside the French weekly's start window"
+    week = key[: -len(french.SUFFIX)]
+    if not (made(("weekly", week)) if callable(made) else ("weekly", week) in made): return "the English weekly isn't made yet"
+    try: reset = d.datetime.combine(d.date.fromisoformat(week), d.time(15), d.timezone.utc)
+    except ValueError: return "not a weekly key"
+    if now - reset > d.timedelta(hours=french.MAX_AGE_H): return "the week is too old for the French weekly"
+    if due: return "an English show is due"
+    return ""
 
 
 def make_by(now, kind, post_by, key=""):
@@ -233,6 +257,7 @@ def finish_first(now, eps):
     parts = left["episode"].split("-", 3)          # goldcandle-113-<kind>-<key>
     if len(parts) != 4 or parts[2] not in ORDER: return None
     kind, key = parts[2], parts[3]
+    if key.endswith(french.SUFFIX) and not french.on(): return None   # switched off: nothing French is made
     out = eps / kind; out.mkdir(parents=True, exist_ok=True)
     for n, b in left["files"].items():
         if n in ("publication.json", "episode.json"): (out / n).write_bytes(b)
@@ -308,6 +333,23 @@ def main():
             else:
                 print("no verified story for", kind, key)
                 skip_alert(kind, key, skip_reason(r.stdout, r.stderr), now)
+        # The French weekly (media/french.py): planned only when it may go (french_ready), and only then put in the queue,
+        # so it can never take an English show's turn.
+        if not left and not a.only and french.on():
+            fk = french_key(now)
+            why = french_ready(now, fk[1], lambda x: x in made or already_made(*x), due)
+            if why: print("French weekly not this run:", why)
+            elif already_made(*fk): print("already made", *fk)
+            else:
+                out = a.out / "weekly-fr"
+                r = subprocess.run([sys.executable, "media/produce.py", "--kind", "weekly", "--key", fk[1][: -len(french.SUFFIX)],
+                                    "--lang", "fr", "--out", str(out), "--plan-only"], capture_output=True, text=True)
+                print("weekly (French)", fk[1], r.stdout[-800:], r.stderr[-800:])
+                if (out / "episode.json").exists() and (out / "publication.json").exists():
+                    due.append((1, post_by(out / "publication.json", "weekly"), 1, len(ORDER), 0, "weekly", fk[1]))
+                    titles[fk] = title_of(out / "publication.json")
+                else:
+                    print("no French weekly for", fk[1]); shutil.rmtree(out, ignore_errors=True)
         if due:
             # The one whose time runs out first renders first (shows render one at a time); ties keep ORDER.
             # Nothing is skipped for being late (Kevin, Dec 19).
@@ -318,6 +360,11 @@ def main():
                 if pick[0] == "news" and f.name == f"news-{pick[1]}":
                     shutil.rmtree(a.out / "news", ignore_errors=True); f.rename(a.out / "news")
                 else: shutil.rmtree(f)
+            # The French weekly plans in eps/weekly-fr; picked, it becomes eps/weekly (the plan step reads eps/<kind>).
+            if (a.out / "weekly-fr").exists():
+                if pick[1].endswith(french.SUFFIX):
+                    shutil.rmtree(a.out / "weekly", ignore_errors=True); (a.out / "weekly-fr").rename(a.out / "weekly")
+                else: shutil.rmtree(a.out / "weekly-fr")
             print("due, most urgent first:", [(x[-2], x[-1], x[1].isoformat()) for x in due])
         write_queue(a.out, now, ([(pick, titles.get(pick, ""), None)] if left else [])
                     + [((x[-2], x[-1]), titles.get((x[-2], x[-1]), ""), x[1]) for x in due])

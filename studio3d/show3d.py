@@ -31,6 +31,8 @@ import broadcast_v2 as v2, figure_stamp as FS, goblin_audio, shows  # noqa: E402
 import episode3d as e3  # noqa: E402
 import show_delivery as D  # noqa: E402
 import show_script as S  # noqa: E402
+import show_fr as SF  # noqa: E402  the French weekly's script (media/french.py)
+import french as FR  # noqa: E402
 import script_polish as AP  # noqa: E402
 import title_frame as TF  # noqa: E402
 import rife_frames as RF  # noqa: E402
@@ -67,7 +69,8 @@ def lively():
     return os.environ.get("GOLDCANDLE_LIVELY", "on").strip().lower() != "off"
 
 
-def _speak_all(beats, out, cache):
+def _speak_all(beats, out, cache, lang="en"):
+    """lang "fr": the French weekly, spoken with the French voices (voices.py), never an English one."""
     from render import speak
     import voices
     engines = set()
@@ -76,12 +79,12 @@ def _speak_all(beats, out, cache):
         wav = out / "lines" / f"{h}.wav"
         if h not in cache:
             wav.parent.mkdir(parents=True, exist_ok=True)
-            info = voices.perform(b["voice"], wav, b["speaker"], b["delivery"]) if lively() and b.get("delivery") else None
+            info = voices.perform(b["voice"], wav, b["speaker"], b["delivery"], lang=lang) if lively() and b.get("delivery") else None
             if info:
                 engines.add(info["engine"])
             else:
                 txt = wav.with_suffix(".txt"); txt.write_text(b["voice"])
-                engines.add(speak(txt, wav, anchor=b["speaker"]) or "")
+                engines.add(speak(txt, wav, anchor=b["speaker"], lang=lang) or "")
             x = v2.read_wav(wav); a, e = v2.speech_span(x)
             cache[h] = (str(wav), a, e, info, (b["speaker"], b["voice"]))
         b["wav"], b["vin"], b["vout"], b["performed"] = cache[h][:4]
@@ -333,7 +336,10 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
     # the real line lengths, a little tighter each time, until it is within its hard maximum (35 s). The title frame
     # (title_frame.TITLE_SECONDS, before the hook) counts inside both, so the posted video never runs past the maximum.
     title = TF.TITLE_SECONDS
-    mode = S.length(); pick = S.short_pick(episodes) if mode == "short" else episodes
+    # The French weekly (media/french.py) has its own script (show_fr.py) and French voices; it is always a Short.
+    lang = "fr" if any(e.get("lang") == "fr" for e in episodes.values()) else "en"
+    SB = SF if lang == "fr" else S
+    mode = "short" if lang == "fr" else S.length(); pick = S.short_pick(episodes) if mode == "short" else episodes
     budget, cap = S.target(pick, mode) - title, S.hard_max(mode, pick) - title
     cache, engines = {}, set()
     polished = None   # the free AI pass's kept rewordings (script_polish.py, GOLDCANDLE_AI_POLISH): asked once, on try 1
@@ -343,23 +349,23 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
         # words stands in: with or without a goblin sound or a pause). A line the AI pass reworded is timed as it is said.
         said = (polished or {}).get((b["speaker"], b["voice"]), b["voice"])
         takes = [v for k, v in cache.items() if v[4:] == ((b["speaker"], said),)]
-        if not takes: return S.seconds(said)
+        if not takes: return SB.seconds(said)
         _, a, e, _, _ = max(takes, key=lambda v: v[2] - v[1])
         return max(MIN_LEN.get(b["role"], 0.9), (e - a) + (0.72 if b["role"] == "story" else 0.4))
 
     for attempt in range(5):
         aim = (budget - 1.5 * attempt) if mode == "short" else budget if attempt == 0 else min(CAP - title - 0.6, S.BUDGET + 4 - title)
-        show = S.build(episodes, budget=aim, timing=timing, mode=mode); S.check(show, episodes)
+        show = SB.build(episodes, budget=aim, timing=timing, mode=mode); SB.check(show, episodes)
         if polished is None:   # before any line is voiced, so the model's memory is free again before the voices load
-            polished = AP.polish(show, episodes, out)
+            polished = AP.polish(show, episodes, out) if lang == "en" else {}   # the AI pass is English only
         if polished:
             original = [dict(b) for b in show["beats"]]
             AP.apply(show["beats"], polished)
             try:
-                S.check(show, episodes)
+                SB.check(show, episodes)
             except ValueError as e:   # never a failed show: the original wording
                 print(f"POLISH dropped for this try: {e}", flush=True); show["beats"] = original
-        beats = show["beats"]; D.assign(beats, show["key"], mode); engines |= _speak_all(beats, out, cache)
+        beats = show["beats"]; D.assign(beats, show["key"], mode); engines |= _speak_all(beats, out, cache, lang)
         total = _time(beats)
         print(f"PLAN try {attempt + 1} ({mode}): budget {aim:.1f}s, estimate {show['estimate']}s, real {total:.2f}s + {title:.1f}s title, {len(beats)} beats", flush=True)
         if total <= cap: break
@@ -458,9 +464,10 @@ def data_moment(show):
 
 
 def data_clock(show):
-    """The moment the data is from, in Eastern time ("8:00 AM ET").
+    """The moment the data is from, in Eastern time ("8:00 AM ET"; the French weekly: "10 h 00 HE").
     The bug never shows a running clock: the show is rendered, so it shows when its numbers were taken."""
     try:
+        if show.get("lang") == "fr": return FR.clock(data_moment(show))
         return data_moment(show).strftime("%-I:%M %p ET").upper()
     except Exception:
         return ""
@@ -470,6 +477,7 @@ def header_date(show):
     """The date line in Eastern time, the same day as the bug's ET clock. Dec 19: a Blizzard post from 01:26 UTC showed
     "DEC 19" (the UTC day) beside "DATA 8:26 PM ET", which read as a time later that day; it was Dec 18 in ET."""
     try:
+        if show.get("lang") == "fr": return FR.date(data_moment(show)).upper()
         return data_moment(show).strftime("%b %d, %Y").upper()
     except Exception:
         return show.get("date", "")
@@ -478,6 +486,7 @@ def header_date(show):
 def show_name(show):
     """The posted episode's show ("RAID PREP"), or "" for a plan made before the show knew its host kind."""
     host = show.get("host")
+    if show.get("lang") == "fr": return FR.SHOW_NAME.upper()
     return shows.name(host).upper() if host in shows.SHOWS else ""
 
 
@@ -513,12 +522,17 @@ def header(show) -> Image.Image:
         f = v2.font(24, "Black"); nw = d.textlength(name, font=f)
         d.rounded_rectangle((v2.SAFE_L + 62, 300, v2.SAFE_L + 62 + nw + 24, 334), 8, fill=v2.GOLD)
         d.text((v2.SAFE_L + 74, 303), name, font=f, fill=v2.INK)
-        d.text((v2.SAFE_L + 62 + nw + 38, 304), "LIVE FROM THE TRADING FLOOR", font=v2.font(22, "SemiBold"), fill=v2.WHITE)
+        d.text((v2.SAFE_L + 62 + nw + 38, 304), FR.tr("LIVE FROM THE TRADING FLOOR"), font=v2.font(22, "SemiBold"), fill=v2.WHITE)
     else:
-        d.text((v2.SAFE_L + 64, 302), "LIVE FROM THE TRADING FLOOR", font=v2.font(22, "SemiBold"), fill=v2.WHITE)
-    sub = f"{header_date(show)}  •  {show['house']}  •  AI anchors & AI voices"
+        d.text((v2.SAFE_L + 64, 302), FR.tr("LIVE FROM THE TRADING FLOOR"), font=v2.font(22, "SemiBold"), fill=v2.WHITE)
+    sub = f"{header_date(show)}  •  {house_line(show)}  •  {FR.tr('AI anchors & AI voices')}"
     d.text((v2.SAFE_L, 364), sub, font=v2.fit(d, sub, 25, v2.SAFE_R - v2.SAFE_L, "SemiBold"), fill=v2.MUTED)
     return im
+
+
+def house_line(show):
+    """The realm line on screen: "US • PVP HORDE", or the French weekly's "É.-U. • JcJ • HORDE"."""
+    return show.get("house_fr", FR.HOUSE) if show.get("lang") == "fr" else show.get("house", "")
 
 
 def date_tag(show, now) -> Image.Image | None:
@@ -527,7 +541,7 @@ def date_tag(show, now) -> Image.Image | None:
         return None
     kit = v2.kit()
     if kit:   # slides in with the kit's move and slides out at the end, instead of fading
-        t = "  •  ".join(x for x in (header_date(show), data_clock(show), show.get("house", "")) if x)
+        t = "  •  ".join(x for x in (header_date(show), data_clock(show), house_line(show)) if x)
         tag = kit.small_tag(t, v2.SAFE_R - v2.SAFE_L)
         dx, a = kit.slide(now, tag.width + v2.SAFE_L)
         if now > DATE_TAG_S - kit.OUT_S: dx, a = kit.slide_out(DATE_TAG_S - now, tag.width + v2.SAFE_L)
@@ -537,7 +551,7 @@ def date_tag(show, now) -> Image.Image | None:
         return im
     a = 1.0 if now < DATE_TAG_S - 0.4 else max(0.0, (DATE_TAG_S - now) / 0.4)
     clock = data_clock(show)
-    t = "  •  ".join(x for x in (header_date(show), clock, show.get("house", "")) if x)
+    t = "  •  ".join(x for x in (header_date(show), clock, house_line(show)) if x)
     im = Image.new("RGBA", (W, 56), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     f = v2.fit(d, t, 24, v2.SAFE_R - v2.SAFE_L - 28, "SemiBold"); w = d.textlength(t, font=f)
     d.rounded_rectangle((v2.SAFE_L, 6, v2.SAFE_L + w + 28, 46), 9, fill=(*v2.INK, int(220 * a)))
@@ -569,16 +583,16 @@ def title_card(show, beats=None):
 
 def on_air_bug(now, clock) -> Image.Image:
     """Top-right bug: pulsing red dot + ON AIR, and the time the numbers were taken under it."""
-    if slim_band() and v2.kit(): return v2.kit().on_air(now, "AI anchors & voices")
+    if slim_band() and v2.kit(): return v2.kit().on_air(now, FR.tr("AI anchors & voices"))
     im = Image.new("RGBA", (330, 110), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     if slim_band():   # on the strip: ON AIR and the AI label (YouTube's rules), the data time moves to date_tag
-        f = v2.font(28, "Black"); tw = d.textlength("ON AIR", font=f); x1 = 326; x0 = x1 - tw - 72
+        f = v2.font(28, "Black"); onair = FR.tr("ON AIR"); tw = d.textlength(onair, font=f); x1 = 326; x0 = x1 - tw - 72
         d.rounded_rectangle((x0, 0, x1, 44), 10, fill=(200, 30, 40))
         a = 0.55 + 0.45 * (0.5 + 0.5 * math.sin(now * 2 * math.pi / 1.1))
-        d.ellipse((x0 + 16, 12, x0 + 36, 32), fill=(255, 255, 255, int(255 * a))); d.text((x0 + 48, 5), "ON AIR", font=f, fill=v2.WHITE)
-        f2 = v2.font(18, "SemiBold"); t = "AI anchors & voices"; d.text((x1 - d.textlength(t, font=f2), 52), t, font=f2, fill=v2.WHITE)
+        d.ellipse((x0 + 16, 12, x0 + 36, 32), fill=(255, 255, 255, int(255 * a))); d.text((x0 + 48, 5), onair, font=f, fill=v2.WHITE)
+        f2 = v2.font(18, "SemiBold"); t = FR.tr("AI anchors & voices"); d.text((x1 - d.textlength(t, font=f2), 52), t, font=f2, fill=v2.WHITE)
         return im
-    f = v2.font(30, "Black"); txt = "ON AIR"; tw = d.textlength(txt, font=f)
+    f = v2.font(30, "Black"); txt = FR.tr("ON AIR"); tw = d.textlength(txt, font=f)
     x1 = 326; x0 = x1 - tw - 72
     d.rounded_rectangle((x0, 0, x1, 50), 10, fill=(200, 30, 40))
     a = 0.55 + 0.45 * (0.5 + 0.5 * math.sin(now * 2 * math.pi / 1.1))
@@ -598,7 +612,8 @@ def strap(b, t, first, stamp=None) -> Image.Image:
     s = b["scene"]; kind = b["kind"]
     tag = b.get("strap") or S.STRAP.get(kind, "TOP STORY")
     # In a segment of Grix's show (Fenwick's Ledger, Mags's Workbench) the story's own label stands in for the desk's.
-    desk = S.DESK_LABEL[b["speaker"]] if b["role"] == "hook" else s["label"] if b.get("strap") in S.SEGMENT_STRAP.values() else S.KIND_LABEL.get(kind) or S.DESK_LABEL[b["speaker"]]
+    # The French weekly's beats carry their desk line in French (show_fr.py: "CHEF D'ANTENNE").
+    desk = b.get("desk") or (S.DESK_LABEL[b["speaker"]] if b["role"] == "hook" else s["label"] if b.get("strap") in S.SEGMENT_STRAP.values() else S.KIND_LABEL.get(kind) or S.DESK_LABEL[b["speaker"]])
     who = f"{S.NAMES[b['speaker']].upper()}  •  {desk}"
     kit = v2.kit()
     if kit:   # the goblin graphics kit (ROADMAP V3): slides in with the kit's move, slides out, then the slim bar slides in
@@ -648,7 +663,7 @@ def breaking_banner(t) -> Image.Image | None:
     x1 = int(W * v2.ease(min(1, t / 0.3)))
     d.rectangle((0, 8, x1, 88), fill=(200, 30, 40, int(240 * a)))
     d.rectangle((0, 8, x1, 13), fill=(*v2.GOLD, int(255 * a))); d.rectangle((0, 83, x1, 88), fill=(*v2.GOLD, int(255 * a)))
-    f = v2.font(52, "Black"); txt = "BREAKING NEWS"
+    f = v2.font(52, "Black"); txt = FR.tr("BREAKING NEWS")
     if x1 > 200: d.text((v2.SAFE_L, 18), txt, font=f, fill=(255, 255, 255, int(255 * a)))
     return im
 
@@ -660,12 +675,12 @@ def subscribe_card(t) -> Image.Image:
     w, h = e3.PLAY_BOX[2] - e3.PLAY_BOX[0], e3.PLAY_BOX[3] - e3.PLAY_BOX[1]
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im); e = v2.ease(min(1, max(0, t) / 0.3)); dy = int(60 * (1 - e))
     d.rounded_rectangle((0, dy, w - 1, h - 1), 18, fill=(*v2.INK, 240), outline=v2.GOLD, width=4)
-    for i, (txt, col) in enumerate((("Daily WoW Forever", v2.WHITE), ("auction house deals", v2.GOLD))):
+    for i, (txt, col) in enumerate(((FR.tr("Daily WoW Forever"), v2.WHITE), (FR.tr("auction house deals"), v2.GOLD))):
         d.text((28, dy + 20 + i * 54), txt, font=v2.fit(d, txt, 46, w - 56, "Black"), fill=col)
-    txt = "SUBSCRIBE"; f = v2.font(40, "Black"); pulse = int(3 * math.sin(t * 6))
+    txt = FR.tr("SUBSCRIBE"); f = v2.font(40, "Black"); pulse = int(3 * math.sin(t * 6))
     d.rounded_rectangle((24 - pulse, dy + 136 - pulse, w - 24 + pulse, dy + 200 + pulse), 14, fill=v2.GOLD)
     d.text(((w - d.textlength(txt, font=f)) / 2, dy + 145), txt, font=f, fill=v2.INK)
-    small = "GoldCandle app: link in the description"
+    small = FR.tr("GoldCandle app: link in the description")
     d.text((28, dy + 210), small, font=v2.fit(d, small, 24, w - 56, "SemiBold"), fill=v2.MUTED)
     if e < 1: im.putalpha(im.getchannel("A").point(lambda q: int(q * e)))
     return im
@@ -933,6 +948,7 @@ def layout(im, fr, b, now, anchors):
 def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None, start=0.0, end=None):
     meta = json.loads((plan_dir / "timeline.json").read_text()); episodes = json.loads((plan_dir / "episodes.json").read_text())
     beats, total, anchors, show = meta["timeline"], meta["total"], meta["anchors"], meta["show"]
+    FR.ACTIVE = show.get("lang") == "fr"   # the renderers' fixed words and the card cues in French (media/french.py)
     fr = Frames(frames, stills); fr.set_cams(plan_dir)
     styled = v2.caption_style_on(); print("CAPTIONS:", "styled (V6)" if styled else "classic", flush=True)
     for b in beats:

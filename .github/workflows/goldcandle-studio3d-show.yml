@@ -963,7 +963,8 @@ jobs:
             if git fetch -q --depth 1 "$url" studio3d-episodes 2>/dev/null; then
               git read-tree FETCH_HEAD && git checkout-index -a -q; lease="studio3d-episodes:$(git rev-parse FETCH_HEAD)"
             fi
-            d="live/${KIND}"; rm -rf "$d"; mkdir -p "$d"
+            d="live/${KIND}"; [[ "$KEY" != *-fr ]] || d="live/${KIND}-fr"   # the French weekly keeps its own folder (media/french.py)
+            rm -rf "$d"; mkdir -p "$d"
             cp "$WORK/pub/"*.mp4 "$d/goldcandle-live-$KIND.mp4"; cp "$WORK/pub/"*.png "$WORK/pub/"*.jpg "$WORK/pub/script.txt" "$d/" 2>/dev/null || true
             cp "$WORK/pub/publication.json" "$d/"   # title and TikTok caption for the owner dashboard's "Post on TikTok" card
             printf '%s\n%s\nrun %s (%s)\n' "${GITHUB_SHA}" "$KEY" "${GITHUB_RUN_NUMBER}" "${{ github.event_name }}" > "$d/commit.txt"
@@ -1040,6 +1041,7 @@ jobs:
           GOLDCANDLE_AUTOPUBLISH: ${{ vars.GOLDCANDLE_PUBLISH == 'auto' && 'on' || '' }}
           GOLDCANDLE_YT_PRIVACY: ${{ vars.GOLDCANDLE_YT_PRIVACY || 'private' }}
           GOLDCANDLE_YT_CAPTIONS: ${{ vars.GOLDCANDLE_YT_CAPTIONS || 'on' }}  # captions file with each YouTube upload (media/captions.py)
+          GOLDCANDLE_YT_FR_PLAYLIST: ${{ vars.GOLDCANDLE_YT_FR_PLAYLIST }}  # the French weekly's playlist (media/french.py); none = posted without one
           GOLDCANDLE_TIKTOK_PRIVACY: ${{ vars.GOLDCANDLE_TIKTOK_PRIVACY || 'SELF_ONLY' }}
           GOLDCANDLE_TIKTOK_MODE: ${{ hashFiles('GOLDCANDLE_TIKTOK_BUFFER') != '' && 'buffer' || vars.GOLDCANDLE_TIKTOK_MODE || 'direct' }}  # file GOLDCANDLE_TIKTOK_BUFFER on main = public posts through Buffer
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
@@ -1074,7 +1076,7 @@ jobs:
         env:
           OWNER: ${{ github.repository_owner }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          WATCH_URL: ${{ github.server_url }}/${{ github.repository }}/blob/studio3d-episodes/live/${{ needs.plan.outputs.kind }}/goldcandle-live-${{ needs.plan.outputs.kind }}.mp4
+          WATCH_URL: ${{ github.server_url }}/${{ github.repository }}/blob/studio3d-episodes/live/${{ needs.plan.outputs.kind }}${{ endsWith(needs.plan.outputs.key, '-fr') && '-fr' || '' }}/goldcandle-live-${{ needs.plan.outputs.kind }}.mp4
         run: bash media/open_ready_issue.sh episode
       - name: Thumbnail on the new YouTube video (after YouTube has processed it; never fails the post)
         if: always() && steps.get.outcome == 'success' && steps.when.outputs.wait != 'true' && steps.fresh.outputs.held != 'true'
