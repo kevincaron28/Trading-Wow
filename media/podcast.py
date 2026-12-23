@@ -12,6 +12,7 @@ Rules, as for the Shorts:
 
 Usage: python podcast.py --out podcast-out [--key 2026-12-22] [--manual] [--fixtures DIR] [--script-only]
 Voice engine: GOLDCANDLE_PODCAST_VOICE = picked (default, Kevin's Dec 22 picks) | natural | now | chatterbox.
+GOLDCANDLE_PODCAST_EAR=off: the Dec 22 stings instead of the harbour bed and ship's bells (ROADMAP W5).
 """
 from __future__ import annotations
 import argparse, datetime as dt, hashlib, json, os, pathlib, re, subprocess as sp, sys
@@ -287,7 +288,43 @@ def speak(text, wav, who, engine, refs):
 def stings(seed):
     import numpy as np, goblin_audio as G
     return {"opening": G.opening(G.key_of(seed), seed), "closing": G.closing(G.key_of(seed), seed),
-            "coins": 0.55 * G.coins(seed, 4), "turn": 0.7 * G.turn(seed)}, G.SR
+            "coins": 0.55 * G.coins(seed, 4), "turn": 0.7 * G.turn(seed),
+            "bell": BELL * G.ship_bell(seed), "bell_low": BELL_LOW * G.ship_bell(seed, low=True)}, G.SR
+
+
+# ---------------------------------------------------------------------------------------------- by ear (ROADMAP W5)
+# A harbour bed (waves, gulls, a creaking dock) under the cold open only, one padded ship's bell at each segment change in
+# place of the steam/coins sting, and a lower bell before the sign-off, with the closing tune moved after the last word.
+# All from goblin_audio.py's own synths. GOLDCANDLE_PODCAST_EAR=off brings back the Dec 22 stings exactly.
+HARBOUR_LEAD = 2.2            # seconds of harbour alone before the first word
+HARBOUR_TAIL = 1.6            # it fades out over this, as the opening tune comes in
+HARBOUR_GAP, HARBOUR_UNDER = 0.5, 0.11   # its level in the lead, and under the voice (a line peaks at 0.9)
+BELL, BELL_LOW = 0.5, 0.55
+
+
+def by_ear():
+    return str(os.environ.get("GOLDCANDLE_PODCAST_EAR", "on")).strip().lower() not in ("0", "off", "no", "false")
+
+
+def cues(segs, ear=None):
+    """(the sound before each segment, the sound after the last line). With W5 off: each segment's own sting, nothing after."""
+    if not (by_ear() if ear is None else ear): return [s.get("sting") for s in segs], None
+    before = [None if s["name"] == "cold open" else "bell_low" if s["name"] == "sign-off" else
+              "opening" if s.get("sting") == "opening" else "bell" for s in segs]
+    return before, "closing"
+
+
+def add_harbour(mix, cold_end, seed, sr):
+    """The harbour bed from the start to cold_end (samples), ducked under the voice, then faded out over HARBOUR_TAIL.
+    Nothing after that is touched."""
+    import numpy as np, goblin_audio as G
+    n = min(len(mix), cold_end + int(HARBOUR_TAIL * sr))
+    if n <= 0: return mix
+    bed = G.harbour(n / sr, seed)[:n]
+    g = HARBOUR_GAP * G.duck(mix[:n], HARBOUR_UNDER / HARBOUR_GAP)
+    t = np.arange(n); g *= np.clip((n - t) / max(1, n - cold_end), 0, 1) ** 1.5
+    out = mix.copy(); out[:n] += bed[:len(g)] * g
+    return out
 
 
 def render(segs, out, key, engine):
@@ -304,15 +341,21 @@ def render(segs, out, key, engine):
         return np.frombuffer(raw, np.float32)
     parts, made = [], []
     sil = lambda s: np.zeros(int(s * sr), np.float32)
+    before, after = cues(segs); harbour = after is not None and bool(segs) and segs[0]["name"] == "cold open"
+    if harbour: parts.append(sil(HARBOUR_LEAD))
+    cold_end = 0
     for si, s in enumerate(segs):
-        if s.get("sting"): parts += [sfx[s["sting"]], sil(0.25)]
+        if before[si]: parts += [sfx[before[si]], sil(0.25)]
         for li, l in enumerate(s["lines"]):
             w = tmp / f"{si:02d}-{li:02d}-{l['who']}.wav"
             if not (w.exists() and os.environ.get("GOLDCANDLE_PODCAST_REUSE")): speak(l["text"], w, l["who"], engine, out)
             x = read(w); peak = float(np.abs(x).max()) if len(x) else 0
             parts += [x / peak * 0.9 if peak > 0 else x, sil(PAUSE_LINE)]; made.append(w)
         parts.append(sil(PAUSE_SEGMENT))
+        if si == 0: cold_end = sum(len(p) for p in parts)
+    if after: parts += [sfx[after], sil(0.6)]
     mix = np.concatenate(parts)
+    if harbour: mix = add_harbour(mix, cold_end, seed, sr)
     raw = out / "mix.f32"; mix.astype("<f4").tofile(raw)
     mp3 = out / f"goldcandle-weekly-{key}.mp3"
     # Podcast loudness: -16 LUFS integrated, true peak at most -1 dBTP (Apple's spec); 44.1 kHz mono 128 kbps MP3.

@@ -140,6 +140,76 @@ class Podcast(unittest.TestCase):
         self.assertGreater(words / 150, 3.0 if PC.tight() else 3.5)
 
 
+def fake_voice(text, wav, who, engine, refs):
+    """A stand-in voice for the render tests: a buzzy tone with syllables, about as long as the line would read."""
+    import wave, numpy as np
+    sr = 24000; secs = 0.3 + 0.33 * len(text.split()); t = np.arange(int(secs * sr)) / sr
+    f0 = dict(grix=120, zip=210, fenwick=105, mags=95)[who]
+    y = sum(np.sin(2 * np.pi * f0 * k * t) / k for k in range(1, 12)) * (0.55 + 0.45 * np.sin(2 * np.pi * 4.2 * t)) ** 2
+    y = (0.5 * y / np.abs(y).max() * 32767).astype('<i2')
+    with wave.open(str(wav), 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(y.tobytes())
+
+
+class ByEar(unittest.TestCase):
+    """ROADMAP W5: the harbour under the cold open only, one padded ship's bell per segment change, a lower bell before the
+    sign-off; GOLDCANDLE_PODCAST_EAR=off gives back the Dec 22 stings."""
+    def setUp(self):
+        self.segs = PC.build(week(), CAT, KEY, NOW)
+
+    def test_one_bell_per_segment_change_and_a_low_bell_to_sign_off(self):
+        before, after = PC.cues(self.segs, ear=True)
+        names = [s['name'] for s in self.segs]
+        self.assertIsNone(before[0]); self.assertEqual(names[0], 'cold open')
+        self.assertEqual(before[names.index('hello')], 'opening')
+        self.assertEqual(before[-1], 'bell_low'); self.assertEqual(after, 'closing')
+        self.assertEqual(before.count('bell'), len(self.segs) - 3)
+        self.assertNotIn('turn', before); self.assertNotIn('coins', before)
+
+    def test_switch_off_keeps_the_old_stings(self):
+        import os
+        self.assertEqual(PC.cues(self.segs, ear=False), ([s['sting'] for s in self.segs], None))
+        os.environ['GOLDCANDLE_PODCAST_EAR'] = 'off'
+        try: self.assertFalse(PC.by_ear()); self.assertEqual(PC.cues(self.segs)[1], None)
+        finally: os.environ.pop('GOLDCANDLE_PODCAST_EAR')
+        self.assertTrue(PC.by_ear())
+
+    def test_harbour_stays_under_the_voice_and_stops_after_the_cold_open(self):
+        import numpy as np, goblin_audio as G
+        sr = G.SR; lead = int(PC.HARBOUR_LEAD * sr); t = np.arange(4 * sr) / sr
+        voice = (0.9 * np.sin(2 * np.pi * 150 * t) * (np.sin(2 * np.pi * 3 * t) > -0.5)).astype(np.float32)
+        later = (0.5 * np.sin(2 * np.pi * 300 * np.arange(6 * sr) / sr)).astype(np.float32)
+        mix = np.concatenate([np.zeros(lead, np.float32), voice, later]); cold_end = lead + len(voice)
+        out = PC.add_harbour(mix, cold_end, 7, sr)
+        tail = cold_end + int(PC.HARBOUR_TAIL * sr)
+        np.testing.assert_array_equal(out[tail:], mix[tail:])                         # nothing after the cold open
+        rms = lambda x: float(np.sqrt(np.mean(np.square(x))))
+        self.assertGreater(rms(out[:lead]), 0.02)                                     # heard alone before the first word
+        under = out[lead:cold_end] - mix[lead:cold_end]
+        self.assertGreater(20 * np.log10(rms(voice) / rms(under)), 18)               # well under the voice
+
+    def test_render_keeps_podcast_loudness(self):
+        """-16 LUFS integrated (within 1 LU) and true peak at or under -1 dBTP, measured with ffmpeg's ebur128, with the
+        harbour and bells on and off."""
+        import os, re, subprocess as sp, tempfile
+        segs = [dict(name='cold open', sting=None, lines=[PC.line('grix', self.segs[0]['lines'][0]['text'], True)]),
+                dict(name='hello', sting='opening', lines=[PC.line('grix', PC.INTRO[0])]),
+                dict(name='market', sting='turn', lines=[PC.line('fenwick', 'The GoldCandle one hundred index rose 6 percent this week.', True)]),
+                dict(name='sign-off', sting='closing', lines=[PC.line('grix', PC.OUTRO[0]), PC.line('grix', PC.CTA)])]
+        keep = PC.speak; PC.speak = fake_voice
+        try:
+            for ear in ('on', 'off'):
+                os.environ['GOLDCANDLE_PODCAST_EAR'] = ear
+                with tempfile.TemporaryDirectory() as tmp:
+                    mp3 = PC.render(segs, tmp, KEY, 'natural')
+                    log = sp.run(['ffmpeg', '-hide_banner', '-nostats', '-i', str(mp3), '-af', 'ebur128=peak=true', '-f', 'null', '-'],
+                                 capture_output=True, text=True).stderr
+                    summary = log[log.rindex('Summary:'):]
+                    i = float(re.search(r'I:\s+(-?[\d.]+) LUFS', summary).group(1)); tp = float(re.search(r'Peak:\s+(-?[\d.]+) dBFS', summary).group(1))
+                    self.assertLess(abs(i + 16), 1.0, (ear, i)); self.assertLessEqual(tp, -1.0, (ear, tp))
+        finally:
+            PC.speak = keep; os.environ.pop('GOLDCANDLE_PODCAST_EAR', None)
+
+
 if __name__ == '__main__':
     unittest.main()
 
