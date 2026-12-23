@@ -42,6 +42,96 @@ def allowed(r):
     return out
 
 
+TIPS = {10: {'en': [['Requires Level 49'], ['Use: Restores 1,350 to 2,250 mana. (2 Min Cooldown)', 'g'], ['"Tastes like old boots."', 'y']], 's': 2500},
+        9: {'en': [['Crafting Reagent', 'b']]},
+        8: {'en': [['Use: Teleports you to Shattrath City.', 'g']]},          # later expansion: never aired
+        7: {'en': [['Use: Summons the banner of Grommash.', 'g']]},           # a name no list knows: never aired
+        6: {'en': [['Use: Dropped by the pirates of Stranglethorn.', 'g']]},  # a drop claim: never aired
+        1: {'en': [['Use: Increases Agility by 25 for 1 hr.', 'g']], 's': 120}}
+
+
+class ItemOfTheWeek(unittest.TestCase):
+    """ROADMAP W12: the busiest item read this week, told with its own tooltip text and nothing else."""
+    def cat(self):
+        c = dict(CAT); c['10'] = ['Item J', '', 1, 0, 1, '134856']; return c
+
+    def build(self, tips=TIPS, r=None):
+        return PC.build(r or week(), self.cat(), KEY, NOW, tips=lambda i: tips.get(int(i)))
+
+    def seg(self, segs):
+        return next((s for s in segs if s['name'] == 'item of the week'), None)
+
+    def test_busiest_item_with_its_own_tooltip_after_the_record_highs(self):
+        segs = self.build(); names = [s['name'] for s in segs]
+        self.assertEqual(names[names.index('record highs') + 1:names.index('workbench') + 1], ['item of the week', 'workbench'])
+        seg = self.seg(segs); said = [l['text'] for l in seg['lines']]
+        self.assertEqual(seg['item'], 10); self.assertEqual(seg['lines'][0]['who'], 'grix')
+        self.assertTrue(all(l['who'] == 'fenwick' and l['fact'] for l in seg['lines'][1:]))
+        self.assertEqual(said[1:], ["This week it's Item J, the busiest of this week's risers and fallers, with about 510 sold a day.",
+                                    'The game files it under Potion.',
+                                    'Its tooltip says, on use: Restores 1,350 to 2,250 mana. The cooldown is 2 minutes.',
+                                    'It requires level 49.', 'And its flavour text reads: Tastes like old boots.',
+                                    'A vendor pays 25 silver for one.'])
+
+    def test_every_figure_is_from_the_recap_or_the_tooltip(self):
+        ok = allowed(week()) | set(numbers(str(TIPS[10]['en']))) | set(numbers(P.speech_gold(TIPS[10]['s'])))
+        for l in self.seg(self.build())['lines']:
+            for n in numbers(l['text']): self.assertIn(n, ok, l['text'])
+
+    def test_the_next_busiest_when_the_busiest_has_no_tooltip(self):
+        seg = self.seg(self.build({k: v for k, v in TIPS.items() if k != 10}))
+        self.assertEqual(seg['item'], 9)
+        self.assertIn("one of the busiest of this week's risers and fallers, with about 509 sold a day", seg['lines'][1]['text'])
+        self.assertEqual(seg['lines'][-1]['text'], 'The game marks it as a crafting reagent.')     # no vendor price in its tooltip
+
+    def test_skipped_without_tooltip_facts_or_when_switched_off(self):
+        self.assertIsNone(self.seg(self.build({k: TIPS[k] for k in (8, 7, 6)})))     # only lines that can't air
+        self.assertIsNone(self.seg(self.build({})))
+        self.assertIsNone(self.seg(PC.build(week(), self.cat(), KEY, NOW)))           # no tooltips given
+        import os
+        os.environ['GOLDCANDLE_PODCAST_ITEM'] = 'off'
+        try: self.assertIsNone(self.seg(self.build()))
+        finally: os.environ.pop('GOLDCANDLE_PODCAST_ITEM')
+        def broken(i): raise OSError('offline')
+        self.assertIsNone(self.seg(PC.build(week(), self.cat(), KEY, NOW, tips=broken)))
+
+    def test_the_gate_refuses_later_lore_unknown_names_drops_and_advice(self):
+        self.assertFalse(PC.tooltip_ok('Its tooltip says, on use: Teleports you to Shattrath City.', 'Item'))
+        self.assertFalse(PC.tooltip_ok('Its tooltip says, on use: Summons the banner of Grommash.', 'Item'))
+        self.assertFalse(PC.tooltip_ok('Its tooltip says, on use: Dropped by pirates.', 'Item'))
+        self.assertFalse(PC.tooltip_ok('And its flavour text reads: Buy low, sell high.', 'Item'))
+        self.assertFalse(PC.tooltip_ok('And its flavour text reads: A gift from Gallywix.', 'Item'))
+        self.assertTrue(PC.tooltip_ok('Its tooltip says, on use: Increases Agility by 25 for 1 hour.', 'Item'))
+        self.assertTrue(PC.tooltip_ok('And its flavour text reads: Brewed in Booty Bay.', 'Item'))          # Forever-era place
+        self.assertTrue(PC.tooltip_ok("Its tooltip says, on use: Restores the Sapphire's shine.", 'Blue Sapphire'))  # its own name
+        import show_lines
+        for t in PC.TO_ITEM: self.assertEqual(show_lines.vet(t), [], t)
+
+    def test_no_sales_figures_means_the_biggest_move(self):
+        r = week(); r['salesKnown'] = False
+        seg = self.seg(self.build(r=r))
+        self.assertEqual(seg['item'], 1)
+        self.assertEqual(seg['lines'][1]['text'], "This week it's Item A, one of the week's movers.")
+        self.assertIn('Its tooltip says, on use: Increases Agility by 25 for 1 hour.', [l['text'] for l in seg['lines']])
+        self.assertNotIn('sold', ' '.join(l['text'] for l in seg['lines']))
+
+    def test_long_lines_are_cut_to_the_first_sentence_and_short_units_said_in_words(self):
+        long = 'Increases damage done by magical spells and effects by up to 150 for 2 hrs. ' + 'You can only have one of these at a time and it stays through death as well. ' * 2
+        facts = PC.tooltip_facts(None, {'en': [['Use: ' + long, 'g']]}, 'Flask')
+        self.assertEqual(facts, ['Its tooltip says, on use: Increases damage done by magical spells and effects by up to 150 for 2 hours.'])
+        self.assertEqual(PC._spoken('Heals for 30 sec. and 1 min'), 'Heals for 30 seconds and 1 minute')
+        self.assertEqual(PC.tooltip_facts(None, {'en': [['Use: Restores 640 to 960 health.  Tastes good. (30 Mins Cooldown)', 'g']]}, 'Bread'),
+                         ['Its tooltip says, on use: Restores 640 to 960 health. Tastes good. The cooldown is 30 minutes.'])
+        self.assertEqual(PC.tooltip_facts(None, {'en': [['Use: Restores 640 health. (1 Hour, 30 Min Cooldown)', 'g']]}, 'Bread'),
+                         ['Its tooltip says, on use: Restores 640 health.'])
+
+    def test_notes_name_the_tooltip_source(self):
+        segs = self.build()
+        self.assertIn('tip/10.json', PC.notes(segs, week(), KEY))
+        texts = [l['text'] for s in segs for l in s['lines']]
+        self.assertEqual(len(texts), len(set(texts)))
+
+
 class Podcast(unittest.TestCase):
     def setUp(self):
         self.segs = PC.build(week(), CAT, KEY, NOW)
