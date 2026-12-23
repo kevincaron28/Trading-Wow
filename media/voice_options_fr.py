@@ -29,21 +29,36 @@ sys.path.insert(0, str(HERE))
 LINE = ("Belle semaine sur le parquet, les gobelins. Saphir bleu est en hausse de 81 pour cent cette semaine, "
         "à 12 pièces d'or et 40 d'argent maintenant. Au Cartel Gentepression, on aime les registres bien tenus.")
 
+# Round 1 (Dec 23, run 51433998958): A today's Kokoro blend, B Quebec showman, C France radio host, D Quebec old
+# auctioneer. Kevin then (Dec 23 3:55 PM): "render voices quebecois if possible and goblin or wow themed", "make sound natural
+# also not robotic". So round 2 is Quebec only, each a goblin of WoW: Forever's own goblin towns, described as an everyday
+# talker (no announcer voice, no cartoon), and each made with several seeds: the report keeps the take a French recogniser
+# hears best (then the most natural), so a garbled or stiff take never reaches Kevin.
+ROUND1 = [
+    dict(id="A", name="Grix en français (aujourd'hui)", engine="kokoro", anchor="grix", accent="France (Kokoro)"),
+    dict(id="B", name="Bonimenteur de Baie-du-Butin", engine="qwen", accent="Québec", seed=11),
+    dict(id="C", name="Animateur radio de Gadgetzan", engine="qwen", accent="France", seed=23),
+    dict(id="D", name="Vieux crieur d'encan", engine="qwen", accent="Québec", seed=37),
+]
+NATURAL = ("Natural, relaxed everyday speech with real breathing and small pauses, like talking to a friend across a "
+           "counter, not a voice-over announcer, not robotic, not cartoonish.")
 OPTIONS = [
-    dict(id="A", name="Grix en français (aujourd'hui)", engine="kokoro", anchor="grix", accent="France (Kokoro)",
-         note="Today's voice: Grix's English blend with Kokoro's one French voice mixed in."),
-    dict(id="B", name="Bonimenteur de Baie-du-Butin", engine="qwen", accent="Québec", seed=11,
-         instruct="A sly goblin merchant hosting a weekly market show, speaking French with a natural Québécois accent from "
-                  "Montréal. Adult male, mid-pitched, slightly nasal and a little raspy, quick and witty, a grin in his "
-                  "voice, warm showman energy, natural conversational rhythm, not cartoonish."),
-    dict(id="C", name="Animateur radio de Gadgetzan", engine="qwen", accent="France", seed=23,
-         instruct="A smooth goblin radio host presenting a market recap, speaking standard European French with a Paris "
-                  "accent. Adult male, mid-pitched, bright and clear, playful and confident, a smile in his voice, "
-                  "natural broadcast rhythm, not cartoonish."),
-    dict(id="D", name="Vieux crieur d'encan", engine="qwen", accent="Québec", seed=37,
-         instruct="A gravelly old goblin auctioneer from the countryside, speaking French with a strong, warm Québécois "
-                  "accent. Adult male, deeper and husky, lively and folksy, a low chuckle in his voice, unhurried but "
-                  "energetic, natural speech."),
+    dict(id="E", name="Marchand de Cabestan", engine="qwen", accent="Québec (Montréal)", seeds=(5, 17, 29),
+         instruct="A sly goblin trader from a busy port town who runs a weekly market show, a man in his thirties speaking "
+                  "French with a clear, natural Québécois accent from Montréal. Mid-pitched, a little nasal, quick and "
+                  "witty, a grin in his voice. " + NATURAL),
+    dict(id="F", name="Gouailleur de Gadgetzan", engine="qwen", accent="Québec (joual)", seeds=(7, 19, 31),
+         instruct="A cheeky young goblin hustler from a desert trading town, a man in his twenties speaking French with a "
+                  "strong, casual Québécois accent, a bit of joual in the vowels. Bright and lively, fast but easy, laughs "
+                  "a little between words. " + NATURAL),
+    dict(id="G", name="Contremaître de Baie-du-Butin", engine="qwen", accent="Québec (Saguenay)", seeds=(3, 13, 41),
+         instruct="A gruff but friendly goblin dock boss who counts every coin, a man in his fifties speaking French with a "
+                  "warm, rough Québécois accent from Saguenay–Lac-Saint-Jean. Lower voice with some gravel, steady and "
+                  "confident, a low chuckle. " + NATURAL),
+    dict(id="H", name="Conteur de la taverne", engine="qwen", accent="Québec (ville de Québec)", seeds=(2, 23, 37),
+         instruct="A goblin storyteller who tells the week's market news in a tavern, a man in his forties speaking French "
+                  "with a gentle, natural Québécois accent from Québec City. Warm mid-low voice, smooth, unhurried but "
+                  "lively, amused. " + NATURAL),
 ]
 ASR_MODEL = "small"
 
@@ -52,7 +67,8 @@ def ff(*args):
     sp.run(["ffmpeg", "-y", "-v", "error", *args], check=True, timeout=300)
 
 
-def wav_of(out, o): return pathlib.Path(out) / "wav" / f"host-{o['id']}.wav"
+def wav_of(out, o, seed=None):
+    return pathlib.Path(out) / "wav" / (f"host-{o['id']}.wav" if seed is None else f"host-{o['id']}-take{seed}.wav")
 
 
 def slug(o):
@@ -70,13 +86,13 @@ def kokoro(text, wav, o):
 
 
 _qw = None
-def qwen(text, wav, o):
+def qwen(text, wav, o, seed=None):
     global _qw
     import torch, soundfile as sf
     from qwen_tts import Qwen3TTSModel
     torch.set_num_threads(os.cpu_count() or 4)
     if _qw is None: _qw = Qwen3TTSModel.from_pretrained("Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign", device_map="cpu", dtype=torch.float32)
-    torch.manual_seed(o.get("seed", 0))
+    torch.manual_seed(o.get("seed", 0) if seed is None else seed)
     wavs, sr = _qw.generate_voice_design(text=text, language="French", instruct=o["instruct"])
     tmp = wav.with_suffix(".raw.wav"); sf.write(str(tmp), wavs[0], sr)
     ff("-i", str(tmp), "-ar", "48000", "-ac", "2", str(wav)); tmp.unlink(missing_ok=True)
@@ -85,13 +101,15 @@ def qwen(text, wav, o):
 def run(out, engine):
     (pathlib.Path(out) / "wav").mkdir(parents=True, exist_ok=True); log = {}
     for o in (o for o in OPTIONS if o["engine"] == engine):
-        t0 = time.time()
-        try:
-            (kokoro if engine == "kokoro" else qwen)(LINE, wav_of(out, o), o)
-            log[o["id"]] = dict(ok=True, seconds_to_make=round(time.time() - t0, 1))
-        except Exception as e:  # one option failing must not hide the others
-            log[o["id"]] = dict(ok=False, error=f"{type(e).__name__}: {e}"[:300])
-        print(o["id"], log[o["id"]], flush=True)
+        for seed in o.get("seeds") or (None,):
+            t0 = time.time(); k = o["id"] + ("" if seed is None else f"-take{seed}")
+            try:
+                if engine == "kokoro": kokoro(LINE, wav_of(out, o), o)
+                else: qwen(LINE, wav_of(out, o, seed), o, seed)
+                log[k] = dict(ok=True, seconds_to_make=round(time.time() - t0, 1))
+            except Exception as e:  # one option failing must not hide the others
+                log[k] = dict(ok=False, error=f"{type(e).__name__}: {e}"[:300])
+            print(k, log[k], flush=True)
     (pathlib.Path(out) / f"make-{engine}.json").write_text(json.dumps(log, indent=1))
 
 
@@ -130,24 +148,33 @@ def report(out):
             y, _ = librosa.load(str(w), sr=16000, mono=True); return round(float(m(torch.from_numpy(y).unsqueeze(0), 16000)), 2)
     except Exception as e: print("no naturalness estimate:", e)
     for o in OPTIONS:
-        w = wav_of(out, o)
-        if not w.exists(): continue
+        takes = []
+        for seed in o.get("seeds") or (None,):
+            w = wav_of(out, o, seed)
+            if not w.exists(): continue
+            secs = seconds(w); t = dict(seed=seed, wav=w, seconds=round(secs, 1), words_per_second=round(len(LINE.split()) / secs, 2))
+            if asr:
+                t["heard"] = " ".join(x.text for x in asr.transcribe(str(w), language="fr")[0]).strip()
+                t["word_error"] = round(word_error(LINE, t["heard"]), 3)
+            if mos: t["naturalness_1_to_5"] = mos(w)
+            # a normal speaking rate only (2.2 to 3.8 words a second): a take that runs on or rushes is never kept
+            t["ok_rate"] = 2.2 <= t["words_per_second"] <= 3.8
+            takes.append(t)
+        if not takes: continue
+        best = min(takes, key=lambda t: (not t["ok_rate"], round(t.get("word_error", 0), 2), -t.get("naturalness_1_to_5", 0)))
         f = f"host-{o['id']}-{slug(o)}.mp3"
-        ff("-i", str(w), "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "44100", "-ac", "1", "-b:a", "128k", str(mp3 / f))
-        secs = seconds(w)
-        r = dict(option=o["id"], name=o["name"], engine=o["engine"], accent=o["accent"], file=f, seconds=round(secs, 1),
-                 words_per_second=round(len(LINE.split()) / secs, 2))
-        if asr:
-            heard = " ".join(s.text for s in asr.transcribe(str(w), language="fr")[0]).strip()
-            r.update(heard=heard, word_error=round(word_error(LINE, heard), 3))
-        if mos: r["naturalness_1_to_5"] = mos(w)
-        rows.append(r); print(r, flush=True)
+        ff("-i", str(best["wav"]), "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "44100", "-ac", "1", "-b:a", "128k", str(mp3 / f))
+        r = dict(option=o["id"], name=o["name"], engine=o["engine"], accent=o["accent"], file=f, take=best["seed"],
+                 **{k: v for k, v in best.items() if k not in ("wav", "seed", "ok_rate")},
+                 takes=[{k: v for k, v in t.items() if k != "wav"} for t in takes])
+        rows.append(r); print({k: v for k, v in r.items() if k != "takes"}, flush=True)
     (out / "report.json").write_text(json.dumps(dict(line=LINE, options=rows), indent=1, ensure_ascii=False))
     lines = ["Semaine en Or: French host voice options (same line, same loudness)", "", f"Line: {LINE}", ""]
     for r in rows:
         extra = "".join([f", word errors {r['word_error']:.0%}" if "word_error" in r else "",
                          f", naturalness {r['naturalness_1_to_5']}/5" if "naturalness_1_to_5" in r else ""])
-        lines.append(f"  {r['option']} {r['name']} ({r['engine']}, {r['accent']}): {r['file']}, {r['seconds']} s{extra}")
+        lines.append(f"  {r['option']} {r['name']} ({r['engine']}, {r['accent']}): {r['file']}, {r['seconds']} s{extra}"
+                     + (f", best of {len(r['takes'])} takes" if len(r['takes']) > 1 else ""))
         if r.get("heard"): lines.append(f"     heard: {r['heard']}")
     (out / "report.txt").write_text("\n".join(lines), encoding="utf-8"); print("\n".join(lines))
 
