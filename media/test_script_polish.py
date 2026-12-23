@@ -44,9 +44,17 @@ class ScriptPolish(unittest.TestCase):
         e=recap_episode(full(),CAT,'raid',KEY,NOW)
         self.assertEqual(e['scenes'][0]['label'],'RAID PREP INDEX')
         self.assertIn('bout 223 thousand flasks, elixirs and potions',e['scenes'][1]['voice'])
+        # Dec 23 (Kevin, more information): one card with the top three items and today's price each
+        board=next(s for s in e['scenes'] if s.get('rows'))
+        self.assertEqual([r['key'] for r in board['rows']][:1],['Item 1'])
+        self.assertIn('Item 1, 19 gold, 75 silver',board['voice'])
+        self.assertLessEqual(words(e),WORD_BUDGET['raid'])
+        import os
+        os.environ['GOLDCANDLE_MORE_INFO']='off'   # the switch gives back one card per item, with its move
+        try:e=recap_episode(full(),CAT,'raid',KEY,NOW)
+        finally:os.environ.pop('GOLDCANDLE_MORE_INFO',None)
         self.assertIn('Item 1',[s['title'] for s in e['scenes']])
         self.assertTrue(any('19 gold, 75 silver' in s['voice'] and 'down 46 percent' in s['voice'] for s in e['scenes']))
-        self.assertLessEqual(words(e),WORD_BUDGET['raid'])
         self.assertEqual(e['anchor'],'mags')
     def test_no_advice_words(self):
         for kind in ('daily','raid'):

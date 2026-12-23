@@ -103,6 +103,27 @@ def test_narrow_card_shows_the_whole_item_name():
         assert " ".join(texts).split() == title.split() and not any("…" in t for t in texts), (title, texts)
 
 
+def test_names_stay_whole_with_the_item_icon_and_on_the_title_card():
+    # Dec 23: the real daily's narrow card, which has the item's icon, still cut "Major Rejuvenation...", and so did the
+    # title card. Both now make the name smaller before they ever cut it.
+    from PIL import ImageDraw
+    from unittest.mock import patch
+    import title_frame as TF
+    w, h = D.SIDE_CARD[2] - D.SIDE_CARD[0], D.SIDE_CARD[3] - D.SIDE_CARD[1]
+    texts, real = [], ImageDraw.ImageDraw.text
+    def spy(d, xy, text, *a, **k): texts.append(str(text)); return real(d, xy, text, *a, **k)
+    for title in ("Major Rejuvenation Potion", "Greater Arcane Protection Potion", "Elixir of the Mongoose"):
+        texts.clear()
+        with patch.object(ImageDraw.ImageDraw, "text", spy), patch.object(v2, "item_icon", lambda *a: 70):
+            v2.item_head(v2.Image.new("RGBA", (w, h)), dict(SCENE, title=title), w, 56, False)
+        assert " ".join(texts).split() == title.split() and not any("…" in t for t in texts), (title, texts)
+    d = ImageDraw.Draw(v2.Image.new("RGB", (10, 10)))
+    f = dict(show="GOLD NEWS", story="Major Rejuvenation Potion", span="IN A DAY", big="+101%", tone="up", date="DEC 23, 2026")
+    rows = TF._block(d, f, (150, 104, 300, 54, 42), 720, False)
+    story = [r[0] for r in rows if r[5] == "story"]
+    assert " ".join(story) == "Major Rejuvenation Potion" and len(story) <= 2, story
+
+
 if __name__ == "__main__":
     fails = 0
     for name, fn in list(globals().items()):

@@ -61,7 +61,7 @@ class Shows(unittest.TestCase):
         for mode in ("short", "long"):
             for kinds in combos():
                 eps = load(kinds); show = S.build(eps, mode=mode); S.check(show, eps)
-                self.assertLessEqual(show["estimate"], S.SHORT_MAX if mode == "short" else S.hard_max(mode), (mode, kinds))
+                self.assertLessEqual(show["estimate"], S.hard_max(mode, S.short_pick(eps)) if mode == "short" else S.hard_max(mode), (mode, kinds))
                 for b in show["beats"]:
                     if "emote" in b: self.assertIn(b["emote"], L.EMOTES)
 
@@ -71,7 +71,11 @@ class Shows(unittest.TestCase):
         with self.assertRaises(ValueError): S.check(show, eps)
 
     def test_aside_follows_the_item_it_is_about(self):
-        eps = load(["gap"]); show = S.build(eps, mode="short")
+        os.environ["GOLDCANDLE_MORE_INFO"] = "off"   # Dec 23: the more-information Shorts drop the aside for the facts
+        try:
+            eps = load(["gap"]); show = S.build(eps, mode="short")
+        finally:
+            os.environ.pop("GOLDCANDLE_MORE_INFO", None)
         roles = [b["role"] for b in show["beats"]]
         self.assertIn("aside", roles)
         a = show["beats"][roles.index("aside")]
