@@ -563,6 +563,7 @@ def draw_card_dynamic(card, geo, s, t, lead, cues=()):
         bx1 = max(bx0 + 40, x1 - max(220 if wide else 0, int(lab_w)))
         keyw = max(d.textlength(r["key"], font=kf) for r in s["rows"]) + 20
         bars = wide or (x1 - x0) - keyw - lab_w >= 80   # a narrow card whose names need the room keeps names and figures only
+        if all(r.get("nobar") for r in s["rows"]): bars = False   # a list of changes (old values, what's new): names get the room
         if not bars: bx0 = bx1 = int(x1 - lab_w)
         bar_h = 13 if step >= 60 else 11
         for i, r in enumerate(s["rows"]):
@@ -570,9 +571,16 @@ def draw_card_dynamic(card, geo, s, t, lead, cues=()):
             # a row with its own tone (a buff green, a nerf red) keeps it; else the best row takes the card's colour
             own = TONE.get(r.get("tone")) if r.get("tone") else None
             hue = own or (col if r.get("best") else WHITE)
-            key = r["key"]
-            while d.textlength(key, font=kf) > bx0 - x0 - 16 and len(key) > 4: key = key[:-2].rstrip() + "…"
-            d.text((x0, cy), key, font=kf, fill=WHITE if own else col if r.get("best") else MUTED, anchor="lm")
+            key = r["key"]; kcol = WHITE if own else col if r.get("best") else MUTED
+            if " · " in key and d.textlength(key, font=kf) > bx0 - x0 - 16 and step >= 60:
+                # "Arcane Infused Gem · Arcane Detonation": the item over its spell, so neither name is cut
+                k1, k2 = key.split(" · ", 1); sf = font(MIN_TEXT, "Bold")
+                for kk, ky in ((k1, cy - 15), (k2, cy + 15)):
+                    while d.textlength(kk, font=sf) > bx0 - x0 - 16 and len(kk) > 4: kk = kk[:-2].rstrip() + "…"
+                    d.text((x0, ky), kk, font=sf, fill=kcol if kk == k1 or own is None else MUTED, anchor="lm")
+            else:
+                while d.textlength(key, font=kf) > bx0 - x0 - 16 and len(key) > 4: key = key[:-2].rstrip() + "…"
+                d.text((x0, cy), key, font=kf, fill=kcol, anchor="lm")
             d.text((x1, cy), r["label"], font=vf, fill=hue, anchor="rm")
             if not bars: continue
             d.rounded_rectangle((bx0, cy - bar_h, bx1, cy + bar_h), radius=bar_h, fill=(41, 57, 75))

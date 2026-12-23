@@ -234,14 +234,21 @@ def article_parts(page: str) -> tuple[str, dict]:
     return (markup if isinstance(markup, str) else ""), names
 
 
-def _plain_change(text: str, names: dict) -> str:
+def _plain_change(text: str, names: dict, side: str = "both") -> str:
+    """One change as plain text. side: "both" says "from X to Y" for a [del]X[/del][ins]Y[/ins] edit, "after" keeps only
+    what it says now, "before" only what it said before."""
     def name(m):
         return names.get((m.group(1), m.group(2)), "")
     t = text.replace("\r", " ").replace("\n", " ")
     t = re.sub(r"\[(item|spell|npc|quest)=(\d+)[^\]]*\]", name, t)
-    t = re.sub(r"\[del\](.*?)\[/del\]\s*\[ins\](.*?)\[/ins\]", lambda m: f"from {m.group(1).strip()} to {m.group(2).strip()}", t)
-    t = re.sub(r"\[ins\](.*?)\[/ins\]", lambda m: f"now {m.group(1).strip()}", t)
-    t = re.sub(r"\[del\](.*?)\[/del\]", lambda m: f"no longer {m.group(1).strip()}", t)
+    if side == "after":
+        t = re.sub(r"\[del\].*?\[/del\]", " ", t); t = re.sub(r"\[/?ins\]", "", t)
+    elif side == "before":
+        t = re.sub(r"\[ins\].*?\[/ins\]", " ", t); t = re.sub(r"\[/?del\]", "", t)
+    else:
+        t = re.sub(r"\[del\](.*?)\[/del\]\s*\[ins\](.*?)\[/ins\]", lambda m: f"from {m.group(1).strip()} to {m.group(2).strip()}", t)
+        t = re.sub(r"\[ins\](.*?)\[/ins\]", lambda m: f"now {m.group(1).strip()}", t)
+        t = re.sub(r"\[del\](.*?)\[/del\]", lambda m: f"no longer {m.group(1).strip()}", t)
     t = re.sub(r"\[url=[^\]]*\](.*?)\[/url\]", r"\1", t)
     t = re.sub(r"\[[^\]]*\]", " ", t)
     t = html.unescape(" ".join(t.split())).strip(" -–:")
@@ -250,18 +257,42 @@ def _plain_change(text: str, names: dict) -> str:
     return t
 
 
-def article_changes(markup: str, names: dict, limit: int = 14) -> list[str]:
-    """The changes the article lists, one plain line each ("Shadow Oil - Shadow Bolt spell power coefficient removed (was
-    0.56)"): every [li] of its [quote] blocks, or a quote's whole text when it has no list. Lines naming nothing we could
-    resolve, and lines without a word of change, are left out."""
+def _entities(text: str, names: dict) -> list[tuple[str, str]]:
+    """[(kind, name)] of the items, spells and creatures a change names, in order, once each."""
     out = []
-    for q in re.findall(r"\[quote[^\]]*\](.*?)\[/quote\]", markup or "", re.S | re.I):
+    for k, i in re.findall(r"\[(item|spell|npc|quest)=(\d+)", text):
+        n = names.get((k, i))
+        if n and n not in [x[1] for x in out]: out.append((k, n))
+    return out
+
+
+def article_changes(markup: str, names: dict, limit: int = 24) -> list[dict]:
+    """The changes the article lists: every [li] of its [quote] blocks, or a quote's whole text when it has no list. Each is
+    {"block": index of its quote, "text": the change in plain words, "thing": the item, spell or creature it names first,
+    "item": True when that is an item, "spell": a second name (the spell an item casts), "rest": what changed, "before" and
+    "after": the two sides of an edit, "value": the old value ("was 0.56") or the amount ("by 25%"), "effect": a tooltip
+    effect line ("Effect #2: Apply Aura: ...")}. Lines naming nothing we could resolve are left out."""
+    out = []
+    for b, q in enumerate(re.findall(r"\[quote[^\]]*\](.*?)\[/quote\]", markup or "", re.S | re.I)):
         items = re.findall(r"\[li\](.*?)\[/li\]", q, re.S | re.I) or [q]
         for it in items:
             line = _plain_change(it, names)
             if len(line) < 8 or not re.search(r"[A-Za-z]{3}", line): continue
-            if re.search(r"\[(item|spell|npc)=", it) and not re.search(r"\[(item|spell|npc)=(\d+)", it): continue
-            if line not in out: out.append(line)
+            if re.search(r"\[(item|spell|npc)=", it) and not _entities(it, names): continue
+            if any(o["text"] == line for o in out): continue
+            ents = _entities(it, names)
+            left, rest = line.split(" - ", 1) if " - " in line else ("", line)
+            thing = ents[0][1] if ents else (left or "")
+            spell = ents[1][1] if len(ents) > 1 and ents[1][1] != thing else ""
+            if spell and rest.startswith(spell): rest = rest[len(spell):].strip()
+            elif not left and thing and rest.startswith(thing): rest = rest[len(thing):].strip()
+            was = re.search(r"\(was ([^)]+)\)", rest)
+            by = re.search(r"\b(?:by|to)\s+(-?\d+(?:\.\d+)?\s*%?)", rest)
+            out.append(dict(block=b, text=line, thing=thing, item=bool(ents and ents[0][0] == "item"), spell=spell,
+                            rest=re.sub(r"\s*\(was [^)]+\)", "", rest).strip(" .:"),
+                            before=_plain_change(it, names, "before"), after=_plain_change(it, names, "after"),
+                            value=(f"was {was.group(1).strip()}" if was else f"by {by.group(1).strip()}" if by else ""),
+                            effect=bool(re.match(r"\s*(\[b\])?\s*effect\s*#?\d", it, re.I))))
             if len(out) == limit: return out
     return out
 

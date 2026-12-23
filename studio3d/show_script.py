@@ -728,6 +728,13 @@ def check(show, episodes):
     bad = [(b["speaker"], n, b["voice"]) for b in show["beats"] for n in numbers(b["voice"]) if n not in have]
     if bad:
         raise ValueError(f"show says numbers its sources don't: {bad}")
+    # Kevin, Dec 23: a news Short that lists changes says every one (media/news.py full_list); one that would drop a change
+    # stops the run, so the render alert tells him, instead of posting a Short with changes missing.
+    if full_list(episodes) or (set(episodes) == {"news"} and episodes["news"].get("full_list")):
+        said = " ".join(b["voice"] for b in show["beats"])
+        lost = [sc["voice"][:60] for sc in episodes["news"]["scenes"][1:] if sc.get("voice") and sc["voice"] not in said]
+        if lost:
+            raise ValueError(f"news Short drops listed changes: {lost}")
     return L.check_names(show, episodes)   # and names only what its scenes name (show_lines.py)
 
 

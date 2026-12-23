@@ -380,5 +380,36 @@ class AlreadyMadeTests(unittest.TestCase):
         self.assertTrue(self.made({"2": "schedule"}, fail=True))   # can't tell: no second copy
 
 
+class NewsListTests(unittest.TestCase):
+    """Kevin, Dec 23: a news Short that lists changes says every one, or the render stops (show_script.check) and he gets
+    the render alert, instead of a Short with changes missing. Built from the Dragonbreath article saved in media/fixtures."""
+    def episode(self):
+        import news, wowhead
+        from produce import base_episode, speech_gold
+        key = "2026-12-22-w384329"; t = "Nerfs to Dragonbreath Chili and Oil Consumables in WoW: Forever"
+        s = dict(title=t, text=t + ". There are some nerfs to Dragonbreath Chili and Oil consumables in WoW: Forever.",
+                 link="https://www.wowhead.com/news=384329/x", cats=["Forever"], at=dt.datetime(2026, 12, 22, 20, 31, tzinfo=UTC))
+        s.update(wowhead.topic(s))
+        page = (HERE.parent / "media" / "fixtures" / f"wowhead-article-{key}.html").read_text()
+        return news.wowhead_episode(s, {}, {}, key, base_episode, speech_gold, {"posts": []}, {}.get, article=wowhead.article_parts(page))
+
+    def test_every_listed_change_is_said(self):
+        import show_script as S
+        eps = {"news": self.episode()}
+        show = S.build(eps)
+        S.check(show, eps)
+        said = " ".join(b["voice"] for b in show["beats"])
+        for name in ("Shadow Bolt", "0.269", "Arcane Detonation", "Venomhide Poison", "Chain Lightning"):
+            self.assertIn(name, said)
+
+    def test_a_dropped_change_stops_the_render(self):
+        import show_script as S
+        eps = {"news": self.episode()}
+        show = S.build(eps)
+        show["beats"] = [b for b in show["beats"] if "Eight more effects" not in b["voice"]]
+        with self.assertRaisesRegex(ValueError, "drops listed changes"):
+            S.check(show, eps)
+
+
 if __name__ == "__main__":
     unittest.main()

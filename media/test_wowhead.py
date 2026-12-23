@@ -209,7 +209,8 @@ DEC22 = {
 
 class ArticleChangesTests(unittest.TestCase):
     """Kevin, Dec 23: "the rogue hotfix video still doesnt have details on what the hotfixes are ... on wow head sites all
-    patch notes changes etc are always shown". The test pages keep only the articles' [quote] change lists and the names."""
+    patch notes changes etc are always shown", then "verify you got all changes from the article". The test pages keep
+    only the articles' [quote] change lists and the page's names, saved from the real pages on Dec 23."""
     def episode(self, key):
         page = (FIX / f"wowhead-article-{key}.html").read_text()
         return news.wowhead_episode(dec22(key, *DEC22[key]), {}, {}, key, base_episode, speech_gold, {"posts": []}, {}.get,
@@ -217,34 +218,87 @@ class ArticleChangesTests(unittest.TestCase):
 
     def test_names_come_from_the_page(self):
         markup, names = wowhead.article_parts((FIX / "wowhead-article-2026-12-22-w384329.html").read_text())
-        self.assertEqual(names[("item", "3824")], "Shadow Oil"); self.assertEqual(names[("npc", "14324")], "Cho'Rush the Observer")
+        self.assertEqual(names[("item", "3824")], "Shadow Oil"); self.assertEqual(names[("spell", "350026")], "Shadow Bolt")
         self.assertIn("[quote]", markup)
 
-    def test_dragonbreath_short_says_all_twelve_changes(self):
+    def test_dragonbreath_short_matches_the_article_list(self):
+        # Kevin's capture of the article: Shadow Oil - Shadow Bolt 0.56, Dragonbreath Chili 1, Frost Oil - Frostbolt 0.269,
+        # Arcane Infused Gem - Arcane Detonation 1; then eight other effects.
         ep = self.episode("2026-12-22-w384329")
         self.assertTrue(ep["full_list"])
-        voices = " ".join(sc["voice"] for sc in ep["scenes"])
-        for thing in ("Shadow Oil, was 0.56", "Dragonbreath Chili, was 1", "Frost Oil, was 0.269", "Arcane Infused Gem, was 1",
-                      "Venomhide Poison, was 0.25", "Lightning Shield, was 0.267", "Zulian Slice", "Bloodfang", "Serpent's Hiss",
-                      "Fireball", "Blessing of Shahram", "Chain Lightning"):
-            self.assertIn(thing, voices)
-        card = ep["scenes"][1]
-        self.assertEqual((card["label"], card["metric"]), ("CHANGES", "12")); self.assertEqual(len(card["rows"]), 12)
-        self.assertNotIn("Wowhead has", voices)
+        items, others = ep["scenes"][1], ep["scenes"][2]
+        self.assertEqual(items["voice"], "Four items no longer scale with spell power: Shadow Oil's Shadow Bolt, was 0.56; "
+                         "Dragonbreath Chili, was 1; Frost Oil's Frostbolt, was 0.269; Arcane Infused Gem's Arcane Detonation, was 1. "
+                         "Spell power gear and consumables no longer make them hit harder.")
+        self.assertEqual([(r["key"], r["label"]) for r in items["rows"]],
+                         [("Shadow Oil · Shadow Bolt", "was 0.56"), ("Dragonbreath Chili", "was 1"), ("Frost Oil · Frostbolt", "was 0.269"),
+                          ("Arcane Infused Gem · Arcane Detonation", "was 1")])
+        self.assertEqual(others["voice"], "Eight more effects no longer scale with spell power: Venomhide Poison, was 0.25; "
+                         "Lightning Shield, was 0.267; Zulian Slice, was 1; Bloodfang, was 1; Serpent's Hiss, was 1; Fireball, was 1; "
+                         "Blessing of Shahram, was 1; Chain Lightning, was 1.")
+        self.assertEqual(len(others["rows"]), 8)
 
     def test_rogue_short_says_what_changed(self):
         ep = self.episode("2026-12-22-w384327")
         self.assertEqual(ep["scenes"][0]["voice"], "Rogue players, nerfs just went live.")
         self.assertEqual(ep["scenes"][1]["voice"], "Cho'Rush the Observer is now immune to Sap.")
 
-    def test_arcanum_short_says_old_and_new(self):
-        voices = " ".join(sc["voice"] for sc in self.episode("2026-12-22-w384328")["scenes"])
-        self.assertIn("Enchant Text: from Attack Speed +1% to Haste +1%.", voices)
+    def test_arcanum_short_says_it_in_plain_words(self):
+        sc = self.episode("2026-12-22-w384328")["scenes"][1]
+        self.assertEqual(sc["voice"], "Arcanum of Rapidity Enchant now gives 1% ranged and melee attack speed and 1% spell haste. "
+                         "Its tooltip now reads Haste +1%, not Attack Speed +1%.")
+        self.assertNotIn("Apply Aura", sc["voice"])
 
     def test_no_listed_change_means_no_short(self):
         s = dec22("2026-12-22-w384327", *DEC22["2026-12-22-w384327"])
         self.assertIsNone(news.wowhead_episode(s, {}, {}, "2026-12-22-w384327", base_episode, speech_gold, {"posts": []}, {}.get,
                                                article=("No quote block here.", {})))
+
+
+# Every kind of Wowhead story the news Shorts make, from real articles (titles and summaries as the feed gave them).
+KINDS = {
+    "2026-12-21-w384316": ("Blizzard Once Again Confirms No Plans for WoW Token or Boost in Forever",
+                           "Blizzard has addressed the rumors on social media regarding the WoW Token in Forever, once again confirming that there are no plans for the token to be added to the game.",
+                           "2026-12-21T18:18:59+00:00", "policy"),
+    "2026-12-21-w384317": ("Mage Buffs Coming Tomorrow with Weekly Reset in WoW: Forever",
+                           "Blizzard has announced that mages are getting buffs with the weekly maintenance tomorrow!", "2026-12-21T18:59:46+00:00", "class"),
+    "2026-12-21-w384318": ("Eighth Boss of Barrow Deeps Nerfed in WoW: Forever",
+                           "The raid nerfs continue, as the eighth boss of Barrow Deeps has just been nerfed!", "2026-12-21T22:40:30+00:00", "raid"),
+    "2026-12-22-w384321": ("Another Mage Gold Farm Removed - Shaper's Terrace Hotfixed in WoW: Forever",
+                           "Shortly after last week's Krol'dok Stronghold fix, the Mage gold farm in Shaper's Terrace has now been hotfixed in WoW: Forever.",
+                           "2026-12-22T02:58:16+00:00", "hotfix"),
+    "2026-12-22-w384296": ("Rare Mount Drop from Hyjal Summit Renamed in WoW: Forever",
+                           "There's a rare mount that drops from the final boss of the Hyjal Summit raid, and it has just been renamed!", "2026-12-22T15:00:00+00:00", None),
+    "2026-12-22-w384325": ("Complete Stratholme and Scholomance for This Week's Gold Quest in WoW: Forever",
+                           "For the first time in WoW: Forever, the weekly gold quest asks players to complete Stratholme and Scholomance!", "2026-12-22T16:27:09+00:00", None),
+}
+KINDS.update({k: (*v, wowhead.topic(dec22(k, *v))["kind"]) for k, v in DEC22.items()})
+
+
+class EveryKindTests(unittest.TestCase):
+    """Kevin, Dec 23: "make sure this works for every alert and wont break in the future". Each saved article: its Short says
+    every change the article lists (by name and value), or, for a change story with no list, no Short is made."""
+    def test_every_saved_article(self):
+        seen = set()
+        for key, (title, desc, at, kind) in KINDS.items():
+            with self.subTest(key=key):
+                s = dict(title=title, text=title + ". " + desc, link=f"https://www.wowhead.com/news={key[-6:]}/x", cats=["Forever"],
+                         at=dt.datetime.fromisoformat(at))
+                tp = wowhead.topic(s)
+                self.assertEqual(tp and tp["kind"], kind)
+                if not tp: continue
+                s.update(tp); seen.add(kind)
+                markup, names = wowhead.article_parts((FIX / f"wowhead-article-{key}.html").read_text())
+                listed = wowhead.article_changes(markup, names)
+                ep = news.wowhead_episode(s, {}, {}, key, base_episode, speech_gold, {"posts": []}, {}.get, article=(markup, names))
+                if kind in news.DETAIL_KINDS and not listed:
+                    self.assertIsNone(ep); continue
+                said = " ".join(f"{sc['voice']} {' '.join(r['key'] for r in sc.get('rows', []))}" for sc in ep["scenes"])
+                for c in listed:
+                    for part in (c["thing"], c["spell"], c["value"].replace("was ", "").replace("by ", "").rstrip("%")):
+                        if part and not c["effect"]: self.assertIn(part, said, c["text"])
+                self.assertNotIn("Wowhead has", said)
+        self.assertEqual(seen, {"policy", "class", "raid", "hotfix", "craft"})
 
 if __name__ == "__main__":
     unittest.main()

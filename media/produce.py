@@ -595,6 +595,8 @@ def main():
                 page=args.fixtures/f"wowhead-article-{key}.html" if args.fixtures else None
                 try:article=wowhead.article_parts(page.read_text() if page else wowhead.fetch_article(story["link"])) if (page is None or page.exists()) else None
                 except (OSError,ValueError) as e:print("SOURCE DOWN: wowhead-article",key,e)
+                # a page with no post text means Wowhead changed its page layout: that is named, so it gets fixed
+                if article is not None and not article[0]:print("SOURCE DOWN: wowhead-layout",key,"the article page has no post text we can read (WH.markup.printHtml missing)");article=None
             ep=story and news.wowhead_episode(story,catalog,prices,key,base_episode,speech_gold,tracker,lambda pid:news.load_post(pid,forum),article=article)
             if story and not ep:print(f"SOURCE DOWN: wowhead-changes {key}: the story is about a change but lists none we can read, so no Short was made")
         else:ep=news.news_episode(forum(news.TRACKER),lambda pid:news.load_post(pid,forum),catalog,prices,key,now,base_episode,gold,speech_gold,shape=shape)
