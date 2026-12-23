@@ -11,7 +11,7 @@ Writes eps/<kind>/episode.json + publication.json, and to $GITHUB_OUTPUT go=true
 SHOW_KEY=<key> to $GITHUB_ENV.
 Usage: python studio3d/show_pick.py --out eps
 """
-import argparse, datetime as d, json, os, pathlib, shutil, subprocess, sys
+import argparse, datetime as d, json, os, pathlib, re, shutil, subprocess, sys
 from zoneinfo import ZoneInfo
 
 # Tie-break order when two episodes' data would go stale at the same time (the most urgent one renders first).
@@ -137,6 +137,67 @@ def source_alert(kind, key, out, err, failed):
         print("::warning::could not open the news source alert:", e, down)
 
 
+# Kevin, Dec 23: "make sure nothing gets bug/frozen stopped". A show that is due but keeps being skipped (the Dec 22 weekly
+# was refused as "not reset day" every hour from midnight on) gets one alert naming the reason, once it is SKIP_ALERT_H
+# hours past its normal start; a different reason later is added to the same issue. News, alerts and the gap show can
+# rightly have nothing to make, so only the scheduled shows are watched.
+SCHEDULED = {"daily": range(7), "raid": (1, 4), "weekly": (1,)}
+NORMAL_START = {"daily": (12, 30), "raid": (14, 30), "weekly": (15, 30)}
+SKIP_ALERT_H = 2
+SKIP_LOOKBACK_D = 3
+
+
+def skip_overdue(kind, key, now):
+    """True when a scheduled show for this key is due and SKIP_ALERT_H hours past its normal start (UTC)."""
+    if kind not in SCHEDULED: return False
+    try: day = d.date.fromisoformat(key[:10])
+    except ValueError: return False
+    if day.weekday() not in SCHEDULED[kind] or (now.date() - day).days > SKIP_LOOKBACK_D: return False
+    h, m = NORMAL_START[kind]
+    return now >= d.datetime.combine(day, d.time(h, m), d.timezone.utc) + d.timedelta(hours=SKIP_ALERT_H)
+
+
+def skip_reason(out, err):
+    """The last line produce.py printed that says why (its own words), else the last error line."""
+    for text in (out, err):
+        lines = [l.strip() for l in text.splitlines() if l.strip() and not l.startswith(("{", "["))]
+        if lines: return lines[-1][:200]
+    return "produce.py made no episode and said nothing"
+
+
+def skip_alert(kind, key, reason, now, gh=None):
+    """One alert issue per skipped show (label goldcandle-alert, assigned to the owner so GitHub notifies him); a new reason
+    is added as a comment. Returns what it did: "opened", "noted", "known" or "" (not overdue, or no repository)."""
+    if not skip_overdue(kind, key, now): return ""
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    if not repo and gh is None: print("skipped show (no repo):", kind, key, reason); return ""
+    owner = (repo or "/").split("/")[0]
+    if gh is None:
+        def gh(*args, body=None):
+            r = subprocess.run(["gh", "api", *args], input=body, capture_output=True, text=True)
+            if r.returncode != 0: raise RuntimeError(r.stderr[-300:])
+            return json.loads(r.stdout) if r.stdout.strip() else None
+    show = {"daily": "daily market show", "raid": "raid prep show", "weekly": "weekly recap"}[kind]
+    mark = "goldcandle-render-alert"; marker = f"<!-- show-skipped {kind}-{key} -->"
+    tag = "<!-- reason=" + re.sub(r"[^a-z0-9]+", "-", reason.lower())[:60] + " -->"
+    try:
+        mine = [i for i in gh(f"repos/{repo}/issues?labels={mark}&state=all&per_page=50") or [] if marker in (i.get("body") or "")]
+        if not mine:
+            body = (f"@{owner} the GoldCandle {show} for {key} is due but the hourly check keeps skipping it. Its reason:\n\n"
+                    f"> {reason}\n\nNothing was posted because of this. The check runs again every hour; this issue gets a note "
+                    f"if the reason changes.\n\n{marker}{tag}")
+            gh(f"repos/{repo}/issues", "--input", "-", body=json.dumps({"title": f"GoldCandle {show} for {key} keeps being skipped",
+                                                                         "body": body, "labels": [mark], "assignees": [owner]}))
+            print("skipped show alert opened:", kind, key, reason); return "opened"
+        seen = (mine[0].get("body") or "") + "".join(c["body"] for c in gh(f"repos/{repo}/issues/{mine[0]['number']}/comments?per_page=100") or [])
+        if tag in seen: return "known"
+        gh(f"repos/{repo}/issues/{mine[0]['number']}/comments", "-f", f"body=Still skipped, now because: {reason}{tag}")
+        if mine[0].get("state") == "closed": gh("-X", "PATCH", f"repos/{repo}/issues/{mine[0]['number']}", "-f", "state=open")
+        return "noted"
+    except RuntimeError as e:
+        print("::warning::could not open the skipped show alert:", e, kind, key, reason); return ""
+
+
 def post_by(publication, kind):
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "media"))
     import publish
@@ -232,6 +293,7 @@ def main():
                 titles[(kind, key)] = title_of(out / "publication.json")
             else:
                 print("no verified story for", kind, key)
+                skip_alert(kind, key, skip_reason(r.stdout, r.stderr), now)
         if due:
             # The one whose time runs out first renders first (shows render one at a time); ties keep ORDER.
             # Nothing is skipped for being late (Kevin, Dec 19).
