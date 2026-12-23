@@ -92,6 +92,25 @@ only, so until you add it every post logs `YouTube captions skipped: ... youtube
 To turn captions off at any time: repository variable `GOLDCANDLE_YT_CAPTIONS` = `off`. Each captions upload costs 400 of
 the 10,000 free daily API units.
 
+### Playlists, one per show (Dec 23; media/playlists.py)
+Every video goes into its show's playlist right after it posts: **Gold News** (the daily market show, with the Price
+Alerts and Faction Gap checks), **Week in Gold**, **Raid Prep**, **Blizzard News** and **Semaine en Or** (the French
+recap). Adding to a playlist needs the same **youtube.force-ssl** permission as captions, which the sign-in saved on
+Dec 23 already has (that run's log: "Captions sign-in saved"; the weekly of Dec 22 then logged "YouTube captions:
+uploaded"). Nothing for Kevin to do.
+- One-time setup, started by hand: Actions > **GoldCandle YouTube playlists setup** > Run workflow. Leave **apply** off
+  for a dry run (reads only: it lists the playlists it would create and each video it would add). Run it again with
+  **apply** on: it finds or creates the five public playlists, sorts the videos already on the channel into them, and
+  saves their ids as the goldcandle-publish environment variable `GOLDCANDLE_YT_PLAYLISTS` (JSON, show to id). Safe to
+  run again: a video is never added twice, and nothing is removed or deleted. If saving the variable fails, the run
+  prints the ids; save them as that variable, or commit them as `media/youtube_playlists.json`.
+- A playlist made by hand is found by its title (it must start with the show's name, e.g. "Semaine en Or (en français)").
+- Without an id or the permission, a video still posts, outside the playlist, and the log says `YouTube playlist skipped:
+  ...` with the reason. If that reason is the permission, the one fix is to sign in again with youtube.force-ssl (the
+  captions steps above, or workflow GoldCandle YouTube captions sign-in, mode link).
+- To stop adding videos to playlists: set the goldcandle-publish variable `GOLDCANDLE_YT_PLAYLISTS` to `off` (the
+  environment's value wins over a repository variable of the same name). Each add costs 50 of the 10,000 daily units.
+
 ## C. TikTok keys (needs TikTok's app review for anything beyond private)
 
 1. https://developers.tiktok.com → log in with the new **GoldCandle** TikTok account from part 0 → **Manage apps →

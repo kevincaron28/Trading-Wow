@@ -218,7 +218,9 @@ class Posting(unittest.TestCase):
 
     def test_english_episode_untouched(self):
         md = {"episode_id": "goldcandle-113-weekly-2026-12-22", "youtube": {"language": "en"}}
-        self.assertIsNone(publish.playlist_request(md)); self.assertFalse(F.is_french(md))
+        self.assertFalse(F.is_french(md))
+        with mock.patch.dict(os.environ, {"GOLDCANDLE_YT_PLAYLISTS": '{"weekly": "PLweekly00001", "french": "PLfrench00001"}'}):
+            self.assertEqual(publish.playlist_request(md)["playlist_id"], "PLweekly00001")
 
     def test_catch_up_lists_it_only_when_on(self):
         now = dt.datetime(2026, 12, 23, 12, tzinfo=UTC)

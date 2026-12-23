@@ -4,7 +4,8 @@ import publish
 
 NOW = dt.datetime(2026, 12, 17, 18, 0, tzinfo=dt.timezone.utc)
 SECRETS = {"YOUTUBE_CLIENT_ID": "id", "YOUTUBE_CLIENT_SECRET": "sec", "YOUTUBE_REFRESH_TOKEN": "ref",
-           "TIKTOK_CLIENT_KEY": "k", "TIKTOK_CLIENT_SECRET": "s", "TIKTOK_REFRESH_TOKEN": "r"}
+           "TIKTOK_CLIENT_KEY": "k", "TIKTOK_CLIENT_SECRET": "s", "TIKTOK_REFRESH_TOKEN": "r",
+           "GOLDCANDLE_YT_PLAYLISTS": "off"}   # the show playlist step has its own tests (test_playlists.py)
 
 def episode(folder, kind="daily", stamp="2026-12-17T13:00:00+00:00", tamper=False):
     folder = pathlib.Path(folder); eid = f"goldcandle-113-{kind}-2026-12-17"

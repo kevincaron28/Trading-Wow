@@ -50,9 +50,9 @@ YT_CAPTIONS = "https://www.googleapis.com/upload/youtube/v3/captions?uploadType=
 # same youtube.force-ssl permission as captions. YouTube's API can't pin a comment, so pinning it is a tap in YouTube Studio.
 YT_COMMENT = "https://www.googleapis.com/youtube/v3/commentThreads?part=snippet"
 YT_CAPTION_SCOPES = ("https://www.googleapis.com/auth/youtube.force-ssl", "https://www.googleapis.com/auth/youtubepartner")
-# The French weekly (media/french.py) goes to YouTube only, into the French playlist (playlistItems.insert). That needs the
-# youtube, youtube.force-ssl or youtubepartner permission on the sign-in (the upload-only sign-in can't add to a playlist):
-# without it, or without a playlist id, the video still posts and the playlist step is skipped and logged.
+# Every video goes into its show's playlist (media/playlists.py; Kevin Dec 23, "Build both"): playlistItems.insert, which
+# needs the youtube, youtube.force-ssl or youtubepartner permission on the sign-in (the upload-only sign-in can't add to a
+# playlist). Without it, or without a playlist id, the video still posts and the playlist step is skipped and logged.
 YT_PLAYLIST_ITEMS = "https://www.googleapis.com/youtube/v3/playlistItems?part=snippet"
 YT_PLAYLIST_SCOPES = ("https://www.googleapis.com/auth/youtube", "https://www.googleapis.com/auth/youtube.force-ssl",
                       "https://www.googleapis.com/auth/youtubepartner")
@@ -168,12 +168,14 @@ def captions_request(md, folder):
     return {"url": YT_CAPTIONS, "snippet": {"language": lang, "name": name, "isDraft": False}, "srt": text}
 
 def playlist_request(md):
-    """The French playlist step for a French episode: {"url", "playlist_id"}, {"skip": why} when no playlist id is set, or
-    None for any other episode."""
-    if not french.is_french(md): return None
-    pid = french.playlist_id()
+    """The playlist step for an episode: {"url", "playlist_id"} for its show's playlist (media/playlists.py), {"skip": why}
+    when that playlist has no id yet, or None for an episode with no show playlist or with GOLDCANDLE_YT_PLAYLISTS=off."""
+    import playlists
+    if not playlists.on(): return None
+    show, pid = playlists.playlist_for(md)
+    if not show: return None
     if not pid:
-        return {"skip": f"no French playlist id ({french.PLAYLIST}); the video posts without a playlist"}
+        return {"skip": f"no {show} playlist id yet ({playlists.ENV}; media/PUBLISHING_SETUP.md, Playlists); the video posts without a playlist"}
     return {"url": YT_PLAYLIST_ITEMS, "playlist_id": pid}
 
 def plan(md, video, platforms):
@@ -244,7 +246,7 @@ def upload_youtube(req, data, send):
     return out
 
 def youtube_playlist(pl, video_id, auth, granted, send):
-    """Add a video just posted to the French playlist. Returns "added" or "skipped: <why>"; never raises (the video is up)."""
+    """Add a video just posted to its show's playlist. Returns "added" or "skipped: <why>"; never raises (the video is up)."""
     try:
         if pl.get("skip"):
             why = "skipped: " + pl["skip"]
