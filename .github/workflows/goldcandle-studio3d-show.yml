@@ -189,11 +189,22 @@ jobs:
         env:
           KIND: ${{ steps.pick.outputs.kind }}
           RESUME: ${{ steps.resume.outputs.root }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [[ -z "$RESUME" ]]; then
           # The tests plan shows of their own: they speak with the Kokoro voices, so they don't each load the 7 GB Qwen model
           # (Dec 22: that is what filled the runner's memory). The real show below uses Kevin's picked voices.
           QWEN_SAVED="${QWEN_PYTHON:-}"; unset QWEN_PYTHON
+          # Posting shows skip the code tests when "GoldCandle checks" already passed on this exact commit (Kevin, Dec 22:
+          # a few minutes per show). They test the code, not this show or its posting; any other commit runs them here.
+          tested=""
+          if [[ "$AUTO" == true ]]; then
+            ok=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/goldcandle-checks.yml/runs?head_sha=$GITHUB_SHA&status=success&per_page=1" --jq '.total_count' 2>/dev/null || echo 0)
+            [[ "$ok" =~ ^[1-9][0-9]*$ ]] && tested=yes
+          fi
+          if [[ -n "$tested" ]]; then
+          echo "Code tests passed on ${GITHUB_SHA::7} in GoldCandle checks, so they are skipped here." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
           python studio3d/test_show_script.py
           python studio3d/test_show_lines.py
           python studio3d/test_wall_gestures.py
@@ -210,6 +221,7 @@ jobs:
           python -m unittest discover -s studio3d -p "test_habits.py"
           python -m unittest discover -s studio3d -p "test_gaze.py"
           python studio3d/test_side_chart.py
+          fi
           [[ -z "$QWEN_SAVED" ]] || export QWEN_PYTHON="$QWEN_SAVED"
           python studio3d/show3d.py plan --episodes eps --out "$WORK/show" ${KIND:+--kinds "$KIND"}
           # the posting metadata (title, caption, data time) of the episode this show is
@@ -435,7 +447,7 @@ jobs:
           retention-days: 3
 
   where:
-    # Kevin's PC (runner label goldcandle-render, GTX 1060, ~6x a GitHub runner) takes a quarter of the frames while its
+    # Kevin's PC (runner label goldcandle-render, GTX 1060, ~3.5x a GitHub runner at the Dec 22 look) takes a third of the frames while its
     # heartbeat is under 10 minutes old (render_split.py). It renders in a run of its own (goldcandle-pc-frames.yml), so
     # it never holds one of the render slots here. PC off, GOLDCANDLE_PC_RENDER=off, GOLDCANDLE_SHOW_PC_JOBS=0 or a
     # start that fails: every frame stays on GitHub.
@@ -453,6 +465,7 @@ jobs:
       pc: ${{ steps.split.outputs.pc }}
       jobs: ${{ steps.split.outputs.jobs }}
       render: ${{ steps.split.outputs.render }}
+      review_lanes: ${{ steps.lanes.outputs.review }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -474,6 +487,22 @@ jobs:
           name: show-missing
           path: /home/runner/studio-work/missing
           retention-days: 3
+      - id: lanes
+        # Shows first (Kevin, Dec 22): GitHub's free plan runs 20 jobs at once across all of Kevin's repos, and on Dec 22
+        # the news Short rendered on about 6 machines while branch review runs held up to 6 each. A hand-started or push
+        # run now renders on 1 machine while a posting show is in progress (6 otherwise). Posting shows are unchanged.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          lanes=6
+          if [[ "$AUTO" != true ]]; then
+            busy=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/goldcandle-studio3d-show.yml/runs?status=in_progress&per_page=30" \
+              --jq '[.workflow_runs[] | select((.event == "schedule" or .event == "repository_dispatch") and (.id | tostring) != env.GITHUB_RUN_ID)] | length' 2>/dev/null || echo 0)
+            if [[ "$busy" =~ ^[0-9]+$ ]] && (( busy > 0 )); then
+              lanes=1; echo "A posting show is rendering, so this review run renders on 1 machine at a time." | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          echo "review=$lanes" >> "$GITHUB_OUTPUT"
       - id: pick
         env:
           BEAT: ${{ vars.GOLDCANDLE_PC_HEARTBEAT }}
@@ -590,7 +619,7 @@ jobs:
       # show that held 17 queued CI, the render watch and a TikTok check behind it). With the PC on, pc-watch is the 16th.
       # Hand-started review runs and samples take at most 6 at once, so the scheduled shows, alerts and watchdogs
       # never queue behind them (Dec 19: a daily sample held 7 runners and queued the render watch for 20+ minutes).
-      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && (needs.where.outputs.pc == 'true' && 15 || 16) || 6 }}
+      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && (needs.where.outputs.pc == 'true' && 15 || 16) || fromJSON(needs.where.outputs.review_lanes || '6') }}
       matrix:
         job: ${{ fromJSON(needs.where.outputs.jobs) }}
     steps:
@@ -672,7 +701,7 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
-      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 16 || 6 }}
+      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 16 || fromJSON(needs.where.outputs.review_lanes || '6') }}
       matrix:
         job: ${{ fromJSON(needs.redo.outputs.jobs) }}
     steps:
@@ -746,7 +775,7 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
-      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 8 || 3 }}
+      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 8 || (needs.where.outputs.review_lanes == '1' && 1 || 3) }}
       matrix:
         job: ${{ fromJSON(needs.pc-watch.outputs.back) }}
     steps:

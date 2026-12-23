@@ -6,6 +6,8 @@ so that no part's estimate goes past PART_TARGET (90 min) and none can come near
 timeout). Paces are measured, per runner type, for the final look (Cycles, 1080x1920, 20 samples):
   - GitHub ubuntu-24.04 (4 CPU): ~150 s a frame (Dec 17 daily shard: 26 frames in ~70 min with setup)
   - Kevin's PC (GTX 1060, CUDA): ~26 s a frame (Dec 18 raid prep: 77 frames in 33 min)
+  Dec 22 remeasure, after soft focus, the side chart and the skin and hair work: GitHub 160-290 s a frame (news Short,
+  run 51156335965), the PC 64-75 s (run 51127679533; 135-184 s while something else used its graphics card).
 Previews (Eevee, PR 166) and smaller frames are scaled from those.
 
 Usage from a workflow:  python studio3d/render_budget.py --frames 616 --wanted 30 --size 1080 --quality final \
@@ -13,7 +15,7 @@ Usage from a workflow:  python studio3d/render_budget.py --frames 616 --wanted 3
 """
 import argparse, json, math
 
-PACE = {"github": 150.0, "pc": 26.0}   # seconds per final 1080p frame
+PACE = {"github": 240.0, "pc": 70.0}   # seconds per final 1080p frame (Dec 22 remeasure)
 SETUP_MIN = 10.0                        # per part: checkout, Blender download, scene load, upload
 PART_TARGET_MIN = 90.0                  # aim: every part done in 90 min
 PART_LIMIT_MIN = 120.0                  # never plan a part longer than 2 h

@@ -1,8 +1,12 @@
 name: GoldCandle PC frames
 run-name: PC frames for show ${{ inputs.show_run }}
-# Kevin's PC renders its quarter of a live show here, in a run of its own, so it never holds one of the show's render
+# Kevin's PC renders its third of a live show here (a quarter until Dec 22), in a run of its own, so it never holds one of the show's render
 # slots. Started by the show's where job; the show's pc-watch job collects the pieces, and cancels this run and gives the
 # missing frames back to GitHub if the PC goes away (studio3d/render_split.py). Posts nothing.
+# Dec 22: 12 small pieces (6 until then), so the show sees progress every few minutes. Once every GitHub part of the show
+# is done, the show takes back the pieces this run hasn't started and stops it after the one it is on.
+# The render is about 2.5x slower while a game or anything else uses the graphics card (Dec 22: WoW during the news Short),
+# so keep WoW closed while a posting show renders; the first step below warns in the log when the card is already busy.
 on:
   workflow_dispatch:
     inputs:
@@ -48,51 +52,120 @@ jobs:
           grix_ref: ${{ vars.GOLDCANDLE_GRIX_REF || 'studio3d-continue' }}
           run_id: ${{ inputs.show_run }}
           token: ${{ github.token }}
-      - name: Piece 1 of 6
+      - name: Is the graphics card free?
+        continue-on-error: true
+        run: |
+          q=$(nvidia-smi --query-gpu=utilization.gpu,memory.used --format=csv,noheader,nounits 2>/dev/null | head -1) || q=""
+          util=${q%%,*}; util=${util// /}
+          echo "Graphics card before rendering: ${q:-unknown} (use %, memory MiB)"
+          if [[ "$util" =~ ^[0-9]+$ ]] && (( util > 25 )); then
+            echo "::warning::Something else is using the graphics card (${util}%), maybe a game: frames will be about 2.5x slower." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Piece 1 of 12
         run: bash studio3d/ci/render_part.sh "$WORK/piece-0" --ranges "$WORK/a/ranges.json" --share pc --slice 0 --shard 0 --shards 1
-      - uses: actions/upload-artifact@v4
+      - name: Hand in piece 1
+        uses: actions/upload-artifact@v4
         with:
           name: pc-frames-0
           path: /home/runner/studio-work/piece-0
           compression-level: 0
           retention-days: 3
-      - name: Piece 2 of 6
+      - name: Piece 2 of 12
         run: bash studio3d/ci/render_part.sh "$WORK/piece-1" --ranges "$WORK/a/ranges.json" --share pc --slice 1 --shard 0 --shards 1
-      - uses: actions/upload-artifact@v4
+      - name: Hand in piece 2
+        uses: actions/upload-artifact@v4
         with:
           name: pc-frames-1
           path: /home/runner/studio-work/piece-1
           compression-level: 0
           retention-days: 3
-      - name: Piece 3 of 6
+      - name: Piece 3 of 12
         run: bash studio3d/ci/render_part.sh "$WORK/piece-2" --ranges "$WORK/a/ranges.json" --share pc --slice 2 --shard 0 --shards 1
-      - uses: actions/upload-artifact@v4
+      - name: Hand in piece 3
+        uses: actions/upload-artifact@v4
         with:
           name: pc-frames-2
           path: /home/runner/studio-work/piece-2
           compression-level: 0
           retention-days: 3
-      - name: Piece 4 of 6
+      - name: Piece 4 of 12
         run: bash studio3d/ci/render_part.sh "$WORK/piece-3" --ranges "$WORK/a/ranges.json" --share pc --slice 3 --shard 0 --shards 1
-      - uses: actions/upload-artifact@v4
+      - name: Hand in piece 4
+        uses: actions/upload-artifact@v4
         with:
           name: pc-frames-3
           path: /home/runner/studio-work/piece-3
           compression-level: 0
           retention-days: 3
-      - name: Piece 5 of 6
+      - name: Piece 5 of 12
         run: bash studio3d/ci/render_part.sh "$WORK/piece-4" --ranges "$WORK/a/ranges.json" --share pc --slice 4 --shard 0 --shards 1
-      - uses: actions/upload-artifact@v4
+      - name: Hand in piece 5
+        uses: actions/upload-artifact@v4
         with:
           name: pc-frames-4
           path: /home/runner/studio-work/piece-4
           compression-level: 0
           retention-days: 3
-      - name: Piece 6 of 6
+      - name: Piece 6 of 12
         run: bash studio3d/ci/render_part.sh "$WORK/piece-5" --ranges "$WORK/a/ranges.json" --share pc --slice 5 --shard 0 --shards 1
-      - uses: actions/upload-artifact@v4
+      - name: Hand in piece 6
+        uses: actions/upload-artifact@v4
         with:
           name: pc-frames-5
           path: /home/runner/studio-work/piece-5
+          compression-level: 0
+          retention-days: 3
+      - name: Piece 7 of 12
+        run: bash studio3d/ci/render_part.sh "$WORK/piece-6" --ranges "$WORK/a/ranges.json" --share pc --slice 6 --shard 0 --shards 1
+      - name: Hand in piece 7
+        uses: actions/upload-artifact@v4
+        with:
+          name: pc-frames-6
+          path: /home/runner/studio-work/piece-6
+          compression-level: 0
+          retention-days: 3
+      - name: Piece 8 of 12
+        run: bash studio3d/ci/render_part.sh "$WORK/piece-7" --ranges "$WORK/a/ranges.json" --share pc --slice 7 --shard 0 --shards 1
+      - name: Hand in piece 8
+        uses: actions/upload-artifact@v4
+        with:
+          name: pc-frames-7
+          path: /home/runner/studio-work/piece-7
+          compression-level: 0
+          retention-days: 3
+      - name: Piece 9 of 12
+        run: bash studio3d/ci/render_part.sh "$WORK/piece-8" --ranges "$WORK/a/ranges.json" --share pc --slice 8 --shard 0 --shards 1
+      - name: Hand in piece 9
+        uses: actions/upload-artifact@v4
+        with:
+          name: pc-frames-8
+          path: /home/runner/studio-work/piece-8
+          compression-level: 0
+          retention-days: 3
+      - name: Piece 10 of 12
+        run: bash studio3d/ci/render_part.sh "$WORK/piece-9" --ranges "$WORK/a/ranges.json" --share pc --slice 9 --shard 0 --shards 1
+      - name: Hand in piece 10
+        uses: actions/upload-artifact@v4
+        with:
+          name: pc-frames-9
+          path: /home/runner/studio-work/piece-9
+          compression-level: 0
+          retention-days: 3
+      - name: Piece 11 of 12
+        run: bash studio3d/ci/render_part.sh "$WORK/piece-10" --ranges "$WORK/a/ranges.json" --share pc --slice 10 --shard 0 --shards 1
+      - name: Hand in piece 11
+        uses: actions/upload-artifact@v4
+        with:
+          name: pc-frames-10
+          path: /home/runner/studio-work/piece-10
+          compression-level: 0
+          retention-days: 3
+      - name: Piece 12 of 12
+        run: bash studio3d/ci/render_part.sh "$WORK/piece-11" --ranges "$WORK/a/ranges.json" --share pc --slice 11 --shard 0 --shards 1
+      - name: Hand in piece 12
+        uses: actions/upload-artifact@v4
+        with:
+          name: pc-frames-11
+          path: /home/runner/studio-work/piece-11
           compression-level: 0
           retention-days: 3
