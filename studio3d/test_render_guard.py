@@ -405,8 +405,11 @@ class NewsListTests(unittest.TestCase):
         show = S.build(eps)
         S.check(show, eps)
         said = " ".join(b["voice"] for b in show["beats"])
-        for name in ("Shadow Bolt", "0.269", "Arcane Detonation", "Venomhide Poison", "Chain Lightning"):
+        for name in ("Shadow Bolt", "Arcane Detonation", "Venomhide Poison", "Chain Lightning"):
             self.assertIn(name, said)
+        # script research idea 2 (Dec 23): old coefficients ("was 0.269") stay on the card's rows, not in the voice
+        self.assertNotIn("0.269", said)
+        self.assertIn("was 0.269", [r["label"] for sc in eps["news"]["scenes"] for r in sc.get("rows", [])])
 
     def test_a_dropped_change_stops_the_render(self):
         import show_script as S

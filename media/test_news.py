@@ -118,4 +118,13 @@ class NewsTests(unittest.TestCase):
         self.assertIsNone(news.step("Fixed an issue where Shamans could not cast Earth Shock while moving."))
         one=news.entries([{"cooked":"<ul><li><strong>Mage</strong><ul><li>Fire Blast base damage increased by 9%.</li></ul></li></ul>"}],{})[0]
         self.assertEqual(one,[("Mage","Fire Blast base damage increased by 9%.",None)])
+    def test_price_line_says_it_when_the_change_named_the_item(self):
+        # script research idea 2 (Dec 23): "Major Mana Potion now has ... Major Mana Potion trades near" says "It" the second time
+        sg=lambda c:f"{c//10000} gold, {c%10000//100} silver"
+        sc=dict(voice="Major Mana Potion now has a 2 minute cooldown, up from 1 minute.")
+        news.add_price(sc,(13444,"Major Mana Potion"),{13444:[0,11500,0,0,0,20000]},sg)
+        self.assertEqual(sc["voice"],"Major Mana Potion now has a 2 minute cooldown, up from 1 minute. It trades near 1 gold, 15 silver, 43 percent below its seven day average.")
+        other=dict(voice="Drop rates increased in Burning Steppes.")
+        news.add_price(other,(13468,"Black Lotus"),{13468:[0,85700,0,0,0,85700]},sg)
+        self.assertTrue(other["voice"].endswith("Black Lotus trades near 8 gold, 57 silver on the auction house right now."))
 if __name__=="__main__":unittest.main()
