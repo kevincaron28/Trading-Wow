@@ -146,6 +146,47 @@ class More(unittest.TestCase):
             self.assertIn(e, E.SEQ); self.assertIn(e, E.SPAN); self.assertIn(e, E.FACE)
 
 
+class StandingBig(unittest.TestCase):
+    """Zip's big moves at the wall (roadmap M5, Dec 23): the pump and the facepalm play standing too."""
+    def stage(self, meta):
+        return E.keep_standing(E.plan(meta, seated=E.SEATED + E.STANDING))
+
+    def test_zip_facepalms_on_his_crash_in_his_close_up(self):
+        ev = [e for e in self.stage(show()) if e["anchor"] == "zip"]
+        crash = [e for e in ev if e["emote"] == "facepalm"]
+        self.assertTrue(crash, ev)
+        self.assertEqual(show()["timeline"][crash[0]["index"]]["shot"], "single")
+
+    def test_zip_pumps_on_a_big_gain(self):
+        meta = show()
+        b = meta["timeline"][4]; b["voice"] = b["voice"].replace("fell", "jumped").replace("drop", "move")
+        b["words"] = [[w0, w1, w.replace("fell", "jumped")] for w0, w1, w in b["words"]]
+        self.assertTrue([e for e in self.stage(meta) if e["anchor"] == "zip" and e["emote"] == "pump"])
+
+    def test_not_in_a_two_shot_and_never_the_seated_only_moves(self):
+        two = beat("zip", "Linen Cloth fell 41 percent in six hours.", "two", "story", 0, 5)
+        self.assertNotIn(E.emote_of(two), E.standing_moves())      # a shrug in a two-shot, which he doesn't play standing
+        for e in self.stage(show()):
+            if e["anchor"] in E.STANDING: self.assertIn(e["emote"], E.standing_moves())
+        self.assertNotIn("flex", E.standing_moves()); self.assertNotIn("think", E.standing_moves())
+
+    def test_poses_pushed_off_the_body_and_via_a_pose_off_the_face(self):
+        for name in ("facepalm", "facepalmVia", "pumpDown"):
+            x, y, z = E.STAND_PUSH[name]
+            self.assertLess(y, 0, name)                             # forward, away from his own body
+        self.assertEqual(E.STAND_VIA["facepalm"][0], "facepalm")
+        self.assertIn(E.STAND_VIA["facepalm"][1], E.STAND_PUSH)
+        self.assertLessEqual(E.EXTRA["facepalm"], E.CLEAR_EXTRA)     # the palm stays on the brow, not in front of it
+
+    def test_switch_off(self):
+        os.environ["GOLDCANDLE_STAND_BIG"] = "0"
+        try:
+            self.assertEqual(E.standing_moves(), E.STANDING_MOVES)
+            self.assertFalse([e for e in self.stage(show()) if e["anchor"] == "zip" and e["emote"] in E.STAND_BIG])
+        finally:
+            del os.environ["GOLDCANDLE_STAND_BIG"]
+
+
 class Faces(unittest.TestCase):
     def test_laugh_face_rises_holds_and_returns(self):
         ev = [dict(anchor="grix", emote="laugh", land=1.0, start=.75, end=2.15)]
