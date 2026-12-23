@@ -311,6 +311,8 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   time, alerts and news included (`studio3d-show-…-auto`). Earliest starts in `show_pick.START`, Toronto winter time: daily 8:30 AM,
   weekly Tue 10:30 AM, raid prep Tue/Fri 12:30 PM, faction show Sun 12:30 PM. Next is the show whose time runs out first
   (`make_by`: all but the daily must start by 00:00 UTC). Raid prep also no longer gets a second copy the evening before.
+- 2026-12-23 (Claude): `studio3d/show_pick.py` skips a Wowhead news story whose Short title a Short of the same day
+  already has, made or picked (Dec 22: w384328 and w384329 were both "New Forever hotfixes", read with one fixed line).
 - 2026-12-23 (Claude; Kevin: "the weekly recap should go out a lot sooner, data will be stale if we push release times far
   from when videos finish rendering"): the set release times are gone. Regular shows go public the moment they are
   finished; one finished between midnight and 7 AM Toronto waits for 7 AM (`media/release.py` HOLD). Alerts and news at

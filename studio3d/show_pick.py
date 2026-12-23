@@ -181,13 +181,29 @@ def main():
             pick = (kind, key); print("Finishing a show an earlier run started:", pick)
         todo = [] if left else candidates(now, a.only)
         if any(k == "news" for k, _ in todo): todo += [("news", k) for k in wowhead_keys()]
+        # Dec 22: two Wowhead stories can come out as the same Short ("New Forever hotfixes" twice: hotfix write-ups are read
+        # with one fixed line). A news story whose title a Short of the same day already has, made or picked, is skipped.
+        made_titles, made = set(), {(k, key) for k, key in todo if already_made(k, key)}
+        for kind, key in sorted(made):
+            print("already made", kind, key)
+            if kind == "news" and "-w" in key:
+                seen = a.out.parent / f"made-{key}"
+                subprocess.run([sys.executable, "media/produce.py", "--kind", kind, "--key", key, "--out", str(seen), "--plan-only"],
+                               capture_output=True, text=True)
+                made_titles.add((key[:10], title_of(seen / "publication.json"))); shutil.rmtree(seen, ignore_errors=True)
         for kind, key in todo:
-            if already_made(kind, key): print("already made", kind, key); continue
+            story = kind == "news" and "-w" in key
+            if (kind, key) in made: continue
             out = a.out / (kind if "-w" not in key else f"{kind}-{key}")   # each Wowhead story plans in its own folder
             r = subprocess.run([sys.executable, "media/produce.py", "--kind", kind, "--key", key, "--out", str(out), "--plan-only"],
                                capture_output=True, text=True)
             print(kind, key, r.stdout[-800:], r.stderr[-800:])
             source_alert(kind, key, r.stdout, r.stderr, r.returncode != 0)
+            if story and (out / "publication.json").exists():
+                same = (key[:10], title_of(out / "publication.json"))
+                if same[1] and same in made_titles:
+                    print("same Short as one made or picked today, skipped:", key, same[1]); shutil.rmtree(out, ignore_errors=True); continue
+                made_titles.add(same)
             if (out / "episode.json").exists() and (out / "publication.json").exists():
                 by = make_by(now, kind, post_by(out / "publication.json", kind), key)
                 # Kevin, Dec 21: a nerf, buff or hotfix ("urgent", media/wowhead.py) renders first, the newest first.

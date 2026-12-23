@@ -230,6 +230,33 @@ class PickOrderTests(unittest.TestCase):
             show_pick.main()
             self.assertIn("SHOW_KEY=2026-12-21-w3", pathlib.Path(f"{t}/env").read_text())
 
+    def test_a_second_short_with_the_same_title_the_same_day_is_skipped(self):
+        # Dec 22: Wowhead stories w384328 and w384329 both came out as "New Forever hotfixes" (one fixed line).
+        import show_pick
+        stories = {"2026-12-22-w384327": "Rogue nerfs", "2026-12-22-w384328": "New Forever hotfixes", "2026-12-22-w384329": "New Forever hotfixes"}
+        def fake_run(cmd, **kw):
+            if "media/wowhead.py" in cmd: return mock.Mock(stdout=json.dumps(list(stories)), stderr="", returncode=0)
+            key, out = cmd[cmd.index("--key") + 1], pathlib.Path(cmd[cmd.index("--out") + 1])
+            if key in stories:
+                out.mkdir(parents=True, exist_ok=True)
+                (out / "episode.json").write_text(json.dumps({"key": key, "snapshot": 1, "urgent": True}))
+                (out / "publication.json").write_text(json.dumps({"episode_id": f"goldcandle-113-news-{key}", "youtube": {"title": f"Blizzard News | {stories[key]} | Dec 22"},
+                                                                  "data_timestamp_utc": "2026-12-22T20:00:00+00:00"}))
+            return mock.Mock(stdout="", stderr="", returncode=0)
+        def run(made):
+            with tempfile.TemporaryDirectory() as t, mock.patch.object(show_pick, "already_made", side_effect=lambda k, key: key in made), \
+                    mock.patch.object(show_pick.subprocess, "run", side_effect=fake_run), \
+                    mock.patch.object(show_pick, "candidates", return_value=[("news", "2026-12-22")]), \
+                    mock.patch.dict("os.environ", {"GITHUB_OUTPUT": f"{t}/out", "GITHUB_ENV": f"{t}/env"}), \
+                    mock.patch.object(sys, "argv", ["show_pick.py", "--out", f"{t}/eps"]):
+                show_pick.main()
+                q = json.loads(pathlib.Path(f"{t}/show-queue.json").read_text())["queue"]
+                self.assertFalse(any(x.name.startswith("made-") for x in pathlib.Path(t).iterdir()))
+                return [x["story"] for x in q]
+        self.assertEqual(run({"2026-12-22-w384329"}), ["2026-12-22-w384327"])   # the hotfixes Short is out: no second one
+        picked = run(set())
+        self.assertEqual(len(picked), 2); self.assertIn("2026-12-22-w384327", picked)
+
     def test_wowhead_story_short_is_planned_from_eps_news(self):
         import show_pick
         def fake_run(cmd, **kw):
