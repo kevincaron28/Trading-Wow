@@ -35,8 +35,9 @@ jobs:
       - name: Quebec French reference clips (CC0 Common Voice, media/quebec_refs.py)
         timeout-minutes: 30
         run: |
-          pip install -q huggingface_hub faster-whisper
-          python media/quebec_refs.py "$OUT" | tee -a "$GITHUB_STEP_SUMMARY"
+          set -o pipefail
+          pip install -q huggingface_hub faster-whisper pyarrow
+          python media/quebec_refs.py "$OUT" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Qwen3-TTS Base clones of the Quebec voices (E to H, three takes each)
         continue-on-error: true
         timeout-minutes: 90
