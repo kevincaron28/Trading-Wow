@@ -174,6 +174,7 @@ AI_LABEL = "Animateurs et voix IA"
 HOUSE = "É.-U. • JcJ • HORDE"
 RULESETS = {"PvP": "JcJ", "RP-PvP": "JdR-JcJ", "RP": "JdR", "Normal": "Normal", "Hardcore": "Hardcore"}
 LABELS = {"TOP GAINER": "PLUS FORTE HAUSSE", "TOP FALLER": "PLUS FORTE BAISSE", "MARKET INDEX": "INDICE DU MARCHÉ",
+          "INDEX BOARD": "TABLEAU DES INDICES",
           "FLIP SCORECARD": "BILAN DES REVENTES", "GOLD TRADED": "OR ÉCHANGÉ", "RECORD HIGH": "NOUVEAU SOMMET",
           "TOP CRAFT": "MEILLEUR ARTISANAT", "RAID MARKET": "MARCHÉ DU RAID"}
 SECTORS = {"herbs": "Herbes", "ores": "Minerai", "cloth": "Tissu", "leather": "Cuir", "enchanting": "Matériaux d'enchantement",
@@ -271,6 +272,18 @@ def weekly_episode(r, catalog, key, now, manual=False):
              f"Sur l'ensemble du marché, le GoldCandle 100 {direction(c)} cette semaine.",
              f"Cette semaine, l'indice GoldCandle 100 {direction(c)}."][P.shape(key, "index", 3)]
     sector = P.biggest_sector(r, exclude=("raidprep",))
+    board = P.sector_board(r, "this week", market) if P.more_info() else None
+    if board:   # the English weekly's index board (Kevin, Dec 23): the index line keeps to the GoldCandle 100 there too
+        sector = None
+        rows = P.sector_rows(r)
+        said = ", ".join(f"{SECTORS[x[0]].lower()} en {'hausse' if x[3] > 0 else 'baisse'} de " +
+                         (speech_pct(x[3]) if not i else speech_pct(x[3]).replace(" pour cent", "")) for i, x in enumerate(rows))
+        scenes["INDEX BOARD"] = dict(label=LABELS["INDEX BOARD"], key_label="INDEX BOARD", title="Indices GoldCandle", metric=pct(c),
+                                     tone=P.tone(c), note="Indices GoldCandle, 7 jours • plus forts mouvements par secteur",
+                                     rows=[dict(key="GoldCandle 100", label=pct(c), value=abs(c), tone=P.tone(c), best=True)] +
+                                          [dict(key=SECTORS[x[0]], label=pct(x[3]), value=abs(x[3]), tone=P.tone(x[3]), bare=i > 0)
+                                           for i, x in enumerate(rows)],
+                                     voice=f"Le GoldCandle 100 {direction(c)} cette semaine. Secteurs : {said}.")
     if sector and abs(sector[3]) >= 5 and abs(sector[3]) > abs(c):
         voice += f" Le secteur qui a le plus bougé : {SECTORS[sector[0]]}, en {'hausse' if sector[3] > 0 else 'baisse'} de {speech_pct(sector[3])}."
     scenes["MARKET INDEX"] = dict(label=LABELS["MARKET INDEX"], key_label="MARKET INDEX", title="GoldCandle 100", metric=pct(c),
