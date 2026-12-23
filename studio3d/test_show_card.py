@@ -142,7 +142,7 @@ class PlannedShort(unittest.TestCase):
                     meta = plan(kind, pathlib.Path(t), slow)
                     self.assertEqual(meta["title"], TF.TITLE_SECONDS)
                     self.assertAlmostEqual(meta["video"], meta["total"] + TF.TITLE_SECONDS, places=2)
-                    self.assertLessEqual(meta["video"], S.SHORT_MAX, (kind, slow))
+                    self.assertLessEqual(meta["video"], S.hard_max("short", {kind: {}}), (kind, slow))   # Dec 23: own length per kind
                     self.assertAlmostEqual(seconds_of(pathlib.Path(t) / "show" / "mix.wav"), meta["video"], delta=0.05)
                     self.assertEqual(meta["timeline"][0]["role"], "hook")
 

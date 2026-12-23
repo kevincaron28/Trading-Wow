@@ -56,9 +56,47 @@
       "after": 25.04,
       "before_label": "27.60",
       "after_label": "25.04",
-      "voice": "The GoldCandle one hundred index fell 9.3 percent in 24 hours. Herbs moved most: down 39 percent.",
-      "note": "100 most-traded items • Herbs −39%",
+      "voice": "The GoldCandle one hundred index fell 9.3 percent in 24 hours.",
+      "note": "100 most-traded items",
       "spark": null
+    },
+    {
+      "label": "INDEX BOARD",
+      "title": "GoldCandle indexes",
+      "metric": "−9.3%",
+      "tone": "down",
+      "note": "GoldCandle indexes, 24 hours • biggest sector moves",
+      "rows": [
+        {
+          "key": "GoldCandle 100",
+          "label": "−9.3%",
+          "value": 9.3,
+          "tone": "down",
+          "best": true
+        },
+        {
+          "key": "Elemental mats",
+          "label": "−5.8%",
+          "value": 5.8,
+          "tone": "down",
+          "bare": false
+        },
+        {
+          "key": "Herbs",
+          "label": "+3.1%",
+          "value": 3.1,
+          "tone": "up",
+          "bare": true
+        },
+        {
+          "key": "Ore",
+          "label": "−2.0%",
+          "value": 2.0,
+          "tone": "down",
+          "bare": true
+        }
+      ],
+      "voice": "The GoldCandle one hundred fell 9.3 percent in 24 hours. Sectors: elemental mats down 5.8 percent, herbs up 3.1, ore down 2."
     },
     {
       "label": "TOP FALLER",
