@@ -435,6 +435,76 @@ def till(seed=0):
     return _norm(out, 0.55)
 
 
+# ------------------------------------------------------------------ the harbour, for the podcast (ROADMAP W5)
+# GoldCandle Weekly by ear: a harbour bed (waves on the pilings, gulls far off, a dock plank creaking) under the cold open
+# only, one padded ship's bell at each segment change and a lower one for the sign-off. Synthesized here from noise and
+# sine waves like every other cue: nothing sampled, nothing downloaded. media/podcast.py places them
+# (GOLDCANDLE_PODCAST_EAR=off leaves them out).
+def waves(seconds, seed=0):
+    """Small harbour waves against the pilings: low rolling noise that swells and falls every few seconds, with a soft
+    wash of spray on each crest."""
+    r = np.random.default_rng(seed + 501); n = int(seconds * SR); t = np.arange(n) / SR
+    body = _lowpass(_band(r.standard_normal(n), 50, 900), 650)
+    wash = _band(r.standard_normal(n), 900, 3600)
+    env = np.zeros(n); at = -r.uniform(0, 3)
+    while at < seconds + 3:
+        period = r.uniform(4.5, 7.5); peak = at + period * 0.45
+        env += r.uniform(.6, 1) * np.exp(-((t - peak) / (period * 0.26)) ** 2)
+        at += period * r.uniform(.55, .8)
+    env = 0.3 + env / max(1e-9, env.max())
+    crest = (env / env.max()) ** 4
+    return _norm(_edge(_norm(body, 1) * env + 0.22 * _norm(wash, 1) * crest, 0.3, 0.3), 0.6)
+
+
+def gull(seed=0, calls=3):
+    """A gull far off over the water: a few falling, nasal "kyow" calls, softened by the distance."""
+    r = np.random.default_rng(seed + 601); out = np.zeros(int(1.6 * SR), np.float32); at = 0.0
+    for k in range(calls):
+        d = r.uniform(.17, .26); t = _t(d); u = t / d; f0 = r.uniform(1450, 1850)
+        f = f0 * (0.9 + 0.3 * np.exp(-((u - 0.18) / 0.14) ** 2) - 0.32 * u)       # up quickly, then a long fall
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        y = sum(np.sin(k * ph) / k ** (0.8 if k % 2 else 1.6) for k in range(1, 7))
+        y *= (1 + 0.35 * np.sin(2 * np.pi * 68 * t)) * np.sin(np.pi * u) ** 0.7     # the rasp, and the call's own swell
+        place(out, _edge(y, 0.004, 0.03), at, 1 - 0.18 * k); at += d + r.uniform(.07, .15)
+    return _norm(_edge(_lowpass(out[: int((at + .05) * SR)], 3800), 0.002, 0.05), 0.5)
+
+
+def creak(seed=0, seconds=0.8):
+    """An old dock plank taking weight: the wood's stick-slip, a slowing then quickening train of dry clicks, through
+    the board's hollow ring."""
+    r = np.random.default_rng(seed + 701); t = _t(seconds); u = t / seconds
+    rate = r.uniform(26, 40) * (1 + 1.1 * np.sin(np.pi * u) ** 2)
+    ph = np.cumsum(rate) / SR; x = np.zeros(len(t))
+    at = np.flatnonzero(np.diff(np.floor(ph)) > 0); x[at] = r.uniform(.55, 1, len(at))
+    fr = r.uniform(380, 620); kt = _t(0.03)
+    kern = np.sin(2 * np.pi * fr * kt) * np.exp(-kt * 170) + 0.5 * np.sin(2 * np.pi * 2.31 * fr * kt) * np.exp(-kt * 260)
+    y = np.convolve(x, kern)[: len(t)] * np.sin(np.pi * u) ** 0.8
+    return _norm(_edge(_lowpass(y, 2600), 0.01, 0.05), 0.5)
+
+
+def harbour(seconds, seed=0):
+    """The harbour bed: waves all the way, a gull now and then and the dock creaking, fading in and out."""
+    r = np.random.default_rng(seed + 801); n = int(seconds * SR)
+    out = 0.85 * waves(seconds, seed).astype(np.float32)
+    at, k = r.uniform(.3, .9), 0
+    while at < seconds - 1.0:
+        place(out, gull(seed * 7 + k, int(r.integers(2, 4))), at, r.uniform(.16, .26)); at += r.uniform(3.5, 6.0); k += 1
+    at, k = r.uniform(1.4, 2.4), 0
+    while at < seconds - 0.9:
+        place(out, creak(seed * 11 + k, r.uniform(.6, 1.0)), at, r.uniform(.2, .3)); at += r.uniform(2.6, 4.6); k += 1
+    t = np.arange(n) / SR; e = np.clip(np.minimum(t / 0.8, (seconds - t) / 1.0), 0, 1)
+    return _norm(out * e, 0.5)
+
+
+SHIP_BELL, SHIP_BELL_LOW = hz(81), hz(74)   # A5 for a segment change, the D a fifth below for the sign-off
+
+
+def ship_bell(seed=0, low=False):
+    """A ship's bell on the dock struck once with a padded clapper (soft_bell's tone): a segment change, or, lower and
+    longer, the sign-off."""
+    return _norm(_lowpass(soft_bell(SHIP_BELL_LOW if low else SHIP_BELL, 2.8 if low else 1.8), 4500), 0.7)
+
+
 DESK_TAGS = {"BREAKING": "whistle", "ACROSS THE COUNTER": "zephorn", "DOCKSIDE FLIP": "till"}
 TAG_GAIN = dict(whistle=.4, zephorn=.5, till=.5)
 def desk_tags_on(): return os.environ.get("GOLDCANDLE_DESK_TAGS", "on").strip().lower() != "off"

@@ -173,6 +173,11 @@ LORE = {"Steamwheedle", "Cartel", "Booty", "Bay", "Gadgetzan", "Tanaris", "Ratch
 LORE |= {"Winter", "Veil", "Feast", "Barrow", "Deeps", "Summit", "Onyxia's", "Lair", "Drakefire", "Amulet"}
 # Hardcore, the ruleset Blizzard opens on Feb 4, 2027 (ROADMAP F1 and W10: its launch week hellos and sign-offs).
 LORE |= {"Hardcore"}
+# Darkmoon Faire week (ROADMAP W11): the game's own item texts on WoW Forever's auction houses, from Blizzard's item API,
+# name it ("Property of the Darkmoon Faire." on the Beasts, Elementals, Portals and Warlords decks; Darkmoon Special
+# Reserve, Darkmoon Dog), and Blizzard's own Darkmoon Faire post for the classic game:
+# https://worldofwarcraft.blizzard.com/en-gb/news/23302786. Its lines air only on Blizzard-posted Forever dates.
+LORE |= {"Darkmoon", "Faire"}
 SEGMENT_WORDS = {"Wire", "Guild", "Bank", "Hour", "Ledger", "Workbench"}
 VOCAB |= LORE | SEGMENT_WORDS
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
@@ -250,7 +255,7 @@ def trade(scene):
 
 
 ITEM_LABELS = ("TOP GAINER", "TOP FALLER", "RECORD HIGH", "PRICE WATCH", "FLIP OF THE DAY", "TOP CRAFT", "COOLDOWN PICK",
-               "ALL RULESETS", "HARDCORE WEEK", "EUROPE", "NEW THIS WEEK", "THROUGH BLACKWATER", "SHOPPING LIST", "BUSIEST")
+               "ALL RULESETS", "HARDCORE WEEK", "EUROPE", "NEW THIS WEEK", "DARKMOON CARDS", "THROUGH BLACKWATER", "SHOPPING LIST", "BUSIEST")
 
 
 def _item_label(scene):
