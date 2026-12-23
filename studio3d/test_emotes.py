@@ -74,9 +74,10 @@ class Plan(unittest.TestCase):
         for e in ev:
             b = tl[e["index"]]
             if b["role"] == "story":
-                ok = {m for m in ("pump", "facepalm", "pound") for m in (m,) + E.ALTERNATES[m]}
+                ok = {m for m in ("pump", "facepalm", "pound") + E.DRY_MOVES for m in (m,) + E.ALTERNATES[m]}
                 self.assertIn(e["emote"], ok)
-        self.assertIsNone(E.emote_of(tl[9]))      # Fenwick's hotfix story has no figure
+        self.assertEqual(E.emote_of(tl[9]), "finger")   # Fenwick's hotfix story: no figure, his patch-note finger (M9)
+        tl[9]["speaker"] = "mags"; self.assertIsNone(E.emote_of(tl[9]))   # anyone else's keeps the word gestures
 
     def test_lands_on_the_figure(self):
         meta = with_emotes(show(), ["cheer"])
@@ -143,7 +144,7 @@ class More(unittest.TestCase):
 
     def test_every_move_has_a_sequence_and_span(self):
         for e in E.MORE:
-            self.assertIn(e, E.SEQ); self.assertIn(e, E.SPAN); self.assertIn(e, E.FACE)
+            self.assertTrue(e in E.SEQ or not E.SPAN[e][2], e); self.assertIn(e, E.SPAN); self.assertIn(e, E.FACE)
 
 
 class Faces(unittest.TestCase):
@@ -159,6 +160,50 @@ class Faces(unittest.TestCase):
         for e, keys in E.FACE.items():
             self.assertIn(e, E.EMOTES + E.MORE)
             for k in keys: self.assertFalse(k.startswith(("jaw", "viseme")), (e, k))
+
+
+class Dry(unittest.TestCase):
+    """Fenwick's dry moves (roadmap M9, Dec 23): a slow head shake on a crash, a raised finger on a patch note."""
+    def test_head_shake_on_a_crash_not_a_facepalm(self):
+        b = beat("fenwick", "Since the hotfix, cloth fell 14 percent on our index.", "single", "story", 0, 5,
+                 scene=dict(metric="-14%", tone="down", after_patch=dict(post="Hotfixes")))
+        self.assertEqual(E.emote_of(b), "headshake")
+        b["speaker"] = "zip"; self.assertEqual(E.emote_of(b), "facepalm")     # the others keep theirs
+        r = beat("fenwick", "Oh dear, young Grix. Down 30 percent.", "two", "reply", 0, 2)
+        self.assertEqual(E.emote_of(r), "headshake")
+
+    def test_finger_on_a_patch_note(self):
+        b = beat("fenwick", "Blizzard posted two hotfixes overnight, both for the auction house.", "single", "story", 0, 4.8,
+                 kind="news")
+        self.assertEqual(E.emote_of(b), "finger")
+        up = beat("fenwick", "Since the patch notes, herbs rose 6 percent on our index.", "single", "story", 0, 5,
+                  scene=dict(metric="+6%", tone="up", after_patch=dict(post="Patch notes")))
+        self.assertEqual(E.emote_of(up), "finger")
+        plain = beat("fenwick", "The ledger shows a quiet market.", "single", "story", 0, 4, kind="daily")
+        self.assertIsNone(E.emote_of(plain))
+
+    def test_planned_in_a_show_on_screen_and_the_shake_has_no_hands(self):
+        ev = [e for e in E.plan(show()) if e["anchor"] == "fenwick"]
+        self.assertIn("finger", [e["emote"] for e in ev])
+        self.assertFalse(E.SPAN["headshake"][2])
+        self.assertNotIn("headshake", E.SEQ)
+
+    def test_shake_is_slow_small_and_back_to_zero(self):
+        arr = E.yaw_arrays([dict(anchor="fenwick", emote="headshake", land=1.0)], 3.0)[("fenwick", "head")]
+        self.assertLessEqual(max(abs(v) for v in arr), 6.0)
+        self.assertGreater(max(arr), 4); self.assertLess(min(arr), -4)       # both ways
+        self.assertEqual(arr[0], 0.0); self.assertEqual(arr[-1], 0.0)
+        swings = [k for k in range(1, len(arr) - 1) if (arr[k] - arr[k - 1]) * (arr[k + 1] - arr[k]) < 0]
+        self.assertEqual(len(swings), 3)                                     # three turns, over about a second
+        self.assertGreater((swings[-1] - swings[0]) / 30, .6)
+
+    def test_switch_off(self):
+        os.environ["GOLDCANDLE_DRY_MOVES"] = "0"
+        try:
+            b = beat("fenwick", "Blizzard posted two hotfixes overnight.", "single", "story", 0, 4, kind="news")
+            self.assertIsNone(E.emote_of(b))
+        finally:
+            del os.environ["GOLDCANDLE_DRY_MOVES"]
 
 
 class Idle(unittest.TestCase):

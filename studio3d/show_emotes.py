@@ -23,6 +23,7 @@ it has one, else a choice from the line's role and tone (fallback()). A story li
 * never the same emote twice in a row for one goblin, and no emote more than twice in one show (the next free one in
   ALTERNATES takes its place);
 * never over the show's signature habit (show_habits.py) or Grix's coin flip.
+* Fenwick's own on a crash and a patch note: a slow head shake, a raised finger (dry_move(), roadmap M9).
 
 Render cost: none (keys only). GOLDCANDLE_EMOTES=0 turns it off and the show is as before.
 plan(), fallback() and the timing are plain Python (studio3d/test_emotes.py); library() and apply_stage() key them in
@@ -100,6 +101,36 @@ def direction(b):
     return "down" if DOWN_WORDS.search(str(b.get("voice") or "")) else "up"
 
 
+# Fenwick's dry moves (roadmap M9, Dec 23). The old ledger-keeper never facepalms or pumps a fist: on a crash he gives a
+# slow shake of the head ("young Grix..."), no hands, and on a patch note (his Blizzard news, and the AFTER THE PATCH
+# story where he reads how the market moved since Blizzard's post) he raises one finger beside his head, a schoolmaster's
+# "note this", on the line's stressed word. GOLDCANDLE_DRY_MOVES=0 gives him the others' moves again.
+DRY = ("fenwick",)
+DRY_MOVES = ("headshake", "finger")
+PATCH_WORDS = re.compile(r"\b(patch(es)?|hotfix(es|ed)?|notes?|changes?|fix(es|ed)?|update[ds]?|nerf(s|ed)?|buff(s|ed)?)\b", re.I)
+
+
+def dry_on():
+    return os.environ.get("GOLDCANDLE_DRY_MOVES", "1") != "0"
+
+
+def _scene_pct(b):
+    p = _pct((b.get("scene") or {}).get("metric"))
+    return p if p is not None else _pct(b.get("voice"))
+
+
+def dry_move(b):
+    """Fenwick's own move for a line, or None: a head shake on a crash, a raised finger on a patch note."""
+    if not dry_on() or b.get("speaker") not in DRY: return None
+    role, sc = b.get("role"), b.get("scene") or {}
+    if role in ("story", "hook", "reply", "react", "tag"):
+        p = _scene_pct(b) if role == "story" else _pct(b.get("voice"))
+        if p is not None and abs(p) >= BIG and (direction(b) == "down" or p < 0): return "headshake"
+    if role == "story" and (sc.get("after_patch") or (b.get("kind") == "news" and PATCH_WORDS.search(str(b.get("voice") or "")))):
+        return "finger"
+    return None
+
+
 def mood_move(b):
     """A move the story itself calls for when the script named none: a raid line from Mags, a big gain or a crash."""
     role = b.get("role")
@@ -118,6 +149,8 @@ def emote_of(b):
     # Grix gives his call by pushing his glasses up first ("Here's my call."), in his own close-up
     if b.get("role") == "verdict" and b.get("speaker") in GLASSES and b.get("shot") == "single": return "adjust"
     if e in EMOTES: return e                      # the script's own tag first
+    d = dry_move(b)                               # Fenwick's own: a head shake on a crash, a finger on a patch note
+    if d: return d
     m = mood_move(b)                              # then a big gain, a crash or a raid line
     if m: return m
     if b.get("role") == "story": return None      # other stories keep their word gestures
@@ -460,6 +493,13 @@ def _library(H, cam, HP, Vector, body=None):
               curl=(1.3, 1.4, 1.45, 1.5), thumb=.85)
     lib["poundIn"] = fit("poundIn", {R: po})
     lib["poundOut"] = fit("poundOut", {R: dict(po, target=po_at + Vector((0, -.09 * A, .02 * A)))})
+    # finger (roadmap M9, Fenwick on a patch note): the right hand up beside the head, the index finger straight up and the
+    # palm to the viewer, the other fingers curled, then a small lift of the finger ("note this")
+    fg_at = Vector((x * out_x(.82), mid.y - .30 * A, desk + .95 * rise))
+    fg = dict(target=fg_at, pole=Vector((x, .3, -1)), along=Vector((x * .05, -.15, 1)), normal=Vector((0, -1, 0)),
+              curl=(0, 1.1, 1.2, 1.25), thumb=.7)
+    lib["fingerUp"] = fit("fingerUp", {R: fg}, keep=1.3)
+    lib["fingerTap"] = fit("fingerTap", {R: dict(fg, target=fg_at + Vector((0, 0, .035 * A)))}, keep=1.3)
     # adjust: the index finger pushes the glasses up by the hinge beside the right eye (from the front the hand stays
     # beside the face; at the bridge the forearm hid his mouth and nose in the first test still)
     eb = H.rig.pose.bones.get("eye." + R)
@@ -574,6 +614,32 @@ def face_arrays(events, total, fps=FPS):
             if w <= 0: continue
             for k, v in keys.items():
                 arr = out.setdefault((ev["anchor"], k), [0.0] * n); arr[i] += v * w
+    return out
+
+
+# Fenwick's dry moves (roadmap M9): the finger's keys, the head shake as a turn about the neck (YAW_LAYER: (bone,
+# [(seconds after landing, yaw degrees)]), slow: three swings over about a second), and their faces.
+MORE += DRY_MOVES
+SPAN.update({"headshake": (.15, 1.25, False), "finger": (.4, .9, True)})
+ALTERNATES.update({"headshake": ("shrug",), "finger": ("point", "nod")})
+SEQ.update({"finger": [(0, "fingerUp"), (.15, "fingerTap"), (.3, "fingerUp"), (.7, "fingerUp")]})
+LAYER.update({"headshake": [("head", [(-.15, 0, 0), (.15, -3, 0), (.95, -3, 0), (1.25, 0, 0)])],
+              "finger": [("head", [(-.3, 0, 0), (0, 2.5, 0), (.6, 2, 0), (.9, 0, 0)])]})
+YAW_LAYER = {"headshake": [("head", [(-.15, 0), (.2, 5.5), (.55, -5.5), (.9, 4), (1.25, 0)])]}
+FACE.update({"headshake": {"browDownLeft": .25, "browDownRight": .25, "browInnerUp": .2, "mouthPressLeft": .2,
+                           "mouthPressRight": .2, "eyeSquintLeft": .12, "eyeSquintRight": .12, "Grix_Happy": -.3},
+             "finger": {"browOuterUpLeft": .35, "browOuterUpRight": .1, "mouthPressLeft": .12, "mouthPressRight": .12}})
+
+
+def yaw_arrays(events, total, fps=FPS):
+    """{(anchor, bone): yaw per frame} for the head shakes (plain Python, tested)."""
+    n = 1 + round(total * fps); out = {}
+    for ev in events:
+        for bone, pts in YAW_LAYER.get(ev["emote"], []):
+            yaw = out.setdefault((ev["anchor"], bone), [0.0] * n)
+            pts3 = [(t, y, 0.0) for t, y in pts]
+            for i in range(max(0, int((ev["land"] + pts[0][0]) * fps)), min(n, int((ev["land"] + pts[-1][0]) * fps) + 2)):
+                yaw[i] += _layer_curve(pts3, i / fps - ev["land"])[0]
     return out
 
 
@@ -809,5 +875,15 @@ def apply_stage(scene, meta, rigs, cams=None, habits=None):
             else: _add_rotation(rig, bone, pitch, lift, n, side)
         except Exception as ex:
             print('STAGE emotes layer %s %s skipped: %r' % (a, bone, ex), flush=True)
+    # Fenwick's slow head shake (roadmap M9): a turn about the world's up axis on top of the gaze
+    import show_gaze
+    for (a, bone), yaw in yaw_arrays(events, total).items():
+        rig = rigs[a][0]
+        fwd = rig.matrix_world.to_3x3() @ Vector((0, -1, 0)); fwd.z = 0
+        fwd = fwd.normalized() if fwd.length > 1e-6 else Vector((0, -1, 0))
+        try:
+            show_gaze._turn(rig, bone, yaw[:n], [0.0] * n, Vector((0, 0, 1)), fwd.cross(Vector((0, 0, 1))).normalized(), n)
+        except Exception as ex:
+            print('STAGE emotes shake %s %s skipped: %r' % (a, bone, ex), flush=True)
     scene.frame_set(1)
     return rep
