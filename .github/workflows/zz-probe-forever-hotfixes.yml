@@ -1,0 +1,42 @@
+name: Probe Forever hotfix sources (temporary, Dec 23)
+on:
+  push:
+    branches: [claude/probe-forever-hotfixes]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe
+        run: |
+          python3 - <<'PY'
+          import json, re, sys, urllib.request, html
+          sys.path.insert(0, "media")
+          import news
+          F = news.FORUM
+          def get(path):
+              try: return news.fetch(path)
+              except Exception as e: print("FAIL", path, e); return None
+          t = get(news.TRACKER)
+          rows = (t or {}).get("posts", [])
+          print("tracker rows:", len(rows))
+          for p in rows[:60]:
+              print("ROW", p.get("created_at"), p.get("category_id"), p.get("topic_id"), p.get("id"), p.get("username"), "|", str(p.get("topic_title"))[:90])
+          for path in ["c/352.json", "c/wow/forever/bug-report/352.json", "c/346.json"]:
+              d = get(path)
+              if not d: continue
+              for tp in (d.get("topic_list") or {}).get("topics", [])[:15]:
+                  print("TOPIC", path, tp.get("id"), tp.get("last_posted_at"), tp.get("bumped_at"), "|", tp.get("title"))
+          for tid in sorted({p.get("topic_id") for p in rows if re.search("hotfix", str(p.get("topic_title")), re.I)})[:5]:
+              d = get(f"t/{tid}.json")
+              if not d: continue
+              for post in d.get("post_stream", {}).get("posts", [])[:3]:
+                  c = post.get("cooked", "")
+                  heads = re.findall(r"(?:<h\d[^>]*>|<p><strong>)([^<]{3,60})", c)
+                  print("POST", tid, post.get("id"), post.get("username"), post.get("created_at"), post.get("updated_at"), "len", len(c))
+                  print("  HEADS", heads[:25])
+                  print("  TEXT", html.unescape(re.sub("<[^>]+>", " ", c))[:1500].replace("\n", " "))
+          PY
