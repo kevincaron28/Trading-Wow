@@ -28,11 +28,6 @@
     "who": "grix",
     "text": "Zip, Fenwick and Mags are all at their desks, so let's get to it.",
     "fact": false
-   },
-   {
-    "who": "zip",
-    "text": "Hello hello! I've been waiting all week for this!",
-    "fact": false
    }
   ]
  },
@@ -43,11 +38,6 @@
    {
     "who": "grix",
     "text": "First, the big picture. Fenwick?",
-    "fact": false
-   },
-   {
-    "who": "fenwick",
-    "text": "Ah. Let me find the right page.",
     "fact": false
    },
    {
@@ -77,11 +67,6 @@
     "fact": false
    },
    {
-    "who": "zip",
-    "text": "Green lights everywhere, boss!",
-    "fact": false
-   },
-   {
     "who": "grix",
     "text": "Back to Blue Sapphire: it jumped 81 percent, from 6 gold, 85 silver to 12 gold, 40 silver. About 212 sold a day.",
     "fact": true
@@ -97,19 +82,9 @@
     "fact": true
    },
    {
-    "who": "zip",
-    "text": "Wow. The board is glowing.",
-    "fact": false
-   },
-   {
     "who": "grix",
     "text": "Fel Crystal: jumped 61 percent. It started the week at 11 gold, 48 silver and ends at 18 gold, 51 silver. About 169 sold a day.",
     "fact": true
-   },
-   {
-    "who": "zip",
-    "text": "Whoa. That one woke up hungry.",
-    "fact": false
    },
    {
     "who": "grix",
@@ -117,19 +92,9 @@
     "fact": true
    },
    {
-    "who": "zip",
-    "text": "Heh. Somebody's having a good day.",
-    "fact": false
-   },
-   {
     "who": "grix",
     "text": "Expert Campfire Kit jumped 41 percent this week, from 13 gold, 20 silver to 18 gold, 66 silver. About 32 sold a day.",
     "fact": true
-   },
-   {
-    "who": "zip",
-    "text": "Well, well. That one woke up hungry.",
-    "fact": false
    }
   ]
  },
@@ -140,11 +105,6 @@
    {
     "who": "grix",
     "text": "Now the other side. What slid?",
-    "fact": false
-   },
-   {
-    "who": "zip",
-    "text": "Some big slides on the wall!",
     "fact": false
    },
    {
@@ -163,19 +123,9 @@
     "fact": true
    },
    {
-    "who": "zip",
-    "text": "Yikes. A bargain bin day.",
-    "fact": false
-   },
-   {
     "who": "grix",
     "text": "Black Lotus lost more than half its value, down 53 percent this week, from 16 gold, 8 silver to 7 gold, 50 silver. About 1,439 sold a day.",
     "fact": true
-   },
-   {
-    "who": "zip",
-    "text": "Hmm. Straight off the cliff.",
-    "fact": false
    },
    {
     "who": "grix",
@@ -183,19 +133,9 @@
     "fact": true
    },
    {
-    "who": "zip",
-    "text": "Well, well. Down it went.",
-    "fact": false
-   },
-   {
     "who": "grix",
     "text": "Then Flask of Supreme Power. It lost more than half its value, down 53 percent, and sits at 18 gold, 3 silver, from 38 gold, 15 silver. About 850 sold a day.",
     "fact": true
-   },
-   {
-    "who": "zip",
-    "text": "Oof. That's a big drop.",
-    "fact": false
    }
   ]
  },
@@ -236,17 +176,49 @@
   ]
  },
  {
+  "name": "item of the week",
+  "sting": "turn",
+  "item": 250337,
+  "lines": [
+   {
+    "who": "grix",
+    "text": "Now, the item of the week. Fenwick?",
+    "fact": false
+   },
+   {
+    "who": "fenwick",
+    "text": "This week it's Elixir of the Owl, the busiest of this week's risers and fallers, with about 1,829 sold a day.",
+    "fact": true
+   },
+   {
+    "who": "fenwick",
+    "text": "The game files it under Elixir.",
+    "fact": true
+   },
+   {
+    "who": "fenwick",
+    "text": "Its tooltip says, on use: Drink to increase your Intellect by 25 and chance to critically hit by 2%. Lasts for 1 hour. The cooldown is 3 seconds.",
+    "fact": true
+   },
+   {
+    "who": "fenwick",
+    "text": "It requires level 55.",
+    "fact": true
+   },
+   {
+    "who": "fenwick",
+    "text": "A vendor pays 1 silver, 25 copper for one.",
+    "fact": true
+   }
+  ]
+ },
+ {
   "name": "workbench",
   "sting": "turn",
   "lines": [
    {
     "who": "grix",
     "text": "Mags, what did the workbench find?",
-    "fact": false
-   },
-   {
-    "who": "mags",
-    "text": "Right. Workbench report.",
     "fact": false
    },
    {
@@ -333,32 +305,27 @@
    },
    {
     "who": "zip",
-    "text": "Ooh, I love this part!",
-    "fact": false
-   },
-   {
-    "who": "zip",
-    "text": "Fused Wiring: 2 gold, 5 silver on Alliance, 3 gold, 1 silver on Horde. That's 32 percent less on Alliance.",
+    "text": "Fused Wiring: 2 gold, 16 silver on Alliance, 3 gold, 60 silver on Horde. That's 40 percent less on Alliance.",
     "fact": true
    },
    {
     "who": "zip",
-    "text": "And the other way. Fel Crystal: 17 gold, 80 silver on Horde, 20 gold, 41 silver on Alliance. That's 13 percent less on Horde.",
+    "text": "And the other way. SAF-T Ultra Precision Scope: 45 gold on Horde, 57 gold, 37 silver on Alliance. That's 22 percent less on Horde.",
     "fact": true
    },
    {
     "who": "zip",
-    "text": "Now Blackwater, the neutral house. Elixir of the Owl: 1 gold, 45 silver on Alliance, 2 gold, 98 silver at Blackwater. After the 15 percent cut, that leaves 1 gold, 9 silver each, if it sells.",
+    "text": "Now Blackwater, the neutral house. Elixir of the Owl: 1 gold, 50 silver on Alliance, 2 gold, 90 silver at Blackwater. After the 15 percent cut, that leaves 97 silver each, if it sells.",
     "fact": true
    },
    {
     "who": "zip",
-    "text": "Also at Blackwater. Elixir of Sages: 1 gold, 65 silver on Alliance, 3 gold, 4 silver at Blackwater. After the cut, that leaves 93 silver each, if it sells.",
+    "text": "Also at Blackwater. Elixir of Sages: 1 gold, 84 silver on Horde, 3 gold, 1 silver at Blackwater. After the cut, that leaves 72 silver each, if it sells.",
     "fact": true
    },
    {
     "who": "zip",
-    "text": "Out of 62 items that sell well on both sides, 32 are cheaper on Alliance and 30 on Horde.",
+    "text": "Out of 70 items that sell well on both sides, 45 are cheaper on Alliance and 25 on Horde.",
     "fact": true
    }
   ]

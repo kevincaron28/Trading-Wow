@@ -20,6 +20,11 @@ This week's figures:
 - Elemental Air closed at 1 gold, 37 silver, the highest in 40 days of data. The old record was 1 gold, 14 silver.
 - Truesilver Transformer set a record, closing at 5 gold, 46 silver, past its old best of 4 gold, 28 silver.
 - Field Repair Bot 74A closed at 11 gold, 99 silver, the highest in 28 days of data. The old record was 10 gold, 88 silver.
+- This week it's Elixir of the Owl, the busiest of this week's risers and fallers, with about 1,829 sold a day.
+- The game files it under Elixir.
+- Its tooltip says, on use: Drink to increase your Intellect by 25 and chance to critically hit by 2%. Lasts for 1 hour. The cooldown is 3 seconds.
+- It requires level 55.
+- A vendor pays 1 silver, 25 copper for one.
 - GoldCandle flagged 34 flips this week, and 28 hit their target.
 - The best one was Heavy Brown Bag, about 1 gold, 70 silver profit each.
 - Best craft at the end of the week: Handguards of Glory, about 90 gold, 47 silver profit each, a 22 percent margin after the auction house cut.
@@ -30,12 +35,13 @@ This week's figures:
 - From Saturday: Blizzard has WoW Forever news. A Letter From the WoW Forever Team. In their words: It’s our intention that the magnitude and frequency of changes over the past month will not be the norm going forward. Full post on the Blizzard forums.
 - From Monday: New WoW Forever class tuning from Blizzard. Mage Tuning Incoming - December 22. 7 changes are listed. Here they all are.
 - Mage damage goes up: Pyroblast impact 11 percent, Fire Blast 9, Fireball impact 13, Scorch 12, Arcane Missiles 13, Arcane Blast 14, and Arcane Wrath 19 percent. For the auction house: stronger mages can mean more of them in raids, and more demand for their gear.
-- Fused Wiring: 2 gold, 5 silver on Alliance, 3 gold, 1 silver on Horde. That's 32 percent less on Alliance.
-- And the other way. Fel Crystal: 17 gold, 80 silver on Horde, 20 gold, 41 silver on Alliance. That's 13 percent less on Horde.
-- Now Blackwater, the neutral house. Elixir of the Owl: 1 gold, 45 silver on Alliance, 2 gold, 98 silver at Blackwater. After the 15 percent cut, that leaves 1 gold, 9 silver each, if it sells.
-- Also at Blackwater. Elixir of Sages: 1 gold, 65 silver on Alliance, 3 gold, 4 silver at Blackwater. After the cut, that leaves 93 silver each, if it sells.
-- Out of 62 items that sell well on both sides, 32 are cheaper on Alliance and 30 on Horde.
+- Fused Wiring: 2 gold, 16 silver on Alliance, 3 gold, 60 silver on Horde. That's 40 percent less on Alliance.
+- And the other way. SAF-T Ultra Precision Scope: 45 gold on Horde, 57 gold, 37 silver on Alliance. That's 22 percent less on Horde.
+- Now Blackwater, the neutral house. Elixir of the Owl: 1 gold, 50 silver on Alliance, 2 gold, 90 silver at Blackwater. After the 15 percent cut, that leaves 97 silver each, if it sells.
+- Also at Blackwater. Elixir of Sages: 1 gold, 84 silver on Horde, 3 gold, 1 silver at Blackwater. After the cut, that leaves 72 silver each, if it sells.
+- Out of 70 items that sell well on both sides, 45 are cheaper on Alliance and 25 on Horde.
 
 Data: GoldCandle weekly recap, US weekly reset to reset, ending 2026-12-22 15:00 UTC. Source: https://data.kcaron.top/recap/113/weekly-2026-12-22.json
+Item of the week: the game's own tooltip text (Blizzard's item data), https://data.kcaron.top/tip/33.json
 Prices are auction house estimates in game gold, not advice. Grix, Zip, Fenwick and Mags are AI anchors with AI voices.
 GoldCandle on Google Play: https://play.google.com/store/apps/details?id=top.kcaron.goldline

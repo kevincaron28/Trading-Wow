@@ -5,42 +5,30 @@ GRIX: The biggest move of the week: Blue Sapphire. It jumped 81 percent, to 12 g
 GRIX: Even the auctioneers are grinning. Grix here.
 GRIX: Welcome to GoldCandle Weekly, the whole week of auction house prices, start to finish.
 GRIX: Zip, Fenwick and Mags are all at their desks, so let's get to it.
-ZIP: Hello hello! I've been waiting all week for this!
 
 [market]
 GRIX: First, the big picture. Fenwick?
-FENWICK: Ah. Let me find the right page.
 FENWICK: The GoldCandle one hundred index fell 13 percent this week.
 FENWICK: Herbs moved the most of the sector indexes: down 44 percent.
 FENWICK: Players traded about 735 thousand gold a day this week, down 27 percent on last week.
 
 [risers]
 GRIX: Zip, what climbed this week?
-ZIP: Green lights everywhere, boss!
 GRIX: Back to Blue Sapphire: it jumped 81 percent, from 6 gold, 85 silver to 12 gold, 40 silver. About 212 sold a day.
 ZIP: Would you look. Somebody's counting coins tonight.
 GRIX: Then Truesilver Transformer. It jumped 72 percent, and sits at 4 gold, 90 silver, from 2 gold, 85 silver. About 140 sold a day.
-ZIP: Wow. The board is glowing.
 GRIX: Fel Crystal: jumped 61 percent. It started the week at 11 gold, 48 silver and ends at 18 gold, 51 silver. About 169 sold a day.
-ZIP: Whoa. That one woke up hungry.
 GRIX: Cleric's Elixir: jumped 42 percent. It started the week at 1 gold, 3 silver and ends at 1 gold, 46 silver. About 839 sold a day.
-ZIP: Heh. Somebody's having a good day.
 GRIX: Expert Campfire Kit jumped 41 percent this week, from 13 gold, 20 silver to 18 gold, 66 silver. About 32 sold a day.
-ZIP: Well, well. That one woke up hungry.
 
 [fallers]
 GRIX: Now the other side. What slid?
-ZIP: Some big slides on the wall!
 GRIX: Refined Deeprock Salt lost more than half its value, down 56 percent this week, from 25 gold, 94 silver to 11 gold, 38 silver. That's its weekly low. About 204 sold a day.
 ZIP: Hmm. Buyers, your turn.
 GRIX: Then Cured Rugged Hide. It lost more than half its value, down 55 percent, and sits at 6 gold, 24 silver, from 13 gold, 95 silver. That's its weekly low. About 903 sold a day.
-ZIP: Yikes. A bargain bin day.
 GRIX: Black Lotus lost more than half its value, down 53 percent this week, from 16 gold, 8 silver to 7 gold, 50 silver. About 1,439 sold a day.
-ZIP: Hmm. Straight off the cliff.
 GRIX: Elixir of the Owl: lost more than half its value, down 53 percent. It started the week at 3 gold, 34 silver and ends at 1 gold, 57 silver. About 1,829 sold a day.
-ZIP: Well, well. Down it went.
 GRIX: Then Flask of Supreme Power. It lost more than half its value, down 53 percent, and sits at 18 gold, 3 silver, from 38 gold, 15 silver. About 850 sold a day.
-ZIP: Oof. That's a big drop.
 
 [record highs]
 GRIX: Record book time.
@@ -50,9 +38,16 @@ GRIX: Elemental Air closed at 1 gold, 37 silver, the highest in 40 days of data.
 GRIX: Truesilver Transformer set a record, closing at 5 gold, 46 silver, past its old best of 4 gold, 28 silver.
 GRIX: Field Repair Bot 74A closed at 11 gold, 99 silver, the highest in 28 days of data. The old record was 10 gold, 88 silver.
 
+[item of the week]
+GRIX: Now, the item of the week. Fenwick?
+FENWICK: This week it's Elixir of the Owl, the busiest of this week's risers and fallers, with about 1,829 sold a day.
+FENWICK: The game files it under Elixir.
+FENWICK: Its tooltip says, on use: Drink to increase your Intellect by 25 and chance to critically hit by 2%. Lasts for 1 hour. The cooldown is 3 seconds.
+FENWICK: It requires level 55.
+FENWICK: A vendor pays 1 silver, 25 copper for one.
+
 [workbench]
 GRIX: Mags, what did the workbench find?
-MAGS: Right. Workbench report.
 MAGS: GoldCandle flagged 34 flips this week, and 28 hit their target.
 MAGS: The best one was Heavy Brown Bag, about 1 gold, 70 silver profit each.
 MAGS: Best craft at the end of the week: Handguards of Glory, about 90 gold, 47 silver profit each, a 22 percent margin after the auction house cut.
@@ -71,12 +66,11 @@ FENWICK: Mage damage goes up: Pyroblast impact 11 percent, Fire Blast 9, Firebal
 
 [faction gap]
 GRIX: Zip, what's the gap between Horde and Alliance today?
-ZIP: Ooh, I love this part!
-ZIP: Fused Wiring: 2 gold, 5 silver on Alliance, 3 gold, 1 silver on Horde. That's 32 percent less on Alliance.
-ZIP: And the other way. Fel Crystal: 17 gold, 80 silver on Horde, 20 gold, 41 silver on Alliance. That's 13 percent less on Horde.
-ZIP: Now Blackwater, the neutral house. Elixir of the Owl: 1 gold, 45 silver on Alliance, 2 gold, 98 silver at Blackwater. After the 15 percent cut, that leaves 1 gold, 9 silver each, if it sells.
-ZIP: Also at Blackwater. Elixir of Sages: 1 gold, 65 silver on Alliance, 3 gold, 4 silver at Blackwater. After the cut, that leaves 93 silver each, if it sells.
-ZIP: Out of 62 items that sell well on both sides, 32 are cheaper on Alliance and 30 on Horde.
+ZIP: Fused Wiring: 2 gold, 16 silver on Alliance, 3 gold, 60 silver on Horde. That's 40 percent less on Alliance.
+ZIP: And the other way. SAF-T Ultra Precision Scope: 45 gold on Horde, 57 gold, 37 silver on Alliance. That's 22 percent less on Horde.
+ZIP: Now Blackwater, the neutral house. Elixir of the Owl: 1 gold, 50 silver on Alliance, 2 gold, 90 silver at Blackwater. After the 15 percent cut, that leaves 97 silver each, if it sells.
+ZIP: Also at Blackwater. Elixir of Sages: 1 gold, 84 silver on Horde, 3 gold, 1 silver at Blackwater. After the cut, that leaves 72 silver each, if it sells.
+ZIP: Out of 70 items that sell well on both sides, 45 are cheaper on Alliance and 25 on Horde.
 
 [sign-off]
 GRIX: And that's the whole week at the auction house.

@@ -1,0 +1,24 @@
+{
+ "ok": true,
+ "problems": [],
+ "audio": {
+  "codec": "mp3",
+  "sample_rate": 44100,
+  "channels": 1,
+  "kbps": 128,
+  "seconds": 471.6,
+  "lufs": -16.4,
+  "true_peak": -2.3
+ },
+ "cover": {
+  "format": "JPEG",
+  "size": [
+   3000,
+   3000
+  ],
+  "mode": "RGB"
+ },
+ "feed_episodes": 1,
+ "remote_file": "goldcandle-weekly-2026-12-22-f7dbed91.mp3",
+ "title": "The week of December 22, 2026"
+}
