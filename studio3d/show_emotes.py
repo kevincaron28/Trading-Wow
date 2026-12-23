@@ -27,6 +27,7 @@ it has one, else a choice from the line's role and tone (fallback()). A story li
 Render cost: none (keys only). GOLDCANDLE_EMOTES=0 turns it off and the show is as before.
 plan(), fallback() and the timing are plain Python (studio3d/test_emotes.py); library() and apply_stage() key them in
 Blender, in show_stage.py after the habits.
+Between lines: idle life (a weight shift, glances, and a hand resting in the lap while others talk, roadmap M7).
 """
 import math, os, random, re
 
@@ -610,6 +611,79 @@ def idle_arrays(meta, anchors, total, fps=FPS, busy=()):
     return out
 
 
+# Hand to lap (roadmap M7, A9's last part, Dec 23): while someone else talks for a while, a seated goblin's hand leaves
+# the desk for his lap (pulled back over the near edge of the counter, then down onto the thigh), rests there, and is back
+# on the desk a second before his own next line. One hand, seeded per show and goblin; never over his emotes or the
+# habit; at most LAP["most"] times a show each. Like the glances it is idle life, not a move on a word: it runs whether
+# or not the camera is on him, so a room or two-shot simply finds him resting. Zip stands at the wall and keeps his
+# hanging rest. Keys only. GOLDCANDLE_LAP=0 keeps both hands on the desk.
+LAP = dict(min_listen=7.0, leave_after=1.2, back_before=1.0, travel=.65, min_hold=3.0, most=2)
+
+
+def lap_on():
+    return os.environ.get("GOLDCANDLE_LAP", "1") != "0"
+
+
+def lap_plan(meta, anchors, busy=()):
+    """[{anchor, side, start, down, up, end}] in show seconds: the hand leaves the desk at start, rests in the lap from
+    down to up and is back on the desk at end, inside a stretch where others talk. busy: (start, end, anchor) windows of
+    that goblin's own moves (emotes, the habit) the lap keeps clear of (plain Python, tested)."""
+    if not lap_on(): return []
+    beats = meta.get("timeline") or []
+    if not beats: return []
+    out = []
+    for a in anchors:
+        own = [(float(b.get("vstart", b["start"])), float(b["start"]) + float(b["length"])) for b in beats if b.get("speaker") == a]
+        if not own: continue
+        rnd = random.Random("lap|%s|%s" % (meta.get("seed", 7), a))
+        n = 0
+        # before his first line too, from the end of the open (the room shot where the team is shown first)
+        open_end = next((float(b["start"]) + float(b["length"]) for b in beats if b.get("role") == "open"), 0.0)
+        lead = [(open_end, open_end)] if open_end < own[0][0] else []
+        for (s0, e0), (s1, e1) in zip(lead + own, own if lead else own[1:]):
+            if n >= LAP["most"]: break
+            if s1 - e0 < LAP["min_listen"]: continue
+            start = e0 + LAP["leave_after"] + rnd.uniform(0, .9); down = start + LAP["travel"]   # out of step with the others
+            end = s1 - LAP["back_before"]; up = end - LAP["travel"]
+            if up - down < LAP["min_hold"]: continue
+            if any(x == a and start - .3 < e and s < end + .3 for s, e, x in busy): continue
+            out.append(dict(anchor=a, side=rnd.choice(("L", "R")), start=round(start, 3), down=round(down, 3),
+                            up=round(up, 3), end=round(end, 3)))
+            n += 1
+    return sorted(out, key=lambda x: x["start"])
+
+
+def _key_lap(scene, rig, H, lap):
+    """Key one hand to the lap and back: over the near edge of the counter (wrist back and a little up), down onto the
+    thigh, held, then the same way back to the resting pose that is keyed."""
+    import show_habits as SH
+    from mathutils import Vector
+    s = lap["side"] if lap["side"] in H.shoulder else next(iter(H.shoulder))
+    x = 1 if s == "L" else -1; A = H.arm[s]; W = H.rest_wrist[s]
+    edge = H.pose({s: dict(target=W + Vector((x * .03 * A, .20 * A, .06 * A)), pole=Vector((x, .6, -.8)),
+                           along=Vector((x * .1, -.8, -.3)), normal=Vector((0, 0, -1)), curl=(.25, .3, .35, .4), thumb=.15)})
+    lap_pose = H.pose({s: dict(target=W + Vector((x * .05 * A, .30 * A, -.42 * A)), pole=Vector((x, .7, -.5)),
+                               along=Vector((x * .1, -.65, -.55)), normal=Vector((x * .1, .1, -1)),
+                               curl=(.35, .4, .45, .5), thumb=.2)})
+    H.apply(H.rest)
+    bones = [b for b in H.bones if b.endswith("." + s)]
+    rest = {b: H.rest[b] for b in bones}
+    fr = lambda t: 1 + round(t * FPS)
+    win = SH._window(rig, bones, rest, fr(lap["start"]), fr(lap["end"]), scene.frame_end)
+    if win is None: return dict(skipped="arm busy around the moment")
+    f0, f1 = win
+    SH._quiet(rig, bones, f0, f1)
+    last = SH._start_signs(rig, bones, f0); sub = lambda p: {b: p[b] for b in bones}
+    mid = (lap["start"] + lap["down"]) / 2; back = (lap["up"] + lap["end"]) / 2
+    SH._key_pose(rig, sub(H.rest), max(f0, fr(lap["start"])), last)
+    SH._key_pose(rig, sub(edge), fr(mid), last)
+    SH._key_pose(rig, sub(lap_pose), fr(lap["down"]), last)
+    SH._key_pose(rig, sub(lap_pose), fr(lap["up"]), last)
+    SH._key_pose(rig, sub(edge), fr(back), last)
+    SH._key_pose(rig, sub(H.rest), min(f1, fr(lap["end"])), last)
+    return dict(side=s, frames=(f0, f1))
+
+
 def _layer_curve(points, t):
     """Value of a layer's (time, pitch, lift) points at t, eased between them; 0 outside."""
     if t <= points[0][0] or t >= points[-1][0]: return 0.0, 0.0
@@ -797,6 +871,22 @@ def apply_stage(scene, meta, rigs, cams=None, habits=None):
                 show_gaze._turn(rig, bone, yaw[:n], pitch[:n], V((0, 0, 1)), fwd.cross(V((0, 0, 1))).normalized(), n)
             except Exception as ex:
                 print('STAGE emotes idle %s %s skipped: %r' % (a, bone, ex), flush=True)
+    # hand to lap while others talk (roadmap M7), clear of this goblin's emotes and the habit
+    if lap_on():
+        taken = avoid + [(e["start"], e["end"], e["anchor"]) for e in events]
+        laps = lap_plan(meta, [a for a in rigs if a in SEATED and rigs[a][0] is not None], taken)
+        rep["laps"] = []
+        for lp in laps:
+            rig = rigs[lp["anchor"]][0]
+            if rig.type != 'ARMATURE': continue
+            try:
+                scene.frame_set(1); H = GM.Hands(rig)
+                r = _key_lap(scene, rig, H, lp); H.apply(H.rest)
+                rep["laps"].append(dict(lp, **r))
+                print('STAGE emote lap %s %s %.1f-%.1f s: %s' % (lp["anchor"], lp["side"], lp["start"], lp["end"], r), flush=True)
+            except Exception as ex:
+                print('STAGE emotes lap %s skipped: %r' % (lp["anchor"], ex), flush=True)
+        scene.frame_set(1)
     # chest, head and shoulder layers on top of everything else
     arrays = layer_arrays(events, total)
     for (a, bone), (pitch, lift) in arrays.items():
