@@ -624,7 +624,15 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   longer fits made shows wait. Now: every price card and every description and caption say "Prices as of 7:00 AM ET"; a call
   whose price moved posts anyway with "Price has moved since this show: <item> is now <price>" in the description, caption and
   a comment from the channel (YouTube can't pin it by app: one tap in Studio); a show waits only when the price data can't be
-  read or is over 6 hours old. Status: PR open, waits for Kevin's merge. Before that (PR 385, Dec 23) the check never ran.
+  read or is over 6 hours old. Status: merged Dec 23 (PR 389). Before that (PR 385, Dec 23) the check never ran.
+- [ ] **P21. More information in each show (Kevin, Dec 23: "a couple items, or see more indexes ... analyse if we can improve
+  usefulness of shows"; he picked all five).** Before: every Short named one item and the GoldCandle 100; a sector only when
+  it moved 5% or more; raid prep one flask of three. Now: the daily and weekly Short say the lead mover, the biggest mover the
+  other way, an index board (GoldCandle 100 plus the three sector indexes that moved most) and one money tip (cooldown pick,
+  flip of the day, flip scorecard or top craft); raid prep says its index and one card with the top three items and prices;
+  no tradeskill aside and the shortest hellos. Length: daily and weekly aim 40 s by estimate (about 45 s voiced), raid 30 s;
+  each extra second posts about 3 to 4 minutes later. `GOLDCANDLE_MORE_INFO=off` gives back the old Shorts. The long
+  horizontal weekly (roadmap thread) reads the same index board, second mover and flip scorecard. Status: PR open.
 
 What already holds up: every spoken figure is checked against its data; 1,680 bank lines name no later-expansion place or
 character; loudness is on target; captions, cards and the coin stay clear of faces (items 2 and 3); the studio set reads as a
