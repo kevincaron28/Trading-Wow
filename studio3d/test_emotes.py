@@ -243,5 +243,54 @@ class Layers(unittest.TestCase):
         self.assertGreaterEqual(min(chest), -8)      # more would carry the hands into the desk
 
 
+class Lap(unittest.TestCase):
+    """Hand to lap (roadmap M7, Dec 23): one hand off the desk while others talk for a while, back before his line."""
+    def setUp(self):
+        self.meta = show()
+        self.laps = E.lap_plan(self.meta, ["grix", "mags", "fenwick"])
+
+    def test_while_others_talk_and_back_before_his_line(self):
+        self.assertTrue(self.laps)
+        beats = self.meta["timeline"]
+        for lp in self.laps:
+            self.assertLess(lp["start"], lp["down"]); self.assertLess(lp["down"], lp["up"]); self.assertLess(lp["up"], lp["end"])
+            self.assertGreaterEqual(lp["up"] - lp["down"], E.LAP["min_hold"])
+            for b in beats:
+                if b["speaker"] != lp["anchor"]: continue
+                s, e = b["vstart"], b["start"] + b["length"]
+                self.assertFalse(s < lp["end"] and lp["start"] < e, (lp, b["voice"]))      # never while he talks
+                if s >= lp["end"]: self.assertGreaterEqual(s - lp["end"], E.LAP["back_before"] - 1e-6)
+        self.assertIn(self.laps[0]["side"], ("L", "R"))
+
+    def test_guests_rest_a_hand_before_their_first_line_and_out_of_step(self):
+        mags = [lp for lp in self.laps if lp["anchor"] == "mags"]
+        fen = [lp for lp in self.laps if lp["anchor"] == "fenwick"]
+        self.assertTrue(mags and fen)
+        self.assertNotEqual(mags[0]["start"], fen[0]["start"])
+        opn = next(b for b in self.meta["timeline"] if b["role"] == "open")
+        self.assertGreaterEqual(mags[0]["start"], opn["start"] + opn["length"])     # after the room shot's hello
+
+    def test_short_stretches_and_busy_moments_get_none(self):
+        busy = [(lp["start"] + 1, lp["start"] + 2, lp["anchor"]) for lp in self.laps]
+        self.assertFalse(E.lap_plan(self.meta, ["grix", "mags", "fenwick"], busy))
+        lines = [("grix", "Pristine Scale is up 49 percent today.", "single", "hook", 3.0, "daily", None),
+                 ("zip", "On it, Grix!", "two", "reply", 1.6, "alert", None),
+                 ("grix", "That's the floor for today.", "quad", "sign", 3.0, "daily", None)]
+        self.assertFalse(E.lap_plan(show(lines=lines), ["grix"]))
+
+    def test_at_most_twice_a_show_each_and_the_same_plan_twice(self):
+        per = {}
+        for lp in self.laps: per[lp["anchor"]] = per.get(lp["anchor"], 0) + 1
+        self.assertLessEqual(max(per.values()), E.LAP["most"])
+        self.assertEqual(self.laps, E.lap_plan(show(), ["grix", "mags", "fenwick"]))
+
+    def test_switch_off(self):
+        os.environ["GOLDCANDLE_LAP"] = "0"
+        try:
+            self.assertEqual(E.lap_plan(show(), ["grix", "mags", "fenwick"]), [])
+        finally:
+            del os.environ["GOLDCANDLE_LAP"]
+
+
 if __name__ == "__main__":
     unittest.main()
