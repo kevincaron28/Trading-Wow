@@ -33,7 +33,7 @@ describe("raid baskets", () => {
     expect(ony).toContain(6049); // Fire Protection Potion, from the tooltips
     expect(basketGear(RAIDS[0]!)).toEqual([]);
     expect(basketGear(RAIDS[2]!).length).toBeGreaterThan(10);
-    expect(new Set(ony).size).toBe(ony.length);
+    expect(new Set(ony!).size).toBe(ony!.length);
   });
 
   it("prices one of each listed item", () => {
