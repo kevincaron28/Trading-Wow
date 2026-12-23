@@ -156,7 +156,43 @@ def shot_at(beats, firsts, now):
     ls = lead_split(b, firsts.get((b["kind"], b["speaker"])) == k)
     if ls is not None and t >= ls: shot = "chart"
     if b["role"] == "sign" and t >= sign_split(b): shot = "single"
+    r = b.get("react")
+    if shot == "chart" and r and r[0] <= now < r[1]: shot = "single"   # the reaction cut on the figure (ROADMAP M10)
     return k, shot, ls
+
+# ----------------------------------------------------------------------------- reaction cut on a chart (ROADMAP M10)
+# While a chart fills the screen the speaker is only a 230 px circle. A news edit cuts back to the anchor for a beat as the
+# figure lands, then returns to the graphic: REACT_LEN seconds of the speaker's own close-up (the stage camera is already on
+# him during charts, show_stage.py), starting REACT_AFTER after the card's big figure is said (figure_time). Only when the
+# chart has been up REACT_MIN_BEFORE and stays up REACT_MIN_AFTER after the cut, never on the chart shown beside the goblin
+# (side_window, already sharp), at most one per chart beat. Worked out once in plan() and kept in the timeline as
+# beat["react"] = [start, end], so compose and chart_frames read the same cut. The cut's frames render full size (about
+# 15 frames a cut). Switch: GOLDCANDLE_CHART_REACT=off.
+REACT_AFTER, REACT_LEN = 0.35, 1.0
+REACT_MIN_BEFORE, REACT_MIN_AFTER = 1.5, 1.2
+
+
+def chart_react_on():
+    return os.environ.get("GOLDCANDLE_CHART_REACT", "on").strip().lower() not in ("off", "0", "false", "no")
+
+
+def react_cuts(beats, side=None):
+    """Sets beat["react"] = [start, end] on each chart moment that gets a reaction cut; returns how many."""
+    firsts = first_stories(beats); n = 0
+    for k, b in enumerate(beats):
+        b.pop("react", None)
+        if not chart_react_on() or b.get("role") != "story": continue
+        ls = lead_split(b, firsts.get((b["kind"], b["speaker"])) == k)
+        if b["shot"] == "chart": c0 = b["start"]
+        elif ls is not None: c0 = b["start"] + ls
+        else: continue
+        if side and side[0] == k: continue
+        fig = figure_time(b)
+        if fig is None: continue
+        a = fig + REACT_AFTER; e = a + REACT_LEN; end = b["start"] + b["length"]
+        if a - c0 < REACT_MIN_BEFORE or end - e < REACT_MIN_AFTER: continue
+        b["react"] = [round(a, 3), round(e, 3)]; n += 1
+    return n
 
 
 def chart_frames(beats, total, side=None):
@@ -322,6 +358,8 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
     seed = int(hashlib.sha1(show["key"].encode()).hexdigest()[:8], 16)
     anchors = [a for a in ("grix", "zip", "fenwick", "mags") if any(b["speaker"] == a for b in beats)]
     side = side_window(beats) if side_chart_on() else None
+    reacts = react_cuts(beats, side)
+    if reacts: print(f"REACT cuts on charts: {reacts} ({', '.join('%.2f-%.2fs' % tuple(b['react']) for b in beats if b.get('react'))})", flush=True)
     if side:
         n, extra = side_cost(beats, side)
         print(f"SIDE chart: beat {side[0]} ({beats[side[0]]['speaker']}), {side[1]:.2f}-{side[2]:.2f}s, {n} frames full size instead of half, about +{extra} GitHub runner minutes", flush=True)
@@ -927,6 +965,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
             now = start + (f - round(lead * FPS)) / FPS
             k, shot, ls = shot_at(beats, first_story, now)
             b = beats[k]; t = now - b["start"]; spk = b["speaker"]
+            reacting = bool(b.get("react")) and b["react"][0] <= now < b["react"][1]   # M10: captions keep the chart's band
             main = fr.get(spk, now)
             if fr.stage and shot in ("quad", "two") and main is not None:
                 # Shared newsroom: the room and two-shots are real camera shots, no boxes.
@@ -940,6 +979,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                 stamp = None if stamps[k] is None else now - stamps[k]
                 if b["role"] == "hook":   # the lead figure from the very first frame, under his face
                     st = strap(b, t, False, stamp); im.paste(st, (0, 1070), st)
+                elif reacting: pass   # a reaction cut (M10): no strap, the card comes straight back
                 elif b["role"] == "story":
                     k0 = first_story.get((b["kind"], spk), k)
                     st = strap(b, now - beats[k0]["start"], k == k0, stamp); im.paste(st, (0, 1070), st)
@@ -974,8 +1014,9 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
             group = next((g for g in b.get("sgroups" if styled else "groups", []) if g[0][0] - 0.05 <= now < g[-1][1] + 0.25), None)
             if styled:
                 if group and (shot == "chart" or b["role"] != "hook"):   # the hook's strap already shows what he says
-                    band = caption_band(where, room_heads_y(fr, now) if where == "room" else ())
-                    v2.caption_styled(im, group, now, band, where == "chart")
+                    cw = "chart" if reacting else where
+                    band = caption_band(cw, room_heads_y(fr, now) if cw == "room" else ())
+                    v2.caption_styled(im, group, now, band, cw == "chart")
             elif group and shot == "chart": v2.caption(im, group, now, not (side and side[0] == k and side[1] <= now < side[2]))
             elif b["role"] == "hook": pass   # the strap already shows what he says
             elif group and shot == "single":
