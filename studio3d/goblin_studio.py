@@ -60,7 +60,9 @@ def set_style():
     # "floor" (default since Dec 23, late): the clear set built toward Kevin's inspiration picture, "GoldCandle News, the
     # Goblin Trading Floor": a heavy brass frame and an emerald crystal on the screen wall, display cases of auction goods,
     # arched harbour windows on both sides with green banners, pipes and gauges overhead, a desk emblem, a round platform
-    return os.environ.get("GOLDCANDLE_STUDIO_SET", "floor").strip().lower()
+    # "replica" (default since Dec 23, morning): Kevin didn't like "floor" ("looks AI made ... shapes that don't really
+    # represent anything"); studio_replica.py builds a clean, close copy of his reference picture instead
+    return os.environ.get("GOLDCANDLE_STUDIO_SET", "replica").strip().lower()
 
 
 # ------------------------------------------------------------------ materials
@@ -890,7 +892,18 @@ def apply(scene=None):
     import desk_life
     scene = scene or bpy.context.scene; arc = desk_life.desk_arc(scene); m = materials(); _made.clear(); rep = {}
     rep["tidy"] = tidy()
+    if set_style() == "replica":
+        import studio_replica
+        m = dict(m, wall=studio_replica.replica_materials(m)["wall_iron"])
     shell(m)
+    if set_style() == "replica":
+        import studio_replica
+        rep["replica"] = studio_replica.build(m, arc)
+        if os.environ.get("GOLDCANDLE_STUDIO_LIGHTS", "1") != "0":
+            rep["lights"] = studio_lights(side_wall_frame(1, studio_replica.WINDOW[0]))
+        rep["objects"] = len(_made)
+        print("GOBLIN STUDIO", rep, flush=True)
+        return rep
     if set_style() == "arch":
         proscenium(m)
     else:
