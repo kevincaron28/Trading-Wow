@@ -27,8 +27,19 @@ class FrenchVoice(unittest.TestCase):
 
     def test_option_ids_and_files(self):
         ids = [o["id"] for o in O.OPTIONS]; self.assertEqual(ids, sorted(set(ids)))
-        self.assertTrue(all(o["engine"] in ("kokoro", "qwen") for o in O.OPTIONS))
+        self.assertTrue(all(o["engine"] in ("kokoro", "qwen", "clone") for o in O.OPTIONS))
         self.assertEqual(O.word_error("à 12 pièces d'or", "A 12 pieces d'or."), 0)
+
+
+class QuebecRefs(unittest.TestCase):
+    def test_lists_and_bands(self):
+        import quebec_refs as Q
+        self.assertEqual(Q.rows_of("audio_file|text\nwavs/a.wav|Bonjour\n"), [("wavs/a.wav", "Bonjour")])
+        self.assertEqual(Q.rows_of("path\tsentence\nb.mp3\tSalut, toi\n"), [("b.mp3", "Salut, toi")])
+        self.assertEqual(Q.find_list(["README.md", "data/metadata.csv", "wavs/a.wav"]), ["data/metadata.csv"])
+        bands = [b for _, b, _ in Q.SLOTS]
+        self.assertTrue(all(a[1] <= b[0] for a, b in zip(bands, bands[1:])))   # no two goblins share a pitch band
+        self.assertEqual({s for s, _, _ in Q.SLOTS}, {o["id"] for o in O.OPTIONS})
 
 
 if __name__ == "__main__":

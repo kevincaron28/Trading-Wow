@@ -7,7 +7,7 @@ name: GoldCandle French voice options (Semaine en Or, for Kevin to pick)
 on:
   push:
     branches: ['claude/goldcandle-french-voices']
-    paths: ['media/voice_options_fr.py', '.github/workflows/goldcandle-voice-options-fr.yml']
+    paths: ['media/voice_options_fr.py', 'media/quebec_refs.py', '.github/workflows/goldcandle-voice-options-fr.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -32,14 +32,19 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
           pip install -q numpy soundfile
           bash media/ci/install_anchor_voices.sh
-      - name: Qwen3-TTS VoiceDesign Quebec voices (E to H, three takes each)
+      - name: Quebec French reference clips (CC0 Common Voice, media/quebec_refs.py)
+        timeout-minutes: 30
+        run: |
+          pip install -q huggingface_hub faster-whisper
+          python media/quebec_refs.py "$OUT" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Qwen3-TTS Base clones of the Quebec voices (E to H, three takes each)
         continue-on-error: true
         timeout-minutes: 90
         run: |
           python -m venv "$RUNNER_TEMP/qw"
           "$RUNNER_TEMP/qw/bin/pip" install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
           "$RUNNER_TEMP/qw/bin/pip" install -q qwen-tts soundfile
-          "$RUNNER_TEMP/qw/bin/python" media/voice_options_fr.py "$OUT" --engine qwen
+          "$RUNNER_TEMP/qw/bin/python" media/voice_options_fr.py "$OUT" --engine clone
       - name: Score and write the MP3s
         if: always()
         run: |
@@ -59,9 +64,9 @@ jobs:
           D="$RUNNER_TEMP/pub"; mkdir -p "$D" && cd "$D"
           git init -q && git checkout -q -b voice-previews
           git pull -q "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" voice-previews || true
-          R=options-fr-quebec   # round 2 (Kevin: Quebec, goblin or WoW themed, natural); round 1 stays in options-fr/
+          R=options-fr-quebec-clones   # round 3 (real Quebec accents); rounds 1 and 2 stay in options-fr/ and options-fr-quebec/
           rm -rf $R && mkdir -p $R && cp -r "$OUT"/mp3/. $R/ 2>/dev/null || true
-          cp "$OUT"/report.* "$OUT"/make-*.json $R/ 2>/dev/null || true
+          cp "$OUT"/report.* "$OUT"/make-*.json "$OUT"/refs/refs.json $R/ 2>/dev/null || true
           mkdir -p $R/wav && cp "$OUT"/wav/host-*.wav $R/wav/ 2>/dev/null || true
           echo "${GITHUB_SHA} run ${GITHUB_RUN_NUMBER}" > $R/commit.txt
           git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "French voice options run ${GITHUB_RUN_NUMBER}" || true

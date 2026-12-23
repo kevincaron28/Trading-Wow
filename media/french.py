@@ -168,22 +168,6 @@ def clock(t):
 
 # ---------------------------------------------------------------- words on screen
 SHOW_NAME = "Semaine en Or"
-# The French host's own name (Kevin, Dec 23: "change the voices and names"). The French weekly keeps Grix's 3D model, desk and
-# animation under a French name of its own, said in the hello and the close and drawn on the story strap. HOST_OPTIONS are
-# the names offered to Kevin (original goblin names: "grippe-sou" is a penny-pincher, "Ti-" the Quebec nickname, a "lingot" a
-# gold bar, "ferraille" scrap, a "liard" an old small coin); the first is the one the show uses until he picks. The
-# environment variable GOLDCANDLE_FRENCH_HOST (a private sample) wins over it; only a name from HOST_OPTIONS is accepted.
-HOST_OPTIONS = ("Gaspard Grippesou", "Ti-Gus Lingot", "Fernand Ferraille", "Léon Liard")
-
-
-def host(env=None):
-    """The French host's full name: GOLDCANDLE_FRENCH_HOST when it is one of HOST_OPTIONS, else the first option."""
-    v = " ".join(str((env if env is not None else os.environ).get("GOLDCANDLE_FRENCH_HOST", "")).split())
-    return v if v in HOST_OPTIONS else HOST_OPTIONS[0]
-
-
-HOST = host()
-HOST_SHORT = HOST.split()[0]   # what he calls himself in a quick line: "Gaspard", "Ti-Gus"
 STRAP = "SEMAINE EN OR"
 DESK_LABEL = {"grix": "CHEF D'ANTENNE", "zip": "FIL DE GADGETZAN", "mags": "BUREAU DU RAID", "fenwick": "NOUVELLES DE BLIZZARD"}
 AI_LABEL = "Animateurs et voix IA"

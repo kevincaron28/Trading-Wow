@@ -614,7 +614,7 @@ def strap(b, t, first, stamp=None) -> Image.Image:
     # In a segment of Grix's show (Fenwick's Ledger, Mags's Workbench) the story's own label stands in for the desk's.
     # The French weekly's beats carry their desk line in French (show_fr.py: "CHEF D'ANTENNE").
     desk = b.get("desk") or (S.DESK_LABEL[b["speaker"]] if b["role"] == "hook" else s["label"] if b.get("strap") in S.SEGMENT_STRAP.values() else S.KIND_LABEL.get(kind) or S.DESK_LABEL[b["speaker"]])
-    who = f"{(b.get('name') or S.NAMES[b['speaker']]).upper()}  •  {desk}"   # name: the French host's own (show_fr.py)
+    who = f"{S.NAMES[b['speaker']].upper()}  •  {desk}"
     kit = v2.kit()
     if kit:   # the goblin graphics kit (ROADMAP V3): slides in with the kit's move, slides out, then the slim bar slides in
         tone = v2.TONE.get(s.get("tone"), v2.GOLD); red = kind == "alert"; tf = t - e3.STRAP_FULL

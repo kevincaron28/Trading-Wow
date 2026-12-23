@@ -42,7 +42,7 @@ ROUND1 = [
 ]
 NATURAL = ("Natural, relaxed everyday speech with real breathing and small pauses, like talking to a friend across a "
            "counter, not a voice-over announcer, not robotic, not cartoonish.")
-OPTIONS = [
+ROUND2 = [
     dict(id="E", name="Marchand de Cabestan", engine="qwen", accent="Québec (Montréal)", seeds=(5, 17, 29),
          instruct="A sly goblin trader from a busy port town who runs a weekly market show, a man in his thirties speaking "
                   "French with a clear, natural Québécois accent from Montréal. Mid-pitched, a little nasal, quick and "
@@ -59,6 +59,16 @@ OPTIONS = [
          instruct="A goblin storyteller who tells the week's market news in a tavern, a man in his forties speaking French "
                   "with a gentle, natural Québécois accent from Québec City. Warm mid-low voice, smooth, unhurried but "
                   "lively, amused. " + NATURAL),
+]
+# Round 3. Kevin, Dec 23 5:01 PM: "love rhe voices but they all have a french france accent". VoiceDesign can't hold a
+# Quebec accent, so round 3 clones real Quebec French voices: one CC0 Common Voice clip per goblin, picked by
+# media/quebec_refs.py by pitch and pace to fit the same four goblins Kevin liked, and Qwen3-TTS 1.7B Base clones each
+# (it keeps the reference's accent). Three takes each, the best kept, as in round 2.
+OPTIONS = [
+    dict(id="E", name="Marchand de Cabestan", engine="clone", accent="Québec (Common Voice)", seeds=(5, 17, 29)),
+    dict(id="F", name="Gouailleur de Gadgetzan", engine="clone", accent="Québec (Common Voice)", seeds=(7, 19, 31)),
+    dict(id="G", name="Contremaître de Baie-du-Butin", engine="clone", accent="Québec (Common Voice)", seeds=(3, 13, 41)),
+    dict(id="H", name="Conteur de la taverne", engine="clone", accent="Québec (Common Voice)", seeds=(2, 23, 37)),
 ]
 ASR_MODEL = "small"
 
@@ -98,6 +108,22 @@ def qwen(text, wav, o, seed=None):
     ff("-i", str(tmp), "-ar", "48000", "-ac", "2", str(wav)); tmp.unlink(missing_ok=True)
 
 
+_qb = None
+def clone(text, wav, o, seed, out):
+    """Qwen3-TTS Base cloning the option's Quebec reference (media/quebec_refs.py wrote OUT/refs/<id>.wav and its words)."""
+    global _qb
+    import torch, soundfile as sf
+    from qwen_tts import Qwen3TTSModel
+    refs = pathlib.Path(out) / "refs"; meta = json.loads((refs / "refs.json").read_text())["picks"][o["id"]]
+    torch.set_num_threads(os.cpu_count() or 4)
+    if _qb is None: _qb = Qwen3TTSModel.from_pretrained("Qwen/Qwen3-TTS-12Hz-1.7B-Base", device_map="cpu", dtype=torch.float32)
+    prompt = _qb.create_voice_clone_prompt(ref_audio=str(refs / meta["ref"]), ref_text=meta["text"])
+    torch.manual_seed(seed)
+    wavs, sr = _qb.generate_voice_clone(text=text, language="French", voice_clone_prompt=prompt)
+    tmp = wav.with_suffix(".raw.wav"); sf.write(str(tmp), wavs[0], sr)
+    ff("-i", str(tmp), "-ar", "48000", "-ac", "2", str(wav)); tmp.unlink(missing_ok=True)
+
+
 def run(out, engine):
     (pathlib.Path(out) / "wav").mkdir(parents=True, exist_ok=True); log = {}
     for o in (o for o in OPTIONS if o["engine"] == engine):
@@ -105,6 +131,7 @@ def run(out, engine):
             t0 = time.time(); k = o["id"] + ("" if seed is None else f"-take{seed}")
             try:
                 if engine == "kokoro": kokoro(LINE, wav_of(out, o), o)
+                elif engine == "clone": clone(LINE, wav_of(out, o, seed), o, seed, out)
                 else: qwen(LINE, wav_of(out, o, seed), o, seed)
                 log[k] = dict(ok=True, seconds_to_make=round(time.time() - t0, 1))
             except Exception as e:  # one option failing must not hide the others
@@ -167,6 +194,11 @@ def report(out):
         r = dict(option=o["id"], name=o["name"], engine=o["engine"], accent=o["accent"], file=f, take=best["seed"],
                  **{k: v for k, v in best.items() if k not in ("wav", "seed", "ok_rate")},
                  takes=[{k: v for k, v in t.items() if k != "wav"} for t in takes])
+        rf = pathlib.Path(out) / "refs" / "refs.json"
+        if o["engine"] == "clone" and rf.exists():   # where the Quebec voice came from (CC0 Common Voice clip)
+            pick = json.loads(rf.read_text())["picks"].get(o["id"], {}); r["reference"] = {k: pick.get(k) for k in ("file", "text", "pitch_hz", "seconds")}
+            ref = pathlib.Path(out) / "refs" / f"{o['id']}.wav"
+            if ref.exists(): ff("-i", str(ref), "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "44100", "-ac", "1", "-b:a", "128k", str(mp3 / f"reference-{o['id']}.mp3"))
         rows.append(r); print({k: v for k, v in r.items() if k != "takes"}, flush=True)
     (out / "report.json").write_text(json.dumps(dict(line=LINE, options=rows), indent=1, ensure_ascii=False))
     lines = ["Semaine en Or: French host voice options (same line, same loudness)", "", f"Line: {LINE}", ""]
