@@ -41,6 +41,7 @@ jobs:
           GOLDCANDLE_FRESH_CHECK: ${{ vars.GOLDCANDLE_FRESH_CHECK || 'on' }}  # Prices as of + moved-price notes; waits only for bad price data (media/fresh_check.py)
           GOLDCANDLE_AUTOPUBLISH: ${{ vars.GOLDCANDLE_PUBLISH == 'auto' && 'on' || '' }}
           GOLDCANDLE_YT_PRIVACY: ${{ vars.GOLDCANDLE_YT_PRIVACY || 'private' }}
+          GOLDCANDLE_YT_PLAYLISTS: ${{ vars.GOLDCANDLE_YT_PLAYLISTS }}  # show playlist ids, or off (media/playlists.py); none = posted without one
           GOLDCANDLE_YT_CAPTIONS: ${{ vars.GOLDCANDLE_YT_CAPTIONS || 'on' }}  # captions file with each YouTube upload (media/captions.py)
           GOLDCANDLE_TIKTOK_PRIVACY: ${{ vars.GOLDCANDLE_TIKTOK_PRIVACY || 'SELF_ONLY' }}
           GOLDCANDLE_TIKTOK_MODE: ${{ hashFiles('GOLDCANDLE_TIKTOK_BUFFER') != '' && 'buffer' || vars.GOLDCANDLE_TIKTOK_MODE || 'direct' }}  # file GOLDCANDLE_TIKTOK_BUFFER on main = public posts through Buffer

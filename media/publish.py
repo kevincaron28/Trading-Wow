@@ -50,6 +50,12 @@ YT_CAPTIONS = "https://www.googleapis.com/upload/youtube/v3/captions?uploadType=
 # same youtube.force-ssl permission as captions. YouTube's API can't pin a comment, so pinning it is a tap in YouTube Studio.
 YT_COMMENT = "https://www.googleapis.com/youtube/v3/commentThreads?part=snippet"
 YT_CAPTION_SCOPES = ("https://www.googleapis.com/auth/youtube.force-ssl", "https://www.googleapis.com/auth/youtubepartner")
+# Every video goes into its show's playlist (media/playlists.py; Kevin Dec 23, "Build both"): playlistItems.insert, which
+# needs the youtube, youtube.force-ssl or youtubepartner permission on the sign-in (the upload-only sign-in can't add to a
+# playlist). Without it, or without a playlist id, the video still posts and the playlist step is skipped and logged.
+YT_PLAYLIST_ITEMS = "https://www.googleapis.com/youtube/v3/playlistItems?part=snippet"
+YT_PLAYLIST_SCOPES = ("https://www.googleapis.com/auth/youtube", "https://www.googleapis.com/auth/youtube.force-ssl",
+                      "https://www.googleapis.com/auth/youtubepartner")
 TT_TOKEN = "https://open.tiktokapis.com/v2/oauth/token/"
 TT_INIT = "https://open.tiktokapis.com/v2/post/publish/video/init/"
 TT_INBOX = "https://open.tiktokapis.com/v2/post/publish/inbox/video/init/"
@@ -159,6 +165,17 @@ def captions_request(md, folder):
     lang = md.get("youtube", {}).get("language", "en")
     return {"url": YT_CAPTIONS, "snippet": {"language": lang, "name": "English" if lang == "en" else lang, "isDraft": False}, "srt": text}
 
+def playlist_request(md):
+    """The playlist step for an episode: {"url", "playlist_id"} for its show's playlist (media/playlists.py), {"skip": why}
+    when that playlist has no id yet, or None for an episode with no show playlist or with GOLDCANDLE_YT_PLAYLISTS=off."""
+    import playlists
+    if not playlists.on(): return None
+    show, pid = playlists.playlist_for(md)
+    if not show: return None
+    if not pid:
+        return {"skip": f"no {show} playlist id yet ({playlists.ENV}; media/PUBLISHING_SETUP.md, Playlists); the video posts without a playlist"}
+    return {"url": YT_PLAYLIST_ITEMS, "playlist_id": pid}
+
 def plan(md, video, platforms):
     size = video.stat().st_size if video.exists() else 0
     out = {"episode_id": md["episode_id"], "sha256": md.get("sha256"), "platforms": {}}
@@ -166,6 +183,8 @@ def plan(md, video, platforms):
         out["platforms"]["youtube"] = youtube_request(md)
         cap = captions_request(md, video.parent)
         if cap: out["platforms"]["youtube"]["captions"] = cap
+        pl = playlist_request(md)
+        if pl: out["platforms"]["youtube"]["playlist"] = pl
     if "tiktok" in platforms: out["platforms"]["tiktok"] = tiktok_request(md, size)
     if "instagram" in platforms:
         out["platforms"]["instagram"] = buffer_request("instagram", md) if instagram_route() == "buffer" else instagram.request(md)
@@ -218,9 +237,31 @@ def upload_youtube(req, data, send):
     out = {"video_id": json.loads(b)["id"]}
     if req.get("captions"):
         out["captions"] = youtube_captions(req["captions"], out["video_id"], auth, tok.get("scope"), send)
+    if req.get("playlist"):
+        out["playlist"] = youtube_playlist(req["playlist"], out["video_id"], auth, tok.get("scope"), send)
     if req.get("comment"):
         out["comment"] = youtube_comment(req["comment"], out["video_id"], auth, tok.get("scope"), send)
     return out
+
+def youtube_playlist(pl, video_id, auth, granted, send):
+    """Add a video just posted to its show's playlist. Returns "added" or "skipped: <why>"; never raises (the video is up)."""
+    try:
+        if pl.get("skip"):
+            why = "skipped: " + pl["skip"]
+        elif granted is not None and not any(sc in str(granted).split() for sc in YT_PLAYLIST_SCOPES):
+            why = ("skipped: the YouTube sign-in has no playlist permission (youtube or youtube.force-ssl); "
+                   "sign in again with it added (media/PUBLISHING_SETUP.md)")
+        else:
+            body = {"snippet": {"playlistId": pl["playlist_id"], "resourceId": {"kind": "youtube#video", "videoId": video_id}}}
+            s, _, b = send("POST", pl["url"], {**auth, "Content-Type": "application/json; charset=UTF-8"}, json.dumps(body).encode())
+            if s in (200, 201): return "added"
+            try: reason = json.loads(b)["error"]["errors"][0]["reason"]
+            except Exception: reason = ""
+            why = f"skipped: YouTube refused the playlist ({s}{' ' + reason if reason else ''})"
+    except Exception as e:
+        why = f"skipped: playlist error ({type(e).__name__})"
+    print("YouTube playlist " + why, flush=True)
+    return why
 
 def youtube_comment(text, video_id, auth, granted, send):
     """Post the moved-price note as a comment from the channel. Returns "posted" or "skipped: <why>"; never raises, because
@@ -493,6 +534,7 @@ def main():
     yt = r.get("posted", {}).get("youtube", {})
     if yt.get("video_id"): print(f"YouTube: https://youtu.be/{yt['video_id']}")
     if yt.get("captions"): print(f"YouTube captions: {yt['captions']}")
+    if yt.get("playlist"): print(f"YouTube playlist: {yt['playlist']}")
     if yt.get("comment"): print(f"YouTube price note comment: {yt['comment']}")
     ig = r.get("posted", {}).get("instagram", {})
     if ig: print(f"Instagram: {ig.get('link') or 'posted'}")
