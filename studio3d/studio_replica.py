@@ -24,9 +24,10 @@ from mathutils import Matrix, Vector
 import goblin_studio as G
 from goblin_studio import Piece, T, FACE, side_wall_frame
 
-SCREEN_Y, SCREEN_HALF, SCREEN_Z0, SCREEN_Z1, SCREEN_SAG = 2.40, 2.80, 1.55, 4.05, .32
-PANEL = (.76, 1.28, 2.30, 3.70)        # along the angled wall from its inner end, width, bottom z, top z
-WINDOW = (2.70, 2.20, .85, 3.55)       # along, width, sill z, straight height (the arch adds width / 2)
+SCREEN_Y, SCREEN_HALF, SCREEN_Z0, SCREEN_Z1, SCREEN_SAG = 2.40, 2.90, 1.45, 4.25, .34
+PANEL = (.82, .95, 2.475, 3.525)    # local units, shown PANEL_SCALE times bigger (so the goods grow with the frame)
+PANEL_SCALE = 1.6        # along the angled wall from its inner end, width, bottom z, top z
+WINDOW = (2.75, 2.10, .85, 3.55)       # along, width, sill z, straight height (the arch adds width / 2)
 
 # what leaves the render (by name prefix; the anchors, cameras and our own pieces stay)
 OUT_PREFIX = (
@@ -73,14 +74,28 @@ def clear_out():
     return gone
 
 
+def _steam_material():
+    mt = bpy.data.materials.get("Replica steam")
+    if mt: return mt
+    mt = bpy.data.materials.new("Replica steam"); mt.use_nodes = True; b = mt.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (.9, .9, .92, 1); b.inputs["Roughness"].default_value = 1.0
+    b.inputs["Alpha"].default_value = .16
+    try: mt.blend_method = "BLEND"
+    except Exception: pass
+    return mt
+
+
 def replica_materials(m):
     m = G.floor_materials(m)
+    m = dict(m, brass=G._mat("Replica bright brass", (.80, .50, .15), 1, .30))
     return dict(m,
         screen_iron=G._painted("Replica dark iron", (.035, .032, .03), (.08, .065, .055), 3, rough=.45, metal=.8, bump=.2),
         mahogany=G._painted("Replica desk mahogany", (.09, .025, .015), (.17, .05, .025), 3, rough=.42, stretch=(1, 1, 4)),
         panel_black=G._mat("Replica goods panel black", (.008, .008, .010), 0, .35, (.004, .012, .008), .5),
         parchment=G._mat("Replica parchment", (.80, .66, .42), 0, .8),
-        steel=G._mat("Replica silver", (.82, .84, .86), 1, .18),
+        steel=G._mat("Replica silver", (.82, .84, .86), 1, .22, (.85, .88, .95), .35),
+        steam=_steam_material(),
+        leather_red=G._painted("Replica chair leather", (.18, .035, .03), (.30, .07, .05), 6, rough=.45, bump=.2),
         bright_gold=G._mat("Replica bright gold", (1.0, .70, .22), 1, .22),
         emblem_gold=G._mat("Replica emblem gold", (1.0, .72, .25), 1, .25, (1.0, .62, .18), 1.2),
         wall_iron=G._painted("Replica wall iron", (.022, .019, .019), (.045, .036, .031), .6, rough=.45, metal=.6, bump=.08),
@@ -120,14 +135,15 @@ def big_screen(m):
     for i in range(n):
         u0, u1 = -1 + 2 * i / n, -1 + 2 * (i + 1) / n; a, b = _curve_point(u0), _curve_point(u1)
         mid = (a + b) / 2; d = b - a; rz = math.atan2(d.y, d.x); L = d.length + .02
-        for z, hh in ((SCREEN_Z1 + .19, .38), (SCREEN_Z0 - .17, .34)):
-            p.box("brass", T(mid.x, mid.y - .05, z, rz), (L, .20, hh))
+        for z, hh in ((SCREEN_Z1 + .25, .50), (SCREEN_Z0 - .22, .44)):
+            p.box("brass", T(mid.x, mid.y - .06, z, rz), (L, .24, hh))
+            p.box("brass", T(mid.x, mid.y - .19, z + (.17 if z > 3 else -.15), rz), (L, .04, .06))
             p.box("screen_iron", T(mid.x, mid.y - .005, z - (.10 if z > 3 else -.10), rz), (L, .08, .05))
-        p.ball("brass", T(mid.x, mid.y - .16, SCREEN_Z1 + .19), .045, 8); p.ball("brass", T(mid.x, mid.y - .16, SCREEN_Z0 - .17), .045, 8)
+        p.ball("brass", T(mid.x, mid.y - .19, SCREEN_Z1 + .25), .055, 8); p.ball("brass", T(mid.x, mid.y - .19, SCREEN_Z0 - .22), .055, 8)
     for s in (-1, 1):
         e = _curve_point(s); rz = -s * math.atan(2 * SCREEN_SAG / SCREEN_HALF)
-        p.box("brass", T(e.x + s * .18, e.y - .05, (SCREEN_Z0 + SCREEN_Z1) / 2, rz), (.40, .22, SCREEN_Z1 - SCREEN_Z0 + .72))
-        p.rivets("brass", (e.x + s * .18, e.y - .17, SCREEN_Z0 - .1), (e.x + s * .18, e.y - .17, SCREEN_Z1 + .1), 9, .04)
+        p.box("brass", T(e.x + s * .22, e.y - .06, (SCREEN_Z0 + SCREEN_Z1) / 2, rz), (.48, .26, SCREEN_Z1 - SCREEN_Z0 + .94))
+        p.rivets("brass", (e.x + s * .22, e.y - .20, SCREEN_Z0 - .1), (e.x + s * .22, e.y - .20, SCREEN_Z1 + .1), 10, .05)
         for z, sz in ((SCREEN_Z1 + .2, 1), (SCREEN_Z0 - .2, -1)):          # the cut corners, bolted plates
             p.box("brass", T(e.x - s * .12, e.y - .08, z - sz * .14, rz) @ Matrix.Rotation(s * sz * math.pi / 4, 4, "Y"), (.50, .10, .20))
             p.cyl("brass", T(e.x + s * .14, e.y - .14, z, 0, FACE), .09, .06, 16)
@@ -139,7 +155,7 @@ def big_screen(m):
 def top_works(m):
     """Above the screen: the emerald crystal in a brass cage, a green lamp tube either side, copper pipes arching over,
     a pressure gauge top left, a gear top right, two chimney stacks at the corners."""
-    p = Piece("Replica top works", m); y = SCREEN_Y - .02; zt = SCREEN_Z1 + .38
+    p = Piece("Replica top works", m); y = SCREEN_Y - .02; zt = SCREEN_Z1 + .50
     # crystal cage
     p.box("brass", T(0, y - .05, zt + .10), (.80, .30, .20))
     for sx in (-1, 1):
@@ -195,7 +211,7 @@ def goods_panels(m):
     along, w, z0, z1 = PANEL; h = z1 - z0; out = []
     for k, s in enumerate((-1, 1)):
         c, rz, inw = side_wall_frame(s, along)
-        W = Matrix.Translation((c.x, c.y, (z0 + z1) / 2)) @ Matrix.Rotation(rz, 4, "Z")
+        W = Matrix.Translation((c.x, c.y, (z0 + z1) / 2)) @ Matrix.Rotation(rz, 4, "Z") @ Matrix.Diagonal((PANEL_SCALE,) * 3 + (1,))
         L = lambda x, y, z: W @ Matrix.Translation((x, y, z))
         p = Piece(f"Replica goods panel {'L' if s < 0 else 'R'}", m)
         p.box("panel_black", L(0, -.06, 0), (w, .06, h))
@@ -208,7 +224,7 @@ def goods_panels(m):
         if s < 0:
             # top left: gold ore nuggets; top right: potion bottles; bottom left: cloth bolts; bottom right: gold bars
             for i, (dx, dz, r) in enumerate(((-.12, 0, .10), (.05, 0, .09), (.15, 0, .07), (-.03, .11, .08), (.10, .09, .06))):
-                p.ball("bright_gold" if i % 2 else "ore", L(-q + dx, y, lo(1) + .07 + dz) @ Matrix.Diagonal((1, .8, .85, 1)), r, 7)
+                p.ball("emblem_gold" if i % 2 else "ore", L(-q + dx, y, lo(1) + .07 + dz) @ Matrix.Diagonal((1, .8, .85, 1)), r, 7)
             for i, (dx, key, hh) in enumerate(((-.12, "potion_red", .16), (.02, "potion_violet", .20), (.15, "potion_red", .14))):
                 x = q + dx; zb = lo(1)
                 p.lathe(key, L(x, y, zb), [(.0, 0), (.06, 0), (.07, .05), (.065, hh * .55), (.03, hh * .75), (.022, hh), (.0, hh)], 16)
@@ -219,7 +235,7 @@ def goods_panels(m):
             for row, cnt in enumerate((3, 2, 1)):
                 for i in range(cnt):
                     x = q - (cnt - 1) * .075 + i * .15
-                    p.box("bright_gold", L(x, y, lo(-1) + .035 + row * .07), (.13, .17, .06))
+                    p.box("emblem_gold", L(x, y, lo(-1) + .035 + row * .07), (.13, .17, .06))
         else:
             # top left: emerald crystals; top right: silver bars; bottom left: a leather hide; bottom right: a coin sack
             for dx, hh, tilt in ((-.10, .26, -.25), (.02, .34, 0), (.13, .22, .3), (-.02, .16, .5)):
@@ -242,7 +258,7 @@ def goods_panels(m):
             p.cyl("leather", L(q, y, lo(-1) + .28), .06, .06, 12, r2=.09)
             p.torus("rope", L(q, y, lo(-1) + .245), .065, .012, 20, 6)
             for i in range(5):
-                p.cyl("bright_gold", L(q - .16 + i * .04, y - .08, lo(-1) + .012 + (i % 2) * .015), .035, .012, 14)
+                p.cyl("emblem_gold", L(q - .16 + i * .04, y - .08, lo(-1) + .012 + (i % 2) * .015), .035, .012, 14)
         # the green lantern under the panel, on a brass bracket
         p.box("brass", L(0, -.20, -h / 2 - .14), (.12, .30, .05))
         p.cyl("brass", L(0, -.32, -h / 2 - .22), .085, .05, 16)
@@ -405,6 +421,7 @@ def back_window(m):
 def warm_lamps(m):
     """A brass hanging lamp over each goods panel, as in the picture, lit warm, and a soft warm fill over the desk."""
     along, w, z0, z1 = PANEL; n = 0
+    z1 = (z0 + z1) / 2 + (z1 - z0) / 2 * PANEL_SCALE
     p = Piece("Replica panel lamps", m)
     for s in (-1, 1):
         c, rz, inw = side_wall_frame(s, along); P = Vector((c.x, c.y, z1 + .45)) + Vector((inw.x, inw.y, 0)) * .55
@@ -419,6 +436,61 @@ def warm_lamps(m):
     return n
 
 
+def desk_details(m, arc):
+    """The picture's desk: brass studs along the counter's edge and the foot of the front, and a tall buttoned leather chair
+    behind the lead anchor (its back ends below his shoulders, so it frames him and never covers his face)."""
+    cx, cy = (arc["cx"], arc["cy"]) if isinstance(arc, dict) else (0.0, -4.29)
+    rf = (arc.get("rf") if isinstance(arc, dict) else None) or 2.54
+    top = (arc.get("top") if isinstance(arc, dict) else None) or 1.225
+    p = Piece("Replica desk studs", m); pt = lambda a, rr: Vector((cx + rr * math.sin(a), cy + rr * math.cos(a)))
+    for a0 in range(-50, 51, 4):
+        a = math.radians(a0)
+        for z, rr in ((top - .05, rf + .07), (.20, rf + .06)):
+            P = pt(a, rr); p.ball("brass", Matrix.Translation((P.x, P.y, z)), .022, 6)
+    p.done()
+    g = bpy.data.objects.get("grix body") or bpy.data.objects.get("Grix body")
+    gx = g.matrix_world.translation.x if g else 0.0
+    c = Piece("Replica anchor chair", m); y = .42
+    c.box("leather_red", T(gx, y, 1.62), (.82, .16, .86))
+    c.cyl("leather_red", T(gx, y, 2.05) @ Matrix.Rotation(math.pi / 2, 4, "Y"), .09, .82, 16)
+    for sx in (-1, 1):
+        c.box("brass", T(gx + sx * .43, y, 1.62), (.05, .18, .92))
+    c.box("brass", T(gx, y, 1.17), (.90, .18, .05))
+    for i in range(4):
+        for j in range(3):
+            c.ball("brass", Matrix.Translation((gx - .27 + i * .18, y - .085, 1.35 + j * .22)), .018, 6)
+    c.cyl("screen_iron", T(gx, y + .05, .60), .05, 1.1, 12)
+    c.done()
+
+
+def steam(m):
+    """Soft wisps of steam over the two chimney stacks (see-through, a few puffs, no extra lights)."""
+    p = Piece("Replica steam", m); zt = SCREEN_Z1 + .50
+    for sx in (-1, 1):
+        for k, (dz, r, dx) in enumerate(((1.25, .16, 0), (1.45, .22, .06), (1.70, .28, .02), (1.98, .30, -.08))):
+            p.ball("steam", Matrix.Translation((sx * 3.05 + sx * dx, SCREEN_Y - .02, zt + dz)) @ Matrix.Diagonal((1, .8, .9, 1)), r, 12)
+    p.done(shadows=False)
+
+
+def platform_lanterns(m, arc):
+    """Short brass lantern posts on the platform's rim either side of the desk, warm glass, a small warm light each."""
+    cy = (arc["cy"] if isinstance(arc, dict) else -4.29) + 2.9; n = 0
+    p = Piece("Replica platform lanterns", m)
+    for sx in (-1, 1):
+        for a in (math.radians(70), math.radians(98)):
+            x, y = sx * 4.35 * math.sin(a), cy + 4.35 * math.cos(a)
+            p.cyl("brass", T(x, y, .08), .16, .12, 16); p.cyl("brass", T(x, y, .62), .05, 1.0, 12)
+            p.cyl("brass", T(x, y, 1.14), .13, .05, 16)
+            p.lathe("lamp", T(x, y, 1.16), [(0, 0), (.08, .02), (.10, .12), (.09, .26), (.06, .30), (0, .30)], 16)
+            p.lathe("brass", T(x, y, 1.46), [(.13, 0), (.07, .08), (.02, .14), (0, .15)], 16)
+            L = bpy.data.lights.new(f"Replica platform lantern {n}", "POINT"); L.energy = 35; L.color = (1.0, .62, .30)
+            L.shadow_soft_size = .1
+            o = bpy.data.objects.new(L.name, L); bpy.context.scene.collection.objects.link(o); o.location = (x, y, 1.30); o[G.TAG] = True
+            n += 1
+    p.done()
+    return n
+
+
 def build(m, arc):
     """The whole replica set; returns a short report for goblin_studio's log."""
     m = replica_materials(m); rep = {"cleared": clear_out(), "dark room": dark_room(m)}
@@ -426,5 +498,6 @@ def build(m, arc):
     rep["goods panels"] = goods_panels(m)
     rep["windows"] = arched_windows(m)
     rep["desk wood"] = desk_front(m, arc)
-    platform(m, arc)
+    platform(m, arc); desk_details(m, arc); steam(m)
+    rep["platform lanterns"] = platform_lanterns(m, arc)
     return rep

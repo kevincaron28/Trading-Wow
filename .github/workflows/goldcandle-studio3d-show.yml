@@ -522,7 +522,9 @@ jobs:
           elif [[ "$SWITCH" == off ]]; then why="GOLDCANDLE_PC_RENDER is off"
           elif [[ "$BEAT" =~ ^[0-9]+$ ]] && (( now - BEAT < 600 )); then pc=true; why="PC heartbeat $(( now - BEAT ))s before this run"
           elif [[ -n "$BEAT" ]]; then why="PC heartbeat is $(( (now - BEAT) / 60 )) min old"; fi
-          if [[ "$WANT" == 0 ]]; then pc=false; why="GOLDCANDLE_SHOW_PC_JOBS is 0"
+          # Claude's private test branches never render on Kevin's PC (Kevin, Dec 22: nothing runs on his PC while he plays)
+          if [[ "$GITHUB_REF_NAME" == claude/* ]]; then pc=false; why="a private test branch, never on Kevin's PC"
+          elif [[ "$WANT" == 0 ]]; then pc=false; why="GOLDCANDLE_SHOW_PC_JOBS is 0"
           elif [[ "$LAYOUT" != newsroom ]]; then pc=false; why="only the shared newsroom is split with the PC"
           elif (( FRAMES < 120 )); then pc=false; why="a short sample"
           elif [[ -n "$RESUME" ]]; then pc=false; why="a resumed show renders only its missing frames, all on GitHub"; fi
