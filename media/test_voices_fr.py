@@ -39,6 +39,8 @@ class QuebecRefs(unittest.TestCase):
         self.assertEqual({s for s, _, _ in Q.SLOTS}, {o["id"] for o in O.OPTIONS})
         for a in ("Français du Québec", "québécois", "Canadien", "Français canadien"): self.assertTrue(Q.is_quebec(a), a)
         for a in ("Français de France", "", None, "Belgique"): self.assertFalse(Q.is_quebec(a), a)
+        self.assertEqual(Q.french_parts(["fr/train/0000.parquet", "de/validation/0000.parquet", "fr/validation/0001.parquet", "README.md"]),
+                         ["fr/validation/0001.parquet", "fr/train/0000.parquet"])
         self.assertTrue(Q.is_male("male_masculine")); self.assertFalse(Q.is_male("female_feminine"))
 
 

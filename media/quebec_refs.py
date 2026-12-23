@@ -58,7 +58,14 @@ def measure(y, sr=16000):
 
 
 REPO = "fixie-ai/common_voice_17_0"
-PARTS = ["fr/validation/0000.parquet", "fr/validation/0001.parquet"]
+# the French parquet files, validation first (smaller), then test and train; found from the copy's file list, not hard-coded
+SPLITS = ("validation", "test", "train")
+
+
+def french_parts(files):
+    out = [f for f in files if f.endswith(".parquet") and re.match(r"(data/)?fr[/_-]", f)]
+    rank = lambda f: (next((i for i, sp_ in enumerate(SPLITS) if sp_ in f), 9), f)
+    return sorted(out, key=rank)
 QUEBEC = re.compile(r"qu[ée]b|canad|acadi|joual", re.I)
 
 
@@ -85,8 +92,12 @@ def main(out):
     if named and "cc0" not in named:
         raise SystemExit(f"{REPO} names a licence other than CC0 ({lic or tags}); no reference clip is used")
     lic = lic or "CC0-1.0 (Mozilla Common Voice)"
-    cands = []
-    for part in PARTS:
+    parts = french_parts(HfApi().list_repo_files(REPO, repo_type="dataset", revision=info.sha))
+    print("French parquet files:", parts[:6], "...", len(parts), flush=True)
+    if not parts: raise SystemExit("no French parquet file in " + REPO)
+    cands = []; used_parts = []
+    for part in parts[:6]:
+        used_parts.append(part)
         f = hf_hub_download(REPO, part, repo_type="dataset", revision=info.sha)
         t = pq.read_table(f); cols = t.column_names; print(part, t.num_rows, "rows, columns", cols, flush=True)
         acc = next(c for c in ("accent", "accents") if c in cols)
@@ -129,7 +140,7 @@ def main(out):
         picks[sid] = {x: v for x, v in k.items() if x != "path"}; picks[sid]["ref"] = dst.name
         print(sid, picks[sid], flush=True)
     if not picks: raise SystemExit("no clean Quebec clip in any pitch band")
-    meta = dict(dataset=REPO, revision=info.sha, files=PARTS, license=lic or tags,
+    meta = dict(dataset=REPO, revision=info.sha, files=used_parts, license=lic or tags,
                 source="Mozilla Common Voice 17.0 French, speakers who gave a Quebec or Canadian French accent",
                 drawn=len(cands), clean=len(keep), picks=picks)
     (refs / "refs.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False))
