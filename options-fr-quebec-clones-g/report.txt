@@ -1,0 +1,6 @@
+Semaine en Or: French host voice options (same line, same loudness)
+
+Line: Belle semaine sur le parquet, les gobelins. Saphir bleu est en hausse de 81 pour cent cette semaine, à 12 pièces d'or et 40 d'argent maintenant. Au Cartel Gentepression, on aime les registres bien tenus.
+
+  G Contremaître de Baie-du-Butin (clone, Québec (Common Voice)): host-G-contremaitre-de-baie-du-butin.mp3, 15.0 s, word errors 11%, naturalness 3.6/5, best of 3 takes
+     heard: s'bellent semaine sur le parquet les gobelins.  Saphir bleu est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Tépression, on aime les registres bien tenus.

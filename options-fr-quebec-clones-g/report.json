@@ -1,0 +1,53 @@
+{
+ "line": "Belle semaine sur le parquet, les gobelins. Saphir bleu est en hausse de 81 pour cent cette semaine, à 12 pièces d'or et 40 d'argent maintenant. Au Cartel Gentepression, on aime les registres bien tenus.",
+ "options": [
+  {
+   "option": "G",
+   "name": "Contremaître de Baie-du-Butin",
+   "engine": "clone",
+   "accent": "Québec (Common Voice)",
+   "file": "host-G-contremaitre-de-baie-du-butin.mp3",
+   "take": 41,
+   "seconds": 15.0,
+   "words_per_second": 2.34,
+   "heard": "s'bellent semaine sur le parquet les gobelins.  Saphir bleu est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Tépression, on aime les registres bien tenus.",
+   "word_error": 0.108,
+   "naturalness_1_to_5": 3.6,
+   "takes": [
+    {
+     "seed": 3,
+     "seconds": 15.3,
+     "words_per_second": 2.29,
+     "heard": "Belle semaine sur le parquet Ligoblain.  Saphir Bleu est en hausse de 81 % cette semaine, à 12 pièces d'or et 40 d'argent maintenant.  Aux cartels jantes et pressions, on aime les registres bien tenus.",
+     "word_error": 0.189,
+     "naturalness_1_to_5": 3.62,
+     "ok_rate": true
+    },
+    {
+     "seed": 13,
+     "seconds": 14.4,
+     "words_per_second": 2.43,
+     "heard": "Belle semaine sur le parquet, les goblins.  Saphir bleu est en hausse de 81% cette semaine, à 12 pièces d'or et 40 argent maintenant.  Au cartel Jean-Tépression, on aime les registres bien tenus.",
+     "word_error": 0.108,
+     "naturalness_1_to_5": 3.56,
+     "ok_rate": true
+    },
+    {
+     "seed": 41,
+     "seconds": 15.0,
+     "words_per_second": 2.34,
+     "heard": "s'bellent semaine sur le parquet les gobelins.  Saphir bleu est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Tépression, on aime les registres bien tenus.",
+     "word_error": 0.108,
+     "naturalness_1_to_5": 3.6,
+     "ok_rate": true
+    }
+   ],
+   "reference": {
+    "file": "common_voice_fr_23957359.mp3",
+    "text": "Et toute cette énigme humaine où les Shakspeares",
+    "pitch_hz": 107,
+    "seconds": 6.4
+   }
+  }
+ ]
+}
