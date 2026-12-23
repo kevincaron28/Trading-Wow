@@ -21,10 +21,24 @@ stored on `D:\GoldCandleRunner` because C: is short on space. Everything is free
 If the PC goes off in the middle of a solo episode's render, its queued shards wait for it to come back; cancel and
 re-run the workflow to put them on GitHub.
 
-Live shows (`goldcandle-studio3d-show.yml`) work differently: the PC takes a quarter of the frames in a run of its own
-(`goldcandle-pc-frames.yml`) and hands them in as six pieces. If it doesn't start within 15 minutes or goes quiet, the
+Live shows (`goldcandle-studio3d-show.yml`) work differently: the PC takes a third of the frames in a run of its own
+(`goldcandle-pc-frames.yml`) and hands them in as twelve pieces (Dec 22). If it doesn't start within 15 minutes or goes quiet, the
 show cancels that run and renders the missing pieces on GitHub by itself (`studio3d/render_split.py`).
 `GOLDCANDLE_SHOW_PC_JOBS=0` keeps live shows on GitHub.
+
+## Gaming and the graphics card (Dec 22)
+
+Kevin: "can we only use my pc if im not using it to play? so we dont burn my graphics card".
+
+- While a game from `games.txt` runs, `heartbeat.ps1` sends no heartbeat (new renders skip the PC within 10 minutes) and
+  writes `D:\GoldCandleRunner\gaming.txt`.
+- `studio3d/ci/pc_guard.sh` runs before and during each piece of a live show: a game (Windows' process list, or
+  `gaming.txt`), or another program keeping the card over 30% busy, stops the PC's run and GitHub renders the rest.
+- Heat: at 80°C the next piece waits until the card is back to 70°C (up to 15 minutes); at 87°C a piece stops at once.
+  A run never renders for more than 2 hours. Change these with the `PC_GUARD_*` names at the top of `pc_guard.sh`.
+- To protect another game, add its Windows process name (Task Manager > Details) to `games.txt`.
+- After changing `heartbeat.ps1` or `games.txt`, copy both to `D:\GoldCandleRunner\scripts` (install.ps1 `prepare`
+  does this, or copy them by hand).
 
 ## Install (scripts in this folder, `install.ps1`)
 
