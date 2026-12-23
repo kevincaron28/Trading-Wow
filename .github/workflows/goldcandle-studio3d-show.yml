@@ -531,7 +531,11 @@ jobs:
           elif [[ "$WANT" == 0 ]]; then pc=false; why="GOLDCANDLE_SHOW_PC_JOBS is 0"
           elif [[ "$LAYOUT" != newsroom ]]; then pc=false; why="only the shared newsroom is split with the PC"
           elif (( FRAMES < 120 )); then pc=false; why="a short sample"
-          elif [[ -n "$RESUME" ]]; then pc=false; why="a resumed show renders only its missing frames, all on GitHub"; fi
+          elif [[ -n "$RESUME" ]]; then pc=false; why="a resumed show renders only its missing frames, all on GitHub"
+          # Dec 23 (GitHub Pro, Kevin: "make sure nothing gets stuck again"): posting shows render on GitHub only. The Dec 22
+          # Dragonbreath Short took 6.5 hours when the PC stopped part-way (WoW opened) and its frames waited to come back;
+          # 30 GitHub machines now do in one round what the PC added. The file GOLDCANDLE_SHOW_USE_PC on main brings the PC back.
+          elif [[ "$AUTO" == true && ! -f GOLDCANDLE_SHOW_USE_PC ]]; then pc=false; why="posting shows render on GitHub only (GitHub Pro)"; fi
           echo "pc=$pc" >> "$GITHUB_OUTPUT"
           echo "Render on Kevin's PC: $pc ($why)" | tee -a "$GITHUB_STEP_SUMMARY"
       - id: split

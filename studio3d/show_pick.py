@@ -157,6 +157,16 @@ def skip_overdue(kind, key, now):
     return now >= d.datetime.combine(day, d.time(h, m), d.timezone.utc) + d.timedelta(hours=SKIP_ALERT_H)
 
 
+def latest_start(kind, key):
+    """When a scheduled show of this key should have started at the latest: SKIP_ALERT_H hours after its normal start, UTC;
+    None for news, alerts and the gap show, or a key that isn't a date."""
+    if kind not in NORMAL_START: return None
+    try: day = d.date.fromisoformat(key[:10])
+    except ValueError: return None
+    h, m = NORMAL_START[kind]
+    return d.datetime.combine(day, d.time(h, m), d.timezone.utc) + d.timedelta(hours=SKIP_ALERT_H)
+
+
 def skip_reason(out, err):
     """The last line produce.py printed that says why (its own words), else the last error line."""
     for text in (out, err):
@@ -289,7 +299,11 @@ def main():
                 ep = json.loads((out / "episode.json").read_text() or "{}")
                 urgent = bool(ep.get("urgent"))
                 if urgent: by = min(by, now)
-                due.append((by, 0 if urgent else 1, ORDER.index(kind), -float(ep.get("snapshot") or 0) if urgent else 0, kind, key))
+                # Dec 23: a scheduled show two hours past its normal start goes before any news Short, the soonest deadline
+                # first among them (Dec 22: the weekly lost to raid prep, then to two news Shorts, and sat until its day
+                # ended; Kevin: "make sure nothing gets stuck again").
+                late = latest_start(kind, key) is not None and now >= latest_start(kind, key)
+                due.append((0 if late else 1, by, 0 if urgent else 1, ORDER.index(kind), -float(ep.get("snapshot") or 0) if urgent else 0, kind, key))
                 titles[(kind, key)] = title_of(out / "publication.json")
             else:
                 print("no verified story for", kind, key)
@@ -304,9 +318,9 @@ def main():
                 if pick[0] == "news" and f.name == f"news-{pick[1]}":
                     shutil.rmtree(a.out / "news", ignore_errors=True); f.rename(a.out / "news")
                 else: shutil.rmtree(f)
-            print("due, most urgent first:", [(x[-2], x[-1], x[0].isoformat()) for x in due])
+            print("due, most urgent first:", [(x[-2], x[-1], x[1].isoformat()) for x in due])
         write_queue(a.out, now, ([(pick, titles.get(pick, ""), None)] if left else [])
-                    + [((x[-2], x[-1]), titles.get((x[-2], x[-1]), ""), x[0]) for x in due])
+                    + [((x[-2], x[-1]), titles.get((x[-2], x[-1]), ""), x[1]) for x in due])
     with open(out_file, "a") as f:
         f.write(f"go={'true' if pick else 'false'}\n"); f.write(f"kind={pick[0] if pick else ''}\n")
     if pick:
