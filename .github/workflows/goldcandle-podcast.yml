@@ -17,6 +17,10 @@ on:
         description: 'Voice engine: picked, natural, now or chatterbox'
         required: false
         default: picked
+      shorts_sample:
+        description: 'Also read the four Shorts narration samples (about 15 minutes more): yes or no'
+        required: false
+        default: 'yes'
 permissions:
   contents: write
 concurrency:
@@ -35,7 +39,14 @@ jobs:
           python-version: '3.11'
       - name: Install ffmpeg and the anchor voices
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          # Dec 23 run 8 spent 14.5 minutes here (run 7: under 2). Skip the man-db rebuild apt runs after every install on
+          # these runners, skip recommended extras, and retry a stalled mirror instead of waiting on it.
+          sudo rm -f /var/lib/man-db/auto-update
+          for try in 1 2 3; do
+            sudo timeout 420 apt-get update -qq && sudo timeout 420 apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null && break
+            echo "::warning::apt try $try stalled or failed; trying again"; sleep 20
+          done
+          command -v ffmpeg >/dev/null || { echo "::error::ffmpeg did not install"; exit 1; }
           pip install -q numpy soundfile Pillow
           bash media/ci/install_anchor_voices.sh
       - name: Chatterbox-Turbo (only for voice=chatterbox)
@@ -47,11 +58,15 @@ jobs:
         run: |
           test -n "${KOKORO_MODEL:-}" || { echo "::error::Kokoro voices did not install"; exit 1; }
           KEY="${{ github.event.inputs.key }}"
-          python media/podcast.py --out podcast-out --manual ${KEY:+--key "$KEY"}
+          # The Tuesday run waits up to 90 minutes for this week's recap rather than reading last week's (Dec 22: out ~16:15 UTC).
+          WAIT="${{ github.event_name == 'schedule' && '90' || '0' }}"
+          python media/podcast.py --out podcast-out --manual --wait "$WAIT" ${KEY:+--key "$KEY"}
           python media/podcast_cover.py podcast-out/goldcandle-weekly-cover.jpg
           cat podcast-out/episode.json >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Check the episode as Apple and Spotify will (loudness, cover, feed; uploads nothing)
+        run: python media/podcast_publish.py --check podcast-out
       - name: Shorts narration sample with the same voices (review only)
-        if: github.event_name != 'schedule'
+        if: github.event_name != 'schedule' && github.event.inputs.shorts_sample != 'no'
         continue-on-error: true
         working-directory: media
         run: python voice_preview.py ../podcast-out/shorts-sample ci/voice-samples/daily.json ci/voice-samples/raid.json ci/voice-samples/news.json ci/voice-samples/alert.json
@@ -80,7 +95,7 @@ jobs:
           D="$RUNNER_TEMP/pub"; mkdir -p "$D" && cd "$D"
           git init -q && git checkout -q -b podcast-previews
           git pull -q "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" podcast-previews || true
-          rm -rf episode && mkdir -p episode && cp -r $(cd "$GITHUB_WORKSPACE" && for f in podcast-out/*.mp3 podcast-out/*.txt podcast-out/*.json podcast-out/*.jpg podcast-out/shorts-sample/*.mp3; do [ -e "$f" ] && echo "$GITHUB_WORKSPACE/$f"; done) episode/ || true
+          rm -rf episode && mkdir -p episode && cp -r $(cd "$GITHUB_WORKSPACE" && for f in podcast-out/*.mp3 podcast-out/*.txt podcast-out/*.json podcast-out/*.jpg podcast-out/*.xml podcast-out/shorts-sample/*.mp3; do [ -e "$f" ] && echo "$GITHUB_WORKSPACE/$f"; done) episode/ || true
           echo "${GITHUB_SHA} run ${GITHUB_RUN_NUMBER}" > episode/commit.txt
           git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "episode preview run ${GITHUB_RUN_NUMBER}" || true
           git push -q "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" podcast-previews

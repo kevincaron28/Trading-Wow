@@ -64,7 +64,8 @@ async function run(lang, first, width = 390, height = 844) {
   // 1: Explore > Markets > Cooldowns.
   await tab(3);
   await page.locator(".mode-switch .seg button").nth(1).click();
-  await page.locator(".chips.wrap .chip").last().click();
+  // Cooldowns is the 8th Explore view (VIEWS in src/ui/ExploreScreen.tsx); newer views come after it.
+  await page.locator(".chips.wrap .chip").nth(7).click();
   await page.waitForSelector(".rows .row", { timeout: 60_000 });
   await page.waitForTimeout(2_500);
   if ((await page.locator(".rows .row").count()) < 10) problems.push(`${lang}: fewer than 10 cooldown crafts listed`);

@@ -71,9 +71,11 @@ export const BUILT_IN_WATCHLISTS: readonly WatchlistDef[] = [
     items: [248682, 248683, 248684, 248685, 248686, 248687, 248688, 248689, 248690, 248691, 248692, 248693, 248694, 248695, 248696, 248697, 248698, 248699, 248702, 248703, 248704, 248705, 248706, 248707, 248708, 248709, 248710, 248711, 248712, 248713, 262888, 262889, 262890],
   },
   {
+    // Camp & stations (23 Dec 2026, ROADMAP F7): every camp object and Blueprint the game's own item texts name
+    // (collector/build-camp.ts -> src/data/camp.ts; tests/camp.test.ts keeps this list equal to it).
     id: "camp",
     name: term("Camp & stations", "Camp et ateliers"),
-    items: [279981, 279978, 279979, 279967, 279941, 279956, 279965, 279982, 279968, 279944, 279970, 279960, 279976, 279943, 279962, 279950, 279940, 279966, 279972, 279973, 279961, 279945, 279985, 279964, 279949, 279948, 279952, 279957, 279969, 279988, 279990, 279938, 279959, 279955],
+    items: [279981, 279978, 279979, 279967, 279941, 279956, 279965, 279982, 279968, 279944, 279970, 279960, 279976, 279943, 279962, 279950, 279940, 279966, 279972, 279973, 279961, 279945, 279985, 279964, 279949, 279948, 279952, 279957, 279969, 279988, 279990, 279938, 279959, 279955, 279947, 279951, 279974, 279987, 279989, 273085, 273086, 273087, 273092, 273096, 273097, 273098, 273099, 273101, 273102, 273103, 273105, 273106, 273109, 273112, 273113, 273115, 273116, 273117, 273118, 273119, 273120, 273121, 273122, 273124, 273141],
   },
   {
     // Cooldown crafts (21 Dec 2026): what the recipes with a cooldown make and use, from the game's own tables
@@ -90,8 +92,11 @@ export const LISTS_ADDED: Readonly<Record<number, Readonly<Record<string, readon
   // 3 (20 Nov 2026): WoW Forever goods missing from the lists (Fel and Pristine leather, new herbs, ores and dyes,
   // Forever elixirs, teas and steaks) and the most traded classic goods no list had.
   3: { flipping: [248815, 248824, 248820, 13926, 12804], alchemy: [248821, 248823, 249424, 249410, 3829], mining: [248815, 249391, 248820], tailoring: [249430, 279943], leather: [248824, 248825, 249428, 249429, 15408, 279941], enchanting: [247786, 247884], engineering: [249432, 249410, 10548, 16005], elementals: [13926, 4611, 12804], cooking: [12202, 12203, 12184, 730, 249870, 250070, 250069, 250071, 250072, 250065, 249876, 13935, 13933, 12217], raid: [250351, 250329, 250350, 250337, 250338, 250348, 250335, 246948, 241650, 247242, 12645] },
+  // 4 (23 Dec 2026, ROADMAP F7): the camp objects the first list missed and the Blueprints that teach the advanced ones
+  // (Blueprints are listed and sold on the auction house).
+  4: { camp: [279947, 279951, 279974, 279987, 279989, 273085, 273086, 273087, 273092, 273096, 273097, 273098, 273099, 273101, 273102, 273103, 273105, 273106, 273109, 273112, 273113, 273115, 273116, 273117, 273118, 273119, 273120, 273121, 273122, 273124, 273141] },
 };
-export const LISTS_VERSION = 3;
+export const LISTS_VERSION = 4;
 
 /** Append the items added to built-in lists after `fromVersion` (once; items the user removed earlier stay removed). */
 export function addNewListItems<T extends { id: string; items: number[] }>(lists: T[], fromVersion: number): T[] {

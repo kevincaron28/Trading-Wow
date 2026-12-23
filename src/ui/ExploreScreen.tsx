@@ -6,9 +6,14 @@ import { SALES_STEPS, loadFilters, saveFilters, type MoneyFilters } from "../app
 import { houseId, openChart, setState, useStore, type Faction } from "../app/store";
 import { clearCache } from "../data/live";
 import { PullToRefresh } from "./PullToRefresh";
-import { bumpRefresh, useCatalog, useMeta, useQuotes, useRecipes } from "./data";
+import { bumpRefresh, useCatalog, useHistories, useMeta, useQuotes, useRecipes } from "./data";
 import { PROFESSIONS, craftGoldPerDay, profitableCrafts, type CraftSort } from "../lib/crafting";
 import { bestCooldown, cooldownCrafts, cooldownHours, type CooldownRow } from "../lib/cooldowns";
+import { RAIDS, basketGear, basketItems, basketPrice, cheapestHour, type Raid } from "../lib/raids";
+import { BUILT_IN_WATCHLISTS } from "../data/watchlists";
+import { activeZone } from "../lib/time";
+import { campRows, type CampRow } from "../lib/camp";
+import { CAMP } from "../data/camp";
 import { ChangePill, ErrorMsg, ItemIcon, Loading, Money, formatPct } from "./parts";
 import { HouseBadge } from "./WatchlistScreen";
 import { BrowseView } from "./BrowseView";
@@ -16,8 +21,10 @@ import { lazyScreen } from "./lazy";
 
 const IndexesView = lazyScreen(() => import("./IndexesView").then((m) => m.IndexesView));
 
-type View = "gainers" | "losers" | "topSellers" | "mostListed" | "deals" | "flips" | "crafts" | "cooldowns";
-const VIEWS: View[] = ["gainers", "losers", "topSellers", "mostListed", "deals", "flips", "crafts", "cooldowns"];
+type View = "gainers" | "losers" | "topSellers" | "mostListed" | "deals" | "flips" | "crafts" | "cooldowns" | "camp" | "raids";
+const VIEWS: View[] = ["gainers", "losers", "topSellers", "mostListed", "deals", "flips", "crafts", "cooldowns", "camp", "raids"];
+/** The built-in Raid consumables list as shipped: every raid basket starts from it (ROADMAP F3). */
+const RAID_LIST = BUILT_IN_WATCHLISTS.find((w) => w.id === "raid")?.items ?? [];
 /** Professions offered as filters on Profitable crafts (the ones whose recipes make tradable items). */
 const CRAFT_PROFESSIONS = [171, 164, 185, 333, 202, 129, 165, 186, 197];
 /** Item class of recipes, patterns, plans, formulas and schematics. */
@@ -110,6 +117,15 @@ export function ExploreScreen() {
     return { rows, best: bestCooldown(rows, quotes.data) };
   }, [view, recipes.data, quotes.data, s.priceField, s.faction]);
 
+  // Raid night (23 Dec 2026, ROADMAP F3): one basket per raid, priced now; opening one reads its hourly history.
+  const [openRaid, setOpenRaid] = useState<Raid["id"] | null>(null);
+  // Camp index (23 Dec 2026, ROADMAP F7): every camp object, most profit per craft first, with its Blueprint's price.
+  const [openCamp, setOpenCamp] = useState<number | null>(null);
+  const camp = useMemo(() => {
+    if (view !== "camp" || !recipes.data || !quotes.data) return [];
+    return campRows(recipes.data, CAMP, quotes.data, s.priceField, houseCut(s.faction));
+  }, [view, recipes.data, quotes.data, s.priceField, s.faction]);
+
   const factionName = (f: Faction) => t(s.lang, f === "blackwater" ? "blackwaterShort" : f);
   const name = (id: number) => catalog.data?.get(id)?.name[s.lang] ?? `#${id}`;
   const num = (n: number) => n.toLocaleString(localeOf(s.lang));
@@ -164,6 +180,8 @@ export function ExploreScreen() {
         </div>
       )}
       {view === "cooldowns" && <p class="hint">{t(s.lang, "cooldownsHint")}</p>}
+      {view === "raids" && <p class="hint">{t(s.lang, "raidsHint")}</p>}
+      {view === "camp" && <p class="hint">{t(s.lang, "campHint")}</p>}
       {view === "flips" && (
         <div class="hint">
           <p>{t(s.lang, "flipsHint")}</p>
@@ -229,6 +247,44 @@ export function ExploreScreen() {
             </li>
           ))}
           {cooldowns.rows.length === 0 && <p class="state-msg">{recipes.data ? t(s.lang, "noResults") : t(s.lang, "loading")}</p>}
+        </ul>
+      ) : view === "raids" ? (
+        <ul class="rows">
+          {RAIDS.map((r) => {
+            const items = basketItems(r, RAID_LIST);
+            const price = basketPrice(items, quotes.data!, s.priceField);
+            return (
+              <li key={r.id} class={`row${openRaid === r.id ? " cd-open" : ""}`}>
+                <button type="button" class="row-main no-pill" aria-expanded={openRaid === r.id} onClick={() => setOpenRaid(openRaid === r.id ? null : r.id)}>
+                  <span class="row-name">
+                    <span class="name">{r.name}</span>
+                    <span class="sub">{t(s.lang, "raidPlayers").replace("{n}", String(r.players))}{r.fire ? ` · ${t(s.lang, "raidFireAdded")}` : ""}</span>
+                    <span class="sub">{t(s.lang, "raidBasketCount").replace("{n}", String(price.priced))}{price.missing ? ` · ${t(s.lang, "raidNotListed").replace("{n}", String(price.missing))}` : ""}</span>
+                  </span>
+                  <span class="row-price"><Money copper={price.priced ? price.total : null} lang={s.lang} short /></span>
+                </button>
+                {openRaid === r.id && <RaidDetail raid={r} items={items} house={house} />}
+              </li>
+            );
+          })}
+        </ul>
+      ) : view === "camp" ? (
+        <ul class="rows">
+          {camp.map((c) => (
+            <li key={c.item} class={`row${openCamp === c.item ? " cd-open" : ""}`}>
+              <button type="button" class="row-main no-pill" aria-expanded={openCamp === c.item} onClick={() => setOpenCamp(openCamp === c.item ? null : c.item)}>
+                <ItemIcon item={catalog.data!.get(c.item)} meta={meta.data} />
+                <span class="row-name">
+                  <span class={`name q${catalog.data!.get(c.item)?.quality ?? 1}`}>{name(c.item)}</span>
+                  <span class="sub"><Money copper={c.cost?.perCraft ?? null} lang={s.lang} short /> → <Money copper={c.sell} lang={s.lang} short /></span>
+                  <span class="sub">{c.blueprint == null ? t(s.lang, "campNoBlueprint") : <>{t(s.lang, "campBlueprint")}{colon(s.lang)}{c.blueprintPrice == null ? t(s.lang, "notListed") : <Money copper={c.blueprintPrice} lang={s.lang} short />}</>}</span>
+                </span>
+                <span class={`row-price ${c.profit == null ? "" : c.profit >= 0 ? "up" : "down"}`}><Money copper={c.profit} lang={s.lang} short /></span>
+              </button>
+              {openCamp === c.item && <CampDetail row={c} cut={houseCut(s.faction)} />}
+            </li>
+          ))}
+          {camp.length === 0 && <p class="state-msg">{recipes.data ? t(s.lang, "noResults") : t(s.lang, "loading")}</p>}
         </ul>
       ) : view === "flips" ? (
         <ul class="rows">
@@ -321,6 +377,98 @@ function CooldownDetail({ row, cut }: { row: CooldownRow; cut: number }) {
         <div><dt>{t(s.lang, "soldDay")}</dt><dd>{row.soldPerDay == null ? "–" : `~${Math.round(row.soldPerDay).toLocaleString(localeOf(s.lang))}`}</dd></div>
       </dl>
       <button type="button" class="btn ghost" onClick={() => openChart(row.item)}>{t(s.lang, "cooldownChart")}</button>
+    </div>
+  );
+}
+
+/**
+ * One raid basket opened in Raid night: the cheapest hour of the raid week before reset (from the items' hourly
+ * history), the basket's items, and for Onyxia's Lair the fire resistance gear listed now.
+ */
+function RaidDetail({ raid, items, house }: { raid: Raid; items: number[]; house: number }) {
+  const s = useStore();
+  const catalog = useCatalog();
+  const meta = useMeta();
+  const quotes = useQuotes(house);
+  const histories = useHistories(house, items);
+  const cheapest = useMemo(() => {
+    if (!histories.data) return undefined;
+    const field = s.priceField === "min" ? "minBuyout" : "market";
+    const series = new Map([...histories.data].map(([id, h]) => [id, h.hourly.map((p) => ({ time: p.time, price: p[field] }))]));
+    return cheapestHour(series, Math.floor(Date.now() / 1000), s.region);
+  }, [histories.data, s.priceField, s.region]);
+  const when = (t0: number) => new Date(t0 * 1000).toLocaleString(localeOf(s.lang), { weekday: "long", hour: "numeric", timeZone: activeZone() });
+  const gear = basketGear(raid).filter(([id]) => (quotes.data?.get(id)?.auctions ?? 0) > 0);
+  const row = (id: number, extra?: string) => {
+    const q = quotes.data?.get(id);
+    const price = q && q.auctions > 0 ? q[s.priceField] : null;
+    return (
+      <li key={id}>
+        <button type="button" class="reagent" onClick={() => openChart(id)}>
+          <ItemIcon item={catalog.data?.get(id)} meta={meta.data} size={20} />
+          <span class="reagent-name">{catalog.data?.get(id)?.name[s.lang] ?? `#${id}`}{extra ? <span class="tag">{extra}</span> : null}</span>
+          <span class="reagent-price">{price == null ? <span class="muted">{t(s.lang, "notListed")}</span> : <Money copper={price} lang={s.lang} short />}</span>
+        </button>
+      </li>
+    );
+  };
+  return (
+    <div class="craft-card cd-detail">
+      <p class="sheet-label">
+        {cheapest === undefined ? t(s.lang, "loading") : cheapest == null ? t(s.lang, "raidCheapestNone") : t(s.lang, "raidCheapest").replace("{when}", when(cheapest.next)).replace("{pct}", formatPct(cheapest.pct, s.lang)).replace("{n}", String(cheapest.weeks))}
+      </p>
+      <ul class="reagents">{items.map((id) => row(id))}</ul>
+      {gear.length > 0 && (<>
+        <p class="sheet-label">{t(s.lang, "raidFireGear")}</p>
+        <ul class="reagents">{gear.map(([id, fr]) => row(id, `+${fr}`))}</ul>
+      </>)}
+      <p class="muted">{t(s.lang, "raidInGameCheck")}</p>
+    </div>
+  );
+}
+
+/** One camp object opened in the Camp list: its materials, the material cost against the sale, and its Blueprint. */
+function CampDetail({ row, cut }: { row: CampRow; cut: number }) {
+  const s = useStore();
+  const catalog = useCatalog();
+  const meta = useMeta();
+  const cost = row.cost?.perCraft ?? null;
+  const out = row.sell == null || !row.recipe ? null : Math.round(row.sell * row.recipe.makes * (1 - cut));
+  const top = Math.max(cost ?? 0, out ?? 0, 1);
+  const bar = (v: number | null, cls: string, label: string) => (
+    <div class="cd-bar">
+      <span class="cd-bar-label">{label}</span>
+      <span class="cd-bar-track"><span class={`cd-bar-fill ${cls}`} style={{ width: `${v == null ? 0 : Math.max(2, (v / top) * 100)}%` }} /></span>
+      <span class="cd-bar-value"><Money copper={v} lang={s.lang} short /></span>
+    </div>
+  );
+  return (
+    <div class="craft-card cd-detail">
+      {row.cost ? (
+        <ul class="reagents">
+          {row.cost.reagents.map((r) => (
+            <li key={r.id}>
+              <button type="button" class="reagent" onClick={() => openChart(r.id)}>
+                <ItemIcon item={catalog.data?.get(r.id)} meta={meta.data} size={20} />
+                <span class="reagent-name">{r.qty} × {catalog.data?.get(r.id)?.name[s.lang] ?? `#${r.id}`}{r.source === "vendor" ? <span class="tag">{t(s.lang, "vendorTag")}</span> : null}</span>
+                <span class="reagent-price">{r.unit == null ? <span class="muted">{t(s.lang, "noPrice")}</span> : <>{r.qty > 1 ? <span class="muted"><Money copper={r.unit} lang={s.lang} short /> · </span> : null}<Money copper={r.total} lang={s.lang} short /></>}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : <p class="muted">{t(s.lang, "campNoRecipe")}</p>}
+      <div class="cd-bars" role="img" aria-label={`${t(s.lang, "materialCost")} / ${t(s.lang, "sellAfterCut")}`}>
+        {bar(cost, "mats", t(s.lang, "materialCost"))}
+        {bar(out, "sell", t(s.lang, "sellAfterCut"))}
+      </div>
+      <dl class="stats">
+        <div><dt>{t(s.lang, "cooldownSells")}</dt><dd><Money copper={row.sell} lang={s.lang} /></dd></div>
+        <div><dt>{t(s.lang, "craftProfit")}</dt><dd class={row.profit == null ? "" : row.profit >= 0 ? "up" : "down"}><Money copper={row.profit} lang={s.lang} short />{row.pct != null ? ` (${formatPct(row.pct, s.lang)})` : ""}</dd></div>
+        <div><dt>{t(s.lang, "soldDay")}</dt><dd>{row.soldPerDay == null ? "–" : `~${Math.round(row.soldPerDay).toLocaleString(localeOf(s.lang))}`}</dd></div>
+        {row.blueprint != null && <div><dt>{t(s.lang, "campBlueprint")}</dt><dd>{row.blueprintPrice == null ? t(s.lang, "notListed") : <Money copper={row.blueprintPrice} lang={s.lang} />}{row.blueprintSoldPerDay != null ? ` · ~${Math.round(row.blueprintSoldPerDay).toLocaleString(localeOf(s.lang))}${t(s.lang, "perDayShort")}` : ""}</dd></div>}
+      </dl>
+      <button type="button" class="btn ghost" onClick={() => openChart(row.item)}>{t(s.lang, "cooldownChart")}</button>
+      {row.blueprint != null && <button type="button" class="btn ghost" onClick={() => openChart(row.blueprint!)}>{t(s.lang, "campBlueprintChart")}</button>}
     </div>
   );
 }

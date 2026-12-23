@@ -99,6 +99,9 @@ env:
   # pictures a second. On since Dec 23 (Kevin, audit P11: "yees dadd the smoother motion", about 25 more minutes a show);
   # repository variable GOLDCANDLE_RIFE=off turns it off. Any failure composes the show as before.
   GOLDCANDLE_RIFE: ${{ vars.GOLDCANDLE_RIFE || 'on' }}
+  # Reaction cut on a chart (media/ROADMAP.md M10, studio3d/show3d.py react_cuts): about a second of the speaker's close-up as
+  # the card's big figure lands, then back to the card. Repository variable GOLDCANDLE_CHART_REACT=off turns it off.
+  GOLDCANDLE_CHART_REACT: ${{ vars.GOLDCANDLE_CHART_REACT || 'on' }}
   # Gathered materials (media/ROADMAP.md F9, media/gathering.py): the daily's GATHERED MATS card, on a day herbs, ore and leather
   # all moved the same way by 5% or more in seven days. Repository variable GOLDCANDLE_GATHERING=off turns it off.
   GOLDCANDLE_GATHERING: ${{ vars.GOLDCANDLE_GATHERING || 'on' }}
@@ -995,7 +998,7 @@ jobs:
           at=$(python media/release.py episode/publication.json)
           if [[ "$at" == now ]]; then echo "wait=false" >> "$GITHUB_OUTPUT"
           else echo "wait=true" >> "$GITHUB_OUTPUT"; echo "Ready ahead of time: this show goes public at $at (UTC), posted then by the catch-up job." | tee -a "$GITHUB_STEP_SUMMARY"; fi
-      - name: Grix's calls still match today's prices (media/fresh_check.py; a held show is posted later by the catch-up job)
+      - name: Prices as of, and any moved price, in the posting copy (media/fresh_check.py; holds only for bad price data, posted later by the catch-up job)
         id: fresh
         if: steps.when.outputs.wait != 'true'
         env:
@@ -1003,7 +1006,7 @@ jobs:
         run: |
           set +e
           python media/fresh_check.py episode | tee -a "$GITHUB_STEP_SUMMARY"; code=${PIPESTATUS[0]}
-          if [[ $code == 3 ]]; then echo "held=true" >> "$GITHUB_OUTPUT"; echo "Held: the catch-up job tells Kevin and posts it once the call holds again." | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ $code == 3 ]]; then echo "held=true" >> "$GITHUB_OUTPUT"; echo "Held: the price data is bad; the catch-up job tells Kevin and posts it once fresh prices can be read." | tee -a "$GITHUB_STEP_SUMMARY"
           else echo "held=false" >> "$GITHUB_OUTPUT"; fi
       - name: Upload (guards in media/publish.py; only platforms whose keys exist)
         if: steps.when.outputs.wait != 'true' && steps.fresh.outputs.held != 'true'

@@ -8,8 +8,8 @@ Shows render as soon as their data is ready (studio3d/show_pick.py START: daily 
 they are finished. The one hold is the night: a show finished between midnight and 7 AM Toronto (HOLD) goes public at
 7 AM, when people are up. Price alerts and Blizzard news always post the moment they are ready.
 Before Dec 23 the regular shows waited for set times (daily 11 AM, raid prep noon, faction show 7 PM, weekly 8 PM); on
-Dec 22 the weekly finished around 2 AM and would have waited 18 hours. media/fresh_check.py still holds a show whose buy
-or sell call no longer matches the latest prices.
+Dec 22 the weekly finished around 2 AM and would have waited 18 hours. media/fresh_check.py adds "Prices as of" and any moved
+price to the posting copy, and holds a show only while the price data is bad.
 The publish job skips a show that is held for the morning; the catch-up job (media/catch_up.py, every 30 minutes) posts
 it once 7 AM has passed.
 

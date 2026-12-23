@@ -196,4 +196,26 @@ class RenderTests(unittest.TestCase):
             integrated = float(loud.rsplit("I:", 1)[1].split("LUFS")[0])
             self.assertAlmostEqual(integrated, -14, delta=2)
 
+class PriceStampTests(unittest.TestCase):
+    """Kevin, Dec 23: every price card says when its prices are from ("Prices as of 7:00 AM ET")."""
+    def test_price_cards_say_when_and_news_does_not(self):
+        ep = dict(EP, snapshot=1798027200)   # Dec 23 2026, 12:00 UTC
+        self.assertEqual(b.prices_as_of(ep, STORY), "Prices as of 7:00 AM ET")
+        self.assertEqual(b.prices_as_of(dict(ep, kind="news"), STORY), "")
+        self.assertEqual(b.prices_as_of(ep, {"title": "Patch notes", "note": "x"}), "")
+        self.assertEqual(b.prices_as_of(EP if "snapshot" not in EP else dict(EP, snapshot=None), STORY), "")
+        with patch.dict("os.environ", {"GOLDCANDLE_PRICE_STAMP": "off"}):
+            self.assertEqual(b.prices_as_of(ep, STORY), "")
+
+    def test_stamped_cards_keep_every_part_inside(self):
+        ep = dict(EP, snapshot=1798027200)
+        for size in (None, (520, b.CARD[3] - b.CARD[1])):
+            plain, _ = b.card_static(dict(EP, snapshot=None), dict(STORY), size)
+            card, geo = b.card_static(ep, dict(STORY), size)
+            w, h = card.size
+            for name, box in geo["boxes"].items():
+                self.assertTrue(0 <= box[0] and box[2] <= w and box[3] <= h, (size, name, box))
+            self.assertNotEqual(np.asarray(card).tobytes(), np.asarray(plain).tobytes())   # the stamp line is drawn
+
+
 if __name__ == "__main__": unittest.main()
