@@ -57,7 +57,7 @@ def test_built_with_bmesh_not_one_object_per_bolt():
 def test_clear_set_keeps_the_screens_free():
     # Kevin, Dec 23: "I dont understand the arch and background ... that hides the screens"
     src = (HERE / "goblin_studio.py").read_text()
-    assert 'os.environ.get("GOLDCANDLE_STUDIO_SET", "clear")' in src
+    assert 'os.environ.get("GOLDCANDLE_STUDIO_SET", "floor")' in src
     assert "def header_beam(" in src and "def clear_wall(" in src
     import re
     by = float(re.search(r"BEAM_Y, BEAM_Z = ([0-9.]+), ([0-9.]+)", src).group(2))
@@ -78,6 +78,14 @@ def test_clear_set_part_two():
     assert 0 <= t.min() and t.max() <= 1 and 0 <= w.min() and w.max() <= 1
     assert w[-1].mean() < w[60].mean() + .5            # a real picture, not blank: sky and sea differ
     assert abs(w[-5, :, :3].mean() - w[5, :, :3].mean()) > .02
+
+
+def test_trading_floor_pieces():
+    # Kevin, Dec 23: his inspiration picture (brass-framed emerald chart wall, auction goods in cases, arched harbour
+    # windows, green banners and lanterns, pipes and gauges overhead, a golden desk emblem, a round polished platform)
+    for k in ("def screen_frame(", "def overhead_machinery(", "def display_cases(", "def arched_window(",
+              "def desk_emblem(", "def round_platform(", "def floor_materials("):
+        assert k in SRC, k
 
 
 if __name__ == "__main__":
