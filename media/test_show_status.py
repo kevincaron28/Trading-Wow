@@ -73,5 +73,34 @@ class QueueAndTimesTest(unittest.TestCase):
         self.assertEqual([x["kind"] for x in out["schedule"]][:1], ["daily"])
 
 
+class PipelineHealthTest(unittest.TestCase):
+    """Kevin, Dec 23: "make sure nothing gets bug/frozen stopped". Each automatic pipeline shows ok, late or stuck."""
+    NOW = __import__("datetime").datetime(2026, 12, 23, 12, 0, tzinfo=__import__("datetime").timezone.utc)
+
+    def mk(self, status="completed", conclusion="success", at="2026-12-23T11:30:00Z", event="schedule", branch="main"):
+        return {"status": status, "conclusion": conclusion, "updated_at": at, "run_started_at": at, "created_at": at,
+                "event": event, "head_branch": branch}
+
+    def test_states(self):
+        h = {r["file"]: r for r in ss.pipeline_health({
+            "goldcandle-studio3d-show.yml": [self.mk(status="in_progress", conclusion=None, at="2026-12-23T04:00:00Z"),
+                                             self.mk(at="2026-12-23T11:00:00Z")],
+            "goldcandle-media.yml": [self.mk(at="2026-12-23T08:00:00Z"), self.mk(conclusion="failure")],
+            "goldcandle-shows-feed.yml": [self.mk(event="workflow_dispatch"), self.mk(branch="claude/x")],
+            "goldcandle-render-watch.yml": [self.mk(at="2026-12-23T11:50:00Z")],
+            "goldcandle-catch-up.yml": None}, self.NOW)}
+        self.assertEqual(h["goldcandle-studio3d-show.yml"]["state"], "stuck")      # 8 hours, over its 6
+        self.assertEqual(h["goldcandle-media.yml"]["state"], "late")               # last success 4 hours ago, failures since
+        self.assertEqual(h["goldcandle-shows-feed.yml"]["state"], "late")          # only manual and branch runs
+        self.assertEqual(h["goldcandle-render-watch.yml"]["state"], "ok")
+        self.assertEqual(h["goldcandle-catch-up.yml"]["state"], "unknown")
+        self.assertEqual(h["goldcandle-studio3d-episode.yml"]["state"], "unknown")
+        self.assertEqual(h["goldcandle-render-watch.yml"]["last_ok"], "2026-12-23T11:50:00Z")
+
+    def test_build_carries_pipelines(self):
+        rows = ss.pipeline_health({}, self.NOW)
+        self.assertEqual(ss.build([], [], pipelines=rows)["pipelines"], rows)
+
+
 if __name__ == "__main__":
     unittest.main()

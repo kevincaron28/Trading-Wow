@@ -35,6 +35,8 @@ jobs:
             studio3d/render_watch.py
             studio3d/render_budget.py
             media/publish.py
+            media/show_status.py
+            media/release.py
           sparse-checkout-cone-mode: false
       - name: Check running and failed episode renders
         env:
@@ -47,6 +49,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           OWNER: ${{ github.repository_owner }}
         run: python studio3d/render_watch.py missed | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Alert when a pipeline has had no successful run for too long or a run is stuck, and close it once it works
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+        run: python studio3d/render_watch.py pipelines | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Close alerts that no longer need Kevin (the show posted after all, or older than 3 days)
         if: always()
         env:

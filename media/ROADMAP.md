@@ -461,6 +461,18 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   no post text) in the news source alert. Open: a Blizzard hotfix post with more than six changes says six and the card
   gives the full count; a Short can't fit 26.
 
+- [x] **F15. Nothing gets stuck, frozen or stopped (Kevin, Dec 23: "reserach how autopmatic video piplines operate and try to
+  improve oour pipline").** Done Dec 23, after reading how unattended pipelines are kept running (watchdogs, time limits,
+  resume from the last finished step, deadline checks, an alert when work keeps being skipped). Already in place: retries,
+  resume from finished render parts, one show at a time soonest deadline first, post-once records, news that fails loudly.
+  Added: (1) the missed-show check watches the last days too, not only today, and starts a still-missing show again once a
+  day (`render_watch.due_shows`, LOOKBACK_D); (2) a scheduled show skipped two hours past its normal start alerts with the
+  reason produce.py gave (`show_pick.skip_alert`; the Dec 22 weekly's "not reset day" loop); (3) every job of the posting
+  pipelines has a time limit, so a frozen machine can't hold the one-at-a-time queue for GitHub's default six hours;
+  (4) each automatic pipeline's health (ok, late, stuck) is in goldcandle-status.json for the dashboard and alerts once
+  while late or stuck (`render_watch.py pipelines`). Open: the dashboard panel that shows `pipelines` (dashboard repo);
+  a free outside check-in service (healthchecks.io) as a third clock if both GitHub's schedule and the collector stop.
+
 **Suggested order:** F1 first, because February 4 is a fixed date and the first hours can't be collected later; then F2 and
 F3, which reuse what the news and raid shows already read; then F4 and F5. Nothing public changes until Kevin has seen a
 sample.

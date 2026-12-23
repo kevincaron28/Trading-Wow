@@ -949,6 +949,7 @@ jobs:
     # !cancelled() and the explicit check: a skipped render-back upstream would otherwise skip this job too.
     if: ${{ !cancelled() && needs.compose.result == 'success' && (vars.GOLDCANDLE_FORMAT || 'live') == 'live' && needs.plan.outputs.kind != '' && (vars.GOLDCANDLE_PUBLISH == 'manual' || (vars.GOLDCANDLE_PUBLISH == 'auto' && vars.GOLDCANDLE_SHOW != '2d')) && (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 60   # Dec 23: no job may hang the queue (GitHub's default is 6 hours)
     environment: goldcandle-publish
     permissions:
       contents: read
