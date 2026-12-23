@@ -1,4 +1,149 @@
 {
  "line": "Belle semaine sur le parquet, les gobelins. Saphir bleu est en hausse de 81 pour cent cette semaine, à 12 pièces d'or et 40 d'argent maintenant. Au Cartel Gentepression, on aime les registres bien tenus.",
- "options": []
+ "options": [
+  {
+   "option": "E",
+   "name": "Marchand de Cabestan",
+   "engine": "clone",
+   "accent": "Québec (Common Voice)",
+   "file": "host-E-marchand-de-cabestan.mp3",
+   "take": 29,
+   "seconds": 13.8,
+   "words_per_second": 2.53,
+   "heard": "Belle semaine sur le parquet, les Gobelins,  Saphir Bleu est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Tépression, on aime les registres bien tenus.",
+   "word_error": 0.054,
+   "naturalness_1_to_5": 3.32,
+   "takes": [
+    {
+     "seed": 5,
+     "seconds": 16.2,
+     "words_per_second": 2.17,
+     "heard": "Belle semaine sur le parquet Les Gobelins.  Saphir bleu est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Tépression, on aime les registres bien tenus.",
+     "word_error": 0.054,
+     "naturalness_1_to_5": 3.43,
+     "ok_rate": false
+    },
+    {
+     "seed": 17,
+     "seconds": 14.6,
+     "words_per_second": 2.4,
+     "heard": "Belle semaine sur le parquet, les gobelins.  Safir bleu est en hausse de 81% cette semaine à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Tépression, on aime les registres bien tenus.",
+     "word_error": 0.081,
+     "naturalness_1_to_5": 3.31,
+     "ok_rate": true
+    },
+    {
+     "seed": 29,
+     "seconds": 13.8,
+     "words_per_second": 2.53,
+     "heard": "Belle semaine sur le parquet, les Gobelins,  Saphir Bleu est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Tépression, on aime les registres bien tenus.",
+     "word_error": 0.054,
+     "naturalness_1_to_5": 3.32,
+     "ok_rate": true
+    }
+   ],
+   "reference": {
+    "file": "common_voice_fr_27421563.mp3",
+    "text": "En parallèle, elle propose ses nouvelles cartes Kepler qui sont deux fois plus efficaces.",
+    "pitch_hz": 140,
+    "seconds": 7.9
+   }
+  },
+  {
+   "option": "F",
+   "name": "Gouailleur de Gadgetzan",
+   "engine": "clone",
+   "accent": "Québec (Common Voice)",
+   "file": "host-F-gouailleur-de-gadgetzan.mp3",
+   "take": 19,
+   "seconds": 12.4,
+   "words_per_second": 2.82,
+   "heard": "Belle semaine sur le parquet, les goblins.  Saphir Bleu est en hausse de 81% cette semaine à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Tépression, on aime les registres bien tenus.",
+   "word_error": 0.081,
+   "naturalness_1_to_5": 2.42,
+   "takes": [
+    {
+     "seed": 7,
+     "seconds": 12.6,
+     "words_per_second": 2.77,
+     "heard": "Belle semaine sur le parquet, les goblins.  Ça fire bleu et t'en hausse de 81% cette semaine à 12 pièces d'or et 40 d'argent maintenant.  Au cartel « Jante dépression » on aime les registres bien tenus.",
+     "word_error": 0.189,
+     "naturalness_1_to_5": 2.15,
+     "ok_rate": true
+    },
+    {
+     "seed": 19,
+     "seconds": 12.4,
+     "words_per_second": 2.82,
+     "heard": "Belle semaine sur le parquet, les goblins.  Saphir Bleu est en hausse de 81% cette semaine à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Tépression, on aime les registres bien tenus.",
+     "word_error": 0.081,
+     "naturalness_1_to_5": 2.42,
+     "ok_rate": true
+    },
+    {
+     "seed": 31,
+     "seconds": 12.8,
+     "words_per_second": 2.73,
+     "heard": "Belle semaine sur le parquet, les goblins.  Saphir Bleu est en hausse de 81% cette semaine, à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jante et pression, on aime les registres bien tenus.",
+     "word_error": 0.108,
+     "naturalness_1_to_5": 2.48,
+     "ok_rate": true
+    }
+   ],
+   "reference": {
+    "file": "common_voice_fr_20009027.mp3",
+    "text": "Puis il a été professeur d'art plastique et ensuite speaker à la radio.",
+    "pitch_hz": 159,
+    "seconds": 5.4
+   }
+  },
+  {
+   "option": "H",
+   "name": "Conteur de la taverne",
+   "engine": "clone",
+   "accent": "Québec (Common Voice)",
+   "file": "host-H-conteur-de-la-taverne.mp3",
+   "take": 2,
+   "seconds": 13.4,
+   "words_per_second": 2.62,
+   "heard": "Belle semaine sur le parquet, les goblins. Saphir bleu est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant. Au cartel Jean-Tépression, on aime les registres  bien tenus.",
+   "word_error": 0.081,
+   "naturalness_1_to_5": 3.61,
+   "takes": [
+    {
+     "seed": 2,
+     "seconds": 13.4,
+     "words_per_second": 2.62,
+     "heard": "Belle semaine sur le parquet, les goblins. Saphir bleu est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant. Au cartel Jean-Tépression, on aime les registres  bien tenus.",
+     "word_error": 0.081,
+     "naturalness_1_to_5": 3.61,
+     "ok_rate": true
+    },
+    {
+     "seed": 23,
+     "seconds": 14.9,
+     "words_per_second": 2.35,
+     "heard": "Belle semaine sur le parquet, les goblins.  Saphir bleu est en hausse de 81% cette semaine à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Tépression, on aime les registres bien tenus.",
+     "word_error": 0.081,
+     "naturalness_1_to_5": 3.21,
+     "ok_rate": true
+    },
+    {
+     "seed": 37,
+     "seconds": 13.4,
+     "words_per_second": 2.62,
+     "heard": "Belle semaine sur le parquet, les goblins.  Saphir bleu est en hausse de 81% cette semaine, à 12 pièces d'or et 40 d'argent maintenant.  Au cartel d'interprétion, on aime les registres bien tenus.",
+     "word_error": 0.081,
+     "naturalness_1_to_5": 3.36,
+     "ok_rate": true
+    }
+   ],
+   "reference": {
+    "file": "common_voice_fr_19149877.mp3",
+    "text": "Celui-ci a été relaxé.",
+    "pitch_hz": 115,
+    "seconds": 4.1
+   }
+  }
+ ]
 }

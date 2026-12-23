@@ -1,0 +1,50 @@
+{
+ "E-take5": {
+  "ok": true,
+  "seconds_to_make": 201.1
+ },
+ "E-take17": {
+  "ok": true,
+  "seconds_to_make": 134.9
+ },
+ "E-take29": {
+  "ok": true,
+  "seconds_to_make": 128.8
+ },
+ "F-take7": {
+  "ok": true,
+  "seconds_to_make": 116.0
+ },
+ "F-take19": {
+  "ok": true,
+  "seconds_to_make": 113.8
+ },
+ "F-take31": {
+  "ok": true,
+  "seconds_to_make": 117.4
+ },
+ "G-take3": {
+  "ok": false,
+  "error": "KeyError: 'G'"
+ },
+ "G-take13": {
+  "ok": false,
+  "error": "KeyError: 'G'"
+ },
+ "G-take41": {
+  "ok": false,
+  "error": "KeyError: 'G'"
+ },
+ "H-take2": {
+  "ok": true,
+  "seconds_to_make": 120.8
+ },
+ "H-take23": {
+  "ok": true,
+  "seconds_to_make": 134.5
+ },
+ "H-take37": {
+  "ok": true,
+  "seconds_to_make": 121.1
+ }
+}

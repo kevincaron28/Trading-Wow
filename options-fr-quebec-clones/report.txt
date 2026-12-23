@@ -1,3 +1,10 @@
 Semaine en Or: French host voice options (same line, same loudness)
 
 Line: Belle semaine sur le parquet, les gobelins. Saphir bleu est en hausse de 81 pour cent cette semaine, à 12 pièces d'or et 40 d'argent maintenant. Au Cartel Gentepression, on aime les registres bien tenus.
+
+  E Marchand de Cabestan (clone, Québec (Common Voice)): host-E-marchand-de-cabestan.mp3, 13.8 s, word errors 5%, naturalness 3.32/5, best of 3 takes
+     heard: Belle semaine sur le parquet, les Gobelins,  Saphir Bleu est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Tépression, on aime les registres bien tenus.
+  F Gouailleur de Gadgetzan (clone, Québec (Common Voice)): host-F-gouailleur-de-gadgetzan.mp3, 12.4 s, word errors 8%, naturalness 2.42/5, best of 3 takes
+     heard: Belle semaine sur le parquet, les goblins.  Saphir Bleu est en hausse de 81% cette semaine à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Tépression, on aime les registres bien tenus.
+  H Conteur de la taverne (clone, Québec (Common Voice)): host-H-conteur-de-la-taverne.mp3, 13.4 s, word errors 8%, naturalness 3.61/5, best of 3 takes
+     heard: Belle semaine sur le parquet, les goblins. Saphir bleu est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant. Au cartel Jean-Tépression, on aime les registres  bien tenus.

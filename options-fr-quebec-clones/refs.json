@@ -1,0 +1,54 @@
+{
+ "dataset": "fixie-ai/common_voice_17_0",
+ "revision": "34f78a43893414e7b6e271ba94c1d5e05f18b239",
+ "files": [
+  "fr/validation-00000-of-00008.parquet",
+  "fr/validation-00001-of-00008.parquet",
+  "fr/validation-00002-of-00008.parquet",
+  "fr/validation-00003-of-00008.parquet",
+  "fr/validation-00004-of-00008.parquet",
+  "fr/validation-00005-of-00008.parquet"
+ ],
+ "license": "CC0-1.0 (Mozilla Common Voice)",
+ "source": "Mozilla Common Voice 17.0 French, speakers who gave a Quebec or Canadian French accent",
+ "drawn": 52,
+ "clean": 25,
+ "picks": {
+  "H": {
+   "file": "common_voice_fr_19149877.mp3",
+   "speaker": "21a5081f9a1b",
+   "accent": "Français du Canada",
+   "text": "Celui-ci a été relaxé.",
+   "seconds": 4.1,
+   "pitch_hz": 115,
+   "snr_db": 57.5,
+   "word_error": 0.0,
+   "words_per_second": 0.97,
+   "ref": "H.wav"
+  },
+  "E": {
+   "file": "common_voice_fr_27421563.mp3",
+   "speaker": "758b942bfaf2",
+   "accent": "Français du Canada",
+   "text": "En parallèle, elle propose ses nouvelles cartes Kepler qui sont deux fois plus efficaces.",
+   "seconds": 7.9,
+   "pitch_hz": 140,
+   "snr_db": 108.3,
+   "word_error": 0.071,
+   "words_per_second": 1.77,
+   "ref": "E.wav"
+  },
+  "F": {
+   "file": "common_voice_fr_20009027.mp3",
+   "speaker": "a04e4684b9af",
+   "accent": "Français du Canada",
+   "text": "Puis il a été professeur d'art plastique et ensuite speaker à la radio.",
+   "seconds": 5.4,
+   "pitch_hz": 159,
+   "snr_db": 51.4,
+   "word_error": 0.143,
+   "words_per_second": 2.43,
+   "ref": "F.wav"
+  }
+ }
+}
