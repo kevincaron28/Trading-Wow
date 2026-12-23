@@ -95,9 +95,13 @@ env:
   # samples and push runs use the fast preview look (render_quality.py, PR 166); posted shows stay final
   GOLDCANDLE_RENDER_QUALITY: ${{ (github.event_name == 'push' || inputs.seconds != '') && 'preview' || 'final' }}
   PER_JOB: ${{ (github.event_name == 'push' || inputs.seconds != '') && '20' || '8' }}   # frames per GitHub render part: short parts, so a free runner always takes the next one (render_split.py)
-  # Smoother movement (media/ROADMAP.md item 15, studio3d/rife_frames.py): repository variable GOLDCANDLE_RIFE=on makes RIFE's
-  # halfway pictures so the goblins move at 30 pictures a second. Off by default; any failure composes the show as before.
-  GOLDCANDLE_RIFE: ${{ vars.GOLDCANDLE_RIFE || 'off' }}
+  # Smoother movement (media/ROADMAP.md item 15, studio3d/rife_frames.py): RIFE's halfway pictures so the goblins move at 30
+  # pictures a second. On since Dec 23 (Kevin, audit P11: "yees dadd the smoother motion", about 25 more minutes a show);
+  # repository variable GOLDCANDLE_RIFE=off turns it off. Any failure composes the show as before.
+  GOLDCANDLE_RIFE: ${{ vars.GOLDCANDLE_RIFE || 'on' }}
+  # Gathered materials (media/ROADMAP.md F9, media/gathering.py): the daily's GATHERED MATS card, on a day herbs, ore and leather
+  # all moved the same way by 5% or more in seven days. Repository variable GOLDCANDLE_GATHERING=off turns it off.
+  GOLDCANDLE_GATHERING: ${{ vars.GOLDCANDLE_GATHERING || 'on' }}
 
 jobs:
   plan:
@@ -490,7 +494,7 @@ jobs:
           path: /home/runner/studio-work/missing
           retention-days: 3
       - id: lanes
-        # Shows first (Kevin, Dec 22): GitHub's free plan runs 20 jobs at once across all of Kevin's repos, and on Dec 22
+        # Shows first (Kevin, Dec 22): GitHub ran 20 jobs at once across all of Kevin's repos (40 on Pro since Dec 23), and on Dec 22
         # the news Short rendered on about 6 machines while branch review runs held up to 6 each. A hand-started or push
         # run now renders on 1 machine while a posting show is in progress (6 otherwise). Posting shows are unchanged.
         env:
@@ -522,10 +526,16 @@ jobs:
           elif [[ "$SWITCH" == off ]]; then why="GOLDCANDLE_PC_RENDER is off"
           elif [[ "$BEAT" =~ ^[0-9]+$ ]] && (( now - BEAT < 600 )); then pc=true; why="PC heartbeat $(( now - BEAT ))s before this run"
           elif [[ -n "$BEAT" ]]; then why="PC heartbeat is $(( (now - BEAT) / 60 )) min old"; fi
-          if [[ "$WANT" == 0 ]]; then pc=false; why="GOLDCANDLE_SHOW_PC_JOBS is 0"
+          # Claude's private test branches never render on Kevin's PC (Kevin, Dec 22: nothing runs on his PC while he plays)
+          if [[ "$GITHUB_REF_NAME" == claude/* ]]; then pc=false; why="a private test branch, never on Kevin's PC"
+          elif [[ "$WANT" == 0 ]]; then pc=false; why="GOLDCANDLE_SHOW_PC_JOBS is 0"
           elif [[ "$LAYOUT" != newsroom ]]; then pc=false; why="only the shared newsroom is split with the PC"
           elif (( FRAMES < 120 )); then pc=false; why="a short sample"
-          elif [[ -n "$RESUME" ]]; then pc=false; why="a resumed show renders only its missing frames, all on GitHub"; fi
+          elif [[ -n "$RESUME" ]]; then pc=false; why="a resumed show renders only its missing frames, all on GitHub"
+          # Dec 23 (GitHub Pro, Kevin: "make sure nothing gets stuck again"): posting shows render on GitHub only. The Dec 22
+          # Dragonbreath Short took 6.5 hours when the PC stopped part-way (WoW opened) and its frames waited to come back;
+          # 30 GitHub machines now do in one round what the PC added. The file GOLDCANDLE_SHOW_USE_PC on main brings the PC back.
+          elif [[ "$AUTO" == true && ! -f GOLDCANDLE_SHOW_USE_PC ]]; then pc=false; why="posting shows render on GitHub only (GitHub Pro)"; fi
           echo "pc=$pc" >> "$GITHUB_OUTPUT"
           echo "Render on Kevin's PC: $pc ($why)" | tee -a "$GITHUB_STEP_SUMMARY"
       - id: split
@@ -617,11 +627,12 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
-      # GitHub's free plan runs 20 hosted jobs at once; 16 leaves ~4 free for posting, alerts and the watchdogs (Dec 19: a
-      # show that held 17 queued CI, the render watch and a TikTok check behind it). With the PC on, pc-watch is the 16th.
+      # GitHub Pro runs 40 hosted jobs at once across all of Kevin's repos (Kevin upgraded on Dec 23; 34 ran together in a
+      # test that day; the free plan was 20). 30 leaves 10 free for posting, alerts, the watchdogs and other repos' checks
+      # (Dec 19: a show that held 17 queued CI, the render watch and a TikTok check behind it). With the PC on, pc-watch is the 30th.
       # Hand-started review runs and samples take at most 6 at once, so the scheduled shows, alerts and watchdogs
       # never queue behind them (Dec 19: a daily sample held 7 runners and queued the render watch for 20+ minutes).
-      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && (needs.where.outputs.pc == 'true' && 15 || 16) || fromJSON(needs.where.outputs.review_lanes || '6') }}
+      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && (needs.where.outputs.pc == 'true' && 29 || 30) || fromJSON(needs.where.outputs.review_lanes || '6') }}
       matrix:
         job: ${{ fromJSON(needs.where.outputs.jobs) }}
     steps:
@@ -703,7 +714,7 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
-      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 16 || fromJSON(needs.where.outputs.review_lanes || '6') }}
+      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 30 || fromJSON(needs.where.outputs.review_lanes || '6') }}
       matrix:
         job: ${{ fromJSON(needs.redo.outputs.jobs) }}
     steps:
@@ -777,7 +788,7 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
-      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 8 || (needs.where.outputs.review_lanes == '1' && 1 || 3) }}
+      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 12 || (needs.where.outputs.review_lanes == '1' && 1 || 3) }}
       matrix:
         job: ${{ fromJSON(needs.pc-watch.outputs.back) }}
     steps:
@@ -810,7 +821,7 @@ jobs:
     # rendered the ones that didn't. Compose still refuses a show with a frame missing.
     if: ${{ !cancelled() && ((needs.redo.result == 'success' && (needs.redo.outputs.any != 'true' || needs.render-again.result == 'success')) || (needs.render.result == 'skipped' && needs.where.result == 'success' && needs.where.outputs.render == 'false')) && (needs.where.outputs.pc != 'true' || needs.pc-watch.result == 'success') && (needs.render-back.result == 'success' || needs.render-back.result == 'skipped') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ vars.GOLDCANDLE_RIFE == 'on' && 120 || 40 }}
+    timeout-minutes: ${{ (vars.GOLDCANDLE_RIFE || 'on') == 'on' && 120 || 40 }}
     permissions:
       contents: write
       actions: read
@@ -949,6 +960,7 @@ jobs:
     # !cancelled() and the explicit check: a skipped render-back upstream would otherwise skip this job too.
     if: ${{ !cancelled() && needs.compose.result == 'success' && (vars.GOLDCANDLE_FORMAT || 'live') == 'live' && needs.plan.outputs.kind != '' && (vars.GOLDCANDLE_PUBLISH == 'manual' || (vars.GOLDCANDLE_PUBLISH == 'auto' && vars.GOLDCANDLE_SHOW != '2d')) && (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 60   # Dec 23: no job may hang the queue (GitHub's default is 6 hours)
     environment: goldcandle-publish
     permissions:
       contents: read

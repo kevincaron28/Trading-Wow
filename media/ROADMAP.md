@@ -47,7 +47,7 @@ Size: **S** under half a day, **M** about a day, **L** several days, as rough gu
 - [x] **4. Charts that keep moving.** After the reveal, light up each part as it is spoken: first price, second price, then the difference. Word times are already in `timeline.json`. Who: Claude. Size: M. Done when: no card is still for more than 3 s. Status: done, merged Dec 21 (PR 213) after Kevin's yes.
 - [x] **5. Shorter faction and weekly shows.** Cut the weakest story rather than speed up. Who: Claude, Kevin picks the length. Size: S. Done when: Kevin has chosen between a 45 s and a 65 s version. Status: replaced by item 37 (PR 234, merged Dec 21); PR 215 closed.
 - [x] **6. Matching dates.** The faction show's YouTube title said Dec 20 while the video said DEC 19 (data from 6 PM Eastern). Use the data date in both. Who: Claude. Size: S. Status: done, merged Dec 21 (PR 213) after Kevin's yes.
-- [x] **7. Results log.** A daily job that saves views, average percentage watched and engaged views per Short, so later choices rest on numbers. `averageViewPercentage` and `engagedViews` exist in the [YouTube Analytics API](https://developers.google.com/youtube/analytics/metrics); "viewed or swiped away" is not listed there, so Kevin would read that in YouTube Studio. Needs one more YouTube permission from Kevin. Who: Claude, plus Kevin's click. Size: M. Status: built Dec 22 (branch `claude/goldcandle-results-log`, waits for Kevin's yes to merge): `media/results_log.py` and `.github/workflows/goldcandle-results-log.yml` run daily at 8:20 AM Toronto, log public views from the channel feed with no new permission, and add YouTube's views, engaged views, minutes watched, average seconds and average % watched per Short once the permission is there. Output: `goldcandle-results.json` on R2 and `results-log.csv` on the `results` branch (one row per Short per day). The permission (`yt-analytics.readonly`) rides on the captions sign-in (issue 289, `media/youtube_signin.py`), so Kevin presses Allow once for both. Left: (a) Kevin's one Allow, after this merges so the new link asks for both; (b) if the log says `api_off`, turn on the YouTube Analytics API in the GoldCandle Google Cloud project (APIs & Services → Library → YouTube Analytics API → Enable); (c) a results card on the owner dashboard Done: merged Dec 22 (PR 304) after Kevin's yes. Left: Kevin's one Allow on the captions sign-in link turns on the watch-time numbers.
+- [x] **7. Results log.** A daily job that saves views, average percentage watched and engaged views per Short, so later choices rest on numbers. `averageViewPercentage` and `engagedViews` exist in the [YouTube Analytics API](https://developers.google.com/youtube/analytics/metrics); "viewed or swiped away" is not listed there, so Kevin would read that in YouTube Studio. Needs one more YouTube permission from Kevin. Who: Claude, plus Kevin's click. Size: M. Status: done Dec 23. PR 304 merged Dec 22 on Kevin's word; his Allow (issue 363, Dec 23) added captions and the watch-time permission; the YouTube Analytics API was turned on in the GoldCandle Publisher Cloud project on his yes (Dec 23, 7:26 AM Toronto). The 12:27 UTC run logged 15 Shorts with watch time on, to `goldcandle-results.json` on R2 and `results-log.csv` on the `results` branch. Left as an idea: a results card on the owner dashboard.
 
 ### Phase 2: goblins that feel alive
 - [x] **8. Look at each other.** In team shots the listener looks at the speaker most of the time, with glances away; the speaker looks at the person they name, then back to the camera. Eyes move first, the head follows. Who: Claude. Size: M. Render cost: none. Done when: "Thanks, Zip" is said to Zip. Status: done, merged Dec 21 (PR 229) after Kevin's yes.
@@ -251,6 +251,7 @@ or Windows box with Python 3.11: `pip install bpy==4.5.18` (Blender 4.5 as a Pyt
 `.part-NN` files with `cat`, then open a scene and render a 360 px Cycles still in about 10 s on 4 CPUs. Rendering the
 stage passes again on a saved scene (emotes, finish) needs no MPFB and no GitHub runner.
 
+- [x] **P12 (Kevin, Dec 23 morning, on the merged trading floor: "I really dont like it, it looks AI made with unclear background, shapes that dont really represent anything except confusion as to what they are, we need to create a replica of the image i sent you to the best we can")** New set style `replica`, now the default (`studio3d/studio_replica.py`): the old wall of small screens and every prop that isn't in his picture leave the render (crates, barrels, coins, ticker machine, ropes, palms, lanterns, notices, cogs, side towers, desk monitors, coin press, balance, overhead rig); one big curved emerald candle-chart screen in a thick bolted brass frame with an emerald crystal cage, green lamp tubes, copper pipes, a gauge, a gear and chimney stacks on top; square brass goods panels either side (ore, potions, cloth, gold bars / gems, silver bars, a hide, a coin sack) with green lanterns and hanging lamps; tall arched multi-pane harbour windows with green banners; a big arched sky window above the screen; dark iron walls; the desk front in dark wood between brass posts with a gold candlestick cartouche; a polished dark platform with brass rings. Set lab: every camera passes. Pass 2 (Kevin chose "Keep refining"): taller screen with a chunkier riveted frame, goods panels 1.6 times bigger with glowing gold and brighter silver, brighter brass, brighter harbour windows, brass studs along the desk, a buttoned leather chair behind Grix, steam over the chimney stacks, four lantern posts on the platform. Claude test branches never render on Kevin's PC (workflow guard). Pass 3 (Kevin: "keep refining the studio, also make sure the screen in back works to visually show information or charts"): the big screen now shows the episode's own lead story, the real candles, item name, price and move built from the episode data (newsroom_trading_floor's lead screen moved onto it, 1.5 times brighter), on a plain emerald ground; flat screen so the content sits right on it. Later idea: switch the big screen to each story's chart as the show moves through its stories. Big screen shows a fixed rising chart for now (could follow the story's own prices later). Who: Claude. Size: M. Status: merged Dec 23 on Kevin's word ("Merge it") after a private test with the real anchors passed every camera check. Still open, as its own item: the big screen switching to each story's chart, and a brighter emerald look.
 - [x] **A1. Twelve WoW-style emotes.** `studio3d/show_emotes.py`: cheer, laugh, shrug, point, rub, bow, flex, wave,
   salute, nod, clap and think, one per line on its stressed word, from the script's `emote` field (scripts PR 279) or the
   line's role. Never twice in a row, at most twice a show, never over the habit or the coin flip. Seated goblins only.
@@ -461,6 +462,34 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   no post text) in the news source alert. Open: a Blizzard hotfix post with more than six changes says six and the card
   gives the full count; a Short can't fit 26.
 
+- [x] **F15. Nothing gets stuck, frozen or stopped (Kevin, Dec 23: "reserach how autopmatic video piplines operate and try to
+  improve oour pipline").** Done Dec 23, after reading how unattended pipelines are kept running (watchdogs, time limits,
+  resume from the last finished step, deadline checks, an alert when work keeps being skipped). Already in place: retries,
+  resume from finished render parts, one show at a time soonest deadline first, post-once records, news that fails loudly.
+  Added: (1) the missed-show check watches the last days too, not only today, and starts a still-missing show again once a
+  day (`render_watch.due_shows`, LOOKBACK_D); (2) a scheduled show skipped two hours past its normal start alerts with the
+  reason produce.py gave (`show_pick.skip_alert`; the Dec 22 weekly's "not reset day" loop); (3) every job of the posting
+  pipelines has a time limit, so a frozen machine can't hold the one-at-a-time queue for GitHub's default six hours;
+  (4) each automatic pipeline's health (ok, late, stuck) is in goldcandle-status.json for the dashboard and alerts once
+  while late or stuck (`render_watch.py pipelines`). Open: the dashboard panel that shows `pipelines` (dashboard repo);
+  a free outside check-in service (healthchecks.io) as a third clock if both GitHub's schedule and the collector stop.
+
+- [x] **F16. Use GitHub Pro's extra machines (Kevin upgraded Dec 23: "videos keep failing").** Pro runs 40 jobs at once
+  across Kevin's repos (free: 20; a 30-job test ran 34 together on Dec 23). Actions minutes stay free (public repository),
+  artifact storage goes from 500 MB to 1 GB. A posting show now renders on 30 machines (29 with the PC on), its redo pass
+  on 30, PC fallback parts on 12, leaving 10 for posting, alerts, watchdogs and other repos (`render_budget.GITHUB_SLOTS`,
+  `render_split.estimate` lanes). A 62-part show takes two rounds of machines instead of four.
+
+- [x] **F17. Scheduled shows can't be starved, and posting shows don't wait on the PC (Dec 23).** The Dec 22 weekly sat 18
+  hours: it lost the queue to raid prep, then to two news Shorts (urgent news counted as due "now", the weekly only by
+  midnight), then its own day ended. Now a daily, weekly or raid prep counts as due two hours after its normal start at the
+  latest and then goes before any news Short (`show_pick.latest_start`), the soonest deadline first among late shows. Posting shows render on GitHub only (30 machines on Pro):
+  the Dec 22 Dragonbreath Short took 6.5 hours when the PC stopped part-way. The file GOLDCANDLE_SHOW_USE_PC brings the PC back.
+- [ ] **F18. Two queues: news and alerts in one, scheduled shows in the other (Dec 23, from Kevin's ask to run the late
+  weekly beside the daily).** With 40 machines on Pro, two posting shows could render at once (about 20 machines each), so a
+  news Short never waits behind a 45-minute show and the reverse. Needs a lane per run (concurrency group, show_pick
+  --lane, the resume and render watch logic) and care that both lanes never pick the same show. Size: M. Free.
+
 **Suggested order:** F1 first, because February 4 is a fixed date and the first hours can't be collected later; then F2 and
 F3, which reuse what the news and raid shows already read; then F4 and F5. Nothing public changes until Kevin has seen a
 sample.
@@ -565,8 +594,8 @@ from today's `main` with the studio, emotes and line bank together; the first ar
 - [ ] **P10. Skin and faces.** Grix's skin is one flat lime, his nose reads as a separate beige piece, and Fenwick's head is large
   for his shoulders in his close-up. The Grix friendly-look work (anchors thread, Dec 22) covers Grix; check Fenwick, Zip and Mags
   against the same look once it lands. Severity: medium. Size: M. Status: note for the anchors work.
-- [ ] **P11. 15 pictures a second.** Goblins still move at 15 shown twice while graphics move at 30. Item 15 (RIFE) is merged
-  behind a switch; Kevin compares 10 s both ways. Severity: medium. Size: S to decide. Status: waiting on Kevin (item 15).
+- [x] **P11. 15 pictures a second.** Goblins still move at 15 shown twice while graphics move at 30. Item 15 (RIFE) is merged
+  behind a switch; Kevin compares 10 s both ways. Severity: medium. Size: S to decide. Status: on since Dec 23 (Kevin: "yees dadd the smoother motion"); about 25 more minutes per show; `GOLDCANDLE_RIFE=off` turns it off.
 - [x] **P12. Time words that don't fit the posting time.** Banks say "tonight", "Evening, goblins" and "Quite the morning", but
   alerts and news post the moment they are ready, at any hour. Tag such parts with a time of day and pick them only for shows
   that air then. Severity: low. Size: S. Status: merged Dec 22 (PR 305). Done (Dec 23 check).

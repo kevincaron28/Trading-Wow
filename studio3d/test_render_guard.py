@@ -127,10 +127,16 @@ class WatchTests(unittest.TestCase):
     def test_missed_show_is_started_again_once_then_reported(self):
         # Dec 21: Kevin asked that no show be missed.
         mon_noon = dt.datetime(2026, 12, 21, 17, 5, tzinfo=dt.timezone.utc)   # Monday, 12:05 PM Toronto
-        self.assertEqual(rw.due_shows(mon_noon), [("daily", "2026-12-21")])
-        self.assertEqual(rw.due_shows(mon_noon.replace(hour=14)), [])
+        self.assertEqual(rw.due_shows(mon_noon), [("daily", "2026-12-21"), ("daily", "2026-12-20")])
+        self.assertEqual(rw.due_shows(mon_noon.replace(hour=14)), [("daily", "2026-12-20")])   # yesterday's is still watched
         tue = dt.datetime(2026, 12, 22, 21, 30, tzinfo=dt.timezone.utc)
-        self.assertEqual(sorted(rw.due_shows(tue)), [("daily", "2026-12-22"), ("raid", "2026-12-22"), ("weekly", "2026-12-22")])
+        self.assertEqual(sorted(rw.due_shows(tue)), [("daily", "2026-12-21"), ("daily", "2026-12-22"), ("raid", "2026-12-22"),
+                                                     ("weekly", "2026-12-22")])
+        # Dec 23: the Dec 22 weekly slipped past midnight; it stays watched for two days
+        wed = dt.datetime(2026, 12, 23, 6, 0, tzinfo=dt.timezone.utc)
+        self.assertIn(("weekly", "2026-12-22"), rw.due_shows(wed)); self.assertIn(("raid", "2026-12-22"), rw.due_shows(wed))
+        self.assertIn(("weekly", "2026-12-22"), rw.due_shows(wed + dt.timedelta(days=1)))
+        self.assertNotIn(("weekly", "2026-12-22"), rw.due_shows(wed + dt.timedelta(days=2)))
         self.assertEqual(rw.missed_step(True, False, None, mon_noon), "ok")
         self.assertEqual(rw.missed_step(False, True, None, mon_noon), "wait")
         self.assertEqual(rw.missed_step(False, False, None, mon_noon), "nudge")
@@ -409,6 +415,95 @@ class NewsListTests(unittest.TestCase):
         show["beats"] = [b for b in show["beats"] if "Eight more effects" not in b["voice"]]
         with self.assertRaisesRegex(ValueError, "drops listed changes"):
             S.check(show, eps)
+
+
+class SkippedShowTests(unittest.TestCase):
+    """Kevin, Dec 23: "make sure nothing gets bug/frozen stopped". The Dec 22 weekly was refused as "not reset day" every
+    hour from midnight on and nobody heard; now a scheduled show still skipped two hours past its normal start alerts."""
+    def setUp(self):
+        import show_pick as P
+        self.P = P
+
+    def test_when_a_skip_is_overdue(self):
+        P = self.P
+        wed = dt.datetime(2026, 12, 23, 6, 0, tzinfo=UTC)
+        self.assertTrue(P.skip_overdue("weekly", "2026-12-22", wed))          # Tuesday's weekly, the morning after
+        self.assertFalse(P.skip_overdue("weekly", "2026-12-23", wed))         # not a reset day
+        self.assertFalse(P.skip_overdue("raid", "2026-12-23", wed))           # raid prep is Tuesday and Friday
+        self.assertFalse(P.skip_overdue("daily", "2026-12-23", wed.replace(hour=14)))   # 12:30 start, under two hours
+        self.assertTrue(P.skip_overdue("daily", "2026-12-23", wed.replace(hour=15)))
+        self.assertFalse(P.skip_overdue("news", "2026-12-23", wed.replace(hour=23)))    # news can rightly have nothing
+        self.assertFalse(P.skip_overdue("daily", "2026-12-18", wed))          # older than three days
+
+    def test_reason_is_produce_own_words(self):
+        self.assertEqual(self.P.skip_reason("planning weekly\nNo episode scheduled today\n", ""), "No episode scheduled today")
+        self.assertEqual(self.P.skip_reason("", "Traceback\nKeyError: 'items'"), "KeyError: 'items'")
+
+    def test_one_issue_then_a_note_per_new_reason(self):
+        P, calls, issues = self.P, [], []
+        def gh(*args, body=None):
+            calls.append(args)
+            if args[0].endswith("per_page=50"): return issues
+            if args[0].endswith("/issues") and body:
+                issues.append({"number": 9, "body": json.loads(body)["body"], "state": "open"}); return {}
+            if "comments?" in args[0]: return [{"body": c[2]} for c in calls if len(c) > 2 and "comments" in c[0] and c[1] == "-f"]
+            return {}
+        wed = dt.datetime(2026, 12, 23, 6, 0, tzinfo=UTC)
+        with mock.patch.dict("os.environ", {"GITHUB_REPOSITORY": "o/r"}):
+            self.assertEqual(P.skip_alert("weekly", "2026-12-22", "No episode scheduled today", wed, gh), "opened")
+            self.assertIn("No episode scheduled today", issues[0]["body"])
+            self.assertEqual(P.skip_alert("weekly", "2026-12-22", "No episode scheduled today", wed, gh), "known")
+            self.assertEqual(P.skip_alert("weekly", "2026-12-22", "KeyError: 'items'", wed, gh), "noted")
+            self.assertEqual(P.skip_alert("weekly", "2026-12-23", "No episode scheduled today", wed, gh), "")
+
+
+class PipelineWatchTests(unittest.TestCase):
+    """Kevin, Dec 23: every automatic pipeline is watched; one alert while it is late or stuck, closed once it works."""
+    def test_open_once_and_close_when_ok(self):
+        rows = [{"file": "goldcandle-media.yml", "name": "Recaps", "state": "late", "note": "x", "last_ok": ""},
+                {"file": "goldcandle-shows-feed.yml", "name": "Feed", "state": "ok", "note": "", "last_ok": "t"},
+                {"file": "goldcandle-render-watch.yml", "name": "Watch", "state": "late", "note": "x", "last_ok": ""},
+                {"file": "goldcandle-catch-up.yml", "name": "Catch-up", "state": "unknown", "note": "", "last_ok": ""}]
+        self.assertEqual([(a, r["file"]) for a, r, _ in rw.pipeline_steps(rows, [])], [("open", "goldcandle-media.yml")])
+        issues = [{"number": 5, "body": "x <!-- pipeline-health file=goldcandle-media.yml -->"},
+                  {"number": 6, "body": "<!-- pipeline-health file=goldcandle-shows-feed.yml -->"}]
+        self.assertEqual([(a, r["file"], i["number"]) for a, r, i in rw.pipeline_steps(rows, issues)],
+                         [("close", "goldcandle-shows-feed.yml", 6)])
+
+
+class ScheduledFirstTests(unittest.TestCase):
+    """Dec 22: the weekly (due 15:30 UTC) lost to raid prep, then to two news Shorts, and sat until its day ended. A
+    scheduled show counts as due two hours after its normal start at the latest, so urgent news can't keep jumping it."""
+    def test_latest_start(self):
+        import show_pick as P
+        self.assertEqual(P.latest_start("weekly", "2026-12-22"), dt.datetime(2026, 12, 22, 17, 30, tzinfo=UTC))
+        self.assertEqual(P.latest_start("daily", "2026-12-23"), dt.datetime(2026, 12, 23, 14, 30, tzinfo=UTC))
+        self.assertIsNone(P.latest_start("news", "2026-12-22-w384329"))
+
+    def test_late_weekly_goes_before_urgent_news(self):
+        # Dec 22, 20:02 UTC: the weekly (normal start 15:30) was waiting when the Dragonbreath nerfs news came in
+        import show_pick
+        def fake_run(cmd, **kw):
+            if "media/wowhead.py" in cmd:
+                return mock.Mock(stdout='["2026-12-22-w384329"]', stderr="", returncode=0)
+            kind, out = cmd[cmd.index("--kind") + 1], pathlib.Path(cmd[cmd.index("--out") + 1])
+            if kind in ("weekly", "news") and (kind == "weekly" or "-w" in str(out)):
+                out.mkdir(parents=True, exist_ok=True)
+                (out / "episode.json").write_text(json.dumps({"urgent": kind == "news", "snapshot": 1797969000}))
+                (out / "publication.json").write_text(json.dumps({"episode_id": f"goldcandle-113-{kind}-2026-12-22", "title": kind,
+                                                                  "data_timestamp_utc": "2026-12-22T15:30:00+00:00"}))
+            return mock.Mock(stdout="", stderr="", returncode=0)
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(show_pick, "already_made", return_value=False), \
+                mock.patch.object(show_pick, "made_title", return_value=""), \
+                mock.patch.object(show_pick, "source_alert"), mock.patch.object(show_pick, "skip_alert"), \
+                mock.patch.object(show_pick.subprocess, "run", side_effect=fake_run), \
+                mock.patch.object(show_pick.d, "datetime", wraps=dt.datetime) as fake_dt, \
+                mock.patch.dict("os.environ", {"GITHUB_OUTPUT": f"{t}/out", "GITHUB_ENV": f"{t}/env"}), \
+                mock.patch.object(sys, "argv", ["show_pick.py", "--out", f"{t}/eps"]):
+            fake_dt.now.return_value = dt.datetime(2026, 12, 22, 20, 2, tzinfo=UTC); fake_dt.combine = dt.datetime.combine
+            show_pick.main()
+            out = pathlib.Path(f"{t}/out").read_text()
+        self.assertIn("kind=weekly", out)
 
 
 if __name__ == "__main__":

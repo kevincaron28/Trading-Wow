@@ -102,7 +102,50 @@ def typical_minutes(durations):
     return out
 
 
-def build(labels, alerts, root=".", now=None, queue=None, durations=(), known=()):
+# Kevin, Dec 23: "make sure nothing gets bug/frozen stopped". Each automatic pipeline on main: its name for the dashboard,
+# how long it may go without a successful run before it counts as late, and how long one run may take before it counts as
+# stuck (hours). Runs started by the schedule, the collector's signal or another run count; manual and branch runs don't.
+PIPELINES = {
+    "goldcandle-studio3d-show.yml": ("Live shows (pick, render, post)", 3, 6),
+    "goldcandle-studio3d-episode.yml": ("3D episodes and alerts", 3, 6),
+    "goldcandle-media.yml": ("Recaps and price data", 2, 2),
+    "goldcandle-catch-up.yml": ("Posting at release time", 2, 1),
+    "goldcandle-render-watch.yml": ("Render watch", 1, 0.5),
+    "goldcandle-shows-feed.yml": ("Dashboard feed", 2, 1),
+}
+AUTO_EVENTS = ("schedule", "repository_dispatch", "workflow_run")
+
+
+def pipeline_health(runs_by_file, now=None):
+    """[{name, file, state, last_ok, running_since, note}] for PIPELINES. state: "ok", "late" (no successful run within its
+    limit), "stuck" (a run going longer than its limit) or "unknown" (couldn't read it). runs_by_file: {file: runs or None}."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    def at(x):
+        try: return dt.datetime.fromisoformat(str(x).replace("Z", "+00:00"))
+        except ValueError: return None
+    out = []
+    for f, (name, late_h, stuck_h) in PIPELINES.items():
+        runs = runs_by_file.get(f)
+        row = {"name": name, "file": f, "state": "unknown", "last_ok": "", "running_since": "", "note": ""}
+        if runs is not None:
+            auto = [r for r in runs if r.get("event") in AUTO_EVENTS and r.get("head_branch") == "main"]
+            ok = [at(r.get("updated_at")) for r in auto if r.get("conclusion") == "success" and at(r.get("updated_at"))]
+            going = [at(r.get("run_started_at") or r.get("created_at")) for r in auto if r.get("status") != "completed"]
+            going = [g for g in going if g]
+            last_ok, since = max(ok, default=None), min(going, default=None)
+            row["last_ok"] = last_ok.isoformat().replace("+00:00", "Z") if last_ok else ""
+            row["running_since"] = since.isoformat().replace("+00:00", "Z") if since else ""
+            if since and (now - since).total_seconds() > stuck_h * 3600:
+                row["state"], row["note"] = "stuck", f"a run has been going for over {stuck_h:g} h"
+            elif not last_ok or (now - last_ok).total_seconds() > late_h * 3600:
+                row["state"], row["note"] = "late", f"no successful run in the last {late_h:g} h"
+            else:
+                row["state"] = "ok"
+        out.append(row)
+    return out
+
+
+def build(labels, alerts, root=".", now=None, queue=None, durations=(), known=(), pipelines=None):
     import release
     now = now or dt.datetime.now(dt.timezone.utc)
     return {"v": 1, "updated": int(now.timestamp()), **routes(root), "episodes": episodes(labels, now, known),
@@ -114,7 +157,9 @@ def build(labels, alerts, root=".", now=None, queue=None, durations=(), known=()
             "schedule": release.schedule(now, typical_minutes(list(durations))), "release_times": release.on(),
             # Dec 23: regular shows go public when finished, held to 7 AM Toronto in the night (owner dashboard reads this).
             "release_rule": {"at": "finished", "hold_until": list(release.HOLD)} if release.on() else {"at": "finished"},
-            "render_minutes": typical_minutes(list(durations))}
+            "render_minutes": typical_minutes(list(durations)),
+            # Each automatic pipeline: ok, late or stuck (pipeline_health), for the dashboard's health panel.
+            "pipelines": pipelines or []}
 
 
 def gh_pages(path):
@@ -198,12 +243,23 @@ def main(argv=None):
     a = ap.parse_args(argv)
     repo = os.environ["GITHUB_REPOSITORY"]
     labels = gh_pages(f"repos/{repo}/labels")
+    # render alerts (studio3d/render_watch.py, show_pick.py skipped shows) and news source alerts (show_pick.py source_alert)
     alerts = gh_pages(f"repos/{repo}/issues?labels=goldcandle-render-alert&state=open")
+    try: alerts += [i for i in gh_pages(f"repos/{repo}/issues?labels=goldcandle-alert&state=open") if i["number"] not in {a["number"] for a in alerts}]
+    except RuntimeError as e: print("could not read news source alerts:", e)
+    runs_by_file = {}
+    for f in PIPELINES:
+        try: runs_by_file[f] = gh_json(f"repos/{repo}/actions/workflows/{f}/runs?branch=main&per_page=30").get("workflow_runs", [])
+        except (RuntimeError, ValueError, AttributeError) as e: print("could not read", f, e); runs_by_file[f] = None
     try:
         queue, durations, known = recent_shows(repo)
     except (RuntimeError, KeyError, ValueError) as e:
         print("could not read the show queue:", e); queue, durations, known = None, [], []
-    text = json.dumps(build(labels, alerts, queue=queue, durations=durations, known=known), ensure_ascii=False, separators=(",", ":"))
+    health = pipeline_health(runs_by_file)
+    for row in health:
+        if row["state"] != "ok": print(f"pipeline {row['state']}: {row['name']} ({row['note'] or 'could not read'})")
+    text = json.dumps(build(labels, alerts, queue=queue, durations=durations, known=known, pipelines=health),
+                      ensure_ascii=False, separators=(",", ":"))
     pathlib.Path(a.out).write_text(text, encoding="utf-8")
     d = json.loads(text)
     print(f"{len(d['episodes'])} episodes, {len(d['alerts'])} open alerts, tiktok {d['tiktok']}, instagram {d['instagram']}")

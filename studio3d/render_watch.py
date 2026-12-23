@@ -114,12 +114,20 @@ SHOW_DAYS = {"daily": range(7), "raid": (1, 4), "weekly": (1,)}
 RETRY_AFTER_MIN = 60
 
 
+# Kevin, Dec 23 ("make sure nothing gets bug/frozen stopped"): a show that slips past midnight UTC stays watched. The
+# weekly recap of Dec 22 was still unposted on Dec 23 and this check, which looked at today only, no longer saw it. The
+# weekly stays watched two days after its reset day, the daily and raid prep one day.
+LOOKBACK_D = {"daily": 1, "raid": 1, "weekly": 2}
+
+
 def due_shows(now):
-    """[(kind, key)] whose expected time has passed today."""
+    """[(kind, key)] whose expected time has passed: today's, and the last LOOKBACK_D days' that are still watched."""
     out = []
     for kind, (h, m) in EXPECTED.items():
-        if now.weekday() in SHOW_DAYS[kind] and (now.hour, now.minute) >= (h, m):
-            out.append((kind, now.date().isoformat()))  # the weekly's key is the reset day itself (show_pick.py)
+        for back in range(LOOKBACK_D[kind] + 1):
+            day = now.date() - dt.timedelta(days=back)
+            if day.weekday() in SHOW_DAYS[kind] and (back or (now.hour, now.minute) >= (h, m)):
+                out.append((kind, day.isoformat()))  # the weekly's key is the reset day itself (show_pick.py)
     return out
 
 
@@ -311,6 +319,14 @@ def missed(repo, owner, now=None, dry=False):
             issue = mine[0]
             seen = "".join(c["body"] for c in (gh(f"repos/{repo}/issues/{issue['number']}/comments?per_page=100") or []))
             if "<!-- code=missed:2 -->" in seen:
+                # a show from an earlier day that is still missing: started again once a day, with a note, while watched
+                today = f"<!-- code=missed:day-{now.date().isoformat()} -->"
+                if key < now.date().isoformat() and today not in seen and not running:
+                    gh(f"repos/{repo}/dispatches", "--input", "-", body=json.dumps({"event_type": "collector-check"}))
+                    gh(f"repos/{repo}/issues/{issue['number']}/comments", "-f",
+                       f"body=The {show} for {key} still hasn't posted on {now.date().isoformat()}, so I started the show again.\n{today}")
+                    if issue["state"] == "closed":
+                        gh("-X", "PATCH", f"repos/{repo}/issues/{issue['number']}", "-f", "state=open")
                 continue
             gh(f"repos/{repo}/issues/{issue['number']}/comments", "-f",
                f"body=The {show} for {key} still hasn't posted an hour after the restart, so it needs a look. Nothing else will be retried automatically.\n<!-- code=missed:2 -->")
@@ -394,11 +410,59 @@ def tidy(repo, now=None, dry=False):
     return out
 
 
+def pipeline_steps(health, open_issues):
+    """[(action, row, issue)]: "open" an alert for a pipeline newly late or stuck, "close" one that works again. The render
+    watch itself is left out: a late watch can't report itself (the dashboard shows it, media/show_status.py)."""
+    out = []
+    for row in health:
+        if row["file"] == "goldcandle-render-watch.yml" or row["state"] == "unknown": continue
+        marker = f"<!-- pipeline-health file={row['file']} -->"
+        mine = [i for i in open_issues if marker in (i.get("body") or "")]
+        if row["state"] in ("late", "stuck") and not mine: out.append(("open", row, None))
+        elif row["state"] == "ok" and mine: out.append(("close", row, mine[0]))
+    return out
+
+
+def pipelines(repo, owner, now=None, dry=False):
+    """Kevin, Dec 23 ("make sure nothing gets bug/frozen stopped"): an alert when an automatic pipeline has had no successful
+    run for too long or has a run going far too long (limits in media/show_status.py PIPELINES), closed once it works again."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "media"))
+    import show_status
+    runs = {}
+    for f in show_status.PIPELINES:
+        try: runs[f] = (gh(f"repos/{repo}/actions/workflows/{f}/runs?branch=main&per_page=30") or {}).get("workflow_runs", [])
+        except RuntimeError: runs[f] = None
+    health = show_status.pipeline_health(runs, now)
+    issues = gh(f"repos/{repo}/issues?labels={MARK}&state=open&per_page=50") or []
+    steps = pipeline_steps(health, issues)
+    for action, row, issue in steps:
+        print("pipeline:", action, row["name"], row["state"], row["note"])
+        if dry: continue
+        if action == "open":
+            try:
+                gh(f"repos/{repo}/labels", "-f", f"name={MARK}", "-f", "color=d73a4a", "-f", "description=A GoldCandle render is slow, stuck or failed")
+            except RuntimeError:
+                pass
+            last = f" Its last successful run ended {row['last_ok']}." if row["last_ok"] else ""
+            body = (f"@{owner} the GoldCandle pipeline \"{row['name']}\" ({row['file']}) is {row['state']}: {row['note']}.{last} "
+                    f"Its runs: https://github.com/{repo}/actions/workflows/{row['file']}\n\nThis issue closes by itself once it "
+                    f"has a successful run again.\n\n<!-- pipeline-health file={row['file']} -->")
+            gh(f"repos/{repo}/issues", "--input", "-", body=json.dumps({"title": f"GoldCandle {row['name']} is {row['state']}",
+                                                                     "body": body, "labels": [MARK], "assignees": [owner]}))
+        else:
+            gh(f"repos/{repo}/issues/{issue['number']}/comments", "-f", f"body=Working again: it had a successful run ({row['last_ok']}).")
+            gh("-X", "PATCH", f"repos/{repo}/issues/{issue['number']}", "-f", "state=closed")
+    for row in health:
+        print("pipeline health:", row["state"], row["name"])
+    return steps
+
+
 def main():
     p = argparse.ArgumentParser(); sub = p.add_subparsers(dest="cmd", required=True)
     ms = sub.add_parser("missed"); ms.add_argument("--dry", action="store_true", help="only print what it would do")
     sc = sub.add_parser("scan"); sc.add_argument("--dry", action="store_true", help="only print what it would do")
     td = sub.add_parser("tidy"); td.add_argument("--dry", action="store_true", help="only print what it would do")
+    pl = sub.add_parser("pipelines"); pl.add_argument("--dry", action="store_true", help="only print what it would do")
     d = sub.add_parser("deadline"); d.add_argument("--publication", required=True); d.add_argument("--kind", required=True)
     d.add_argument("--est-minutes", type=float, required=True)
     a = p.parse_args()
@@ -407,6 +471,9 @@ def main():
         return
     if a.cmd == "tidy":
         tidy(os.environ["GITHUB_REPOSITORY"], dry=a.dry)
+        return
+    if a.cmd == "pipelines":
+        pipelines(os.environ["GITHUB_REPOSITORY"], os.environ.get("OWNER", "kevincaron28"), dry=a.dry)
         return
     if a.cmd == "missed":
         missed(os.environ["GITHUB_REPOSITORY"], os.environ.get("OWNER", "kevincaron28"), dry=a.dry)

@@ -40,7 +40,7 @@ def ticker_column(w=256, h=900, seed=1):
     n = 18; price = .5
     for i in range(n):
         o = price; price = min(.92, max(.08, price + r.normal(0, .09))); c = price
-        lo, hi = min(o, c) - abs(r.normal(0, .03)), max(o, c) + abs(r.normal(0, .03))
+        lo, hi = min(o, c) - abs(r.normal(0, .045)), max(o, c) + abs(r.normal(0, .045))
         x = .06 + i * .88 / n; col = UP if c >= o else DOWN
         y = lambda v: .66 + v * .26
         _box(img, x + .018, y(lo), x + .026, y(hi), col, .9)                 # wick
@@ -117,4 +117,44 @@ def harbour_dusk(w=1024, h=768, seed=7):
     img[..., :3] = np.where(inside[..., None], np.array((0.22, 0.11, 0.16)), img[..., :3])
     _box(img, ax - .025, ay - ary - .02, ax + .025, ay - ary - .004, plum)          # gondola
     _box(img, ax + arx - .01, ay - .02, ax + arx + .02, ay + .02, plum)             # tail fin
+    return np.clip(img, 0, 1)
+
+
+def emerald_chart(w=2048, h=900, seed=11):
+    """The one big market screen of Kevin's reference picture (Dec 23): a deep green-black ground with a faint grid, a long
+    run of bright green candles climbing with pullbacks, a soft lime moving-average line through them and a row of
+    volume bars along the bottom. Original, drawn from rectangles."""
+    r = _rng(seed); img = np.zeros((h, w, 4)); img[..., 3] = 1
+    ys = np.linspace(0, 1, h)[:, None]
+    img[..., 0] = .010 + .012 * ys; img[..., 1] = .10 + .12 * ys; img[..., 2] = .045 + .05 * ys
+    for k in range(1, 8): _box(img, 0, k / 8 - .0015, 1, k / 8 + .0015, (0.20, 0.55, 0.30), .30)     # grid
+    for k in range(1, 16): _box(img, k / 16 - .0008, 0, k / 16 + .0008, 1, (0.20, 0.55, 0.30), .22)
+    n = 50; price = .28; closes = []
+    for i in range(n):
+        drift = .008 + .022 * math.sin(i / 6.0)
+        o = price; price = min(.86, max(.22, price + drift + r.normal(0, .045))); c = price; closes.append(c)
+        lo, hi = min(o, c) - abs(r.normal(0, .02)), max(o, c) + abs(r.normal(0, .02))
+        x = .03 + i * .94 / n; bw = .94 / n * .62; up = c >= o
+        col = (0.75, 1.0, 0.80) if up else (0.02, 0.30, 0.12)
+        _box(img, x + bw / 2 - .0012, lo, x + bw / 2 + .0012, hi, col, .95)
+        _box(img, x, min(o, c), x + bw, max(o, c) + .006, col, 1.0)
+        _box(img, x, .02, x + bw, .02 + abs(r.normal(.06, .03)), (0.45, 0.95, 0.55), .85)          # volume
+    ma = np.convolve(closes, np.ones(6) / 6, mode="same")
+    for i in range(3, n - 3):
+        x0 = .03 + i * .94 / n; x1 = x0 + .94 / n
+        y0, y1 = ma[i], ma[i + 1] if i + 1 < n else ma[i]
+        for t in np.linspace(0, 1, 8):
+            yy = y0 + (y1 - y0) * t; xx = x0 + (x1 - x0) * t
+            _box(img, xx - .002, yy - .004, xx + .002, yy + .004, (1.0, 0.95, 0.30), .95)
+    return np.clip(img, 0, 1)
+
+
+def emerald_backdrop(w=1024, h=512):
+    """The big screen's ground behind the live chart: deep emerald, a faint grid, darker toward the edges."""
+    img = np.zeros((h, w, 4)); img[..., 3] = 1
+    ys = np.linspace(-1, 1, h)[:, None]; xs = np.linspace(-1, 1, w)[None, :]
+    v = 1 - .35 * (xs ** 2) - .25 * (ys ** 2)
+    img[..., 0] = .006 * v; img[..., 1] = .085 * v; img[..., 2] = .040 * v
+    for k in range(1, 10): _box(img, 0, k / 10 - .0012, 1, k / 10 + .0012, (0.10, 0.40, 0.20), .25)
+    for k in range(1, 20): _box(img, k / 20 - .0007, 0, k / 20 + .0007, 1, (0.10, 0.40, 0.20), .18)
     return np.clip(img, 0, 1)

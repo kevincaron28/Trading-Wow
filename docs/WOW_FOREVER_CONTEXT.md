@@ -30,6 +30,8 @@ line short and sourced, and change the date above.
 | No unlock hour announced | [Timesaver roadmap](https://timesaver.gg/blog/wow-forever-roadmap-after-launch) | Third party |
 | Hardcore in winter 2026; spring and summer 2027 updates | Blizzard's BlizzCon roadmap graphic, as reported by [VaultAlts](https://vaultalts.com/wow-forever/guides/roadmap-every-phase-and-unlock-date) and [Timesaver](https://timesaver.gg/blog/wow-forever-roadmap-after-launch). Not checked against a Blizzard page | Reported |
 | Consumable demand before raids | Market behaviour, not a sourced fact. The model may only point to the recap's own raid consumables numbers | Rule |
+| Feast of Winter Veil in WoW Forever: December 15 to January 2 (no hours given); its recipes, patterns and holiday reagents | [Blizzard: The Festive Feast of Winter Veil Fun Has Begun!](https://worldofwarcraft.blizzard.com/news/24315750), section "WoW: Forever Revels in the Wonders of Winter Veil" (checked 23 Dec 2026). Used by the app's event calendar (`src/data/events.json`) and the shows' Winter Veil lines, not added to the facts list above | Official |
+| Darkmoon Faire dates in WoW Forever | No Blizzard page found (checked 23 Dec 2026); fan sites report a Faire from 9 Nov in Elwynn Forest and 7 Dec in Mulgore. The calendar keeps the Faire with no dates until Blizzard posts them | Not used |
 | Index rebalancing calendar | Goblin Ledger's own method (docs/INDEXES.md) | Ours |
 
 Not used, because no source says it: world buffs, a specific flask being required, the raid unlock hour, and names of

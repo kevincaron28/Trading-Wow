@@ -102,5 +102,24 @@ class GoblinAudio(unittest.TestCase):
         self.assertLess(loud, 1.0)                     # its peak lands on or before the cut
         self.assertLess(end, 1.0 + 0.2)                # gone by Grix's first word (0.1 to 0.2 s after the cut)
 
+    def test_harbour_sounds_for_the_podcast(self):
+        """ROADMAP W5: waves, gulls and a creaking dock for the podcast's cold open, and two padded ship's bells. Finite,
+        bounded, repeatable; the bed fades in and out; the sign-off bell is lower and longer than the segment bell."""
+        for name, x in dict(harbour=ga.harbour(8.0, 3), waves=ga.waves(5.0, 1), gull=ga.gull(2), creak=ga.creak(4),
+                            bell=ga.ship_bell(0), low=ga.ship_bell(0, low=True)).items():
+            x = np.asarray(x); self.assertTrue(np.isfinite(x).all(), name)
+            self.assertGreater(np.abs(x).max(), 0.05, name); self.assertLessEqual(np.abs(x).max(), 1.0, name)
+        h = ga.harbour(8.0, 3); self.assertEqual(len(h), 8 * ga.SR); np.testing.assert_array_equal(h, ga.harbour(8.0, 3))
+        self.assertFalse(np.allclose(h, ga.harbour(8.0, 4)))
+        self.assertLess(abs(h[0]), 1e-3); self.assertLess(abs(h[-1]), 1e-3)
+        self.assertLess(len(ga.gull(2)) / ga.SR, 1.6); self.assertLess(len(ga.creak(4)) / ga.SR, 1.1)
+        bell, low = ga.ship_bell(0), ga.ship_bell(0, low=True)
+        self.assertLess(ga.SHIP_BELL_LOW, ga.SHIP_BELL); self.assertGreater(len(low), len(bell))
+        def centroid(x):
+            X = np.abs(np.fft.rfft(x)); f = np.fft.rfftfreq(len(x), 1 / ga.SR); return float((X * f).sum() / X.sum())
+        self.assertLess(centroid(low), centroid(bell))
+        share = lambda x: (lambda X, f: float(X[f > 3000].sum() / X.sum()))(np.abs(np.fft.rfft(x)) ** 2, np.fft.rfftfreq(len(x), 1 / ga.SR))
+        self.assertLess(share(bell), 0.05); self.assertLess(share(h), 0.05)       # soft like the rest of the set
+
 if __name__ == "__main__":
     unittest.main()

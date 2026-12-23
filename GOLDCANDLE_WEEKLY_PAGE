@@ -1,0 +1,1 @@
+Switch file: with this file at the repository root, .github/workflows/goldcandle-weekly-page.yml publishes the weekly WoW: Forever economy page to R2 (https://data.kcaron.top/reports/weekly/<key>.html). Kevin, Dec 23: "Make it public". Delete this file to stop publishing.

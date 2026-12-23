@@ -15,6 +15,7 @@ only changed files, gzipped (`Content-Encoding: gzip`), with `Cache-Control`.
 | `h64/{house}/{itemId % 64}.json` | Item histories: the four `h2/` files `s`, `s+64`, `s+128`, `s+192` merged into one. That's 768 files instead of 3,072, all rewritten hourly | 5 min |
 | `early/` | Daily prices before our own collection | 1 day |
 | `early-h/` | Hourly prices before our own collection, **compacted**: hours older than 30 days are dropped, and their days stay in `early/` | 1 day |
+| `reports/weekly/{key}.html`, `.json`, `latest.json` | The weekly WoW: Forever economy page and its figures (`collector/weekly-report.ts`, workflow `goldcandle-weekly-page.yml`). **Not uploaded until the switch file `GOLDCANDLE_WEEKLY_PAGE` exists at the repository root**; the collector's own uploads never touch `reports/` | 5 min |
 
 Not on R2: `history/` (the old duplicate of `h2/`, frozen since 2 Dec 2026 and kept on the `data` branch), the raw sources (`tsm/`, `ext/`, `seed/`, `audit/`) and `state/`.
 

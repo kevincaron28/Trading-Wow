@@ -86,7 +86,7 @@ def back_jobs(frames, missing):
     return out
 
 
-def estimate(frames, per, size=1080, quality="final", pc=True, lanes=15):
+def estimate(frames, per, size=1080, quality="final", pc=True, lanes=29):   # 29 render machines at once on GitHub Pro with the PC on (Dec 23)
     """Expected minutes for the whole render."""
     k = len(github_jobs(frames, per, pc))
     mine = len(select(range(frames), "github" if pc else "all"))
