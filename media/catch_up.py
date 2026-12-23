@@ -18,7 +18,7 @@ Usage:  python media/catch_up.py [--dry]     (env GH_TOKEN, GITHUB_REPOSITORY, O
 import argparse, datetime as dt, io, json, os, pathlib, re, subprocess, sys, tempfile, zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import fresh_check, publish, release
+import french, fresh_check, publish, release
 
 SINCE = dt.datetime(2026, 12, 18, 11, 29, tzinfo=dt.timezone.utc)   # Kevin turned posting on; older renders were tests
 DAYS = 4                 # episode days looked back (a weekly: its last two resets)
@@ -49,6 +49,10 @@ def wanted(now, days=DAYS):
         for kind in kinds:
             for fmt in ("live", "3d"):
                 out.append((f"goldcandle-{fmt}-{kind}-{day}", f"goldcandle-113-{kind}-{day}"))
+        # The French weekly (media/french.py) of that reset, while it is switched on: held for 7 AM like the English one,
+        # it is posted here (YouTube only; publish.py skips the other platforms for it).
+        if day.weekday() == 1 and french.on():
+            out.append((f"goldcandle-live-weekly-{day}{french.SUFFIX}", f"goldcandle-113-weekly-{day}{french.SUFFIX}"))
     return out
 
 

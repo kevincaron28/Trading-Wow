@@ -168,3 +168,14 @@ Set the repository variable `GOLDCANDLE_YT_MODE` to `tap`. Each rendered episode
 
 The usual freshness limits still apply when the tap comes: daily and raid shows 36 hours, alerts 6 hours, weekly
 8 days. `direct` (the default) uploads to YouTube right away with `GOLDCANDLE_YT_PRIVACY`.
+
+## French weekly playlist (Semaine en Or, Dec 23)
+The French weekly (media/french.py) posts on the same GoldCandle YouTube channel, YouTube only, and is added to a French
+playlist. Two one-time steps, both free:
+1. Create a public playlist on the GoldCandle channel (YouTube Studio > Content > Playlists > New playlist), for example
+   "Semaine en Or (en français)". Its id is the part after `list=` in its link (it starts with `PL`).
+2. Save it as the repository variable `GOLDCANDLE_YT_FR_PLAYLIST` (Settings > Secrets and variables > Actions > Variables),
+   or commit a file of that name at the repository root holding the id.
+Adding a video to a playlist needs the `youtube` or `youtube.force-ssl` permission on the YouTube sign-in (the same
+sign-in that captions need). Without the id or the permission the French video still posts, outside the playlist, and the
+job log says why. Nothing French is made or posted until the file `GOLDCANDLE_FRENCH_WEEKLY` is on main.
