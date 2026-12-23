@@ -8,8 +8,8 @@ const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.ur
 const screen = { tab: "overview" as const, onboarded: true, covered: false, typing: false, removed: false };
 
 describe("where the ad banner shows", () => {
-  it("is on the main screens and never on Settings", () => {
-    expect(BANNER_TABS).toEqual(["overview", "watchlist", "chart", "explore", "alerts"]);
+  it("is on the main screens and the episode list, never on Settings", () => {
+    expect(BANNER_TABS).toEqual(["overview", "watchlist", "chart", "explore", "shows", "alerts"]);
     for (const tab of BANNER_TABS) expect(bannerWanted({ ...screen, tab })).toBe(true);
     expect(bannerWanted({ ...screen, tab: "menu" })).toBe(false);
   });
@@ -18,6 +18,12 @@ describe("where the ad banner shows", () => {
     expect(bannerWanted({ ...screen, onboarded: false })).toBe(false);
     expect(bannerWanted({ ...screen, covered: true })).toBe(false);
     expect(bannerWanted({ ...screen, typing: true })).toBe(false);
+  });
+
+  it("is off on the Shows tab while an episode plays", () => {
+    expect(bannerWanted({ ...screen, tab: "shows" })).toBe(true);
+    expect(bannerWanted({ ...screen, tab: "shows", playing: true })).toBe(false);
+    expect(read("src/app/adsNative.ts")).toContain('playing: s.tab === "shows" && !!s.showVideo,');
   });
 
   it("does nothing outside the Android app's bundle", () => {
@@ -32,8 +38,8 @@ describe("consent and retries", () => {
     expect(nonPersonalized("OBTAINED")).toBe(false);
   });
 
-  it("waits longer after each failed ad, at most ten minutes", () => {
-    expect([1, 2, 3, 4, 5, 6].map(retryDelay)).toEqual([60_000, 120_000, 240_000, 480_000, 600_000, 600_000]);
+  it("waits longer after each failed ad, from 30 seconds to at most two minutes", () => {
+    expect([1, 2, 3, 4, 5, 6].map(retryDelay)).toEqual([30_000, 60_000, 120_000, 120_000, 120_000, 120_000]);
   });
 
   it("asks for consent before starting the ads SDK, with content rated Teen at most", () => {
