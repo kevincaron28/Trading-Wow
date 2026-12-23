@@ -23,10 +23,11 @@ jobs:
     timeout-minutes: 30
     env:
       OUT: ${{ github.workspace }}/ai-polish-preview
-      AI_DIR: ${{ runner.temp }}/ai-polish
       GH_TOKEN: ${{ github.token }}
       GOLDCANDLE_AI_POLISH_GGUF: ${{ inputs.gguf }}
     steps:
+      - name: Where the model goes
+        run: echo "AI_DIR=$RUNNER_TEMP/ai-polish" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
