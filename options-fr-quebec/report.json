@@ -1,0 +1,157 @@
+{
+ "line": "Belle semaine sur le parquet, les gobelins. Saphir bleu est en hausse de 81 pour cent cette semaine, à 12 pièces d'or et 40 d'argent maintenant. Au Cartel Gentepression, on aime les registres bien tenus.",
+ "options": [
+  {
+   "option": "E",
+   "name": "Marchand de Cabestan",
+   "engine": "qwen",
+   "accent": "Québec (Montréal)",
+   "file": "host-E-marchand-de-cabestan.mp3",
+   "take": 17,
+   "seconds": 10.7,
+   "words_per_second": 3.26,
+   "heard": "Belle semaine sur le parquet, les go-blœufs.  Saphir bleu est en hausse de 81% cette semaine, à 12 pièces d'or et 40 d'argent maintenant.  Au cartel, jante et pression, on aime les registres bien tenus.",
+   "word_error": 0.135,
+   "takes": [
+    {
+     "seed": 5,
+     "seconds": 15.2,
+     "words_per_second": 2.3,
+     "heard": "Belle semaine sur le parquet, les goblins.  Saphir bleu étant hausse de 80% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Téprécyon, on aime les registres bien tenus.",
+     "word_error": 0.162,
+     "ok_rate": true
+    },
+    {
+     "seed": 17,
+     "seconds": 10.7,
+     "words_per_second": 3.26,
+     "heard": "Belle semaine sur le parquet, les go-blœufs.  Saphir bleu est en hausse de 81% cette semaine, à 12 pièces d'or et 40 d'argent maintenant.  Au cartel, jante et pression, on aime les registres bien tenus.",
+     "word_error": 0.135,
+     "ok_rate": true
+    },
+    {
+     "seed": 29,
+     "seconds": 16.7,
+     "words_per_second": 2.09,
+     "heard": "Belle semaine sur le parquet les goblins.  Saphir bleu est en hausse de 81% cette semaine à 12 pièces d'or et 40 d'argent maintenant  aux cartelles jantes et pression.  On aime les registres bien tenus.",
+     "word_error": 0.162,
+     "ok_rate": false
+    }
+   ]
+  },
+  {
+   "option": "F",
+   "name": "Gouailleur de Gadgetzan",
+   "engine": "qwen",
+   "accent": "Québec (joual)",
+   "file": "host-F-gouailleur-de-gadgetzan.mp3",
+   "take": 31,
+   "seconds": 12.3,
+   "words_per_second": 2.84,
+   "heard": "Belle semaine sur le parquet, les goblins !  Saphir bleu est en hausse de 81% cette semaine,  12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Tepression, on aime les registres bien tenus.",
+   "word_error": 0.108,
+   "takes": [
+    {
+     "seed": 7,
+     "seconds": 10.3,
+     "words_per_second": 3.39,
+     "heard": "Belle semaine sur le parquet ! L'égobelin ! Sa fière bleue est en hausse de 81% cette semaine !  A 12 pièces d'or et 40 d'argent maintenant ! Au cartel Jante-Pression, on aime les registres bien tenus !",
+     "word_error": 0.189,
+     "ok_rate": true
+    },
+    {
+     "seed": 19,
+     "seconds": 11.4,
+     "words_per_second": 3.08,
+     "heard": "Belle semaine sur le parquet, les goblins !  Sa fière bleue est en hausse de 80% cette semaine, à 12 pièces d'or et 40 d'argent maintenant.  Au cartel jante et pression, on aime les registres bien tenus.",
+     "word_error": 0.216,
+     "ok_rate": true
+    },
+    {
+     "seed": 31,
+     "seconds": 12.3,
+     "words_per_second": 2.84,
+     "heard": "Belle semaine sur le parquet, les goblins !  Saphir bleu est en hausse de 81% cette semaine,  12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Tepression, on aime les registres bien tenus.",
+     "word_error": 0.108,
+     "ok_rate": true
+    }
+   ]
+  },
+  {
+   "option": "G",
+   "name": "Contremaître de Baie-du-Butin",
+   "engine": "qwen",
+   "accent": "Québec (Saguenay)",
+   "file": "host-G-contremaitre-de-baie-du-butin.mp3",
+   "take": 3,
+   "seconds": 12.6,
+   "words_per_second": 2.79,
+   "heard": "Belle semaine sur le parquet, les goblins.  Saphir bleu est en hausse de 81% cette semaine.  À 12 pièces d'or et 40 d'argent maintenant.  Au cartel jante et pression, on aime les registres bien tenus.",
+   "word_error": 0.108,
+   "takes": [
+    {
+     "seed": 3,
+     "seconds": 12.6,
+     "words_per_second": 2.79,
+     "heard": "Belle semaine sur le parquet, les goblins.  Saphir bleu est en hausse de 81% cette semaine.  À 12 pièces d'or et 40 d'argent maintenant.  Au cartel jante et pression, on aime les registres bien tenus.",
+     "word_error": 0.108,
+     "ok_rate": true
+    },
+    {
+     "seed": 13,
+     "seconds": 12.2,
+     "words_per_second": 2.88,
+     "heard": "Belle semaine sur le parquet, les goblins.  Sa fière bleue est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jantipression, on aime les registres bien tenus.",
+     "word_error": 0.135,
+     "ok_rate": true
+    },
+    {
+     "seed": 41,
+     "seconds": 20.3,
+     "words_per_second": 1.72,
+     "heard": "Belle semaine sur le parquet, les goblins.  Saphir bleu est en hausse de 81% cette semaine.  À 12 pièces d'or et 40 d'argent maintenant.  Aux cartelles jantes et pressions, on aime les registres bien tenus.",
+     "word_error": 0.162,
+     "ok_rate": false
+    }
+   ]
+  },
+  {
+   "option": "H",
+   "name": "Conteur de la taverne",
+   "engine": "qwen",
+   "accent": "Québec (ville de Québec)",
+   "file": "host-H-conteur-de-la-taverne.mp3",
+   "take": 2,
+   "seconds": 15.8,
+   "words_per_second": 2.22,
+   "heard": "Belle semaine sur le parquet, les goblins.  Saphir Bleu est en hausse de 81% cette semaine, à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jante Impression, on aime les registres bien tenus.",
+   "word_error": 0.081,
+   "takes": [
+    {
+     "seed": 2,
+     "seconds": 15.8,
+     "words_per_second": 2.22,
+     "heard": "Belle semaine sur le parquet, les goblins.  Saphir Bleu est en hausse de 81% cette semaine, à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jante Impression, on aime les registres bien tenus.",
+     "word_error": 0.081,
+     "ok_rate": true
+    },
+    {
+     "seed": 23,
+     "seconds": 13.6,
+     "words_per_second": 2.57,
+     "heard": "Belle semaine sur le parquet, les goblins.  Saphir bleu est en hausse de 80% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Tépression, on aime les registres bien tenus.",
+     "word_error": 0.108,
+     "ok_rate": true
+    },
+    {
+     "seed": 37,
+     "seconds": 12.4,
+     "words_per_second": 2.82,
+     "heard": "Belle semaine sur le parquet, les goblins.  Saphir bleu est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au cartel jante et pression, on aime les registres bien tenus.",
+     "word_error": 0.108,
+     "ok_rate": true
+    }
+   ]
+  }
+ ]
+}
