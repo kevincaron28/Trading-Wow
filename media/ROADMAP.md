@@ -494,6 +494,85 @@ are later and stay refused by `show_lines.vet()`; the goblin world is the Steamw
 - [ ] **W12. Podcast item of the week.** One item told with its own tooltip facts from `item_info.py`, no drop-zone claims.
   Size: S.
 
+### Phase 13: whole-show audit for a professional finish (Kevin, Dec 22)
+Kevin, Dec 22: "a total system audit with your recommendations after todays work, go over all animation, scripts, decore,
+models and make sure everything is perfect and ready to call professional". Labelled P1, P2 ... so they never clash with other
+numbers. Proposals only: nothing here is built until Kevin picks. Ranked by how much each holds the show back, then effort.
+
+Looked at: the 34 s GitHub test daily of Dec 22 (run 50990594104, anchors branch), the 15 s real-Grix studio clip and the
+21 s anchors clip (stage only), frame by frame and in 3 s lip strips; loudness with ffmpeg; the script code on `main`
+(`line_bank.py`, `show_script.py`, `show_lines.py`, `produce.py`, 1,680 lines scanned for later-expansion names, none found;
+`test_line_bank.py`, `test_show_lines.py`, `test_show_script.py`: 52 passed); `media/release.py`. Not yet seen: a show rendered
+from today's `main` with the studio, emotes and line bank together; the first are raid prep (public 4:30 PM) and the daily
+(6 PM) on Dec 22. Not judged: how the voices sound to a listener. Annotated stills: Kevin's project files
+`goldcandle-audit-2026-12-22/`.
+
+- [ ] **P1. Calls can be 10 hours old when they air.** The daily reads its data at about 7:30 AM and goes public at 6 PM
+  (`media/release.py`); raid prep reads at 12:30 PM and airs at 4:30 PM. Grix's call ("sellers, list now") is then up to 10 hours
+  old, and nothing checks the price again before posting. Fix: start the daily from afternoon data (renders take 60 to 80 min, so
+  a 2:30 PM start still leaves 2 hours for a restart), and at publish time read the lead item's price once more; if it gave back
+  more than half its move, hold the post and raise an alert. Severity: high. Size: S to M. Status: merged Dec 22 (PR 295).
+- [ ] **P2. The host is a small circle for about half the show.** In the test daily, chart cards fill about 16 of 34 s with Grix
+  in a 230 px circle and only a blur below the ticker (still 1). Item 13 is built and merged behind `GOLDCANDLE_SIDE_CHART`, off.
+  Turn it on for the lead story, measure the render time and show Kevin a still. Severity: high. Size: S to try, more render
+  time. Status: merged Dec 22 (PR 309, on). Grix's ear at the left edge: PR 314. PR 302's shorter lead line skipped the lead chart: PR 319. Both merged Dec 22 after a test render: the chart is back beside Grix and both ears sit inside the frame.
+- [ ] **P3. Talking through a fixed grin.** Over 3 s of speech Grix's mouth opens and closes inside a held grin: no rounded
+  shapes for O, OO, W or U, and the smile never relaxes (still 4). Lower the smile while speaking (keep it on pauses and
+  reactions), add rounded and F/V shapes to the viseme map, and blend each shape 40 ms into the next (A10). Severity: high.
+  Size: M. Status: merged Dec 22, PR 306 (co-articulation plus the grin easing while he talks); the rest of the grin is in the model's resting mouth, for the Grix look work.
+- [ ] **P4. Graphics that match the goblin world.** Covered by V1 (top band, in progress Dec 22) and V3 (graphics kit, open).
+  Add to V3: the yellow diagonal wipe between shots is a flat app-style swipe; replace it with one kit transition (a brass
+  shutter or a coin spin) used by every cut that needs one. Severity: high. Size: M with V3. Status: proposal.
+- [ ] **P5. Two different Grixes in one Short.** The first-second title card (Kevin's cards in `media/title-art/`) shows a painted
+  Grix; the rest of the show is the 3D model, with a different face, nose and colours (still 5). Offer Kevin a version of each
+  card with Grix rendered from the 3D model in the studio light, same lettering, to compare; his cards stay unless he picks the
+  new ones. Severity: medium-high. Size: S. Status: proposal, Kevin's choice.
+- [ ] **P6. The opening wide shot makes Grix tiny.** In the studio clip Grix is about 8% of the frame height and the bottom 40%
+  is empty floor, while he says "Welcome back to GoldCandle, Grix here" (still 2). End the crane closer (Grix about a quarter of the
+  frame height), or open on Grix and use the room as a 1 s cutaway. Severity: medium. Size: S. Status: passed to the studio work (PR 294 owns the camera files).
+- [ ] **P7. The lead figure is said three times in 9 seconds.** Title card "+93%", hook "Up 93 percent in a day: Masterwork
+  Target Dummy", then the story "Biggest gainer in 24 hours: Masterwork Target Dummy. It jumped 93 percent". The item name is
+  heard or read four times. In a 25 to 35 s Short the story line should add what the hook didn't (the price, sales a day, the
+  week's range), not repeat it. Severity: medium. Size: S, with the number checks kept. Status: merged Dec 22 (PR 302); daily and weekly only since PR 319 (merged).
+- [ ] **P8. Heads on a busy wall in team shots.** In the wide team shot the heads sit on the lit screen wall with no separation,
+  and Grix reads small and far behind the curved desk (still 3). V2's shallow focus helps close-ups; for team shots also dim the
+  wall screens behind heads (or lower the camera so heads sit on the dark arch) and try item 47's tighter pairs. Severity: medium.
+  Size: S to M. Status: passed to the studio work (PR 294 owns the camera files).
+- [ ] **P9. Fenwick's hands and Mags.** Fenwick's resting hands float over the curved desk (A5, still 3), and no show since
+  Dec 21 has had Mags (A8), so his emotes, lights and close-up are untested. Severity: medium. Size: M. Status: open as A5 and A8.
+- [ ] **P10. Skin and faces.** Grix's skin is one flat lime, his nose reads as a separate beige piece, and Fenwick's head is large
+  for his shoulders in his close-up. The Grix friendly-look work (anchors thread, Dec 22) covers Grix; check Fenwick, Zip and Mags
+  against the same look once it lands. Severity: medium. Size: M. Status: note for the anchors work.
+- [ ] **P11. 15 pictures a second.** Goblins still move at 15 shown twice while graphics move at 30. Item 15 (RIFE) is merged
+  behind a switch; Kevin compares 10 s both ways. Severity: medium. Size: S to decide. Status: waiting on Kevin (item 15).
+- [ ] **P12. Time words that don't fit the posting time.** Banks say "tonight", "Evening, goblins" and "Quite the morning", but
+  alerts and news post the moment they are ready, at any hour. Tag such parts with a time of day and pick them only for shows
+  that air then. Severity: low. Size: S. Status: merged Dec 22 (PR 305).
+- [ ] **P13. Captions move around.** Captions sit above the head in close-ups, on the desk in room shots and beside the circle in
+  chart scenes. One fixed band (V6). Severity: low-medium. Size: S. Status: open as V6, with the captions work.
+- [ ] **P14. Ears cut by the frame.** In most Grix close-ups both ear tips leave the frame. The ears are the goblin silhouette;
+  frame the close a little wider, or keep one ear inside. Severity: low. Size: S. Status: proposal.
+- [ ] **P15. Check the first real shows of Dec 22.** Raid prep (4:30 PM) and the daily (6 PM) are the first shows with the
+  studio, emotes, line bank and new sound together. Check each for clipping, hands, the verdict cut, decor per camera, the
+  intro level under Grix's real voice (item 43, `INTRO_GAIN`) and loudness (-14 LUFS, peak under -1 dB; the test daily
+  measured -14.0 and -1.1). Severity: needed before calling it done. Size: S. Status: open. The real renders sit in run files
+  this session can't open, so private copies of the Dec 22 daily and raid prep render on branches `claude/today-check-*`; paused
+  Dec 22 evening so live shows get GitHub's machines first.
+- [x] **P16. Grix's first words lost under the opening (Kevin, Dec 22: "grix voice starts of un audible with the intro sound").**
+  The opening was still ringing at half level and the title whoosh peaked on the first word. Status: merged Dec 22 (PR 337): the
+  opening fades out just before the first word and the whoosh is gone by then. First heard in a full show: the Dec 23 daily.
+- [x] **P17. Full item names on the chart card (Kevin, Dec 22: "make sure we see full item names in video").** The narrow card
+  beside the anchor cut long names ("Masterwork Target…"). Status: merged Dec 22 (PR 342): a name that would be cut goes on two lines.
+- [x] **P18. Qwen voices crashed the show (found Dec 22).** The first two shows planned with the Qwen voices (PR 321) lost their
+  GitHub runner while speaking, twice each. Status: merged Dec 22 (PR 335): shows use the Kokoro voices unless the repository
+  variable `GOLDCANDLE_QWEN=1` is set. Left: find why (likely memory) before turning Qwen back on.
+- [x] **P19. Python check depends on the clock.** `test_render_guard.test_nerfs_render_first_newest_first` failed after 18:18 UTC
+  Dec 22. Status: fixed on main by PR 325 (clock pinned).
+
+What already holds up: every spoken figure is checked against its data; 1,680 bank lines name no later-expansion place or
+character; loudness is on target; captions, cards and the coin stay clear of faces (items 2 and 3); the studio set reads as a
+real goblin room.
+
 ## Suggested order
 Items 2, 3 and 6 first (small and clearly wrong today), then 1, 4, 8 and 10 together as one sample for Kevin, then 7 so everything
 after that is measured. Items 8 to 10 cost no extra render time and should change how alive the show feels the most.
