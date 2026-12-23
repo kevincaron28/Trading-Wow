@@ -494,7 +494,7 @@ jobs:
           path: /home/runner/studio-work/missing
           retention-days: 3
       - id: lanes
-        # Shows first (Kevin, Dec 22): GitHub's free plan runs 20 jobs at once across all of Kevin's repos, and on Dec 22
+        # Shows first (Kevin, Dec 22): GitHub ran 20 jobs at once across all of Kevin's repos (40 on Pro since Dec 23), and on Dec 22
         # the news Short rendered on about 6 machines while branch review runs held up to 6 each. A hand-started or push
         # run now renders on 1 machine while a posting show is in progress (6 otherwise). Posting shows are unchanged.
         env:
@@ -621,11 +621,12 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
-      # GitHub's free plan runs 20 hosted jobs at once; 16 leaves ~4 free for posting, alerts and the watchdogs (Dec 19: a
-      # show that held 17 queued CI, the render watch and a TikTok check behind it). With the PC on, pc-watch is the 16th.
+      # GitHub Pro runs 40 hosted jobs at once across all of Kevin's repos (Kevin upgraded on Dec 23; 34 ran together in a
+      # test that day; the free plan was 20). 30 leaves 10 free for posting, alerts, the watchdogs and other repos' checks
+      # (Dec 19: a show that held 17 queued CI, the render watch and a TikTok check behind it). With the PC on, pc-watch is the 30th.
       # Hand-started review runs and samples take at most 6 at once, so the scheduled shows, alerts and watchdogs
       # never queue behind them (Dec 19: a daily sample held 7 runners and queued the render watch for 20+ minutes).
-      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && (needs.where.outputs.pc == 'true' && 15 || 16) || fromJSON(needs.where.outputs.review_lanes || '6') }}
+      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && (needs.where.outputs.pc == 'true' && 29 || 30) || fromJSON(needs.where.outputs.review_lanes || '6') }}
       matrix:
         job: ${{ fromJSON(needs.where.outputs.jobs) }}
     steps:
@@ -707,7 +708,7 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
-      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 16 || fromJSON(needs.where.outputs.review_lanes || '6') }}
+      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 30 || fromJSON(needs.where.outputs.review_lanes || '6') }}
       matrix:
         job: ${{ fromJSON(needs.redo.outputs.jobs) }}
     steps:
@@ -781,7 +782,7 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
-      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 8 || (needs.where.outputs.review_lanes == '1' && 1 || 3) }}
+      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 12 || (needs.where.outputs.review_lanes == '1' && 1 || 3) }}
       matrix:
         job: ${{ fromJSON(needs.pc-watch.outputs.back) }}
     steps:

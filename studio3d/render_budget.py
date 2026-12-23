@@ -19,7 +19,7 @@ PACE = {"github": 240.0, "pc": 70.0}   # seconds per final 1080p frame (Dec 22 r
 SETUP_MIN = 10.0                        # per part: checkout, Blender download, scene load, upload
 PART_TARGET_MIN = 90.0                  # aim: every part done in 90 min
 PART_LIMIT_MIN = 120.0                  # never plan a part longer than 2 h
-GITHUB_SLOTS = 20                       # GitHub's free plan runs at most 20 hosted jobs at once
+GITHUB_SLOTS = 40                       # GitHub Pro runs at most 40 hosted jobs at once (free plan: 20; Pro since Dec 23)
 
 
 def pace(runner, size=1080, quality="final"):
