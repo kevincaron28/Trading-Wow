@@ -46,6 +46,7 @@ KEEP_WORDS = ("grix", "mags", "fenwick", "zip", "camera", "cam_", "armature", "r
               "goldcandle candle", "candle flame")
 
 
+HIDE_Y = 2.72                    # behind the big screen's backdrop and its iron surround: out of every camera's sight
 LIVE_ROOT = "Wall lead"          # newsroom_trading_floor.video_wall's lead screen: the episode's own chart and numbers
 
 
@@ -127,8 +128,13 @@ def _curve_point(u):
 def big_screen(m):
     import studio_pictures as SP
     live = live_screen()
-    pic = SP.emerald_backdrop(1024, 512) if live else SP.emerald_chart(2048, 880)
-    mat = G._picture_material("Replica emerald backdrop" if live else "Replica emerald chart", pic, 2.0 if live else 2.6)
+    if bpy.data.objects.get("Replica emerald screen") is None:      # story_screens may have made it already
+        _backdrop(SP.emerald_backdrop(1024, 512) if live else SP.emerald_chart(2048, 880), live)
+    _frame(m)
+
+
+def _backdrop(pic, live=True):
+    mat = G._picture_material("Replica emerald backdrop" if live else "Replica emerald chart", pic, 3.0 if live else 2.6)
     me = bpy.data.meshes.new("Replica emerald screen"); vs, fs, uvs = [], [], []
     n = 32
     for i in range(n + 1):
@@ -144,6 +150,10 @@ def big_screen(m):
     try: o.visible_shadow = False
     except Exception: pass
     G._made.append(o)
+    return o
+
+
+def _frame(m):
     # the frame: thick bars following the curve top and bottom, posts at the ends, cut corners, rivets
     p = Piece("Replica screen frame", m); n = 16
     for i in range(n):
@@ -172,23 +182,113 @@ def live_screen():
     there. Without it (an older newsroom file) the screen shows a fixed chart picture instead."""
     root = bpy.data.objects.get(LIVE_ROOT)
     if root is None: return False
+    if bpy.context.scene.get("gc_story_screens"):          # the screen follows the stories: the lead screen waits behind
+        root.matrix_world = Matrix.Translation((0, HIDE_Y, (SCREEN_Z0 + SCREEN_Z1) / 2))
+        return True
     w0, h0 = 1.80, 1.0125                                  # video_wall's lead screen size
     k = min(2 * SCREEN_HALF * .92 / w0, (SCREEN_Z1 - SCREEN_Z0) * .90 / h0)
     root.matrix_world = Matrix.Translation((0, SCREEN_Y - .025, (SCREEN_Z0 + SCREEN_Z1) / 2)) @ Matrix.Diagonal((k, k, k, 1))
     root[G.TAG + "_live"] = True
-    # a touch brighter than on the old wall: the big screen reads across the room, as the picture's glowing chart does
+    # the lead screen was keyed by the wall dimmer before the studio was built, so it is recoloured, not re-lit
+    _emeraldize([o for o in bpy.context.scene.objects if _in_live_screen(o)], boost=1.0)
+    return True
+
+
+# ------------------------------------------------------------------ the big screen follows the stories (Dec 23)
+EMERALD = {"Header bar navy": (.010, .16, .07), "Chart grid": (.10, .55, .25), "Accent": (1.0, .72, .20)}
+
+
+def _emeraldize(objs, boost=1.6):
+    """Turns the story screens' navy and blue to the picture's emerald and makes them glow brighter (done before the wall
+    dimmer keys the wall's light, so the boost holds)."""
     seen = set()
-    for o in bpy.context.scene.objects:
-        if not _in_live_screen(o): continue
+    for o in objs:
         for sl in getattr(o, "material_slots", []):
             mt = sl.material
             if not mt or mt.name in seen or not mt.use_nodes: continue
             seen.add(mt.name)
+            col = next((c for k, c in EMERALD.items() if mt.name.startswith(k)), None)
             for nd in mt.node_tree.nodes:
-                if nd.type == "EMISSION": nd.inputs["Strength"].default_value *= 1.5
+                if nd.type == "EMISSION":
+                    nd.inputs["Strength"].default_value *= boost
+                    if col: nd.inputs["Color"].default_value = (*col, 1)
                 elif nd.type == "BSDF_PRINCIPLED" and nd.inputs["Emission Strength"].default_value > 0:
-                    nd.inputs["Emission Strength"].default_value *= 1.5
-    return True
+                    nd.inputs["Emission Strength"].default_value *= boost
+                    if col: nd.inputs["Emission Color"].default_value = (*col, 1)
+    return len(seen)
+
+
+def story_scenes(beats):
+    """The show's stories in the order they come up: [(scene, [start seconds of its beats])], one entry per distinct story
+    (by its label, title and metric). A beat without a scene keeps the story before it on screen."""
+    out, idx = [], {}
+    for b in beats:
+        sc = b.get("scene")
+        if not isinstance(sc, dict) or not (sc.get("title") or sc.get("metric")): continue
+        key = (str(sc.get("label", "")), str(sc.get("title", "")), str(sc.get("metric", "")))
+        if key not in idx: idx[key] = len(out); out.append((sc, []))
+        out[idx[key]][1].append(float(b.get("start", 0.0)))
+    return out
+
+
+def screen_plan(beats):
+    """[(start seconds, story index)] each time the story on the big screen changes."""
+    keys = {}
+    for k, (sc, _) in enumerate(story_scenes(beats)):
+        keys[(str(sc.get("label", "")), str(sc.get("title", "")), str(sc.get("metric", "")))] = k
+    plan, cur = [], None
+    for b in beats:
+        sc = b.get("scene")
+        if not isinstance(sc, dict): continue
+        k = keys.get((str(sc.get("label", "")), str(sc.get("title", "")), str(sc.get("metric", ""))))
+        if k is None or k == cur: continue
+        plan.append((float(b.get("start", 0.0)), k)); cur = k
+    if plan: plan[0] = (0.0, plan[0][1])
+    return plan
+
+
+def story_screens(beats, fr):
+    """One full-size chart screen per story (its real candles, name, price, move and note, drawn by the newsroom's own
+    chart builder), all on the big screen; only the story being talked about stands in front, the rest wait behind the
+    backdrop, switched at the beats (constant keys). Returns how many screens it made (0: none, the lead screen stays).
+    Call it before the wall dimmer, so the screen dims with the wall on close shots."""
+    import json, os
+    if G.set_style() != "replica" or os.environ.get("GOLDCANDLE_STORY_SCREENS", "1") == "0": return 0
+    stories = story_scenes(beats); plan = screen_plan(beats)
+    if not stories: return 0
+    import newsroom_trading_floor as NT
+    import studio_pictures as SP
+    get = bpy.data.materials.get
+    mats = dict(bezel=get("GC monitor iron") or G._mat("Replica bezel", (.05, .05, .05), .5, .5),
+                brass=get("GC painted brass") or G._mat("Replica brass", (.8, .5, .15), 1, .3))
+    try: ep = json.loads(bpy.context.scene.get("goldcandle_episode") or "{}")
+    except Exception: ep = {}
+    ep = dict(house=ep.get("house", ""), date=ep.get("date", ""))
+    w0, h0 = 1.80, 1.0125
+    k_ = min(2 * SCREEN_HALF * .92 / w0, (SCREEN_Z1 - SCREEN_Z0) * .90 / h0); zc = (SCREEN_Z0 + SCREEN_Z1) / 2
+    roots, made = [], []
+    for i, (sc_, _) in enumerate(stories):
+        before = set(bpy.data.objects)
+        scr = NT.Screen(f"Replica story {i}", (0, HIDE_Y, zc), w0, h0, 0, .045, None, mats)
+        NT.chart_tile(scr, sc_, ep, mats, big=True)
+        new = [o for o in bpy.data.objects if o not in before]
+        for o in new:
+            if o.name.startswith((f"Replica story {i} bezel", f"Replica story {i} bolt", f"Replica story {i} panel")):
+                for col in list(o.users_collection): col.objects.unlink(o)
+            else:
+                o[G.TAG] = True; made.append(o)
+        r = scr.root; r.scale = (k_, k_, k_); roots.append(r)
+    _emeraldize(made)
+    _backdrop(SP.emerald_backdrop(1024, 512), True)
+    for i, r in enumerate(roots):
+        for t, k in plan:
+            r.location = (0, SCREEN_Y - .025 if k == i else HIDE_Y, zc); r.keyframe_insert("location", index=1, frame=fr(t))
+        ad = r.animation_data
+        if ad and ad.action:
+            for fc in ad.action.fcurves:
+                for kp in fc.keyframe_points: kp.interpolation = "CONSTANT"
+    bpy.context.scene["gc_story_screens"] = len(roots)
+    return dict(stories=len(roots), switches=len(plan), titles=[str(s.get("title", ""))[:40] for s, _ in stories])
 
 
 def top_works(m):

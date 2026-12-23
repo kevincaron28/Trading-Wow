@@ -154,7 +154,7 @@ def emerald_backdrop(w=1024, h=512):
     img = np.zeros((h, w, 4)); img[..., 3] = 1
     ys = np.linspace(-1, 1, h)[:, None]; xs = np.linspace(-1, 1, w)[None, :]
     v = 1 - .35 * (xs ** 2) - .25 * (ys ** 2)
-    img[..., 0] = .006 * v; img[..., 1] = .085 * v; img[..., 2] = .040 * v
-    for k in range(1, 10): _box(img, 0, k / 10 - .0012, 1, k / 10 + .0012, (0.10, 0.40, 0.20), .25)
-    for k in range(1, 20): _box(img, k / 20 - .0007, 0, k / 20 + .0007, 1, (0.10, 0.40, 0.20), .18)
+    img[..., 0] = .010 * v; img[..., 1] = .150 * v; img[..., 2] = .065 * v
+    for k in range(1, 10): _box(img, 0, k / 10 - .0012, 1, k / 10 + .0012, (0.20, 0.70, 0.35), .30)
+    for k in range(1, 20): _box(img, k / 20 - .0007, 0, k / 20 + .0007, 1, (0.20, 0.70, 0.35), .22)
     return np.clip(img, 0, 1)
