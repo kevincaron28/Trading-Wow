@@ -79,8 +79,10 @@ env:
   # Episode length (Kevin, Dec 21; studio3d/show_script.py): short = one story, about 25 to 35 s (default); long = the full
   # news-team show (about 75 s). Set the repository variable GOLDCANDLE_LENGTH to long to go back.
   GOLDCANDLE_LENGTH: ${{ vars.GOLDCANDLE_LENGTH || 'short' }}
-  # Cycles samples per frame: quick samples look rough but come back fast; full shows keep full quality.
-  RSAMPLES: '20'
+  # Cycles samples per frame. 12 since Dec 22 (Kevin's yes after side-by-side stills of the news Short: faces look the
+  # same with the denoiser, and each frame is about 38% faster, 228 -> 141 s on a Grix close-up). Was 20. The PC's run
+  # gets the same number from the where job.
+  RSAMPLES: '12'
   # Goblin beside the chart (media/ROADMAP.md item 13, studio3d/show3d.py side_window): repository variable GOLDCANDLE_SIDE_CHART=on
   # shows the lead story's chart with the anchor sharp beside a narrower card. On since Dec 22 (audit P2, Kevin's pick);
   # GOLDCANDLE_SIDE_CHART=off turns it off. Those frames render full size.

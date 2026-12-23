@@ -27,9 +27,9 @@ on:
         options: [final, preview]
         default: final
       samples:
-        description: Cycles samples per frame
+        description: Cycles samples per frame (the show sends its own; 12 since Dec 22)
         type: string
-        default: '20'
+        default: '12'
 
 permissions:
   contents: read
