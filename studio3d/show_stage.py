@@ -539,6 +539,14 @@ for i, (t, c, s_) in enumerate(merged):
         print('STAGE crane ESTABLISH %.2f-%.2f s: %s m' % (t, t_end, SH.crane(bpy.data.objects['ESTABLISH'], fr(t), fr(t_end),
               host=heads['grix'], others=others)), flush=True)
         break
+# The big screen follows the show's stories (studio_replica.py, Kevin Dec 23: "make sure the screen in back works to
+# visually show information or charts"): one chart screen per story, switched at its beats. Before the wall dimmer, so it
+# runs down with the wall on close shots. Any failure leaves the lead story's screen up, as before.
+try:
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); import studio_replica
+    print('STAGE story screens:', studio_replica.story_screens(beats, fr), flush=True)
+except Exception as e:
+    print('STAGE story screens skipped:', repr(e), flush=True)
 # The screen wall runs down behind seated anchors' singles and two-shots, full on the room shots (show_shots.wall_level).
 print('STAGE wall dimmer: %d materials keyed over %d cuts' % (SH.wall_dimmer(scene, [(fr(t), c) for t, c, _ in merged], standing),
       len(merged)), flush=True)

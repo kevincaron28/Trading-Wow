@@ -106,6 +106,16 @@ def test_replica_set():
     assert 'LIVE_ROOT = "Wall lead"' in src and "live_screen()" in src
 
 
+def test_story_screens():
+    # Kevin, Dec 23: the big screen follows the show: one chart screen per story, switched at its beats, built before
+    # the wall dimmer (show_stage) so it runs down with the wall on close shots; emerald, not navy
+    src = (HERE / "studio_replica.py").read_text(); stage = (HERE / "show_stage.py").read_text()
+    for k in ("def story_scenes(", "def screen_plan(", "def story_screens(", "def _emeraldize(", "HIDE_Y ="):
+        assert k in src, k
+    assert stage.index("studio_replica.story_screens(beats, fr)") < stage.index("SH.wall_dimmer(scene")
+    assert '"Header bar navy": (.010, .16, .07)' in src
+
+
 if __name__ == "__main__":
     for k, fn in list(globals().items()):
         if k.startswith("test_"):
