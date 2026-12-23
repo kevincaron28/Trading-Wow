@@ -172,6 +172,16 @@ def _answer(w):
         try: return json.loads(line)
         except ValueError: continue
 
+def stop_qwen():
+    """End the worker now and free its model's memory (also run at exit)."""
+    global _worker
+    w, _worker = _worker, None
+    if w is None or w.poll() is not None: return
+    try:
+        w.stdin.close(); w.wait(timeout=10)
+    except Exception:  # noqa: BLE001
+        w.kill()
+
 def qwen_say(text, wav, anchor):
     """One line through the Qwen worker (media/qwen_voice.py in its own environment, started once and kept open). If the
     worker can't start, it isn't tried again in this run: one model in memory, never two."""
@@ -182,6 +192,7 @@ def qwen_say(text, wav, anchor):
         if _worker is not None: _worker_failed = True; raise RuntimeError("Qwen worker stopped")
         _worker = sp.Popen([os.environ["QWEN_PYTHON"], str(pathlib.Path(__file__).with_name("qwen_voice.py"))],
                            stdin=sp.PIPE, stdout=sp.PIPE, text=True, bufsize=1)
+        import atexit; atexit.register(stop_qwen)
         if not (_answer(_worker) or {}).get("ready"):
             _worker.kill(); _worker_failed = True; raise RuntimeError("Qwen worker did not start")
     _worker.stdin.write(json.dumps({"text": text, "out": str(wav), "anchor": anchor}) + "\n"); _worker.stdin.flush()

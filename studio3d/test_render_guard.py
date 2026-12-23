@@ -20,17 +20,17 @@ class BudgetTests(unittest.TestCase):
         self.assertGreater(rb.part_minutes(77, "github"), 180)
         per = rb.frames_per_job(80)
         self.assertLessEqual(rb.part_minutes(per, "github"), rb.PART_TARGET_MIN)
-        self.assertEqual(per, 32)
+        self.assertEqual(per, 20)   # 32 at the Dec 18 pace; 20 at the Dec 22 one (render_budget.PACE)
 
     def test_wanted_is_kept_when_it_already_fits(self):
-        self.assertEqual(rb.frames_per_job(30), 30)
+        self.assertEqual(rb.frames_per_job(16), 16)
         self.assertEqual(rb.frames_per_job(20, size=720, quality="preview"), 20)
 
     def test_plan_for_a_full_show(self):
         p = rb.plan(616, 32, pc_jobs=4, slots=20)
-        self.assertEqual((p["jobs"], p["per_job"], p["pc_jobs"]), (20, 32, 4))
+        self.assertEqual((p["jobs"], p["per_job"], p["pc_jobs"]), (31, 20, 4))   # Dec 22 pace (was 20 x 32)
         self.assertLessEqual(p["part_minutes"], rb.PART_LIMIT_MIN)
-        self.assertLess(p["minutes"], 100)   # one wave: 16 GitHub parts, plus the PC's four in a row
+        self.assertLess(p["minutes"], 200)   # two waves of 16 GitHub parts at the Dec 22 pace
 
     def test_slots_held_by_pc_parts_slow_the_whole_render(self):
         # the Dec 18 restart: max-parallel 16 with 4 PC parts left 12 GitHub lanes for 17 parts -> two waves
@@ -229,6 +229,44 @@ class PickOrderTests(unittest.TestCase):
             fake_dt.fromisoformat = dt.datetime.fromisoformat
             show_pick.main()
             self.assertIn("SHOW_KEY=2026-12-21-w3", pathlib.Path(f"{t}/env").read_text())
+
+    def test_a_second_short_with_the_same_title_the_same_day_is_skipped(self):
+        # Dec 22: Wowhead stories w384328 and w384329 both came out as "New Forever hotfixes" (one fixed line).
+        import show_pick
+        stories = {"2026-12-22-w384327": "Rogue nerfs", "2026-12-22-w384328": "New Forever hotfixes", "2026-12-22-w384329": "New Forever hotfixes"}
+        def fake_run(cmd, **kw):
+            if "media/wowhead.py" in cmd: return mock.Mock(stdout=json.dumps(list(stories)), stderr="", returncode=0)
+            key, out = cmd[cmd.index("--key") + 1], pathlib.Path(cmd[cmd.index("--out") + 1])
+            if key in stories:
+                out.mkdir(parents=True, exist_ok=True)
+                (out / "episode.json").write_text(json.dumps({"key": key, "snapshot": 1, "urgent": True}))
+                (out / "publication.json").write_text(json.dumps({"episode_id": f"goldcandle-113-news-{key}", "youtube": {"title": f"Blizzard News | {stories[key]} | Dec 22"},
+                                                                  "data_timestamp_utc": "2026-12-22T20:00:00+00:00"}))
+            return mock.Mock(stdout="", stderr="", returncode=0)
+        def run(made):
+            with tempfile.TemporaryDirectory() as t, mock.patch.object(show_pick, "already_made", side_effect=lambda k, key: key in made), \
+                    mock.patch.object(show_pick, "made_title", side_effect=lambda k, key: f"Blizzard News | {stories[key]} | Dec 22"), \
+                    mock.patch.object(show_pick.subprocess, "run", side_effect=fake_run), \
+                    mock.patch.object(show_pick, "candidates", return_value=[("news", "2026-12-22")]), \
+                    mock.patch.dict("os.environ", {"GITHUB_OUTPUT": f"{t}/out", "GITHUB_ENV": f"{t}/env"}), \
+                    mock.patch.object(sys, "argv", ["show_pick.py", "--out", f"{t}/eps"]):
+                show_pick.main()
+                q = json.loads(pathlib.Path(f"{t}/show-queue.json").read_text())["queue"]
+                return [x["story"] for x in q]
+        self.assertEqual(run({"2026-12-22-w384329"}), ["2026-12-22-w384327"])   # the hotfixes Short is out: no second one
+        picked = run(set())
+        self.assertEqual(len(picked), 2); self.assertIn("2026-12-22-w384327", picked)
+
+    def test_made_title_comes_from_the_runs_show_job(self):
+        import show_pick
+        def fake_run(cmd, **kw):
+            path = cmd[2]
+            if "artifacts?name=" in path: return mock.Mock(stdout="77\n", returncode=0)
+            if "runs/77/jobs" in path: return mock.Mock(stdout="plan\nShow: news 2026-12-22-w384329 | Blizzard News |  New Forever hotfixes | WoW Forever, Dec 22\ncompose\n", returncode=0)
+            return mock.Mock(stdout="", returncode=1)
+        with mock.patch.object(show_pick.subprocess, "run", side_effect=fake_run), mock.patch.dict("os.environ", {"GITHUB_REPOSITORY": "o/r"}):
+            self.assertEqual(show_pick.made_title("news", "2026-12-22-w384329"), "Blizzard News | New Forever hotfixes | WoW Forever, Dec 22")
+            self.assertEqual(show_pick.made_title("news", "2026-12-22-w1"), "")
 
     def test_wowhead_story_short_is_planned_from_eps_news(self):
         import show_pick

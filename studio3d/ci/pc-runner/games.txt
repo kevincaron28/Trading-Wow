@@ -1,0 +1,14 @@
+# Games that keep Kevin's PC out of GoldCandle renders (Kevin, Dec 22: "only use my pc if im not using it to play").
+# One Windows process name per line, case doesn't matter. Add a game here to protect it too.
+Wow.exe
+WowClassic.exe
+WowClassicT.exe
+WowT.exe
+WowB.exe
+Wow-64.exe
+Diablo IV.exe
+PathOfExile.exe
+PathOfExile_x64.exe
+PathOfExileSteam.exe
+PathOfExile_x64Steam.exe
+PathOfExile_KG.exe

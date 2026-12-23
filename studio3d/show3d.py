@@ -633,7 +633,9 @@ def card_move(tc):
 
 
 def wipe(im, t):
-    """Gold diagonal wipe over a cut: a band sweeps across in 0.24 s centred on the cut (t is time from the cut)."""
+    """The transition over a cut (t is time from the cut): the kit's brass shutter (goblin_kit.shutter, audit P4), or, with the
+    kit off (GOLDCANDLE_GRAPHICS_KIT=off), the old gold diagonal band that sweeps across in 0.24 s."""
+    if v2.kit(): v2.kit().shutter(im, t); return
     if not -0.12 <= t < 0.12: return
     p = (t + 0.12) / 0.24; x = int(-500 + p * (W + 1000))
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
@@ -887,7 +889,8 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
         b["cues"] = v2.card_cues(b["scene"], words) if b["role"] == "story" and b["scene"] else []
     hdr = header(show); clock = data_clock(show)
     first_story = first_stories(beats)
-    life = camera_life_on(); figs = [figure_time(b) for b in beats]; stamps = figure_stamps(beats) if FS.on() else [None] * len(beats)
+    # the shared newsroom's cameras move in 3D now (show_shots.tv_moves): the 2D push and sway would stack on them
+    life = camera_life_on() and not (fr.stage and fr.stage.get("moves3d")); figs = [figure_time(b) for b in beats]; stamps = figure_stamps(beats) if FS.on() else [None] * len(beats)
     statics = {}
     for k, b in enumerate(beats):
         if b["shot"] == "chart" or lead_split(b, first_story.get((b["kind"], b["speaker"])) == k) is not None:

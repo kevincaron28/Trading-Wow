@@ -6,11 +6,17 @@ Two rules, both about time only (same frames, same quality):
   - Parts are short (8 frames, about 20 minutes) and wait in line for the 15 runners. GitHub's machines differ by half (123
     to 191 s a frame in the Dec 19 daily), so one big part each meant waiting for the slowest one, and a show a little too
     long for 15 big parts (over 45 s with the PC on) needed a second full round (about 160 minutes instead of 100). Getting a part ready takes a minute.
-  - Kevin's PC takes a quarter of the frames when it is on, in its own run (goldcandle-pc-frames.yml), so its work never
+  - Kevin's PC takes a third of the frames when it is on (a quarter until Dec 22), in its own run (goldcandle-pc-frames.yml), so its work never
     sits in GitHub's render slots. It takes whole 2-second stretches spread over the show, not every 4th frame: its GPU
     and GitHub's CPUs could differ by a hair, and that must not alternate from frame to frame.
 The PC hands its frames in as SLICES pieces. verdict() decides when the PC is gone; only the missing pieces go back to
 GitHub, cut into short parts.
+Dec 22 (Kevin's yes to "make the PC count"): on the news Short the PC rendered its first piece of 15 frames in 37 minutes,
+slower than usual because something else was using its graphics card, and the watch gave everything back to GitHub just
+as that piece was done. Now the pieces are smaller (12, about 7 frames each, so the watch sees progress every few
+minutes), the pace behind the "went quiet" limit is the measured one, and the PC takes a third. A third is too much when
+GitHub has many free machines, so once every GitHub part of the show is done, the pieces the PC hasn't started go back to
+GitHub; the piece it is on is waited for first.
 
 Usage:  python studio3d/render_split.py jobs --frames 616 --per 32 [--pc]        -> matrix JSON for the render job
         python studio3d/render_split.py count --ranges ranges.json --share pc --slice 2
@@ -24,8 +30,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import render_budget as rb
 
 BLOCK = 30           # frames in one stretch (2 s at 15 fps)
-EVERY = 4            # the PC takes one stretch in four
-SLICES = 6           # pieces the PC uploads one by one
+EVERY = 3            # the PC takes one stretch in three (four until Dec 22)
+SLICES = 12          # pieces the PC uploads one by one (6 until Dec 22; goldcandle-pc-frames.yml has one step each)
 MAX_PARTS = 80       # the watchers read a run's first 100 jobs, so very long shows get bigger parts
 PART_SETUP_MIN = 1.5 # a runner's minutes before the first frame of a part (Dec 19 logs: about 1.2)
 BACK_PER_PART = 16   # frames per part when the PC's frames come back to GitHub
@@ -89,6 +95,11 @@ def estimate(frames, per, size=1080, quality="final", pc=True, lanes=15):
     # runs over by at most its own length.
     gh_min = min(math.ceil(k / lanes) * part, k * part / lanes + part)
     pc_min = rb.part_minutes(len(select(range(frames), "pc")), "pc", size, quality) if pc else 0
+    if pc and pc_min > gh_min:
+        # GitHub finishes first and takes back the pieces the PC hasn't started (watch): about the time of sharing all
+        # the frames by speed, plus one part.
+        rate = lanes * 60 / rb.pace("github", size, quality) + 60 / rb.pace("pc", size, quality)
+        pc_min = min(pc_min, frames / rate + part)
     return round(max(gh_min, pc_min), 1)
 
 
@@ -98,11 +109,14 @@ def stall_minutes(frames, size=1080, quality="final"):
     return max(30.0, rb.SETUP_MIN + 2.5 * n * rb.pace("pc", size, quality) / 60)
 
 
-def verdict(status, have, waited, quiet, stall):
+def verdict(status, have, waited, quiet, stall, github_done=False, current=None):
     """'done', 'wait', or why the rest goes back to GitHub. waited: minutes since the PC was asked; quiet: since its
-    last sign of life (pickup or a finished piece)."""
+    last sign of life (pickup or a finished piece). github_done: every GitHub part of the show is finished; current:
+    the piece the PC is rendering now, or None."""
     if len(have) == SLICES:
         return "done"
+    if github_done and status == "in_progress" and (current is None or current in have) and quiet <= stall:
+        return "GitHub finished its share first"
     if status == "completed":
         return "the PC's run ended early"
     if waited > TOTAL_MIN:
@@ -136,6 +150,36 @@ def job_status(repo, run_id):
     """The PC job's own status: a run can say in_progress while its job still waits for the PC."""
     jobs = json.loads(gh("api", f"repos/{repo}/actions/runs/{run_id}/jobs"))["jobs"]
     return jobs[0]["status"] if jobs else "queued"
+
+
+def current_piece(repo, run_id):
+    """The piece the PC is rendering or handing in now (step 'Piece k of N' or 'Hand in piece k'), or None."""
+    jobs = json.loads(gh("api", f"repos/{repo}/actions/runs/{run_id}/jobs"))["jobs"]
+    for st in (jobs[0].get("steps") or []) if jobs else []:
+        words = st.get("name", "").split()
+        if st.get("status") != "in_progress":
+            continue
+        try:
+            if words[:1] == ["Piece"]:
+                return int(words[1]) - 1
+            if words[:3] == ["Hand", "in", "piece"]:
+                return int(words[3]) - 1
+        except (IndexError, ValueError):
+            return None
+    return None
+
+
+def github_done(repo, show_run):
+    """True when every GitHub render part of the show has finished (the render matrix, not the PC's own run)."""
+    jobs, page = [], 1
+    while True:
+        d = json.loads(gh("api", f"repos/{repo}/actions/runs/{show_run}/jobs?per_page=100&page={page}"))
+        jobs += d.get("jobs", [])
+        if len(d.get("jobs", [])) < 100 or page >= 5:
+            break
+        page += 1
+    parts = [j for j in jobs if j.get("name", "").startswith("render (")]
+    return bool(parts) and all(j.get("status") == "completed" for j in parts)
 
 
 def cancel(repo, show_run):
@@ -185,10 +229,16 @@ def watch(repo, show_run, idx, out, size, quality, sleep=time.sleep):
                 break
             sleep(60)
             continue
+        done_gh, now_on = False, None
+        if run and status == "in_progress":
+            try:
+                done_gh, now_on = github_done(repo, show_run), current_piece(repo, run["id"])
+            except (RuntimeError, ValueError, KeyError) as e:
+                print(e, flush=True)
         if (status, have) != seen:
             seen, last = (status, have), time.time()
-            print(f"PC: {status}, pieces {have}", flush=True)
-        why = verdict(status, have, (time.time() - start) / 60, (time.time() - last) / 60, stall)
+            print(f"PC: {status}, pieces {have}" + (f", on piece {now_on}" if now_on is not None else ""), flush=True)
+        why = verdict(status, have, (time.time() - start) / 60, (time.time() - last) / 60, stall, done_gh, now_on)
         if why == "wait":
             sleep(60)
     if why != "done":

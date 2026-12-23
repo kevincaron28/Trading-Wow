@@ -405,13 +405,21 @@ def wowhead_episode(story: dict, catalog: dict, prices: dict, key: str, base_epi
                 if not any("For the auction house" in sc["voice"] for sc in more) and len(first) > 1:
                     more[-1]["voice"] += " " + " ".join(first[1:])
                 ep["scenes"] += more; ep["blizzard"] = url; ep["post_ids"] = [post.get("id")]
-        if not ep.get("blizzard"):
+        if not ep.get("blizzard") and not story.get("what"):
             scene["voice"] += " The exact changes aren't on Blizzard's forums yet."
     if hit: add_price(scene, hit, prices, speech_gold)
     return ep
 
 
-DETAIL_KINDS = ("class", "raid")   # stories we can match to one post by a name in it
+DETAIL_KINDS = ("class", "raid", "hotfix", "craft", "gear")   # stories we can match to one post by a name in it
+GENERIC = {"enchant", "enchants", "consumable", "consumables", "item", "items", "gear", "farm", "gold", "the", "and", "of",
+           "oil", "oils", "set", "bonus"}
+
+
+class _AllOf:
+    """search(text): every pattern is in text (a changed thing named by two words, in any order)."""
+    def __init__(self, pats): self.pats = pats
+    def search(self, text): return all(p.search(text) for p in self.pats)
 
 
 def blizzard_post(story: dict, tracker, post_loader):
@@ -424,6 +432,14 @@ def blizzard_post(story: dict, tracker, post_loader):
         if not c: return None
         word = re.compile(rf"\b{c}s?\b", re.I)
         only = lambda head, text: bool(word.search(head) or word.search(text))
+    elif story.get("what"):
+        # Dec 23 (Kevin: "list the updates or notes"): a hotfix, crafting or gear story names the changed thing; Blizzard's
+        # line about it has its first two telling words (Arcanum of Rapidity Enchant -> "arcanum", "rapidity").
+        keys = [w for w in re.findall(r"[a-z']+", story["what"].lower()) if w not in GENERIC and len(w) > 2][:2]
+        if not keys: return None
+        pats = [re.compile(rf"\b{re.escape(k)}", re.I) for k in keys]
+        word = _AllOf(pats)
+        only = lambda head, text: word.search(f"{head} {text}")
     else:
         import wowhead
         r = next((r for r in wowhead.RAIDS if r.lower() in low), None)
