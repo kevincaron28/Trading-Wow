@@ -64,6 +64,22 @@ def test_clear_set_keeps_the_screens_free():
     assert by - .15 > 5.14, "the header beam must sit above the header display (top 5.14 m)"
 
 
+def test_clear_set_part_two():
+    # Kevin, Dec 23: "All three together": seamless wall, tall side screens, a harbour window
+    for k in ("def seamless_wall(", "def side_screens(", "def big_window(", "import studio_pictures"):
+        assert k in SRC, k
+    try:
+        import numpy  # noqa: F401
+    except ImportError:
+        return
+    import sys; sys.path.insert(0, str(HERE)); import studio_pictures as SP
+    t = SP.ticker_column(64, 220); w = SP.harbour_dusk(160, 120)
+    assert t.shape == (220, 64, 4) and w.shape == (120, 160, 4)
+    assert 0 <= t.min() and t.max() <= 1 and 0 <= w.min() and w.max() <= 1
+    assert w[-1].mean() < w[60].mean() + .5            # a real picture, not blank: sky and sea differ
+    assert abs(w[-5, :, :3].mean() - w[5, :, :3].mean()) > .02
+
+
 if __name__ == "__main__":
     for k, fn in list(globals().items()):
         if k.startswith("test_"):
