@@ -1,0 +1,21 @@
+{
+  "about": "WoW Forever events with their dates, only as Blizzard posts them (ROADMAP F4, W11). A span is first and last day, inclusive, as Blizzard gives them (no hours). items: what Blizzard's post names (recipes, patterns' products, holiday reagents), matched by name in items.json on 23 Dec 2026; reagents: event-only reagents, whose crafted items (src/data/recipes.json) join the basket. An event with no spans is a hook: nothing shows and no line airs until Blizzard posts its dates.",
+  "events": [
+    {
+      "id": "winter-veil",
+      "name": { "en": "Feast of Winter Veil", "fr": "Fête du Voile d'hiver" },
+      "spans": [
+        { "start": "2026-12-15", "end": "2027-01-02", "source": "https://worldofwarcraft.blizzard.com/news/24315750", "checked": "2026-12-23" }
+      ],
+      "items": [17200, 17201, 17197, 17198, 34085, 34087, 34086, 17194, 17196, 17202, 17344, 1179],
+      "reagents": [17194, 17196, 17202]
+    },
+    {
+      "id": "darkmoon-faire",
+      "name": { "en": "Darkmoon Faire", "fr": "Foire de Sombrelune" },
+      "spans": [],
+      "items": [19228, 19257, 19267, 19277, 19227, 19230, 19231, 19232, 19233, 19234, 19235, 19236, 19258, 19259, 19260, 19261, 19262, 19263, 19264, 19265, 19268, 19269, 19270, 19271, 19272, 19273, 19274, 19275, 19276, 19278, 19279, 19280, 19281, 19282, 19283, 19284],
+      "reagents": []
+    }
+  ]
+}

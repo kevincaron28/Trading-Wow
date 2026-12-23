@@ -3,11 +3,12 @@ import { onBack } from "../app/back";
 import type { ComponentChildren } from "preact";
 import { houseId, openChart, openShow, useStore } from "../app/store";
 import { clearCache, houseUpdated } from "../data/live";
-import { t, type Lang, localeOf } from "../lib/i18n";
+import { t, type Lang, loc, localeOf } from "../lib/i18n";
+import { compareEvent, eventBasket, eventsNow, spanEnd, spanStart, type EventNow } from "../lib/events";
 import { houseCut, type Quote } from "../lib/quotes";
 import { breadth, investments, movers, overviewClass, quickFlips, salesVolume, seriesChange, topCrafts, type ClassOf } from "../lib/overview";
 import { formatPoints } from "../lib/money";
-import { bumpRefresh, useCatalog, useIndexes, useMeta, useQuotes, useRecipes, useShows, useWeekly } from "./data";
+import { bumpRefresh, useCatalog, useHistories, useIndexes, useMeta, useQuotes, useRecipes, useShows, useWeekly } from "./data";
 import { headline, isFresh, latestDaily } from "../lib/shows";
 import { ShowThumb, episodeWhen, showName } from "./ShowsScreen";
 import { RecapsView, WeeklyCard, WeeklyFull } from "./WeeklyRecap";
@@ -61,6 +62,84 @@ function TodaysShow({ lang }: { lang: Lang }) {
       </button>
       <button type="button" class="link-btn ov-show-all" onClick={() => openShow()}>{t(lang, "seeAllEpisodes")} ›</button>
     </Section>
+  );
+}
+
+/**
+ * In-game events (23 Dec 2026, ROADMAP F4): an event on Blizzard's posted dates, running, coming up within a week or
+ * ended in the last two weeks (src/data/events.json). Opening it lists its basket with each item's price now and its
+ * move against the week before, and the basket's move during and after the event.
+ */
+function EventStrip({ lang, house }: { lang: Lang; house: number }) {
+  const shown = eventsNow(Date.now() / 1000);
+  const [open, setOpen] = useState<string | null>(null);
+  if (!shown.length) return null;
+  return (
+    <Section title={t(lang, "eventsTitle")} lang={lang}>
+      {shown.map((e) => {
+        const key = `${e.event.id}:${e.span.start}`;
+        const date = (x: number) => new Date(x * 1000).toLocaleDateString(localeOf(lang), { month: "short", day: "numeric", timeZone: "UTC" });
+        const status = e.state === "on" ? (e.days <= 1 ? t(lang, "eventLastDay") : t(lang, "eventDaysLeft").replace("{n}", String(e.days)))
+          : e.state === "soon" ? t(lang, "eventSoon").replace("{n}", String(e.days)) : t(lang, "eventEnded");
+        return (
+          <div key={key} class="ov-card ov-event">
+            <button type="button" class="row-main no-pill" aria-expanded={open === key} onClick={() => setOpen(open === key ? null : key)}>
+              <span class="row-name">
+                <span class="name">{loc(e.event.name, lang)}</span>
+                <span class="sub">{date(spanStart(e.span))} – {date(spanEnd(e.span) - 86_400)} · {status}</span>
+              </span>
+            </button>
+            {open === key && <EventDetail e={e} lang={lang} house={house} />}
+          </div>
+        );
+      })}
+    </Section>
+  );
+}
+
+function EventDetail({ e, lang, house }: { e: EventNow; lang: Lang; house: number }) {
+  const s = useStore();
+  const catalog = useCatalog();
+  const meta = useMeta();
+  const recipes = useRecipes();
+  const quotes = useQuotes(house);
+  const items = useMemo(() => eventBasket(e.event, recipes.data ?? undefined), [e.event, recipes.data]);
+  const histories = useHistories(house, items);
+  const cmp = useMemo(() => {
+    if (!histories.data) return null;
+    const series = new Map([...histories.data].map(([id, h]) => [id, h.daily.map((d) => ({ time: d.time, close: d.close }))]));
+    return compareEvent(e.span, series, Date.now() / 1000);
+  }, [histories.data, e.span]);
+  const line = (key: "eventDuring" | "eventAfter" | "eventAfterDuring", pct: number | null, n: number) =>
+    pct == null ? null : <p class="small">{t(lang, key).replace("{pct}", formatPct(pct, lang)).replace("{n}", String(n))}</p>;
+  return (
+    <div class="craft-card cd-detail">
+      {!cmp ? <p class="muted small">{t(lang, "loading")}</p> : (<>
+        {line("eventDuring", cmp.duringPct, cmp.duringItems)}
+        {line("eventAfter", cmp.afterPct, cmp.afterItems)}
+        {line("eventAfterDuring", cmp.afterDuringPct, cmp.afterDuringItems)}
+        {cmp.duringPct == null && cmp.afterPct == null && cmp.afterDuringPct == null && <p class="muted small">{t(lang, "eventNotYet")}</p>}
+        {cmp.complete && <p class="muted small">{t(lang, "eventFinal")}</p>}
+      </>)}
+      <ul class="reagents">
+        {items.map((id) => {
+          const q = quotes.data?.get(id);
+          const price = q && q.auctions > 0 ? q[s.priceField] : null;
+          const w = cmp?.items.find((i) => i.item === id);
+          const pct = w ? w.afterPct ?? w.duringPct ?? w.afterDuringPct : null;
+          return (
+            <li key={id}>
+              <button type="button" class="reagent" onClick={() => openChart(id)}>
+                <ItemIcon item={catalog.data?.get(id)} meta={meta.data} size={20} />
+                <span class="reagent-name">{catalog.data?.get(id)?.name[lang] ?? `#${id}`}{pct != null ? <span class={`tag ${pct >= 0 ? "up-text" : "down-text"}`}>{formatPct(pct, lang)}</span> : null}</span>
+                <span class="reagent-price">{price == null ? <span class="muted">{t(lang, "notListed")}</span> : <Money copper={price} lang={lang} short />}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p class="muted small">{t(lang, "eventSource")}</p>
+    </div>
   );
 }
 
@@ -159,6 +238,7 @@ export function OverviewScreen() {
         ) : (
           <div class="overview">
             <TodaysShow lang={s.lang} />
+            <EventStrip lang={s.lang} house={house} />
             <Section title={t(s.lang, "thisWeek")} lang={s.lang}>
               {weekly.loading && !weekly.data ? <span class="ov-empty muted small">{t(s.lang, "loading")}</span> : <WeeklyCard recap={weekly.data ?? null} onOpen={() => setWeekOpen(true)} />}
               <div class="recap-links" role="group" aria-label={t(s.lang, "recaps")}>
