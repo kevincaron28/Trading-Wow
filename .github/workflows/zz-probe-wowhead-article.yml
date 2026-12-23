@@ -12,12 +12,26 @@ jobs:
       - name: Probe
         run: |
           python3 - <<'PY'
-          import re, urllib.request
-          for u, ids in [("https://www.wowhead.com/news=384329", ["3824", "350026", "14795", "23580"]), ("https://www.wowhead.com/news=384327", ["14324", "6770"]), ("https://www.wowhead.com/news=384328", ["18329"])]:
-              req = urllib.request.Request(u, headers={"User-Agent": "GoldCandleMedia/1.0 (+https://kcaron.top/goldcandle/)"})
-              h = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", "replace")
-              print("URL", u)
-              for m in re.finditer(r"WH\.Gatherer\.addData\((\d+),\s*(\d+),", h): print("  ADD", m.group(1), m.group(2), h[m.end():m.end()+400].replace("\n", " "))
-              for i in ids:
-                  for m in list(re.finditer(r'"%s"\s*:\s*\{' % i, h))[:2]: print("  ID", i, h[m.start():m.start()+250].replace("\n", " "))
+          import json, re, urllib.request
+          UA = {"User-Agent": "GoldCandleMedia/1.0 (+https://kcaron.top/goldcandle/)"}
+          def get(u): return urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=30).read().decode("utf-8", "replace")
+          T = {"1": "npc", "3": "item", "5": "quest", "6": "spell"}
+          for n in ["384316", "384317", "384318", "384321", "384296", "384325", "384329", "384327", "384328"]:
+              try: h = get(f"https://www.wowhead.com/news={n}")
+              except Exception as e: print("FAIL", n, e); continue
+              m = re.search(r"WH\.markup\.printHtml\(", h); mk = json.JSONDecoder().raw_decode(h[m.end():].lstrip())[0] if m else ""
+              title = re.search(r"<h1[^>]*>(.*?)</h1>", h, re.S)
+              names = {}
+              for a in re.finditer(r"WH\.Gatherer\.addData\((\d+),\s*\d+,\s*", h):
+                  if a.group(1) not in T: continue
+                  try: d = json.JSONDecoder().raw_decode(h[a.end():])[0]
+                  except ValueError: continue
+                  names.setdefault(a.group(1), {}).update({i: v.get("name_enus") for i, v in d.items() if isinstance(v, dict) and v.get("name_enus")})
+              quotes = re.findall(r"\[quote[^\]]*\].*?\[/quote\]", mk, re.S)
+              print("WHJSON " + json.dumps({"id": n, "title": re.sub("<[^>]+>", "", title.group(1)).strip() if title else "", "quotes": quotes, "names": names, "has_markup": bool(m)}))
+          for pid in ["31387334", "31357638", "31414124", "31387426", "31374554"]:
+              try: d = json.loads(get(f"https://us.forums.blizzard.com/en/wow/posts/{pid}.json"))
+              except Exception as e: print("FAIL", pid, e); continue
+              keep = {k: d.get(k) for k in ("id", "topic_id", "post_number", "username", "user_title", "staff", "moderator", "admin", "created_at", "cooked")}
+              print("BZJSON " + json.dumps(keep))
           PY
