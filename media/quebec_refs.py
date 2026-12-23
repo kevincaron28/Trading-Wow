@@ -96,7 +96,7 @@ def main(out):
     print("French parquet files:", parts[:6], "...", len(parts), flush=True)
     if not parts: raise SystemExit("no French parquet file in " + REPO)
     cands = []; used_parts = []
-    for part in parts[:6]:
+    for part in parts[:int(os.environ.get("QC_PARTS", "6"))]:
         used_parts.append(part)
         f = hf_hub_download(REPO, part, repo_type="dataset", revision=info.sha)
         t = pq.read_table(f); cols = t.column_names; print(part, t.num_rows, "rows, columns", cols, flush=True)
@@ -111,7 +111,7 @@ def main(out):
             if not b: continue
             dst = clips / f"{len(cands):04d}.mp3"; dst.write_bytes(b)
             cands.append(dict(rows[i], accent=rows[i].get(acc), clip=str(dst)))
-        if len(cands) >= DRAW: break
+        if len(cands) >= DRAW and not os.environ.get("QC_ONLY"): break
     if not cands: raise SystemExit("no Quebec clip found")
     random.Random(SEED).shuffle(cands); cands = cands[:DRAW]
     from faster_whisper import WhisperModel
@@ -130,7 +130,9 @@ def main(out):
                          word_error=round(we, 3), words_per_second=round(len(c["sentence"].split()) / secs, 2)))
     print(len(keep), "clean Quebec clips of", len(cands), "; speakers:", len({k["speaker"] for k in keep}), flush=True)
     picks, used = {}, set()
+    only = set(filter(None, os.environ.get("QC_ONLY", "").split(",")))   # fill only these goblins (a wider second search)
     for sid, (lo, hi), want in SLOTS:
+        if only and sid not in only: continue
         band = [k for k in keep if lo <= k["pitch_hz"] < hi and k["speaker"] not in used]   # four different people
         if not band: print("no clip for", sid); continue
         # cleanest first, then the pace that fits the goblin, then a longer clip (more of the voice for the clone)

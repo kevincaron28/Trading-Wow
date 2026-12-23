@@ -126,7 +126,8 @@ def clone(text, wav, o, seed, out):
 
 def run(out, engine):
     (pathlib.Path(out) / "wav").mkdir(parents=True, exist_ok=True); log = {}
-    for o in (o for o in OPTIONS if o["engine"] == engine):
+    only = set(filter(None, os.environ.get("QC_ONLY", "").split(",")))
+    for o in (o for o in OPTIONS if o["engine"] == engine and (not only or o["id"] in only)):
         for seed in o.get("seeds") or (None,):
             t0 = time.time(); k = o["id"] + ("" if seed is None else f"-take{seed}")
             try:

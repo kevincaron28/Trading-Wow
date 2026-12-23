@@ -21,6 +21,10 @@ jobs:
     env:
       OUT: ${{ github.workspace }}/voice-options-fr
       HF_HUB_DISABLE_TELEMETRY: '1'
+      # Dec 23 evening: round 3 found no deep Quebec voice for G in the first 6 files; this run searches 24 for G only and
+      # publishes to its own folder (options-fr-quebec-clones-g/), so E, F and H stay as Kevin heard them.
+      QC_ONLY: 'G'
+      QC_PARTS: '24'
       GOLDCANDLE_QWEN: '0'   # the Kokoro step needs no Qwen clone environment; the Qwen step makes its own below
     steps:
       - uses: actions/checkout@v4
@@ -65,7 +69,7 @@ jobs:
           D="$RUNNER_TEMP/pub"; mkdir -p "$D" && cd "$D"
           git init -q && git checkout -q -b voice-previews
           git pull -q "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" voice-previews || true
-          R=options-fr-quebec-clones   # round 3 (real Quebec accents); rounds 1 and 2 stay in options-fr/ and options-fr-quebec/
+          R=options-fr-quebec-clones${QC_ONLY:+-$(echo $QC_ONLY | tr 'A-Z,' 'a-z-')}   # round 3 (real Quebec accents); rounds 1 and 2 stay in options-fr/ and options-fr-quebec/
           rm -rf $R && mkdir -p $R && cp -r "$OUT"/mp3/. $R/ 2>/dev/null || true
           cp "$OUT"/report.* "$OUT"/make-*.json "$OUT"/refs/refs.json $R/ 2>/dev/null || true
           mkdir -p $R/wav && cp "$OUT"/wav/host-*.wav $R/wav/ 2>/dev/null || true
