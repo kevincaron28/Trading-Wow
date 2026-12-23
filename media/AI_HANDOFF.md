@@ -313,6 +313,11 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   (`make_by`: all but the daily must start by 00:00 UTC). Raid prep also no longer gets a second copy the evening before.
 - 2026-12-23 (Claude): `studio3d/show_pick.py` skips a Wowhead news story whose Short title a Short of the same day
   already has, made or picked (Dec 22: w384328 and w384329 were both "New Forever hotfixes", read with one fixed line).
+- 2026-12-23 (Claude; Kevin: "the weekly recap should go out a lot sooner, data will be stale if we push release times far
+  from when videos finish rendering"): the set release times are gone. Regular shows go public the moment they are
+  finished; one finished between midnight and 7 AM Toronto waits for 7 AM (`media/release.py` HOLD). Alerts and news at
+  once as before. `GOLDCANDLE_RELEASE_TIMES=off` drops the night hold too. goldcandle-status.json `schedule` now gives
+  each show's start plus its usual render minutes as its release, and `release_rule` says how releases work.
 - 2026-12-22 (Claude; Kevin: "some information will be out of date depending on the show and release times"): release times
   (`media/release.py` RELEASE) now keep the figures at most about 5 hours old: daily 11 AM and raid prep noon (both from the
   recap ending 7 AM; raid prep starts 9:30 AM, after the daily), faction show Sun 7 PM with its start moved to 4:30 PM (it

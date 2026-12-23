@@ -1,21 +1,19 @@
 """When each GoldCandle show goes public (Kevin, Dec 22: "optimise release schedule with raid times and popular watch time
-periods, calculate the render time", then "some information will be out of date depending on the show and release times").
+periods, calculate the render time", then "some information will be out of date depending on the show and release times",
+then "the weekly recap should go out a lot sooner, data will be stale if we push release times far from when videos
+finish rendering").
 
 Shows render as soon as their data is ready (studio3d/show_pick.py START: daily 7:30 AM, raid prep Tuesday and Friday
-9:30 AM, weekly Tuesday 10:30 AM, faction show Sunday 4:30 PM, Toronto time), one at a time. Measured Dec 20 to 22, a
-short show takes about 60 to 80 minutes from start to finished video with Kevin's PC helping (long ones took 100 to 190).
+9:30 AM, weekly Tuesday 10:30 AM, faction show Sunday 4:30 PM, Toronto time), one at a time, and go public the moment
+they are finished. The one hold is the night: a show finished between midnight and 7 AM Toronto (HOLD) goes public at
+7 AM, when people are up. Price alerts and Blizzard news always post the moment they are ready.
+Before Dec 23 the regular shows waited for set times (daily 11 AM, raid prep noon, faction show 7 PM, weekly 8 PM); on
+Dec 22 the weekly finished around 2 AM and would have waited 18 hours. media/fresh_check.py still holds a show whose buy
+or sell call no longer matches the latest prices.
+The publish job skips a show that is held for the morning; the catch-up job (media/catch_up.py, every 30 minutes) posts
+it once 7 AM has passed.
 
-RELEASE (Toronto time) keeps the figures fresh: the daily at 11 AM and raid prep at noon (both from the recap that ends at
-7 AM, so 4 to 5 hours old when they air, and raid prep is out well before raid night); the faction show Sunday 7 PM (its
-prices are read at 4:30 PM); the weekly recap Tuesday 8 PM (a reset-to-reset week, nothing in it says "today", so it keeps
-the evening, when Shorts are watched most: Buffer's study of 1.8 million YouTube videos puts Shorts' best hours at 6 to 11
-PM). Price alerts and Blizzard news are news: they post the moment they are ready. Before Dec 22 the daily aired at 6 PM
-(11 hours after its data) and raid prep at 4:30 PM (9 and a half). media/fresh_check.py still holds a show whose buy or
-sell call no longer matches the latest prices.
-A show whose release time has passed (a late render) posts at once. The publish job skips a show whose time hasn't come;
-the catch-up job (media/catch_up.py, every 30 minutes) posts it once its time has passed.
-
-The repository variable GOLDCANDLE_RELEASE_TIMES=off goes back to posting the moment a show is ready.
+The repository variable GOLDCANDLE_RELEASE_TIMES=off drops the night hold too (every show posts the moment it is ready).
 
     python media/release.py episode/publication.json   -> prints the release time (or "now") and exits 0
 """
@@ -24,7 +22,10 @@ import datetime as dt, json, os, re, sys
 from zoneinfo import ZoneInfo
 
 TORONTO = ZoneInfo("America/Toronto")
-RELEASE = {"raid": (12, 0), "daily": (11, 0), "weekly": (20, 0), "gap": (19, 0)}   # Toronto time; alert and news: at once
+REGULAR = ("daily", "raid", "weekly", "gap")   # alert and news: always at once
+HOLD = (7, 0)   # Toronto: a regular show finished before 7 AM goes public at 7 AM
+# Minutes from a show's start to its finished video when recent runs say nothing (show_status.py render_minutes).
+MINUTES = {"daily": 150, "raid": 150, "weekly": 180, "gap": 150}
 EP = re.compile(r"^goldcandle-\d+-([a-z]+)-(\d{4}-\d{2}-\d{2})")
 
 
@@ -33,14 +34,14 @@ def on(env=None):
 
 
 def release_at(kind, made_at, env=None):
-    """When a show of this kind, finished (or picked) at made_at (aware datetime), goes public; None means at once.
-    It is the first release time at or after the show's start day in Toronto: a daily finished at 8:40 AM goes out at
-    11 AM the same day; one finished at noon (a late render) is already past its time and goes out at once."""
-    if not on(env) or kind not in RELEASE:
+    """When a show of this kind, finished at made_at (aware datetime), goes public; None means at once. A regular show
+    finished between midnight and 7 AM Toronto waits until 7 AM that morning; any other time it goes out at once."""
+    if not on(env) or kind not in REGULAR:
         return None
     local = made_at.astimezone(TORONTO)
-    h, m = RELEASE[kind]
-    return dt.datetime.combine(local.date(), dt.time(h, m), TORONTO).astimezone(dt.timezone.utc)
+    if local.time() >= dt.time(*HOLD):
+        return None
+    return dt.datetime.combine(local.date(), dt.time(*HOLD), TORONTO).astimezone(dt.timezone.utc)
 
 
 def waiting(md, now, made_at=None, env=None):
@@ -65,9 +66,12 @@ def waiting(md, now, made_at=None, env=None):
 STARTS = {"daily": ((12, 30), range(7)), "weekly": ((15, 30), (1,)), "raid": ((14, 30), (1, 4)), "gap": ((21, 30), (6,))}
 
 
-def schedule(now=None):
-    """The next start and release of each regular show, for the owner dashboard (UTC ISO strings), soonest first."""
+def schedule(now=None, minutes=None):
+    """The next start and expected public release of each regular show, for the owner dashboard (UTC ISO strings),
+    soonest first. The release is the start plus the usual minutes to make it (minutes: median per kind from recent
+    runs, else MINUTES), held to 7 AM when that lands in the night."""
     now = now or dt.datetime.now(dt.timezone.utc)
+    minutes = {**MINUTES, **(minutes or {})}
     iso = lambda t: t.astimezone(dt.timezone.utc).isoformat().replace("+00:00", "Z")
     out = []
     for kind, ((h, m), days) in STARTS.items():
@@ -75,7 +79,8 @@ def schedule(now=None):
             day = now.date() + dt.timedelta(days=i)
             start = dt.datetime.combine(day, dt.time(h, m), dt.timezone.utc)
             if day.weekday() in days and start > now:
-                out.append({"kind": kind, "start": iso(start), "release": iso(release_at(kind, start) or start)})
+                done = start + dt.timedelta(minutes=minutes[kind])
+                out.append({"kind": kind, "start": iso(start), "release": iso(release_at(kind, done) or done)})
                 break
     return sorted(out, key=lambda x: x["start"])
 
