@@ -479,6 +479,16 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   on 30, PC fallback parts on 12, leaving 10 for posting, alerts, watchdogs and other repos (`render_budget.GITHUB_SLOTS`,
   `render_split.estimate` lanes). A 62-part show takes two rounds of machines instead of four.
 
+- [x] **F17. Scheduled shows can't be starved, and posting shows don't wait on the PC (Dec 23).** The Dec 22 weekly sat 18
+  hours: it lost the queue to raid prep, then to two news Shorts (urgent news counted as due "now", the weekly only by
+  midnight), then its own day ended. Now a daily, weekly or raid prep counts as due two hours after its normal start at the
+  latest (`show_pick.latest_start`), so news can't keep jumping it. Posting shows render on GitHub only (30 machines on Pro):
+  the Dec 22 Dragonbreath Short took 6.5 hours when the PC stopped part-way. The file GOLDCANDLE_SHOW_USE_PC brings the PC back.
+- [ ] **F18. Two queues: news and alerts in one, scheduled shows in the other (Dec 23, from Kevin's ask to run the late
+  weekly beside the daily).** With 40 machines on Pro, two posting shows could render at once (about 20 machines each), so a
+  news Short never waits behind a 45-minute show and the reverse. Needs a lane per run (concurrency group, show_pick
+  --lane, the resume and render watch logic) and care that both lanes never pick the same show. Size: M. Free.
+
 **Suggested order:** F1 first, because February 4 is a fixed date and the first hours can't be collected later; then F2 and
 F3, which reuse what the news and raid shows already read; then F4 and F5. Nothing public changes until Kevin has seen a
 sample.

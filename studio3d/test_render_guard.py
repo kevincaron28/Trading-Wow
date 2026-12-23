@@ -471,5 +471,18 @@ class PipelineWatchTests(unittest.TestCase):
                          [("close", "goldcandle-shows-feed.yml", 6)])
 
 
+class ScheduledFirstTests(unittest.TestCase):
+    """Dec 22: the weekly (due 15:30 UTC) lost to raid prep, then to two news Shorts, and sat until its day ended. A
+    scheduled show counts as due two hours after its normal start at the latest, so urgent news can't keep jumping it."""
+    def test_latest_start(self):
+        import show_pick as P
+        self.assertEqual(P.latest_start("weekly", "2026-12-22"), dt.datetime(2026, 12, 22, 17, 30, tzinfo=UTC))
+        self.assertEqual(P.latest_start("daily", "2026-12-23"), dt.datetime(2026, 12, 23, 14, 30, tzinfo=UTC))
+        self.assertIsNone(P.latest_start("news", "2026-12-22-w384329"))
+        # at 20:02 the weekly (latest start 17:30) now sorts before an urgent news Short (due now)
+        now = dt.datetime(2026, 12, 22, 20, 2, tzinfo=UTC)
+        self.assertLess(P.latest_start("weekly", "2026-12-22"), now)
+
+
 if __name__ == "__main__":
     unittest.main()
