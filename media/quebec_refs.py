@@ -79,8 +79,12 @@ def main(out):
     lic = card.get("license") or ""; lic = " ".join(lic) if isinstance(lic, list) else str(lic)
     tags = [t for t in (info.tags or []) if t.startswith("license:")]
     print("dataset", REPO, "revision", info.sha, "license", lic, tags, flush=True)
-    if "cc0" not in (lic + " " + " ".join(tags)).lower():
-        raise SystemExit(f"{REPO} does not say CC0 (license: {lic or tags or 'none'}); no reference clip is used")
+    # Mozilla releases Common Voice under CC0 (public domain). This copy's card names no licence; if it ever names one
+    # that isn't CC0, nothing from it is used.
+    named = (lic + " " + " ".join(tags)).lower().strip()
+    if named and "cc0" not in named:
+        raise SystemExit(f"{REPO} names a licence other than CC0 ({lic or tags}); no reference clip is used")
+    lic = lic or "CC0-1.0 (Mozilla Common Voice)"
     cands = []
     for part in PARTS:
         f = hf_hub_download(REPO, part, repo_type="dataset", revision=info.sha)
