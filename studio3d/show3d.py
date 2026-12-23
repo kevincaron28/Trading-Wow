@@ -889,7 +889,8 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
         b["cues"] = v2.card_cues(b["scene"], words) if b["role"] == "story" and b["scene"] else []
     hdr = header(show); clock = data_clock(show)
     first_story = first_stories(beats)
-    life = camera_life_on(); figs = [figure_time(b) for b in beats]; stamps = figure_stamps(beats) if FS.on() else [None] * len(beats)
+    # the shared newsroom's cameras move in 3D now (show_shots.tv_moves): the 2D push and sway would stack on them
+    life = camera_life_on() and not (fr.stage and fr.stage.get("moves3d")); figs = [figure_time(b) for b in beats]; stamps = figure_stamps(beats) if FS.on() else [None] * len(beats)
     statics = {}
     for k, b in enumerate(beats):
         if b["shot"] == "chart" or lead_split(b, first_story.get((b["kind"], b["speaker"])) == k) is not None:

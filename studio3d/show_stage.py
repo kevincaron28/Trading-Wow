@@ -518,12 +518,11 @@ for b in beats:
         cuts = [t0] + [t for t, _ in own.get(spk, []) if t0 < t < t1]
         for t in cuts: plan.append((t, own_cam(spk, t) if spk in heads else 'STAGE_WIDE', spk))
     if b['role'] == 'sign':
-        plan.append((t0 + min(0.6, 0.25 * b['length']), 'CLOSE_grix', 'grix'))   # show3d.sign_split (2 s close, ROADMAP item 36)
-plan.sort(key=lambda x: x[0])
-merged = []
-for t, c, s in plan:
-    if merged and merged[-1][1] == c: continue
-    merged.append((t, c, s))
+        if SH.classic():
+            plan.append((t0 + min(0.6, 0.25 * b['length']), 'CLOSE_grix', 'grix'))   # show3d.sign_split (2 s close, ROADMAP item 36)
+        else:   # no 0.6 s flash of the room: the sign-off opens on Grix and pulls back (show_shots.tv_moves)
+            plan = [p_ for p_ in plan if p_[0] != t0] + [(t0, 'CLOSE_grix', 'grix')]
+merged = SH.tidy_cuts(plan)
 scene.timeline_markers.clear()
 for t, c, s in merged:
     m = scene.timeline_markers.new(c, frame=fr(t)); m.camera = bpy.data.objects[c]
@@ -723,7 +722,7 @@ lost = [f'{g} in {c}' for c in cut_frames if c not in ('STAGE_WIDE', 'ESTABLISH'
         if not (0.05 < uv[c][g][0] < 0.95 and 0.2 < uv[c][g][1] < 0.95)]
 print('STAGE check faces in frame: %s' % ({c: {g: uv[c][g] for g in sorted(subjects(c))} for c in cut_frames if c not in ('STAGE_WIDE', 'ESTABLISH')}), flush=True)
 if lost: raise SystemExit('STAGE ERROR: face out of frame: ' + ', '.join(lost))
-a.shots.write_text(json.dumps(dict(stage=True, cameras=[dict(start=t, camera=c, speaker=s) for t, c, s in merged], head_uv=uv), indent=2))
+a.shots.write_text(json.dumps(dict(stage=True, moves3d=not SH.classic(), cameras=[dict(start=t, camera=c, speaker=s) for t, c, s in merged], head_uv=uv), indent=2))
 # Goblin-tech atmosphere (wow_look.py): lantern light, steam, turning gears, weathered skin. WOW_LOOK=0 turns it off.
 import os
 if os.environ.get('WOW_LOOK', '1') != '0':
