@@ -122,7 +122,10 @@ def topic(story: dict) -> dict | None:
 
     Returns title (short screen headline), metric (screen tag), voice (Grix's line), kind (for repeats and ordering)."""
     t = story["text"]; low = t.lower()
-    live = bool(re.search(r"\b(has|have) (just )?been (nerfed|buffed|changed|fixed|hotfixed)|\bjust (been )?(nerfed|buffed)|\bnow live\b|\blive now\b", low))
+    sub = subject(story.get("title") or t.split(". ")[0])
+    # Dec 23: "Rogue DMT Nerfed" (a headline in the past tense) is a change already made, not one "on the way".
+    live = bool(re.search(r"\b(has|have) (just )?been (nerfed|buffed|changed|fixed|hotfixed)|\bjust (been )?(nerfed|buffed)|\bnow live\b|\blive now\b", low)) \
+        or bool(sub and sub["verb"].endswith("ed") and not re.search(r"\b(coming|tomorrow|incoming|next reset|planned|will be)\b", low))
     when = ("now" if live else
             "with tomorrow's weekly reset" if "tomorrow" in low and re.search(r"reset|maintenance", low) else
             "tomorrow" if "tomorrow" in low else
@@ -151,7 +154,6 @@ def topic(story: dict) -> dict | None:
                     voice=(f"{C} players, {way} just went live. {extra}" if live else f"{C} players, {way} are on the way {when}. {extra}"))
     # Kevin, Dec 22: "the patch notes and updates episodes actually list the updates": a hotfix or patch story names what
     # changed (from its headline, and Blizzard's own lines when the forum has them, media/news.py), or it gets no Short.
-    sub = subject(story.get("title") or t.split(". ")[0])
     if re.search(r"\bhotfix", low) or (sub and sub["verb"] in ("hotfixed", "fixed", "removed", "disabled", "reverted")):
         if not sub: return None
         what, verb = sub["what"], sub["verb"]
@@ -197,6 +199,71 @@ def topic(story: dict) -> dict | None:
         return dict(kind="gear", title=f"Gear buffs {short_when}".replace(" soon", ""), metric="BUFF",
                     voice=f"Blizzard is buffing gear in Forever {when}. Buffed items can jump in price, so check yours before you sell.")
     return None
+
+
+# ---------------------------------------------------------------- the story's own change list (Kevin, Dec 23)
+# "the rogue hotfix video still doesnt have details on what the hotfixes are ... on wow head sites all patch notes changes etc
+# are always shown". Wowhead's article page carries the changes in its post markup (BBCode passed to WH.markup.printHtml),
+# inside [quote] blocks, with items, spells and creatures as [item=ID] / [spell=ID] / [npc=ID] and their names in the page's
+# WH.Gatherer.addData(type, env, {...}) calls (1 creature, 3 item, 5 quest, 6 spell). Only those listed changes are read,
+# as facts (the thing, what changed, old and new values); Wowhead's own sentences around them are not.
+ARTICLE_TYPES = {"1": "npc", "3": "item", "5": "quest", "6": "spell"}
+
+
+def fetch_article(link: str) -> str:
+    """The story's article page (its www.wowhead.com/news= link redirects to the full page)."""
+    return fetch(link).decode("utf-8", "replace")
+
+
+def article_parts(page: str) -> tuple[str, dict]:
+    """(post markup, {("item", "3824"): "Shadow Oil", ...}) from an article page; ("", {}) when the page has neither."""
+    import json
+    m = re.search(r"WH\.markup\.printHtml\(", page)
+    markup = ""
+    if m:
+        try: markup = json.JSONDecoder().raw_decode(page[m.end():].lstrip())[0]
+        except ValueError: markup = ""
+    names = {}
+    for a in re.finditer(r"WH\.Gatherer\.addData\((\d+),\s*\d+,\s*", page):
+        kind = ARTICLE_TYPES.get(a.group(1))
+        if not kind: continue
+        try: data = json.JSONDecoder().raw_decode(page[a.end():])[0]
+        except ValueError: continue
+        for i, v in (data.items() if isinstance(data, dict) else []):
+            if isinstance(v, dict) and v.get("name_enus"): names[(kind, str(i))] = html.unescape(str(v["name_enus"]))
+    return (markup if isinstance(markup, str) else ""), names
+
+
+def _plain_change(text: str, names: dict) -> str:
+    def name(m):
+        return names.get((m.group(1), m.group(2)), "")
+    t = text.replace("\r", " ").replace("\n", " ")
+    t = re.sub(r"\[(item|spell|npc|quest)=(\d+)[^\]]*\]", name, t)
+    t = re.sub(r"\[del\](.*?)\[/del\]\s*\[ins\](.*?)\[/ins\]", lambda m: f"from {m.group(1).strip()} to {m.group(2).strip()}", t)
+    t = re.sub(r"\[ins\](.*?)\[/ins\]", lambda m: f"now {m.group(1).strip()}", t)
+    t = re.sub(r"\[del\](.*?)\[/del\]", lambda m: f"no longer {m.group(1).strip()}", t)
+    t = re.sub(r"\[url=[^\]]*\](.*?)\[/url\]", r"\1", t)
+    t = re.sub(r"\[[^\]]*\]", " ", t)
+    t = html.unescape(" ".join(t.split())).strip(" -–:")
+    t = re.sub(r"\b(.{3,40}?) and \1\b", r"\1", t)          # "Bloodfang and Bloodfang" (two ranks of one spell)
+    t = re.sub(r"^(.{3,40}?) - \1\b", r"\1", t)              # "Dragonbreath Chili - Dragonbreath Chili spell power..."
+    return t
+
+
+def article_changes(markup: str, names: dict, limit: int = 14) -> list[str]:
+    """The changes the article lists, one plain line each ("Shadow Oil - Shadow Bolt spell power coefficient removed (was
+    0.56)"): every [li] of its [quote] blocks, or a quote's whole text when it has no list. Lines naming nothing we could
+    resolve, and lines without a word of change, are left out."""
+    out = []
+    for q in re.findall(r"\[quote[^\]]*\](.*?)\[/quote\]", markup or "", re.S | re.I):
+        items = re.findall(r"\[li\](.*?)\[/li\]", q, re.S | re.I) or [q]
+        for it in items:
+            line = _plain_change(it, names)
+            if len(line) < 8 or not re.search(r"[A-Za-z]{3}", line): continue
+            if re.search(r"\[(item|spell|npc)=", it) and not re.search(r"\[(item|spell|npc)=(\d+)", it): continue
+            if line not in out: out.append(line)
+            if len(out) == limit: return out
+    return out
 
 
 WINDOW = dt.timedelta(hours=24)   # a story can still get its Short for a day after Wowhead posts it
