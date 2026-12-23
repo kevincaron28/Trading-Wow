@@ -11,6 +11,14 @@ on:
         description: 'Model address (blank: Qwen2.5-1.5B-Instruct Q4_K_M)'
         required: false
         default: ''
+      timeout:
+        description: 'Seconds for the whole pass per show (a bigger model needs more)'
+        required: false
+        default: '90'
+      real:
+        description: 'Also try the real episodes (daily, weekly, raid prep, news) from the live data, as a show would plan them'
+        type: boolean
+        default: true
 permissions:
   contents: read
   actions: read
@@ -25,6 +33,7 @@ jobs:
       OUT: ${{ github.workspace }}/ai-polish-preview
       GH_TOKEN: ${{ github.token }}
       GOLDCANDLE_AI_POLISH_GGUF: ${{ inputs.gguf }}
+      GOLDCANDLE_AI_POLISH_TIMEOUT: ${{ inputs.timeout }}
     steps:
       - name: Where the model goes
         run: echo "AI_DIR=$RUNNER_TEMP/ai-polish" >> "$GITHUB_ENV"
@@ -51,6 +60,32 @@ jobs:
               python studio3d/script_polish.py summary "$OUT/$name-$mode.json" > "$OUT/$name-$mode.md" 2>/dev/null || true
               { echo "### $case ($mode)"; cat "$OUT/$name-$mode.md"; echo; } | tee -a "$GITHUB_STEP_SUMMARY"
             done
+          done
+      - name: Real episodes from the live data (today's daily, the latest weekly, raid prep and news)
+        if: inputs.real
+        run: |
+          pip install -q Pillow numpy
+          python - <<'PY'
+          import datetime as d, subprocess, pathlib, zoneinfo
+          now = d.datetime.now(d.timezone.utc)
+          day = now.date() if (now.hour, now.minute) >= (12, 30) else now.date() - d.timedelta(days=1)
+          wday = now.date() if (now.hour, now.minute) >= (15, 30) else now.date() - d.timedelta(days=1)
+          wkey = (wday - d.timedelta(days=(wday.weekday() - 1) % 7)).isoformat()
+          rkey = day
+          while rkey.weekday() not in (1, 4): rkey -= d.timedelta(days=1)   # raid prep is made on Tuesday and Friday
+          for kind, key in (("daily", day.isoformat()), ("weekly", wkey), ("raid", rkey.isoformat()), ("news", now.date().isoformat())):
+              out = pathlib.Path("real") / kind
+              r = subprocess.run(["python", "media/produce.py", "--kind", kind, "--key", key, "--out", str(out), "--plan-only", "--manual"], capture_output=True, text=True)
+              print(kind, key, "made" if (out / "episode.json").exists() else "none", r.stdout[-300:], r.stderr[-300:])
+          PY
+          for kind in daily weekly raid news; do
+            [[ -f "real/$kind/episode.json" ]] || { echo "no $kind episode today"; continue; }
+            /usr/bin/time -v -o "$OUT/real-$kind.time" \
+              python studio3d/script_polish.py try --episodes real --kinds $kind --mode short \
+                --out "$OUT/real-$kind.json" > "$OUT/real-$kind.txt" 2>&1 || true
+            grep -E "Elapsed|Maximum resident" "$OUT/real-$kind.time" | sed "s/^/real $kind: /"
+            python studio3d/script_polish.py summary "$OUT/real-$kind.json" > "$OUT/real-$kind.md" 2>/dev/null || cat "$OUT/real-$kind.txt"
+            { echo "### real $kind (short)"; cat "$OUT/real-$kind.md"; echo; } | tee -a "$GITHUB_STEP_SUMMARY"
           done
       - uses: actions/upload-artifact@v4
         with:

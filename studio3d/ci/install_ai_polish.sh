@@ -17,9 +17,31 @@ server=$(find "$DIR/llama" -name llama-server -type f 2>/dev/null | head -n1)
 if [ -z "$server" ]; then
   tag=()
   [ -n "${LLAMA_CPP_TAG:-}" ] && tag=("$LLAMA_CPP_TAG")
-  rm -rf "$DIR/llama" "$DIR/llama.zip"
-  gh release download "${tag[@]}" -R ggml-org/llama.cpp --pattern '*-bin-ubuntu-x64.zip' -O "$DIR/llama.zip" \
-    && unzip -q "$DIR/llama.zip" -d "$DIR/llama" && rm -f "$DIR/llama.zip" || fail "llama.cpp download"
+  rm -rf "$DIR/llama" "$DIR/dl"; mkdir -p "$DIR/llama" "$DIR/dl"
+  # The release's CPU build for Linux x64: a .zip in older releases, a .tar.gz in newer ones (Dec 23: the zip pattern found nothing).
+  # Pick the plain CPU build by name (no GPU back end) from the newest release that has one: release file names change, and
+  # "latest" can be a release holding only a tag note (Dec 23: nightly-tag.txt alone).
+  pick=$(gh api "repos/ggml-org/llama.cpp/releases?per_page=15" 2>/dev/null | python3 -c '
+import json, re, sys
+want = sys.argv[1] if len(sys.argv) > 1 else ""
+for r in json.load(sys.stdin):
+    if want and r["tag_name"] != want: continue
+    for a in r.get("assets", []):
+        n = a["name"]; l = n.lower()
+        if "ubuntu" in l and re.search(r"x64|x86_64|amd64", l) and not re.search(r"vulkan|cuda|rocm|hip|sycl|openvino|kompute|musa|arm|aarch64|s390", l) and re.search(r"\.(zip|tar\.gz)$", l):
+            print(r["tag_name"], n); sys.exit(0)
+' "${LLAMA_CPP_TAG:-}")
+  [ -n "$pick" ] || fail "no CPU build for Linux x64 in the recent llama.cpp releases"
+  tag=("${pick%% *}"); asset="${pick#* }"
+  echo "llama.cpp: ${tag[0]} $asset"
+  gh release download "${tag[@]}" -R ggml-org/llama.cpp --pattern "$asset" -D "$DIR/dl" || fail "llama.cpp download"
+  for f in "$DIR"/dl/*; do
+    case "$f" in
+      *.zip) unzip -q "$f" -d "$DIR/llama" ;;
+      *.tar.gz) tar -xzf "$f" -C "$DIR/llama" ;;
+    esac
+  done
+  rm -rf "$DIR/dl"
   server=$(find "$DIR/llama" -name llama-server -type f | head -n1)
   [ -n "$server" ] || fail "no llama-server in the release"
 fi

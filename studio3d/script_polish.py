@@ -183,6 +183,26 @@ def _words(t):
     return len(str(t).split())
 
 
+FILLER = set("""that this these those there their they them then than with from into onto over just very what when where
+which while your yours here have been were will would could should about also only even much such some well that's it's
+there's here's what's""".split())
+
+
+def content_words(t):
+    """The words that carry meaning (four letters or more, not a filler word), lower case, without a plural s."""
+    out = set()
+    for w in TOKEN.findall(str(t)):
+        l = w.lower().strip("'’")
+        if len(l) < 4 or l in FILLER or l[0].isdigit(): continue
+        out.add(l[:-1] if l.endswith("s") and not l.endswith("ss") else l)
+    return out
+
+
+def _subsequence(short, long):
+    it = iter(long)
+    return all(w in it for w in short)
+
+
 def gate(orig, new, role="story", known=frozenset()):
     """Reasons a reply line can't replace the original ([] = it may)."""
     o, n = str(orig).strip(), str(new or "").strip(); why = []
@@ -208,6 +228,14 @@ def gate(orig, new, role="story", known=frozenset()):
         why.append(f"fact words changed: {dict(fact_words(n))} for {dict(fact_words(o))}")
     if role in FACT_ROLES and fo == fn and anchors(o) != anchors(n):
         why.append(f"words beside the figures changed: {anchors(n)} for {anchors(o)}")
+    # Dec 23 preview with the real model: two kept lines only cut words ("Flasks, elixirs and potions" -> "Flasks", "Zip,
+    # show me" -> "Zip, show") and one dropped the word that said what moved ("Raid consumable prices" -> "consumables").
+    # A fact line keeps every content word it had; a talk line may not be a plain cut of the original.
+    if role in FACT_ROLES:
+        lost = sorted(content_words(o) - content_words(n))
+        if lost: why.append(f"drops words: {', '.join(lost)}")
+    ow, nw = [w.lower() for w in TOKEN.findall(o)], [w.lower() for w in TOKEN.findall(n)]
+    if role not in FACT_ROLES and len(nw) < len(ow) and _subsequence(nw, ow): why.append("only cuts words from the line")
     for p in L._BAN:   # nothing the bank gate refuses that the original didn't say already
         m = p.search(n)
         if m and not p.search(o): why.append(f"adds {m.group(0)!r}")
