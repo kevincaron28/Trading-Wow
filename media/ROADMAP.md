@@ -451,6 +451,16 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   Dec 22 Arcanum of Rapidity or Dragonbreath Chili changes. So the news page would only help when the forum can't be read:
   read it as a fallback in `media/news.py` when the forum's JSON fails. Size: S. Free. Status: on hold, Kevin's word.
 
+- [x] **F14. News Shorts say every change, for every kind of alert (Kevin, Dec 23: "make sure this works for every alert and
+  wont break in the future").** Done Dec 23. Every Wowhead story's own article is read (`wowhead.article_changes`): item and
+  spell together, the article's lists kept apart ("Four items", "Eight more effects"), old values said, tooltip effects in
+  plain words, one card per list with a row per change. Tests from real articles of each kind (class, raid, hotfix, craft,
+  policy, other) and real Blizzard posts (hotfixes, class tuning, PTR notes, a letter) in `media/fixtures`, run by
+  goldcandle-checks on every change. `show_script.check` stops a news Short that would drop a listed change (render alert),
+  and `produce.py` names `wowhead-changes` (a change story with no readable list) and `wowhead-layout` (an article page with
+  no post text) in the news source alert. Open: a Blizzard hotfix post with more than six changes says six and the card
+  gives the full count; a Short can't fit 26.
+
 **Suggested order:** F1 first, because February 4 is a fixed date and the first hours can't be collected later; then F2 and
 F3, which reuse what the news and raid shows already read; then F4 and F5. Nothing public changes until Kevin has seen a
 sample.

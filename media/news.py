@@ -375,38 +375,108 @@ def forum_has_post(tracker, day: dt.date) -> bool:
     start = dt.datetime.combine(day, dt.time(0), UTC)
     return bool(forever_posts(tracker, start, start + dt.timedelta(days=1))) if isinstance(tracker, dict) else False
 
-def article_scenes(lines: list[str]) -> list[dict]:
+# How a kind of change is said in plain words, and what it means (Kevin, Dec 23: "say it plainly"). Keyed by the change
+# with its numbers taken out; anything not here is said the way the list has it.
+PLAIN = {
+    "spell power coefficient removed": ("no longer scale with spell power",
+                                        "Spell power gear and consumables no longer make them hit harder."),
+}
+AURA = [(r"\bMod Melee Attack Speed\b", "melee attack speed"), (r"\bMod Ranged Attack Speed\b", "ranged attack speed"),
+        (r"\bRanged and melee attack speed\b", "ranged and melee attack speed"), (r"\bSpell Speed\b", "spell haste"),
+        (r"\bApply Aura:\s*", ""), (r"\s+-\s*%", "")]
+NUMBER_WORDS = {2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten",
+                11: "Eleven", 12: "Twelve"}
+
+
+def _aura(text: str) -> str:
+    """A tooltip effect in plain words: "Ranged and Mod Melee Attack Speed 1%" -> "1% ranged and melee attack speed"."""
+    t = re.sub(r"^effect\s*#?\d+\s*:?\s*", "", text.strip(), flags=re.I)
+    for pat, rep in AURA: t = re.sub(pat, rep, t, flags=re.I)
+    t = " ".join(t.split()).strip(" :")
+    m = re.match(r"^(.*?)\s+(-?\d+(?:\.\d+)?%)$", t)
+    return f"{m.group(2)} {m.group(1)[0].lower() + m.group(1)[1:]}" if m else t
+
+
+def _label(c: dict) -> str:
+    """How a change's thing is named: "Shadow Oil's Shadow Bolt", or one name when the item and its spell share it."""
+    if c["spell"] and c["spell"] != c["thing"]: return f"{c['thing']}'s {c['spell']}"
+    return c["thing"] or c["spell"]
+
+
+def article_scenes(changes: list[dict], subject: str = "") -> list[dict]:
     """Cards and lines for the changes a Wowhead article lists (wowhead.article_changes), every one said (Kevin, Dec 23).
-    Changes of one kind ("... spell power coefficient removed (was 0.56)") make one card with a row each and one line that
-    names every thing with its old value; any other change is its own card, said as written."""
-    rows = []
-    for line in lines:
-        old = re.search(r"\(was ([^)]+)\)", line)
-        core = re.sub(r"\s*\(was [^)]+\)", "", line).strip().rstrip(".")
-        name, rest = core.split(" - ", 1) if " - " in core else ("", core)
-        rows.append(dict(line=line, name=name.strip(), rest=rest.strip(), old=old.group(1).strip() if old else "",
-                         key=" ".join(rest.lower().split()[-4:])))
-    count = {}
-    for r in rows: count[r["key"]] = count.get(r["key"], 0) + 1
-    out, done = [], set()
-    for r in rows:
-        if count[r["key"]] > 1 and len(r["key"].split()) >= 2:
-            if r["key"] in done: continue
-            done.add(r["key"])
-            group = [g for g in rows if g["key"] == r["key"]]
-            what = lambda g: g["name"] or re.sub(re.escape(g["key"]) + r"$", "", g["rest"], flags=re.I).strip() or g["rest"]
-            tail = r["key"][0].upper() + r["key"][1:]
-            said = [f"{what(g)}, was {g['old']}" if g["old"] else what(g) for g in group]
-            num = lambda v: float(v) if re.fullmatch(r"-?\d+(\.\d+)?", v) else 1.0
-            out.append(dict(label="CHANGES", title=short(tail, 8), metric=str(len(group)), tone="down" if re.search(r"remov|reduc|nerf|lower", tail, re.I) else "gold",
-                            note="Every change, from Wowhead's write-up", voice=f"{tail} for {len(group)}: " + "; ".join(said) + ".",
-                            rows=[dict(key=what(g)[:28], label=(f"was {g['old']}" if g["old"] else "changed"), value=num(g["old"]) if g["old"] else 1.0,
-                                       tone="down", bare=True) for g in group[:12]]))
-        else:
-            text = re.sub(r"^Effect #(\d+)\s*:", r"Effect \1:", r["line"]).replace(" : ", ": ")
-            text = text if text.endswith((".", "!")) else text + "."
+    Changes of one kind in one list ("... spell power coefficient removed (was 0.56)") make one card, with a row each
+    (item, spell, old value), and one line that names every thing with its old value; a list that isn't the first is
+    said as more of them. Tooltip effect lines become one plain sentence about what the item gives now. Anything else is
+    its own card, said as written. subject: the item or thing the story is about (used for effect lines)."""
+    out, meant = [], set()
+    effects = [c for c in changes if c["effect"]]
+    tooltip = [c for c in changes if not c["effect"] and re.match(r"(enchant|tooltip|item)\s+text\b", c["text"], re.I)]
+    if effects:
+        now = [_aura(c["after"]) for c in effects if _aura(c["after"])]
+        who = subject or (effects[0]["thing"] if effects[0]["thing"] else "It")
+        said = f"{who} now gives " + " and ".join(now) + "." if now else ""
+        for c in tooltip:
+            m = re.search(r"from (.+?) to (.+)$", c["text"])
+            if m: said += f" Its tooltip now reads {m.group(2).strip().rstrip('.')}, not {m.group(1).strip()}."
+        # a row for what each effect gives now ("new" where it gave nothing before), and the tooltip's new text
+        rows = [dict(key=_aura(c["after"]), label="new" if not re.search(r"\d", _aura(c["before"])) else "now", value=1.0, tone="up",
+                     bare=True, nobar=True) for c in effects[:8] if _aura(c["after"])]
+        for c in tooltip:
+            m = re.search(r"from (.+?) to (.+)$", c["text"])
+            if m: rows.append(dict(key=f"Tooltip: {m.group(2).strip().rstrip('.')}", label="now", value=1.0, tone="up", bare=True, nobar=True))
+        out.append(dict(label="CHANGE", title=short(f"{who} now gives " + (now[-1] if now else "more"), 9), metric="BUFF", tone="up",
+                        note="Every change, from Wowhead's write-up", voice=said.strip(), rows=rows))
+    rest = [c for c in changes if not c["effect"] and c not in tooltip] + ([c for c in tooltip] if not effects else [])
+    # Blizzard's own percent lines quoted in the article ("Mage > Fireball base damage increased by 13%") are read the way
+    # the forum show reads them: one line per class and direction with every figure (group_line, group_card).
+    steps, keep = {}, []
+    for c in rest:
+        words = c["text"].split(" ", 1)
+        head, text = (words[0], words[1]) if len(words) > 1 and is_class(words[0]) else ("", c["text"])
+        st = step(text.rstrip("."))
+        if st: steps.setdefault((c["block"], st[1], st[2]), []).append((c, st, head))
+        else: keep.append(c)
+    for k, items in steps.items():
+        head = next((h for _, _, h in items if h), "")
+        if len(items) == 1: keep.append(items[0][0]); continue
+        items = [(c, st) for c, st, _ in items]
+        sts = [st for _, st in items]
+        sc = group_card(head, sts, len(changes)); sc["voice"] = group_line(head, sts)
+        m = meaning(head, sts[0][1], sts[0][2])
+        if m: sc["voice"] += " " + m
+        sc["note"] = "Every change, from Wowhead's write-up"
+        out.append(sc)
+    rest = [c for c in rest if c in keep]
+    groups, order = {}, []
+    for c in rest:
+        key = (c["block"], re.sub(r"[-\d.%]+", "#", c["rest"].lower()).strip())
+        if key not in groups: groups[key] = []; order.append(key)
+        groups[key].append(c)
+    first_block = min((c["block"] for c in rest), default=0)
+    for key in order:
+        group = groups[key]
+        if len(group) == 1:
+            c = group[0]
+            text = c["text"] if c["text"].endswith((".", "!")) else c["text"] + "."
             out.append(dict(label="CHANGE", title=short(text, 11), metric=verb_tag(text), tone="gold",
-                            note="From Wowhead's write-up", voice=text))
+                            note="Every change, from Wowhead's write-up", voice=text))
+            continue
+        kind = key[1].replace("#", "").strip(" .")
+        plain, means = PLAIN.get(kind, (kind, ""))
+        n = len(group)
+        if key[0] == first_block:
+            who = f"{NUMBER_WORDS.get(n, str(n))} {'items' if all(c['item'] for c in group) else 'effects'}"
+        else:
+            who = f"{NUMBER_WORDS.get(n, str(n))} more effects"
+        said = "; ".join(f"{_label(c)}, {c['value']}" if c["value"] else _label(c) for c in group)
+        voice = f"{who} {plain}: {said}."
+        if means and kind not in meant: voice += " " + means; meant.add(kind)
+        tone = "down" if re.search(r"remov|reduc|nerf|lower|no longer", plain, re.I) else "up" if re.search(r"increas|buff", plain, re.I) else "gold"
+        out.append(dict(label="CHANGES", title=short(f"{who} {plain}", 9), metric=str(n), tone=tone,
+                        note="Every change, from Wowhead's write-up", voice=voice,
+                        rows=[dict(key=(f"{c['thing']} · {c['spell']}" if c["spell"] else c["thing"])[:40], label=c["value"] or "changed",
+                                   value=1.0, tone=tone if tone != "gold" else "down", bare=True, nobar=True) for c in group[:12]]))
     return out
 
 
@@ -449,7 +519,7 @@ def wowhead_episode(story: dict, catalog: dict, prices: dict, key: str, base_epi
         first = re.split(r"(?<=[.!?])\s+", scene["voice"].strip())
         scene["voice"] = first[0]
         scene["note"] += " • every change from the write-up"
-        ep["scenes"] += article_scenes(listed); ep["full_list"] = True
+        ep["scenes"] += article_scenes(listed, story.get("what") or ""); ep["full_list"] = True
     elif story.get("kind") in DETAIL_KINDS and not ep.get("blizzard"):
         return None
     if hit: add_price(scene, hit, prices, speech_gold)
@@ -560,7 +630,9 @@ def blizzard_episode(tracker: dict, post_loader, catalog: dict, prices: dict, ke
     title = re.sub(r"^(world of warcraft:?\s*|wow:?\s*)?forever\s*[:\-–]?\s*", "", str(topic.get("title") or ""), flags=re.I).strip() or "WoW Forever news"
     label = label_for(str(topic.get("title") or ""))
     names = catalog_names(catalog)
-    changes, total = entries(posts, names)
+    # Kevin, Dec 22-23: patch notes and hotfix episodes list the changes. Up to six are said (a long post's market changes
+    # first); the card says how many the post has in all.
+    changes, total = entries(posts, names, limit=6)
     url = f"{FORUM}t/{topic['id']}/{posts[-1].get('post_number', 1)}"
     ep = base_episode("news", key, newest.timestamp())
     stamp = newest.strftime("%H:%M UTC")
@@ -585,6 +657,7 @@ def blizzard_episode(tracker: dict, post_loader, catalog: dict, prices: dict, ke
     ep["scenes"] = [dict(label=label, title=short(title, 10), metric=count, tone="gold",
                          note=f"Official Blizzard forum post • {stamp}", voice=voice)]
     ep["scenes"] += change_scenes(changes, total, prices, speech_gold, pick)
+    if changes: ep["full_list"] = True
     if not changes:
         gist = summary(posts)
         ep["scenes"][0]["voice"] += (" " + pick("news-gist", [f"In their words: {gist} The full post is on the Blizzard forums.",
