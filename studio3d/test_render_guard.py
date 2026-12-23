@@ -245,17 +245,28 @@ class PickOrderTests(unittest.TestCase):
             return mock.Mock(stdout="", stderr="", returncode=0)
         def run(made):
             with tempfile.TemporaryDirectory() as t, mock.patch.object(show_pick, "already_made", side_effect=lambda k, key: key in made), \
+                    mock.patch.object(show_pick, "made_title", side_effect=lambda k, key: f"Blizzard News | {stories[key]} | Dec 22"), \
                     mock.patch.object(show_pick.subprocess, "run", side_effect=fake_run), \
                     mock.patch.object(show_pick, "candidates", return_value=[("news", "2026-12-22")]), \
                     mock.patch.dict("os.environ", {"GITHUB_OUTPUT": f"{t}/out", "GITHUB_ENV": f"{t}/env"}), \
                     mock.patch.object(sys, "argv", ["show_pick.py", "--out", f"{t}/eps"]):
                 show_pick.main()
                 q = json.loads(pathlib.Path(f"{t}/show-queue.json").read_text())["queue"]
-                self.assertFalse(any(x.name.startswith("made-") for x in pathlib.Path(t).iterdir()))
                 return [x["story"] for x in q]
         self.assertEqual(run({"2026-12-22-w384329"}), ["2026-12-22-w384327"])   # the hotfixes Short is out: no second one
         picked = run(set())
         self.assertEqual(len(picked), 2); self.assertIn("2026-12-22-w384327", picked)
+
+    def test_made_title_comes_from_the_runs_show_job(self):
+        import show_pick
+        def fake_run(cmd, **kw):
+            path = cmd[2]
+            if "artifacts?name=" in path: return mock.Mock(stdout="77\n", returncode=0)
+            if "runs/77/jobs" in path: return mock.Mock(stdout="plan\nShow: news 2026-12-22-w384329 | Blizzard News |  New Forever hotfixes | WoW Forever, Dec 22\ncompose\n", returncode=0)
+            return mock.Mock(stdout="", returncode=1)
+        with mock.patch.object(show_pick.subprocess, "run", side_effect=fake_run), mock.patch.dict("os.environ", {"GITHUB_REPOSITORY": "o/r"}):
+            self.assertEqual(show_pick.made_title("news", "2026-12-22-w384329"), "Blizzard News | New Forever hotfixes | WoW Forever, Dec 22")
+            self.assertEqual(show_pick.made_title("news", "2026-12-22-w1"), "")
 
     def test_wowhead_story_short_is_planned_from_eps_news(self):
         import show_pick

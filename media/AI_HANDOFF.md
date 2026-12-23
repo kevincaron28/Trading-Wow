@@ -317,6 +317,7 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   crafting and gear stories name the changed thing and direction from the headline (`wowhead.subject`, `card_title` fits
   26 letters) and read Blizzard's own hotfix lines about it (`news.blizzard_post`, two telling words of the name). No
   subject means no Short; Wowhead's patch-note write-ups get none (the forum post has its own show).
+  Dec 23: a made story's title is read from its run's "Show: <kind> <key> | <title>" job (re-planning it gave none).
 - 2026-12-23 (Claude; Kevin: "the weekly recap should go out a lot sooner, data will be stale if we push release times far
   from when videos finish rendering"): the set release times are gone. Regular shows go public the moment they are
   finished; one finished between midnight and 7 AM Toronto waits for 7 AM (`media/release.py` HOLD). Alerts and news at

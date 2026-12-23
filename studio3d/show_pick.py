@@ -84,6 +84,22 @@ def already_made(kind, key):
         print("could not check", name, e); return True
 
 
+def made_title(kind, key):
+    """The title of the show a scheduled run on main made, from that run's "Show: <kind> <key> | <title>" job
+    (goldcandle-studio3d-show.yml). Dec 23: planning the made story again to read its title came back empty, so the
+    second "New Forever hotfixes" Short was picked anyway."""
+    name = f"goldcandle-live-{kind}-{key}"; repo = os.environ["GITHUB_REPOSITORY"]
+    def ask(path, jq):
+        r = subprocess.run(["gh", "api", f"/repos/{repo}/actions/{path}", "--jq", jq], capture_output=True, text=True)
+        return r.stdout.splitlines() if r.returncode == 0 else []
+    for run in ask(f"artifacts?name={name}&per_page=100",
+                   '.artifacts[]|select(.expired==false and .workflow_run.head_branch=="main")|.workflow_run.id'):
+        for job in ask(f"runs/{run}/jobs?per_page=100", ".jobs[].name"):
+            head = f"Show: {kind} {key} | "
+            if job.startswith(head): return " ".join(job[len(head):].split())[:120]
+    return ""
+
+
 def source_alert(kind, key, out, err, failed):
     """Kevin, Dec 21: a news day must never be missed in silence. When produce.py can't read a news source (a SOURCE DOWN
     line) or the news check fails outright, one alert issue a day (label goldcandle-alert, assigned to the owner, so
@@ -187,10 +203,8 @@ def main():
         for kind, key in sorted(made):
             print("already made", kind, key)
             if kind == "news" and "-w" in key:
-                seen = a.out.parent / f"made-{key}"
-                subprocess.run([sys.executable, "media/produce.py", "--kind", kind, "--key", key, "--out", str(seen), "--plan-only"],
-                               capture_output=True, text=True)
-                made_titles.add((key[:10], title_of(seen / "publication.json"))); shutil.rmtree(seen, ignore_errors=True)
+                t = made_title(kind, key); print("its title:", t or "(not found)")
+                made_titles.add((key[:10], t))
         for kind, key in todo:
             story = kind == "news" and "-w" in key
             if (kind, key) in made: continue
@@ -200,7 +214,8 @@ def main():
             print(kind, key, r.stdout[-800:], r.stderr[-800:])
             source_alert(kind, key, r.stdout, r.stderr, r.returncode != 0)
             if story and (out / "publication.json").exists():
-                same = (key[:10], title_of(out / "publication.json"))
+                t = title_of(out / "publication.json")
+                same = (key[:10], t[:80] + "…" if len(t) > 80 else t)   # as the Show job name has it (cut at 80)
                 if same[1] and same in made_titles:
                     print("same Short as one made or picked today, skipped:", key, same[1]); shutil.rmtree(out, ignore_errors=True); continue
                 made_titles.add(same)
