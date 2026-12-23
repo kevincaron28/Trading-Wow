@@ -1,0 +1,53 @@
+{
+ "line": "Belle semaine sur le parquet, les gobelins. Saphir bleu est en hausse de 81 pour cent cette semaine, à 12 pièces d'or et 40 d'argent maintenant. Au Cartel Gentepression, on aime les registres bien tenus.",
+ "options": [
+  {
+   "option": "A",
+   "name": "Grix en français (aujourd'hui)",
+   "engine": "kokoro",
+   "accent": "France (Kokoro)",
+   "file": "host-A-grix-en-francais-aujourd-hui.mp3",
+   "seconds": 12.1,
+   "words_per_second": 2.9,
+   "heard": "Belle semaine sur le parquet, les goblins.  Safir Blue est en hausse de 81% cette semaine, à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Pression, on aime les registres bien tenus.",
+   "word_error": 0.135,
+   "naturalness_1_to_5": 3.92
+  },
+  {
+   "option": "B",
+   "name": "Bonimenteur de Baie-du-Butin",
+   "engine": "qwen",
+   "accent": "Québec",
+   "file": "host-B-bonimenteur-de-baie-du-butin.mp3",
+   "seconds": 10.9,
+   "words_per_second": 3.22,
+   "heard": "Belle semaine sur le parquet, les goblins !  Sa fière bleue est en hausse de 81% cette semaine, à 12 pièces d'or et 40 d'argent maintenant.  Au cartel jante et pression, on aime les registres bien tenus.",
+   "word_error": 0.189,
+   "naturalness_1_to_5": 3.14
+  },
+  {
+   "option": "C",
+   "name": "Animateur radio de Gadgetzan",
+   "engine": "qwen",
+   "accent": "France",
+   "file": "host-C-animateur-radio-de-gadgetzan.mp3",
+   "seconds": 11.8,
+   "words_per_second": 2.98,
+   "heard": "Belle semaine sur le parquet, les goblins, sa fière bleue est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au cartel jante pression, on aime les registres bien tenus.",
+   "word_error": 0.162,
+   "naturalness_1_to_5": 3.13
+  },
+  {
+   "option": "D",
+   "name": "Vieux crieur d'encan",
+   "engine": "qwen",
+   "accent": "Québec",
+   "file": "host-D-vieux-crieur-d-encan.mp3",
+   "seconds": 14.9,
+   "words_per_second": 2.35,
+   "heard": "Belle semaine sur le parquet, les goblins.  Saphir bleu est en hausse de 80% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au cartel janté pression, on aime les registres bien tenus.",
+   "word_error": 0.108,
+   "naturalness_1_to_5": 3.39
+  }
+ ]
+}

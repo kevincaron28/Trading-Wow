@@ -1,0 +1,12 @@
+Semaine en Or: French host voice options (same line, same loudness)
+
+Line: Belle semaine sur le parquet, les gobelins. Saphir bleu est en hausse de 81 pour cent cette semaine, à 12 pièces d'or et 40 d'argent maintenant. Au Cartel Gentepression, on aime les registres bien tenus.
+
+  A Grix en français (aujourd'hui) (kokoro, France (Kokoro)): host-A-grix-en-francais-aujourd-hui.mp3, 12.1 s, word errors 14%, naturalness 3.92/5
+     heard: Belle semaine sur le parquet, les goblins.  Safir Blue est en hausse de 81% cette semaine, à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Pression, on aime les registres bien tenus.
+  B Bonimenteur de Baie-du-Butin (qwen, Québec): host-B-bonimenteur-de-baie-du-butin.mp3, 10.9 s, word errors 19%, naturalness 3.14/5
+     heard: Belle semaine sur le parquet, les goblins !  Sa fière bleue est en hausse de 81% cette semaine, à 12 pièces d'or et 40 d'argent maintenant.  Au cartel jante et pression, on aime les registres bien tenus.
+  C Animateur radio de Gadgetzan (qwen, France): host-C-animateur-radio-de-gadgetzan.mp3, 11.8 s, word errors 16%, naturalness 3.13/5
+     heard: Belle semaine sur le parquet, les goblins, sa fière bleue est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au cartel jante pression, on aime les registres bien tenus.
+  D Vieux crieur d'encan (qwen, Québec): host-D-vieux-crieur-d-encan.mp3, 14.9 s, word errors 11%, naturalness 3.39/5
+     heard: Belle semaine sur le parquet, les goblins.  Saphir bleu est en hausse de 80% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au cartel janté pression, on aime les registres bien tenus.
