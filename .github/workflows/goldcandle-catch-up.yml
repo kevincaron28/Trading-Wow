@@ -38,7 +38,7 @@ jobs:
           GOLDCANDLE_YT_MODE: ${{ hashFiles('GOLDCANDLE_YT_AUTOPOST') != '' && 'direct' || vars.GOLDCANDLE_YT_MODE || 'direct' }}
           GOLDCANDLE_PUBLISH: live
           GOLDCANDLE_RELEASE_TIMES: ${{ vars.GOLDCANDLE_RELEASE_TIMES || 'on' }}  # shows made ahead wait for their release time (media/release.py)
-          GOLDCANDLE_FRESH_CHECK: ${{ vars.GOLDCANDLE_FRESH_CHECK || 'on' }}  # a show whose call no longer matches today's prices waits (media/fresh_check.py)
+          GOLDCANDLE_FRESH_CHECK: ${{ vars.GOLDCANDLE_FRESH_CHECK || 'on' }}  # Prices as of + moved-price notes; waits only for bad price data (media/fresh_check.py)
           GOLDCANDLE_AUTOPUBLISH: ${{ vars.GOLDCANDLE_PUBLISH == 'auto' && 'on' || '' }}
           GOLDCANDLE_YT_PRIVACY: ${{ vars.GOLDCANDLE_YT_PRIVACY || 'private' }}
           GOLDCANDLE_YT_CAPTIONS: ${{ vars.GOLDCANDLE_YT_CAPTIONS || 'on' }}  # captions file with each YouTube upload (media/captions.py)

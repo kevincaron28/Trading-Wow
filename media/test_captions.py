@@ -54,6 +54,9 @@ class CapHttp(FakeHttp):
             self.calls.append((method, url)); tok = {"access_token": "SECRET-ACCESS-XYZ"}
             if self.scope is not None: tok["scope"] = self.scope
             return 200, {}, json.dumps(tok).encode()
+        if "/youtube/v3/commentThreads" in url:
+            self.calls.append((method, url)); self.bodies[url] = (headers, body)
+            return self.status, {}, b'{"id":"c1"}'
         if "/upload/youtube/v3/captions" in url:
             self.calls.append((method, url)); self.bodies[url] = (headers, body)
             if self.boom: raise OSError("connection reset")
@@ -117,6 +120,18 @@ class Publishing(unittest.TestCase):
         (self.folder / "timeline.json").unlink()
         fake = CapHttp(scope=FORCE); r = self.live(fake)
         self.assertEqual(r["posted"]["youtube"], {"video_id": "yt123"}); self.assertEqual(self.cap_calls(fake), [])
+
+    def test_a_moved_price_note_goes_under_the_video_as_a_comment(self):
+        # Kevin, Dec 23: a call whose price moved posts anyway, with the new price in a note (media/fresh_check.py).
+        self.md["youtube"]["comment"] = "Price has moved since this show: Black Lotus is now 4g 00s (the show had 6g 00s)."
+        (self.folder / "publication.json").write_text(json.dumps(self.md))
+        fake = CapHttp(scope=FORCE); r = self.live(fake, GOLDCANDLE_YT_CAPTIONS="off")
+        self.assertEqual(r["posted"]["youtube"], {"video_id": "yt123", "comment": "posted"})
+        (headers, body), = [v for k, v in fake.bodies.items() if "commentThreads" in k]
+        sent = json.loads(body)["snippet"]
+        self.assertEqual(sent["videoId"], "yt123"); self.assertIn("is now 4g 00s", sent["topLevelComment"]["snippet"]["textOriginal"])
+        r = self.live(CapHttp(scope=UPLOAD_ONLY), GOLDCANDLE_YT_CAPTIONS="off")    # no permission: still posted, note skipped
+        self.assertTrue(r["posted"]["youtube"]["comment"].startswith("skipped")); self.assertNotIn("failed", r)
 
 
 if __name__ == "__main__":

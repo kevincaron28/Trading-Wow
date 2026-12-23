@@ -998,7 +998,7 @@ jobs:
           at=$(python media/release.py episode/publication.json)
           if [[ "$at" == now ]]; then echo "wait=false" >> "$GITHUB_OUTPUT"
           else echo "wait=true" >> "$GITHUB_OUTPUT"; echo "Ready ahead of time: this show goes public at $at (UTC), posted then by the catch-up job." | tee -a "$GITHUB_STEP_SUMMARY"; fi
-      - name: Grix's calls still match today's prices (media/fresh_check.py; a held show is posted later by the catch-up job)
+      - name: Prices as of, and any moved price, in the posting copy (media/fresh_check.py; holds only for bad price data, posted later by the catch-up job)
         id: fresh
         if: steps.when.outputs.wait != 'true'
         env:
@@ -1006,7 +1006,7 @@ jobs:
         run: |
           set +e
           python media/fresh_check.py episode | tee -a "$GITHUB_STEP_SUMMARY"; code=${PIPESTATUS[0]}
-          if [[ $code == 3 ]]; then echo "held=true" >> "$GITHUB_OUTPUT"; echo "Held: the catch-up job tells Kevin and posts it once the call holds again." | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ $code == 3 ]]; then echo "held=true" >> "$GITHUB_OUTPUT"; echo "Held: the price data is bad; the catch-up job tells Kevin and posts it once fresh prices can be read." | tee -a "$GITHUB_STEP_SUMMARY"
           else echo "held=false" >> "$GITHUB_OUTPUT"; fi
       - name: Upload (guards in media/publish.py; only platforms whose keys exist)
         if: steps.when.outputs.wait != 'true' && steps.fresh.outputs.held != 'true'
