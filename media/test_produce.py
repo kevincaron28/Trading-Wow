@@ -195,4 +195,29 @@ class ScreenTextTests(unittest.TestCase):
         from produce import screen_text
         self.assertEqual(screen_text("up 44 percent. The GoldCandle one hundred index rose 3.4 percent over twenty four hours"),
                          "up 44%. The GoldCandle 100 index rose 3.4% over 24 hours")
+class MoreInfoTests(unittest.TestCase):
+    """Kevin, Dec 23: "include more information in some shows" (index board, full raid shopping list)."""
+    def test_index_board_has_the_goldcandle_100_and_the_sectors_that_moved_most(self):
+        r={"indexes":[["herbs",100,97,-3.0],["ores",100,108,8.0],["cloth",100,100.5,0.5],["elemental",100,95,-5.0],["raidprep",100,80,-20.0]]}
+        b=sector_board(r,"in 24 hours",["gl100",100,99.4,-0.6])
+        self.assertEqual([x["key"] for x in b["rows"]],["GoldCandle 100","Ore","Elemental mats","Herbs"])   # raid prep and small moves out
+        self.assertEqual(b["voice"],"The GoldCandle one hundred fell 0.6 percent in 24 hours. Sectors: ore up 8 percent, elemental mats down 5, herbs down 3.")
+        self.assertEqual([x["label"] for x in b["rows"]],["−0.6%","+8.0%","−5.0%","−3.0%"])
+        self.assertTrue(b["rows"][2]["bare"] and not b["rows"][1]["bare"])
+        self.assertIsNone(sector_board({"indexes":[["herbs",100,97,-3.0]]},"in 24 hours",["gl100",100,99.4,-0.6]))   # one sector: no board
+
+    def test_raid_list_names_every_item_with_its_price(self):
+        cat={"1":["Flask of Supreme Power"],"2":["Major Mana Potion"],"3":["Flask of the Titans"]}
+        b=raid_list([(1,700,197500,-46.0),(2,6000,12000,0.4),(3,300,188500,-43.0)],cat,[None,0,0,-36.0],"2026-12-23")
+        self.assertEqual(b["voice"],"Busiest on the list: Flask of Supreme Power, 19 gold, 75 silver; Major Mana Potion, 1 gold, 20 silver; Flask of the Titans, 18 gold, 85 silver.")
+        self.assertEqual([x["label"] for x in b["rows"]],["19g 75s","1g 20s","18g 85s"])
+        self.assertEqual(b["note"],"Raid prep index −36% in 24h • busiest first")   # Grix's call goes by the whole basket
+        self.assertEqual([x["tone"] for x in b["rows"]],["down",None,"down"])
+
+    def test_switch_off(self):
+        import os
+        os.environ["GOLDCANDLE_MORE_INFO"]="off"
+        try:self.assertFalse(more_info())
+        finally:os.environ.pop("GOLDCANDLE_MORE_INFO",None)
+        self.assertTrue(more_info())
 if __name__=='__main__':unittest.main()

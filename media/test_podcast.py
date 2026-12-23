@@ -313,10 +313,12 @@ class Voice(unittest.TestCase):
 
 class Publish(unittest.TestCase):
     def test_off_without_the_switch_file_and_settings(self):
-        import podcast_publish as PP
-        self.assertFalse(PP.SWITCH.exists())                      # merged off: posting needs Kevin's yes
-        ok, why = PP.ready({k: 'x' for k in PP.R2_KEYS} | {'PODCAST_EMAIL': 'a@b.c'})
-        self.assertFalse(ok); self.assertIn('GOLDCANDLE_PODCAST_AUTOPOST', why)
+        import podcast_publish as PP, tempfile, pathlib
+        from unittest import mock
+        # The switch file is Kevin's yes (on since Dec 23, "Start posting"); without it nothing posts.
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(PP, 'SWITCH', pathlib.Path(d) / 'GOLDCANDLE_PODCAST_AUTOPOST'):
+            ok, why = PP.ready({k: 'x' for k in PP.R2_KEYS} | {'PODCAST_EMAIL': 'a@b.c'})
+            self.assertFalse(ok); self.assertIn('GOLDCANDLE_PODCAST_AUTOPOST', why)
         self.assertEqual(PP.email({}), 'kcaronprojects@gmail.com')               # Kevin's pick, public in the feed
 
 

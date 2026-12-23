@@ -56,9 +56,47 @@
       "after": 30.3,
       "before_label": "37.98",
       "after_label": "30.30",
-      "voice": "The GoldCandle one hundred index fell 20 percent this week. Elemental mats moved most: down 41 percent.",
-      "note": "100 most-traded items • Elemental mats −41%",
+      "voice": "The GoldCandle one hundred index fell 20 percent this week.",
+      "note": "100 most-traded items",
       "spark": null
+    },
+    {
+      "label": "INDEX BOARD",
+      "title": "GoldCandle indexes",
+      "metric": "−20%",
+      "tone": "down",
+      "note": "GoldCandle indexes, 7 days • biggest sector moves",
+      "rows": [
+        {
+          "key": "GoldCandle 100",
+          "label": "−20%",
+          "value": 20.0,
+          "tone": "down",
+          "best": true
+        },
+        {
+          "key": "Herbs",
+          "label": "−44%",
+          "value": 44.0,
+          "tone": "down",
+          "bare": false
+        },
+        {
+          "key": "Enchanting mats",
+          "label": "+12%",
+          "value": 12.5,
+          "tone": "up",
+          "bare": true
+        },
+        {
+          "key": "Leather",
+          "label": "−6.4%",
+          "value": 6.4,
+          "tone": "down",
+          "bare": true
+        }
+      ],
+      "voice": "The GoldCandle one hundred fell 20 percent this week. Sectors: herbs down 44 percent, enchanting mats up 12, leather down 6.4."
     },
     {
       "label": "TOP FALLER",
