@@ -548,7 +548,9 @@ from today's `main` with the studio, emotes and line bank together; the first ar
 - [ ] **P15. Check the first real shows of Dec 22.** Raid prep (4:30 PM) and the daily (6 PM) are the first shows with the
   studio, emotes, line bank and new sound together. Check each for clipping, hands, the verdict cut, decor per camera, the
   intro level under Grix's real voice (item 43, `INTRO_GAIN`) and loudness (-14 LUFS, peak under -1 dB; the test daily
-  measured -14.0 and -1.1). Severity: needed before calling it done. Size: S. Status: open.
+  measured -14.0 and -1.1). Severity: needed before calling it done. Size: S. Status: open. The real renders sit in run files
+  this session can't open, so private copies of the Dec 22 daily and raid prep render on branches `claude/today-check-*`; paused
+  Dec 22 evening so live shows get GitHub's machines first.
 - [x] **P16. Grix's first words lost under the opening (Kevin, Dec 22: "grix voice starts of un audible with the intro sound").**
   The opening was still ringing at half level and the title whoosh peaked on the first word. Status: merged Dec 22 (PR 337): the
   opening fades out just before the first word and the whoosh is gone by then. First heard in a full show: the Dec 23 daily.
@@ -557,7 +559,7 @@ from today's `main` with the studio, emotes and line bank together; the first ar
 - [x] **P18. Qwen voices crashed the show (found Dec 22).** The first two shows planned with the Qwen voices (PR 321) lost their
   GitHub runner while speaking, twice each. Status: merged Dec 22 (PR 335): shows use the Kokoro voices unless the repository
   variable `GOLDCANDLE_QWEN=1` is set. Left: find why (likely memory) before turning Qwen back on.
-- [ ] **P19. Python check depends on the clock.** `test_render_guard.test_nerfs_render_first_newest_first` failed after 18:18 UTC
+- [x] **P19. Python check depends on the clock.** `test_render_guard.test_nerfs_render_first_newest_first` failed after 18:18 UTC
   Dec 22. Status: fixed on main by PR 325 (clock pinned).
 
 What already holds up: every spoken figure is checked against its data; 1,680 bank lines name no later-expansion place or
