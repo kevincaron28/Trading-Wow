@@ -12,7 +12,7 @@ with their animation, then moved to their places. New cameras frame the whole ro
 each anchor alone; timeline markers cut between them from the show plan (timeline.json + anchors/<id>/cams.json).
 shots.json records which camera is live when and where the speaker's head sits in it (for the chart bubble).
 """
-import bpy, bmesh, json, math, sys, argparse, pathlib
+import bpy, bmesh, json, math, os, sys, argparse, pathlib
 import numpy as np
 from mathutils import Vector, Matrix
 from bpy_extras.object_utils import world_to_camera_view
@@ -408,8 +408,12 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); import show_sh
 ay = sum(heads[g].y for g in seated) / len(seated)
 SH.room_wide(aim, centre, ay, span, TOP)
 SH.establish(aim, centre, ay, TOP)
+# Audit P14 (Dec 22): on the 58 mm close-up Grix's ear tips (about 0.54 m either side of his head) left the frame in most
+# singles, and the ears are the goblin silhouette. His close-up is CLOSE_WIDE times the lens (a little wider, same place), so
+# both tips stay inside with room for the camera-life push (show3d.PUSH_MAX). GOLDCANDLE_CLOSE_WIDE=1 keeps the old framing.
+CLOSE_WIDE = float(os.environ.get('GOLDCANDLE_CLOSE_WIDE', '0.84'))
 for gid, h in heads.items():
-    aim(f'CLOSE_{gid}', h + off2, h - Vector((0, 0, 0.27)), lens2, 2.4)
+    aim(f'CLOSE_{gid}', h + off2, h - Vector((0, 0, 0.27)), lens2 * (CLOSE_WIDE if gid == 'grix' else 1.0), 2.4)
     o3 = Matrix.Rotation(rigs[gid][0].rotation_euler.z - host_rig.rotation_euler.z, 3, 'Z') @ off3
     aim(f'THREEQ_{gid}', h + o3, h - Vector((0, 0, 0.55)), lens2, 3.2)
     if gid != 'grix': frame_pair(f'TWO_{gid}', heads['grix'], h)
