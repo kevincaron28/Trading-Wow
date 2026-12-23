@@ -27,7 +27,7 @@ import argparse, base64, datetime as dt, hashlib, json, os, pathlib, subprocess,
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import instagram, captions
+import instagram, captions, french
 
 MODES = ("off", "dry-run", "live")
 PLATFORMS = ("youtube", "tiktok")            # posted when no platform is named
@@ -56,6 +56,7 @@ YT_CAPTION_SCOPES = ("https://www.googleapis.com/auth/youtube.force-ssl", "https
 YT_PLAYLIST_ITEMS = "https://www.googleapis.com/youtube/v3/playlistItems?part=snippet"
 YT_PLAYLIST_SCOPES = ("https://www.googleapis.com/auth/youtube", "https://www.googleapis.com/auth/youtube.force-ssl",
                       "https://www.googleapis.com/auth/youtubepartner")
+FRENCH_ONLY = ("youtube",)
 TT_TOKEN = "https://open.tiktokapis.com/v2/oauth/token/"
 TT_INIT = "https://open.tiktokapis.com/v2/post/publish/video/init/"
 TT_INBOX = "https://open.tiktokapis.com/v2/post/publish/inbox/video/init/"
@@ -163,7 +164,8 @@ def captions_request(md, folder):
     text = captions.for_episode(folder)
     if not text: return None
     lang = md.get("youtube", {}).get("language", "en")
-    return {"url": YT_CAPTIONS, "snippet": {"language": lang, "name": "English" if lang == "en" else lang, "isDraft": False}, "srt": text}
+    name = {"en": "English", "fr": "Français"}.get(lang, lang)
+    return {"url": YT_CAPTIONS, "snippet": {"language": lang, "name": name, "isDraft": False}, "srt": text}
 
 def playlist_request(md):
     """The playlist step for an episode: {"url", "playlist_id"} for its show's playlist (media/playlists.py), {"skip": why}
@@ -486,6 +488,11 @@ def run(folder, platforms=PLATFORMS, now=None, send=http):
     folder = pathlib.Path(folder)
     if m == "off": return {"mode": "off", "message": "Publishing is off. Nothing was sent."}
     md, video = load(folder)
+    skipped = {}
+    if french.is_french(md):   # the French weekly: YouTube only, and only while it is switched on (media/french.py)
+        if not french.on(): raise Refused(f"the French weekly is off ({french.SWITCH}); nothing French is posted")
+        skipped = {n: "French episodes post on YouTube only" for n in platforms if n not in FRENCH_ONLY}
+        platforms = tuple(n for n in platforms if n in FRENCH_ONLY)
     p = plan(md, video, platforms)
     (folder / "publish-plan.json").write_text(json.dumps(p, indent=2, ensure_ascii=False))
     if m == "dry-run": return {"mode": "dry-run", "message": "Dry run: requests written to publish-plan.json. Nothing was sent.", "plan": p}
@@ -493,7 +500,7 @@ def run(folder, platforms=PLATFORMS, now=None, send=http):
     late = check_fresh(md, now or dt.datetime.now(dt.timezone.utc))
     if late: print(late)
     why = check_approval(digest)
-    data = video.read_bytes(); done = {}; failed = {}; skipped = {}
+    data = video.read_bytes(); done = {}; failed = {}
     eid, rec = md["episode_id"], PostedRecord(send)
     # Each platform on its own: a TikTok problem never stops (or repeats) the YouTube post, and the other way round.
     for name, req in p["platforms"].items():

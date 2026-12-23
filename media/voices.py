@@ -48,6 +48,17 @@ PROFILES = {
                     fx="vibrato=f=5:d=0.05"),
 }
 
+# French (the French weekly, media/french.py; Kevin, Dec 23). Kokoro-82M has one French voice, ff_siwis; each goblin speaks
+# French through his own English blend with ff_siwis mixed in (FR_SHARE), read with French phonemes (espeak-ng fr-fr), so he
+# keeps his own timbre: measured on the same French line, Grix's blend sits near 150 Hz where ff_siwis alone is about 200 Hz.
+# GOLDCANDLE_FRENCH_VOICE=qwen tries Kevin's picked Qwen3-TTS clones (Grix, Mags, Fenwick) speaking French instead; it is
+# off until Kevin has heard it. A French line never falls back to an English-only voice (Piper's joe, flite): with no
+# French voice the planner stops (show3d.py), so a French show never airs with an English reader.
+FR_SHARE = 0.35
+FR_LANG = "fr-fr"
+def french_qwen():
+    return os.environ.get("GOLDCANDLE_FRENCH_VOICE", "kokoro").strip().lower() == "qwen"
+
 # Lively delivery (media/ROADMAP.md item 19, Dec 21; planned by studio3d/show_delivery.py). A big rise is read a little
 # quicker, higher and brighter, a big fall a little slower and lower. Pitch, tone and level only change the sound; the speed
 # changes the line's length, which the show planner measures from the real clip. The show's loudness is still set to -14
@@ -124,14 +135,30 @@ _kokoro = None
 def kokoro_available():
     m, v = os.environ.get("KOKORO_MODEL"), os.environ.get("KOKORO_VOICES")
     return bool(m and v and pathlib.Path(m).is_file() and pathlib.Path(v).is_file())
-def kokoro_say(text, wav, anchor, speed=1.0):
+def fr_blend(anchor):
+    """(voice id, weight) pairs of an anchor's French voice: his own blend, with ff_siwis mixed in."""
+    return tuple((v, w * (1 - FR_SHARE)) for v, w in PROFILES[anchor]["kokoro"]) + (("ff_siwis", FR_SHARE),)
+
+def fr_phonemes(text, vocab):
+    """French phonemes for Kokoro, with espeak's language-switch marks removed: on "GoldCandle" espeak switches to English
+    and writes "(en)...(fr)", whose letters would otherwise be spoken."""
+    import phonemizer
+    ph = phonemizer.phonemize(text, FR_LANG, preserve_punctuation=True, with_stress=True, language_switch="remove-flags")
+    return "".join(c for c in ph if c in vocab).strip()
+
+def kokoro_say(text, wav, anchor, speed=1.0, lang="en"):
     global _kokoro
     import soundfile as sf
     from kokoro_onnx import Kokoro
     if _kokoro is None: _kokoro = Kokoro(os.environ["KOKORO_MODEL"], os.environ["KOKORO_VOICES"])
     p = PROFILES[anchor]
-    style = sum(w * _kokoro.get_voice_style(v) for v, w in p["kokoro"])
-    samples, sr = _kokoro.create(text, voice=style, speed=p["speed"] * speed, lang="en-us")
+    if lang == "fr":
+        style = sum(w * _kokoro.get_voice_style(v) for v, w in fr_blend(anchor))
+        samples, sr = _kokoro.create(fr_phonemes(text, _kokoro.tokenizer.vocab), voice=style, speed=p["speed"] * speed,
+                                     lang=FR_LANG, is_phonemes=True)
+    else:
+        style = sum(w * _kokoro.get_voice_style(v) for v, w in p["kokoro"])
+        samples, sr = _kokoro.create(text, voice=style, speed=p["speed"] * speed, lang="en-us")
     sf.write(str(wav), samples, sr)
 
 def piper_say(txt, wav, anchor, speed=1.0):
@@ -158,8 +185,9 @@ REF_TEXT = {
                "hotfixes, and the mage changes are now live.",
 }
 
-def qwen_available(anchor):
+def qwen_available(anchor, lang="en"):
     py = os.environ.get("QWEN_PYTHON")
+    if lang == "fr" and not french_qwen(): return False
     return anchor in QWEN_ANCHORS and bool(py) and pathlib.Path(py).is_file() and (VOICE_DIR / f"{anchor}.mp3").is_file()
 
 _worker, _worker_failed = None, False
@@ -182,7 +210,7 @@ def stop_qwen():
     except Exception:  # noqa: BLE001
         w.kill()
 
-def qwen_say(text, wav, anchor):
+def qwen_say(text, wav, anchor, lang="en"):
     """One line through the Qwen worker (media/qwen_voice.py in its own environment, started once and kept open). If the
     worker can't start, it isn't tried again in this run: one model in memory, never two."""
     import json
@@ -195,7 +223,8 @@ def qwen_say(text, wav, anchor):
         import atexit; atexit.register(stop_qwen)
         if not (_answer(_worker) or {}).get("ready"):
             _worker.kill(); _worker_failed = True; raise RuntimeError("Qwen worker did not start")
-    _worker.stdin.write(json.dumps({"text": text, "out": str(wav), "anchor": anchor}) + "\n"); _worker.stdin.flush()
+    _worker.stdin.write(json.dumps({"text": text, "out": str(wav), "anchor": anchor,
+                                    "language": "French" if lang == "fr" else "English"}) + "\n"); _worker.stdin.flush()
     ans = _answer(_worker) or {"ok": False, "error": "worker stopped"}
     if not ans.get("ok"): raise RuntimeError(ans.get("error"))
     # A sampled voice can now and then run on or cut short: a line far from a normal speaking rate falls back to Kokoro.
@@ -203,23 +232,24 @@ def qwen_say(text, wav, anchor):
                                                                        "-of", "csv=p=0", str(wav)]))
     if not 0.15 * n <= secs <= 0.75 * n + 2.0: raise RuntimeError(f"{secs:.1f} s for {n} words")
 
-def say(txt, wav, anchor):
-    """Speak the text file `txt` into `wav` as `anchor`. Returns the engine used, or None if no neural engine ran."""
+def say(txt, wav, anchor, lang="en"):
+    """Speak the text file `txt` into `wav` as `anchor`. Returns the engine used, or None if no neural engine ran.
+    lang "fr": French (Kokoro's French blend, or Qwen with GOLDCANDLE_FRENCH_VOICE=qwen); never Piper's English voice."""
     anchor = anchor if anchor in PROFILES else "grix"
     txt, wav = pathlib.Path(txt), pathlib.Path(wav)
     dry = wav.with_name(wav.stem + ".dry.wav")
     engine = None
-    if qwen_available(anchor):
+    if qwen_available(anchor, lang):
         try:
-            qwen_say(txt.read_text(encoding="utf-8"), dry, anchor); engine = "qwen"
+            qwen_say(txt.read_text(encoding="utf-8"), dry, anchor, lang); engine = "qwen"
         except Exception as e:  # missing package or model: the anchor's Kokoro voice
             print(f"Qwen voice unavailable ({type(e).__name__}: {e}); using Kokoro", flush=True)
     if engine is None and kokoro_available():
         try:
-            kokoro_say(txt.read_text(encoding="utf-8"), dry, anchor); engine = "kokoro"
+            kokoro_say(txt.read_text(encoding="utf-8"), dry, anchor, lang=lang); engine = "kokoro"
         except Exception as e:  # missing package, model or voice: fall through to Piper
             print(f"Kokoro unavailable ({type(e).__name__}); trying Piper", flush=True)
-    if engine is None and os.environ.get("PIPER_VOICE"):
+    if engine is None and os.environ.get("PIPER_VOICE") and lang != "fr":
         try:
             piper_say(txt, dry, anchor); engine = "piper"
         except (OSError, sp.SubprocessError, ValueError):
@@ -227,26 +257,26 @@ def say(txt, wav, anchor):
     if engine is None: return None
     apply_effects(dry, wav, anchor, plain=engine == "qwen")
     if not os.environ.get("GOLDCANDLE_KEEP_DRY"): dry.unlink(missing_ok=True)
-    return f"{engine}:{anchor}"
+    return f"{engine}:{anchor}" + (":fr" if lang == "fr" else "")
 
 
 # ---------------------------------------------------------------- lively delivery (ROADMAP item 19)
 OUT_SR = 48000
 
-def _dry(text, dry, anchor, speed):
+def _dry(text, dry, anchor, speed, lang="en"):
     """Speak `text` into `dry` with the best engine there is. Returns "qwen", "kokoro", "piper" or None.
-    (A Qwen voice has no speed control; a mood still changes its tone and level.)"""
-    if qwen_available(anchor):
+    (A Qwen voice has no speed control; a mood still changes its tone and level.) French never uses Piper's English voice."""
+    if qwen_available(anchor, lang):
         try:
-            qwen_say(text, dry, anchor); return "qwen"
+            qwen_say(text, dry, anchor, lang); return "qwen"
         except Exception as e:
             print(f"Qwen voice unavailable ({type(e).__name__}: {e}); using Kokoro", flush=True)
     if kokoro_available():
         try:
-            kokoro_say(text, dry, anchor, speed); return "kokoro"
+            kokoro_say(text, dry, anchor, speed, lang); return "kokoro"
         except Exception as e:
             print(f"Kokoro unavailable ({type(e).__name__}); trying Piper", flush=True)
-    if os.environ.get("PIPER_VOICE"):
+    if os.environ.get("PIPER_VOICE") and lang != "fr":
         txt = dry.with_suffix(".in.txt"); txt.write_text(text, encoding="utf-8")
         try:
             piper_say(txt, dry, anchor, speed); return "piper"
@@ -301,7 +331,7 @@ def _weights(words):
     import re
     return [len(re.sub(r"\W", "", w)) + 2 + (3 if w[-1] in ",;:—" else 5 if w[-1] in ".!?" else 0) for w in words]
 
-def perform(text, wav, anchor, delivery):
+def perform(text, wav, anchor, delivery, lang="en"):
     """Speak one show line with its delivery (studio3d/show_delivery.py: mood, pause_at, sound) into `wav`.
     Returns {"engine", "said", "words": (start, end), "pause": (start, end) or None, "pause_at", "sound": (start, end) or
     None}, all in seconds within the clip; or None when no neural voice ran (the caller then speaks it the old way).
@@ -314,7 +344,8 @@ def perform(text, wav, anchor, delivery):
     spoken = list(words)
     if at and spoken[at - 1][-1] not in ",;:.!?—": spoken[at - 1] += " —"     # Kokoro takes a breath at a dash
     dry = wav.with_name(wav.stem + ".dry.wav"); wet = wav.with_name(wav.stem + ".wet.wav")
-    engine = _dry(" ".join(spoken), dry, anchor, MOODS.get(mood, {}).get("speed", 1.0))
+    fr = {"lang": lang} if lang != "en" else {}   # an English line calls _dry exactly as before
+    engine = _dry(" ".join(spoken), dry, anchor, MOODS.get(mood, {}).get("speed", 1.0), **fr)
     if engine is None: return None
     try:
         apply_effects(dry, wet, anchor, mood=mood, plain=engine == "qwen"); x = _read(wet)
@@ -342,7 +373,7 @@ def perform(text, wav, anchor, delivery):
     if d.get("sound"):
         try:
             sdry = wav.with_name(wav.stem + ".sound.dry.wav"); swet = wav.with_name(wav.stem + ".sound.wet.wav")
-            se = _dry(d["sound"], sdry, anchor, 1.0)
+            se = _dry(d["sound"], sdry, anchor, 1.0, **fr)
             if se:
                 apply_effects(sdry, swet, anchor, plain=se == "qwen"); y = _read(swet); s0, s1 = span(y)
                 y = y[max(0, int((s0 - 0.02) * OUT_SR)): int((s1 + 0.03) * OUT_SR)]
@@ -358,6 +389,6 @@ def perform(text, wav, anchor, delivery):
         finally:
             for f in (wav.with_name(wav.stem + ".sound.dry.wav"), wav.with_name(wav.stem + ".sound.wet.wav")): f.unlink(missing_ok=True)
     _write(wav, x)
-    return {"engine": f"{engine}:{anchor}", "said": said, "words": (round(a, 3), round(e, 3)),
+    return {"engine": f"{engine}:{anchor}" + (":fr" if lang == "fr" else ""), "said": said, "words": (round(a, 3), round(e, 3)),
             "pause": (round(pause[0], 3), round(pause[1], 3)) if pause else None, "pause_at": at if pause else None,
             "sound": sound, "mood": mood}

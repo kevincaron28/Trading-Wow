@@ -62,7 +62,7 @@ def main():
             if a not in prompts:
                 prompts[a] = model.create_voice_clone_prompt(ref_audio=str(VOICE_DIR / f"{a}.mp3"), ref_text=REF_TEXT[a])
             torch.manual_seed(int.from_bytes(a.encode(), "little") % 2**31)
-            wavs, sr = model.generate_voice_clone(text=req["text"], language="English", voice_clone_prompt=prompts[a])
+            wavs, sr = model.generate_voice_clone(text=req["text"], language=req.get("language") or "English", voice_clone_prompt=prompts[a])   # "French" for the French weekly
             sf.write(req["out"], wavs[0], sr)
             print(json.dumps({"ok": True}), file=proto, flush=True)
         except Exception as e:  # noqa: BLE001 - the caller falls back to Kokoro for this line

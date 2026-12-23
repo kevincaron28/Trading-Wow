@@ -219,11 +219,11 @@ def top_strip(w: int, top: int, bottom: int, logo, brand: str, name: str) -> Ima
 def on_air(now: float, label: str) -> Image.Image:
     """ON AIR on a red enamel plate in a brass bezel with a pulsing lamp, and the AI label under it (YouTube's rules)."""
     im = Image.new("RGBA", (330, 110), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    f = v2.font(28, "Black"); tw = d.textlength("ON AIR", font=f); x1 = 326; x0 = int(x1 - tw - 76)
+    f = v2.font(28, "Black"); onair = v2.FR.tr("ON AIR"); tw = d.textlength(onair, font=f); x1 = 326; x0 = int(x1 - tw - 76)
     im.alpha_composite(plate(x1 - x0, 46, 4, 8, False, "red", 255), (x0, 0)); d = ImageDraw.Draw(im)
     a = 0.55 + 0.45 * (0.5 + 0.5 * math.sin(now * 2 * math.pi / 1.1))
     d.ellipse((x0 + 14, 11, x0 + 38, 35), fill=BRASS_DK); d.ellipse((x0 + 17, 14, x0 + 35, 32), fill=(255, 250, 235, int(255 * a)))
-    d.text((x0 + 48, 23), "ON AIR", font=f, fill=v2.WHITE, anchor="lm", stroke_width=2, stroke_fill=(90, 10, 14))
+    d.text((x0 + 48, 23), onair, font=f, fill=v2.WHITE, anchor="lm", stroke_width=2, stroke_fill=(90, 10, 14))
     f2 = v2.font(19, "SemiBold"); d.text((x1, 52), label, font=f2, fill=v2.WHITE, anchor="ra", stroke_width=2, stroke_fill=EDGE)
     return im
 
@@ -274,7 +274,7 @@ def ticker(items, t, w, h, label_w, speed, text_x, tone) -> Image.Image:
                 cx, cy = x + wdt - 37, h // 2 + 1
                 d.polygon([(cx, cy - 7), (cx + 6, cy), (cx, cy + 7), (cx - 6, cy)], fill=BRASS, outline=BRASS_DK)
             x += wdt
-    lab = ticker_label(h, L - 14, "MARKET WIRE"); im.paste(lab, (0, 0), lab)
+    lab = ticker_label(h, L - 14, v2.FR.tr("MARKET WIRE")); im.paste(lab, (0, 0), lab)
     return im
 
 

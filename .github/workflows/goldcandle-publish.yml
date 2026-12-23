@@ -60,6 +60,7 @@ jobs:
           GOLDCANDLE_YT_PRIVACY: ${{ vars.GOLDCANDLE_YT_PRIVACY || 'private' }}
           GOLDCANDLE_YT_PLAYLISTS: ${{ vars.GOLDCANDLE_YT_PLAYLISTS }}  # show playlist ids, or off (media/playlists.py); none = posted without one
           GOLDCANDLE_YT_CAPTIONS: ${{ vars.GOLDCANDLE_YT_CAPTIONS || 'on' }}  # captions file with each YouTube upload (media/captions.py)
+          GOLDCANDLE_YT_FR_PLAYLIST: ${{ vars.GOLDCANDLE_YT_FR_PLAYLIST }}  # the French weekly's playlist (media/french.py); none = posted without one
           GOLDCANDLE_TIKTOK_PRIVACY: ${{ vars.GOLDCANDLE_TIKTOK_PRIVACY || 'SELF_ONLY' }}
           GOLDCANDLE_TIKTOK_MODE: ${{ hashFiles('GOLDCANDLE_TIKTOK_BUFFER') != '' && 'buffer' || vars.GOLDCANDLE_TIKTOK_MODE || 'direct' }}  # file GOLDCANDLE_TIKTOK_BUFFER on main = public posts through Buffer
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}

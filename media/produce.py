@@ -572,7 +572,9 @@ def metadata(ep):
     day=dt.date.fromisoformat(ep["key"][:10]);local=dt.datetime.combine(day,dt.time(12 if kind=="weekly" else 17 if kind in ("alert","raid","news") else 19),ET)
     return {"episode_id":ep["filename"],"source":ep["source"],"data_timestamp_utc":dt.datetime.fromtimestamp(ep["snapshot"],UTC).isoformat(),"proposed_publish_at":local.isoformat(),"youtube":{"title":title,"description":desc,"tags":tags,"language":"en","made_for_kids":False},"tiktok":{"caption":tiktok,"language":"en","own_brand":True,"synthetic_narration":True,"ai_generated_content_label":True},"thumbnail":thumbnail.hook(ep),"alert_item":ep.get("item"),"approval_required":True,"publication_status":"awaiting_review","play_store":PLAY}
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--kind",choices=["daily","weekly","alert","raid","news","gap"],required=True);p.add_argument("--key");p.add_argument("--manual",action="store_true");p.add_argument("--out",type=pathlib.Path,default=pathlib.Path("media-output"));p.add_argument("--fixtures",type=pathlib.Path);p.add_argument("--now");p.add_argument("--capture",type=pathlib.Path);p.add_argument("--plan-only",action="store_true");args=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--kind",choices=["daily","weekly","alert","raid","news","gap"],required=True);p.add_argument("--key");p.add_argument("--manual",action="store_true");p.add_argument("--out",type=pathlib.Path,default=pathlib.Path("media-output"));p.add_argument("--fixtures",type=pathlib.Path);p.add_argument("--now");p.add_argument("--capture",type=pathlib.Path);p.add_argument("--plan-only",action="store_true")
+    # The French weekly (media/french.py, Kevin Dec 23): the same week in French, key <reset day>-fr. Only with --kind weekly.
+    p.add_argument("--lang",choices=["en","fr"],default="en");args=p.parse_args()
     now=dt.datetime.fromisoformat(args.now).astimezone(UTC) if args.now else dt.datetime.now(UTC);key=args.key or key_for(args.kind,now)
     # Valid ISO date only; prevents path traversal from dispatch inputs.
     # A Wowhead story's news Short is keyed by its day and Wowhead's news id (2026-12-21-w384317, media/wowhead.py).
@@ -585,6 +587,15 @@ def main():
     if args.kind=="alert" and not args.manual and not alert_window(now):print("Alerts start between 4 PM and 8 PM Eastern");return
     if not args.manual and args.kind not in ("alert","news") and key!=key_for(args.kind,now):print("Event outside current period; skipped");return
     if args.kind=="news" and not wh_key and key!=key_for("news",now):raise ValueError("news episodes are made the same UTC day")
+    if args.lang=="fr":
+        import french
+        if args.kind!="weekly":raise ValueError("only the weekly has a French episode")
+        if not french.on():print("The French weekly is off (GOLDCANDLE_FRENCH_WEEKLY); nothing planned");return
+        get=lambda f:json.loads((args.fixtures/f).read_text()) if args.fixtures else fetch(f)
+        catalog=get("items.json")
+        ep=french.weekly_episode(get(f"recap/{HOUSE}/weekly-{key}.json"),catalog,key,now,args.manual)
+        if ep:add_index_charts(ep,lambda:get(f"index/{HOUSE}.json"))
+        return finish(ep,args,french.metadata)
     if args.kind=="gap":
         import faction_gap as fg
         if key!=key_for("gap",now):raise ValueError("a faction gap episode compares the houses now; no past days")
@@ -749,9 +760,9 @@ def add_index_charts(ep,load):
     for s in scenes:
         try:print("index chart",s["title"],index_chart.attach(s,ep["kind"],(series.get(s["index_id"]) or {}).get("hourly"),start,end))
         except (ValueError,TypeError,KeyError,IndexError,AttributeError) as e:print("no index chart for",s["title"],e)
-def finish(ep,args):
+def finish(ep,args,meta=None):
     if ep is None: print("No verified qualifying story");return
-    args.out.mkdir(parents=True,exist_ok=True);md=metadata(ep)
+    args.out.mkdir(parents=True,exist_ok=True);md=(meta or metadata)(ep)
     if args.capture and args.capture.is_file():ep["capture"]=str(args.capture.resolve())
     (args.out/"episode.json").write_text(json.dumps(ep,indent=2,ensure_ascii=False))
     if not args.plan_only:
