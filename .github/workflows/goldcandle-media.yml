@@ -132,6 +132,8 @@ jobs:
           python-version: '3.12'
       - name: Verify data and choose the story first
         if: steps.dedup.outputs.skip != 'true'
+        env:
+          GOLDCANDLE_GATHERING: ${{ vars.GOLDCANDLE_GATHERING || 'on' }}   # the daily's GATHERED MATS card (media/gathering.py); off turns it off
         run: |
           pip install Pillow numpy
           manual=()

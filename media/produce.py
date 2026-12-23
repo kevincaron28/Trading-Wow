@@ -229,12 +229,13 @@ def sign_off(ep):
     ep["anchor"]=voices.anchor_for(ep["kind"]);ep["cta"]=voices.SIGN_OFF[ep["anchor"]]
     return ep
 
-def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None,hardcore=None,europe=None,fresh=None,after_patch=None):
+def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None,hardcore=None,europe=None,fresh=None,after_patch=None,gathering=None):
     """rulesets(skip) -> the daily's ALL RULESETS scene or None (media/rulesets.py); skip: item ids already on air.
     hardcore(skip) -> the daily's HARDCORE WEEK scene or None (media/hardcore.py), only in Hardcore's launch week.
     europe(skip) -> the daily's EUROPE scene or None (media/europe.py).
     fresh(skip) -> the daily's NEW THIS WEEK scene or None (media/new_items.py).
-    after_patch() -> the daily's AFTER THE PATCH scene or None (media/after_patch.py)."""
+    after_patch() -> the daily's AFTER THE PATCH scene or None (media/after_patch.py).
+    gathering() -> the daily's GATHERED MATS scene or None (media/gathering.py)."""
     check_recap(r,"weekly" if kind=="weekly" else "daily",key,now,manual)
     ep=base_episode(kind,key,r["end"])
     weekly=kind=="weekly"
@@ -353,6 +354,12 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None,hardcore=Non
         try:sc=after_patch()
         except (OSError,ValueError,KeyError,TypeError,IndexError,AttributeError) as e:print("no after-the-patch card:",e);sc=None
         if sc:ep["scenes"].append(sc);optional.append(sc)
+    # 5g. Daily only, when herbs, ore and leather all moved the same way by 5%+ in seven days: the three gathered-material
+    # indexes (media/ROADMAP.md F9). Fenwick reads it. GOLDCANDLE_GATHERING=off turns it off.
+    if not weekly and gathering:
+        try:sc=gathering()
+        except (OSError,ValueError,KeyError,TypeError,IndexError,AttributeError) as e:print("no gathered-mats card:",e);sc=None
+        if sc:ep["scenes"].append(sc);optional.append(sc)
     # 6. Gold traded across the market.
     vol=r.get("volume") or {}
     if sales and positive(vol.get("perDay")):
@@ -387,7 +394,7 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None,hardcore=Non
     # Priority when the narration runs long (highest first): the daily favours today's cooldown pick (it exists only on a
     # day one pays, and the live show airs it: Kevin, Dec 21), then the flip and craft; the weekly
     # the flip scorecard and the whole market's gold traded. The other side of the market always stays.
-    rank=["FLIP SCORECARD","GOLD TRADED","RECORD HIGH","TOP CRAFT","RAID MARKET"] if weekly else ["HARDCORE WEEK","ALL RULESETS","COOLDOWN PICK","EUROPE","NEW THIS WEEK","AFTER THE PATCH","FLIP OF THE DAY","TOP CRAFT","GOLD TRADED","RAID MARKET"]
+    rank=["FLIP SCORECARD","GOLD TRADED","RECORD HIGH","TOP CRAFT","RAID MARKET"] if weekly else ["HARDCORE WEEK","ALL RULESETS","COOLDOWN PICK","EUROPE","NEW THIS WEEK","AFTER THE PATCH","GATHERED MATS","FLIP OF THE DAY","TOP CRAFT","GOLD TRADED","RAID MARKET"]
     order=[s for label in reversed(rank) for s in optional if s["label"]==label]
     trim(ep,kind,order)
     ticker=ticker_rows(risers[1:],catalog,4)+ticker_rows(fallers[1:],catalog,4)
@@ -627,7 +634,8 @@ def main():
         if recent is None:print("Could not check the last alerts; trying again next time");return
     data=get(source); catalog=get("items.json")
     ep=alert_episode(data,catalog,key,now,lambda shard:get(f"h64/{HOUSE}/{shard}.json"),recent) if args.kind=="alert" else recap_episode(data,catalog,args.kind,key,now,args.manual,rulesets=ruleset_card(get,catalog,now) if args.kind=="daily" else None,hardcore=hardcore_card(get,catalog,now) if args.kind=="daily" else None,europe=europe_card(get,now) if args.kind=="daily" else None,fresh=new_card(get,catalog,now) if args.kind=="daily" else None,
-                       after_patch=after_patch_card(get,now,(lambda f:json.loads((args.fixtures/("forum-"+f.replace("/","_"))).read_text())) if args.fixtures else None) if args.kind=="daily" else None)
+                       after_patch=after_patch_card(get,now,(lambda f:json.loads((args.fixtures/("forum-"+f.replace("/","_"))).read_text())) if args.fixtures else None) if args.kind=="daily" else None,
+                       gathering=gathering_card(get,now) if args.kind=="daily" else None)
     add_candles(ep,lambda shard:get(f"h64/{HOUSE}/{shard}.json"))
     if args.kind!="alert":add_index_charts(ep,lambda:get(f"index/{HOUSE}.json"))
     add_item_info(ep,catalog,get)
@@ -691,6 +699,11 @@ def after_patch_card(get,now,forum=None):
         if not ap.post(tracker,now):return None
         return ap.scene(tracker,(get(f"index/{HOUSE}.json") or {}).get("indexes"),now,SECTORS,speech_pct,pct)
     return card
+def gathering_card(get,now):
+    """The daily's GATHERED MATS scene (media/gathering.py) from index/113.json; nothing is read when the switch is off."""
+    import gathering as ga
+    if not ga.on():return None
+    return lambda:ga.scene((get(f"index/{HOUSE}.json") or {}).get("indexes"),now,speech_pct,pct)
 def add_item_info(ep,catalog,get):
     """Icon and one short line per item card (media/item_info.py). Any trouble leaves the cards as they were."""
     import item_info
