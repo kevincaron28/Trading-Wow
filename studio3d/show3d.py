@@ -507,6 +507,9 @@ def shade():
     return _slim_shade["m"]
 
 
+COVER_NAME = "title-frame.jpg"   # frame 0 as a picture, next to the composed video
+
+
 def title_card(show, beats=None):
     """The title frame (title_frame.py) for a planned show: its host show, its hook beat's story and figure, and the day
     the numbers are from. (picture, report). It replaced the show card of PR 221 on the first frames (Kevin, Dec 21)."""
@@ -907,7 +910,10 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
     # The title frame opens the video (frame 0, held meta["title"] seconds, then the hook). mix.wav runs on the video's
     # clock. A plan from before the title frame has no "title" and composes as it did. A part starting later has no title.
     title = float(meta.get("title", 0.0)); lead = title if start <= 0 else 0.0
-    card = title_card(show, beats)[0].tobytes() if lead else b""
+    card_im = title_card(show, beats)[0] if lead else None
+    card = card_im.tobytes() if lead else b""
+    if card_im is not None:   # the same picture as frame 0, kept for the YouTube cover (media/thumbnail.py, Kevin Dec 23)
+        card_im.save(out.parent / COVER_NAME, quality=92)
     args = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", f"{W}x{H}", "-framerate", str(FPS), "-i", "-",
             "-ss", f"{start + title - lead:.3f}", "-i", str(plan_dir / "mix.wav"), "-af", e3.loud_filter(plan_dir / "mix.wav"), "-ac", "2", "-t", f"{lead + end - start:.3f}",
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-threads", "2",

@@ -1,7 +1,8 @@
 """The title frame: the first second of every GoldCandle Live Short (Kevin, Dec 21: "Build the title frame").
 
-YouTube doesn't take a custom cover for a Short (set_thumbnail.py got 403 on Dec 20, and even a verified channel can't
-set one on a Short): the feed shows a frame of the video. So the video opens on a full-screen title card, held still
+YouTube didn't take a custom cover for a Short on Dec 20 (set_thumbnail.py got 403); since the channel was verified it
+does (Dec 22: "Thumbnail set"), and since Dec 23 the cover it gets is this frame (show3d.py saves it as title-frame.jpg,
+media/thumbnail.py sends it), so YouTube matches TikTok and Instagram, which pick their cover at 0.5 s. So the video opens on a full-screen title card, held still
 for TITLE_SECONDS, then cuts straight to Grix saying the hook figure. Frame 0 is the title card (no fade from black).
 
 What it says (rule 1 of media/AI_HANDOFF.md: every figure copied, nothing rounded or added):

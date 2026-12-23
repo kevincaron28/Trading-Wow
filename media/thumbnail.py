@@ -6,15 +6,24 @@ AI_HANDOFF.md holds: every number and name is copied from the verified scene, an
 The picture is a painted-set portrait of Grix (media/thumb-art/<look>.jpg, rendered once by studio3d/thumb_art.py from his
 own 3D model and newsroom, no live figures in it) with the headline drawn here, 1080x1920 (YouTube asks for 9:16 on Shorts).
 
+Since Dec 23 the YouTube cover is the show's own title card instead (Kevin: "why is YouTube the only one without
+different thumbnail for the different shows?"). YouTube took this portrait on every Short, so every show looked the
+same there, while TikTok, Instagram and Facebook pick their cover at 0.5 s, which is the title card
+(studio3d/title_frame.py, Kevin's art for each show). show3d.py compose saves that frame as title-frame.jpg next to the
+video; when it is there, thumbnail.jpg is that picture, so YouTube shows the same cover as the other apps. A folder
+without it (an older format) still gets the portrait. GOLDCANDLE_YT_THUMB=grix brings the portrait back everywhere.
+
   python media/thumbnail.py <folder with publication.json> [--out thumbnail.jpg]
 """
 from __future__ import annotations
-import argparse, datetime as dt, json, pathlib, re, sys
+import argparse, datetime as dt, io, json, os, pathlib, re, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 ART = HERE / "thumb-art"
 BIG, HUGE = 30.0, 100.0      # percent: a big move, and more than double
 TITLE_MAX = 100              # YouTube's limit
+COVER = "title-frame.jpg"   # frame 0 of the video, saved by studio3d/show3d.py compose
+MAX_BYTES = 2_000_000        # YouTube refuses a thumbnail over 2 MB
 sys.path.insert(0, str(HERE))
 import shows                 # noqa: E402  one name per show (media/shows.py)
 SHOW = {k: v["name"] for k, v in shows.SHOWS.items()}
@@ -147,8 +156,26 @@ def draw(h, out, art=ART):
     im.save(out, quality=90); return out
 
 
+def use_title_card():
+    return os.environ.get("GOLDCANDLE_YT_THUMB", "title").strip().lower() not in ("grix", "portrait", "off")
+
+
+def from_title_card(src, out):
+    """thumbnail.jpg from the title frame: same pixels, 1080x1920 JPEG, under YouTube's 2 MB."""
+    from PIL import Image
+    im = Image.open(src).convert("RGB")
+    for q in (92, 85, 78, 70, 60):
+        buf = io.BytesIO(); im.save(buf, "JPEG", quality=q)
+        if buf.tell() <= MAX_BYTES: break
+    pathlib.Path(out).write_bytes(buf.getvalue()); return out
+
+
 def main():
     p = argparse.ArgumentParser(); p.add_argument("folder", type=pathlib.Path); p.add_argument("--out", type=pathlib.Path); a = p.parse_args()
+    card = a.folder / COVER
+    if card.is_file() and use_title_card():
+        print("Thumbnail:", from_title_card(card, a.out or a.folder / "thumbnail.jpg"), "(the show's title card, the cover TikTok and Instagram show)")
+        return
     h = json.loads((a.folder / "publication.json").read_text(encoding="utf-8")).get("thumbnail")
     if not h: print("No headline in publication.json; no thumbnail."); return
     print("Thumbnail:", draw(h, a.out or a.folder / "thumbnail.jpg"))
