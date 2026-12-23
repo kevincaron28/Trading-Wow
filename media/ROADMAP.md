@@ -432,6 +432,13 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   rare cosmetic-only items. A Transmog watchlist of bind-on-equip items whose price sits well above their stats' value, once
   we can tell which those are. Size: M. Free.
 
+- [ ] **F13. A backup source for Blizzard's hotfix notes (later option; Kevin, Dec 23: "Hold off").** Kevin asked for a third
+  news source. Checked Dec 23: Blizzard's own news page ("WoW: Forever Hotfixes", worldofwarcraft.blizzard.com/en-us/news/24315281)
+  carries the same notes as the forum hotfix thread (newest Dec 18 then), PatchBot copies the forum about 5 minutes later
+  with no free feed, the EU forum mirrors the US thread, and Warcraft Tavern and Icy Veins report like Wowhead. None had the
+  Dec 22 Arcanum of Rapidity or Dragonbreath Chili changes. So the news page would only help when the forum can't be read:
+  read it as a fallback in `media/news.py` when the forum's JSON fails. Size: S. Free. Status: on hold, Kevin's word.
+
 **Suggested order:** F1 first, because February 4 is a fixed date and the first hours can't be collected later; then F2 and
 F3, which reuse what the news and raid shows already read; then F4 and F5. Nothing public changes until Kevin has seen a
 sample.
