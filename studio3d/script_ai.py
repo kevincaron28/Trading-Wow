@@ -7,6 +7,8 @@ model service (GitHub Models) closed on July 30, 2026. So a model only proposes 
 show_script.py; show_lines.vet() refuses any line with a figure, a price, buy or sell, a cause, a prediction, a Blizzard
 character name, a famous quote or an unknown proper name; a person (or Claude in a pull request) picks from what is left;
 and test_show_lines.py checks every bank line again on every change. Story lines and their figures never come from a model.
+(Since Dec 23 a separate, switchable pass, studio3d/script_polish.py, may reword a show's lines at plan time; its gate keeps
+every figure, name and up/down word exactly, and it runs a small open model on the GitHub runner itself.)
 
   python3 studio3d/script_ai.py propose --slot aside-alchemy --provider ollama   # model on this computer (free, offline)
   python3 studio3d/script_ai.py propose --slot tag-zip --provider gemini          # Google's free tier, GEMINI_API_KEY set

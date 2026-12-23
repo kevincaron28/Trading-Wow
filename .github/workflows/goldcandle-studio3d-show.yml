@@ -105,6 +105,10 @@ env:
   # Gathered materials (media/ROADMAP.md F9, media/gathering.py): the daily's GATHERED MATS card, on a day herbs, ore and leather
   # all moved the same way by 5% or more in seven days. Repository variable GOLDCANDLE_GATHERING=off turns it off.
   GOLDCANDLE_GATHERING: ${{ vars.GOLDCANDLE_GATHERING || 'on' }}
+  # Free AI script polish (studio3d/script_polish.py, Kevin Dec 23 "Start both"): a small open model on the plan runner
+  # rewords lines before they are voiced; a hard gate keeps every figure, name and up/down word, and any line that fails
+  # (or any error) keeps its original. Off until repository variable GOLDCANDLE_AI_POLISH=on.
+  GOLDCANDLE_AI_POLISH: ${{ vars.GOLDCANDLE_AI_POLISH || 'off' }}
 
 jobs:
   plan:
@@ -141,6 +145,21 @@ jobs:
           pip install -q Pillow numpy
       - name: Anchor voices (Kokoro-82M, free and offline)
         run: bash media/ci/install_anchor_voices.sh
+      - name: Free AI script polish files (cached)
+        if: env.GOLDCANDLE_AI_POLISH == 'on'
+        uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/ai-polish
+          key: ai-polish-qwen2.5-1.5b-q4km-v1
+      - name: Free AI script polish (llama.cpp and a small open model on this runner; never stops the show)
+        if: env.GOLDCANDLE_AI_POLISH == 'on'
+        continue-on-error: true
+        timeout-minutes: 6
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AI_DIR: ${{ runner.temp }}/ai-polish
+        run: bash studio3d/ci/install_ai_polish.sh
       - id: pick
         name: Verified episodes for each desk (data.kcaron.top, Blizzard's own posts and Wowhead's Forever news)
         env:
@@ -204,6 +223,8 @@ jobs:
           # The tests plan shows of their own: they speak with the Kokoro voices, so they don't each load the 7 GB Qwen model
           # (Dec 22: that is what filled the runner's memory). The real show below uses Kevin's picked voices.
           QWEN_SAVED="${QWEN_PYTHON:-}"; unset QWEN_PYTHON
+          # The tests never ask the model either (script_polish.py has its own tests with a fake model).
+          AIP_SAVED="${GOLDCANDLE_AI_POLISH:-off}"; export GOLDCANDLE_AI_POLISH=off
           # Posting shows skip the code tests when "GoldCandle checks" already passed on this exact commit (Kevin, Dec 22:
           # a few minutes per show). They test the code, not this show or its posting; any other commit runs them here.
           tested=""
@@ -232,10 +253,13 @@ jobs:
           python studio3d/test_side_chart.py
           fi
           [[ -z "$QWEN_SAVED" ]] || export QWEN_PYTHON="$QWEN_SAVED"
+          export GOLDCANDLE_AI_POLISH="$AIP_SAVED"
           python studio3d/show3d.py plan --episodes eps --out "$WORK/show" ${KIND:+--kinds "$KIND"}
           # the posting metadata (title, caption, data time) of the episode this show is
           [[ -z "$KIND" ]] || cp "eps/$KIND/publication.json" "$WORK/show/publication.json"
           cat "$WORK/show/script.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          # what the free AI pass changed, line by line (before -> after, and why a rewording was refused)
+          [[ ! -f "$WORK/show/polish.json" ]] || python studio3d/script_polish.py summary "$WORK/show/polish.json" | tee -a "$GITHUB_STEP_SUMMARY"
           rm -rf "$WORK/show/lines"
           else
           echo "Resuming run $RESUME: its plan and scene, so the frames already rendered fit." | tee -a "$GITHUB_STEP_SUMMARY"

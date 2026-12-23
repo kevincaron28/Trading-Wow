@@ -31,6 +31,7 @@ import broadcast_v2 as v2, figure_stamp as FS, goblin_audio, shows  # noqa: E402
 import episode3d as e3  # noqa: E402
 import show_delivery as D  # noqa: E402
 import show_script as S  # noqa: E402
+import script_polish as AP  # noqa: E402
 import title_frame as TF  # noqa: E402
 import rife_frames as RF  # noqa: E402
 
@@ -335,18 +336,29 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
     mode = S.length(); pick = S.short_pick(episodes) if mode == "short" else episodes
     budget, cap = S.target(pick, mode) - title, S.hard_max(mode, pick) - title
     cache, engines = {}, set()
+    polished = None   # the free AI pass's kept rewordings (script_polish.py, GOLDCANDLE_AI_POLISH): asked once, on try 1
 
     def timing(b):  # real spoken length once a line has been voiced, plus its air; the word estimate before that
         # (show_script asks before show_delivery has planned the line's delivery, so the longest voiced take of the same
-        # words stands in: with or without a goblin sound or a pause)
-        takes = [v for k, v in cache.items() if v[4:] == ((b["speaker"], b["voice"]),)]
-        if not takes: return S.seconds(b["voice"])
+        # words stands in: with or without a goblin sound or a pause). A line the AI pass reworded is timed as it is said.
+        said = (polished or {}).get((b["speaker"], b["voice"]), b["voice"])
+        takes = [v for k, v in cache.items() if v[4:] == ((b["speaker"], said),)]
+        if not takes: return S.seconds(said)
         _, a, e, _, _ = max(takes, key=lambda v: v[2] - v[1])
         return max(MIN_LEN.get(b["role"], 0.9), (e - a) + (0.72 if b["role"] == "story" else 0.4))
 
     for attempt in range(5):
         aim = (budget - 1.5 * attempt) if mode == "short" else budget if attempt == 0 else min(CAP - title - 0.6, S.BUDGET + 4 - title)
         show = S.build(episodes, budget=aim, timing=timing, mode=mode); S.check(show, episodes)
+        if polished is None:   # before any line is voiced, so the model's memory is free again before the voices load
+            polished = AP.polish(show, episodes, out)
+        if polished:
+            original = [dict(b) for b in show["beats"]]
+            AP.apply(show["beats"], polished)
+            try:
+                S.check(show, episodes)
+            except ValueError as e:   # never a failed show: the original wording
+                print(f"POLISH dropped for this try: {e}", flush=True); show["beats"] = original
         beats = show["beats"]; D.assign(beats, show["key"], mode); engines |= _speak_all(beats, out, cache)
         total = _time(beats)
         print(f"PLAN try {attempt + 1} ({mode}): budget {aim:.1f}s, estimate {show['estimate']}s, real {total:.2f}s + {title:.1f}s title, {len(beats)} beats", flush=True)
