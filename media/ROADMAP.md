@@ -370,6 +370,15 @@ Ranked by look change for the effort.
   Kevin's look; touches item 16 (desk front) and item 46 (Zip's shots, not changed here). Done: merged Dec 22 (PR 297) after Kevin's yes.
 - [ ] **V8. Smoother goblin motion.** Same as item 15 (RIFE in-betweens), plus light motion blur on the goblins. Listed here
   for the ranking only. Status: see item 15.
+- [ ] **V9. One cover per show on YouTube too (Kevin, Dec 23).** Kevin: "why is YouTube the only one without different
+  thumbnail for the different shows?" TikTok, Instagram and Facebook pick their cover at 0.5 s, which is the 1 s title
+  card (item 21, Kevin's art for each show). YouTube now takes a custom thumbnail on our Shorts (the Dec 22 runs say
+  "Thumbnail set"), and it got the Grix desk portrait, the same picture for every show. Now `show3d.py compose` saves
+  frame 0 as `title-frame.jpg` and `media/thumbnail.py` sends that, so YouTube shows the same cover as the other apps.
+  No extra air time (the title card was already there). Switch: repository variable `GOLDCANDLE_YT_THUMB=grix` brings
+  the portrait back. Status: PR open, waits for Kevin's yes. Still open: Price Alert and Faction Gap have no card of
+  their own (they fall back to the Grix portrait behind the words); the catch-up and tap-to-post paths set no custom
+  picture (YouTube then picks a frame itself); thumbnails already on YouTube keep the old portrait.
 
 ### Phase 11: more WoW Forever (research, Dec 22)
 Kevin, Dec 22: "How can we include more world of warcraft forever into goldcandle? analysis and research?" Labelled F1, F2 ...

@@ -95,5 +95,45 @@ class Setting(unittest.TestCase):
         self.assertIn("youtube.com/verify", self.go(403)); self.assertEqual(len(self.sent), 1)
 
 
+class TitleCardCover(unittest.TestCase):
+    """Kevin, Dec 23: YouTube showed the same Grix portrait on every show; the cover is now the show's own title card."""
+    def make(self, folder, card=True):
+        from PIL import Image
+        (folder / "publication.json").write_text(json.dumps({"thumbnail": T.hook(CASES[next(iter(CASES))])}))
+        if card: Image.new("RGB", (1080, 1920), (200, 40, 160)).save(folder / T.COVER, quality=92)
+
+    def run_main(self, folder, env=None):
+        with mock.patch.object(T.sys, "argv", ["thumbnail.py", str(folder)]), mock.patch.dict(os.environ, env or {"GOLDCANDLE_YT_THUMB": ""}), \
+             mock.patch.object(T, "draw", side_effect=lambda h, out, art=None: (pathlib.Path(out).write_bytes(b"GRIX"), out)[1]) as d:
+            T.main(); return d
+
+    def test_the_title_card_becomes_the_youtube_thumbnail(self):
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as t:
+            t = pathlib.Path(t); self.make(t); d = self.run_main(t)
+            d.assert_not_called()
+            im = Image.open(t / "thumbnail.jpg"); self.assertEqual(im.size, (1080, 1920)); self.assertEqual(im.format, "JPEG")
+            self.assertLess((t / "thumbnail.jpg").stat().st_size, T.MAX_BYTES)
+            r, g, b = im.convert("RGB").getpixel((540, 960)); self.assertGreater(r, 150); self.assertLess(g, 90)
+
+    def test_without_a_title_card_the_grix_portrait_still_comes(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = pathlib.Path(t); self.make(t, card=False); d = self.run_main(t)
+            d.assert_called_once(); self.assertEqual((t / "thumbnail.jpg").read_bytes(), b"GRIX")
+
+    def test_the_switch_brings_the_portrait_back(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = pathlib.Path(t); self.make(t); d = self.run_main(t, {"GOLDCANDLE_YT_THUMB": "grix"})
+            d.assert_called_once(); self.assertEqual((t / "thumbnail.jpg").read_bytes(), b"GRIX")
+
+    def test_a_huge_card_is_squeezed_under_2_mb(self):
+        import numpy as np
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as t:
+            t = pathlib.Path(t); src = t / "noisy.png"
+            Image.fromarray(np.random.default_rng(1).integers(0, 255, (1920, 1080, 3), dtype=np.uint8)).save(src)
+            T.from_title_card(src, t / "thumbnail.jpg"); self.assertLessEqual((t / "thumbnail.jpg").stat().st_size, T.MAX_BYTES)
+
+
 if __name__ == "__main__":
     unittest.main()

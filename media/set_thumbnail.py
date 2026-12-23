@@ -1,4 +1,6 @@
-"""Puts the Grix thumbnail on an episode that just posted to YouTube.
+"""Puts the episode's thumbnail.jpg on a video that just posted to YouTube. Since Dec 23 that picture is the show's own
+title card (media/thumbnail.py), so YouTube shows the same per-show cover as TikTok and Instagram; before, it was the
+same Grix portrait for every show.
 
 YouTube takes a custom picture on a Short through the API (since Nov 3 2026), but only once the video has finished
 processing, and our sign-in may upload and nothing else, so it can't ask. This waits a fixed time instead. The video is

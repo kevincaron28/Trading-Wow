@@ -901,9 +901,11 @@ jobs:
               f.write(f"### Live show: {os.environ['KIND']} {md['episode_id']}\n\nYouTube title: {md['youtube']['title']}\n\n"
                       f"sha256 `{md['sha256']}`. Scheduled runs on main post through the publish job below.\n")
           PY
-      - name: Grix thumbnail (a show without one still posts)
+      - name: YouTube cover = the show's title card (title-frame.jpg; Grix portrait if missing; a show without one still posts)
         if: env.AUTO == 'true'
         continue-on-error: true
+        env:
+          GOLDCANDLE_YT_THUMB: ${{ vars.GOLDCANDLE_YT_THUMB }}   # "grix" brings back the Grix portrait
         run: python media/thumbnail.py "$WORK/pub"
       - name: Review copy on the studio3d-episodes branch (branches/<branch>/live), review runs only
         if: env.AUTO != 'true'
@@ -1035,7 +1037,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           WATCH_URL: ${{ github.server_url }}/${{ github.repository }}/blob/studio3d-episodes/live/${{ needs.plan.outputs.kind }}/goldcandle-live-${{ needs.plan.outputs.kind }}.mp4
         run: bash media/open_ready_issue.sh episode
-      - name: Grix thumbnail on the new YouTube video (after YouTube has processed it; never fails the post)
+      - name: Thumbnail on the new YouTube video (after YouTube has processed it; never fails the post)
         if: always() && steps.get.outcome == 'success' && steps.when.outputs.wait != 'true' && steps.fresh.outputs.held != 'true'
         continue-on-error: true
         env:

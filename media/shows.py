@@ -6,9 +6,9 @@ YouTube title (thumbnail.title), the description (produce.metadata), the upload 
 title frame that opens the video (studio3d/title_frame.py), so the title, the description and the picture never name a
 show differently.
 
-Why the first frames: the YouTube Shorts feed shows a frame of the video, not the custom thumbnail, and a Short takes no
-custom cover at all (set_thumbnail.py got 403 "forbidden" on Dec 20). The title frame makes the frame the feed picks say
-which show it is.
+Why the first frames: TikTok, Instagram and Facebook take their cover from the video (0.5 s in), and on Dec 20 YouTube
+refused a custom cover on a Short (403). The title frame makes that frame say which show it is. Since Dec 23 YouTube
+gets the same title frame as its custom thumbnail (media/thumbnail.py), so every app shows the same cover for a show.
 
 Rule 1 of AI_HANDOFF.md holds: these lines say what each show is, never a number or a claim about the market.
 """

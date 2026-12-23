@@ -159,6 +159,8 @@ class PlannedShort(unittest.TestCase):
             self.assertLess(np.abs(first - card).mean(), 6)            # frame 0 is the title frame, no fade from black
             self.assertLess(np.abs(held - card).mean(), 6)             # held still for the whole second
             self.assertGreater(np.abs(after - card).mean(), 20)        # then the cut to the hook
+            cover = np.asarray(Image.open(t / S3.COVER_NAME).convert("RGB"), np.int16)   # frame 0 kept as the YouTube cover
+            self.assertEqual(cover.shape, card.shape); self.assertLess(np.abs(cover - card).mean(), 3)
             # the sting plays under the title frame, the voice starts with the hook after the cut
             mix, voice = S3.v2.read_wav(t / "show" / "mix.wav"), S3.v2.read_wav(t / "show" / "voice.wav")
             n = int(TF.TITLE_SECONDS * S3.SR); hook = meta["timeline"][0]
