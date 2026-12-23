@@ -312,6 +312,9 @@ def item_head(im, s, w, size, two_lines):
     y = 104
     for line in lines:
         f = fit(d, line, size, w - 32 - tx, "ExtraBold", minsize=40)
+        # Dec 23: the narrow card with the item's icon still cut "Rejuvenation Potion" at 40 px; a name gets smaller before
+        # it is ever cut (down to MIN_TEXT), and only a line that doesn't fit even then ends in an ellipsis.
+        if d.textlength(line, font=f) > w - 32 - tx: f = fit(d, line, size, w - 32 - tx, "ExtraBold", minsize=MIN_TEXT)
         while d.textlength(line, font=f) > w - 32 - tx and " " in line: line = line.rsplit(" ", 1)[0].rstrip(",.;:…") + "…"
         d.text((tx, y), line, font=f, fill=WHITE); y += int(size * 1.17)
     box = (22, 100, w - 22, y + 4)
