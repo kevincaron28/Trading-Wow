@@ -23,12 +23,23 @@ export interface EventSpan {
   source: string;
 }
 
+/** A short plain fact from Blizzard's own post (what to do, who sells what, a dated moment), said by the shows word for word
+ * (media/game_events.py). The app doesn't show these yet. */
+export interface EventHighlight {
+  kind: "do" | "vendor" | "date";
+  text: string;
+  short: string;
+  source: string;
+  day?: string;
+}
+
 export interface GameEvent {
   id: string;
   name: Localized;
   spans: EventSpan[];
   items: number[];
   reagents: number[];
+  highlights?: EventHighlight[];
 }
 
 export const EVENTS: readonly GameEvent[] = (JSON.parse(raw) as { events: GameEvent[] }).events;

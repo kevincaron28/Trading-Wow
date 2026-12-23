@@ -229,14 +229,16 @@ def sign_off(ep):
     ep["anchor"]=voices.anchor_for(ep["kind"]);ep["cta"]=voices.SIGN_OFF[ep["anchor"]]
     return ep
 
-def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None,hardcore=None,europe=None,fresh=None,after_patch=None,darkmoon=None,gathering=None):
+def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None,hardcore=None,europe=None,fresh=None,after_patch=None,darkmoon=None,gathering=None,event=None):
     """rulesets(skip) -> the daily's ALL RULESETS scene or None (media/rulesets.py); skip: item ids already on air.
     hardcore(skip) -> the daily's HARDCORE WEEK scene or None (media/hardcore.py), only in Hardcore's launch week.
     europe(skip) -> the daily's EUROPE scene or None (media/europe.py).
     fresh(skip) -> the daily's NEW THIS WEEK scene or None (media/new_items.py).
     after_patch() -> the daily's AFTER THE PATCH scene or None (media/after_patch.py).
     darkmoon(skip) -> the daily's DARKMOON CARDS scene or None (media/darkmoon.py), only on the Faire's Blizzard-posted days.
-    gathering() -> the daily's GATHERED MATS scene or None (media/gathering.py)."""
+    gathering() -> the daily's GATHERED MATS scene or None (media/gathering.py).
+    event(skip) -> the daily's or weekly's IN-GAME EVENT scene or None (media/game_events.py), only around an in-game event's
+    Blizzard-posted dates."""
     check_recap(r,"weekly" if kind=="weekly" else "daily",key,now,manual)
     ep=base_episode(kind,key,r["end"])
     weekly=kind=="weekly"
@@ -367,6 +369,15 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None,hardcore=Non
         try:sc=gathering()
         except (OSError,ValueError,KeyError,TypeError,IndexError,AttributeError) as e:print("no gathered-mats card:",e);sc=None
         if sc:ep["scenes"].append(sc);optional.append(sc)
+    # 5h. Daily and weekly: an in-game event's dates and Blizzard's own highlights (Kevin, Dec 23: "mention in game wow events
+    # ... when they start when they end important things to do in the event or things not to miss"; media/game_events.py).
+    # The daily on the event's first day, the two days before its last and its last day, with its basket's biggest 24-hour
+    # move; the weekly when the event runs, starts or ends that week. The first card cut when long. GOLDCANDLE_EVENTS=off.
+    if event:
+        skip={str(s.get("item") or s.get("ruleset_item") or s.get("icon_item") or "") for s in ep["scenes"]}
+        try:sc=event(skip)
+        except (OSError,ValueError,KeyError,TypeError,IndexError,AttributeError) as e:print("no in-game event card:",e);sc=None
+        if sc:ep["scenes"].append(sc);optional.append(sc)
     # 6. Gold traded across the market.
     vol=r.get("volume") or {}
     if sales and positive(vol.get("perDay")):
@@ -401,7 +412,8 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None,hardcore=Non
     # Priority when the narration runs long (highest first): the daily favours today's cooldown pick (it exists only on a
     # day one pays, and the live show airs it: Kevin, Dec 21), then the flip and craft; the weekly
     # the flip scorecard and the whole market's gold traded. The other side of the market always stays.
-    rank=["FLIP SCORECARD","GOLD TRADED","RECORD HIGH","TOP CRAFT","RAID MARKET"] if weekly else ["HARDCORE WEEK","ALL RULESETS","COOLDOWN PICK","EUROPE","NEW THIS WEEK","DARKMOON CARDS","AFTER THE PATCH","GATHERED MATS","FLIP OF THE DAY","TOP CRAFT","GOLD TRADED","RAID MARKET"]
+    # The IN-GAME EVENT card is last in both: the first one cut, never instead of a story.
+    rank=["FLIP SCORECARD","GOLD TRADED","RECORD HIGH","TOP CRAFT","RAID MARKET","IN-GAME EVENT"] if weekly else ["HARDCORE WEEK","ALL RULESETS","COOLDOWN PICK","EUROPE","NEW THIS WEEK","DARKMOON CARDS","AFTER THE PATCH","GATHERED MATS","FLIP OF THE DAY","TOP CRAFT","GOLD TRADED","RAID MARKET","IN-GAME EVENT"]
     order=[s for label in reversed(rank) for s in optional if s["label"]==label]
     trim(ep,kind,order)
     ticker=ticker_rows(risers[1:],catalog,4)+ticker_rows(fallers[1:],catalog,4)
@@ -653,7 +665,8 @@ def main():
     data=get(source); catalog=get("items.json")
     ep=alert_episode(data,catalog,key,now,lambda shard:get(f"h64/{HOUSE}/{shard}.json"),recent) if args.kind=="alert" else recap_episode(data,catalog,args.kind,key,now,args.manual,rulesets=ruleset_card(get,catalog,now) if args.kind=="daily" else None,hardcore=hardcore_card(get,catalog,now) if args.kind=="daily" else None,europe=europe_card(get,now) if args.kind=="daily" else None,fresh=new_card(get,catalog,now) if args.kind=="daily" else None,darkmoon=darkmoon_card(get,catalog,now) if args.kind=="daily" else None,
                        after_patch=after_patch_card(get,now,(lambda f:json.loads((args.fixtures/("forum-"+f.replace("/","_"))).read_text())) if args.fixtures else None) if args.kind=="daily" else None,
-                       gathering=gathering_card(get,now) if args.kind=="daily" else None)
+                       gathering=gathering_card(get,now) if args.kind=="daily" else None,
+                       event=event_card(get,catalog,key,args.kind,now) if args.kind in ("daily","weekly") else None)
     add_candles(ep,lambda shard:get(f"h64/{HOUSE}/{shard}.json"))
     if args.kind!="alert":add_index_charts(ep,lambda:get(f"index/{HOUSE}.json"))
     add_item_info(ep,catalog,get)
@@ -736,6 +749,20 @@ def gathering_card(get,now):
     import gathering as ga
     if not ga.on():return None
     return lambda:ga.scene((get(f"index/{HOUSE}.json") or {}).get("indexes"),now,speech_pct,pct)
+def event_card(get,catalog,key,kind,now):
+    """The IN-GAME EVENT scene (media/game_events.py) for the daily (its key's day) or the weekly (the week its reset day
+    opens), or None when the switch is off or no event is near (then no price file is read)."""
+    import game_events as ge
+    if not ge.on():return None
+    day=dt.date.fromisoformat(key[:10]);events=ge.calendar()
+    if kind=="weekly":return lambda skip:ge.weekly_scene(day,events)
+    if not any(ge.moment(e,day) for e in events):return None
+    shards={}
+    def history(item):
+        at=int(item)%64
+        if at not in shards:shards[at]=get(f"h64/{ge.HOUSE}/{at}.json")
+        return (shards[at].get("items",{}).get(str(item)) or {}).get("h",[])
+    return lambda skip:ge.daily_scene(day,now,lambda:get(f"latest/{ge.HOUSE}.json"),history,catalog,dict(name=name,gold=gold,speech_gold=speech_gold),events,skip)
 def add_item_info(ep,catalog,get):
     """Icon and one short line per item card (media/item_info.py). Any trouble leaves the cards as they were."""
     import item_info

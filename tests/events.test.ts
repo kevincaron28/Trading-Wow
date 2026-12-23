@@ -14,6 +14,16 @@ describe("event calendar", () => {
     expect(EVENTS.find((e) => e.id === "darkmoon-faire")!.spans).toEqual([]);
   });
 
+  it("takes each show highlight from Blizzard's own post", () => {
+    const veil = EVENTS.find((e) => e.id === "winter-veil")!;
+    expect(veil.highlights!.length).toBeGreaterThanOrEqual(5);
+    for (const e of EVENTS) for (const h of e.highlights ?? []) {
+      expect(h.source).toMatch(/^https:\/\/(worldofwarcraft|news)\.blizzard\.com\//);
+      expect(["do", "vendor", "date"]).toContain(h.kind);
+      expect(h.text).not.toMatch(/\d/);
+    }
+  });
+
   it("shows an event coming up, running and recently ended, never one with no dates", () => {
     const veil = EVENTS.find((e) => e.id === "winter-veil")!;
     expect(eventsNow(at("2026-12-01"))).toEqual([]);
