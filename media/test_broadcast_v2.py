@@ -218,4 +218,15 @@ class PriceStampTests(unittest.TestCase):
             self.assertNotEqual(np.asarray(card).tobytes(), np.asarray(plain).tobytes())   # the stamp line is drawn
 
 
+class RoundedPriceTests(unittest.TestCase):
+    def test_a_rounded_price_still_lights_its_card(self):
+        # script research idea 3 (Dec 23): "3 and a half gold" and "almost 9 gold" light the exact price on the card
+        import broadcast_v2 as v
+        w = lambda t: [(i * 0.4, i * 0.4 + 0.3, x) for i, x in enumerate(t.split())]
+        self.assertEqual(v.spoken_figures(w("now 3 and a half gold.")), [(0.4, "money", 35000.0)])
+        self.assertIn((0.4, "after"), v.card_cues(dict(title="EZ-Thro Shell", after_label="3g 50s 85c"), w("now 3 and a half gold.")))
+        self.assertIn("after", [p for _, p in v.card_cues(dict(title="Black Lotus", after_label="8g 82s 5c"), w("Black Lotus fell to almost 9 gold."))])
+        self.assertNotIn("after", [p for _, p in v.card_cues(dict(title="Black Lotus", after_label="8g 82s 5c"), w("Black Lotus fell to 7 gold."))])
+
+
 if __name__ == "__main__": unittest.main()
