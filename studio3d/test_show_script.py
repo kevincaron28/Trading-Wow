@@ -285,7 +285,8 @@ def test_fenwick_and_mags_have_their_own_segments():
             if label not in aired: continue
             b = aired[label]; before = beats[beats.index(b) - 1]
             assert b["speaker"] == who and b["strap"] == S.LABEL_STRAP.get(label, S.SEGMENT_STRAP[who]), (kind, label, b["speaker"])
-            assert b["voice"] == next(s for s in scenes if s["label"] == label)["voice"], label
+            v = next(s for s in scenes if s["label"] == label)["voice"]   # word for word, prices said as people talk (idea 3)
+            assert b["voice"] == S.SM.say(v) and b.get("written", v) == v, label
             assert before["role"] == "toss" and before["partner"] == who, label
         assert "fenwick" in show["anchors"], kind
 
@@ -469,6 +470,43 @@ def test_a_paying_cooldown_airs_as_grix_chart_story():
     # Without the card the show is as before.
     plain = load(["daily"])
     assert S.build(plain, mode="short")["beats"] == S.build(load(["daily"]), mode="short")["beats"]
+
+def test_prices_are_said_the_way_people_talk():
+    # script research idea 3 (Kevin, Dec 23): rounded in the voice, exact on the card, and every rounded figure traces
+    import spoken_money as SM
+    assert SM.say("now 3 gold, 51 silver.") == "now 3 and a half gold."
+    assert SM.say("to 8 gold, 82 silver.") == "to almost 9 gold."
+    assert SM.say("Flask of Supreme Power, 19 gold, 75 silver; Major Mana Potion, 1 gold, 20 silver.") == \
+        "Flask of Supreme Power, about 20 gold; Major Mana Potion, 1 gold, 20 silver."
+    assert SM.say("trades near 8 gold, 57 silver") == "trades near 8 and a half gold"
+    assert SM.say("old best of 73 silver, 98 copper") == "old best of about 74 silver"
+    assert SM.say("fell 9.3 percent. Sectors: mats down 5.8 percent, herbs up 3.1, ore down 2.") == \
+        "fell about 9 percent. Sectors: mats down 6 percent, herbs up 3, ore down 2."
+    assert SM.say("was 0.56, at 25 gold, 1,439 sold") == "was 0.56, at 25 gold, 1,439 sold"
+    for kind in KINDS:
+        eps = load([kind]); show = S.build(eps); S.check(show, eps)
+        hook = show["beats"][0]; assert "written" not in hook, kind   # the hook's figure is the card's, unrounded
+    try:
+        os.environ["GOLDCANDLE_SPOKEN_ROUND"] = "off"
+        assert SM.say("now 3 gold, 51 silver.") == "now 3 gold, 51 silver."
+    finally:
+        os.environ.pop("GOLDCANDLE_SPOKEN_ROUND", None)
+
+
+def test_hook_question_points_at_the_call():
+    # script research idea 1 (Kevin, Dec 23): the figure stays first; a short question follows only when Grix calls that story
+    for kind in KINDS:
+        eps = load([kind])
+        for mode in ("short", "long"):
+            beats = S.build(eps, mode=mode)["beats"]; hook = beats[0]["voice"]
+            teased = any(hook.endswith(" " + t) for ts in S.TEASE.values() for t in ts)
+            if teased:
+                title = beats[0]["scene"]["title"]
+                assert any(b["role"] == "verdict" and b["scene"]["title"] == title for b in beats), (kind, mode, hook)
+            if kind == "news": assert not teased
+    for ts in S.TEASE.values():
+        for t in ts: assert not S.L.vet(t) and not re.search(r"\d", t), t
+
 
 if __name__ == "__main__":
     fails = 0

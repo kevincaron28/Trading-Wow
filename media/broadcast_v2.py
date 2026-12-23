@@ -17,6 +17,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 import figure_stamp
 import french as FR   # the French weekly's words and numbers while it is composed (FR.ACTIVE)
+import spoken_money as SM   # rounded prices in the voice (script research idea 3, Dec 23)
 
 W, H, FPS, SR = 1080, 1920, 30, 48000
 TEMPLATE = "broadcast-v2"
@@ -480,6 +481,8 @@ def spoken_figures(words):
             out.append((words[i][0], "number", v)); i += 1; continue
         v = num(bare[i]); unit = bare[i + 1] if i + 1 < n else ""
         if v is None: i += 1; continue
+        if unit == "and" and i + 4 < n and bare[i + 2] == "a" and bare[i + 3] == "half" and bare[i + 4] == "gold":
+            out.append((words[i][0], "money", (v + 0.5) * 10000)); i += 5; continue   # "3 and a half gold" (spoken_money.py)
         if unit in ("gold", "silver"):
             copper = v * (10000 if unit == "gold" else 100); j = i + 2
             if unit == "gold" and j + 1 < n and num(bare[j]) is not None and bare[j + 1] == "silver": copper += num(bare[j]) * 100; j += 2
@@ -504,7 +507,7 @@ def card_cues(s, words):
             if part in lit: continue
             text = str(label or ""); c = _copper(text); m = re.fullmatch(r"[+−-]?([\d,.]*\d)\u00a0?(%?)(?: LESS| items)?", text.strip())
             val = (lambda x: float(x.replace(",", ".")) if FR.ACTIVE else float(x.replace(",", "")))
-            ok = (kind == "money" and c is not None and abs(c - v) < 100) or \
+            ok = (kind == "money" and c is not None and (abs(c - v) < 100 or (SM.round_copper(c) or (None,))[0] == v)) or \
                  (kind != "money" and m and ((m.group(2) == "%") == (kind == "percent") or (part in bare and kind == "number"))
                   and val(m.group(1)) == v)
             if ok:

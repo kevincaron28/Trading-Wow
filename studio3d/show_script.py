@@ -413,6 +413,26 @@ def lead_mood(scene):
 
 import show_verdicts as V   # noqa: E402  (Grix's calls: the rule table and its phrasings live there)
 import show_lines as L      # noqa: E402  (tradeskill asides, guest tags, reset-day hellos and emotes; Dec 22)
+try:
+    import spoken_money as SM   # noqa: E402  (rounded prices in the voice, media/spoken_money.py; script research idea 3)
+except ImportError:             # run from studio3d/ alone: media/ sits next to it
+    import sys as _sys, pathlib as _pl
+    _sys.path.append(str(_pl.Path(__file__).resolve().parent.parent / "media")); import spoken_money as SM  # noqa: E402
+
+# Script research idea 1 (Kevin, Dec 23: "Ideas 1, 2, 3 and 8"): the hook keeps its figure first (ROADMAP item 1) and adds
+# one short question that points at Grix's call, so the viewer has a reason to stay for it. Only in a show that airs a
+# verdict on the hook's own story; no numbers, prices, advice words or causes (show_lines.vet checks every line).
+TEASE = {"up": ["Got some? Stay for my call.", "Holding any? Here's my call.", "Sitting on some? Hear my call.",
+                "In your bank? Stick around.", "Got a stack? Stay for my call.", "Holding some? Stick around."],
+         "down": ["Buyer or seller? Stay for my call.", "Shopping for it? Hear my call.", "Watching this one? Stay for my call.",
+                  "Need some? Stick around.", "On your list? Hear my call."],
+         "raid": ["Raiders, stay for my call.", "Raid night shopping? Hear my call.", "Filling the guild bank? Stick around."],
+         "gap": ["Which side to shop? Stay for my call.", "Horde or Alliance? Hear my call.", "Shopping for it? Stick around."]}
+
+
+def tease_on(value=None) -> bool:
+    v = str(value if value is not None else os.environ.get("GOLDCANDLE_HOOK_TEASE", "on")).strip().lower()
+    return v not in ("0", "off", "no", "false")
 
 
 def hook(ep):
@@ -548,12 +568,12 @@ def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timin
     keep = {k: min(len(PRIORITY.get(k, episodes[k]["scenes"])) + early(k), len(episodes[k]["scenes"]), 1 + max_extra + (k == "gap") + early(k)) for k in [host_kind] * bool(host_kind) + guests}
     # aside: one tradeskill line after the first item story; tag: a guest's word back after Grix thanks them; quip: a goblin
     # line when the long show has no aside (show_lines.py, Kevin Dec 22: "more script"). They are the first lines cut.
-    flags = dict(react=2, link=True, bridge=True, segments=True, aside=True, tag=True, quip=True)
+    flags = dict(react=2, link=True, bridge=True, segments=True, aside=True, tag=True, quip=True, tease=True)
     if mode == "short":   # one story: no segments, bridge or cross-desk link; one reaction if it fits; straight from toss to story
         keep = {k: len(episodes[k]["scenes"]) if (k == "news" and episodes[k].get("full_list")) else min(short_keep(k), len(episodes[k]["scenes"])) for k in keep}
         # quick: the desk's own short reply after Grix's toss (Zip, Mags), so a guest says a word of their own in a Short
         # too (media/ROADMAP.md item 49); cut before the aside when the show runs long.
-        flags = dict(react=1, link=False, bridge=False, segments=False, reply=False, aside=True, tag=False, quip=False, quick=True)
+        flags = dict(react=1, link=False, bridge=False, segments=False, reply=False, aside=True, tag=False, quip=False, quick=True, tease=True)
         if set(keep) == {"news"}:   # item 50: the hook names the post and the hello names Fenwick, so he reads the changes
             flags.update(react=0, toss=False)   # straight away: no "Fenwick?", no "7 changes, Grix" again, no "Noted. Thanks"
         if tight():   # every Short goes the news Short's way: the hello names the guest, who reads the story straight away
@@ -563,10 +583,10 @@ def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timin
     elif tight():     # long: one short toss per desk, a reply only with the news count, one reaction, no bridge/link/tag/quip
         flags.update(react=1, link=False, bridge=False, tag=False, quip=False, reply="count")
     if not extras:   # the show with no extra lines at all (test_show_lines.py compares against it)
-        flags.update(aside=False, quick=False, quip=False, tag=False)
+        flags.update(aside=False, quick=False, quip=False, tag=False, tease=False)
     order_kinds = list(guests)
     show = None
-    extras = [f for f in ("aside", "quick", "quip", "tag") if flags.get(f)]
+    extras = [f for f in ("tease", "aside", "quick", "quip", "tag") if flags.get(f)]
     keep0 = dict(keep)
 
     def fitted(show):
@@ -593,7 +613,7 @@ def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timin
             return fitted(show)
         live = [k for k in keep if k in order_kinds + [host_kind]]
         over = lambda floor: {k: keep[k] for k in live if keep[k] > floor}
-        cut = next((f for f in ("tag", "quip", "quick", "aside") if flags.get(f)), None)
+        cut = next((f for f in ("tag", "quip", "quick", "aside", "tease") if flags.get(f)), None)
         if cut:   # the extra lines go before anything that carries news
             flags[cut] = False; continue
         if flags["link"] and est - budget < 3:
@@ -754,6 +774,17 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     signs = LB.event_closes(hkey) or ((SIGN_ONE if len(others) == 1 else SIGN) if others else SIGN_SOLO)   # ROADMAP W1
     beat("grix", pick("sign", signs).format(team=team), "quad", "sign", kind=meta_kind)
 
+    if flags.get("tease") and tease_on() and beats and beats[0]["role"] == "hook" and lead_kind != "news":
+        lead_title = str((beats[0].get("scene") or {}).get("title", ""))
+        if any(b["role"] == "verdict" and str((b.get("scene") or {}).get("title", "")) == lead_title for b in beats):
+            slot = "raid" if lead_kind == "raid" else "gap" if lead_kind == "gap" else ("down" if m.startswith("down") else "up")
+            beats[0]["voice"] = beats[0]["voice"] + " " + pick("tease-" + slot, TEASE[slot])
+    # Script research idea 3: every line but the hook (whose figure is the card's from frame one) says prices the way
+    # people talk; the card keeps them exact. b["written"] keeps the scene's own words.
+    for b in beats:
+        if b["role"] != "hook":
+            said = SM.say(b["voice"])
+            if said != b["voice"]: b["written"] = b["voice"]; b["voice"] = said
     for b in beats:   # every line names a WoW-style emote the animation can play (show_lines.EMOTES)
         if "emote" not in b:
             e = L.emote_for(b, lead_mood(b["scene"]) if b["role"] == "hook" and b["scene"] else None)
@@ -783,7 +814,7 @@ def check(show, episodes):
     """Rule 1 guard: every number spoken in the show appears in its verified source scenes (the note counts: it is the card's
     own verified small print, where Grix's calls take a sales-a-day figure from)."""
     corpus = " ".join(f"{s.get('voice', '')} {s.get('metric', '')} {s.get('title', '')} {s.get('note', '')}" for ep in episodes.values() for s in ep["scenes"])
-    have = set(numbers(corpus))
+    have = set(numbers(corpus)) | set(numbers(SM.say(corpus)))   # a rounded price traces to its exact one (idea 3)
     bad = [(b["speaker"], n, b["voice"]) for b in show["beats"] for n in numbers(b["voice"]) if n not in have]
     if bad:
         raise ValueError(f"show says numbers its sources don't: {bad}")
@@ -791,7 +822,7 @@ def check(show, episodes):
     # stops the run, so the render alert tells him, instead of posting a Short with changes missing.
     if full_list(episodes) or (set(episodes) == {"news"} and episodes["news"].get("full_list")):
         said = " ".join(b["voice"] for b in show["beats"])
-        lost = [sc["voice"][:60] for sc in episodes["news"]["scenes"][1:] if sc.get("voice") and sc["voice"] not in said]
+        lost = [sc["voice"][:60] for sc in episodes["news"]["scenes"][1:] if sc.get("voice") and sc["voice"] not in said and SM.say(sc["voice"]) not in said]
         if lost:
             raise ValueError(f"news Short drops listed changes: {lost}")
     return L.check_names(show, episodes)   # and names only what its scenes name (show_lines.py)
