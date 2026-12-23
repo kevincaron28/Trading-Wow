@@ -1,0 +1,50 @@
+{
+ "E-take5": {
+  "ok": false,
+  "error": "FileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/Trading-Wow/Trading-Wow/voice-options-fr/refs/refs.json'"
+ },
+ "E-take17": {
+  "ok": false,
+  "error": "FileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/Trading-Wow/Trading-Wow/voice-options-fr/refs/refs.json'"
+ },
+ "E-take29": {
+  "ok": false,
+  "error": "FileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/Trading-Wow/Trading-Wow/voice-options-fr/refs/refs.json'"
+ },
+ "F-take7": {
+  "ok": false,
+  "error": "FileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/Trading-Wow/Trading-Wow/voice-options-fr/refs/refs.json'"
+ },
+ "F-take19": {
+  "ok": false,
+  "error": "FileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/Trading-Wow/Trading-Wow/voice-options-fr/refs/refs.json'"
+ },
+ "F-take31": {
+  "ok": false,
+  "error": "FileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/Trading-Wow/Trading-Wow/voice-options-fr/refs/refs.json'"
+ },
+ "G-take3": {
+  "ok": false,
+  "error": "FileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/Trading-Wow/Trading-Wow/voice-options-fr/refs/refs.json'"
+ },
+ "G-take13": {
+  "ok": false,
+  "error": "FileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/Trading-Wow/Trading-Wow/voice-options-fr/refs/refs.json'"
+ },
+ "G-take41": {
+  "ok": false,
+  "error": "FileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/Trading-Wow/Trading-Wow/voice-options-fr/refs/refs.json'"
+ },
+ "H-take2": {
+  "ok": false,
+  "error": "FileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/Trading-Wow/Trading-Wow/voice-options-fr/refs/refs.json'"
+ },
+ "H-take23": {
+  "ok": false,
+  "error": "FileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/Trading-Wow/Trading-Wow/voice-options-fr/refs/refs.json'"
+ },
+ "H-take37": {
+  "ok": false,
+  "error": "FileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/Trading-Wow/Trading-Wow/voice-options-fr/refs/refs.json'"
+ }
+}
