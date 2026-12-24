@@ -92,7 +92,11 @@ PHRASES = {
                   "Sellers, hold: it's down {pct} percent. Buyers, wait for its low."],
     "alert_scarce": ["Only {listed} listed against {sold} sold: sellers, list now.",
                      "{listed} listed, {sold} sold in a day: if you have some, sell now.",
-                     "More sold than listed, {sold} to {listed}: list yours now."],
+                     "More sold than listed, {sold} to {listed}: list yours now.",
+                     # Dec 23 (Kevin: an alert repeating its figures): for when the line before just said both counts
+                     "Fewer listed than sold in a day: if you have some, sell now.",
+                     "More sold than listed: list yours now.",
+                     "Listings can't keep up with sales: sellers, list now."],
     "alert_sell": ["Way over its average: if you have some, sell now; buyers, wait.",
                    "{pct} percent over its average: sellers, list now. Buyers, wait.",
                    "That's far above normal: sell what you have, don't buy."],
