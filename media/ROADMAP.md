@@ -594,6 +594,27 @@ ideas to make this polished and professional? (free ai)", then "Start both" (Fre
   Kevin, Dec 23: he'll connect that Gmail so a session can paste the feed and read the code; accepting Spotify's terms stays
   his tap. Then Apple Podcasts (optional, free). Who: Claude, with Kevin's one tap. Size: S. Status: waits for Dec 29.
 
+### Phase 15: alerts with real analysis (Kevin, Dec 23)
+Kevin, Dec 23: "review the latest alert video that went live the script seems very basic, no analysis no stats othrr that
+repeating that one item went up 193% 2 or 3 timed". The Dec 23 Magic Dust Price Alert (show run 388, commit 8858be4, before
+PRs 406 and 407) said the 193 percent in its hook and again in its only story, and the sales line was cut for time.
+Labelled A1, A2 ... so they never clash with other numbers.
+
+- [ ] **A1. The alert says the figure once and then analyses it.** Hook: the percent. Then the price against its usual price
+  this week, a PRICE TRAIL card from the item's own hours (the price a day ago, how many hours in a row it has sat 50
+  percent or more from its average, its week high or low, the last day's hourly line), and the sales against a normal day
+  this week with the listings, then Grix's call. Alerts get the daily's length (40 s aim, 48 s most). Raid prep and the
+  faction gap no longer repeat the hook's percent either (the gap says each side's sales a day instead). Preview:
+  `studio3d/alert_preview.py` and workflow `goldcandle-alert-preview.yml` (text only, never posts). Who: Claude. Size: M.
+  Status: PR open Dec 23, merge on Kevin's word.
+- [ ] **A2. Related items.** Name the items that moved with the alert's item (the same tradeskill's mats, the recipe it goes
+  into). Not collected yet: the recipes list (`src/data/recipes.json`) links crafts to their mats, but no daily file says
+  which related items moved the same hour. Who: Claude (collector change + a scene). Size: M. Status: idea.
+- [ ] **A3. What drives demand, and whether it holds.** Only facts we can count: whether the item spiked before and how long
+  those spikes lasted (needs a longer alert history than `alert_history.py`'s 7 days of item ids: each past alert's price
+  over the next 24 h), and an in-game event or Blizzard change on the same day (`game_events.py`, `news.py`). No guessed
+  causes or forecasts (rule 1). Who: Claude. Size: M. Status: idea.
+
 ### Phase 13: whole-show audit for a professional finish (Kevin, Dec 22)
 Kevin, Dec 22: "a total system audit with your recommendations after todays work, go over all animation, scripts, decore,
 models and make sure everything is perfect and ready to call professional". Labelled P1, P2 ... so they never clash with other

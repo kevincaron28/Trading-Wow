@@ -149,7 +149,7 @@ class GrowAndKnow(unittest.TestCase):
                 # the tight show (default since Dec 22): the desk reads its own story right after the hello, so it always
                 # speaks; the looser show (GOLDCANDLE_TIGHT=0) gives it a quick reply when it fits
                 spoke += any(b["role"] == ("story" if S.tight() else "reply") and b["speaker"] == who for b in show["beats"])
-                self.assertLessEqual(show["estimate"], S.SHORT_BUDGET)
+                self.assertLessEqual(show["estimate"], S.target({kind: ep}, "short"))   # each show's own aim (Dec 23: alert, raid)
             self.assertGreater(spoke, 0, kind)
 
 

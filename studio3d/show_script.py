@@ -81,9 +81,11 @@ SHORT_KEEP = {"daily": 2, "weekly": 2, "alert": 2, "raid": 2, "news": 3, "gap": 
 # card) and one money tip (flip of the day, flip scorecard or top craft);
 # raid prep says its index and one shopping list card with the top three items (produce.py raid_list). To make room, a Short
 # has no tradeskill aside and a shorter hello. These shows get their own length; GOLDCANDLE_MORE_INFO=off gives back the old.
-MORE_KEEP = {"daily": 4, "weekly": 4}
+MORE_KEEP = {"daily": 4, "weekly": 4, "alert": 3, "raid": 3}
 # (aim by word estimate, hard maximum of the real voiced show) in seconds; real voices run about a fifth over the estimate
-MORE_LENGTH = {"daily": (40.0, 48.0), "weekly": (40.0, 48.0), "raid": (30.0, 36.0)}
+# Kevin, Dec 23 ("the script seems very basic, no analysis no stats"): a price alert says the price against its usual one,
+# how the move built up (produce.py PRICE TRAIL) and how busy the market is, so it gets the daily's length.
+MORE_LENGTH = {"daily": (40.0, 48.0), "weekly": (40.0, 48.0), "raid": (30.0, 36.0), "alert": (40.0, 48.0)}
 TIP = ("FLIP OF THE DAY", "FLIP SCORECARD", "TOP CRAFT")
 
 
@@ -180,7 +182,7 @@ def short_pick(episodes):
     return {have[0]: episodes[have[0]]} if have else episodes
 
 # Scene priority per desk (indices into that episode's scenes): the lead story is always kept.
-PRIORITY = {"daily": [0, 1, 3, 2], "weekly": [0, 1, 3, 2, 4], "alert": [0, 1], "raid": [0, 2, 1, 3, 4, 5], "news": [0, 1, 2, 3, 4], "gap": [0, 2, 1, 3, 4]}
+PRIORITY = {"daily": [0, 1, 3, 2], "weekly": [0, 1, 3, 2, 4], "alert": [0, 2, 1], "raid": [0, 2, 1, 3, 4, 5], "news": [0, 1, 2, 3, 4], "gap": [0, 2, 1, 3, 4]}
 
 # Banter banks (media/ROADMAP.md item 18; Kevin, Dec 21: "more varied dialogue ... always be original and not repetitive").
 # Every list holds names, handoffs and reactions only: no figures, prices, causes, predictions or advice (rule 1 of
@@ -478,6 +480,20 @@ PRICE = re.compile(r"\b(?:to|now|at) ((?:[\d,]+ gold(?:, \d+ silver)?)|(?:\d+ si
 def after_hook(kind, s):
     """The lead story's line when the hook just said its figure and name; None keeps the scene's own line."""
     v = str(s.get("voice", "")); label = str(s.get("label", ""))
+    # Kevin, Dec 23 ("repeating that one item went up 193% 2 or 3 timed"): the raid prep and faction-gap leads also said the
+    # hook's figure again. Raid prep keeps its opening words over the index chart; the gap says each side's sales a day
+    # (the card's own small print) in place of "That's 26 percent less on Alliance."
+    if kind == "raid" and label == "RAID PREP INDEX" and pct(s.get("metric")) is not None:
+        size = PCT.search(str(s.get("metric"))).group(1).lstrip("+-−")
+        rest = " ".join(x for x in re.split(r"(?<=\.)\s+", v) if x and not re.search(r"\b" + re.escape(size) + r" percent\b", x))
+        return rest or None
+    if kind == "gap" and label.startswith("CHEAPER ON "):
+        size = PCT.search(str(s.get("metric", ""))) and PCT.search(str(s.get("metric"))).group(1).lstrip("+-−")
+        if not size: return None
+        rest = re.sub(r"\s*That's " + re.escape(size) + r" percent less on \w+\.", "", v).strip()
+        m = re.search(r"sales a day: ([\d,]+) (Alliance|Horde), ([\d,]+) (Alliance|Horde)", str(s.get("note", "")))
+        if m: rest += f" About {m.group(1)} sell a day on {m.group(2)}, {m.group(3)} on {m.group(4)}."
+        return rest if rest != v else None
     if kind in ("daily", "weekly") and label in ("TOP GAINER", "TOP FALLER"):
         m = PRICE.search(v)
         if not m: return None
@@ -521,6 +537,8 @@ def more_order(kind, ep, skip_lead=False):
     if kind == "raid":
         first = [i for i in n if lab(i) == "RAID PREP INDEX"] + [i for i in n if lab(i) == "SHOPPING LIST" and sc[i].get("rows")]
         out = first + [i for i in n if i not in first]
+    elif kind == "alert":   # the price, then the market's sales (Grix's call rests on them), then how the move built up
+        out = [0] + [i for i in n if lab(i) == "MARKET ACTIVITY"] + [i for i in n if i and lab(i) != "MARKET ACTIVITY"]
     else:
         tip = ([i for i in n if lab(i) in PAYDAY] or [i for i in n if lab(i) in TIP])[:1]   # a paying cooldown is the day's tip
         board = [i for i in n if lab(i) == "INDEX BOARD"]
@@ -532,7 +550,13 @@ def more_order(kind, ep, skip_lead=False):
 
 def segment_scenes(kind, ep, keep, skip_lead=False):
     if more_info() and (kind in MORE_KEEP or kind == "raid") and (kind != "raid" or any(s.get("rows") for s in ep["scenes"])):
-        return more_order(kind, ep, skip_lead)[:keep]
+        picked = more_order(kind, ep, skip_lead)[:keep]
+        if kind == "alert": return sorted(picked)   # an alert airs in produce.py's order: price, trail, sales
+        if kind == "raid":   # kept by importance (index, list, then sales), aired as index, what raiders bought, the list
+            lab = lambda i: ep["scenes"][i].get("label")
+            air = sorted(picked, key=lambda i: (lab(i) != "RAID PREP INDEX", lab(i) != "RAID CONSUMABLES", picked.index(i)))
+            return air
+        return picked
     order = [i for i in PRIORITY.get(kind, range(len(ep["scenes"]))) if i < len(ep["scenes"]) and not (skip_lead and i == 0)]
     if kind in ("daily", "weekly"):
         early = [i for i, s in enumerate(ep["scenes"]) if s.get("label") in EARLY and not (skip_lead and i == 0)]
