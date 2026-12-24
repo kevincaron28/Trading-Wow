@@ -355,7 +355,7 @@ def library(H):
         # the jaw palm-up, and to turn the palm up from there the forearm was twisted about 175 degrees, past where a
         # forearm can turn (and the wrist was tipped back 48 degrees). Palm facing in = the forearm's thumb-up middle.
         fist = (1.55, 1.5, 1.3, 1.2)     # a closed fist: knuckles 80-90, middle joints 95-100, end joints 65 degrees
-        for key, (x, y, z), along, thumb in (("flip", FLIP_AT, (.12, -1, .3), .45), ("flick", FLICK_AT, (.1, -1, .45), 0.0)):
+        for key, (x, y, z), along, thumb in (("flip", FLIP_AT, (.12, -1, .3), .9), ("flick", FLICK_AT, (.1, -1, .45), 0.0)):
             lib[key] = _fit(H, key, {"R": dict(target=Vector((-x * sw, mid.y - y * A, desk + z * rise)),
                                                pole=Vector((-.25, .7, -1)), along=Vector(along), normal=Vector((1, 0, .12)),
                                                curl=fist, thumb=thumb)}, three or close)
