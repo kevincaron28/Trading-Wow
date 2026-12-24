@@ -36,13 +36,14 @@ FR_ENV = "GOLDCANDLE_YT_FR_PLAYLIST"   # the French weekly's own setting (media/
 OFF = ("0", "off", "no", "false")
 ID = re.compile(r"[A-Za-z0-9_-]{10,64}")
 
+# names[0] is the show's name; the "GoldCandle ..." ones are how the first videos (Dec 18 and 19) were titled.
 # Titles and descriptions in plain words: what each show is, no numbers, no market claims (AI_HANDOFF rule 1).
 PLAYLISTS = {
     "daily": dict(title="Gold News: the daily WoW Forever market show",
                   description="Every Gold News episode: GoldCandle's daily WoW Forever auction house report on US PvP Horde, "
                               "with the biggest price moves of the day, plus Price Alerts and Faction Gap checks. "
                               "AI-generated goblin presenters. Independent fan project.",
-                  names=("Gold News", "Price Alert", "Faction Gap"), tags=("#GoldNews", "#PriceAlert", "#FactionGap")),
+                  names=("Gold News", "Price Alert", "Faction Gap", "GoldCandle Daily", "GoldCandle Alert"), tags=("#GoldNews", "#PriceAlert", "#FactionGap")),
     "weekly": dict(title="Week in Gold: the weekly recap",
                    description="Every Week in Gold episode: GoldCandle's weekly WoW Forever auction house recap, from one "
                                "weekly reset to the next, on US PvP Horde. AI-generated goblin presenters. Independent fan project.",
@@ -50,12 +51,12 @@ PLAYLISTS = {
     "raid": dict(title="Raid Prep: raid night shopping list",
                  description="Every Raid Prep episode: GoldCandle's raid night shopping list for WoW Forever, with flask, "
                              "elixir and potion prices before you raid. AI-generated goblin presenters. Independent fan project.",
-                 names=("Raid Prep",), tags=("#RaidPrep",)),
+                 names=("Raid Prep", "GoldCandle Raid"), tags=("#RaidPrep",)),
     "news": dict(title="Blizzard News: WoW Forever news",
                  description="Every Blizzard News episode: GoldCandle's quick read of the latest WoW Forever news from "
                              "Blizzard, with hotfixes, patch notes, server news and announcements. AI-generated goblin "
                              "presenters. Independent fan project.",
-                 names=("Blizzard News",), tags=("#BlizzardNews",)),
+                 names=("Blizzard News", "GoldCandle News"), tags=("#BlizzardNews",)),
     "french": dict(title="Semaine en Or : le récap en français",
                    description="Chaque épisode de Semaine en Or : le récap hebdomadaire de GoldCandle pour l'hôtel des "
                                "ventes de WoW Forever (É.-U., JcJ, Horde), d'une réinitialisation hebdomadaire à la suivante, "
