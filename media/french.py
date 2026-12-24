@@ -374,7 +374,7 @@ TAGS = ["Semaine en Or", "WoW Forever en français", "WoW en français", "Hôtel
         "Or WoW", "Faire de l'or WoW", "Réinitialisation hebdomadaire"]
 HASHTAGS = ["#WoWForever", "#SemaineEnOr", "#HotelDesVentes", "#WoWFrancais", "#OrWoW", "#GoldCandle", "#Shorts"]
 ABOUT = ("Semaine en Or est le récap hebdomadaire de GoldCandle pour l'hôtel des ventes de WoW Forever, d'une réinitialisation "
-         "hebdomadaire à l'autre, sur US JcJ Horde, en français.")
+         "hebdomadaire à l'autre, sur É.-U. JcJ Horde, en français.")
 TITLE_MAX = 100
 
 
@@ -429,12 +429,29 @@ def tags(item=()):
     return out
 
 
+def description_detail(ep):
+    """The stories in written French for the YouTube description: each scene's words with figures as the screen shows them,
+    the index board as its own rows with a % on every sector (the spoken line says "pour cent" once), and no sentence twice
+    (the index line and the index board both open on the GoldCandle 100)."""
+    parts = []
+    for sc in ep["scenes"]:
+        if sc.get("key_label") == "INDEX BOARD" and sc.get("rows"):
+            parts.append("Secteurs : " + ", ".join(f"{str(r['key']).lower()} {r['label']}" for r in sc["rows"][1:]) + ".")
+        else:
+            parts.append(screen_text(sc["voice"]))
+    out, seen = [], set()
+    for sent in re.split(r"(?<=[.!?])\s+", " ".join(parts)):
+        k = sent.strip().lower()
+        if k and k not in seen: seen.add(k); out.append(sent.strip())
+    return " ".join(out)
+
+
 def metadata(ep):
     """publication.json for the French weekly: French title, description and tags; YouTube only (lang fr)."""
     import produce as P, shows
     head = headline(ep); hook = head[:1].upper() + head[1:] + "."
-    first = f"Semaine en Or • US JcJ Horde • {ep['date']} ({ep['period']})."
-    detail = screen_text(" ".join(s["voice"] for s in ep["scenes"]))
+    first = f"Semaine en Or • É.-U. JcJ Horde • {ep['date']} ({ep['period']})."
+    detail = description_detail(ep)
     desc = (f"{SHOW_NAME} | {hook}\n{ABOUT}\n\n{first}\n{detail}\nValeurs du marché et ventes estimées ; les prix varient d'un hôtel "
             f"des ventes à l'autre.\n\nSuivez les prix, les graphiques et les alertes avec GoldCandle sur Android : {P.PLAY}\n"
             f"Récaps : {P.RECAP}\nToutes les émissions GoldCandle : {shows.CHANNEL}\nAnimateur gobelin et narration générés par IA. "
