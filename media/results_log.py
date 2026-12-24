@@ -150,6 +150,22 @@ def csv_rows(result, day):
              "test": s.get("test", "")} for s in result["shorts"]]
 
 
+def older_rows(old_text, older, day):
+    """Today's rows for Shorts that left the feed's 15 newest (about three days of shows): YouTube's own figures, with the
+    kind and date the log already has. Without them a Short's history stopped after a few days (Dec 23)."""
+    seen = {}
+    for r in csv.DictReader(io.StringIO(old_text or "")): seen[r["id"]] = r
+    out = []
+    for o in older:
+        was = seen.get(o["id"])
+        if not was: continue
+        views = max(o.get("views") or 0, int(was["views"] or 0))   # YouTube's figures lag the feed's by about two days
+        row = {"date": day, "id": o["id"], "kind": was["kind"], "published": was["published"], "test": was.get("test", ""), "views": views,
+               **{k: ("" if o.get(k) is None else o.get(k)) for k in ("engaged", "minutes", "avg_secs", "avg_pct", "likes")}}
+        if any(str(row[k]) != (was.get(k) or "") for k in ("views", "engaged", "minutes", "likes")): out.append(row)   # a row only when something changed
+    return out
+
+
 def merge_csv(old_text, rows):
     """Old log plus today's rows; a Short already logged today is replaced, so the job can run twice a day."""
     today = {(r["date"], r["id"]) for r in rows}
@@ -200,7 +216,8 @@ def main(argv=None):
     for t in result["tests"]: print(f"test {t['name']}: {t['verdict']}")
     if a.csv:
         p = pathlib.Path(a.csv)
-        p.write_text(merge_csv(p.read_text(encoding="utf-8") if p.exists() else "", csv_rows(result, dt.date.today().isoformat())), encoding="utf-8")
+        old, day = p.read_text(encoding="utf-8") if p.exists() else "", dt.date.today().isoformat()
+        p.write_text(merge_csv(old, csv_rows(result, day) + older_rows(old, result["older"], day)), encoding="utf-8")
     if a.r2 and all(os.environ.get(k) for k in ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET")):
         from instagram import r2_link
         import urllib.request
