@@ -521,7 +521,8 @@ class MaintenanceTuesdayTests(unittest.TestCase):
             if not built: pathlib.Path(out).write_text("{}")
             return built
         with tempfile.TemporaryDirectory() as t, mock.patch.object(show_pick, "already_made", side_effect=lambda k, key: (k, key) in made), \
-                mock.patch.object(show_pick, "made_title", return_value=""), mock.patch.object(show_pick, "skip_alert"), \
+                mock.patch.object(show_pick, "made_title", return_value=""), \
+                mock.patch.object(show_pick, "already_posted", return_value=False), mock.patch.object(show_pick, "skip_alert"), \
                 mock.patch.object(show_pick, "source_alert"), mock.patch.object(show_pick.subprocess, "run", side_effect=fake_run), \
                 mock.patch.object(weekly_early.recap_file, "__defaults__", (lambda key: None, build)), \
                 mock.patch.object(live_day.recap_file, "__defaults__", (lambda key, out, at: "not in this test",)), \
@@ -616,7 +617,7 @@ class EveningShowTests(unittest.TestCase):
     (media/live_day.py) and post when finished."""
     FRI = "2026-12-25"
 
-    def pick(self, now, made=(), why="", news=(), has=("daily", "raid", "gap", "alert", "news")):
+    def pick(self, now, made=(), why="", news=(), has=("daily", "raid", "gap", "alert", "news"), posted=()):
         """(picked kind and key, produce.py calls: kind, key, whether it read the live day)."""
         import live_day, show_pick
         calls = []
@@ -633,6 +634,8 @@ class EveningShowTests(unittest.TestCase):
             if not why: pathlib.Path(out).write_text("{}")
             return why
         with tempfile.TemporaryDirectory() as t, mock.patch.object(show_pick, "already_made", side_effect=lambda k, key: (k, key) in made), \
+                mock.patch.object(show_pick, "already_posted", side_effect=lambda k, key: (k, key) in posted), \
+                mock.patch.object(show_pick, "weekly_args", side_effect=lambda k, n, o: ([], "")), \
                 mock.patch.object(show_pick, "made_title", return_value=""), mock.patch.object(show_pick, "skip_alert"), \
                 mock.patch.object(show_pick, "source_alert"), mock.patch.object(show_pick.subprocess, "run", side_effect=fake_run), \
                 mock.patch.object(live_day.recap_file, "__defaults__", (build,)), \
@@ -662,9 +665,60 @@ class EveningShowTests(unittest.TestCase):
         # the daily goes before an alert and urgent news that are due with it
         pick, calls = self.pick(self.tor(17), made=raid, news=["2026-12-25-w9"])
         self.assertEqual(pick, ("daily", self.FRI)); self.assertIn(("daily", self.FRI, True), calls)
-        # delayed past midnight UTC it is still Friday's, and after the day is over it isn't made
-        self.assertEqual(self.pick(self.tor(20, 30), made=raid)[0], ("daily", self.FRI))
-        self.assertFalse([c for c in self.pick(self.tor(0, 10, day=26), made=raid)[1] if c[0] in ("daily", "raid")])
+        self.assertEqual(self.pick(self.tor(20, 30), made=raid)[0], ("daily", self.FRI))   # past midnight UTC it is still Friday's
+
+    def test_no_show_is_skipped_for_starting_late(self):
+        """Kevin, Dec 24: "make sure shows are not skipped even if they dont start on time"."""
+        SAT = "2026-12-26"; raid, daily = ("raid", self.FRI), ("daily", self.FRI)
+        # nothing could start all Friday: at midnight and in the morning both are still made, one after the other, before news
+        news = ["2026-12-26-w9"]
+        for h in (0, 3, 9, 14):
+            pick, calls = self.pick(self.tor(h, 10, day=26), made=self.OLD, news=news)
+            self.assertEqual(pick, daily, h); self.assertIn((*daily, True), calls); self.assertIn((*raid, True), calls)
+            self.assertEqual(self.pick(self.tor(h, 10, day=26), made=self.OLD | {daily}, news=news)[0], raid, h)
+        # late the same evening, past raid time: raid prep first, then the daily
+        self.assertEqual(self.pick(self.tor(22), made=self.OLD)[0], raid)
+        self.assertEqual(self.pick(self.tor(23), made=self.OLD | {raid})[0], daily)
+        # once made, never again, and the next day's own show comes at its time
+        done = self.OLD | {raid, daily}
+        self.assertEqual(self.pick(self.tor(9, day=26), made=done, has=("daily", "raid"))[0], ("", ""))
+        self.assertEqual(self.pick(self.tor(17, day=26), made=done, has=("daily", "raid"))[0], ("daily", SAT))
+        # a whole day down: Saturday's takes the place of Friday's at 5:35 PM, never both with the same prices
+        _, calls = self.pick(self.tor(17, day=26), made=self.OLD | {raid}, has=("daily",))
+        self.assertEqual([c[:2] for c in calls if c[0] == "daily"], [("daily", SAT)])
+        # raid prep two days late still goes out, but then behind today's daily and news
+        late = self.OLD | {daily, ("daily", SAT)}
+        self.assertEqual(self.pick(self.tor(9, day=27), made=late, has=("raid",))[0], raid)
+        self.assertEqual(self.pick(self.tor(9, day=27), made=late, news=["2026-12-27-w9"], has=("raid", "news"))[0], ("news", "2026-12-27-w9"))
+        self.assertEqual(self.pick(self.tor(17, day=27), made=late, has=("raid", "daily"))[0], ("daily", "2026-12-27"))
+
+    def test_a_show_left_from_monday_waits_for_the_tuesday_weekly(self):
+        import live_day, show_pick
+        TUE = dt.datetime(2026, 12, 29, 11, 46, tzinfo=UTC)   # 6:46 AM Toronto
+        self.assertEqual(show_pick.turn("daily", "2026-12-28", TUE), 0)
+        pick, _ = self.pick(TUE, made={("daily", "2026-12-27"), ("gap", "2026-12-27")}, has=("daily", "weekly"))
+        self.assertEqual(pick, ("weekly", "2026-12-29"))
+        pick, _ = self.pick(TUE, made={("weekly", "2026-12-29")}, has=("daily", "weekly"))
+        self.assertEqual(pick, ("daily", "2026-12-28"))
+
+    def test_posted_is_made_even_when_its_file_is_gone(self):
+        pick, calls = self.pick(self.tor(9, day=26), made=self.OLD, posted={("raid", self.FRI), ("daily", self.FRI)}, has=("daily", "raid"))
+        self.assertEqual(pick, ("", "")); self.assertFalse([c for c in calls if c[0] in ("daily", "raid")])
+
+    def test_a_show_that_cannot_be_made_is_never_silent(self):
+        import show_pick
+        for kind, key, day in (("daily", self.FRI, 25), ("raid", self.FRI, 25), ("gap", "2026-12-27", 27)):
+            start = {"daily": 17, "raid": 14, "gap": 15}[kind]
+            self.assertFalse(show_pick.skip_overdue(kind, key, self.tor(start, 50, day=day)))
+            self.assertTrue(show_pick.skip_overdue(kind, key, self.tor(start + 2, 50, day=day)))
+            self.assertTrue(show_pick.skip_overdue(kind, key, self.tor(9, day=day + 1)))   # still told the next morning
+            posts = []
+            def gh(*a, body=None):
+                if body: posts.append(json.loads(body))
+                return []
+            with mock.patch.dict("os.environ", {"GITHUB_REPOSITORY": "k/r"}):
+                self.assertEqual(show_pick.skip_alert(kind, key, "the newest prices are too old", self.tor(23, day=day), gh), "opened")
+            self.assertIn(show_pick.SHOW_NAMES[kind], posts[0]["title"]); self.assertIn("as soon as it can be", posts[0]["body"])
 
     def test_a_sunday_faction_show_then_the_daily(self):
         SUN = "2026-12-27"
@@ -689,8 +743,10 @@ class EveningShowTests(unittest.TestCase):
     def test_the_watch(self):
         due = lambda *a, **k: rw.due_shows(self.tor(*a, **k))
         self.assertNotIn(("daily", self.FRI), due(20, 49)); self.assertIn(("daily", self.FRI), due(20, 50))
-        self.assertIn(("raid", self.FRI), due(17, 50)); self.assertNotIn(("raid", self.FRI), due(22, 0))
-        self.assertIn(("daily", self.FRI), due(0, 59, day=26)); self.assertNotIn(("daily", self.FRI), due(9, 0, day=26))
+        self.assertIn(("raid", self.FRI), due(17, 50)); self.assertIn(("raid", self.FRI), due(22, 0))
+        self.assertIn(("daily", self.FRI), due(0, 59, day=26)); self.assertIn(("daily", self.FRI), due(9, 0, day=26))
+        self.assertNotIn(("daily", self.FRI), due(17, 35, day=26)); self.assertIn(("raid", self.FRI), due(9, 0, day=28))   # until the next one
+        self.assertNotIn(("raid", self.FRI), due(14, 35, day=29))
         import show_pick
         self.assertEqual(show_pick.latest_start("daily", self.FRI), self.tor(19, 35))
 

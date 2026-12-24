@@ -151,9 +151,10 @@ def weekly_period(end):
     t=dt.datetime.fromtimestamp(end,UTC)
     return f"7D • RESET TO RESET {t:%H:%M} UTC" if t.weekday()==RESET_WEEKDAY and t.hour==RESET_HOUR else f"7D • ENDS {t:%H:%M} UTC"
 def base_episode(kind,key,end):
-    # An evening show's day is Toronto's: after 7 PM the UTC date is already tomorrow's.
-    when=dt.date.fromisoformat(key).strftime("%b %d, %Y").upper() if live_day.live(kind,key) else format_date(end)
-    return {"type":{"daily":"DAILY MARKET","weekly":"WEEKLY MARKET","alert":"PRICE WATCH","raid":"RAID MARKET","news":"BLIZZARD NEWS","gap":"FACTION GAP"}[kind],
+    # An evening show's date is Toronto's: after 7 PM the UTC date is already tomorrow's.
+    when=live_day.show_date(end).strftime("%b %d, %Y").upper() if live_day.live(kind,key) else format_date(end)
+    day={"day":live_day.show_date(end).isoformat()} if live_day.live(kind,key) else {}   # what its greeting goes by
+    return {**day,"type":{"daily":"DAILY MARKET","weekly":"WEEKLY MARKET","alert":"PRICE WATCH","raid":"RAID MARKET","news":"BLIZZARD NEWS","gap":"FACTION GAP"}[kind],
       "date":when,"period":(weekly_period(end) if kind=="weekly" else f"24H • ENDS {dt.datetime.fromtimestamp(end,UTC):%H:%M} UTC") if kind not in ("alert","news","gap") else dt.datetime.fromtimestamp(end,UTC).strftime(("POSTED %H:%M UTC" if kind=="news" else "SNAPSHOT %H:%M UTC")),
       "house":"US • PVP • HORDE, ALLIANCE, BLACKWATER" if kind=="gap" else "US • PVP HORDE","filename":f"goldcandle-113-{kind}-{key}","kind":kind,"key":key,"snapshot":end,
       "source":BASE+(f"latest/{HOUSE}.json" if kind in ("alert","gap") else f"recap/{HOUSE}/{'daily' if kind=='raid' else kind}-{key}.json"),
@@ -472,6 +473,9 @@ def raid_episode(r,catalog,key,ep,sparks):
     # Sentence shapes (media/ROADMAP.md item 38): every card walks its shapes one per day with shape(), the same verified
     # figures in each, and no shape has more words than the line it replaced, so the show's timing budget still holds.
     lead=["Raid night shopping check.","Raid prep report.","Before raid night, here's your shopping list."][variant(key,3)]
+    # A late one, up when the raid is on or over, never says "tonight" (studio3d/show_script.py not_tonight).
+    over=live_day.raid_on(key,ep["snapshot"])
+    if over:ep["raid_on"]=True
     idx=index_row(r,"raidprep")
     if idx:
         d,p=direction(idx[3]),speech_pct(idx[3])
@@ -497,7 +501,7 @@ def raid_episode(r,catalog,key,ep,sparks):
     # Busiest first by gold spent (the collector's order): what raiders actually buy, with today's price. Each place on the
     # list walks its shapes from its own start, so the three items of one show are not read the same way either.
     if more_info() and len(rows)>=2:
-        ep["scenes"].append(raid_list(rows[:3],catalog,idx,key))
+        ep["scenes"].append(raid_list(rows[:3],catalog,idx,key,over))
         rows_said=[]
     else:
         rows_said=rows[:3]
@@ -521,14 +525,14 @@ def raid_episode(r,catalog,key,ep,sparks):
     ep["ticker"]=[(f"{name(catalog,x[0]).upper()} {gold(x[2])}",tone(x[3]) if number(x[3]) else "gold") for x in rows[3:9]]
     if len(ep["scenes"])<2:return None
     return sign_off(ep)
-def raid_list(rows,catalog,idx,key):
+def raid_list(rows,catalog,idx,key,over=False):
     """One SHOPPING LIST card with the busiest raid consumables and today's price each (Kevin, Dec 23: the show named one
     flask of the three). Grix's call on it goes by the raid prep index, the move of the whole basket."""
     parts=[]
     for item,sold,price,c in rows:
         parts.append(f"{name(catalog,item)}, {speech_gold(price)}")
     c=idx[3] if idx else None
-    return dict(label="SHOPPING LIST",title="Tonight's shopping list",metric=f"TOP {len(rows)}",tone=tone(c) if number(c) else "gold",
+    return dict(label="SHOPPING LIST",title="Raid shopping list" if over else "Tonight's shopping list",metric=f"TOP {len(rows)}",tone=tone(c) if number(c) else "gold",
                 note=("Busiest first" if not number(c) else f"Raid prep index {pct(c)} in 24h • busiest first"),
                 rows=[dict(key=name(catalog,item),label=gold(price),value=float(price),nobar=True,tone=(tone(ch) if number(ch) and abs(ch)>=1 else None))
                       for item,sold,price,ch in rows],
@@ -721,7 +725,7 @@ def main():
     if not args.manual and args.kind in ("weekly","raid") and (dt.date.fromisoformat(key[:10]).weekday() not in ((RESET_WEEKDAY,) if args.kind=="weekly" else (1,4))):print("No episode scheduled today");return
     if args.kind=="alert" and key!=key_for("alert",now):raise ValueError("historical price watches require a historical snapshot")
     if args.kind=="alert" and not args.manual and not alert_window(now):print("Alerts start between 4 PM and 8 PM Eastern");return
-    if not args.manual and early is None and args.kind not in ("alert","news") and key!=key_for(args.kind,now):print("Event outside current period; skipped");return
+    if not args.manual and early is None and args.kind not in ("alert","news") and key!=key_for(args.kind,now) and not (args.kind=="gap" and live_day.is_open("gap",key,now)):print("Event outside current period; skipped");return
     if args.kind=="news" and not wh_key and key!=key_for("news",now):raise ValueError("news episodes are made the same UTC day")
     if args.lang=="fr":
         import french
@@ -734,7 +738,7 @@ def main():
         return finish(ep,args,french.metadata)
     if args.kind=="gap":
         import faction_gap as fg
-        if key!=key_for("gap",now):raise ValueError("a faction gap episode compares the houses now; no past days")
+        if key!=key_for("gap",now) and not live_day.is_open("gap",key,now):raise ValueError("a faction gap episode compares the houses now; no past days")
         if not args.manual and dt.date.fromisoformat(key).weekday()!=fg.WEEKDAY:print("No episode scheduled today");return
     source=f"latest/{HOUSE}.json" if args.kind=="alert" else f"recap/{HOUSE}/{'daily' if args.kind=='raid' else args.kind}-{key}.json"
     get=lambda f:json.loads((args.fixtures/f).read_text()) if args.fixtures else fetch(f)
@@ -879,6 +883,7 @@ def event_card(get,catalog,key,kind,now):
     import game_events as ge
     if not ge.on():return None
     day=dt.date.fromisoformat(key[:10]);events=ge.calendar()
+    if live_day.live(kind,key):day=dt.date.fromisoformat(live_day.today(now))   # "starts today" is said of the day it is made
     if kind=="weekly":return lambda skip:ge.weekly_scene(day,events)
     if not any(ge.moment(e,day) for e in events):return None
     shards={}
