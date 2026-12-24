@@ -186,6 +186,11 @@ class WatchTests(unittest.TestCase):
 
 
 class PickOrderTests(unittest.TestCase):
+    def setUp(self):
+        # These are about the English shows' order, with stand-in candidates: the French weekly (on since Dec 24, 2026,
+        # PR 419; its own tests are in media/test_french.py) stays out of them.
+        p = mock.patch.dict("os.environ", {"GOLDCANDLE_FRENCH_WEEKLY": "off"}); p.start(); self.addCleanup(p.stop)
+
     def test_soonest_post_by_renders_first(self):
         import show_pick
         made = {"raid": "2026-12-18T13:00:00+00:00", "daily": "2026-12-18T13:00:00+00:00", "news": "2026-12-18T12:00:00+00:00"}
