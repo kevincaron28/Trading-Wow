@@ -44,13 +44,14 @@ jobs:
           "$RUNNER_TEMP/ov/bin/pip" install -q torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu   # OpenVoice uses torch.jit.script, gone in newer torch
           "$RUNNER_TEMP/ov/bin/pip" install -q librosa soundfile huggingface_hub unidecode inflect eng_to_ipa pypinyin jieba cn2an langid
           "$RUNNER_TEMP/ov/bin/pip" install -q --no-deps git+https://github.com/myshell-ai/OpenVoice.git
-          "$RUNNER_TEMP/ov/bin/python" media/goblin_fr.py convert "$IN" "$OUT"
+          # two strengths of the converter's randomness (tau): 0.3 (its default) and 0.1, which can keep the words clearer
+          for t in 0.3 0.1; do OV_TAU=$t "$RUNNER_TEMP/ov/bin/python" media/goblin_fr.py convert "$IN" "$OUT/tau-$t"; done
       - name: Tone touch, loudness and a French word check
         if: always()
         run: |
           pip install -q numpy faster-whisper || true
           python -c "from faster_whisper import WhisperModel; WhisperModel(\"small\", device=\"cpu\", compute_type=\"int8\")" || { sleep 20; python -c "from faster_whisper import WhisperModel; WhisperModel(\"small\", device=\"cpu\", compute_type=\"int8\")" || true; }
-          python media/goblin_fr.py report "$IN" "$OUT" | tee -a "$GITHUB_STEP_SUMMARY"
+          for t in 0.3 0.1; do OV_TAU=$t python media/goblin_fr.py report "$IN" "$OUT/tau-$t" | tee -a "$GITHUB_STEP_SUMMARY"; done
       - name: Publish to the voice-previews branch (review only, never posted)
         if: always()
         run: |
@@ -58,8 +59,8 @@ jobs:
           D="$RUNNER_TEMP/pub"; mkdir -p "$D" && cd "$D"
           git init -q && git checkout -q -b voice-previews
           git pull -q "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" voice-previews || true
-          R=goblin-fr; rm -rf $R && mkdir -p $R && cp -r "$OUT"/mp3/. $R/ 2>/dev/null || true
-          cp "$OUT"/report.* "$OUT"/make-*.json $R/ 2>/dev/null || true
+          R=goblin-fr; rm -rf $R && mkdir -p $R
+          for t in 0.3 0.1; do mkdir -p $R/tau-$t; cp -r "$OUT/tau-$t"/mp3/. "$OUT/tau-$t"/report.* "$OUT/tau-$t"/make-*.json $R/tau-$t/ 2>/dev/null || true; done
           echo "${GITHUB_SHA} run ${GITHUB_RUN_NUMBER}" > $R/commit.txt
           git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "French goblin voices run ${GITHUB_RUN_NUMBER}" || true
           for i in 1 2 3; do git push -q "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" voice-previews && break; git pull -q --rebase "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" voice-previews; done
