@@ -74,8 +74,10 @@ def candidates(now, only=None):
     keys = {"raid": day.isoformat(), "weekly": wkey, "daily": day.isoformat(), "news": now.date().isoformat(),
             "alert": now.astimezone(ET).date().isoformat(), "gap": now.date().isoformat()}
     if live_day.on(now):
-        keys.update({k: live_day.today(now) for k in live_day.START})
-        closed = [k for k in live_day.START if not live_day.is_open(k, now)]
+        # today's, or an earlier day's that still isn't made: none is skipped for starting late (Kevin, Dec 24)
+        open_now = {k: live_day.current(k, now) for k in live_day.START}
+        keys.update({k: key or live_day.today(now) for k, key in open_now.items()})
+        closed = [k for k, key in open_now.items() if not key]
     else: closed = [k for k, t in START.items() if (now.hour, now.minute) < t]
     kinds = [only] if only else [k for k in ORDER if k not in closed
                                   and (k != "alert" or ALERT_HOURS[0] <= now.astimezone(ET).hour < ALERT_HOURS[1])]
@@ -107,13 +109,32 @@ def french_ready(now, key, made, due, on=None):
 def make_by(now, kind, post_by, key=""):
     """When this show has to have started: its Post by time, or the end of the UTC day if it can't be made after that.
     A Wowhead story's Short (key ...-w<id>) can be made for a day after the story, so its Post by time is its limit."""
-    if live_day.live(kind, key): return live_day.start(kind, key)   # due the moment it may start, ahead of an alert or news
+    if live_day.live(kind, key):   # due the moment it may start, ahead of an alert or news; one left from an earlier day after today's
+        return live_day.start(kind, key) if key == live_day.today(now) else live_day.closes(kind, key)
     if kind not in SAME_DAY or "-w" in key: return post_by
     if kind == "weekly" and release.early_weekly(key):   # up when the servers go down (Kevin, Dec 24)
         return min(post_by, d.datetime.combine(d.date.fromisoformat(key[:10]), d.time(*release.WEEKLY_START_BY), d.timezone.utc))
     if kind == "alert":
         return min(post_by, d.datetime.combine(now.astimezone(ET).date(), d.time(ALERT_HOURS[1]), ET).astimezone(d.timezone.utc))
     return min(post_by, d.datetime.combine(now.date() + d.timedelta(days=1), d.time(0), d.timezone.utc))
+
+
+def turn(kind, key, now):
+    """0 for a show that goes before alerts and news, 1 for the rest; make_by orders each group. First are today's evening
+    shows, one left from an earlier day for the 24 hours after its start (Kevin, Dec 24: none is skipped; later than that it
+    takes its turn by make_by, so one that can't be made never blocks the news for days), and a scheduled show two hours past
+    its normal start (Dec 22: the weekly lost to raid prep, then to two news Shorts, and sat until its day ended; Kevin: "make
+    sure nothing gets stuck again")."""
+    if live_day.live(kind, key): return 0 if key == live_day.today(now) or now < live_day.start(kind, key) + d.timedelta(hours=24) else 1
+    late = latest_start(kind, key)
+    return 0 if late is not None and now >= late else 1
+
+
+def already_posted(kind, key):
+    """On YouTube already (media/publish.py's "posted" label), so it isn't made again when its artifact is gone."""
+    try: r = subprocess.run(["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/labels/posted%20youtube%20goldcandle-113-{kind}-{key}"], capture_output=True)
+    except (KeyError, OSError): return False
+    return r.returncode == 0
 
 
 def already_made(kind, key):
@@ -193,6 +214,7 @@ def source_alert(kind, key, out, err, failed):
 SCHEDULED = {"daily": range(7), "raid": (1, 4), "weekly": (1,)}
 NORMAL_START = {"daily": (12, 30), "raid": (14, 30), "weekly": (15, 30)}
 SKIP_ALERT_H = 2
+SHOW_NAMES = {"daily": "daily market show", "raid": "raid prep show", "weekly": "weekly recap", "gap": "faction show"}
 SKIP_LOOKBACK_D = 3
 
 
@@ -202,6 +224,8 @@ def normal_start(kind, key):
 
 def skip_overdue(kind, key, now):
     """True when a scheduled show for this key is due and SKIP_ALERT_H hours past its normal start (UTC)."""
+    if live_day.live(kind, key[:10]):   # an evening show (the faction show too: a Sunday without one is never silent)
+        return latest_start(kind, key) <= now < live_day.closes(kind, key[:10])
     if kind not in SCHEDULED: return False
     try: day = d.date.fromisoformat(key[:10])
     except ValueError: return False
@@ -212,10 +236,10 @@ def skip_overdue(kind, key, now):
 def latest_start(kind, key):
     """When a scheduled show of this key should have started at the latest: SKIP_ALERT_H hours after its normal start, UTC;
     None for news, alerts and the gap show, or a key that isn't a date."""
+    if live_day.live(kind, key[:10]): return live_day.start(kind, key[:10]) + d.timedelta(hours=SKIP_ALERT_H)
     if kind not in NORMAL_START: return None
     try: day = d.date.fromisoformat(key[:10])
     except ValueError: return None
-    if live_day.live(kind, key[:10]): return live_day.start(kind, key[:10]) + d.timedelta(hours=SKIP_ALERT_H)
     h, m = normal_start(kind, key)
     return d.datetime.combine(day, d.time(h, m), d.timezone.utc) + d.timedelta(hours=SKIP_ALERT_H)
 
@@ -240,14 +264,16 @@ def skip_alert(kind, key, reason, now, gh=None):
             r = subprocess.run(["gh", "api", *args], input=body, capture_output=True, text=True)
             if r.returncode != 0: raise RuntimeError(r.stderr[-300:])
             return json.loads(r.stdout) if r.stdout.strip() else None
-    show = {"daily": "daily market show", "raid": "raid prep show", "weekly": "weekly recap"}[kind]
+    show = SHOW_NAMES[kind]
     mark = "goldcandle-render-alert"; marker = f"<!-- show-skipped {kind}-{key} -->"
     tag = "<!-- reason=" + re.sub(r"[^a-z0-9]+", "-", reason.lower())[:60] + " -->"
     try:
         mine = [i for i in gh(f"repos/{repo}/issues?labels={mark}&state=all&per_page=50") or [] if marker in (i.get("body") or "")]
         if not mine:
             body = (f"@{owner} the GoldCandle {show} for {key} is due but the hourly check keeps skipping it. Its reason:\n\n"
-                    f"> {reason}\n\nNothing was posted because of this. The check runs again every hour; this issue gets a note "
+                    f"> {reason}\n\nNothing was posted because of this. The check runs again every hour"
+                    + (", and the show is made with fresh prices as soon as it can be" if live_day.live(kind, key) else "")
+                    + "; this issue gets a note "
                     f"if the reason changes.\n\n{marker}{tag}")
             gh(f"repos/{repo}/issues", "--input", "-", body=json.dumps({"title": f"GoldCandle {show} for {key} keeps being skipped",
                                                                          "body": body, "labels": [mark], "assignees": [owner]}))
@@ -324,7 +350,7 @@ def main():
         if any(k == "news" for k, _ in todo): todo += [("news", k) for k in wowhead_keys()]
         # Dec 22: two Wowhead stories can come out as the same Short ("New Forever hotfixes" twice: hotfix write-ups are read
         # with one fixed line). A news story whose title a Short of the same day already has, made or picked, is skipped.
-        made_titles, made = set(), {(k, key) for k, key in todo if already_made(k, key)}
+        made_titles, made = set(), {(k, key) for k, key in todo if already_made(k, key) or (live_day.live(k, key) and already_posted(k, key))}
         for kind, key in sorted(made):
             print("already made", kind, key)
             if kind == "news" and "-w" in key:
@@ -336,7 +362,7 @@ def main():
             # Kevin, Dec 23 ("Daily first"): a weekly recap that missed its own day waits until today's daily is made.
             # From Dec 25 the daily starts in the evening, so the weekly only waits once the daily may start.
             today = live_day.today(now) if live_day.on(now) else now.date().isoformat()
-            if kind == "weekly" and key < today and (live_day.is_open("daily", now) or not live_day.on(now)) and not already_made("daily", today):
+            if kind == "weekly" and key < today and (not live_day.on(now) or now >= live_day.start("daily", today)) and not already_made("daily", today):
                 print("late weekly waits for today's daily:", key); continue
             out = a.out / (kind if "-w" not in key else f"{kind}-{key}")   # each Wowhead story plans in its own folder
             extra, why = weekly_args(key, now, a.out) if kind == "weekly" else ([], "")
@@ -361,11 +387,7 @@ def main():
                 ep = json.loads((out / "episode.json").read_text() or "{}")
                 urgent = bool(ep.get("urgent"))
                 if urgent: by = min(by, now)
-                # Dec 23: a scheduled show two hours past its normal start goes before any news Short, the soonest deadline
-                # first among them (Dec 22: the weekly lost to raid prep, then to two news Shorts, and sat until its day
-                # ended; Kevin: "make sure nothing gets stuck again").
-                late = latest_start(kind, key) is not None and now >= latest_start(kind, key)
-                due.append((0 if late else 1, by, 0 if urgent else 1, ORDER.index(kind), -float(ep.get("snapshot") or 0) if urgent else 0, kind, key))
+                due.append((turn(kind, key, now), by, 0 if urgent else 1, ORDER.index(kind), -float(ep.get("snapshot") or 0) if urgent else 0, kind, key))
                 titles[(kind, key)] = title_of(out / "publication.json")
             else:
                 print("no verified story for", kind, key)
@@ -392,6 +414,9 @@ def main():
         if due:
             # The one whose time runs out first renders first (shows render one at a time); ties keep ORDER.
             # Nothing is skipped for being late (Kevin, Dec 19).
+            # An evening show left from an earlier day waits for the Tuesday weekly, which has its set public time.
+            if any(x[0] == 0 and live_day.live(x[-2], x[-1]) and x[-1] < live_day.today(now) for x in due):
+                due = [(0, *x[1:]) if x[-2] == "weekly" and release.early_weekly(x[-1]) and now < release.weekly_public(x[-1]) else x for x in due]
             due.sort(); pick = (due[0][-2], due[0][-1])
             # The plan step reads eps/<kind> (show3d.py plan keeps one episode per kind), so the picked Wowhead story
             # moves there and the news stories not picked this hour are cleared away.

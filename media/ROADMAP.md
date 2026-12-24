@@ -519,6 +519,12 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   app's and Discord's 7 AM recap. A stopped show is picked up only within 2 hours; later it starts over with new prices.
   Why evening: gold traded per hour on US PvP Horde peaks around 7 PM (hourly sales, 17 days, Nov 20 to Dec 23). Next: compare
   views with the two weeks before, around Jan 8. Who: Claude. Size: M. Free.
+- [x] **F22. No evening show is skipped for starting late (Kevin, Dec 24: "make sure shows are not skipped even if they dont start on
+  time").** A daily, raid prep or faction show that missed its start stays due, past midnight too, until the next of its kind may start
+  (`media/live_day.py` is_open), and reads the prices of the moment it starts. One per show per day (its key stays its own day); its date
+  is its prices' day, like "Prices as of". Order: today's shows, then ones left from earlier, then alerts and news; the Tuesday weekly
+  first (`studio3d/show_pick.py` turn). A raid prep up at raid time or later doesn't say "tonight". One that can't be made (no fresh
+  prices, no story) opens an alert issue two hours after its start and is tried on every check until the next one takes its place.
 
 **Suggested order:** F1 first, because February 4 is a fixed date and the first hours can't be collected later; then F2 and
 F3, which reuse what the news and raid shows already read; then F4 and F5. Nothing public changes until Kevin has seen a

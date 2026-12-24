@@ -131,7 +131,7 @@ def expected(kind, key):
 # Kevin, Dec 23 ("make sure nothing gets bug/frozen stopped"): a show that slips past midnight UTC stays watched. The
 # weekly recap of Dec 22 was still unposted on Dec 23 and this check, which looked at today only, no longer saw it. The
 # weekly stays watched two days after its reset day, the daily and raid prep one day.
-LOOKBACK_D = {"daily": 1, "raid": 1, "weekly": 2}
+LOOKBACK_D = {"daily": 1, "raid": 4, "weekly": 2}   # raid: an evening one stays due until the next raid day's
 
 
 def due_shows(now):
@@ -140,8 +140,10 @@ def due_shows(now):
     for kind in EXPECTED:
         for back in range(LOOKBACK_D[kind] + 1):
             day = now.date() - dt.timedelta(days=back)
-            # an evening show isn't started again once its day is over, so it isn't watched after that either
-            if live_day.live(kind, day.isoformat()) and now >= live_day.closes(kind, day.isoformat()) + dt.timedelta(hours=1): continue
+            # an evening show stays due, and watched, until the next of its kind may start
+            if live_day.live(kind, day.isoformat()):
+                if now >= live_day.closes(kind, day.isoformat()): continue
+            elif back > 1 and kind == "raid": continue
             if day.weekday() in SHOW_DAYS[kind] and now >= expected(kind, day.isoformat()):
                 out.append((kind, day.isoformat()))  # the weekly's key is the reset day itself (show_pick.py)
     return out
@@ -344,8 +346,10 @@ def missed(repo, owner, now=None, dry=False):
                     if issue["state"] == "closed":
                         gh("-X", "PATCH", f"repos/{repo}/issues/{issue['number']}", "-f", "state=open")
                 continue
+            later = (f"The hourly check keeps trying to make it, with fresh prices, until the next one is due ({live_day.closes(kind, key):%b %d %H:%M} UTC)."
+                     if live_day.live(kind, key) else "Nothing else will be retried automatically.")
             gh(f"repos/{repo}/issues/{issue['number']}/comments", "-f",
-               f"body=The {show} for {key} still hasn't posted an hour after the restart, so it needs a look. Nothing else will be retried automatically.\n<!-- code=missed:2 -->")
+               f"body=The {show} for {key} still hasn't posted an hour after the restart, so it needs a look. {later}\n<!-- code=missed:2 -->")
             if issue["state"] == "closed":
                 gh("-X", "PATCH", f"repos/{repo}/issues/{issue['number']}", "-f", "state=open")
     for r in report:
