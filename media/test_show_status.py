@@ -56,6 +56,13 @@ class StatusTest(unittest.TestCase):
             out = json.loads(json.dumps(ss.build(LABELS, alerts, d, NOW)))
         self.assertEqual([a["number"] for a in out["alerts"]], [271])
         self.assertEqual(out["v"], 1); self.assertEqual(len(out["episodes"]), 2)
+        self.assertIsNone(out["ready"], "not read is not the same as nothing waiting")
+
+    def test_ready_notices_are_the_bots_own_open_issues(self):
+        bot = {"login": "github-actions[bot]"}
+        issue = lambda n, **x: {"number": n, "title": "Ready to post", "html_url": f"https://github.com/x/y/issues/{n}", "created_at": "2026-12-24T01:00:00Z", "body": "b", "user": bot, **x}
+        got = ss.ready_notices([issue(1), issue(2, user={"login": "mallory"}), issue(3, pull_request={}), issue(4, body=None)])
+        self.assertEqual([(r["number"], r["body"]) for r in got], [(1, "b"), (4, "")]); self.assertEqual(ss.ready_notices([]), [])
 
 
 class QueueAndTimesTest(unittest.TestCase):
