@@ -2,6 +2,8 @@ name: GoldCandle results log (views and watch time per Short)
 # media/ROADMAP.md items 7, 22 and 23 (Kevin, Dec 22: "do all these"). Once a day: public views from the channel feed
 # (no permission needed) and, once Kevin's one Allow adds yt-analytics.readonly (media/youtube_signin.py), YouTube's
 # watch time per Short. Writes goldcandle-results.json to R2 and appends results-log.csv on the `results` branch.
+# Also social-log.csv: views per TikTok, Instagram and Facebook post from Buffer, with the key that already posts them
+# (Kevin, Dec 23: "a clear history of all my social views"; media/social_log.py).
 # Reads only; never posts or changes a setting. media/results_log.py has the details.
 on:
   schedule:
@@ -11,6 +13,8 @@ on:
     paths:
       - 'media/results_log.py'
       - 'media/test_results_log.py'
+      - 'media/social_log.py'
+      - 'media/test_social_log.py'
       - 'media/experiments.json'
       - '.github/workflows/goldcandle-results-log.yml'
 
@@ -32,6 +36,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s media -p 'test_results_log.py' -v
+      - run: python -m unittest discover -s media -p 'test_social_log.py' -v
 
   log:
     if: github.event_name != 'pull_request'
@@ -48,6 +53,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s media -p 'test_results_log.py' -v
+      - run: python -m unittest discover -s media -p 'test_social_log.py' -v
       - name: Results so far
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
@@ -57,16 +63,26 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
         run: |
           set -euo pipefail
           dir="$RUNNER_TEMP/results-branch"; mkdir -p "$dir"
-          if git fetch -q --depth 1 origin results 2>/dev/null; then git show FETCH_HEAD:results-log.csv > "$dir/results-log.csv" || true; fi
+          # The push below replaces the branch, so a failed read must stop the run, not start the history over.
+          rc=0; git ls-remote -q --exit-code origin refs/heads/results >/dev/null || rc=$?
+          if [ "$rc" = 0 ]; then
+            git fetch -q --depth 1 origin results
+            git show FETCH_HEAD:results-log.csv > "$dir/results-log.csv" || rm -f "$dir/results-log.csv"
+            git show FETCH_HEAD:social-log.csv > "$dir/social-log.csv" || rm -f "$dir/social-log.csv"
+          elif [ "$rc" != 2 ]; then echo "::error::Couldn't read the results branch, so nothing was written."; exit 1   # 2: no such branch yet
+          fi
           python media/results_log.py --out "$RUNNER_TEMP/goldcandle-results.json" --csv "$dir/results-log.csv" --r2
+          # A Buffer hiccup must not lose the YouTube day: the old social log is pushed again as it was.
+          python media/social_log.py --csv "$dir/social-log.csv" || echo "::warning::Buffer's numbers weren't read today; tomorrow's run tries again."
           cd "$dir"
           git init -q -b results
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          printf '# results\n\nresults-log.csv: one row per GoldCandle Short per day (views, watch time), written by .github/workflows/goldcandle-results-log.yml. Do not edit.\n' > README.md
-          git add results-log.csv README.md
+          printf '# results\n\nresults-log.csv: one row per GoldCandle Short per day (views, watch time), written by .github/workflows/goldcandle-results-log.yml. Do not edit.\n\nsocial-log.csv: the same for TikTok, Instagram and Facebook posts, from Buffer; id "total" is the whole account.\n' > README.md
+          git add ./*.csv README.md
           git commit -q -m "results-log.csv: $(($(wc -l < results-log.csv) - 1)) rows"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" results

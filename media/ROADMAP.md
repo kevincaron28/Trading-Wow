@@ -703,6 +703,12 @@ What already holds up: every spoken figure is checked against its data; 1,680 ba
 character; loudness is on target; captions, cards and the coin stay clear of faces (items 2 and 3); the studio set reads as a
 real goblin room.
 
+- [ ] **P23. Views from every account (Kevin, Dec 23: "a clear history of all my social views").** `media/social_log.py` adds
+  TikTok, Instagram and Facebook views per post to the daily results log (`social-log.csv` on the `results` branch), read from
+  Buffer with the key that already posts; Shorts that left the feed's 15 newest keep their daily row too; and a failed read of
+  the branch can no longer start the history over. The owner dashboard's Stats and Videos tabs read both files. Left: check the
+  first real run (which networks give Buffer views); followers on these three need each network's own sign-in.
+
 ## Suggested order
 Items 2, 3 and 6 first (small and clearly wrong today), then 1, 4, 8 and 10 together as one sample for Kevin, then 7 so everything
 after that is measured. Items 8 to 10 cost no extra render time and should change how alive the show feels the most.

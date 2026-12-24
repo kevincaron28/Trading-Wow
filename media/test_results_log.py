@@ -60,6 +60,12 @@ class ResultsLog(unittest.TestCase):
         twice = R.merge_csv(once, R.csv_rows(res, "2026-12-22"))
         self.assertEqual(once, twice); self.assertEqual(len(twice.strip().splitlines()), 2)
 
+    def test_shorts_that_left_the_feed_keep_their_history(self):
+        old = R.merge_csv("", [{"date": "2026-12-22", "id": "vid00000001", "kind": "news", "published": "2026-12-19 07:33Z", "views": 270, "likes": 1}])
+        rows = R.older_rows(old, [{"id": "vid00000001", "views": 300, "likes": 1}, {"id": "neverlogged", "views": 9}], "2026-12-24")
+        self.assertEqual([(r["id"], r["kind"], r["views"]) for r in rows], [("vid00000001", "news", 300)])
+        self.assertEqual(R.older_rows(old, [{"id": "vid00000001", "views": 120, "likes": 1}], "2026-12-24"), [])   # lagging figure: no change
+
 
 if __name__ == "__main__":
     unittest.main()
