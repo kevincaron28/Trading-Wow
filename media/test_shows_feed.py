@@ -1,4 +1,4 @@
-import json, os, sys, tempfile, unittest
+import contextlib, io, json, os, sys, tempfile, unittest
 from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import shows_feed as sf
@@ -72,7 +72,8 @@ class ShowsFeed(unittest.TestCase):
             out, gh = os.path.join(d, "shows.json"), os.path.join(d, "output")
             env = {"GOLDCANDLE_YT_CHANNEL_ID": "UC" + "b" * 22, "GITHUB_OUTPUT": gh}
             with mock.patch.dict(os.environ, env), mock.patch.object(sf, "get", get), \
-                 mock.patch.object(sf, "r2_get", read):
+                 mock.patch.object(sf, "r2_get", read), \
+                 contextlib.redirect_stdout(io.StringIO()):   # a printed ::warning:: would show on every GitHub run
                 sf.main(["--out", out, *args])
             with open(out, encoding="utf-8") as f, open(gh, encoding="utf-8") as g: return f.read(), g.read()
 
