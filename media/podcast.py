@@ -396,7 +396,13 @@ def event_week(get, catalog, key, now):
 
 
 def gap_now(get, catalog, now):
-    """Zip's lines from faction_gap.py's verified episode on the latest Horde, Alliance and Blackwater snapshots."""
+    """Zip's lines from gap_episode."""
+    ep = gap_episode(get, catalog, now)
+    return [s["voice"] for s in ep["scenes"]] if ep else []
+
+
+def gap_episode(get, catalog, now):
+    """faction_gap.py's verified episode on the latest Horde, Alliance and Blackwater snapshots, or None."""
     import faction_gap as fg
     houses = {s: fg.HOUSES["pvp"][s] for s in ("alliance", "horde", "blackwater")}
     snaps = {s: get(f"latest/{h}.json") for s, h in houses.items()}; shards = {}
@@ -405,9 +411,8 @@ def gap_now(get, catalog, now):
         if at not in shards: shards[at] = get(f"h64/{at[0]}/{at[1]}.json")
         hours = (shards[at].get("items", {}).get(str(item)) or {}).get("h", [])
         return bool(hours) and hours[-1][0] == int(snaps[side]["t"]) // 3600 and hours[-1][2] == row[1]
-    ep = fg.episode(snaps, catalog, now.date().isoformat(), now, P.base_episode,
-                    dict(name=P.name, gold=P.gold, short_gold=P.short_gold, speech_gold=P.speech_gold), in_snapshot=in_snapshot)
-    return [s["voice"] for s in ep["scenes"]] if ep else []
+    return fg.episode(snaps, catalog, now.date().isoformat(), now, P.base_episode,
+                      dict(name=P.name, gold=P.gold, short_gold=P.short_gold, speech_gold=P.speech_gold), in_snapshot=in_snapshot)
 
 
 # ---------------------------------------------------------------------------------------------- audio
@@ -462,14 +467,16 @@ def add_harbour(mix, cold_end, seed, sr):
     import numpy as np, goblin_audio as G
     n = min(len(mix), cold_end + int(HARBOUR_TAIL * sr))
     if n <= 0: return mix
-    bed = G.harbour(n / sr, seed)[:n]
+    bed = G.harbour((n + 2) / sr, seed)[:n]   # n / sr seconds can round down to one sample short
     g = HARBOUR_GAP * G.duck(mix[:n], HARBOUR_UNDER / HARBOUR_GAP)
     t = np.arange(n); g *= np.clip((n - t) / max(1, n - cold_end), 0, 1) ** 1.5
-    out = mix.copy(); out[:n] += bed[:len(g)] * g
+    out = mix.copy(); out[:n] += bed * g
     return out
 
 
-def render(segs, out, key, engine):
+def render(segs, out, key, engine, say=None, stem="goldcandle-weekly", show=None):
+    """The episode's MP3. say, stem, show: another show's voices, file name and title (media/podcast_fr.py)."""
+    say = say or speak
     import numpy as np
     out = pathlib.Path(out); tmp = out / "lines"; tmp.mkdir(parents=True, exist_ok=True)
     seed = int(hashlib.sha256(key.encode()).hexdigest(), 16) % 1000
@@ -491,7 +498,7 @@ def render(segs, out, key, engine):
         if before[si]: parts += [sfx[before[si]], sil(0.25)]
         for li, l in enumerate(s["lines"]):
             w = tmp / f"{si:02d}-{li:02d}-{l['who']}.wav"
-            if not (w.exists() and os.environ.get("GOLDCANDLE_PODCAST_REUSE")): speak(l["text"], w, l["who"], engine, out)
+            if not (w.exists() and os.environ.get("GOLDCANDLE_PODCAST_REUSE")): say(l["text"], w, l["who"], engine, out)
             x = read(w); peak = float(np.abs(x).max()) if len(x) else 0
             t0 = at(); parts += [x / peak * 0.9 if peak > 0 else x]
             seg["lines"].append(dict(who=l["who"], text=l["text"], fact=bool(l.get("fact")), start=round(t0, 3), end=round(at(), 3)))
@@ -505,7 +512,7 @@ def render(segs, out, key, engine):
     (out / "timeline.json").write_text(json.dumps(dict(key=key, seconds=round(len(mix) / sr, 3), segments=timed), indent=1))
     if harbour: mix = add_harbour(mix, cold_end, seed, sr)
     raw = out / "mix.f32"; mix.astype("<f4").tofile(raw)
-    mp3 = out / f"goldcandle-weekly-{key}.mp3"
+    mp3 = out / f"{stem}-{key}.mp3"
     # Podcast loudness: -16 LUFS integrated, true peak at most -1 dBTP (Apple's spec); 44.1 kHz mono 128 kbps MP3.
     # Two passes: measure, then normalise with the measured values (one pass lands a dB or two low on speech).
     src = ["-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", str(raw)]
@@ -516,7 +523,7 @@ def render(segs, out, key, engine):
     af = (f"loudnorm={target}:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
           f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
     enc = lambda chain: sp.run(["ffmpeg", "-y", "-v", "error", *src, "-af", chain, "-ar", "44100", "-ac", "1", "-b:a", "128k",
-                                "-metadata", f"title={SHOW} {key}", "-metadata", "artist=GoldCandle", str(mp3)], check=True, timeout=600)
+                                "-metadata", f"title={show or SHOW} {key}", "-metadata", "artist=GoldCandle", str(mp3)], check=True, timeout=600)
     enc(af)
     # loudnorm's linear mode never lifts the level past the true-peak ceiling, so a peaky week can land up to a dB low
     # (Dec 22 sample: -16.7 LUFS). Lift the rest of the way under a limiter that keeps the peaks 2 dB under full scale.

@@ -1,7 +1,8 @@
 # GoldCandle Weekly: going live
 
-The show builds itself every Tuesday at noon Toronto (`.github/workflows/goldcandle-podcast.yml`, on main). It waits up
-to 90 minutes for the US reset recap, reads it with Grix, Zip, Fenwick and Mags, mixes the MP3 at -16 LUFS, makes the
+The show builds itself every Tuesday from noon Toronto (`.github/workflows/goldcandle-podcast.yml`, on main).
+`goldcandle-podcast-start.yml` starts it on the collector's signal (two or three times an hour) once the US reset recap is out, because
+GitHub's own crons lag by hours in this repository. It reads the recap with Grix, Zip, Fenwick and Mags, mixes the MP3 at -16 LUFS, makes the
 3000 px cover, and checks everything the way Apple and Spotify will (`media/podcast_publish.py --check`). Until posting is
 switched on, nothing is uploaded to the feed: each run leaves its episode on the `podcast-previews` branch (`episode/`)
 and as a run artifact, for review.
@@ -43,6 +44,16 @@ That is all Spotify needs. The rest is optional, each once, and free:
 | Pocket Casts | pocketcasts.com/submit > paste the feed address | Automatic |
 
 Opening an account and accepting each service's terms are Kevin's; Claude can't do those for him.
+
+## Semaine en Or, the French show
+Its own podcast (Kevin, Dec 24: "we create podcast in french and english two shows"): `media/podcast_fr.py`, Grix and Mags in
+Québécois, from the same weekly recap, in its own words. Feed `https://data.kcaron.top/podcast-fr/feed.xml`, cover and
+episodes in `podcast-fr/` on R2, language `fr-ca`, same feed email. It runs Wednesday from 5 AM Toronto
+(`goldcandle-podcast-fr.yml`), the morning after the French video. **Off** until Kevin has heard an episode and says yes:
+Claude then adds the switch file `GOLDCANDLE_PODCAST_FR_AUTOPOST`. After its first episode it is submitted to Spotify once,
+as a second show, with the same steps as above and its own feed address.
+- Every line is heard back by a French speech recogniser and read again when words blur; `heard.json` lists what it heard.
+- It never falls back to another accent: without the Québécois voices the run stops and nothing is posted.
 
 ## What it costs
 Nothing. The MP3s and feed live in the Cloudflare R2 storage that already serves data.kcaron.top (free tier: 10 GB

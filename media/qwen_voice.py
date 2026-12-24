@@ -66,7 +66,7 @@ def main():
             if key not in prompts:
                 prompts[key] = (model.create_voice_clone_prompt(ref_audio=str(french_ref(a)), ref_text=FR_REF_LINE) if fr else
                                 model.create_voice_clone_prompt(ref_audio=str(VOICE_DIR / f"{a}.mp3"), ref_text=REF_TEXT[a]))
-            torch.manual_seed(int.from_bytes(a.encode(), "little") % 2**31)
+            torch.manual_seed((int.from_bytes(a.encode(), "little") + 7919 * int(req.get("take") or 0)) % 2**31)
             wavs, sr = model.generate_voice_clone(text=req["text"], language=lang, voice_clone_prompt=prompts[key])   # "French" for the French weekly
             sf.write(req["out"], wavs[0], sr)
             print(json.dumps({"ok": True}), file=proto, flush=True)

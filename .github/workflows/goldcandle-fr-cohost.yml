@@ -1,0 +1,69 @@
+name: GoldCandle French co-host voice options (private, never posts)
+# Kevin, Dec 24: two podcasts, one in French. media/fr_cohost.py makes Mags's Québécois voice options for him to pick from.
+# The clips go to the voice-previews branch (cohost-fr/). Audio only, never posts anything.
+on:
+  push:
+    branches: ['claude/goldcandle-podcast-fr']
+    paths: ['media/fr_cohost.py', '.github/workflows/goldcandle-fr-cohost.yml']
+permissions:
+  contents: write
+concurrency:
+  group: goldcandle-fr-cohost
+  cancel-in-progress: true
+jobs:
+  voices:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      IN: ${{ github.workspace }}/cohost-in
+      OUT: ${{ github.workspace }}/cohost-fr
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: The Quebec clones and the goblin colours
+        run: |
+          set -e
+          sudo rm -f /var/lib/man-db/auto-update
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
+          git fetch -q --depth 1 origin voice-previews
+          mkdir -p "$IN" "$OUT"
+          pick() { git ls-tree -r --name-only FETCH_HEAD "$1" | grep -E "/host-$2-.*\.mp3$" | head -1; }
+          for x in E H; do git show "FETCH_HEAD:$(pick options-fr-quebec-clones/ $x)" > "$IN/src-$x.mp3"; done
+          git show "FETCH_HEAD:$(pick options-fr-quebec/ H)" > "$IN/tgt-H.mp3"
+          cp media/assets/voices/mags.mp3 "$IN/tgt-mags.mp3"
+          ls -la "$IN"
+      - name: OpenVoice V2 tone colour conversion (MIT)
+        run: |
+          set -e
+          python -m venv "$RUNNER_TEMP/ov"
+          "$RUNNER_TEMP/ov/bin/pip" install -q torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/ov/bin/pip" install -q librosa soundfile huggingface_hub unidecode inflect eng_to_ipa pypinyin jieba cn2an langid
+          "$RUNNER_TEMP/ov/bin/pip" install -q --no-deps git+https://github.com/myshell-ai/OpenVoice.git
+          "$RUNNER_TEMP/ov/bin/python" media/fr_cohost.py convert "$IN" "$OUT"
+      - name: Tone, loudness, French word check
+        run: |
+          pip install -q numpy faster-whisper
+          python media/fr_cohost.py refs "$IN" "$OUT"
+      - name: Each option reads one of Mags's podcast lines (Qwen3-TTS Base)
+        run: |
+          set -e
+          python -m venv "$RUNNER_TEMP/qw"
+          "$RUNNER_TEMP/qw/bin/pip" install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/qw/bin/pip" install -q 'qwen-tts>=0.1' soundfile
+          "$RUNNER_TEMP/qw/bin/python" media/fr_cohost.py read "$OUT"
+      - name: Report
+        run: python media/fr_cohost.py report "$OUT" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish to the voice-previews branch (review only, never posted)
+        if: always()
+        run: |
+          D="$RUNNER_TEMP/pub"; mkdir -p "$D" && cd "$D"
+          URL="https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git"
+          git clone -q --depth 1 -b voice-previews "$URL" . 
+          R=cohost-fr; rm -rf $R && mkdir -p $R
+          cp -r "$OUT"/mp3 "$OUT"/refs "$OUT"/report.json $R/ 2>/dev/null || true
+          echo "${GITHUB_SHA} run ${GITHUB_RUN_NUMBER}" > $R/commit.txt
+          git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "French co-host voices run ${GITHUB_RUN_NUMBER}" || true
+          for i in 1 2 3; do git push -q "$URL" voice-previews && break; git pull -q --rebase "$URL" voice-previews; done
