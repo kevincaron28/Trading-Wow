@@ -3,7 +3,7 @@ name: GoldCandle French sample word check (private review, never posts)
 # less clear, so this hears the private sample back with a French recogniser and compares it with the script it says.
 on:
   push:
-    branches: ['claude/goldcandle-french-voices']
+    branches: ['claude/goldcandle-french-voices', 'claude/goldcandle-french-full-episode']
     paths: ['.github/workflows/goldcandle-fr-sample-check.yml']
 permissions:
   contents: read
@@ -22,7 +22,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
           pip install -q faster-whisper
           git fetch -q --depth 1 origin studio3d-episodes
-          B=branches/claude-goldcandle-french-voices/live-weekly
+          B=branches/${GITHUB_REF_NAME//\//-}/live-weekly
           git show "FETCH_HEAD:$B/goldcandle-live-2026-12-22.mp4" > sample.mp4
           git show "FETCH_HEAD:$B/script.txt" > script.txt
           python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
@@ -34,7 +34,8 @@ jobs:
           segs = list(m.transcribe("sample.mp4", language="fr", word_timestamps=False)[0])
           heard = " ".join(s.text.strip() for s in segs)
           # the sample is the show's first 16 s after the 1 s title frame: the script lines that start before 16 s
-          said = [re.sub(r"^\s*[\d.]+\s+\w+\s+\w+\s+", "", l) for l in open("script.txt", encoding="utf-8") if re.match(r"\s*[\d.]+\s", l) and float(l.split()[0]) < 15.0]
-          print("Script (first 16 s):", " ".join(said)); print("Heard:", heard)
-          print(f"Word errors against the script: {word_error(' '.join(said), heard):.0%} (the last line is cut off by the 16 s sample)")
+          said = [l.split(None, 3)[3].strip() for l in open("script.txt", encoding="utf-8") if re.match(r"\s*[\d.]+\s+\w+\s+\w+\s+\S", l)]
+          print("Script:", " | ".join(said)); print("Heard:", heard)
+          print(f"Word errors against the whole script: {word_error(' '.join(said), heard):.0%}")
+          for s in segs: print(f"  {s.start:5.1f}-{s.end:5.1f}  {s.text.strip()}")
           PY
