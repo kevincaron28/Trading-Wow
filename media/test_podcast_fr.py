@@ -246,6 +246,7 @@ class Start(unittest.TestCase):
         self.assertEqual(ST.due("en", self.TUE + dt.timedelta(days=7))[0], "2027-01-05")
 
     def test_the_french_show_is_wednesday(self):
+        self.assertIsNone(ST.due("fr", dt.datetime(2026, 12, 25, 12, tzinfo=UTC)))      # switched on early, it waits for Dec 30
         self.assertFalse(self.go("fr", self.TUE)[0])
         self.assertEqual(self.go("fr", dt.datetime(2026, 12, 30, 10, 1, tzinfo=UTC)), (True, "2026-12-29"))
 

@@ -6,7 +6,7 @@ the end of every collector run) arrives two or three times an hour, so .github/w
 (and on a cron as well), and a show's run is started when all of these hold:
 
   * its switch file is in the repository (Kevin's yes);
-  * its hour has come (GoldCandle Weekly: Tuesday 17:00 UTC, from Dec 29 on; Semaine en Or: Wednesday 10:00 UTC) and less than six days ago (a late week is still made);
+  * its hour has come (GoldCandle Weekly: Tuesday 17:00 UTC, from Dec 29 on; Semaine en Or: Wednesday 10:00 UTC, from Dec 30 on) and less than six days ago (a late week is still made);
   * this week's verified recap is out, and this week's episode is not in the show's feed;
   * no run of it is waiting or in progress on main, and fewer than TRIES have ended since its hour (a failing episode
     isn't started again and again).
@@ -28,9 +28,10 @@ UTC = dt.timezone.utc
 WINDOW = dt.timedelta(days=6)
 TRIES = 2
 # hours after the reset day's midnight UTC; the workflow; its inputs besides the week
-# first: the show's first public week (Kevin, Dec 23: GoldCandle Weekly goes public on Tuesday Dec 29); no earlier one starts.
+# first: the show's first public week (Kevin, Dec 23: GoldCandle Weekly goes public on Tuesday Dec 29; Semaine en Or on
+# Wednesday Dec 30, the same week); no earlier one starts.
 SHOWS = {"en": dict(after=17, first="2026-12-29", workflow="goldcandle-podcast.yml", inputs={"shorts_sample": "no"}),
-         "fr": dict(after=24 + 10, first="2026-12-22", workflow="goldcandle-podcast-fr.yml", inputs={})}
+         "fr": dict(after=24 + 10, first="2026-12-29", workflow="goldcandle-podcast-fr.yml", inputs={})}
 
 
 def due(lang, now):
