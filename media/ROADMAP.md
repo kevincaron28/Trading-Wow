@@ -576,9 +576,14 @@ ideas to make this polished and professional? (free ai)", then "Start both" (Fre
   boss" (G), saved as `media/assets/voices/fr/grix.mp3`; Qwen3-TTS Base clones it for every French line. Also on the branch:
   French lip sync with Rhubarb's phonetic recogniser, the card's price stamp and the description's in French ("Prix à 10 h 00
   HE"), and kind `weekly-fr` for hand-started samples. Private sample (run 403, 16 s): words about 90 percent clear; "hausse"
-  can sound like "house" and "Saphir" blurs. Left: [ ] Kevin's look at the sample, [ ] merge on his yes, [ ] clearer
-  "hausse" (a spoken spelling or a different line), [ ] a Blender look at the index chart and sign-off, [ ] his OK of the first
-  episode, then the switch file on main. Later ideas: [ ] a French look for the host's model (a different jacket or hat), [ ]
+  can sound like "house" and "Saphir" blurs. Merged Dec 23 (PR 413) on Kevin's "Merge the voice". Dec 24 overnight (Kevin:
+  "Make the full episode"), branch `claude/goldcandle-french-full-episode`, not merged: the voice reads "ôsse" for "hausse"
+  and "Saphire" for "Saphir" (`voices.SAY_FR`, picked by `media/fr_say_test.py`; captions keep the real words), and the
+  studio's wall screen shows the French realm line and axis words. First full private episode: run 409, 28.7 s, 1080x1920.
+  French recogniser: "hausse" now right both times; still blurred: "Saphir" in the hook ("sa fière"), "Gentepression" in the
+  goblin line; "gobelins" heard as "goblins". The wall screen showed "US • PVP HORDE" in run 409 (fixed on the branch, not yet
+  seen in a render). Left: [ ] merge on Kevin's yes, [ ] "Saphir" in the hook and "Gentepression" (more spoken spellings, or
+  drop that goblin line), [ ] his OK of the first episode, then the switch file on main. Later ideas: [ ] a French look for the host's model (a different jacket or hat), [ ]
   the in-game event card (N6) in French. Samples: `goldcandle-french-weekly/`.
 - [ ] **N2. Free AI wording pass.** `studio3d/script_polish.py` rewords each English show's lines once at plan time, before
   voicing, with a free open model on the plan runner (llama.cpp and Qwen2.5-1.5B-Instruct, Apache-2.0; GitHub Models closed

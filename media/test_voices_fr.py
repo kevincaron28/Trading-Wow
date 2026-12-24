@@ -31,6 +31,13 @@ class FrenchVoice(unittest.TestCase):
         self.assertEqual(O.word_error("à 12 pièces d'or", "A 12 pieces d'or."), 0)
 
 
+class SpokenSpelling(unittest.TestCase):
+    def test_only_the_voice_reads_the_respelling(self):
+        self.assertEqual(V.fr_say("Hausse de 81 pour cent cette semaine : Saphir bleu, en hausse."),
+                         "Ôsse de 81 pour cent cette semaine : Saphire bleu, en ôsse.")
+        self.assertEqual(V.fr_say("Les rehausses et les saphirs."), "Les rehausses et les saphirs.")   # whole words only
+
+
 class QuebecRefs(unittest.TestCase):
     def test_lists_and_bands(self):
         import quebec_refs as Q

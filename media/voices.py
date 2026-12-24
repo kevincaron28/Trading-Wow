@@ -63,6 +63,17 @@ FR_LANG = "fr-fr"
 # "kokoro" = always the Kokoro French blend; "qwen" = the older try, the anchor's English clone reading French.
 FR_REF_LINE = ("Belle semaine sur le parquet, les gobelins. Saphir bleu est en hausse de 81 pour cent cette semaine, "
                "à 12 pièces d'or et 40 d'argent maintenant. Au Cartel Gentepression, on aime les registres bien tenus.")
+# What Grix's French voice reads in place of a word it says wrong (only the voice; captions and screens keep the real word).
+# Dec 24: the private sample had "hausse" heard as "house" and "Saphir" blurred; media/fr_say_test.py picked the spellings
+# a French recogniser heard right most often (run 51488113980, two takes of three show lines each): "ôsse" was heard as
+# "hausse" 6 times in 6 (the real spelling 5 in 6, once "House"), "Saphire" as "Saphir" 4 in 4 (the real spelling once
+# came out "s'affire"). Whole words only, case kept on the first letter.
+SAY_FR = {"hausse": "ôsse", "saphir": "saphire"}
+def fr_say(text):
+    import re
+    for word, said in SAY_FR.items():
+        text = re.sub(rf"\b{word}\b", lambda m: said.capitalize() if m.group(0)[0].isupper() else said, text, flags=re.I)
+    return text
 def french_mode():
     return os.environ.get("GOLDCANDLE_FRENCH_VOICE", "").strip().lower()
 def french_ref(anchor):
@@ -239,6 +250,7 @@ def qwen_say(text, wav, anchor, lang="en"):
         import atexit; atexit.register(stop_qwen)
         if not (_answer(_worker) or {}).get("ready"):
             _worker.kill(); _worker_failed = True; raise RuntimeError("Qwen worker did not start")
+    if lang == "fr": text = fr_say(text)
     _worker.stdin.write(json.dumps({"text": text, "out": str(wav), "anchor": anchor,
                                     "language": "French" if lang == "fr" else "English"}) + "\n"); _worker.stdin.flush()
     ans = _answer(_worker) or {"ok": False, "error": "worker stopped"}

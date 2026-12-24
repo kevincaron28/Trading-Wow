@@ -381,7 +381,10 @@ def candles(sc, spark, box, mats):
 
 def chart_tile(sc, s, ep, mats, big=False):
     w, h = sc.w, sc.h
-    top = header_bar(sc, str(s.get("label", "MARKET")), f"{ep.get('house', '')}  {ep.get('date', '')}", mats)
+    # the French weekly (media/french.py) shows its own realm line and French axis words on the wall screens too
+    fr = ep.get("lang") == "fr"
+    house = ep.get("house_fr") if fr and ep.get("house_fr") else ep.get("house", "")
+    top = header_bar(sc, str(s.get("label", "MARKET")), f"{house}  {ep.get('date', '')}", mats)
     tone = tone_rgb(s.get("tone"))
     tsize = h * (.085 if big else .095)
     sc.text("Item title", str(s.get("title", "")), -w / 2 + w * .03, top - tsize * 1.0, tsize, _emit("White text", WHITE, 2.4),
@@ -400,14 +403,14 @@ def chart_tile(sc, s, ep, mats, big=False):
         for k, p in ((0, lo), (2, (lo + hi) / 2), (4, hi)):
             v = box[1] + (box[3] - box[1]) * k / 4
             sc.text("Axis label", fmt_gold(p), box[2] + w * .015, v, h * .032, g, kind="mono", max_w=w * .11)
-        sc.text("Axis caption", "24H  1H CANDLES", box[0], -h / 2 + h * .045, h * .03, g, kind="mono")
+        sc.text("Axis caption", "24 H  CHANDELLES D'UNE HEURE" if fr else "24H  1H CANDLES", box[0], -h / 2 + h * .045, h * .03, g, kind="mono")
     elif index_rows(s):
         lo, hi = index_line(sc, index_rows(s), box, tone)
         g = _emit("Grey text", GREY, 2.2)
         for k, p in ((0, lo), (2, (lo + hi) / 2), (4, hi)):
             v = box[1] + (box[3] - box[1]) * k / 4
             sc.text("Axis label", f"{p:.2f}", box[2] + w * .015, v, h * .032, g, kind="mono", max_w=w * .11)
-        sc.text("Axis caption", "INDEX  HOURLY", box[0], -h / 2 + h * .045, h * .03, g, kind="mono")
+        sc.text("Axis caption", "INDICE  PAR HEURE" if fr else "INDEX  HOURLY", box[0], -h / 2 + h * .045, h * .03, g, kind="mono")
     elif s.get("before") is not None and s.get("after") is not None:
         bars(sc, s, box, tone)
     else:
