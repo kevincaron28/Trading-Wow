@@ -162,9 +162,13 @@ class Reading(unittest.TestCase):
 
 
 class Publishing(unittest.TestCase):
-    def test_the_repo_ships_with_it_off(self):
-        self.assertFalse(PP.switch("fr").exists(), "the French podcast stays off until Kevin says yes")
-        ok, why = PP.ready({k: "x" for k in PP.R2_KEYS}, "fr"); self.assertFalse(ok); self.assertIn("GOLDCANDLE_PODCAST_FR_AUTOPOST", why)
+    def test_off_without_its_own_switch_file(self):
+        """Kevin's yes is the file; the English show's switch never turns the French one on."""
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(PP, "SWITCH", pathlib.Path(d) / "GOLDCANDLE_PODCAST_AUTOPOST"):
+            PP.SWITCH.write_text(""); env = {k: "x" for k in PP.R2_KEYS}
+            self.assertTrue(PP.ready(env)[0])
+            ok, why = PP.ready(env, "fr"); self.assertFalse(ok); self.assertIn("GOLDCANDLE_PODCAST_FR_AUTOPOST", why)
+            PP.switch("fr").write_text(""); self.assertTrue(PP.ready(env, "fr")[0])
 
     def test_its_own_feed(self):
         ep = dict(key=KEY, title=PP.title(KEY, "fr"), notes="n", file="e.mp3", bytes=1, seconds=300, published=1)
