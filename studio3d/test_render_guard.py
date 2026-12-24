@@ -645,7 +645,7 @@ class EveningShowTests(unittest.TestCase):
 
     def test_a_show_left_from_monday_waits_for_the_tuesday_weekly(self):
         import live_day, show_pick
-        TUE = dt.datetime(2026, 12, 29, 5, 46, tzinfo=UTC)
+        TUE = dt.datetime(2026, 12, 29, 11, 46, tzinfo=UTC)   # 6:46 AM Toronto
         self.assertEqual(show_pick.turn("daily", "2026-12-28", TUE), 0)
         pick, _ = self.pick(TUE, made={("daily", "2026-12-27"), ("gap", "2026-12-27")}, has=("daily", "weekly"))
         self.assertEqual(pick, ("weekly", "2026-12-29"))
