@@ -1,11 +1,16 @@
 """Tests for the render safeguards added after the Dec 18 raid prep missed its slot (render_budget.py, render_watch.py,
 show_pick.py's soonest-Post-by order). Run: python -m unittest discover -s studio3d -p 'test_render_guard.py' -v"""
-import datetime as dt, json, pathlib, sys, tempfile, unittest
+import datetime as dt, json, os, pathlib, sys, tempfile, unittest
 from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parent / "media"))
 import render_budget as rb, render_watch as rw
+
+# These tests pick English shows from stand-in lists. The French weekly's switch file (on main since Dec 24, PR 419) added a
+# French pick they don't stand in for, three of them stopped, and with them the plan step of every show. Its own rules are
+# tested in test_show_fr.py.
+os.environ["GOLDCANDLE_FRENCH_WEEKLY"] = "off"
 
 UTC = dt.timezone.utc
 NOW = dt.datetime(2026, 12, 18, 23, 0, tzinfo=UTC)
@@ -186,11 +191,6 @@ class WatchTests(unittest.TestCase):
 
 
 class PickOrderTests(unittest.TestCase):
-    def setUp(self):
-        # These are about the English shows' order, with stand-in candidates: the French weekly (on since Dec 24, 2026,
-        # PR 419; its own tests are in media/test_french.py) stays out of them.
-        p = mock.patch.dict("os.environ", {"GOLDCANDLE_FRENCH_WEEKLY": "off"}); p.start(); self.addCleanup(p.stop)
-
     def test_soonest_post_by_renders_first(self):
         import show_pick
         made = {"raid": "2026-12-18T13:00:00+00:00", "daily": "2026-12-18T13:00:00+00:00", "news": "2026-12-18T12:00:00+00:00"}
