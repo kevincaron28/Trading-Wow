@@ -1,0 +1,24 @@
+{
+ "ok": true,
+ "problems": [],
+ "audio": {
+  "codec": "mp3",
+  "sample_rate": 44100,
+  "channels": 1,
+  "kbps": 128,
+  "seconds": 409.1,
+  "lufs": -16.4,
+  "true_peak": -1.9
+ },
+ "cover": {
+  "format": "JPEG",
+  "size": [
+   3000,
+   3000
+  ],
+  "mode": "RGB"
+ },
+ "feed_episodes": 1,
+ "remote_file": "goldcandle-semaine-en-or-2026-12-22-530f70cf.mp3",
+ "title": "La semaine du 22 d\u00e9cembre 2026"
+}

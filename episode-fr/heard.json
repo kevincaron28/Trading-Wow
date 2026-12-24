@@ -1,0 +1,504 @@
+{
+ "checked": true,
+ "lines": 62,
+ "word_error": 0.059,
+ "unclear": [],
+ "all": [
+  {
+   "who": "grix",
+   "text": "81 pour cent de plus en une semaine! Le saphir bleu finit à 12 pièces d'or.",
+   "heard": "81 % de plus en une semaine. Le safaire bleu finit à 12 pièces d'art.",
+   "error": 0.105,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Bonjour la gang, ici Grix. Le marché a eu la vie dure.",
+   "heard": "Bonjour la gang, ici Grex, le marché a eu la vie dure.",
+   "error": 0.083,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "C'est la Semaine en Or, on fait le tour de l'hôtel des ventes.",
+   "heard": "C'est la semaine en or, on fait le tour de l'Hôtel des ventes.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Je suis avec Mags, comme d'habitude. En forme, Mags?",
+   "heard": "Je suis avec Mags comme d'habitude, en forme Mags.",
+   "error": 0.0,
+   "take": 2,
+   "tries": 2
+  },
+  {
+   "who": "mags",
+   "text": "Pas pire, pas pire. Mon calepin déborde.",
+   "heard": "Pas pire, pas pire, mon calpain déborde.",
+   "error": 0.143,
+   "take": 3,
+   "tries": 3
+  },
+  {
+   "who": "grix",
+   "text": "On commence par le portrait d'ensemble.",
+   "heard": "On commence par le portrait d'ensemble.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "L'indice GoldCandle 100, c'est les 100 objets les plus échangés. Cette semaine, il a baissé de 13 pour cent.",
+   "heard": "L'indice Gold Candle 100, c'est les 100 objets les plus échangés.  Cette semaine, il a baissé de 13 %.",
+   "error": 0.095,
+   "take": 3,
+   "tries": 3
+  },
+  {
+   "who": "mags",
+   "text": "Ouch. C'est pas mal rouge, ça.",
+   "heard": "OUCH ! C'est pas mal rouge ça !",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "C'est du côté des herbes que ça a le plus bougé, avec 44 pour cent de moins. Du côté des consommables, c'est 41 pour cent de moins.",
+   "heard": "C'est du côté des herbes que ça a le plus bougé, avec 44 % de moins.  Du côté des consommables, c'est 41 % de moins.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "En tout, il s'est échangé environ 735 mille pièces d'or par jour. C'est 27 pour cent de moins que la semaine passée.",
+   "heard": "En tout, il s'est échangé à environ 735 000 pièces d'or par jour.  C'est 27 % de moins que la semaine passée.",
+   "error": 0.034,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Allez, sors-nous ce qui a monté, Mags.",
+   "heard": "Allez, sort-nous ce qui a monté, Max.",
+   "error": 0.25,
+   "take": 1,
+   "tries": 3
+  },
+  {
+   "who": "mags",
+   "text": "Le saphir bleu a pris 81 pour cent. On est passé de presque 7 à 12 pièces d'or. Il s'en vend environ 210 par jour.",
+   "heard": "Le sapphire bleu a pris 81%.  On est passé de presque 7 à 12 pièces d'or.  Ils s'en vont environ 210 par jour.",
+   "error": 0.097,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Wow. Ça paraît sur le tableau, ça.",
+   "heard": "Wow ! Ça paraît sur le tableau, ça !",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "Ensuite, l'altérateur de vrai-argent, qui a pris 72 pour cent. C'est rendu à presque 5 pièces d'or.",
+   "heard": "Ensuite, l'altérateur de vrai argent, qui a pris 72 %, s'est rendu à presque 5 pièces d'or.",
+   "error": 0.045,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "Le gangrecristal, de son côté, a pris 61 pour cent. Ça se vendait 11 pièces d'or, et là, on parle de 19 pièces d'or. Et ça roule : environ 170 par jour.",
+   "heard": "Le gangre cristal, de son côté, a pris 61%.  Ça se vendait 11 pièces d'or, et là, on parle de 19 pièces d'or.  Et ça roule environ 170 par jour.",
+   "error": 0.053,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "Il y a l'élixir des clercs, aussi, qui a pris 42 pour cent, pour finir à 1 pièce d'or et 46 d'argent.",
+   "heard": "Il y a l'élicier d'Éclair aussi qui a pris 42% pour finir à une pièce d'or et 46% d'argent.",
+   "error": 0.185,
+   "take": 1,
+   "tries": 3
+  },
+  {
+   "who": "mags",
+   "text": "Et on complète avec le kit de feu de camp de spécialiste, qui a pris 41 pour cent. C'est rendu à 19 pièces d'or.",
+   "heard": "et on complète avec le kit de feu de camp de spécialiste, qui a pris 41%.  C'est rendu à 19 pièces d'or.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "On regarde ce qui a baissé, maintenant.",
+   "heard": "On regarde ce qui a baissé maintenant.",
+   "error": 0.0,
+   "take": 2,
+   "tries": 2
+  },
+  {
+   "who": "grix",
+   "text": "Le sel de Fonderoc raffiné a mangé la plus grosse claque : 56 pour cent de moins. Ça se vendait 26 pièces d'or, et là, c'est tombé à 11 pièces d'or. Il s'en vend environ 200 par jour.",
+   "heard": "Le sel de fonds de roc raffiné a mangé la plus grosse claque, 56% de moins.  Ça se vendait 26 pièces d'or et là, c'est tombé à 11 pièces d'or.  Il s'en vend environ 200 par jour.",
+   "error": 0.068,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "Méchante débarque!",
+   "heard": "Méchante débarque.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Juste derrière, la peau robuste traitée, avec 55 pour cent de moins. C'est rendu à un peu plus de 6 pièces d'or.",
+   "heard": "Juste derrière, la peau robuste traité, avec 55 % de moins, s'est rendue à un peu  plus de 6 pièces d'or.",
+   "error": 0.12,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Le lotus noir a fondu de 53 pour cent. On est passé de 16 à 7 pièces d'or et demie. Et ça roule : environ 1 400 par jour.",
+   "heard": "Le lotus noir a fondu de 53%.  On est passé de 16 à 7 pièces d'or et demi,  et ça roule environ 1400 par jour.",
+   "error": 0.032,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "L'élixir de la chouette, même histoire : 53 pour cent de moins, à 1 pièce d'or et 57 d'argent.",
+   "heard": "L'élixir de la chouette, même histoire, 53% de moins à une pièce d'or et 57% d'argent.",
+   "error": 0.087,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Et le flacon de pouvoir suprême ferme la marche, avec 53 pour cent de moins. Le prix est descendu de 38 à 18 pièces d'or.",
+   "heard": "et le flacon de pouvoir suprême ferme la marche, avec 53 % de moins.  Le prix est descendu de 38 à 18 pièces d'or.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Un petit tour du côté des records.",
+   "heard": "Un petit tour du côté des records.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "La terre élémentaire a fermé une journée à 1 pièce d'or et 35 d'argent. Le vieux record était à 74 pièces d'argent.",
+   "heard": "La terre élémentaire a fermé une journée à une pièce d'or et 35 d'argent.  Le vieux record était à 74 pièces d'argent.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "L'air élémentaire aussi a battu le sien, à 1 pièce d'or et 37 d'argent.",
+   "heard": "L'air élémentaire aussi a battu le sien à une pièce d'or et 37 d'argent.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Même chose pour le robot réparateur 74A, à 12 pièces d'or.",
+   "heard": "Même chose pour le robot réparateur 74A à 12 pièces d'or.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "Le saphir bleu et l'altérateur de vrai-argent, on en a parlé tantôt, ont fait leur record eux autres aussi, à 13 pièces d'or et à presque 5 pièces d'or et demie.",
+   "heard": "Le Saphir bleu est l'altérateur de vrai argent. On en a parlé tantôt, on fait leur record, eux autres aussi, à 13 pièces d'or et à presque 5 pièces d'or et demi.",
+   "error": 0.086,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Dis-nous donc l'objet de la semaine, Mags.",
+   "heard": "Dis-nous donc l'objet de la semaine MAGS.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "Cette semaine, c'est l'élixir de la chouette. Il s'en vend environ 1 800 par jour, plus que tout ce qu'on a nommé jusqu'ici.",
+   "heard": "Cette semaine, c'est l'élixir de la Chouette.  Il s'en va environ 1800 par jour, plus que tout ce qu'on a nommé jusqu'ici.",
+   "error": 0.034,
+   "take": 2,
+   "tries": 2
+  },
+  {
+   "who": "mags",
+   "text": "Son infobulle dit : Vous buvez pour augmenter votre Intelligence de 25 et vos chances de coup critique de 2 %. Dure 1 heure.",
+   "heard": "Son infobuldie. Vous buvez pour augmenter votre intelligence de 25 et vos chances de  coup critique de 2%. Dure une heure.",
+   "error": 0.08,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "Il faut être niveau 55 pour s'en servir.",
+   "heard": "Il faut être niveau 55 pour s'en servir.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Et ton établi, Mags, ça roule?",
+   "heard": "et ton établi, Max, ça roule ?",
+   "error": 0.167,
+   "take": 2,
+   "tries": 3
+  },
+  {
+   "who": "mags",
+   "text": "GoldCandle a repéré 34 reventes cette semaine, et 28 ont atteint leur cible.",
+   "heard": "God Candle a repéré 34 reventes cette semaine et 28 ont atteint leur cible.",
+   "error": 0.133,
+   "take": 1,
+   "tries": 3
+  },
+  {
+   "who": "mags",
+   "text": "La plus payante : le sac lourd marron, avec 1 pièce d'or et 70 d'argent de profit chaque fois.",
+   "heard": "La plus payante, le sac lourd marron, avec une pièce d'or et 70 d'argent de profit chaque fois.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "Côté artisanat, la carabine de précision hyper luxe Mod. XVII laissait 27 pièces d'or de profit à la fin de la semaine, une fois la commission de l'hôtel des ventes enlevée.",
+   "heard": "Côté Artisanat, la carabine de précision Hyperlux modèle 17 laissait 27 pièces d'or de profit à la fin de la semaine, une fois la commission de l'Hôtel des ventes enlevées.",
+   "error": 0.086,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "On peut ajouter l'idole des ours jumeaux, avec 1 pièce d'or et 90 d'argent de profit.",
+   "heard": "On peut ajouter l'idol des ours jumeaux avec une pièce d'or et 90 d'argent de profit.",
+   "error": 0.048,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Et du côté des raids, ça ressemble à quoi?",
+   "heard": "et du côté des raides, ça ressemble à quoi.",
+   "error": 0.111,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "Les ventes de consommables de raid ont baissé d'environ 4 pour cent par rapport à la semaine passée.",
+   "heard": "Les ventes de consommables de raide ont baissé d'environ 4% par rapport à la semaine passée.",
+   "error": 0.053,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "Le flacon de sagesse distillée : 50 pour cent de moins, à 19 pièces d'or.",
+   "heard": "Le flacon de sagesse distillée, 50% de moins à 19 pièces d'or.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Le flacon des Titans, c'est 50 pour cent de moins. Ça se vend 17 pièces d'or.",
+   "heard": "Le flacon des titans, c'est 50 % de moins. Ça se vend 17 pièces d'art.",
+   "error": 0.053,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "Et la potion de mana majeure se tient à 1 pièce d'or et 16 d'argent, soit 46 pour cent de moins.",
+   "heard": "Et la potion de mana majeure se tient à une pièce d'or et 16 d'argent, soit 46% de moins.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Du courrier de Blizzard, Mags?",
+   "heard": "du courrier de Blizzard Mags.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "Vendredi, Blizzard a publié un message à la communauté.",
+   "heard": "Vendredi, Blizzard a publié un message à la communauté.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "Samedi, un autre message.",
+   "heard": "Samedi, un autre message.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "Lundi, c'était des ajustements pour les mages, avec 7 changements dans la liste. Les textes complets sont sur les forums de Blizzard, en anglais.",
+   "heard": "Lundi, c'était des ajustements pour l'image avec sept changements dans la liste.  Les textes complets sont sur les forums de Blizzard en anglais.",
+   "error": 0.08,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Un mot sur le calendrier du jeu.",
+   "heard": "un mot sur le calendrier du jeu.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "La Fête du Voile d'hiver est en cours dans WoW Forever. D'après les dates de Blizzard, ça finit le 2 janvier.",
+   "heard": "La fête du voile d'hiver est en cours dans Whore Forever.  D'après les dates de Blizzard, ça finit le 2 janvier.",
+   "error": 0.043,
+   "take": 3,
+   "tries": 3
+  },
+  {
+   "who": "mags",
+   "text": "Les quêtes de la fête commencent à Orgrimmar et à Forgefer. Le 25 décembre, le Grandpère Hiver laisse des cadeaux sous l'arbre.",
+   "heard": "Les quêtes de la fête commencent à orgrimer et à forger faire.  Le 25 décembre, le grand-père hiver laisse des cadeaux sous l'arbre.",
+   "error": 0.208,
+   "take": 2,
+   "tries": 3
+  },
+  {
+   "who": "grix",
+   "text": "Dans les objets de la fête, l'eau de vie spéciale : le prix a plus que doublé en 7 jours. C'est rendu à 2 pièces d'argent.",
+   "heard": "Dans les objets de la fête, l'eau de vie spéciale, le prix a plus que doublé en sept  jours. C'est rendu à deux pièces d'argent.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Et de l'autre bord, Vêtements d'hiver vert : 26 pour cent de moins en 7 jours. C'est rendu à 1 pièce d'or et 92 d'argent.",
+   "heard": "Et de l'autre bord, vêtements divers verts, 26% de moins en sept jours.  C'est rendu à une pièce d'or et 92 d'argent.",
+   "error": 0.094,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Bon, on compare la Horde et l'Alliance.",
+   "heard": "Bon, on compare la Horde et l'Alliance.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "Même objet, pas le même prix. J'adore ça.",
+   "heard": "Même objet, pas le même prix. J'adore ça.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Le gésier de vautour : 1 pièce d'or et 44 d'argent côté Alliance, presque 2 pièces d'or et demie côté Horde. C'est 41 pour cent de moins côté Alliance.",
+   "heard": "Le gésier de vos tours, une pièce d'or et 44 d'argent côté Alliance,  presque deux pièces d'or et demi côté Orde.  C'est 41% de moins côté Alliance.",
+   "error": 0.114,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "La potion de protection contre la Nature supérieure : 1 pièce d'or et 60 d'argent côté Horde, 2 pièces d'or côté Alliance. C'est 21 pour cent de moins côté Horde.",
+   "heard": "La potion de protection contre la nature supérieure.  Une pièce d'or et 60 d'argent côté orde, deux pièces d'or côté alliance.  C'est 21 % de moins côté orde.",
+   "error": 0.057,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Chez les Flots noirs, l'hôtel des ventes neutre, l'élixir de la chouette, au prix de 1 pièce d'or et 52 d'argent côté Horde, laisse 84 pièces d'argent de profit une fois la commission enlevée. Si ça se vend, bien sûr.",
+   "heard": "Chez les flots noirs, l'hôtel des ventes neutres, l'élixir de la chouette au prix  d'une pièce d'or et 52 d'argent côté horde, laisse 84 pièces d'argent de profit une fois  la commission enlevée, si ça se vend bien sûr.",
+   "error": 0.042,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "La potion de purge d'élémentaires, même calcul : 55 pièces d'argent de profit.",
+   "heard": "La potion de purge d'élémentaires même calcule 55 pièces d'argent de profit.",
+   "error": 0.067,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Au total, sur 71 objets qui se vendent bien des deux bords, 41 coûtent moins cher côté Alliance, et 30 côté Horde.",
+   "heard": "au total sur 71 objets qui se vendent bien des deux bords, 41 coûts moins chers côté  alliance et 30 côtés horde.",
+   "error": 0.115,
+   "take": 2,
+   "tries": 2
+  },
+  {
+   "who": "grix",
+   "text": "C'est tout pour cette semaine, la gang.",
+   "heard": "C'est tout pour cette semaine, la gang.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "Bye tout le monde. Comptez bien vos pièces.",
+   "heard": "Bye tout le monde, comptez bien vos pièces.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Pour voir les prix en direct, cherchez GoldCandle sur Google Play, c'est gratuit. À la semaine prochaine, les gobelins!",
+   "heard": "Pour voir les prix en direct, chercher Goldcandles sur Google Play, c'est gratuit.  À la semaine prochaine, les goblins.",
+   "error": 0.15,
+   "take": 1,
+   "tries": 3
+  }
+ ]
+}

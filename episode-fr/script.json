@@ -77,7 +77,7 @@
   "lines": [
    {
     "who": "grix",
-    "text": "Envoye Mags, sors-nous les hausses.",
+    "text": "Allez, sors-nous ce qui a monté, Mags.",
     "fact": false
    },
    {
@@ -194,7 +194,7 @@
   "lines": [
    {
     "who": "grix",
-    "text": "Mags, dis-nous donc l'objet de la semaine.",
+    "text": "Dis-nous donc l'objet de la semaine, Mags.",
     "fact": false
    },
    {
@@ -221,7 +221,7 @@
   "lines": [
    {
     "who": "grix",
-    "text": "Mags, ton établi, ça roule?",
+    "text": "Et ton établi, Mags, ça roule?",
     "fact": false
    },
    {
@@ -356,12 +356,12 @@
    },
    {
     "who": "grix",
-    "text": "Le gésier de vautour : 1 pièce d'or et 45 d'argent côté Alliance, presque 2 pièces d'or et demie côté Horde. C'est 41 pour cent de moins côté Alliance.",
+    "text": "Le gésier de vautour : 1 pièce d'or et 44 d'argent côté Alliance, presque 2 pièces d'or et demie côté Horde. C'est 41 pour cent de moins côté Alliance.",
     "fact": true
    },
    {
     "who": "mags",
-    "text": "La potion de protection contre la Nature supérieure : 1 pièce d'or et 60 d'argent côté Horde, un peu plus de 2 pièces d'or côté Alliance. C'est 25 pour cent de moins côté Horde.",
+    "text": "La potion de protection contre la Nature supérieure : 1 pièce d'or et 60 d'argent côté Horde, 2 pièces d'or côté Alliance. C'est 21 pour cent de moins côté Horde.",
     "fact": true
    },
    {
@@ -376,7 +376,7 @@
    },
    {
     "who": "grix",
-    "text": "Au total, sur 67 objets qui se vendent bien des deux bords, 41 coûtent moins cher côté Alliance, et 26 côté Horde.",
+    "text": "Au total, sur 71 objets qui se vendent bien des deux bords, 41 coûtent moins cher côté Alliance, et 30 côté Horde.",
     "fact": true
    }
   ]

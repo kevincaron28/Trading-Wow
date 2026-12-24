@@ -1,0 +1,176 @@
+{
+ "checked": true,
+ "lines": 21,
+ "word_error": 0.066,
+ "unclear": [],
+ "all": [
+  {
+   "who": "grix",
+   "text": "81 pour cent de plus en une semaine! Le saphir bleu finit à 12 pièces d'or.",
+   "heard": "81 % de plus en une semaine. Le safaire bleu finit à 12 pièces d'art.",
+   "error": 0.105,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Je suis avec Mags, comme d'habitude. En forme, Mags?",
+   "heard": "Je suis avec Mags comme d'habitude, en forme Mags.",
+   "error": 0.0,
+   "take": 2,
+   "tries": 2
+  },
+  {
+   "who": "grix",
+   "text": "L'indice GoldCandle 100, c'est les 100 objets les plus échangés. Cette semaine, il a baissé de 13 pour cent.",
+   "heard": "L'indice Gold Candle 100, c'est les 100 objets les plus échangés.  Cette semaine, il a baissé de 13 %.",
+   "error": 0.095,
+   "take": 3,
+   "tries": 3
+  },
+  {
+   "who": "grix",
+   "text": "En tout, il s'est échangé environ 735 mille pièces d'or par jour. C'est 27 pour cent de moins que la semaine passée.",
+   "heard": "En tout, il s'est échangé à environ 735 000 pièces d'or par jour.  C'est 27 % de moins que la semaine passée.",
+   "error": 0.034,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Wow. Ça paraît sur le tableau, ça.",
+   "heard": "Wow ! Ça paraît sur le tableau, ça !",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "Il y a l'élixir des clercs, aussi, qui a pris 42 pour cent, pour finir à 1 pièce d'or et 46 d'argent.",
+   "heard": "Il y a l'élicier d'Éclair aussi qui a pris 42% pour finir à une pièce d'or et 46% d'argent.",
+   "error": 0.185,
+   "take": 1,
+   "tries": 3
+  },
+  {
+   "who": "grix",
+   "text": "Le sel de Fonderoc raffiné a mangé la plus grosse claque : 56 pour cent de moins. Ça se vendait 26 pièces d'or, et là, c'est tombé à 11 pièces d'or. Il s'en vend environ 200 par jour.",
+   "heard": "Le sel de fonds de roc raffiné a mangé la plus grosse claque, 56% de moins.  Ça se vendait 26 pièces d'or et là, c'est tombé à 11 pièces d'or.  Il s'en vend environ 200 par jour.",
+   "error": 0.068,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Le lotus noir a fondu de 53 pour cent. On est passé de 16 à 7 pièces d'or et demie. Et ça roule : environ 1 400 par jour.",
+   "heard": "Le lotus noir a fondu de 53%.  On est passé de 16 à 7 pièces d'or et demi,  et ça roule environ 1400 par jour.",
+   "error": 0.032,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Un petit tour du côté des records.",
+   "heard": "Un petit tour du côté des records.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Même chose pour le robot réparateur 74A, à 12 pièces d'or.",
+   "heard": "Même chose pour le robot réparateur 74A à 12 pièces d'or.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "Cette semaine, c'est l'élixir de la chouette. Il s'en vend environ 1 800 par jour, plus que tout ce qu'on a nommé jusqu'ici.",
+   "heard": "Cette semaine, c'est l'élixir de la Chouette.  Il s'en va environ 1800 par jour, plus que tout ce qu'on a nommé jusqu'ici.",
+   "error": 0.034,
+   "take": 2,
+   "tries": 2
+  },
+  {
+   "who": "grix",
+   "text": "Et ton établi, Mags, ça roule?",
+   "heard": "et ton établi, Max, ça roule ?",
+   "error": 0.167,
+   "take": 2,
+   "tries": 3
+  },
+  {
+   "who": "mags",
+   "text": "Côté artisanat, la carabine de précision hyper luxe Mod. XVII laissait 27 pièces d'or de profit à la fin de la semaine, une fois la commission de l'hôtel des ventes enlevée.",
+   "heard": "Côté Artisanat, la carabine de précision Hyperlux modèle 17 laissait 27 pièces d'or de profit à la fin de la semaine, une fois la commission de l'Hôtel des ventes enlevées.",
+   "error": 0.086,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "Les ventes de consommables de raid ont baissé d'environ 4 pour cent par rapport à la semaine passée.",
+   "heard": "Les ventes de consommables de raide ont baissé d'environ 4% par rapport à la semaine passée.",
+   "error": 0.053,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "Et la potion de mana majeure se tient à 1 pièce d'or et 16 d'argent, soit 46 pour cent de moins.",
+   "heard": "Et la potion de mana majeure se tient à une pièce d'or et 16 d'argent, soit 46% de moins.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "Samedi, un autre message.",
+   "heard": "Samedi, un autre message.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "La Fête du Voile d'hiver est en cours dans WoW Forever. D'après les dates de Blizzard, ça finit le 2 janvier.",
+   "heard": "La fête du voile d'hiver est en cours dans Whore Forever.  D'après les dates de Blizzard, ça finit le 2 janvier.",
+   "error": 0.043,
+   "take": 3,
+   "tries": 3
+  },
+  {
+   "who": "grix",
+   "text": "Et de l'autre bord, Vêtements d'hiver vert : 26 pour cent de moins en 7 jours. C'est rendu à 1 pièce d'or et 92 d'argent.",
+   "heard": "Et de l'autre bord, vêtements divers verts, 26% de moins en sept jours.  C'est rendu à une pièce d'or et 92 d'argent.",
+   "error": 0.094,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "grix",
+   "text": "Le gésier de vautour : 1 pièce d'or et 44 d'argent côté Alliance, presque 2 pièces d'or et demie côté Horde. C'est 41 pour cent de moins côté Alliance.",
+   "heard": "Le gésier de vos tours, une pièce d'or et 44 d'argent côté Alliance,  presque deux pièces d'or et demi côté Orde.  C'est 41% de moins côté Alliance.",
+   "error": 0.114,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "La potion de purge d'élémentaires, même calcul : 55 pièces d'argent de profit.",
+   "heard": "La potion de purge d'élémentaires même calcule 55 pièces d'argent de profit.",
+   "error": 0.067,
+   "take": 1,
+   "tries": 1
+  },
+  {
+   "who": "mags",
+   "text": "Bye tout le monde. Comptez bien vos pièces.",
+   "heard": "Bye tout le monde, comptez bien vos pièces.",
+   "error": 0.0,
+   "take": 1,
+   "tries": 1
+  }
+ ]
+}

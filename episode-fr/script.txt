@@ -15,7 +15,7 @@ MAGS : C'est du côté des herbes que ça a le plus bougé, avec 44 pour cent de
 GRIX : En tout, il s'est échangé environ 735 mille pièces d'or par jour. C'est 27 pour cent de moins que la semaine passée.
 
 [Les hausses]
-GRIX : Envoye Mags, sors-nous les hausses.
+GRIX : Allez, sors-nous ce qui a monté, Mags.
 MAGS : Le saphir bleu a pris 81 pour cent. On est passé de presque 7 à 12 pièces d'or. Il s'en vend environ 210 par jour.
 GRIX : Wow. Ça paraît sur le tableau, ça.
 MAGS : Ensuite, l'altérateur de vrai-argent, qui a pris 72 pour cent. C'est rendu à presque 5 pièces d'or.
@@ -40,13 +40,13 @@ GRIX : Même chose pour le robot réparateur 74A, à 12 pièces d'or.
 MAGS : Le saphir bleu et l'altérateur de vrai-argent, on en a parlé tantôt, ont fait leur record eux autres aussi, à 13 pièces d'or et à presque 5 pièces d'or et demie.
 
 [L'objet de la semaine]
-GRIX : Mags, dis-nous donc l'objet de la semaine.
+GRIX : Dis-nous donc l'objet de la semaine, Mags.
 MAGS : Cette semaine, c'est l'élixir de la chouette. Il s'en vend environ 1 800 par jour, plus que tout ce qu'on a nommé jusqu'ici.
 MAGS : Son infobulle dit : Vous buvez pour augmenter votre Intelligence de 25 et vos chances de coup critique de 2 %. Dure 1 heure.
 MAGS : Il faut être niveau 55 pour s'en servir.
 
 [L'atelier]
-GRIX : Mags, ton établi, ça roule?
+GRIX : Et ton établi, Mags, ça roule?
 MAGS : GoldCandle a repéré 34 reventes cette semaine, et 28 ont atteint leur cible.
 MAGS : La plus payante : le sac lourd marron, avec 1 pièce d'or et 70 d'argent de profit chaque fois.
 MAGS : Côté artisanat, la carabine de précision hyper luxe Mod. XVII laissait 27 pièces d'or de profit à la fin de la semaine, une fois la commission de l'hôtel des ventes enlevée.
@@ -75,11 +75,11 @@ GRIX : Et de l'autre bord, Vêtements d'hiver vert : 26 pour cent de moins en 7 
 [Horde et Alliance]
 GRIX : Bon, on compare la Horde et l'Alliance.
 MAGS : Même objet, pas le même prix. J'adore ça.
-GRIX : Le gésier de vautour : 1 pièce d'or et 45 d'argent côté Alliance, presque 2 pièces d'or et demie côté Horde. C'est 41 pour cent de moins côté Alliance.
-MAGS : La potion de protection contre la Nature supérieure : 1 pièce d'or et 60 d'argent côté Horde, un peu plus de 2 pièces d'or côté Alliance. C'est 25 pour cent de moins côté Horde.
+GRIX : Le gésier de vautour : 1 pièce d'or et 44 d'argent côté Alliance, presque 2 pièces d'or et demie côté Horde. C'est 41 pour cent de moins côté Alliance.
+MAGS : La potion de protection contre la Nature supérieure : 1 pièce d'or et 60 d'argent côté Horde, 2 pièces d'or côté Alliance. C'est 21 pour cent de moins côté Horde.
 GRIX : Chez les Flots noirs, l'hôtel des ventes neutre, l'élixir de la chouette, au prix de 1 pièce d'or et 52 d'argent côté Horde, laisse 84 pièces d'argent de profit une fois la commission enlevée. Si ça se vend, bien sûr.
 MAGS : La potion de purge d'élémentaires, même calcul : 55 pièces d'argent de profit.
-GRIX : Au total, sur 67 objets qui se vendent bien des deux bords, 41 coûtent moins cher côté Alliance, et 26 côté Horde.
+GRIX : Au total, sur 71 objets qui se vendent bien des deux bords, 41 coûtent moins cher côté Alliance, et 30 côté Horde.
 
 [Au revoir]
 GRIX : C'est tout pour cette semaine, la gang.
