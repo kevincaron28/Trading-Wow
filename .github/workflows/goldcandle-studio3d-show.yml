@@ -1047,7 +1047,7 @@ jobs:
         env:
           GOLDCANDLE_RELEASE_TIMES: ${{ vars.GOLDCANDLE_RELEASE_TIMES || 'on' }}
         run: |
-          at=$(python media/release.py episode/publication.json)
+          at=$(python media/release.py episode/publication.json --wait)   # due within minutes: waits here
           if [[ "$at" == now ]]; then echo "wait=false" >> "$GITHUB_OUTPUT"
           else echo "wait=true" >> "$GITHUB_OUTPUT"; echo "Ready ahead of time: this show goes public at $at (UTC), posted then by the catch-up job." | tee -a "$GITHUB_STEP_SUMMARY"; fi
       - name: Prices as of, and any moved price, in the posting copy (media/fresh_check.py; holds only for bad price data, posted later by the catch-up job)

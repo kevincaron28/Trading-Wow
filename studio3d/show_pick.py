@@ -20,8 +20,8 @@ import live_day, release, weekly_early  # noqa: E402  the weeklies made for the 
 # Tie-break order when two episodes' data would go stale at the same time (the most urgent one renders first).
 ORDER = ("alert", "raid", "weekly", "daily", "news", "gap")
 # From Dec 25 the daily, raid prep and the faction show start at media/live_day.py's times, with the newest prices.
-# Until then: earliest start in UTC (Toronto winter time is 5 hours behind): daily 7:30 AM, weekly Tuesday 12:30 AM, to be up when the
-# servers go down at 10 AM (10:30 AM until Dec 22; both set by when their data is ready, in candidates), raid prep Tuesday
+# Until then: earliest start in UTC (Toronto winter time is 5 hours behind): daily 7:30 AM, weekly Tuesday 10:30 AM (from Dec 29
+# 6:35 AM, to be up when the servers go down at 10 AM: release.WEEKLY_START; set in candidates), raid prep Tuesday
 # and Friday 9:30 AM (after the daily, from the same 7 AM recap),
 # faction show Sunday 4:30 PM (it reads the latest prices when it starts, so it starts late and airs at 7 PM; Kevin,
 # Dec 22: no show airing old information; media/release.py).
@@ -48,9 +48,11 @@ def wowhead_keys():
     return [k for k in keys if isinstance(k, str) and len(k) <= 22]
 
 
-def weekly_ready(key):
-    """UTC (hour, minute) from which the weekly of this day may start."""
-    return release.WEEKLY_READY if release.early_weekly(key) else (15, 30)
+def weekly_start(key):
+    """When the weekly of this day may start (aware datetime, UTC): 6:35 AM Toronto for a week made for the maintenance
+    (from Dec 29), else 15:30 UTC, when the published recap is out."""
+    if release.early_weekly(key): return release.weekly_start(key[:10])
+    return d.datetime.combine(d.date.fromisoformat(key[:10]), d.time(15, 30), d.timezone.utc)
 
 
 def weekly_args(key, now, out):
@@ -67,9 +69,9 @@ def candidates(now, only=None):
     # Toronto, Kevin, Dec 21; collector/recaps.ts dayEnd).
     end_h = 12 if now.date() >= d.date(2026, 12, 22) else 13
     day = now.date() if (now.hour, now.minute) >= (end_h, 30) else now.date() - d.timedelta(days=1)
-    # Weekly: the last US weekly reset (Tuesday 15:00 UTC) whose recap is ready: from 05:30 UTC that day for the early week
+    # Weekly: the last US weekly reset (Tuesday 15:00 UTC) whose recap is ready: from 6:35 AM Toronto that day for the early week
     # made for the maintenance (media/weekly_early.py, from Dec 29), else the reset-to-reset one from 15:30 UTC.
-    wday = now.date() if (now.hour, now.minute) >= weekly_ready(now.date().isoformat()) else now.date() - d.timedelta(days=1)
+    wday = now.date() if now >= weekly_start(now.date().isoformat()) else now.date() - d.timedelta(days=1)
     wkey = (wday - d.timedelta(days=(wday.weekday() - 1) % 7)).isoformat()
     keys = {"raid": day.isoformat(), "weekly": wkey, "daily": day.isoformat(), "news": now.date().isoformat(),
             "alert": now.astimezone(ET).date().isoformat(), "gap": now.date().isoformat()}
@@ -89,14 +91,16 @@ def french_key(now):
 
 def french_ready(now, key, made, due, on=None):
     """Whether the French weekly (Kevin, Dec 23: "Start both") may be made this run. It never delays an English show: the
-    switch is on (media/french.py), it is the overnight start window (french.WINDOW, UTC), that week's English weekly is
-    already made (made: a set of (kind, key) made on main, or a function), the recap is still within french.MAX_AGE_H
+    switch is on (media/french.py), it is in its start window (french.in_window), that week's English weekly is
+    already made (made: a set of (kind, key) made on main, or a function; from Dec 29 it stops waiting for it at noon, its own
+    time: Kevin, Dec 24, no show is skipped), the recap is still within french.MAX_AGE_H
     hours of its reset, and nothing else is due (due: the shows this run could make, English or not). A reason string when
     it may not, "" when it may."""
     if not (french.on() if on is None else on): return "the French weekly is off"
     if not french.in_window(now, key): return "outside the French weekly's start window"
     week = key[: -len(french.SUFFIX)]
-    if not (made(("weekly", week)) if callable(made) else ("weekly", week) in made): return "the English weekly isn't made yet"
+    alone = release.early_weekly(key) and now >= release.weekly_public(key)
+    if not alone and not (made(("weekly", week)) if callable(made) else ("weekly", week) in made): return "the English weekly isn't made yet"
     try: reset = d.datetime.combine(d.date.fromisoformat(week), d.time(15), d.timezone.utc)
     except ValueError: return "not a weekly key"
     if now - reset > d.timedelta(hours=french.MAX_AGE_H): return "the week is too old for the French weekly"
@@ -110,7 +114,7 @@ def make_by(now, kind, post_by, key=""):
     if live_day.live(kind, key): return live_day.start(kind, key)   # due the moment it may start, ahead of an alert or news
     if kind not in SAME_DAY or "-w" in key: return post_by
     if kind == "weekly" and release.early_weekly(key):   # up when the servers go down (Kevin, Dec 24)
-        return min(post_by, d.datetime.combine(d.date.fromisoformat(key[:10]), d.time(*release.WEEKLY_START_BY), d.timezone.utc))
+        return min(post_by, release.weekly_start(key))
     if kind == "alert":
         return min(post_by, d.datetime.combine(now.astimezone(ET).date(), d.time(ALERT_HOURS[1]), ET).astimezone(d.timezone.utc))
     return min(post_by, d.datetime.combine(now.date() + d.timedelta(days=1), d.time(0), d.timezone.utc))
@@ -193,11 +197,8 @@ def source_alert(kind, key, out, err, failed):
 SCHEDULED = {"daily": range(7), "raid": (1, 4), "weekly": (1,)}
 NORMAL_START = {"daily": (12, 30), "raid": (14, 30), "weekly": (15, 30)}
 SKIP_ALERT_H = 2
+WEEKLY_SKIP_ALERT_H = 1   # the weekly made for the maintenance has three hours in all: one urgent news Short may go first, not two
 SKIP_LOOKBACK_D = 3
-
-
-def normal_start(kind, key):
-    return weekly_ready(key) if kind == "weekly" else NORMAL_START[kind]
 
 
 def skip_overdue(kind, key, now):
@@ -216,7 +217,8 @@ def latest_start(kind, key):
     try: day = d.date.fromisoformat(key[:10])
     except ValueError: return None
     if live_day.live(kind, key[:10]): return live_day.start(kind, key[:10]) + d.timedelta(hours=SKIP_ALERT_H)
-    h, m = normal_start(kind, key)
+    if kind == "weekly" and release.early_weekly(key): return weekly_start(key) + d.timedelta(hours=WEEKLY_SKIP_ALERT_H)
+    h, m = NORMAL_START[kind]
     return d.datetime.combine(day, d.time(h, m), d.timezone.utc) + d.timedelta(hours=SKIP_ALERT_H)
 
 
@@ -259,6 +261,19 @@ def skip_alert(kind, key, reason, now, gh=None):
         return "noted"
     except RuntimeError as e:
         print("::warning::could not open the skipped show alert:", e, kind, key, reason); return ""
+
+
+def tuesday_first(due, now, urgent):
+    """The sorted queue, with the weekly made for the maintenance moved up until it is due out (release.weekly_public): only urgent
+    news goes before it, and not once it is late. Anything else, a late show of the day before included, can wait an hour or
+    two; the weekly has a set minute. urgent: the news keys that are urgent."""
+    for x in due:
+        kind, key = x[-2], x[-1]
+        if kind == "weekly" and release.early_weekly(key) and now < release.weekly_public(key):
+            late = now >= release.weekly_start(key) + d.timedelta(hours=WEEKLY_SKIP_ALERT_H)
+            ahead = [] if late else [y for y in due if y[-2] == "news" and y[-1] in urgent]
+            return ahead + [x] + [y for y in due if y is not x and y not in ahead]
+    return due
 
 
 def post_by(publication, kind):
@@ -315,7 +330,7 @@ def main():
     if pathlib.Path("GOLDCANDLE_EPISODES_PAUSED").exists():
         print("Automatic episodes are paused (GOLDCANDLE_EPISODES_PAUSED on main); nothing scheduled.")
     else:
-        due = []; titles = {}; now = d.datetime.now(d.timezone.utc)
+        due = []; rush = set(); titles = {}; now = d.datetime.now(d.timezone.utc)
         left = None if a.only else finish_first(now, a.out)
         if left:
             kind, key = left
@@ -360,7 +375,7 @@ def main():
                 # Kevin, Dec 21: a nerf, buff or hotfix ("urgent", media/wowhead.py) renders first, the newest first.
                 ep = json.loads((out / "episode.json").read_text() or "{}")
                 urgent = bool(ep.get("urgent"))
-                if urgent: by = min(by, now)
+                if urgent: by = min(by, now); rush.add(key)
                 # Dec 23: a scheduled show two hours past its normal start goes before any news Short, the soonest deadline
                 # first among them (Dec 22: the weekly lost to raid prep, then to two news Shorts, and sat until its day
                 # ended; Kevin: "make sure nothing gets stuck again").
@@ -374,7 +389,10 @@ def main():
         # so it can never take an English show's turn.
         if not left and not a.only and french.on():
             fk = french_key(now)
-            why = french_ready(now, fk[1], lambda x: x in made or already_made(*x), due)
+            # Until noon on its day it goes before a news Short that isn't urgent (tuesday_first); any other show due goes first.
+            soon = release.early_weekly(fk[1]) and now < release.weekly_public(fk[1])
+            others = [x for x in due if not (soon and x[-2] == "news" and x[-1] not in rush)]
+            why = french_ready(now, fk[1], lambda x: x in made or already_made(*x), others)
             made_fr = not why and already_made(*fk)
             extra, late = weekly_args(fk[1], now, a.out) if not why and not made_fr else (None, "")
             if why or late: print("French weekly not this run:", why or late)
@@ -392,7 +410,7 @@ def main():
         if due:
             # The one whose time runs out first renders first (shows render one at a time); ties keep ORDER.
             # Nothing is skipped for being late (Kevin, Dec 19).
-            due.sort(); pick = (due[0][-2], due[0][-1])
+            due.sort(); due = tuesday_first(due, now, rush); pick = (due[0][-2], due[0][-1])
             # The plan step reads eps/<kind> (show3d.py plan keeps one episode per kind), so the picked Wowhead story
             # moves there and the news stories not picked this hour are cleared away.
             for f in sorted(a.out.glob("news-*")):

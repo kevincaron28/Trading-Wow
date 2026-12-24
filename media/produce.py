@@ -19,6 +19,9 @@ ET = ZoneInfo("America/Toronto")
 # Monday 13:00 UTC and are keyed by that Monday; they still validate (weekly_end).
 RESET_WEEKDAY, RESET_HOUR = 1, 15
 WEEKLY_READY = (RESET_HOUR, 30)
+# A weekly can still be made this many hours after its week ended, like the French one (french.py MAX_AGE_H): its figures are the
+# week's and don't change. 30 until Dec 24 (Kevin: "make sure shows are not skipped even if they dont start on time").
+WEEKLY_MAX_AGE_H = 72
 # Price alerts (Kevin, Dec 20: "Yes, switch to it"): at most one per Eastern day, started 4 PM to 8 PM Eastern, for a move
 # of 50% or more from the 7-day average that has held for 3 hours, with real trade behind it, and the same item at most
 # once in 7 days. Replayed on two weeks of prices, 89% of such moves were still there 3 hours later (25% before), and
@@ -114,7 +117,7 @@ def weekly_end(key):
     return dt.datetime.combine(day,dt.time(RESET_HOUR if day.weekday()==RESET_WEEKDAY else 13),UTC).timestamp()
 def recap_end(r,key):
     """When this weekly recap file's week must end: the reset, or for the shows' early week (collector/weekly-early.ts, marked
-    early, from Dec 29) Tuesday 05:00 UTC. A file that says early for an older week is held to the reset, so it is refused."""
+    early, from Dec 29) Tuesday 6 AM Toronto. A file that says early for an older week is held to the reset, so it is refused."""
     return release.weekly_early_end(key).timestamp() if r.get("early") is True and release.early_weekly(key) else weekly_end(key)
 def check_recap(r,kind,key,now,manual=False):
     if r.get("live") is True:   # the last 24 hours up to the newest snapshot (media/live_day.py), for the daily and raid prep
@@ -128,7 +131,7 @@ def check_recap(r,kind,key,now,manual=False):
     start=end-7*86400 if kind=="weekly" else day_end(dt.date.fromisoformat(key)-dt.timedelta(days=1))
     if r.get("end")!=end or r.get("start")!=start:
         raise ValueError("recap period mismatch")
-    if end>now.timestamp() or (not manual and now.timestamp()-end> (30*3600 if kind=="daily" else 30*3600)):
+    if end>now.timestamp() or (not manual and now.timestamp()-end> (30 if kind=="daily" else WEEKLY_MAX_AGE_H)*3600):
         raise ValueError("future or stale recap")
 def tone(c):return "up" if c>0 else "down" if c<0 else "gold"
 def direction(c):return "rose" if c>0 else "fell" if c<0 else "was unchanged"
