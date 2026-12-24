@@ -1,0 +1,4 @@
+Semaine en Or, the French weekly recap, is on (Kevin, Dec 24 2026: "Yes" to turning it on so this week's episode posts
+tonight and new ones follow each week by themselves). While this file is on main, goldcandle-studio3d-show.yml makes the
+French weekly in its overnight window (2:00-8:30 UTC) after that week's English weekly is made, and posts it to YouTube
+only, on the GoldCandle channel, in the playlist "Semaine en Or : le récap en français". Delete this file to turn it off.
