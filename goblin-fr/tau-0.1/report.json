@@ -1,6 +1,6 @@
 {
  "line": "Belle semaine sur le parquet, les gobelins. Saphir bleu est en hausse de 81 pour cent cette semaine, à 12 pièces d'or et 40 d'argent maintenant. Au Cartel Gentepression, on aime les registres bien tenus.",
- "tau": 0.3,
+ "tau": 0.1,
  "clips": [
   {
    "clip": "E",
@@ -9,9 +9,9 @@
    "goblin_colour": "E",
    "file": "goblin-E.mp3",
    "seconds": 13.9,
-   "heard": "Belle semaine sur le parquet, les goblins,  Safir bleu étant hausse de 81% cette semaine,  à 12 pièces d'or et 40 argent maintenant.  Au cartel Jean de Tepression, on aime les registres bien tenus.",
-   "word_error": 0.216,
-   "quebec_source_word_error": 0.081
+   "heard": "Belle semaine sur le parquet, les goblins,  Saphir Bleu est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 argent maintenant.  Au cartel Jean de Tepression, on aime les registres bien tenus.",
+   "word_error": 0.135,
+   "quebec_source_word_error": 0.054
   },
   {
    "clip": "F",
@@ -20,8 +20,8 @@
    "goblin_colour": "F",
    "file": "goblin-F.mp3",
    "seconds": 12.4,
-   "heard": "Belle semaine sur le paquet, les gobelets.  Ça firme bleu étant hausse de 81% cette semaine à 12 pièces d'or et 40 d'argent maintenant.  Au carton de jante et pression, on aime les registres bien tenus.",
-   "word_error": 0.297,
+   "heard": "Belle semaine sur le parquet, les gobelets.  Sa firme bleue est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au carcule de jante des pressions, on aime les registres bien donnés.",
+   "word_error": 0.27,
    "quebec_source_word_error": 0.081
   },
   {
@@ -33,7 +33,7 @@
    "seconds": 15.0,
    "heard": "C'est une belle semaine sur le parquet, les gobelins.  Saphir Bleu est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Tepression, on aime les registres bien tenus.",
    "word_error": 0.135,
-   "quebec_source_word_error": 0.081
+   "quebec_source_word_error": 0.108
   },
   {
    "clip": "H",
@@ -42,8 +42,8 @@
    "goblin_colour": "H",
    "file": "goblin-H.mp3",
    "seconds": 13.4,
-   "heard": "Belle semaine sur le parquet, Lingoblain.  Sa firme bleue est en hausse de 81 % cette semaine,  à 12 pièces d'or et 40 d'avgeants maintenant.  Au cartel Jean-Décression, on aime les registres bien tenus.",
-   "word_error": 0.189,
+   "heard": "Belle semaine sur le parquet, Lingoblain.  Sa firme bleue est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Técrétion, on aime les registres bien tenus.",
+   "word_error": 0.162,
    "quebec_source_word_error": 0.081
   },
   {
@@ -53,9 +53,9 @@
    "goblin_colour": "grix",
    "file": "goblin-GRIX-E.mp3",
    "seconds": 13.9,
-   "heard": "Belle semaine sur le parquet, les goblins,  Saphir bleu étant hausse de 81% cette semaine,  à 12 pièces d'or et 40 tarjons maintenant.  Au cartel Jean-Tepression, on aime les registres bien tenus.",
-   "word_error": 0.189,
-   "quebec_source_word_error": 0.081
+   "heard": "Belle semaine sur le parquet, les goblins.  Saphir bleu est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 tarjons maintenant.  Au cartel Jean de Tepression, on aime les registres bien tenus.",
+   "word_error": 0.162,
+   "quebec_source_word_error": 0.054
   },
   {
    "clip": "GRIX-H",
@@ -64,7 +64,7 @@
    "goblin_colour": "grix",
    "file": "goblin-GRIX-H.mp3",
    "seconds": 13.4,
-   "heard": "Belle semaine sur le parquet, les goblins.  Sa firme bleue est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 d'avgeants maintenant.  Au cartel Jean-Dépression, on aime les registres bien tenus.",
+   "heard": "Belle semaine sur le parquet, les goblins.  Sa firme bleue est en rose de 81% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Tepression, on aime les registres bien tenus.",
    "word_error": 0.189,
    "quebec_source_word_error": 0.081
   }
