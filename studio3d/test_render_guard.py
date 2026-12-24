@@ -502,7 +502,8 @@ class MaintenanceTuesdayTests(unittest.TestCase):
             if not built: pathlib.Path(out).write_text("{}")
             return built
         with tempfile.TemporaryDirectory() as t, mock.patch.object(show_pick, "already_made", side_effect=lambda k, key: (k, key) in made), \
-                mock.patch.object(show_pick, "made_title", return_value=""), mock.patch.object(show_pick.subprocess, "run", side_effect=fake_run), \
+                mock.patch.object(show_pick, "made_title", return_value=""), mock.patch.object(show_pick, "skip_alert"), \
+                mock.patch.object(show_pick, "source_alert"), mock.patch.object(show_pick.subprocess, "run", side_effect=fake_run), \
                 mock.patch.object(weekly_early.recap_file, "__defaults__", (lambda key: None, build)), \
                 mock.patch.object(live_day.recap_file, "__defaults__", (lambda key, out, at: "not in this test",)), \
                 mock.patch.object(show_pick.d, "datetime", wraps=dt.datetime) as fake_dt, \
@@ -584,7 +585,8 @@ class EveningShowTests(unittest.TestCase):
             if not why: pathlib.Path(out).write_text("{}")
             return why
         with tempfile.TemporaryDirectory() as t, mock.patch.object(show_pick, "already_made", side_effect=lambda k, key: (k, key) in made), \
-                mock.patch.object(show_pick, "made_title", return_value=""), mock.patch.object(show_pick.subprocess, "run", side_effect=fake_run), \
+                mock.patch.object(show_pick, "made_title", return_value=""), mock.patch.object(show_pick, "skip_alert"), \
+                mock.patch.object(show_pick, "source_alert"), mock.patch.object(show_pick.subprocess, "run", side_effect=fake_run), \
                 mock.patch.object(live_day.recap_file, "__defaults__", (build,)), \
                 mock.patch.object(show_pick.d, "datetime", wraps=dt.datetime) as fake_dt, \
                 mock.patch.dict("os.environ", {"GITHUB_OUTPUT": f"{t}/out", "GITHUB_ENV": f"{t}/env", "GOLDCANDLE_FRENCH_WEEKLY": "off"}), \
