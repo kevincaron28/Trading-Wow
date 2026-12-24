@@ -16,6 +16,9 @@ name: Collector watchdog
 #   the newest snapshot is 12 hours old. The outside uptime check (Guilded repo) reads the same fields.
 # Freshness comes from the files (meta.json's and status.json's own timestamps), never from the data branch's commit:
 # each publish amends the same commit, so its author date stays old.
+# GitHub itself failing to hand over a file (collector/read-data-file.sh: retries, then its API) is a warning in the log,
+# never an alert: it says nothing about the collector (false alert of 24 Dec 2026, one HTTP 503). The outside uptime check
+# and the next run, at most half an hour later, still see a collector that is really down.
 # Prices behind Blizzard's newest refresh by 50 minutes (VM or not) start a "Collect prices" run here (failover).
 # Alerts: a failed run emails the owner (GitHub), and posts to Discord (secret DISCORD_ALERT_WEBHOOK, a webhook in the
 # owner's own K Caron Projects server; never printed) on the first failure and then every 6 hours until it is fixed.
@@ -56,8 +59,18 @@ jobs:
           BNET_CLIENT_SECRET: ${{ secrets.BNET_CLIENT_SECRET }}
         run: |
           now=$(date -u +%s)
-          read -r updated snapshot < <(curl -fsS "https://raw.githubusercontent.com/$REPO/data/meta.json?t=$now" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const m=JSON.parse(s);const h=(m.houses||[]).find(x=>x.id===113)||{};console.log((m.updated||0)+" "+(h.snapshot||0))})' || echo "0 0")
-          echo "published $(( (now - updated) / 60 )) min ago, snapshot of house 113: $(date -u -d @"$snapshot" +%d.%m\ %H:%M) UTC"
+          # meta.json not on the branch: 0, so everything below counts as unpublished. GitHub unreadable: not judged.
+          updated=0; snapshot=0; prices_read=1
+          if meta=$(bash collector/read-data-file.sh meta.json); then
+            read -r updated snapshot < <(printf '%s' "$meta" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const m=JSON.parse(s);const h=(m.houses||[]).find(x=>x.id===113)||{};console.log((m.updated||0)+" "+(h.snapshot||0))})' || echo "0 0")
+          elif [ $? -ne 44 ]; then
+            prices_read=""
+          fi
+          if [ -n "$prices_read" ]; then
+            echo "published $(( (now - updated) / 60 )) min ago, snapshot of house 113: $(date -u -d @"$snapshot" +%d.%m\ %H:%M) UTC"
+          else
+            echo "::warning::GitHub did not hand over meta.json: prices not checked in this run."
+          fi
 
           # Blizzard's last refresh of house 113 (never printed: the token; only the date).
           blizzard=0
@@ -72,7 +85,9 @@ jobs:
 
           stalled=""
           behind=""
-          if [ "$blizzard" -gt 0 ]; then
+          if [ -z "$prices_read" ]; then
+            :
+          elif [ "$blizzard" -gt 0 ]; then
             echo "Blizzard refreshed house 113 $(( (now - blizzard) / 60 )) min ago ($(date -u -d @"$blizzard" +%d.%m\ %H:%M) UTC)"
             # Our snapshot is Blizzard's refresh time rounded down to the hour.
             # Failover (owner, 10 Dec 2026: no price gaps): Blizzard serves only its newest refresh, so a refresh the VM has
@@ -87,7 +102,7 @@ jobs:
           else
             echo "::warning::Could not ask Blizzard (no BNET secrets or no answer): only the 24-hour rule applies."
           fi
-          if [ -z "$stalled" ] && [ $(( now - updated )) -gt 86400 ]; then
+          if [ -n "$prices_read" ] && [ -z "$stalled" ] && [ $(( now - updated )) -gt 86400 ]; then
             stalled="GoldCandle has published nothing for $(( (now - updated) / 3600 )) hours"
           fi
 
@@ -105,21 +120,25 @@ jobs:
 
           # The extras: indexes and recaps (status.json, written by collector/publish.sh on every run since 3 Dec 2026).
           # A missing status.json is a problem too: every run publishes it with the prices.
-          if status=$(curl -fsS "https://raw.githubusercontent.com/$REPO/data/status.json?t=$now"); then
+          extras=""; extras_read=1
+          if status=$(bash collector/read-data-file.sh status.json); then
             extras=$(printf '%s' "$status" | node --input-type=module -e '
               import { extrasProblem, heartbeatProblem, vmProblem } from "./collector/extras-status.ts";
               let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => { const j = JSON.parse(s); console.log([extrasProblem(j), heartbeatProblem(j, Date.now() / 1000), vmProblem(j)].filter(Boolean).join("; ")); });' || echo "status.json unreadable")
-          else
+          elif [ $? -eq 44 ]; then
             extras="no status.json on the data branch (no collector run has published its status)"
+          else
+            extras_read=""
+            echo "::warning::GitHub did not hand over status.json: indexes and recaps not checked in this run."
           fi
           if [ -n "$extras" ]; then
             echo "::error::Extras stalled: $extras."
-          else
+          elif [ -n "$extras_read" ]; then
             echo "extras OK"
           fi
 
           if [ -z "$stalled" ] && [ -z "$extras" ]; then
-            echo "collector OK"
+            if [ -n "$prices_read" ] && [ -n "$extras_read" ]; then echo "collector OK"; else echo "nothing wrong in what could be read"; fi
             exit 0
           fi
           problem="${stalled:+Prices: $stalled. }${extras:+Indexes and recaps: $extras.}"
