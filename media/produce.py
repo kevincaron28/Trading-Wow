@@ -534,6 +534,46 @@ def alert_held(hours,hour,c):
         was=alert_move(week[-1][2],week[-1][3],sum(r[2] for r in week)/len(week),sum(r[5] or 0 for r in week if r[0]>at-24))
         if was is None or (was>0)!=(c>0):return False
     return True
+def alert_trail(hours,hour,market,avg,c):
+    """How an alert's move built up, from the item's own hourly rows (h64: [hour, lowest, market, listed, ., sold, ...]).
+    Returns the PRICE TRAIL line, its card note and sparkline, and a "busy" clause (sales against a normal day this week),
+    or None when the rows don't cover the last day. Only counted facts: the price a day ago, how many hours in a row the
+    price has sat at least ALERT_MOVE percent from its average in the same direction, and whether it is the week's high or
+    low. No cause and no forecast (media/AI_HANDOFF.md rule 1)."""
+    rows={r[0]:r for r in hours if isinstance(r,list) and len(r)>=6 and number(r[2])}
+    if hour not in rows or hour-24 not in rows:return None
+    day_ago=rows[hour-24][2]
+    if not positive(day_ago):return None
+    run=0
+    for at in range(hour,hour-168,-1):
+        r=rows.get(at)
+        if not r:break
+        week=[rows[h][2] for h in range(at-167,at+1) if h in rows]
+        base=sum(week)/len(week)
+        move=(r[2]/base-1)*100
+        if abs(move)<ALERT_MOVE or (move>0)!=(c>0):break
+        run+=1
+    week=[rows[h] for h in range(hour-167,hour+1) if h in rows]
+    hi=max(r[2] for r in week);lo=min(r[2] for r in week)
+    up=c>0;side="above" if up else "below"
+    said=[f"A day ago it was {speech_gold(day_ago)}."]
+    if run>=2:said.append(f"It's been at least {ALERT_MOVE} percent {side} its average for {run} hours straight.")
+    if up and market>=hi:said.append("This is its highest price of the week.")
+    elif not up and market<=lo:said.append("This is its lowest price of the week.")
+    note=f"A day ago {gold(day_ago)}"+(f" • {run} h in a row {ALERT_MOVE}%+ {side} average" if run>=2 else "")
+    out=dict(voice=" ".join(said),note=note,day_ago=day_ago,spark=[rows[h][2] for h in range(hour-23,hour+1) if h in rows])
+    # sales in the last day against a normal day this week (the week's hourly sales, a day's worth): said only when it
+    # stands out, as a whole number of times or "about half"
+    sold_day=sum(rows[h][5] or 0 for h in range(hour-23,hour+1) if h in rows)
+    days=len(week)/24
+    if days>=3:
+        normal=sum(r[5] or 0 for r in week)/days
+        if normal>0:
+            x=sold_day/normal
+            if x>=1.8:
+                n=round(x);out.update(busy="twice a normal day" if n==2 else f"about {n} times a normal day",busy_note=f"{n}x a normal day's sales")
+            elif x<=0.6:out.update(busy="about half a normal day" if x>=0.4 else "well under a normal day",busy_note="slower than a normal day")
+    return out
 def alert_episode(latest,catalog,key,now,history_loader=None,recent=()):
     stamp=latest.get("t")
     if not number(stamp) or not 0<=now.timestamp()-stamp<=3*3600:return None
@@ -546,9 +586,10 @@ def alert_episode(latest,catalog,key,now,history_loader=None,recent=()):
         if str(item) in recent:print("alerted in the last",ALERT_REPEAT_DAYS,"days:",name(catalog,item));continue
         candidates.append((abs(c),item,market,avg,c,sold,listed))
     if not candidates:return None
-    candidate=None;shards={}
+    candidate=None;shards={};hours=[]
     for row in sorted(candidates,reverse=True):
         _,item,market,avg,c,sold,listed=row
+        hours=[]
         if history_loader:
             at=int(item)%64
             if at not in shards:shards[at]=history_loader(at)
@@ -563,17 +604,26 @@ def alert_episode(latest,catalog,key,now,history_loader=None,recent=()):
     title=name(catalog,item);ep=base_episode("alert",key,stamp)
     # Sentence shapes (media/ROADMAP.md item 38): the same figures each day, never more words than the first shape.
     p,side,now_g,avg_g,n_sold,n_listed=speech_pct(c),"above" if c>0 else "below",speech_gold(market),speech_gold(avg),f"{sold:,.0f}",f"{listed:,.0f}"
-    watch=[f"Market alert. {title} is {p} {side} its seven day average, at {now_g}.",
-           f"Market alert: {title}, {p} {side} its seven day average, at {now_g}.",
-           f"Price alert. {title} trades at {now_g}, {p} {side} its seven day average."][shape(key,"alert",3)]
-    # Script research idea 8 (Kevin, Dec 23: "Ideas 1, 2, 3 and 8"): the hook and the first line already said "seven day
-    # average", so the second line says the same figure as the item's usual price this week, and the fixed "Check the
-    # auction house before you trade." that ended every alert is gone (the verdict right after says what to do).
-    activity=[f"Its usual price this week is {avg_g}. About {n_sold} sold in the last twenty four hours, with {n_listed} listed now.",
-              f"Usual price this week: {avg_g}. About {n_sold} sold in the last twenty four hours; {n_listed} listed now.",
-              f"About {n_sold} sold in the last twenty four hours, and {n_listed} listed now. Its usual price this week is {avg_g}."][shape(key,"activity",3)]
-    ep["scenes"]=[compare("PRICE WATCH",title,avg,market,c,watch,price=True,note="Current market vs 7-day average"),
-       dict(label="MARKET ACTIVITY",title=title,metric=f"{sold:,.0f} sold",tone="gold",note=f"Estimated sales in the last 24 hours • {listed:,.0f} listed now",
+    # Kevin, Dec 23 ("the script seems very basic, no analysis no stats othrr that repeating that one item went up 193% 2 or
+    # 3 timed"): the hook says the percent once; the lines after it say what the percent doesn't. The price against its
+    # usual price, how the move built up hour by hour (alert_trail, from the same h64 history the alert was checked on),
+    # and how busy the market is against a normal day. Every figure is the collector's own or counted from its hours.
+    watch=[f"Market alert. {title} trades at {now_g}. Its usual price this week is {avg_g}.",
+           f"Market alert: {title} is at {now_g}, against a usual {avg_g} this week.",
+           f"Price alert. {title} is at {now_g}; this week it usually sells for {avg_g}."][shape(key,"alert",3)]
+    trail=alert_trail(hours,int(stamp)//3600,market,avg,c) if hours else None
+    busy=f", {trail['busy']}" if trail and trail.get("busy") else ""
+    activity=[f"About {n_sold} sold in the last twenty four hours{busy}, with {n_listed} listed now.",
+              f"About {n_sold} sold in the last twenty four hours{busy}; {n_listed} listed now.",
+              f"{n_listed} listed now, after about {n_sold} sold in the last twenty four hours{busy}."][shape(key,"activity",3)]
+    ep["scenes"]=[compare("PRICE WATCH",title,avg,market,c,watch,price=True,note="Current market vs 7-day average")]
+    if trail:
+        # the card: a day ago against now, with the last day's hourly prices as its line (no second "193%" on screen)
+        sc=compare("PRICE TRAIL",title,trail["day_ago"],market,(market/trail["day_ago"]-1)*100,trail["voice"],price=True,
+                   spark=trail["spark"],note=trail["note"])
+        sc.update(before_key="A DAY AGO",after_key="MARKET NOW",strap_title=f"{title}, the last day");ep["scenes"].append(sc)
+    ep["scenes"]+=[dict(label="MARKET ACTIVITY",title=title,metric=f"{sold:,.0f} sold",tone="gold",
+            note=f"Estimated sales in the last 24 hours • {listed:,.0f} listed now"+(f" • {trail['busy_note']}" if trail and trail.get("busy_note") else ""),
             voice=activity,
             # Kevin, Dec 22 ("can we add visual for the alersts also"): sold and listed as two bars, the figures the voice says
             rows=[dict(key="SOLD IN 24H",label=f"{sold:,.0f}",value=float(sold),best=True),dict(key="LISTED NOW",label=f"{listed:,.0f}",value=float(listed))])]

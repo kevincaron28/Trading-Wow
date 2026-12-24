@@ -41,7 +41,9 @@ class PipelineTests(unittest.TestCase):
         data={'t':NOW.timestamp(),'items':{'1':[10,40000,50,4,35000,20000,300]}}
         e=alert_episode(data,CAT,KEY,NOW)
         self.assertEqual(e['scenes'][0]['metric'],'+100%')
-        self.assertIn('seven day average',e['scenes'][0]['voice'])
+        # Kevin, Dec 23: the hook says the percent; the line says the price against its usual (7-day) price this week
+        self.assertIn('this week',e['scenes'][0]['voice']); self.assertNotIn('percent',e['scenes'][0]['voice'])
+        self.assertIn('2 gold',e['scenes'][0]['voice']); self.assertIn('4 gold',e['scenes'][0]['voice'])
         self.assertRegex(e['scenes'][0]['voice'],r'^(Market|Price) alert[.:] ')   # ROADMAP item 38: three shapes
         self.assertEqual(e['ticker'][0],('7D AVG 2g','gold'))
         self.assertEqual(e['scenes'][0]['before_key'],'7D AVERAGE')
@@ -60,6 +62,28 @@ class PipelineTests(unittest.TestCase):
         """A week at 2 gold, then the last `high` hourly snapshots at the new price."""
         t=int(NOW.timestamp())//3600
         return [[t-i,1,then if i<high else 20000,50,0,sold,0] for i in range(167,-1,-1)]
+    def test_alert_says_how_the_move_built_up(self):
+        # Kevin, Dec 23 ("no analysis no stats"): PRICE TRAIL from the item's own hours: a day ago, hours in a row, week high
+        data={'t':NOW.timestamp(),'items':{'1':[10,40000,50,4,35000,20000,300]}}
+        h=self.history(high=6,sold=12)
+        t=int(NOW.timestamp())//3600
+        for r in h:
+            if r[0]>t-24: r[5]=36                      # three times the week's hourly sales in the last day
+        e=alert_episode(data,CAT,KEY,NOW,lambda _: {'items':{'1':{'h':h}}})
+        labels=[s['label'] for s in e['scenes']]
+        self.assertEqual(labels,['PRICE WATCH','PRICE TRAIL','MARKET ACTIVITY'])
+        trail=e['scenes'][1]
+        self.assertEqual(trail['voice'],"A day ago it was 2 gold. It's been at least 50 percent above its average for 6 hours straight. "
+                                        "This is its highest price of the week.")
+        self.assertEqual((trail['before_key'],trail['after_key']),('A DAY AGO','MARKET NOW'))
+        self.assertEqual(len(trail['spark']),24)
+        self.assertIn('twice a normal day',e['scenes'][2]['voice'])   # 864 sold in the day against 432 a normal day
+        self.assertIn("2x a normal day's sales",e['scenes'][2]['note'])
+        self.assertNotIn('percent',e['scenes'][2]['voice'])
+        # without the hours (no history loader), no trail and no "normal day"
+        e=alert_episode(data,CAT,KEY,NOW)
+        self.assertEqual([s['label'] for s in e['scenes']],['PRICE WATCH','MARKET ACTIVITY'])
+        self.assertNotIn('normal day',e['scenes'][1]['voice'])
     def test_alert_must_have_held_three_hours(self):
         data={'t':NOW.timestamp(),'items':{'1':[10,40000,50,4,35000,20000,300]}}
         go=lambda h:alert_episode(data,CAT,KEY,NOW,lambda _: {'items':{'1':{'h':h}}})

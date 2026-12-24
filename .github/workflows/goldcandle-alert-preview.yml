@@ -1,0 +1,54 @@
+name: GoldCandle alert script preview (before/after text and timing)
+# Kevin, Dec 23: "review the latest alert video that went live the script seems very basic, no analysis no stats". Plans one
+# real price alert (an item and its snapshot hour) with the code before and after a change, from GoldCandle's public JSON,
+# and writes both scripts to the job summary and a private artifact. Text and word-estimate timing only: no voices, no
+# video, never posts anything.
+on:
+  push:
+    branches: ['claude/alert-analysis']
+    paths: ['media/produce.py', 'studio3d/show_script.py', 'studio3d/show_verdicts.py', 'studio3d/alert_preview.py', '.github/workflows/goldcandle-alert-preview.yml']
+  workflow_dispatch:
+    inputs:
+      item:
+        description: 'Item name, as in items.json'
+        required: true
+        default: 'Magic Dust'
+      hour:
+        description: 'Snapshot hour, ISO UTC'
+        required: true
+        default: '2026-12-23T20:00:00Z'
+      before:
+        description: 'Commit for the before side (default: main)'
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python packages the planner imports
+        run: pip install -q Pillow numpy
+      - name: Plan the alert before and after
+        env:
+          ITEM: ${{ github.event.inputs.item || 'Magic Dust' }}
+          HOUR: ${{ github.event.inputs.hour || '2026-12-23T20:00:00Z' }}
+          # the push run compares against the code that made the Dec 23 Magic Dust Short (show run 388)
+          BEFORE: ${{ github.event.inputs.before || (github.event_name == 'push' && '8858be4862b0c1fe321edcc7b09999f2c34a0daf') || 'origin/main' }}
+        run: |
+          set -o pipefail
+          git worktree add -q "$RUNNER_TEMP/before" "$BEFORE"
+          python studio3d/alert_preview.py "$RUNNER_TEMP/before" . "$ITEM" "$HOUR" "$RUNNER_TEMP/out" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alert-preview
+          path: ${{ runner.temp }}/out/report.*
+          retention-days: 14

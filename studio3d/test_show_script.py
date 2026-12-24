@@ -389,7 +389,9 @@ def test_one_change_is_singular():
 def test_short_is_the_default_and_one_switch_changes_it():
     was = os.environ.pop("GOLDCANDLE_LENGTH", None)
     try:
-        assert S.length() == "short" and S.target(["alert"]) == S.SHORT_BUDGET and S.hard_max() == S.SHORT_MAX
+        assert S.length() == "short" and S.target(["gap"]) == S.SHORT_BUDGET and S.hard_max() == S.SHORT_MAX
+        # Dec 23 ("no analysis no stats"): the price alert says its price, trail and sales, so it gets the daily's length
+        assert S.target(["alert"]) == S.MORE_LENGTH["alert"][0]
         # Dec 23: the daily, weekly and raid prep Shorts carry more information and get their own length (MORE_LENGTH)
         assert S.target(["daily"]) == S.MORE_LENGTH["daily"][0] and S.hard_max(None, {"daily": {}}) == S.MORE_LENGTH["daily"][1]
         os.environ["GOLDCANDLE_LENGTH"] = "long"
