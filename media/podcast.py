@@ -467,10 +467,10 @@ def add_harbour(mix, cold_end, seed, sr):
     import numpy as np, goblin_audio as G
     n = min(len(mix), cold_end + int(HARBOUR_TAIL * sr))
     if n <= 0: return mix
-    bed = G.harbour(n / sr, seed)[:n]
+    bed = G.harbour((n + 2) / sr, seed)[:n]   # n / sr seconds can round down to one sample short
     g = HARBOUR_GAP * G.duck(mix[:n], HARBOUR_UNDER / HARBOUR_GAP)
     t = np.arange(n); g *= np.clip((n - t) / max(1, n - cold_end), 0, 1) ** 1.5
-    out = mix.copy(); out[:n] += bed[:len(g)] * g
+    out = mix.copy(); out[:n] += bed * g
     return out
 
 

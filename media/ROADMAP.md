@@ -638,7 +638,8 @@ ideas to make this polished and professional? (free ai)", then "Start both" (Fre
 - [ ] **N8. Podcasts start on time.** Found Dec 24 while checking Dec 29: both shows' runs hung on GitHub crons, and here those
   lag by hours or are skipped (the half-hourly catch-up cron ran 4 times in 20 hours). `media/podcast_start.py` and
   `goldcandle-podcast-start.yml` start each show on the collector's signal once its recap is out, once a week, from this
-  week's recap only. Who: Claude. Size: S. Status: same branch as N7; needs to be on main before Tuesday Dec 29.
+  week's recap only. Also fixed there: the harbour bed could come out one sample short of the cold open and crash the mix after
+  every line was read (about 1 week in 16, both shows). Who: Claude. Size: S. Status: same branch as N7; needs to be on main before Tuesday Dec 29.
 
 ### Phase 15: alerts with real analysis (Kevin, Dec 23)
 Kevin, Dec 23: "review the latest alert video that went live the script seems very basic, no analysis no stats othrr that

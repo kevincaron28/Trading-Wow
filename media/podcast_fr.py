@@ -22,6 +22,8 @@ Rules:
 Off until Kevin says yes: nothing is uploaded without the switch file GOLDCANDLE_PODCAST_FR_AUTOPOST (podcast_publish.py).
 
 Usage: python podcast_fr.py --out podcast-fr-out [--key 2026-12-22] [--fixtures DIR] [--script-only]
+The workflow does it in three steps, so three machines read at once and a failed mix never costs the reading (Dec 24: 62
+lines took 90 minutes on one): --script-only, then --read 1/3 (2/3, 3/3) on the same --out, then --mix.
 """
 from __future__ import annotations
 import argparse, datetime as dt, json, os, pathlib, re, subprocess as sp, sys
@@ -54,15 +56,15 @@ MARCHE = ["On commence par le portrait d'ensemble.", "D'abord, le marché au gra
 MAGS_MARCHE = {"up": ["Bon, ça, c'est du beau vert.", "Ah ben, ça fait plaisir à voir."],
                "down": ["Ayoye. Ça pince.", "Ouch. C'est pas mal rouge, ça."],
                "gold": ["Tranquille, le marché. Ça repose.", "Rien pour écrire à sa mère, ça."]}
-HAUSSES = ["Bon, qu'est-ce qui a monté, Mags?", "On passe au vert. Qui a grimpé, Mags?", "Envoye Mags, sors-nous les hausses."]
+HAUSSES = ["Bon, qu'est-ce qui a monté, Mags?", "On passe au vert. Qui a grimpé, Mags?", "Allez, sors-nous ce qui a monté, Mags."]
 REACTION_HAUSSE = ["Mets-en! Ça, c'est une belle montée.", "Eh ben! J'ai recompté pour être certain.", "Wow. Ça paraît sur le tableau, ça."]
 BAISSES = ["Bon, l'autre côté de la médaille. Qu'est-ce qui a descendu?", "Et là, on tourne la page. Le rouge.",
            "On regarde ce qui a baissé, maintenant."]
 REACTION_BAISSE = ["Ouin. Ça fait mal au coffre, ça.", "Méchante débarque!", "Aïe aïe aïe. Pauvre petit coffre."]
 RECORDS = ["On sort le livre des records.", "Il y a des records à inscrire, aussi.", "Un petit tour du côté des records."]
 OBJET = ["C'est l'heure de l'objet de la semaine. Mags?", "L'objet de la semaine, maintenant. À toi, Mags.",
-         "Mags, dis-nous donc l'objet de la semaine."]
-ATELIER = ["Et à l'atelier, Mags, ça donne quoi?", "On fait un tour à l'atelier. Mags?", "Mags, ton établi, ça roule?"]
+         "Dis-nous donc l'objet de la semaine, Mags."]
+ATELIER = ["Et à l'atelier, Mags, ça donne quoi?", "On fait un tour à l'atelier. Mags?", "Et ton établi, Mags, ça roule?"]
 RAID = ["Et pour les soirs de raid?", "Et nos raideurs, eux autres?", "Et du côté des raids, ça ressemble à quoi?"]
 EVENEMENT = ["Il y a une fête en ville, aussi.", "Un mot sur le calendrier du jeu.", "On regarde le calendrier, Mags?"]
 NOUVELLES = ["Est-ce que Blizzard a écrit cette semaine?", "Et chez Blizzard, du nouveau?", "Du courrier de Blizzard, Mags?"]
@@ -569,8 +571,9 @@ class Reader:
     No picked French voice, or no engine: the run stops. The French show never falls back to another accent."""
     TAKES = int(os.environ.get("GOLDCANDLE_FR_TAKES", "3")); GOOD = 0.12
 
-    def __init__(self):
+    def __init__(self, listen=True):
         self.log = []; self.asr = None
+        if not listen: return
         try:
             from faster_whisper import WhisperModel
             m = WhisperModel(os.environ.get("ASR_MODEL", "small"), device="cpu", compute_type="int8")
@@ -632,7 +635,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=pathlib.Path, default=pathlib.Path("podcast-fr-out")); ap.add_argument("--key"); ap.add_argument("--now")
     ap.add_argument("--fixtures", type=pathlib.Path); ap.add_argument("--script-only", action="store_true")
+    ap.add_argument("--read", metavar="K/N", help="read this share of script.json's lines"); ap.add_argument("--mix", action="store_true")
     a = ap.parse_args()
+    if a.read: k, n = map(int, a.read.split("/")); return read(a.out, k, n)
+    if a.mix: return mix(a.out)
     now = dt.datetime.fromisoformat(a.now).astimezone(P.UTC) if a.now else dt.datetime.now(P.UTC)
     key = a.key or P.key_for("weekly", now)
     get = (lambda f: json.loads((a.fixtures / f).read_text())) if a.fixtures else P.fetch
@@ -657,14 +663,40 @@ def main():
     (a.out / "script.txt").write_text(text_of(segs), encoding="utf-8")
     (a.out / "script.json").write_text(json.dumps(segs, indent=1, ensure_ascii=False), encoding="utf-8")
     (a.out / "notes.txt").write_text(notes(segs, r, catalog, key), encoding="utf-8")
+    (a.out / "key.txt").write_text(key)
     print(text_of(segs))
     if a.script_only: return
-    say = Reader(); mp3 = PC.render(segs, a.out, key, "picked", say=say, stem=STEM, show=SHOW)
-    (a.out / "heard.json").write_text(json.dumps(say.report(), indent=1, ensure_ascii=False), encoding="utf-8")
+    read(a.out, 1, 1); mix(a.out)
+
+
+def clip(si, li, who): return f"{si:02d}-{li:02d}-{who}.wav"    # the name podcast.render reads a line from
+
+
+def read(out, k, n):
+    """Share k of n of the script's lines, spoken and checked, into OUT/lines, with OUT/heard-<k>.json."""
+    segs = json.loads((out / "script.json").read_text(encoding="utf-8")); (out / "lines").mkdir(exist_ok=True); say = Reader()
+    every = [(si, li, l) for si, s in enumerate(segs) for li, l in enumerate(s["lines"])]
+    for si, li, l in every[k - 1::n]: say(l["text"], out / "lines" / clip(si, li, l["who"]), l["who"])
+    (out / f"heard-{k}.json").write_text(json.dumps(say.report(), indent=1, ensure_ascii=False), encoding="utf-8")
+
+
+def mix(out):
+    """The episode from the lines already read; a missing line stops it."""
+    segs = json.loads((out / "script.json").read_text(encoding="utf-8")); key = (out / "key.txt").read_text().strip()
+    def missing(text, wav, *a): raise RuntimeError(f"not read: {wav.name} {text}")
+    with_lines = {"GOLDCANDLE_PODCAST_REUSE": "1"}; old = os.environ.get("GOLDCANDLE_PODCAST_REUSE"); os.environ.update(with_lines)
+    try: mp3 = PC.render(segs, out, key, "picked", say=missing, stem=STEM, show=SHOW)
+    finally: os.environ.pop("GOLDCANDLE_PODCAST_REUSE") if old is None else None
+    say = Reader(listen=False); say.asr = True
+    order = {l["text"]: i for i, l in enumerate(l for s in segs for l in s["lines"])}
+    for f in sorted(out.glob("heard-*.json")):
+        d = json.loads(f.read_text(encoding="utf-8")); say.log += d["all"]; say.asr = say.asr and d["checked"]
+    say.log.sort(key=lambda x: order.get(x["text"], 0)); heard = say.report()
+    (out / "heard.json").write_text(json.dumps(heard, indent=1, ensure_ascii=False), encoding="utf-8")
     secs = float(sp.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(mp3)]))
     meta = dict(show=SHOW, lang="fr", key=key, file=mp3.name, seconds=round(secs, 1), bytes=mp3.stat().st_size, voice="picked",
-                words=sum(len(l["text"].split()) for s in segs for l in s["lines"]), word_error=say.report()["word_error"], posted=False)
-    (a.out / "episode.json").write_text(json.dumps(meta, indent=1)); print(meta)
+                words=sum(len(l["text"].split()) for s in segs for l in s["lines"]), word_error=heard["word_error"], posted=False)
+    (out / "episode.json").write_text(json.dumps(meta, indent=1)); print(meta)
 
 
 if __name__ == "__main__":

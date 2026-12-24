@@ -277,6 +277,14 @@ class ByEar(unittest.TestCase):
         under = out[lead:cold_end] - mix[lead:cold_end]
         self.assertGreater(20 * np.log10(rms(voice) / rms(under)), 18)               # well under the voice
 
+    def test_harbour_fits_a_cold_open_of_any_length(self):
+        """Dec 24: a cold open whose length rounded down in seconds left the bed one sample short, and the mix crashed after
+        every line had been read (493,440 samples)."""
+        import numpy as np, goblin_audio as G
+        for cold in (493440 - int(PC.HARBOUR_TAIL * G.SR), 300001, 300007):
+            mix = np.zeros(cold + 3 * G.SR, np.float32)
+            self.assertEqual(len(PC.add_harbour(mix, cold, 3, G.SR)), len(mix))
+
     def test_render_keeps_podcast_loudness(self):
         """-16 LUFS integrated (within 1 LU) and true peak at or under -1 dBTP, measured with ffmpeg's ebur128, with the
         harbour and bells on and off."""

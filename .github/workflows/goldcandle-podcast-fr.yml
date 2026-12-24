@@ -18,16 +18,40 @@ concurrency:
   group: goldcandle-podcast-fr-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
-  episode:
+  script:
     runs-on: ubuntu-24.04
-    timeout-minutes: 240
-    env:
-      OUT: podcast-fr-out
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - run: pip install -q numpy Pillow
+      - name: Write the week's script from the verified recap
+        env:
+          KEY: ${{ github.event.inputs.key }}
+        run: python media/podcast_fr.py --script-only --out podcast-fr-out ${KEY:+--key "$KEY"}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: semaine-en-or-script
+          path: podcast-fr-out/
+          retention-days: 14
+  read:
+    needs: script
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: semaine-en-or-script
+          path: podcast-fr-out
       - name: Install ffmpeg, the voices and the French speech check
         run: |
           sudo rm -f /var/lib/man-db/auto-update
@@ -38,12 +62,43 @@ jobs:
           command -v ffmpeg >/dev/null || { echo "::error::ffmpeg did not install"; exit 1; }
           pip install -q numpy soundfile Pillow faster-whisper
           bash media/ci/install_anchor_voices.sh
-      - name: Build the episode
-        env:
-          KEY: ${{ github.event.inputs.key }}
+      - name: Read this share of the lines, each heard back
         run: |
           test -n "${QWEN_PYTHON:-}" || { echo "::error::the Québécois voices did not install"; exit 1; }
-          python media/podcast_fr.py --out "$OUT" ${KEY:+--key "$KEY"}
+          python media/podcast_fr.py --read ${{ matrix.part }}/3 --out podcast-fr-out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: semaine-en-or-lines-${{ matrix.part }}
+          path: |
+            podcast-fr-out/lines/
+            podcast-fr-out/heard-${{ matrix.part }}.json
+          retention-days: 14
+  episode:
+    needs: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      OUT: podcast-fr-out
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: semaine-en-or-*
+          path: podcast-fr-out
+          merge-multiple: true
+      - name: Mix the episode and draw its cover
+        run: |
+          sudo rm -f /var/lib/man-db/auto-update
+          for try in 1 2 3; do
+            sudo timeout 420 apt-get update -qq && sudo timeout 420 apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null && break
+            echo "::warning::apt try $try stalled or failed; trying again"; sleep 20
+          done
+          command -v ffmpeg >/dev/null || { echo "::error::ffmpeg did not install"; exit 1; }
+          pip install -q numpy soundfile Pillow
+          python media/podcast_fr.py --mix --out "$OUT"
           python media/podcast_cover.py "$OUT/goldcandle-semaine-en-or-cover.jpg" fr
           cat "$OUT/episode.json" >> "$GITHUB_STEP_SUMMARY"
       - name: Check the episode as Apple and Spotify will (loudness, cover, feed; uploads nothing)
@@ -60,7 +115,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: semaine-en-or-episode
+          name: semaine-episode
           path: |
             podcast-fr-out/
             !podcast-fr-out/lines/

@@ -156,6 +156,24 @@ class Reading(unittest.TestCase):
             self.assertEqual(w.read_bytes(), b"1"); self.assertEqual(takes, [("fr", 0), ("fr", 1)]); self.assertEqual(list(pathlib.Path(d).iterdir()), [w])
             self.assertEqual(r.report()["word_error"], 0)
 
+    def test_three_machines_read_and_one_mixes(self):
+        """script.json, each share's lines, then the mix from the clips; a line nobody read stops it."""
+        import test_podcast as T
+        segs = [dict(name="cold open", titre="Ouverture", sting=None, lines=[PC.line("grix", "Le saphir bleu monte!", True)]),
+                dict(name="market", titre="Le marché", sting="turn", lines=[PC.line("mags", "Pas pire."), PC.line("grix", "Bon, voilà.")]),
+                dict(name="sign-off", titre="Au revoir", sting="closing", lines=[PC.line("mags", "Bye tout le monde.")])]
+        class Fake(Q.Reader):
+            def __init__(s, listen=True): s.log = []; s.asr = True
+            def __call__(s, text, wav, who, *a): T.fake_voice(text, wav, who, None, None); s.log.append(dict(who=who, text=text, heard=text, error=0.0, take=1, tries=1))
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(Q, "Reader", Fake):
+            out = pathlib.Path(d); (out / "script.json").write_text(json.dumps(segs)); (out / "key.txt").write_text(KEY)
+            Q.read(out, 1, 2)
+            with self.assertRaises(RuntimeError): Q.mix(out)
+            Q.read(out, 2, 2); Q.mix(out)
+            meta = json.loads((out / "episode.json").read_text()); heard = json.loads((out / "heard.json").read_text())
+            self.assertTrue((out / meta["file"]).is_file()); self.assertEqual(meta["key"], KEY)
+            self.assertEqual([x["text"] for x in heard["all"]], [l["text"] for s in segs for l in s["lines"]]); self.assertTrue(heard["checked"])
+
     def test_no_french_voice_stops_the_run(self):
         import voices
         with mock.patch.object(voices, "french_ref", lambda a: None), self.assertRaises(RuntimeError): Q.Reader()("Allo", pathlib.Path("x.wav"), "mags")
