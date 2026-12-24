@@ -1,0 +1,393 @@
+[
+ {
+  "name": "cold open",
+  "sting": null,
+  "lines": [
+   {
+    "who": "grix",
+    "text": "The biggest move of the week: Blue Sapphire. It jumped 81 percent, to 12 gold, 40 silver.",
+    "fact": true
+   }
+  ]
+ },
+ {
+  "name": "hello",
+  "sting": "opening",
+  "lines": [
+   {
+    "who": "grix",
+    "text": "Even the auctioneers are grinning. Grix here.",
+    "fact": false
+   },
+   {
+    "who": "grix",
+    "text": "Welcome to GoldCandle Weekly, the whole week of auction house prices, start to finish.",
+    "fact": false
+   },
+   {
+    "who": "grix",
+    "text": "Zip, Fenwick and Mags are all at their desks, so let's get to it.",
+    "fact": false
+   }
+  ]
+ },
+ {
+  "name": "market",
+  "sting": "turn",
+  "lines": [
+   {
+    "who": "grix",
+    "text": "First, the big picture. Fenwick?",
+    "fact": false
+   },
+   {
+    "who": "fenwick",
+    "text": "The GoldCandle one hundred index fell 13 percent this week.",
+    "fact": true
+   },
+   {
+    "who": "fenwick",
+    "text": "Herbs moved the most of the sector indexes: down 44 percent.",
+    "fact": true
+   },
+   {
+    "who": "fenwick",
+    "text": "Players traded about 735 thousand gold a day this week, down 27 percent on last week.",
+    "fact": true
+   }
+  ]
+ },
+ {
+  "name": "risers",
+  "sting": "coins",
+  "lines": [
+   {
+    "who": "grix",
+    "text": "Zip, what climbed this week?",
+    "fact": false
+   },
+   {
+    "who": "grix",
+    "text": "Back to Blue Sapphire: it jumped 81 percent, from 6 gold, 85 silver to 12 gold, 40 silver. About 212 sold a day.",
+    "fact": true
+   },
+   {
+    "who": "zip",
+    "text": "Would you look. Somebody's counting coins tonight.",
+    "fact": false
+   },
+   {
+    "who": "grix",
+    "text": "Then Truesilver Transformer. It jumped 72 percent, and sits at 4 gold, 90 silver, from 2 gold, 85 silver. About 140 sold a day.",
+    "fact": true
+   },
+   {
+    "who": "grix",
+    "text": "Fel Crystal: jumped 61 percent. It started the week at 11 gold, 48 silver and ends at 18 gold, 51 silver. About 169 sold a day.",
+    "fact": true
+   },
+   {
+    "who": "grix",
+    "text": "Cleric's Elixir: jumped 42 percent. It started the week at 1 gold, 3 silver and ends at 1 gold, 46 silver. About 839 sold a day.",
+    "fact": true
+   },
+   {
+    "who": "grix",
+    "text": "Expert Campfire Kit jumped 41 percent this week, from 13 gold, 20 silver to 18 gold, 66 silver. About 32 sold a day.",
+    "fact": true
+   }
+  ]
+ },
+ {
+  "name": "fallers",
+  "sting": "coins",
+  "lines": [
+   {
+    "who": "grix",
+    "text": "Now the other side. What slid?",
+    "fact": false
+   },
+   {
+    "who": "grix",
+    "text": "Refined Deeprock Salt lost more than half its value, down 56 percent this week, from 25 gold, 94 silver to 11 gold, 38 silver. That's its weekly low. About 204 sold a day.",
+    "fact": true
+   },
+   {
+    "who": "zip",
+    "text": "Hmm. Buyers, your turn.",
+    "fact": false
+   },
+   {
+    "who": "grix",
+    "text": "Then Cured Rugged Hide. It lost more than half its value, down 55 percent, and sits at 6 gold, 24 silver, from 13 gold, 95 silver. That's its weekly low. About 903 sold a day.",
+    "fact": true
+   },
+   {
+    "who": "grix",
+    "text": "Black Lotus lost more than half its value, down 53 percent this week, from 16 gold, 8 silver to 7 gold, 50 silver. About 1,439 sold a day.",
+    "fact": true
+   },
+   {
+    "who": "grix",
+    "text": "Elixir of the Owl: lost more than half its value, down 53 percent. It started the week at 3 gold, 34 silver and ends at 1 gold, 57 silver. About 1,829 sold a day.",
+    "fact": true
+   },
+   {
+    "who": "grix",
+    "text": "Then Flask of Supreme Power. It lost more than half its value, down 53 percent, and sits at 18 gold, 3 silver, from 38 gold, 15 silver. About 850 sold a day.",
+    "fact": true
+   }
+  ]
+ },
+ {
+  "name": "record highs",
+  "sting": "coins",
+  "lines": [
+   {
+    "who": "grix",
+    "text": "Record book time.",
+    "fact": false
+   },
+   {
+    "who": "grix",
+    "text": "Elemental Earth set a record, closing at 1 gold, 35 silver, past its old best of 73 silver, 98 copper.",
+    "fact": true
+   },
+   {
+    "who": "grix",
+    "text": "Blue Sapphire set a record, closing at 13 gold, 22 silver, past its old best of 11 gold, 20 silver.",
+    "fact": true
+   },
+   {
+    "who": "grix",
+    "text": "Elemental Air closed at 1 gold, 37 silver, the highest in 40 days of data. The old record was 1 gold, 14 silver.",
+    "fact": true
+   },
+   {
+    "who": "grix",
+    "text": "Truesilver Transformer set a record, closing at 5 gold, 46 silver, past its old best of 4 gold, 28 silver.",
+    "fact": true
+   },
+   {
+    "who": "grix",
+    "text": "Field Repair Bot 74A closed at 11 gold, 99 silver, the highest in 28 days of data. The old record was 10 gold, 88 silver.",
+    "fact": true
+   }
+  ]
+ },
+ {
+  "name": "item of the week",
+  "sting": "turn",
+  "item": 250337,
+  "lines": [
+   {
+    "who": "grix",
+    "text": "Now, the item of the week. Fenwick?",
+    "fact": false
+   },
+   {
+    "who": "fenwick",
+    "text": "This week it's Elixir of the Owl, the busiest of this week's risers and fallers, with about 1,829 sold a day.",
+    "fact": true
+   },
+   {
+    "who": "fenwick",
+    "text": "The game files it under Elixir.",
+    "fact": true
+   },
+   {
+    "who": "fenwick",
+    "text": "Its tooltip says, on use: Drink to increase your Intellect by 25 and chance to critically hit by 2%. Lasts for 1 hour. The cooldown is 3 seconds.",
+    "fact": true
+   },
+   {
+    "who": "fenwick",
+    "text": "It requires level 55.",
+    "fact": true
+   },
+   {
+    "who": "fenwick",
+    "text": "A vendor pays 1 silver, 25 copper for one.",
+    "fact": true
+   }
+  ]
+ },
+ {
+  "name": "workbench",
+  "sting": "turn",
+  "lines": [
+   {
+    "who": "grix",
+    "text": "Mags, what did the workbench find?",
+    "fact": false
+   },
+   {
+    "who": "mags",
+    "text": "GoldCandle flagged 34 flips this week, and 28 hit their target.",
+    "fact": true
+   },
+   {
+    "who": "mags",
+    "text": "The best one was Heavy Brown Bag, about 1 gold, 70 silver profit each.",
+    "fact": true
+   },
+   {
+    "who": "mags",
+    "text": "Best craft at the end of the week: Handguards of Glory, about 90 gold, 47 silver profit each, a 22 percent margin after the auction house cut.",
+    "fact": true
+   },
+   {
+    "who": "mags",
+    "text": "Then Greaves of Glory, about 35 gold, 95 silver each.",
+    "fact": true
+   },
+   {
+    "who": "mags",
+    "text": "Then Hyper Deluxe Sniper Rifle Mk XVII, about 26 gold, 74 silver each.",
+    "fact": true
+   },
+   {
+    "who": "grix",
+    "text": "Mags, anything for the raiders?",
+    "fact": false
+   },
+   {
+    "who": "mags",
+    "text": "Raid consumable sales fell 4.2 percent from last week.",
+    "fact": true
+   }
+  ]
+ },
+ {
+  "name": "newsroom",
+  "sting": "turn",
+  "lines": [
+   {
+    "who": "grix",
+    "text": "Fenwick, you've had your nose in the forums all week.",
+    "fact": false
+   },
+   {
+    "who": "fenwick",
+    "text": "Ah, yes. In my day we waited months for these.",
+    "fact": false
+   },
+   {
+    "who": "fenwick",
+    "text": "From Friday: News for WoW Forever, from Blizzard. Please change campfire buffs to not get wiped out by blessing of kings. In their words: With a hotfix that is now live, Camping buffs are no longer lost when a player receives a similar buff. The full post is on the Blizzard forums.",
+    "fact": true
+   },
+   {
+    "who": "fenwick",
+    "text": "From Saturday: Blizzard has WoW Forever news. A Letter From the WoW Forever Team. In their words: It\u2019s our intention that the magnitude and frequency of changes over the past month will not be the norm going forward. Full post on the Blizzard forums.",
+    "fact": true
+   },
+   {
+    "who": "fenwick",
+    "text": "From Monday: New WoW Forever class tuning from Blizzard. Mage Tuning Incoming - December 22. 7 changes are listed. Here they all are.",
+    "fact": true
+   },
+   {
+    "who": "fenwick",
+    "text": "Mage damage goes up: Pyroblast impact 11 percent, Fire Blast 9, Fireball impact 13, Scorch 12, Arcane Missiles 13, Arcane Blast 14, and Arcane Wrath 19 percent. For the auction house: stronger mages can mean more of them in raids, and more demand for their gear.",
+    "fact": true
+   }
+  ]
+ },
+ {
+  "name": "event calendar",
+  "sting": "turn",
+  "event": "winter-veil",
+  "source": "https://worldofwarcraft.blizzard.com/news/24315750",
+  "basket": true,
+  "lines": [
+   {
+    "who": "grix",
+    "text": "Now the in-game calendar. Fenwick?",
+    "fact": false
+   },
+   {
+    "who": "fenwick",
+    "text": "The Feast of Winter Veil is on in WoW Forever. Blizzard's dates run from Tuesday, December fifteenth to Saturday, January second.",
+    "fact": true
+   },
+   {
+    "who": "fenwick",
+    "text": "From Blizzard's post: Holiday quests start in Orgrimmar and Ironforge. Greatfather Winter is in the Valley of Strength in Orgrimmar, and in the Commons in Ironforge. Smokywood Pastures vendors are in Stormwind, Thunder Bluff and Undercity.",
+    "fact": true
+   },
+   {
+    "who": "fenwick",
+    "text": "Not to miss: On December twenty-fifth, Greatfather Winter leaves presents under the tree.",
+    "fact": true
+   },
+   {
+    "who": "zip",
+    "text": "The whole wall is twinkling, boss!",
+    "fact": false
+   },
+   {
+    "who": "grix",
+    "text": "And the event goods on the auction house, Mags?",
+    "fact": false
+   },
+   {
+    "who": "mags",
+    "text": "In the Feast of Winter Veil basket: Holiday Spirits more than doubled over seven days, to 2 silver, 20 copper. Egg Nog fell 21 percent over seven days, to 1 silver, 34 copper.",
+    "fact": true
+   }
+  ]
+ },
+ {
+  "name": "faction gap",
+  "sting": "coins",
+  "lines": [
+   {
+    "who": "grix",
+    "text": "Zip, what's the gap between Horde and Alliance today?",
+    "fact": false
+   },
+   {
+    "who": "zip",
+    "text": "Vulture Gizzard: 1 gold, 46 silver on Alliance, 2 gold, 45 silver on Horde. That's 41 percent less on Alliance.",
+    "fact": true
+   },
+   {
+    "who": "zip",
+    "text": "And the other way. Elemental Sharpening Stone: 4 gold, 40 silver on Horde, 5 gold on Alliance. That's 12 percent less on Horde.",
+    "fact": true
+   },
+   {
+    "who": "zip",
+    "text": "Now Blackwater, the neutral house. Elixir of the Owl: 1 gold, 52 silver on Horde, 2 gold, 77 silver at Blackwater. After the 15 percent cut, that leaves 84 silver each, if it sells.",
+    "fact": true
+   },
+   {
+    "who": "zip",
+    "text": "Also at Blackwater. Potion of Elemental Purging: 1 gold, 6 silver on Horde, 1 gold, 89 silver at Blackwater. After the cut, that leaves 55 silver each, if it sells.",
+    "fact": true
+   },
+   {
+    "who": "zip",
+    "text": "Out of 69 items that sell well on both sides, 45 are cheaper on Alliance and 24 on Horde.",
+    "fact": true
+   }
+  ]
+ },
+ {
+  "name": "sign-off",
+  "sting": "closing",
+  "lines": [
+   {
+    "who": "grix",
+    "text": "And that's the whole week at the auction house.",
+    "fact": false
+   },
+   {
+    "who": "grix",
+    "text": "Search GoldCandle, free on Google Play, for the live prices. See you next week, goblins.",
+    "fact": false
+   }
+  ]
+ }
+]
