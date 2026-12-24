@@ -99,6 +99,20 @@ class Script(unittest.TestCase):
         known = {h["text"] for e in GE.calendar() for h in e.get("highlights") or []}
         for t in Q.FAITS: self.assertIn(t, known, "Blizzard's highlight changed: check the French line")
 
+    def test_event_segment(self):
+        import game_events as GE
+        _, c = load(); c["17194"] = ["Holiday Spices", "Épices de fête"]; c["34085"] = ["Winter Clothes", "V\u00eatements d\u2019hiver"]
+        mv = [(1.2, "17194", 100, 220, 1.2), (0.26, "34085", 26000, 19200, -0.26)]
+        with mock.patch.object(GE, "movers", lambda *a: mv):
+            seg = Q.evenement(lambda f: {}, c, KEY, NOW)(lambda slot, bank: bank[0])
+        t = [l["text"] for l in seg["lines"]]
+        self.assertIn("ça finit le 2 janvier", t[1]); self.assertIn("Le 25 décembre", t[2])
+        self.assertEqual(t[3:], ["Dans les objets de la fête, Épices de fête : le prix a plus que doublé en 7 jours. C'est rendu à 2 pièces d'argent.",
+                                 "Et de l'autre bord, Vêtements d'hiver : 26 pour cent de moins en 7 jours. C'est rendu à 1 pièce d'or et 92 d'argent."])
+        with mock.patch.object(GE, "movers", lambda *a: []):      # a dated highlight never airs after its day
+            late = Q.evenement(lambda f: {}, c, KEY, NOW + dt.timedelta(days=4))(lambda slot, bank: bank[0])
+        self.assertNotIn("25 décembre", " ".join(l["text"] for l in late["lines"]))
+
     def test_faction_gap_from_the_verified_scenes(self):
         _, c = load()
         ep = dict(scenes=[dict(label="CHEAPER ON HORDE", icon_item=12361, before=60000, after=100000),
@@ -106,7 +120,7 @@ class Script(unittest.TestCase):
                           dict(label="WHO'S CHEAPER", before=45, after=25)])
         out = Q.ecart(ep, c)
         self.assertEqual(out[0], "Le saphir bleu : 6 pièces d'or côté Horde, 10 pièces d'or côté Alliance. C'est 40 pour cent de moins côté Horde.")
-        self.assertIn("laisse 1 pièce d'or et 20 d'argent", out[1]); self.assertIn("70 objets", out[2])
+        self.assertIn("laisse 1 pièce d'or et 20 d'argent de profit", out[1]); self.assertIn("70 objets", out[2])
 
 
 class Numbers(unittest.TestCase):

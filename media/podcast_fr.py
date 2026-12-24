@@ -124,7 +124,7 @@ def nom(catalog, item):
     """Blizzard's French client name, or None when the catalog has none of its own (it would be read in English)."""
     row = catalog.get(str(item))
     if not (isinstance(row, list) and len(row) > 1 and isinstance(row[1], str) and row[1].strip()): return None
-    fr = " ".join(row[1].split())
+    fr = " ".join(row[1].replace("\u2019", "'").split())
     return None if fr == str(row[0]).strip() else fr
 
 
@@ -133,7 +133,7 @@ def nom(catalog, item):
 MASC = set("""saphir rubis diamant cristal gangrecristal altérateur élixir kit sel lotus flacon air robot sac marteau bâton anneau
 minerai lingot cuir tissu coffre parchemin philtre bandage grog vin lait ragoût poisson lait pain gâteau thé œuf œil cœur croc
 sang venin fer cuivre bronze mithril thorium vrai-argent arcanite étain charbon bouclier heaume casque plastron manteau bijou
-talisman collier médaillon grimoire livre manuel fusil arc couteau poignard bois champignon chapeau feu souffle éclat prisme
+talisman collier médaillon gésier grimoire livre manuel sac-à-dos trophée tonneau baril bol bouillon sandwich fromage homard crabe saumon rouget fusil arc couteau poignard bois champignon chapeau feu souffle éclat prisme
 globe orbe suinteux panier chat familier détonateur fragment jade péridot onyx topaze-soleil jasmin silverleaf
 pavot sceau totem tambour ruban fil rouleau esprit os morceau poids contrepoids ressort tube noyau mécanisme condensateur
 appareil pigeon écureuil dragonnet mouton brassard ceinturon pantalon gilet tabard habit filet gant""".split())
@@ -385,6 +385,7 @@ def objet(movers, catalog, tips, sales, pk, r):
         except Exception as e: print("no tooltip for", n, type(e).__name__, e); continue  # noqa: BLE001
         if not facts: continue
         kind = SORTE.get(KIND.get((row[3], row[4]))) if len(row) >= 5 else None
+        if kind and kind.split()[-1] in n.lower(): kind = None      # "l'élixir de la chouette, un élixir" says it twice
         t = f"Cette semaine, c'est {n}" + (f", {kind}." if kind else ".")
         if sales: t += f" Il s'en vend {par_jour(x[4])}" + (", plus que tout ce qu'on a nommé jusqu'ici." if rank == 0 and x[4] >= max(
             [y[4] for y in movers]) else ".")
@@ -463,9 +464,10 @@ def evenement(get, catalog, key, now):
             if facts: lines.append(line("mags", " ".join(facts[:1] + facts[-1:] if len(facts) > 1 else facts), True))
             try: mv = GE.movers(get(f"latest/{P.HOUSE}.json"), history, catalog, GE.basket(ev), now, nom, 7 * 24)
             except Exception as e: print("no event basket moves:", type(e).__name__, e); mv = []  # noqa: BLE001
-            for x in [x for x in mv if nomme(catalog, x[1])] and [x for x in mv if x[4] > 0][:1] + [x for x in mv if x[4] < 0][:1]:
-                lines.append(line("grix", f"Dans les objets de la fête, {nomme(catalog, x[1])} a {'pris' if x[4] > 0 else 'perdu'} {pct(x[4] * 100)} en 7 jours, à {dit(x[3])}." if x[4] <= 1 else
-                                  f"Dans les objets de la fête, {nomme(catalog, x[1])} a plus que doublé en 7 jours, à {dit(x[3])}.", True))
+            mv = [x for x in mv if nomme(catalog, x[1])]
+            for k, x in enumerate([x for x in mv if x[4] > 0][:1] + [x for x in mv if x[4] < 0][:1]):
+                move = "le prix a plus que doublé" if x[4] > 1 else f"{pct(x[4] * 100)} de {'plus' if x[4] > 0 else 'moins'}"
+                lines.append(line("grix", f"{'Dans les objets de la fête' if k == 0 else 'Et de l’autre bord'}, {nomme(catalog, x[1])} : {move} en 7 jours. C'est rendu à {dit(x[3])}.".replace("’", "'"), True))
             return dict(name="event calendar", titre="Au calendrier", sting="turn", event=ev["id"], lines=lines,
                         source=next(s for x, y, s in GE.spans(ev) if x == a and y == b))
         return None
@@ -488,8 +490,8 @@ def ecart(ep, catalog):
         elif lab == "THROUGH BLACKWATER" and n:
             side = str(s["before_key"]).split()[0].lower(); left = round((s["after"] - s["before"]) / 100) * 100; black += 1
             if left <= 0: continue
-            out.append((f"Chez les Flots noirs, l'hôtel des ventes neutre, {n}, payé {dit(s['before'])} {COTE[side]}, laisse {dit(left)} une fois la commission enlevée. Si ça se vend, bien sûr."
-                        if black == 1 else f"{n}, même calcul : {dit(left)}."))
+            out.append((f"Chez les Flots noirs, l'hôtel des ventes neutre, {n}, au prix de {dit(s['before'])} {COTE[side]}, laisse {dit(left)} de profit une fois la commission enlevée. Si ça se vend, bien sûr."
+                        if black == 1 else f"{n}, même calcul : {dit(left)} de profit."))
         elif lab == "WHO'S CHEAPER":
             na, nh = int(s["before"]), int(s["after"])   # counts, not prices
             out.append(f"Au total, sur {na + nh} objets qui se vendent bien des deux bords, {na} coûtent moins cher côté Alliance, et {nh} côté Horde.")
