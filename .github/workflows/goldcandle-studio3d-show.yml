@@ -33,9 +33,9 @@ on:
         description: Quick look only - reuse the anchors from this earlier run id and render just the stills
         type: string
       kind:
-        description: Make one episode as it would post (daily, weekly, raid, news, alert, gap) instead of the all-desks review show. Never posts.
+        description: Make one episode as it would post (daily, weekly, raid, news, alert, gap; weekly-fr = the French weekly, Semaine en Or) instead of the all-desks review show. Never posts.
         type: choice
-        options: [all, daily, weekly, raid, news, alert, gap]
+        options: [all, daily, weekly, raid, news, alert, gap, weekly-fr]
         default: all
       layout:
         description: One shared newsroom (Kevin's pick, Dec 18) or each anchor in a box
@@ -174,7 +174,8 @@ jobs:
           if [[ "$AUTO" == true ]]; then python studio3d/show_pick.py --out eps; exit 0; fi
           echo "go=true" >> "$GITHUB_OUTPUT"
           # A hand-started sample of one episode type: same plan as a posting run, but it never posts.
-          [[ -z "$INPUT_KIND" || "$INPUT_KIND" == all ]] || echo "kind=$INPUT_KIND" >> "$GITHUB_OUTPUT"
+          # weekly-fr: the French weekly (media/french.py), planned in eps/weekly like the auto runs do (show_pick.py)
+          [[ -z "$INPUT_KIND" || "$INPUT_KIND" == all ]] || echo "kind=${INPUT_KIND%-fr}" >> "$GITHUB_OUTPUT"
           python - <<'PY'
           import datetime as d, os, subprocess, pathlib, zoneinfo
           now = d.datetime.now(d.timezone.utc); aday = now.astimezone(zoneinfo.ZoneInfo("America/Toronto")).date()
@@ -183,19 +184,21 @@ jobs:
           key = os.environ.get("INPUT_KEY") or day.isoformat()
           wday = now.date() if (now.hour, now.minute) >= (15, 30) else now.date() - d.timedelta(days=1)
           wkey = (wday - d.timedelta(days=(wday.weekday() - 1) % 7)).isoformat()
-          one = os.environ.get("INPUT_KIND", "all")
+          one = os.environ.get("INPUT_KIND", "all"); fr = one == "weekly-fr"; one = "weekly" if fr else one
           for kind in ("daily", "alert", "raid", "news") + ((one,) if one in ("weekly", "gap") else ()):
               # alerts are made the same Eastern day, Blizzard news the same UTC day (produce.py refuses another key)
               k = key if kind not in ("alert", "news", "weekly", "gap") or os.environ.get("INPUT_KEY") else (wkey if kind == "weekly" else (aday if kind == "alert" else now.date()).isoformat())
               out = pathlib.Path("eps") / kind
-              r = subprocess.run(["python", "media/produce.py", "--kind", kind, "--key", k, "--out", str(out), "--plan-only", "--manual"],
-                                 capture_output=True, text=True)
+              # A French sample is switched on for this one hand-started plan only (the switch file on main stays off).
+              lang = ["--lang", "fr"] if fr and kind == "weekly" else []
+              r = subprocess.run(["python", "media/produce.py", "--kind", kind, "--key", k, "--out", str(out), "--plan-only", "--manual", *lang],
+                                 capture_output=True, text=True, env={**os.environ, **({"GOLDCANDLE_FRENCH_WEEKLY": "on"} if lang else {})})
               print(kind, k, r.stdout[-800:], r.stderr[-800:])
               if not (out / "episode.json").exists(): print("no verified story for", kind)
           if not os.environ.get("INPUT_KEY") and one in ("weekly", "alert", "news", "gap"): key = wkey if one == "weekly" else (aday if one == "alert" else now.date()).isoformat()
           with open(os.environ["GITHUB_ENV"], "a") as f: f.write(f"SHOW_KEY={key}\n")
           PY
-          if [[ -z "$INPUT_KIND" || "$INPUT_KIND" == all ]]; then test -f eps/daily/episode.json; else test -f "eps/$INPUT_KIND/episode.json"; fi
+          if [[ -z "$INPUT_KIND" || "$INPUT_KIND" == all ]]; then test -f eps/daily/episode.json; else test -f "eps/${INPUT_KIND%-fr}/episode.json"; fi
       - id: resume
         # A failed show is picked up where it stopped, never rendered again from the start (Kevin, Dec 21): an earlier run
         # of the last 20 hours that planned and staged this same episode lends its plan, scene and finished frames.
@@ -413,7 +416,13 @@ jobs:
           P="$WORK/show/anchors/$A"
           "$BLENDER" -b "$WORK/newsroom/grix-newsroom.blend" --python studio3d/fix_paths.py -- --search "$BLENDER_USER_RESOURCES" > "$WORK/logs/paths.log" 2>&1 || { tail -40 "$WORK/logs/paths.log"; exit 1; }
           grep "FIX PATHS" "$WORK/logs/paths.log"
-          "$RHUBARB" -q -f json --dialogFile "$P/dialog.txt" -o "$P/cues.json" "$P/voice16k.wav"
+          # French lines: Rhubarb's phonetic recogniser (made for languages other than English), without the English
+          # dictionary's dialog hint, which can't spell French words; English shows keep the dialog hint.
+          if python -c "import json,sys; sys.exit(0 if json.load(open('$WORK/show/timeline.json')).get('show',{}).get('lang')=='fr' else 1)"; then
+            "$RHUBARB" -q -f json -r phonetic -o "$P/cues.json" "$P/voice16k.wav"
+          else
+            "$RHUBARB" -q -f json --dialogFile "$P/dialog.txt" -o "$P/cues.json" "$P/voice16k.wav"
+          fi
           "$BLENDER" -b "$WORK/newsroom/grix-newsroom.blend" --python studio3d/perform_grix.py -- --cues "$P/cues.json" --plan "$P" --out "$P/performed.blend" > "$WORK/logs/perform.log" 2>&1 || { tail -60 "$WORK/logs/perform.log"; exit 1; }
           grep PERFORM "$WORK/logs/perform.log"
           if [ "$A" = zip ]; then

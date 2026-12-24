@@ -56,8 +56,24 @@ PROFILES = {
 # French voice the planner stops (show3d.py), so a French show never airs with an English reader.
 FR_SHARE = 0.35
 FR_LANG = "fr-fr"
-def french_qwen():
-    return os.environ.get("GOLDCANDLE_FRENCH_VOICE", "kokoro").strip().lower() == "qwen"
+# Dec 23 (Kevin: "change the voices and names"): the French host gets a French voice of his own. media/voice_options_fr.py
+# designs French voices with Qwen3-TTS VoiceDesign; the one Kevin picks is saved as media/assets/voices/fr/<anchor>.mp3,
+# saying FR_REF_LINE, and Qwen3-TTS Base clones it for every French line (media/qwen_voice.py), the same voice every week.
+# GOLDCANDLE_FRENCH_VOICE: unset = that picked French voice when its clip is there, else the Kokoro French blend;
+# "kokoro" = always the Kokoro French blend; "qwen" = the older try, the anchor's English clone reading French.
+FR_REF_LINE = ("Belle semaine sur le parquet, les gobelins. Saphir bleu est en hausse de 81 pour cent cette semaine, "
+               "à 12 pièces d'or et 40 d'argent maintenant. Au Cartel Gentepression, on aime les registres bien tenus.")
+def french_mode():
+    return os.environ.get("GOLDCANDLE_FRENCH_VOICE", "").strip().lower()
+def french_ref(anchor):
+    """The anchor's picked French voice clip, or None."""
+    f = VOICE_DIR / "fr" / f"{anchor}.mp3"
+    return f if f.is_file() else None
+def french_qwen(anchor="grix"):
+    """True when a French line of this anchor is spoken by Qwen: his picked French clip, or the older English-clone try."""
+    m = french_mode()
+    if m == "kokoro": return False
+    return m == "qwen" or french_ref(anchor) is not None
 
 # Lively delivery (media/ROADMAP.md item 19, Dec 21; planned by studio3d/show_delivery.py). A big rise is read a little
 # quicker, higher and brighter, a big fall a little slower and lower. Pitch, tone and level only change the sound; the speed
@@ -187,7 +203,7 @@ REF_TEXT = {
 
 def qwen_available(anchor, lang="en"):
     py = os.environ.get("QWEN_PYTHON")
-    if lang == "fr" and not french_qwen(): return False
+    if lang == "fr" and not french_qwen(anchor): return False
     return anchor in QWEN_ANCHORS and bool(py) and pathlib.Path(py).is_file() and (VOICE_DIR / f"{anchor}.mp3").is_file()
 
 _worker, _worker_failed = None, False

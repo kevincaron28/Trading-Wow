@@ -230,5 +230,19 @@ class Posting(unittest.TestCase):
             self.assertIn(("goldcandle-live-weekly-2026-12-22-fr", "goldcandle-113-weekly-2026-12-22-fr"), catch_up.wanted(now))
 
 
+class FrenchPriceStamp(unittest.TestCase):
+    def test_card_and_description_say_when_in_french(self):
+        import fresh_check as FC, broadcast_v2 as B
+        md = {"episode_id": "goldcandle-113-weekly-2026-12-22-fr", "data_timestamp_utc": "2026-12-22T15:00:00+00:00",
+              "youtube": {"description": "Titre\nSuite", "language": "fr"}, "tiktok": {}}
+        self.assertEqual(FC.as_of(md), "Prix à 10 h 00 HE, 22 déc.")
+        FC.annotate(md, []); FC.annotate(md, [])   # once only, and no double full stop
+        self.assertEqual(md["youtube"]["description"], "Titre\nPrix à 10 h 00 HE, 22 déc.\nSuite")
+        was = F.ACTIVE; F.ACTIVE = True
+        try: self.assertEqual(B.prices_as_of({"snapshot": 1766415600, "kind": "weekly"}, {"price": 1}), "Prix à 10 h 00 HE")
+        finally: F.ACTIVE = was
+        self.assertTrue(B.prices_as_of({"snapshot": 1766415600, "kind": "weekly"}, {"price": 1}).startswith("Prices as of"))
+
+
 if __name__ == "__main__":
     unittest.main()

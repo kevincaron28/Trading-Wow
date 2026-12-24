@@ -343,6 +343,10 @@ def prices_as_of(ep, s):
     if not isinstance(snap, (int, float)) or isinstance(snap, bool) or not math.isfinite(snap) or snap <= 0: return ""
     from zoneinfo import ZoneInfo
     t = dt.datetime.fromtimestamp(snap, dt.timezone.utc).astimezone(ZoneInfo("America/New_York"))
+    try:   # the French weekly (media/french.py): "Prix à 10 h 00 HE", as Quebec writes the time
+        import french
+        if french.ACTIVE: return "Prix à " + french.clock(t)
+    except ImportError: pass
     return "Prices as of " + t.strftime("%-I:%M %p") + " ET"
 
 def with_unit(label, unit):
