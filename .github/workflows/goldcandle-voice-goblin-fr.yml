@@ -1,0 +1,64 @@
+name: GoldCandle French goblin voices (Quebec accent, goblin colour; for Kevin to pick)
+# Kevin, Dec 23: the Quebec clones are "alot better but they dont fit a goblin". media/goblin_fr.py keeps each Quebec
+# clone's words and accent and gives it a goblin's voice colour with OpenVoice V2's tone colour converter (MIT): the
+# round-2 goblin voices Kevin liked, and Grix's own English voice. Inputs come from the voice-previews branch; the MP3s go
+# back there (goblin-fr/). Audio only, never posts anything.
+on:
+  push:
+    branches: ['claude/goldcandle-french-voices']
+    paths: ['media/goblin_fr.py', '.github/workflows/goldcandle-voice-goblin-fr.yml']
+permissions:
+  contents: write
+concurrency:
+  group: goldcandle-voice-goblin-fr
+  cancel-in-progress: true
+jobs:
+  goblin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      IN: ${{ github.workspace }}/goblin-in
+      OUT: ${{ github.workspace }}/goblin-fr
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: The Quebec clones and the goblin colours (voice-previews branch)
+        run: |
+          set -e
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          git fetch -q --depth 1 origin voice-previews
+          mkdir -p "$IN"
+          pick() { git ls-tree -r --name-only FETCH_HEAD "$1" | grep -E "/host-$2-.*\.mp3$" | head -1; }
+          for x in E F H; do git show "FETCH_HEAD:$(pick options-fr-quebec-clones $x)" > "$IN/src-$x.mp3"; done
+          git show "FETCH_HEAD:$(pick options-fr-quebec-clones-g G)" > "$IN/src-G.mp3"
+          for x in E F G H; do git show "FETCH_HEAD:$(pick options-fr-quebec $x)" > "$IN/tgt-$x.mp3"; done
+          cp media/assets/voices/grix.mp3 "$IN/tgt-grix.mp3"
+          ls -la "$IN"
+      - name: OpenVoice V2 tone colour conversion (MIT)
+        run: |
+          set -e
+          python -m venv "$RUNNER_TEMP/ov"
+          "$RUNNER_TEMP/ov/bin/pip" install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/ov/bin/pip" install -q librosa soundfile huggingface_hub unidecode inflect eng_to_ipa pypinyin jieba cn2an langid
+          "$RUNNER_TEMP/ov/bin/pip" install -q --no-deps git+https://github.com/myshell-ai/OpenVoice.git
+          "$RUNNER_TEMP/ov/bin/python" media/goblin_fr.py convert "$IN" "$OUT"
+      - name: Tone touch, loudness and a French word check
+        if: always()
+        run: |
+          pip install -q numpy faster-whisper || true
+          python media/goblin_fr.py report "$IN" "$OUT" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish to the voice-previews branch (review only, never posted)
+        if: always()
+        run: |
+          set -e
+          D="$RUNNER_TEMP/pub"; mkdir -p "$D" && cd "$D"
+          git init -q && git checkout -q -b voice-previews
+          git pull -q "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" voice-previews || true
+          R=goblin-fr; rm -rf $R && mkdir -p $R && cp -r "$OUT"/mp3/. $R/ 2>/dev/null || true
+          cp "$OUT"/report.* "$OUT"/make-*.json $R/ 2>/dev/null || true
+          echo "${GITHUB_SHA} run ${GITHUB_RUN_NUMBER}" > $R/commit.txt
+          git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "French goblin voices run ${GITHUB_RUN_NUMBER}" || true
+          for i in 1 2 3; do git push -q "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" voice-previews && break; git pull -q --rebase "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" voice-previews; done
