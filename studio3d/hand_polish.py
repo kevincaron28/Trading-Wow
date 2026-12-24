@@ -375,10 +375,15 @@ def key(rig, pose, frame, bones=None, lag=True):
         pb.keyframe_insert("rotation_quaternion", frame=frame + late)
 
 
+TURN_BONES = ("lowerarm02", "wrist")
+
+
 def overshoot(rest, pose, w=OVER):
     """The pose carried a little past itself, for the settle."""
     out = {}
     for b, q in pose.items():
+        if b.startswith(TURN_BONES):   # Dec 24: carrying the forearm's turn past itself took palms-up 10 degrees past
+            out[b] = q; continue       # where a forearm turns (joint check, GitHub test); the arm settles, the hand doesn't
         delta = rest[b].inverted() @ q
         if delta.w < 0: delta.negate()
         axis, angle = delta.to_axis_angle()

@@ -116,6 +116,12 @@ class Wiring(unittest.TestCase):
         i = src.index('("flip", ')
         self.assertIn("fist = (", src[i - 200:i]); self.assertIn("pole=Vector((-.25, .7, -1))", src[i:i + 600])
 
+    def test_the_settle_never_turns_the_forearm_past_its_pose(self):
+        src = (HERE / "hand_polish.py").read_text()
+        self.assertIn('TURN_BONES = ("lowerarm02", "wrist")', src)
+        i = src.index("def overshoot(")
+        self.assertIn("if b.startswith(TURN_BONES)", src[i:i + 600])
+
     def test_the_show_runs_the_check_after_all_arm_keys(self):
         src = (HERE / "show_stage.py").read_text()
         for before in ("show_emotes.apply_stage(", "stage_hands.apply("):
