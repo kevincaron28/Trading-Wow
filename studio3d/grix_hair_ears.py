@@ -30,6 +30,8 @@ HAIR = dict(
     side_x=.055,             # |x| past which a hair card counts as a side card
     tuck=.004,               # the temple arm runs this far under the hair line before it ends
     min_arm=.25,             # never cut a temple arm to less than this share of its length
+    tip_start=.55,           # Dec 24: from this share of a cut arm's length the wire bends toward the skin...
+    tip_depth=.002,          # ...and its tip ends this far under it
 )
 
 
@@ -145,6 +147,47 @@ def temple_cut(arm, covered, tuck=None, min_arm=None):
     return None if cut >= y1 else float(cut)
 
 
+def arm_param(A):
+    """0..1 along one arm's own long axis, 0 at the hinge (the end nearer the middle of the face)."""
+    A = np.asarray(A, float); c = A.mean(0)
+    u = np.linalg.svd(A - c, full_matrices=False)[2][0]
+    t = (A - c) @ u
+    if np.abs(A[np.argmin(t), 0]) > np.abs(A[np.argmax(t), 0]): t = -t
+    return (t - t.min()) / max(np.ptp(t), 1e-9)
+
+
+def tip_sink(P, arm, skin, start=None, depth=None, bins=30):
+    """Displacements (n, 3) that bend the end of one temple arm down into the skin.
+
+    Dec 24 polish: after the hair-line cut each arm ended a centimetre off the skin over the raised ear root, so in
+    close-ups it read as a gold wire hanging in the air beside Grix's face. Now the last part of the arm (from `start`
+    of its length on, measured from the hinge along the arm) eases toward the nearest skin and its tip ends `depth`
+    under it, as if it ran on behind the ear root. Works on the arm's centre line, one station per bin, so the wire
+    keeps its round section. P: (n, 3) glasses points in the head's space; arm: bool mask; skin: (m, 3)."""
+    start = HAIR["tip_start"] if start is None else start; depth = HAIR["tip_depth"] if depth is None else depth
+    P = np.asarray(P, float); out = np.zeros_like(P)
+    a_idx = np.nonzero(arm)[0]
+    if len(a_idx) < 8 or not len(skin): return out
+    A = P[a_idx]; t = arm_param(A)
+    edges = np.linspace(0, 1, bins + 1); mids = (edges[:-1] + edges[1:]) / 2
+    disp = np.zeros((bins, 3)); have = np.zeros(bins, bool)
+    skin = np.asarray(skin, float)
+    for i in range(bins):
+        sel = (t >= edges[i]) & (t <= edges[i + 1])
+        if not sel.any() or mids[i] < start: continue
+        cl = A[sel].mean(0)
+        q = skin[np.argmin(((skin - cl) ** 2).sum(1))]
+        d = q - cl; L = np.linalg.norm(d)
+        if L < 1e-9: continue
+        w = smoothstep(mids[i], start, 1.0)
+        disp[i] = w * (d + d / L * depth); have[i] = True
+    if not have.any(): return out
+    for k in range(3):
+        disp[:, k] = np.convolve(np.pad(disp[:, k], 1, mode="edge"), np.ones(3) / 3, mode="valid")
+    for k in range(3): out[a_idx, k] = np.interp(t, mids, disp[:, k])
+    return out
+
+
 # ---- Blender part ----
 def _pts(o, M):
     a = np.empty(len(o.data.vertices) * 3); o.data.vertices.foreach_get("co", a); a = a.reshape(-1, 3)
@@ -156,6 +199,26 @@ def _attr(me, name):
     if at is None or at.domain != "POINT": return None, None
     v = np.empty(len(me.vertices), np.float32); at.data.foreach_get("value", v)
     return at, v.astype(float)
+
+
+def _sink_tips(g, M, skin):
+    """Bends the end of each (cut) temple arm into the skin (tip_sink); GOLDCANDLE_GRIX_ARM_TIPS=0 off. Returns the
+    largest move per side in mm."""
+    if os.environ.get("GOLDCANDLE_GRIX_ARM_TIPS", "1") == "0": return {}
+    P = _pts(g, M)
+    front = P[:, 1].min()
+    arm_all = (np.abs(P[:, 0]) > .35 * np.abs(P[:, 0]).max()) & (P[:, 1] > front + .02 * max(np.ptp(P[:, 1]), 1e-6) + .01)
+    D = np.zeros_like(P); out = {}
+    for s in (1, -1):
+        arm = arm_all & (np.sign(P[:, 0]) == s)
+        d = tip_sink(P, arm, skin)
+        D += d; m = float(np.linalg.norm(d, axis=1).max()) if len(d) else 0.0
+        if m > 1e-5: out["L" if s > 0 else "R"] = round(m * 1000, 1)
+    if not out: return {}
+    Mi = np.linalg.inv(np.array(M))
+    L = (P + D) @ Mi[:3, :3].T + Mi[:3, 3]
+    g.data.vertices.foreach_set("co", L.astype(np.float32).ravel()); g.data.update()
+    return out
 
 
 def _cut_arms(g, M, hair, hair_fade, hair_tris, skin, scalp):
@@ -258,6 +321,7 @@ def apply(body, key_name="gc-wow-ears"):
                     and "glasses" in o.name.lower()), None)
     if glasses is not None:
         out["temples"] = _cut_arms(glasses, inv @ np.array(glasses.matrix_world), hair, fade, tris, now, scalp)
+        out["tips"] = _sink_tips(glasses, inv @ np.array(glasses.matrix_world), now)
     body[DONE] = True; me.update()
     print("HAIR EARS", out, flush=True)
     return out
