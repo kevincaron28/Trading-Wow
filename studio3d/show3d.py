@@ -20,7 +20,7 @@ between them: quad box (cold open, sign-off), two-shot split (handoffs, reaction
       Same show with one still picture per anchor (STILLS/<id>.png): a quick animatic without Blender.
 """
 from __future__ import annotations
-import argparse, bisect, datetime as dt, hashlib, json, math, os, pathlib, re, subprocess as sp, sys
+import argparse, bisect, datetime as dt, functools, hashlib, json, math, os, pathlib, re, subprocess as sp, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
 
@@ -668,20 +668,37 @@ def breaking_banner(t) -> Image.Image | None:
     return im
 
 
+APP_ICON = ROOT / "public" / "icon-192.png"   # the icon the store page shows
+APP_ICON_PX = 116
+APP_LINES = ("Free app", "on Google Play")   # plain words, no Google badge or logo (Google's rules allow neither redrawn)
+
+
+@functools.lru_cache(maxsize=2)
+def app_icon(size) -> Image.Image:
+    """The app's own icon with rounded corners; the header's candles if the file is missing."""
+    im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    try: pic = Image.open(APP_ICON).convert("RGBA").resize((size, size), Image.LANCZOS)
+    except OSError: v2.logo(ImageDraw.Draw(im), size * 0.24, size * 0.12, size / 88); return im
+    mask = Image.new("L", (size * 4, size * 4), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, size * 4 - 1, size * 4 - 1), size * 0.9, fill=255)
+    im.paste(pic, (0, 0), mask.resize((size, size), Image.LANCZOS)); return im
+
+
 def subscribe_card(t) -> Image.Image:
-    """The sign-off card (ROADMAP item 36): what Grix says, "Subscribe for daily WoW Forever deals", in the Play card's place
-    under his chin (episode3d.PLAY_BOX, kept off his face by test_faces.py). The app link is in the video's description, which
-    the card says in small print. Slides up in 0.3 s."""
+    """The sign-off card: the big SUBSCRIBE button Grix's line asks for (ROADMAP item 36), and under it the app, icon and name
+    with "Free app on Google Play" in words a phone can show (ROADMAP N9, Kevin Dec 24: on screen only, so it takes no air
+    time). It keeps the Play card's place under his chin (episode3d.PLAY_BOX, kept off his face by test_faces.py), over the
+    ticker and left of the apps' own buttons. Slides up in 0.3 s."""
     w, h = e3.PLAY_BOX[2] - e3.PLAY_BOX[0], e3.PLAY_BOX[3] - e3.PLAY_BOX[1]
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im); e = v2.ease(min(1, max(0, t) / 0.3)); dy = int(60 * (1 - e))
     d.rounded_rectangle((0, dy, w - 1, h - 1), 18, fill=(*v2.INK, 240), outline=v2.GOLD, width=4)
-    for i, (txt, col) in enumerate(((FR.tr("Daily WoW Forever"), v2.WHITE), (FR.tr("auction house deals"), v2.GOLD))):
-        d.text((28, dy + 20 + i * 54), txt, font=v2.fit(d, txt, 46, w - 56, "Black"), fill=col)
-    txt = FR.tr("SUBSCRIBE"); f = v2.font(40, "Black"); pulse = int(3 * math.sin(t * 6))
-    d.rounded_rectangle((24 - pulse, dy + 136 - pulse, w - 24 + pulse, dy + 200 + pulse), 14, fill=v2.GOLD)
-    d.text(((w - d.textlength(txt, font=f)) / 2, dy + 145), txt, font=f, fill=v2.INK)
-    small = FR.tr("GoldCandle app: link in the description")
-    d.text((28, dy + 210), small, font=v2.fit(d, small, 24, w - 56, "SemiBold"), fill=v2.MUTED)
+    txt = FR.tr("SUBSCRIBE"); f = v2.fit(d, txt, 54, w - 80, "Black"); pulse = int(3 * math.sin(t * 6))
+    d.rounded_rectangle((20 - pulse, dy + 18 - pulse, w - 20 + pulse, dy + 92 + pulse), 14, fill=v2.GOLD)
+    d.text((w / 2, dy + 55), txt, font=f, fill=v2.INK, anchor="mm")
+    icon = app_icon(APP_ICON_PX); im.alpha_composite(icon, (24, dy + 110)); x = 24 + APP_ICON_PX + 20; room = w - x - 20
+    d.text((x, dy + 104), "GoldCandle", font=v2.font(36, "Black"), fill=v2.WHITE)
+    for i, line in enumerate(APP_LINES):
+        line = FR.tr(line); d.text((x, dy + 145 + i * 42), line, font=v2.fit(d, line, 40, room, "Black"), fill=v2.GOLD)
     if e < 1: im.putalpha(im.getchannel("A").point(lambda q: int(q * e)))
     return im
 
