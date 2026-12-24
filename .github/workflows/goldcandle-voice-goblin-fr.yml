@@ -41,7 +41,7 @@ jobs:
         run: |
           set -e
           python -m venv "$RUNNER_TEMP/ov"
-          "$RUNNER_TEMP/ov/bin/pip" install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/ov/bin/pip" install -q torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu   # OpenVoice uses torch.jit.script, gone in newer torch
           "$RUNNER_TEMP/ov/bin/pip" install -q librosa soundfile huggingface_hub unidecode inflect eng_to_ipa pypinyin jieba cn2an langid
           "$RUNNER_TEMP/ov/bin/pip" install -q --no-deps git+https://github.com/myshell-ai/OpenVoice.git
           "$RUNNER_TEMP/ov/bin/python" media/goblin_fr.py convert "$IN" "$OUT"
@@ -49,6 +49,7 @@ jobs:
         if: always()
         run: |
           pip install -q numpy faster-whisper || true
+          python -c "from faster_whisper import WhisperModel; WhisperModel(\"small\", device=\"cpu\", compute_type=\"int8\")" || { sleep 20; python -c "from faster_whisper import WhisperModel; WhisperModel(\"small\", device=\"cpu\", compute_type=\"int8\")" || true; }
           python media/goblin_fr.py report "$IN" "$OUT" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Publish to the voice-previews branch (review only, never posted)
         if: always()
