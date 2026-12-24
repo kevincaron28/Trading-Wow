@@ -9,3 +9,10 @@ Kevin's pick, Dec 23 ("4, dock boss"): G, "Contremaître de Baie-du-Butin". How 
 2. A goblin's voice colour: OpenVoice V2's tone colour converter (MIT) toward the round-2 VoiceDesign goblin G
    (media/goblin_fr.py, tau 0.3), with Mags's light tone touch.
 Grix keeps his English name in the French show (Kevin, Dec 23).
+
+# Mags's French voice (the French podcast, Dec 24)
+
+`mags.mp3` is a stand-in until Kevin picks: option MAGS-H of `media/fr_cohost.py`, a Quebec clone (Common Voice CC0 volunteer H)
+in the colour of Mags's own English voice (OpenVoice V2, tau 0.1). It was the clearest of the three (3% of its words misheard) and
+sits well below Grix's voice (106 Hz against 140), so the two are easy to tell apart. The others: MAGS-E, TAVERNE
+(voice-previews branch, `cohost-fr/refs/`). To change it, put another option's reference clip here under the same name.
