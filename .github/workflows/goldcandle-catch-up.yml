@@ -27,7 +27,7 @@ jobs:
   post:
     if: vars.GOLDCANDLE_PUBLISH == 'auto' && vars.GOLDCANDLE_SHOW != '2d' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 80   # it may wait up to 45 minutes for a show's release time (media/catch_up.py WAIT_MIN)
     environment: goldcandle-publish
     steps:
       - uses: actions/checkout@v4

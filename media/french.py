@@ -13,7 +13,7 @@ French voices, posted on YouTube only, to a French playlist on the GoldCandle ch
     the reset day plus "-fr" (goldcandle-113-weekly-2026-12-22-fr), so it never clashes with the English show.
   * Item names: Blizzard's French client name from items.json (row[1], the collector's fr_FR name); the English name only
     when the catalog has no French one. Coin suffixes stay g/s/c, as in the app (Kevin's rule: never po/pa/pc).
-  * Queue: it renders only overnight (WINDOW, UTC), only after that week's English weekly is made, and only when nothing
+  * Queue: it renders only in its start windows (in_window), only after that week's English weekly is made, and only when nothing
     else is due (show_pick.french_ready), so it never holds up an English show.
   * Playlist: the YouTube playlist id comes from GOLDCANDLE_YT_FR_PLAYLIST (repository variable), else the file of that
     name at the repository root. Without one the video still posts, just outside a playlist (publish.py says so).
@@ -22,7 +22,10 @@ Rule 1 of AI_HANDOFF.md holds: no number here that the recap doesn't publish, no
 The French show has no trader verdicts (studio3d/show_fr.py).
 """
 from __future__ import annotations
-import datetime as dt, math, os, pathlib, re
+import datetime as dt, math, os, pathlib, re, sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import release  # noqa: E402  which weeks are made for the Tuesday maintenance
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SWITCH = "GOLDCANDLE_FRENCH_WEEKLY"
@@ -37,6 +40,12 @@ MAX_AGE_H = 72
 # usual 3 hours, media/release.py MINUTES) is done before any English show is due. It goes public at 7 AM Toronto
 # (media/release.py holds regular shows finished in the night).
 WINDOW = ((2, 0), (8, 30))
+# From Dec 29 it airs at noon Toronto on the reset day (Kevin, Dec 24: "tuesday noonish"; media/release.py), so it starts that
+# day from release.WEEKLY_START_FR, 8:35 AM (Kevin, Dec 24: "Start weeklies later"), once the English one is made. Late or failed,
+# it is still made (Kevin, Dec 24: "make sure shows are not skipped even if they dont start on time") any time but CLOSED, when
+# raid prep, the faction show and the daily have the queue (media/live_day.py) and alerts may come, and posts when it is
+# finished. It is made and posted once whatever the window (show_pick.already_made, publish.py's record).
+CLOSED = ((13, 0), (20, 0))   # Toronto
 NBSP = "\u00a0"
 
 OFF = ("0", "off", "no", "false")
@@ -67,7 +76,11 @@ def playlist_id(env=None, root=ROOT) -> str:
     return v if re.fullmatch(r"[A-Za-z0-9_-]{10,64}", v) else ""
 
 
-def in_window(now) -> bool:
+def in_window(now, key="") -> bool:
+    """key: the reset day plus -fr. A week made for the maintenance: from its start time on, but not in CLOSED."""
+    if release.early_weekly(key):
+        local = now.astimezone(release.TORONTO)
+        return now >= release.weekly_start(key[:10] + SUFFIX) and not CLOSED[0] <= (local.hour, local.minute) < CLOSED[1]
     t = (now.hour, now.minute)
     return WINDOW[0] <= t < WINDOW[1]
 
@@ -232,17 +245,18 @@ def weekly_episode(r, catalog, key, now, manual=False):
     """The French weekly from the recap file `r` (the same file and checks as produce.recap_episode's weekly), or None.
     Same picks, same order and the same optional scenes as the English weekly; only its words are French."""
     import produce as P
-    end = P.weekly_end(key)
+    end = P.recap_end(r, key)
     if not manual and now.timestamp() - end > MAX_AGE_H * 3600: raise ValueError("future or stale recap")
     P.check_recap(r, "weekly", key, now, manual=True)   # identity and period exactly as English; age is checked above
     if end > now.timestamp(): raise ValueError("future or stale recap")
     en = P.recap_episode(r, catalog, "weekly", key, now, manual=True)
     if not en: return None
     kept = [s["label"] for s in en["scenes"]]
-    ep = P.base_episode("weekly", key, r["end"])
+    ep = P.base_episode("weekly", key, r["end"]); early = r.get("early") is True   # the week made for the maintenance
     ep.update(key=key + SUFFIX, filename=ep["filename"] + SUFFIX, lang=LANG, type="SEMAINE EN OR", house_fr=HOUSE,
               date=date(dt.datetime.fromtimestamp(end, dt.timezone.utc)).upper(),
-              period="7 J • D'UNE RÉINITIALISATION À L'AUTRE, 15 H UTC")
+              period=f"7 J • JUSQU'À {dt.datetime.fromtimestamp(end, dt.timezone.utc).hour} H UTC" if early else "7 J • D'UNE RÉINITIALISATION À L'AUTRE, 15 H UTC")
+    if early: ep["source"] = P.EARLY_SOURCE
     market = P.index_row(r, "gl100")
     risers = P.valid_movers(r.get("risers"), catalog, 1); fallers = P.valid_movers(r.get("fallers"), catalog, -1)
     sparks = r.get("sparks") or {}
@@ -373,8 +387,8 @@ CLOSE_CTA = ["Abonnez-vous pour la Semaine en Or.", "Abonnez-vous, chaque semain
 TAGS = ["Semaine en Or", "WoW Forever en français", "WoW en français", "Hôtel des ventes", "Récap hebdomadaire",
         "Or WoW", "Faire de l'or WoW", "Réinitialisation hebdomadaire"]
 HASHTAGS = ["#WoWForever", "#SemaineEnOr", "#HotelDesVentes", "#WoWFrancais", "#OrWoW", "#GoldCandle", "#Shorts"]
-ABOUT = ("Semaine en Or est le récap hebdomadaire de GoldCandle pour l'hôtel des ventes de WoW Forever, d'une réinitialisation "
-         "hebdomadaire à l'autre, sur É.-U. JcJ Horde, en français.")
+ABOUT = ("Semaine en Or est le récap hebdomadaire de GoldCandle pour l'hôtel des ventes de WoW Forever : les sept derniers "
+         "jours sur É.-U. JcJ Horde, en français.")
 TITLE_MAX = 100
 
 
@@ -458,6 +472,7 @@ def metadata(ep):
             f"Projet de fan indépendant.\n\n{' '.join(HASHTAGS)}")
     story = ep["scenes"][0]
     local = dt.datetime.combine(dt.date.fromisoformat(ep["key"][:10]) + dt.timedelta(days=1), dt.time(7), P.ET)
+    if ep["source"] == P.EARLY_SOURCE: local = release.weekly_public(ep["key"]).astimezone(P.ET)
     return {"episode_id": ep["filename"], "lang": LANG, "platforms": ["youtube"], "source": ep["source"],
             "data_timestamp_utc": dt.datetime.fromtimestamp(ep["snapshot"], dt.timezone.utc).isoformat(),
             "proposed_publish_at": local.isoformat(),

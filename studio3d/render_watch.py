@@ -33,6 +33,9 @@ Usage:  python studio3d/render_watch.py scan [--dry]    (env GH_TOKEN, GITHUB_RE
 """
 import argparse, datetime as dt, json, os, pathlib, re, subprocess, sys, urllib.parse
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "media"))
+import french, live_day, release   # noqa: E402  the evening shows' and the Tuesday weeklies' times (Kevin, Dec 24)
+
 WATCHED = ("goldcandle-studio3d-show.yml", "goldcandle-studio3d-episode.yml")
 NAMES = {"goldcandle-studio3d-show.yml": "live show", "goldcandle-studio3d-episode.yml": "3D episode"}
 PART_LIMIT_MIN = 120      # matches render_budget.PART_LIMIT_MIN: no planned part should run this long
@@ -107,27 +110,44 @@ def watched(run, now):
     return run.get("conclusion") == "failure" and mins(ts(run["updated_at"]), now) < LOOKBACK_H * 60
 
 
+# From Dec 25 the daily and raid prep are evening shows: media/live_day.py START plus LATE_MIN. Until then:
 # When each show should be up on YouTube, in UTC (Toronto winter time + 5 h). The daily needs the day's recap, which is
 # ready around 12:30 UTC (13:30 UTC until Dec 21), and usually posts about two hours later; raid prep (Tuesday and Friday) and the weekly (Tuesday) likewise.
 EXPECTED = {"daily": (16, 0), "raid": (21, 0), "weekly": (20, 0)}
 SHOW_DAYS = {"daily": range(7), "raid": (1, 4), "weekly": (1,)}
 RETRY_AFTER_MIN = 60
+# From Dec 29 the weekly is public at 9:50 AM Toronto on Tuesday and Semaine en Or at noon (media/release.py), so each is late
+# this many minutes after its time. Semaine en Or is watched too (Kevin, Dec 24: "make sure shows are not skipped").
+WEEKLY_LATE_MIN = 20
+
+
+def expected(kind, key):
+    """When this show should be up (aware datetime, UTC)."""
+    if live_day.live(kind, key): return live_day.start(kind, key) + dt.timedelta(minutes=live_day.LATE_MIN)
+    if kind == "weekly" and release.early_weekly(key): return release.weekly_public(key) + dt.timedelta(minutes=WEEKLY_LATE_MIN)
+    return dt.datetime.combine(dt.date.fromisoformat(key), dt.time(*EXPECTED[kind]), dt.timezone.utc)
 
 
 # Kevin, Dec 23 ("make sure nothing gets bug/frozen stopped"): a show that slips past midnight UTC stays watched. The
 # weekly recap of Dec 22 was still unposted on Dec 23 and this check, which looked at today only, no longer saw it. The
 # weekly stays watched two days after its reset day, the daily and raid prep one day.
-LOOKBACK_D = {"daily": 1, "raid": 1, "weekly": 2}
+LOOKBACK_D = {"daily": 1, "raid": 4, "weekly": 2}   # raid: an evening one stays due until the next raid day's
 
 
 def due_shows(now):
     """[(kind, key)] whose expected time has passed: today's, and the last LOOKBACK_D days' that are still watched."""
     out = []
-    for kind, (h, m) in EXPECTED.items():
+    for kind in EXPECTED:
         for back in range(LOOKBACK_D[kind] + 1):
             day = now.date() - dt.timedelta(days=back)
-            if day.weekday() in SHOW_DAYS[kind] and (back or (now.hour, now.minute) >= (h, m)):
+            # an evening show stays due, and watched, until the next of its kind may start
+            if live_day.live(kind, day.isoformat()):
+                if now >= live_day.closes(kind, day.isoformat()): continue
+            elif back > 1 and kind == "raid": continue
+            if day.weekday() in SHOW_DAYS[kind] and now >= expected(kind, day.isoformat()):
                 out.append((kind, day.isoformat()))  # the weekly's key is the reset day itself (show_pick.py)
+            fr = day.isoformat() + french.SUFFIX
+            if kind == "weekly" and release.early_weekly(fr) and french.on() and now >= expected(kind, fr): out.append((kind, fr))
     return out
 
 
@@ -302,15 +322,15 @@ def missed(repo, owner, now=None, dry=False):
         report.append((kind, key, step))
         if dry or step in ("ok", "wait"):
             continue
-        show = {"daily": "daily market show", "raid": "raid prep show", "weekly": "weekly recap"}[kind]
+        show = "Semaine en Or" if key.endswith(french.SUFFIX) else {"daily": "daily market show", "raid": "raid prep show", "weekly": "weekly recap"}[kind]
         if step == "nudge":
             gh(f"repos/{repo}/dispatches", "--input", "-", body=json.dumps({"event_type": "collector-check"}))
             try:
                 gh(f"repos/{repo}/labels", "-f", f"name={MARK}", "-f", "color=d73a4a", "-f", "description=A GoldCandle render is slow, stuck or failed")
             except RuntimeError:
                 pass
-            hh, mm = EXPECTED[kind]
-            body = (f"@{owner} the GoldCandle {show} for {key} wasn't on YouTube by {hh:02d}:{mm:02d} UTC, and no show was "
+            by = expected(kind, key)
+            body = (f"@{owner} the GoldCandle {show} for {key} wasn't on YouTube by {by:%H:%M} UTC, and no show was "
                     f"rendering, so I started the show again. If it still hasn't posted in an hour, this issue gets another note."
                     f"\n\n{marker}\n<!-- code=missed:1 -->")
             gh(f"repos/{repo}/issues", "--input", "-", body=json.dumps({"title": f"GoldCandle {show} for {key} is late",
@@ -328,8 +348,10 @@ def missed(repo, owner, now=None, dry=False):
                     if issue["state"] == "closed":
                         gh("-X", "PATCH", f"repos/{repo}/issues/{issue['number']}", "-f", "state=open")
                 continue
+            later = (f"The hourly check keeps trying to make it, with fresh prices, until the next one is due ({live_day.closes(kind, key):%b %d %H:%M} UTC)."
+                     if live_day.live(kind, key) else "Nothing else will be retried automatically.")
             gh(f"repos/{repo}/issues/{issue['number']}/comments", "-f",
-               f"body=The {show} for {key} still hasn't posted an hour after the restart, so it needs a look. Nothing else will be retried automatically.\n<!-- code=missed:2 -->")
+               f"body=The {show} for {key} still hasn't posted an hour after the restart, so it needs a look. {later}\n<!-- code=missed:2 -->")
             if issue["state"] == "closed":
                 gh("-X", "PATCH", f"repos/{repo}/issues/{issue['number']}", "-f", "state=open")
     for r in report:

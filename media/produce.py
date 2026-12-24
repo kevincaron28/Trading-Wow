@@ -3,11 +3,14 @@ from __future__ import annotations
 import argparse, datetime as dt, hashlib, json, os, re, math, pathlib, time, urllib.request
 from zoneinfo import ZoneInfo
 from render import render
+import live_day, release
 
 BASE = "https://data.kcaron.top/"
 PLAY = "https://play.google.com/store/apps/details?id=top.kcaron.goldline"
 RECAP = "https://kcaron.top/goldcandle/recaps/"
 HOUSE = 113
+# An early week (media/weekly_early.py) is computed from the hourly prices themselves, not read from a published recap.
+EARLY_SOURCE = BASE + f"index/{HOUSE}.json"
 UTC = dt.timezone.utc
 ET = ZoneInfo("America/Toronto")
 # The weekly recap runs from one US weekly reset to the next (collector/regions.ts WEEKLY_RESET: Tuesday 15:00 UTC;
@@ -16,6 +19,9 @@ ET = ZoneInfo("America/Toronto")
 # Monday 13:00 UTC and are keyed by that Monday; they still validate (weekly_end).
 RESET_WEEKDAY, RESET_HOUR = 1, 15
 WEEKLY_READY = (RESET_HOUR, 30)
+# A weekly can still be made this many hours after its week ended, like the French one (french.py MAX_AGE_H): its figures are the
+# week's and don't change. 30 until Dec 24 (Kevin: "make sure shows are not skipped even if they dont start on time").
+WEEKLY_MAX_AGE_H = 72
 # Price alerts (Kevin, Dec 20: "Yes, switch to it"): at most one per Eastern day, started 4 PM to 8 PM Eastern, for a move
 # of 50% or more from the 7-day average that has held for 3 hours, with real trade behind it, and the same item at most
 # once in 7 days. Replayed on two weeks of prices, 89% of such moves were still there 3 hours later (25% before), and
@@ -98,6 +104,7 @@ def daily_day(now):
 def key_for(kind, now):
     day=now.date()
     if kind=="alert": return now.astimezone(ET).date().isoformat()
+    if kind=="gap" and live_day.on(now): return live_day.today(now)   # its day is Toronto's (media/live_day.py)
     if kind in ("news","gap"): return day.isoformat()
     if kind=="weekly":
         # The latest US weekly reset whose recap is ready: the reset day from 15:30 UTC, else the reset before.
@@ -108,8 +115,15 @@ def weekly_end(key):
     """End of the weekly recap keyed `key`: the reset (Tuesday 15:00 UTC), or 13:00 UTC for an older Monday week."""
     day=dt.date.fromisoformat(key)
     return dt.datetime.combine(day,dt.time(RESET_HOUR if day.weekday()==RESET_WEEKDAY else 13),UTC).timestamp()
+def recap_end(r,key):
+    """When this weekly recap file's week must end: the reset, or for the shows' early week (collector/weekly-early.ts, marked
+    early, from Dec 29) Tuesday 6 AM Toronto. A file that says early for an older week is held to the reset, so it is refused."""
+    return release.weekly_early_end(key).timestamp() if r.get("early") is True and release.early_weekly(key) else weekly_end(key)
 def check_recap(r,kind,key,now,manual=False):
-    end=weekly_end(key) if kind=="weekly" else day_end(key)
+    if r.get("live") is True:   # the last 24 hours up to the newest snapshot (media/live_day.py), for the daily and raid prep
+        if r.get("v")!=1 or kind!="daily" or not live_day.valid(r,key,None if manual else now):raise ValueError("not this day's live prices, or too old")
+        return
+    end=recap_end(r,key) if kind=="weekly" else day_end(key)
     if (r.get("v"),r.get("house"),r.get("kind"),r.get("key"))!=(1,HOUSE,kind,key):
         raise ValueError("recap identity mismatch")
     # A day starts where the day before ended: 22 Dec 2026 (the first day ending at 12:00 UTC) starts at 13:00 on 21 Dec
@@ -117,7 +131,7 @@ def check_recap(r,kind,key,now,manual=False):
     start=end-7*86400 if kind=="weekly" else day_end(dt.date.fromisoformat(key)-dt.timedelta(days=1))
     if r.get("end")!=end or r.get("start")!=start:
         raise ValueError("recap period mismatch")
-    if end>now.timestamp() or (not manual and now.timestamp()-end> (30*3600 if kind=="daily" else 30*3600)):
+    if end>now.timestamp() or (not manual and now.timestamp()-end> (30 if kind=="daily" else WEEKLY_MAX_AGE_H)*3600):
         raise ValueError("future or stale recap")
 def tone(c):return "up" if c>0 else "down" if c<0 else "gold"
 def direction(c):return "rose" if c>0 else "fell" if c<0 else "was unchanged"
@@ -137,8 +151,10 @@ def weekly_period(end):
     t=dt.datetime.fromtimestamp(end,UTC)
     return f"7D • RESET TO RESET {t:%H:%M} UTC" if t.weekday()==RESET_WEEKDAY and t.hour==RESET_HOUR else f"7D • ENDS {t:%H:%M} UTC"
 def base_episode(kind,key,end):
-    when=format_date(end)
-    return {"type":{"daily":"DAILY MARKET","weekly":"WEEKLY MARKET","alert":"PRICE WATCH","raid":"RAID MARKET","news":"BLIZZARD NEWS","gap":"FACTION GAP"}[kind],
+    # An evening show's date is Toronto's: after 7 PM the UTC date is already tomorrow's.
+    when=live_day.show_date(end).strftime("%b %d, %Y").upper() if live_day.live(kind,key) else format_date(end)
+    day={"day":live_day.show_date(end).isoformat()} if live_day.live(kind,key) else {}   # what its greeting goes by
+    return {**day,"type":{"daily":"DAILY MARKET","weekly":"WEEKLY MARKET","alert":"PRICE WATCH","raid":"RAID MARKET","news":"BLIZZARD NEWS","gap":"FACTION GAP"}[kind],
       "date":when,"period":(weekly_period(end) if kind=="weekly" else f"24H • ENDS {dt.datetime.fromtimestamp(end,UTC):%H:%M} UTC") if kind not in ("alert","news","gap") else dt.datetime.fromtimestamp(end,UTC).strftime(("POSTED %H:%M UTC" if kind=="news" else "SNAPSHOT %H:%M UTC")),
       "house":"US • PVP • HORDE, ALLIANCE, BLACKWATER" if kind=="gap" else "US • PVP HORDE","filename":f"goldcandle-113-{kind}-{key}","kind":kind,"key":key,"snapshot":end,
       "source":BASE+(f"latest/{HOUSE}.json" if kind in ("alert","gap") else f"recap/{HOUSE}/{'daily' if kind=='raid' else kind}-{key}.json"),
@@ -265,6 +281,7 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None,hardcore=Non
     check_recap(r,"weekly" if kind=="weekly" else "daily",key,now,manual)
     ep=base_episode(kind,key,r["end"])
     weekly=kind=="weekly"
+    if (weekly and r.get("early") is True) or r.get("live") is True:ep["source"]=EARLY_SOURCE
     window="this week" if weekly else "in 24 hours"
     before="last week" if weekly else "the day before"
     market=index_row(r,"gl100")
@@ -456,6 +473,9 @@ def raid_episode(r,catalog,key,ep,sparks):
     # Sentence shapes (media/ROADMAP.md item 38): every card walks its shapes one per day with shape(), the same verified
     # figures in each, and no shape has more words than the line it replaced, so the show's timing budget still holds.
     lead=["Raid night shopping check.","Raid prep report.","Before raid night, here's your shopping list."][variant(key,3)]
+    # A late one, up when the raid is on or over, never says "tonight" (studio3d/show_script.py not_tonight).
+    over=live_day.raid_on(key,ep["snapshot"])
+    if over:ep["raid_on"]=True
     idx=index_row(r,"raidprep")
     if idx:
         d,p=direction(idx[3]),speech_pct(idx[3])
@@ -481,7 +501,7 @@ def raid_episode(r,catalog,key,ep,sparks):
     # Busiest first by gold spent (the collector's order): what raiders actually buy, with today's price. Each place on the
     # list walks its shapes from its own start, so the three items of one show are not read the same way either.
     if more_info() and len(rows)>=2:
-        ep["scenes"].append(raid_list(rows[:3],catalog,idx,key))
+        ep["scenes"].append(raid_list(rows[:3],catalog,idx,key,over))
         rows_said=[]
     else:
         rows_said=rows[:3]
@@ -505,14 +525,14 @@ def raid_episode(r,catalog,key,ep,sparks):
     ep["ticker"]=[(f"{name(catalog,x[0]).upper()} {gold(x[2])}",tone(x[3]) if number(x[3]) else "gold") for x in rows[3:9]]
     if len(ep["scenes"])<2:return None
     return sign_off(ep)
-def raid_list(rows,catalog,idx,key):
+def raid_list(rows,catalog,idx,key,over=False):
     """One SHOPPING LIST card with the busiest raid consumables and today's price each (Kevin, Dec 23: the show named one
     flask of the three). Grix's call on it goes by the raid prep index, the move of the whole basket."""
     parts=[]
     for item,sold,price,c in rows:
         parts.append(f"{name(catalog,item)}, {speech_gold(price)}")
     c=idx[3] if idx else None
-    return dict(label="SHOPPING LIST",title="Tonight's shopping list",metric=f"TOP {len(rows)}",tone=tone(c) if number(c) else "gold",
+    return dict(label="SHOPPING LIST",title="Raid shopping list" if over else "Tonight's shopping list",metric=f"TOP {len(rows)}",tone=tone(c) if number(c) else "gold",
                 note=("Busiest first" if not number(c) else f"Raid prep index {pct(c)} in 24h • busiest first"),
                 rows=[dict(key=name(catalog,item),label=gold(price),value=float(price),nobar=True,tone=(tone(ch) if number(ch) and abs(ch)>=1 else None))
                       for item,sold,price,ch in rows],
@@ -678,11 +698,23 @@ def metadata(ep):
     metric=f"{story['metric'].lower()} on {story['before_key'].title()}" if kind=="gap" else story["metric"]
     tiktok=f"{first} {story['title']}: {metric}. Track your auction house — search GoldCandle on Google Play. {disclosure} #WoWForever #AuctionHouse #GoldCandle"
     day=dt.date.fromisoformat(ep["key"][:10]);local=dt.datetime.combine(day,dt.time(12 if kind=="weekly" else 17 if kind in ("alert","raid","news") else 19),ET)
+    if live_day.live(kind,ep["key"]):local=live_day.start(kind,ep["key"]).astimezone(ET)   # as soon as it is finished
+    elif ep["source"]==EARLY_SOURCE:local=release.weekly_public(ep["key"]).astimezone(ET)
     return {"episode_id":ep["filename"],"source":ep["source"],"data_timestamp_utc":dt.datetime.fromtimestamp(ep["snapshot"],UTC).isoformat(),"proposed_publish_at":local.isoformat(),"youtube":{"title":title,"description":desc,"tags":tags,"language":"en","made_for_kids":False},"tiktok":{"caption":tiktok,"language":"en","own_brand":True,"synthetic_narration":True,"ai_generated_content_label":True},"thumbnail":thumbnail.hook(ep),"alert_item":ep.get("item"),"approval_required":True,"publication_status":"awaiting_review","play_store":PLAY}
 def main():
     p=argparse.ArgumentParser();p.add_argument("--kind",choices=["daily","weekly","alert","raid","news","gap"],required=True);p.add_argument("--key");p.add_argument("--manual",action="store_true");p.add_argument("--out",type=pathlib.Path,default=pathlib.Path("media-output"));p.add_argument("--fixtures",type=pathlib.Path);p.add_argument("--now");p.add_argument("--capture",type=pathlib.Path);p.add_argument("--plan-only",action="store_true")
     # The French weekly (media/french.py, Kevin Dec 23): the same week in French, key <reset day>-fr. Only with --kind weekly.
+    # The weeklies made for the Tuesday maintenance (Kevin, Dec 24): the early week's file (media/weekly_early.py), read in
+    # place of the published reset-to-reset recap. Without it a weekly reads the published one, as before.
+    p.add_argument("--recap",type=pathlib.Path)
+    # The daily and raid prep from Dec 25 (media/live_day.py): the 24 hours up to the newest snapshot, in place of the published
+    # recap that ends at 7 AM Toronto. Without it they read the published one, as before.
+    p.add_argument("--live",type=pathlib.Path)
     p.add_argument("--lang",choices=["en","fr"],default="en");args=p.parse_args()
+    if args.recap and args.kind!="weekly":raise ValueError("--recap is only for the weekly")
+    if args.live and args.kind not in ("daily","raid"):raise ValueError("--live is only for the daily and raid prep")
+    early=json.loads((args.recap or args.live).read_text()) if args.recap or args.live else None
+    if early is not None and early.get("live" if args.live else "early") is not True:raise ValueError("--recap takes an early week's file, --live a live day's")
     now=dt.datetime.fromisoformat(args.now).astimezone(UTC) if args.now else dt.datetime.now(UTC);key=args.key or key_for(args.kind,now)
     # Valid ISO date only; prevents path traversal from dispatch inputs.
     # A Wowhead story's news Short is keyed by its day and Wowhead's news id (2026-12-21-w384317, media/wowhead.py).
@@ -693,7 +725,7 @@ def main():
     if not args.manual and args.kind in ("weekly","raid") and (dt.date.fromisoformat(key[:10]).weekday() not in ((RESET_WEEKDAY,) if args.kind=="weekly" else (1,4))):print("No episode scheduled today");return
     if args.kind=="alert" and key!=key_for("alert",now):raise ValueError("historical price watches require a historical snapshot")
     if args.kind=="alert" and not args.manual and not alert_window(now):print("Alerts start between 4 PM and 8 PM Eastern");return
-    if not args.manual and args.kind not in ("alert","news") and key!=key_for(args.kind,now):print("Event outside current period; skipped");return
+    if not args.manual and early is None and args.kind not in ("alert","news") and key!=key_for(args.kind,now) and not (args.kind=="gap" and live_day.is_open("gap",key,now)):print("Event outside current period; skipped");return
     if args.kind=="news" and not wh_key and key!=key_for("news",now):raise ValueError("news episodes are made the same UTC day")
     if args.lang=="fr":
         import french
@@ -701,13 +733,13 @@ def main():
         if not french.on():print("The French weekly is off (GOLDCANDLE_FRENCH_WEEKLY); nothing planned");return
         get=lambda f:json.loads((args.fixtures/f).read_text()) if args.fixtures else fetch(f)
         catalog=get("items.json")
-        ep=french.weekly_episode(get(f"recap/{HOUSE}/weekly-{key}.json"),catalog,key,now,args.manual)
+        ep=french.weekly_episode(early or get(f"recap/{HOUSE}/weekly-{key}.json"),catalog,key,now,args.manual)
         if ep:add_index_charts(ep,lambda:get(f"index/{HOUSE}.json"))
         return finish(ep,args,french.metadata)
     if args.kind=="gap":
         import faction_gap as fg
-        if key!=key_for("gap",now):raise ValueError("a faction gap episode compares the houses now; no past days")
-        if not args.manual and now.weekday()!=fg.WEEKDAY:print("No episode scheduled today");return
+        if key!=key_for("gap",now) and not live_day.is_open("gap",key,now):raise ValueError("a faction gap episode compares the houses now; no past days")
+        if not args.manual and dt.date.fromisoformat(key).weekday()!=fg.WEEKDAY:print("No episode scheduled today");return
     source=f"latest/{HOUSE}.json" if args.kind=="alert" else f"recap/{HOUSE}/{'daily' if args.kind=='raid' else args.kind}-{key}.json"
     get=lambda f:json.loads((args.fixtures/f).read_text()) if args.fixtures else fetch(f)
     if args.kind=="news":
@@ -758,7 +790,7 @@ def main():
         import alert_history
         recent=alert_history.items(key,ALERT_REPEAT_DAYS)
         if recent is None:print("Could not check the last alerts; trying again next time");return
-    data=get(source); catalog=get("items.json")
+    data=early or get(source); catalog=get("items.json")
     ep=alert_episode(data,catalog,key,now,lambda shard:get(f"h64/{HOUSE}/{shard}.json"),recent) if args.kind=="alert" else recap_episode(data,catalog,args.kind,key,now,args.manual,rulesets=ruleset_card(get,catalog,now) if args.kind=="daily" else None,hardcore=hardcore_card(get,catalog,now) if args.kind=="daily" else None,europe=europe_card(get,now) if args.kind=="daily" else None,fresh=new_card(get,catalog,now) if args.kind=="daily" else None,darkmoon=darkmoon_card(get,catalog,now) if args.kind=="daily" else None,
                        after_patch=after_patch_card(get,now,(lambda f:json.loads((args.fixtures/("forum-"+f.replace("/","_"))).read_text())) if args.fixtures else None) if args.kind=="daily" else None,
                        gathering=gathering_card(get,now) if args.kind=="daily" else None,
@@ -851,6 +883,7 @@ def event_card(get,catalog,key,kind,now):
     import game_events as ge
     if not ge.on():return None
     day=dt.date.fromisoformat(key[:10]);events=ge.calendar()
+    if live_day.live(kind,key):day=dt.date.fromisoformat(live_day.today(now))   # "starts today" is said of the day it is made
     if kind=="weekly":return lambda skip:ge.weekly_scene(day,events)
     if not any(ge.moment(e,day) for e in events):return None
     shards={}

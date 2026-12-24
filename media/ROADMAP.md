@@ -500,6 +500,35 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   waited for days. Now a show's first release takes Instagram with it, missed videos go newest first three hours after the
   last Reel in four windows a day, and the catch-up report names every video still waiting (`media/catch_up.py`).
 
+- [ ] **F20. Week in Gold up for the Tuesday maintenance, Semaine en Or at noon (Kevin, Dec 24: "make weekly finish earlier on Tuesdays instead?
+  in best world we get them during patch server downtime").** The US servers go down Tuesday at 10 AM Toronto for an hour
+  (noon on Dec 8). A weekly renders in 1 h 20 to 2 h 50. Week in Gold goes public at 9:50 AM, Semaine en Or at noon (Kevin, Dec 24:
+  "semaine en or fix so it airs at an optimal time tuesday noonish"). Kevin, Dec 24: "Start weeklies later" (they had started at 12:30 AM
+  and would have waited 5 to 8 hours): from the week of Dec 29 they start at 6:35 and 8:35 AM Toronto, about three hours before
+  their times, from the 7 days to 6 AM (`collector/weekly-early.ts`, `media/weekly_early.py`, `release.WEEKLY_*`), summer and winter.
+  That covers the slowest render, or a usual one that fails and is made again; the usual wait is under two hours. A late one goes
+  public when it is finished and is still made up to 72 hours after its week ends, once ("make sure shows are not skipped even
+  if they dont start on time"); the render watch starts either one again 20 minutes after its time. Podcasts, the app and the economy page keep
+  the full reset-to-reset week, so their figures can differ a little from the shows'. Left: check on Dec 29 that
+  they were up by 10 AM and 12:05 PM with the same figures, then tick this. The owner dashboard lists one time for the weekly (the
+  English one); a row for the French one needs a small change there. Later idea, not asked: in a week with a big patch, open on what the patch does.
+
+- [x] **F21. Daily, raid prep and faction show in the evening, with fresh prices (Kevin, Dec 24: "review our schedule for every show",
+  then "move all three but make sure information doesnt start stalle to long if a show stayts a couple hours without posting after
+  rendering prices because useless").** From Dec 25 (`media/live_day.py`, Toronto times): raid prep starts Tuesday and Friday 2:35 PM
+  (public about 4 to 5 PM), the faction show Sunday 3:35 PM (about 5 to 6 PM), the daily 5:35 PM (about 7 to 8 PM). Each reads the
+  newest prices when it starts and posts the moment it is finished, never held, so its prices are about 2 to 3 hours old when it is up.
+  The daily and raid prep tell their own 24 hours up to that snapshot (`collector/live-day.ts`), so their figures differ from the
+  app's and Discord's 7 AM recap. A stopped show is picked up only within 2 hours; later it starts over with new prices.
+  Why evening: gold traded per hour on US PvP Horde peaks around 7 PM (hourly sales, 17 days, Nov 20 to Dec 23). Next: compare
+  views with the two weeks before, around Jan 8. Who: Claude. Size: M. Free.
+- [x] **F22. No evening show is skipped for starting late (Kevin, Dec 24: "make sure shows are not skipped even if they dont start on
+  time").** A daily, raid prep or faction show that missed its start stays due, past midnight too, until the next of its kind may start
+  (`media/live_day.py` is_open), and reads the prices of the moment it starts. One per show per day (its key stays its own day); its date
+  is its prices' day, like "Prices as of". Order: today's shows, then ones left from earlier, then alerts and news; the Tuesday weekly
+  first (`studio3d/show_pick.py` turn). A raid prep up at raid time or later doesn't say "tonight". One that can't be made (no fresh
+  prices, no story) opens an alert issue two hours after its start and is tried on every check until the next one takes its place.
+
 **Suggested order:** F1 first, because February 4 is a fixed date and the first hours can't be collected later; then F2 and
 F3, which reuse what the news and raid shows already read; then F4 and F5. Nothing public changes until Kevin has seen a
 sample.
@@ -750,10 +779,9 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   each extra second posts about 3 to 4 minutes later. `GOLDCANDLE_MORE_INFO=off` gives back the old Shorts. The long
   horizontal weekly (roadmap thread) reads the same index board, second mover and flip scorecard. Status: PR open.
 
-- [ ] **P22. Polish round (Kevin, Dec 23: "another polish round of the video rendering and models").** Looked at: the
+- [x] **P22. Polish round (Kevin, Dec 23: "another polish round of the video rendering and models").** Looked at: the
   Dec 23 private raid test (the newest code, PR 383) frame by frame, today's daily check copy, and Grix's close-ups in a
-  local Blender 4.5 render of a saved stage scene. Built on branch `claude/goldcandle-polish-dec23` (PR waiting for
-  Kevin's word): (a) index stories on the big screen draw the published hourly index as a line instead of two flat bars,
+  local Blender 4.5 render of a saved stage scene. Merged Dec 23 (PR 409) on Kevin's "Merge 408 and 409": (a) index stories on the big screen draw the published hourly index as a line instead of two flat bars,
   whose light grey BEFORE bar read as a blank white panel behind the anchors once the emerald glow boost landed;
   (b) a line shot on the speaker alone, after someone else's line, starts the turn to the lens 0.45 s early
   (`show_gaze.TURN_LEAD`), because the raid verdict's tight shot opened on Grix in profile still looking at Mags;
@@ -766,6 +794,23 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   reads as a wire past his face from the front (checked: moving them in against the head changes nothing from the front,
   so it needs a look change, such as shorter arms that end at the hair line, for Kevin to pick); Grix's skin is still one
   yellow-lime next to Mags's grass green (P10). Size: M.
+
+- [ ] **P24. Polish round 3, overnight (Kevin, Dec 23 night: "keep working throught the night"; the three items P22 left).**
+  Built on branch `claude/goldcandle-polish-round3` (PR waiting for Kevin's word), each checked first in a local
+  Blender 4.5 render of a saved stage scene: (a) in team shows the opening crane lands on the middle of the seated heads
+  with a metre to spare each side, lower, so Grix and Mags are each about a quarter of the frame and the desk fills the
+  bottom (`show_shots.GROUP_*`, `GOLDCANDLE_GROUP_CRANE=0` goes back); before, it backed off from Grix until Mags fitted and
+  each was about a tenth of the frame over dark floor; (b) after the hair-line cut, each glasses arm ended a centimetre off
+  the skin over the raised ear root, a gold wire hanging beside his face; the end of each arm now bends back into the
+  head as if it ran on behind the ear (`grix_hair_ears.tip_sink`, `GOLDCANDLE_GRIX_ARM_TIPS=0` off; clear on the saved
+  scene, barely visible from the front in the first GitHub test, so still open: Kevin to pick shorter arms that stop at
+  the face, or arms hidden from the front); (c) Grix read mustard
+  yellow next to Mags's forest green; his skin turns a little toward olive green and a touch richer, still yellower than
+  Mags, while the peach nose and pink inner ears keep their colour (the first test had turned the nose green too)
+  (`grix_wow_look.SKIN_OLIVE`; `GOLDCANDLE_GRIX_SKIN=warm` brings back the Dec 22 skin, Kevin's choice). Stills:
+  `goldcandle-polish-2026-12-24/`. Still open: a hard-edged lighter patch on the lower half of Grix's nose and a round one
+  on his left cheek in the Dec 23 renders, not seen in the older saved scene, so likely a reflection of one of the new
+  set's lights; needs a look at which light. Size: M.
 
 What already holds up: every spoken figure is checked against its data; 1,680 bank lines name no later-expansion place or
 character; loudness is on target; captions, cards and the coin stay clear of faces (items 2 and 3); the studio set reads as a

@@ -83,6 +83,10 @@ def over_shoulder(aim, gid, h_wall, h_host):
 
 
 END_DIST = 4.4           # metres from Grix's head where the opening crane lands (solo): Grix about a fifth of the frame
+GROUP_MARGIN = 1.00      # with seated guests: metres from the outermost head to the frame's edge where the crane lands
+GROUP_MIN = 3.4          # never nearer the heads' middle than this
+GROUP_UP = 0.90          # metres above the heads' middle (lower than the solo landing, so the desk, not the floor, fills the bottom)
+GROUP_HEAD_V = 0.46      # where the heads sit on the last frame (0 top, 1 bottom), above the captions
 END_HEAD_V = 0.42        # where his head sits on the last frame (0 top, 1 bottom): above the captions (about 0.65)
 
 
@@ -93,8 +97,23 @@ def crane_end(P0, host, others=(), lens=24.0):
     about a fifth of the frame, the desk front in the bottom quarter. With seated guests it stops far enough out to keep
     every head in frame with half a metre either side."""
     import math
+    half_w = 36 * 9 / 16 / 2 / lens
+    others = [Vector(h) for h in others]
+    if others and not classic() and os.environ.get("GOLDCANDLE_GROUP_CRANE", "1") != "0":
+        # Dec 24 polish (the Dec 23 raid test: Grix and Mags each about a tenth of the frame, the lower third dark floor).
+        # The camera came in toward Grix and backed off until Mags fitted, so the pair sat off to one side, small. It now
+        # comes in toward the middle of the seated heads and stops where the outermost head has GROUP_MARGIN to the
+        # frame's edge; GOLDCANDLE_GROUP_CRANE=0 goes back to the Dec 22 landing.
+        pts = [Vector(host)] + others
+        C = sum(pts, Vector()) / len(pts)
+        flat = Vector((P0.x - C.x, P0.y - C.y, 0)).normalized(); right = Vector((flat.y, -flat.x, 0))
+        side = max(abs((h - C).dot(right)) for h in pts) + GROUP_MARGIN
+        dist = max(GROUP_MIN, side / half_w)
+        P1 = C + flat * dist + Vector((0, 0, GROUP_UP))
+        d = (C - P1).length; tilt = (GROUP_HEAD_V - .5) * 2 * math.atan(18 / lens)
+        return P1, C + Vector((0, 0, math.tan(tilt) * d))
     flat = Vector((P0.x - host.x, P0.y - host.y, 0)).normalized()
-    half_w = 36 * 9 / 16 / 2 / lens; dist = END_DIST
+    dist = END_DIST
     for h in others:
         side = abs((h - host).dot(Vector((flat.y, -flat.x, 0)))) + .5
         dist = max(dist, side / half_w)

@@ -25,6 +25,14 @@ class LateWeeklyTests(unittest.TestCase):
         got, out = run("--kind", "weekly", "--key", "2026-12-22", "--now", "2026-12-23T10:46:00+00:00", "--plan-only")
         self.assertEqual(got, "read its data", out); self.assertNotIn("No episode scheduled today", out)
 
+    def test_a_weekly_can_be_made_for_three_days(self):
+        # Kevin, Dec 24: "make sure shows are not skipped even if they dont start on time"
+        import datetime as dt
+        end = dt.datetime(2026, 12, 29, 11, tzinfo=dt.timezone.utc); s = int(end.timestamp())
+        r = dict(v=1, house=113, kind="weekly", key="2026-12-29", start=s - 7 * 86400, end=s, early=True)
+        produce.check_recap(r, "weekly", "2026-12-29", end + dt.timedelta(hours=71))
+        with self.assertRaises(ValueError): produce.check_recap(r, "weekly", "2026-12-29", end + dt.timedelta(hours=73))
+
     def test_a_weekly_never_starts_on_a_day_that_is_not_reset_day(self):
         got, out = run("--kind", "weekly", "--key", "2026-12-23", "--now", "2026-12-23T16:00:00+00:00", "--plan-only")
         self.assertEqual(got, "stopped"); self.assertIn("No episode scheduled today", out)

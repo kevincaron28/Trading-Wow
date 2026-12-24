@@ -164,6 +164,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           AI_DIR: ${{ runner.temp }}/ai-polish
         run: bash studio3d/ci/install_ai_polish.sh
+      - name: Node, to build the week for the Tuesday maintenance and the last 24 hours (collector/weekly-early.ts, live-day.ts)
+        if: env.AUTO == 'true'
+        continue-on-error: true
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - id: pick
         name: Verified episodes for each desk (data.kcaron.top, Blizzard's own posts and Wowhead's Forever news)
         env:
@@ -306,6 +312,14 @@ jobs:
               f.write(f"Render plan: {frames} frames in GitHub parts of up to {per}, about {est:.0f} min in all with Kevin's PC on\n")
           print(len(shards), "render jobs for", anchors, est)
           PY
+      - uses: actions/upload-artifact@v4
+        # The week built for the Tuesday maintenance (media/weekly_early.py): the first one kept is the week's, for both languages.
+        if: always() && env.AUTO == 'true' && env.WEEKLY_RECAP_KEY != ''
+        continue-on-error: true
+        with:
+          name: goldcandle-weekly-recap-${{ env.WEEKLY_RECAP_KEY }}
+          path: weekly-early/new/*.json
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         # What was waiting when this show was picked (studio3d/show_pick.py writes show-queue.json), for the owner dashboard.
         if: always() && env.AUTO == 'true' && hashFiles('show-queue.json') != ''
@@ -1033,7 +1047,7 @@ jobs:
         env:
           GOLDCANDLE_RELEASE_TIMES: ${{ vars.GOLDCANDLE_RELEASE_TIMES || 'on' }}
         run: |
-          at=$(python media/release.py episode/publication.json)
+          at=$(python media/release.py episode/publication.json --wait)   # due within minutes: waits here
           if [[ "$at" == now ]]; then echo "wait=false" >> "$GITHUB_OUTPUT"
           else echo "wait=true" >> "$GITHUB_OUTPUT"; echo "Ready ahead of time: this show goes public at $at (UTC), posted then by the catch-up job." | tee -a "$GITHUB_STEP_SUMMARY"; fi
       - name: Prices as of, and any moved price, in the posting copy (media/fresh_check.py; holds only for bad price data, posted later by the catch-up job)

@@ -90,5 +90,22 @@ class Temples(unittest.TestCase):
         self.assertFalse(H.tri_cover([[0, 0]], np.zeros((0, 3, 2))).any())
 
 
+class Tips(unittest.TestCase):
+    def test_the_arm_end_bends_into_the_skin_and_the_hinge_stays(self):
+        # Dec 24 polish: a straight wire from the hinge (x=.04) out to x=.10, 1 cm above a flat skin at z=0
+        xs = np.linspace(.04, .10, 61); ring = [(0, .001), (0, -.001), (.001, 0), (-.001, 0)]
+        P = np.array([(x, -.10 + dy, .01 + dz) for x in xs for dy, dz in ring])
+        arm = np.ones(len(P), bool)
+        gx, gy = np.meshgrid(np.linspace(0, .12, 49), np.linspace(-.12, -.08, 9))
+        skin = np.c_[gx.ravel(), gy.ravel(), np.zeros(gx.size)]
+        D = H.tip_sink(P, arm, skin)
+        Q = P + D
+        hinge = np.abs(P[:, 0] - .04) < 1e-6; tip = np.abs(P[:, 0] - .10) < 1e-6
+        self.assertLess(np.abs(D[hinge]).max(), 1e-6)                  # the hinge doesn't move
+        self.assertLess(Q[tip][:, 2].mean(), 0.0)                       # the tip ends under the skin
+        self.assertGreater(Q[np.abs(P[:, 0] - .07) < 1e-6][:, 2].mean(), .005)   # the middle still stands off it
+        self.assertFalse(H.tip_sink(P, np.zeros(len(P), bool), skin).any())
+
+
 if __name__ == "__main__":
     unittest.main()

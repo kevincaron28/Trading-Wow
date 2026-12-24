@@ -702,7 +702,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     lead_kind = "alert" if "alert" in guests else meta_kind
     line, card = hook(episodes[lead_kind])
     beat("grix", line, "single", "hook", kind=lead_kind, scene=card, strap=STRAP[lead_kind])
-    hkey = host.get("key", host.get("date", ""))
+    hkey = host.get("day") or host.get("key", host.get("date", ""))   # day: a late show greets the day it is made
     m = lead_mood(card) if card else "gold"
     opens = LB.holiday(hkey) or (LB.merged(LB.opens("reset"), L.RESET_OPEN) if L.is_tuesday(hkey) else   # US weekly reset day
              LB.event_opens(hkey) or   # an in-game event's days (Feast of Winter Veil; ROADMAP W1)
@@ -808,6 +808,9 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         if any(b["role"] == "verdict" and str((b.get("scene") or {}).get("title", "")) == lead_title for b in beats):
             slot = "raid" if lead_kind == "raid" else "gap" if lead_kind == "gap" else ("down" if m.startswith("down") else "up")
             beats[0]["voice"] = beats[0]["voice"] + " " + pick("tease-" + slot, TEASE[slot])
+    if (episodes.get("raid") or {}).get("raid_on"):
+        for b in beats:
+            if b.get("kind") == "raid": b["voice"] = not_tonight(b["voice"])
     # Script research idea 3: every line but the hook (whose figure is the card's from frame one) says prices the way
     # people talk; the card keeps them exact. b["written"] keeps the scene's own words.
     for b in beats:
@@ -832,6 +835,15 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
                 desks=[k for k in ["alert", host_kind] + later if k and (k == host_kind or k in guests)],
                 anchors=present, ticker=ticker[:12], beats=beats,
                 sources={k: episodes[k].get("source") for k in episodes})
+
+
+def not_tonight(line):
+    """A raid prep line for a show that is up when the raid is on or over (media/live_day.py raid_on): the same call without
+    "tonight" (Kevin, Dec 24: a late raid prep still goes out)."""
+    for a, b in ((r"what tonight needs", "what you need"), (r"tonight's (share|supply)", r"your \1"), (r"for tonight", "for the next raid"),
+                 (r"\s*\btonight\b", "")):
+        line = re.sub(a, b, line)
+    return line
 
 
 def numbers(text):

@@ -110,7 +110,7 @@ PIPELINES = {
     "goldcandle-studio3d-show.yml": ("Live shows (pick, render, post)", 3, 6),
     "goldcandle-studio3d-episode.yml": ("3D episodes and alerts", 3, 6),
     "goldcandle-media.yml": ("Recaps and price data", 2, 2),
-    "goldcandle-catch-up.yml": ("Posting at release time", 2, 1),
+    "goldcandle-catch-up.yml": ("Posting at release time", 2, 1.5),   # it may wait 45 minutes for a release time
     "goldcandle-render-watch.yml": ("Render watch", 1, 0.5),
     "goldcandle-shows-feed.yml": ("Dashboard feed", 2, 1),
 }

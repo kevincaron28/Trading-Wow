@@ -15,11 +15,14 @@ everything while GOLDCANDLE_EPISODES_PAUSED exists or GOLDCANDLE_PUBLISH isn't a
 
 Usage:  python media/catch_up.py [--dry]     (env GH_TOKEN, GITHUB_REPOSITORY, OWNER, and publish.py's own)
 """
-import argparse, datetime as dt, io, json, os, pathlib, re, subprocess, sys, tempfile, zipfile
+import argparse, datetime as dt, io, json, os, pathlib, re, subprocess, sys, tempfile, time, zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import french, fresh_check, publish, release
 
+# GitHub starts this job every 20 to 40 minutes, never on the minute. A run that finds a finished show due within WAIT_MIN
+# waits here and posts it at its time (Kevin, Dec 24: the weeklies up as the servers go down; media/release.py).
+WAIT_MIN = 45
 SINCE = dt.datetime(2026, 12, 18, 11, 29, tzinfo=dt.timezone.utc)   # Kevin turned posting on; older renders were tests
 DAYS = 4                 # episode days looked back (a weekly: its last two resets)
 # Instagram is a new account, so missed videos go up one at a time, hours after its last Reel, never in a burst (Kevin, Dec 20).
@@ -195,8 +198,15 @@ class GitHub:
             self.api(f"issues/{issue['number']}", "-X", "PATCH", "-f", "state=closed")
 
 
-def sweep(hub, places, now=None, dry=False, post=publish.run, fresh=fresh_check.check_folder):
-    """Returns report lines. hub is GitHub (or a stand-in in the tests)."""
+def next_release(held, now):
+    """Seconds until the soonest of these release times that is within WAIT_MIN, or None."""
+    soon = [t for t in held if dt.timedelta(0) < t - now <= dt.timedelta(minutes=WAIT_MIN)]
+    return (min(soon) - now).total_seconds() if soon else None
+
+
+def sweep(hub, places, now=None, dry=False, post=publish.run, fresh=fresh_check.check_folder, held=None):
+    """Returns report lines. hub is GitHub (or a stand-in in the tests). held: a list that gets the release time of every
+    finished show that still waits for one."""
     now = now or dt.datetime.now(dt.timezone.utc)
     report, handled, skip = [], set(), hub.skipped()
     def due(p):
@@ -219,7 +229,9 @@ def sweep(hub, places, now=None, dry=False, post=publish.run, fresh=fresh_check.
         # A show made ahead of its release time waits for it (media/release.py, Kevin Dec 22), then posts here.
         at = release.waiting({"episode_id": eid}, now, made_at=ts(art["created_at"]))
         if at:
-            report.append(f"{eid}: ready, goes public at {at.isoformat()}"); continue
+            report.append(f"{eid}: ready, goes public at {at.isoformat()}")
+            if held is not None: held.append(at)
+            continue
         # A show's first release (made ahead and held for its time, media/release.py) is a new show, not a missed one: it
         # takes Instagram with it, as a show posted the moment it is made does (Dec 22: the daily went out at its release
         # time on YouTube, TikTok and Facebook, and Instagram waited behind the pacing).
@@ -282,7 +294,16 @@ def main():
     places = platforms()
     if not places:
         print("::error::No platform is connected, so nothing can be posted."); sys.exit(1)
-    report = sweep(GitHub(os.environ["GITHUB_REPOSITORY"], os.environ.get("OWNER", "kevincaron28")), places, dry=args.dry)
+    hub = lambda: GitHub(os.environ["GITHUB_REPOSITORY"], os.environ.get("OWNER", "kevincaron28"))
+    held = []
+    report = sweep(hub(), places, dry=args.dry, held=held)
+    wait = None if args.dry else next_release(held, dt.datetime.now(dt.timezone.utc))
+    if wait is not None:
+        print("\n".join("- " + r for r in report), f"\nWaiting {wait / 60:.0f} min for the next release time.", flush=True)
+        time.sleep(wait + 1)
+        if pathlib.Path("GOLDCANDLE_EPISODES_PAUSED").exists():
+            print("Episodes are paused; nothing posted."); return
+        report = sweep(hub(), places)
     text = "\n".join("- " + r for r in report) or f"Every finished episode is on {' and '.join(NAMES[p] for p in places)}."
     print(text)
     if os.environ.get("GITHUB_STEP_SUMMARY"):

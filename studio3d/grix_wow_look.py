@@ -20,7 +20,12 @@ import math, os
 import numpy as np
 
 EARS = dict(angle=14.0, length=1.06, back=.25, thin=.95)
-SKIN = dict(hue=-.03, saturation=1.0, value=1.0)
+SKIN_WARM = dict(hue=-.03, saturation=1.0, value=1.0)     # the Dec 22 friendly look: warmer, more yellow
+# Dec 24 polish (roadmap P10, P22): next to Mags's forest green, Grix read mustard yellow rather than goblin green in
+# every team shot. His hue now turns a little toward olive green and a touch richer; he stays yellower than Mags.
+# GOLDCANDLE_GRIX_SKIN=warm brings back the Dec 22 skin.
+SKIN_OLIVE = dict(hue=.04, saturation=1.12, value=1.0)
+SKIN = SKIN_WARM if os.environ.get("GOLDCANDLE_GRIX_SKIN", "olive").strip().lower() == "warm" else SKIN_OLIVE
 EAR_RED = .1          # share of the extra red kept in the ear pigment
 FACE = dict(eyeSquintLeft=.42, eyeSquintRight=.42, browDownLeft=.18, browDownRight=.18, Grix_Smug=.3,
             mouthSmileLeft=.12, cheekSquintLeft=.2, cheekSquintRight=.2)
@@ -137,7 +142,17 @@ def _skin(body):
         hsv = nt.nodes.new("ShaderNodeHueSaturation"); hsv.name = SKIN_NODE
         hsv.inputs["Hue"].default_value = .5 + SKIN["hue"]
         hsv.inputs["Saturation"].default_value = SKIN["saturation"]; hsv.inputs["Value"].default_value = SKIN["value"]
-        nt.links.new(src, hsv.inputs["Color"]); nt.links.new(hsv.outputs["Color"], bsdf.inputs["Base Color"])
+        nt.links.new(src, hsv.inputs["Color"])
+        out = hsv.outputs["Color"]
+        if SKIN is SKIN_OLIVE and "GC face pigment" in body.data.color_attributes:
+            # Dec 24: the olive turn kept off the peach nose and pink inner ears (the first test turned the nose
+            # yellow-green): where the face pigment is, the colour before the turn shows through.
+            vc = nt.nodes.new("ShaderNodeVertexColor"); vc.layer_name = "GC face pigment"; vc.name = SKIN_NODE + " pigment"
+            mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"; mix.name = SKIN_NODE + " keep pigment"
+            nt.links.new(vc.outputs["Alpha"], mix.inputs["Factor"])
+            nt.links.new(out, mix.inputs[6]); nt.links.new(src, mix.inputs[7])
+            out = mix.outputs[2]
+        nt.links.new(out, bsdf.inputs["Base Color"])
         done += 1
         break   # the first material is the skin
     return done
