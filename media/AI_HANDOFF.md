@@ -288,6 +288,8 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   his coin flip. The app link stays in the YouTube description (`produce.metadata`, owned by the show names work). The solo
   renderers' Play cards (`episode3d.play_card`, `broadcast_v2.cta_card`) are unchanged. Checks: `test_banks_are_big_and_clean`,
   `test_sign_off_takes_about_two_seconds`, `test_faces.test_two_second_sign_off_keeps_the_coin_flip`, `media/test_script_polish.py`.
+  Dec 24 (ROADMAP N9): the card is now the SUBSCRIBE button over the app's icon and "GoldCandle, Free app on Google Play"
+  (`show3d.APP_LINES`, French in `french.SCREEN`); the spoken close is unchanged and still doesn't name the app.
 - 2026-12-21 (Claude): plans only, nothing built. `media/ROADMAP.md` Phase 5 adds item 28 (weekly podcast on Spotify, audio from the weekly recap,
   -16 LUFS) and item 29 (Grix and the show inside the GoldCandle app). Each lists the open questions Kevin decides before work starts.
 - 2026-12-21 (Claude; Kevin: "can we do the 5 fixes other ai recommend", ROADMAP item 37): GoldCandle Live is a 25 to 35 s Short
