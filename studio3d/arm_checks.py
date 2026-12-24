@@ -16,6 +16,41 @@ WRIST_MAX_DEG = 60.0       # most the hand may bend away from the forearm (Kevin
 FINGER_LIFT_MIN = -0.06    # most a finger may bend up (backward) at rest, in curl units (Dec 22: fingers bending upwards)
 TAP_CURL = (-.10, -.06)    # the idle finger tap: index and middle lift a touch from the knuckle (was -.25/-.18)
 LAG_R, LAG_FINGERS = 2, 2  # frames: the right hand a beat behind the left, fingers behind their hand
+ELBOW_OFF_MAX = 12.0       # most the forearm may fold out of the elbow's hinge plane, in degrees (Dec 24: the coin
+                           # flip folded 32-37 degrees sideways; a real elbow folds about one axis only)
+ELBOW_FLEX_MAX = 150.0     # most an elbow folds
+
+
+def hinge_on(env=None):
+    """Gesture poses fold the elbow as a hinge (grix_motion.Hands._hinge). GOLDCANDLE_ELBOW_HINGE=0 brings back the
+    old shortest-swing solve, for comparing stills."""
+    import os
+    env = os.environ if env is None else env
+    return str(env.get("GOLDCANDLE_ELBOW_HINGE", "1")).strip().lower() not in ("0", "off", "false", "no")
+
+
+def elbow_bend(shoulder, elbow, wrist, hinge):
+    """(fold in degrees, degrees out of the hinge plane, backward) for one arm. hinge is the forearm's hinge axis (its
+    bone X axis) in the same space. Backward means the forearm folds the other way round the hinge (a reversed
+    elbow); out of plane means it swings sideways at the elbow."""
+    def sub(a, b): return [x - y for x, y in zip(a, b)]
+    def dot(a, b): return sum(x * y for x, y in zip(a, b))
+    def cross(a, b): return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+    def norm(a):
+        n = math.sqrt(dot(a, a)); return [x / n for x in a] if n > 1e-12 else [0.0, 0.0, 0.0]
+    u, f, h = norm(sub(elbow, shoulder)), norm(sub(wrist, elbow)), norm(hinge)
+    fold = math.degrees(math.acos(max(-1.0, min(1.0, dot(u, f)))))
+    c = cross(u, f); cn = math.sqrt(dot(c, c))
+    if cn < math.sin(math.radians(5)):      # nearly straight: no plane to be out of
+        return fold, 0.0, False
+    c = [x / cn for x in c]
+    along = dot(c, h)
+    off = math.degrees(math.acos(max(-1.0, min(1.0, abs(along)))))
+    return fold, off, along < 0
+
+
+def elbow_ok(fold, off, backward, off_max=ELBOW_OFF_MAX, fold_max=ELBOW_FLEX_MAX):
+    return (not backward) and off <= off_max and fold <= fold_max
 
 
 def polished_hands(anchor_id, standing_at_wall=False, switch=""):

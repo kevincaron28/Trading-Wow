@@ -491,6 +491,20 @@ try:
 except Exception as e:   # never lose a show over the resting hands
     import traceback; traceback.print_exc(); print('STAGE guest hands skipped: %r' % e, flush=True)
 _pts_cache.clear(); scene.frame_set(1)
+# Joint check (joint_check.py, Kevin Dec 24: "make sure animations dont revers hand or arm bends in un natural ways"):
+# every anchor's elbows, wrists and finger joints over the whole show, after all arm keys are in. Reported in the log
+# and on the scene; GOLDCANDLE_JOINT_STRICT=1 makes a failed check stop a test render.
+try:
+    import joint_check
+    _JointError = joint_check.JointError
+except Exception as e:
+    joint_check = None; _JointError = None; print('STAGE joints skipped: %r' % e, flush=True)
+try:
+    if joint_check: joint_check.sweep(scene, {g: r[0] for g, r in rigs.items()}, tag='STAGE joints')
+except Exception as e:
+    if _JointError and isinstance(e, _JointError): raise   # strict test renders only; a show never stops here
+    import traceback; traceback.print_exc(); print('STAGE joints skipped: %r' % e, flush=True)
+scene.frame_set(1)
 
 # Camera plan from the show: the room for quad beats, Grix with the guest for two-shots, the speaker alone for
 # singles and charts (the anchor's own cams.json alternates close-up and three-quarter).

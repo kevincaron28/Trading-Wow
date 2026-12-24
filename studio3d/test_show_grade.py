@@ -20,6 +20,23 @@ class Grade(unittest.TestCase):
         src = (pathlib.Path(__file__).resolve().parent / "render_ranges.py").read_text()
         self.assertLess(src.index("rq.apply("), src.index("show_grade.apply("))
 
+    def test_vignette_covers_a_tall_frame(self):
+        # Dec 24: the oval was Blender's default 20% x 10% mask, a small lighter oval on Grix's face
+        w, h = G.vignette_size(1080, 1920)
+        self.assertEqual(w, G.VIGNETTE_SIZE[0])
+        self.assertAlmostEqual(h, G.VIGNETTE_SIZE[1] * 1920 / 1080, places=3)   # height is measured against width
+        self.assertGreater(h, 1.4)
+        self.assertEqual(G.vignette_blur(1080, 1920), (270, 480))
+
+    def test_size_goes_to_sockets_not_the_node_box(self):
+        src = (pathlib.Path(__file__).resolve().parent / "show_grade.py").read_text()
+        self.assertNotIn('"width", "Size"', src)
+        self.assertIn('n not in ("width", "height")', src)
+
+    def test_frame_keeps_todays_level(self):
+        self.assertAlmostEqual(G.FRAME_LEVEL, 0.78)
+        self.assertEqual(G.BLOOM_THRESHOLD, 1.0)
+
 
 if __name__ == "__main__":
     unittest.main()
