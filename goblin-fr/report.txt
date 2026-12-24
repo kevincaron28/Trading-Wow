@@ -1,3 +1,16 @@
 Semaine en Or: Quebec accent, goblin colour (OpenVoice V2 tone colour, MIT)
 
 Line: Belle semaine sur le parquet, les gobelins. Saphir bleu est en hausse de 81 pour cent cette semaine, à 12 pièces d'or et 40 d'argent maintenant. Au Cartel Gentepression, on aime les registres bien tenus.
+
+  E Marchand de Cabestan: Quebec voice E in colour E, goblin-E.mp3, 13.9 s, word errors 22% (Quebec source 8%)
+     heard: Belle semaine sur le parquet, les goblins,  Safir bleu étant hausse de 81% cette semaine,  à 12 pièces d'or et 40 argent maintenant.  Au cartel Jean de Tepression, on aime les registres bien tenus.
+  F Gouailleur de Gadgetzan: Quebec voice F in colour F, goblin-F.mp3, 12.4 s, word errors 30% (Quebec source 8%)
+     heard: Belle semaine sur le paquet, les gobelets.  Ça firme bleu étant hausse de 81% cette semaine à 12 pièces d'or et 40 d'argent maintenant.  Au carton de jante et pression, on aime les registres bien tenus.
+  G Contremaître de Baie-du-Butin: Quebec voice G in colour G, goblin-G.mp3, 15.0 s, word errors 14% (Quebec source 8%)
+     heard: C'est une belle semaine sur le parquet, les gobelins.  Saphir Bleu est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Tepression, on aime les registres bien tenus.
+  H Conteur de la taverne: Quebec voice H in colour H, goblin-H.mp3, 13.4 s, word errors 19% (Quebec source 8%)
+     heard: Belle semaine sur le parquet, Lingoblain.  Sa firme bleue est en hausse de 81 % cette semaine,  à 12 pièces d'or et 40 d'avgeants maintenant.  Au cartel Jean-Décression, on aime les registres bien tenus.
+  GRIX-E Grix lui-même (accent du marchand): Quebec voice E in colour grix, goblin-GRIX-E.mp3, 13.9 s, word errors 19% (Quebec source 8%)
+     heard: Belle semaine sur le parquet, les goblins,  Saphir bleu étant hausse de 81% cette semaine,  à 12 pièces d'or et 40 tarjons maintenant.  Au cartel Jean-Tepression, on aime les registres bien tenus.
+  GRIX-H Grix lui-même (accent du conteur): Quebec voice H in colour grix, goblin-GRIX-H.mp3, 13.4 s, word errors 19% (Quebec source 8%)
+     heard: Belle semaine sur le parquet, les goblins.  Sa firme bleue est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 d'avgeants maintenant.  Au cartel Jean-Dépression, on aime les registres bien tenus.
