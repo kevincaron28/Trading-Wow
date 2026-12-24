@@ -6,7 +6,7 @@ name: GoldCandle alert script preview (before/after text and timing)
 on:
   push:
     branches: ['claude/alert-analysis']
-    paths: ['media/produce.py', 'studio3d/show_script.py', 'studio3d/alert_preview.py', '.github/workflows/goldcandle-alert-preview.yml']
+    paths: ['media/produce.py', 'studio3d/show_script.py', 'studio3d/show_verdicts.py', 'studio3d/alert_preview.py', '.github/workflows/goldcandle-alert-preview.yml']
   workflow_dispatch:
     inputs:
       item:
