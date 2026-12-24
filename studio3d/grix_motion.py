@@ -101,7 +101,7 @@ class Hands:
         return along, across, n
 
     # ---- solving
-    def solve_arm(self, s, target, pole):
+    def solve_arm(self, s, target, pole, hinge=False):
         r = self.rig; S = self.shoulder[s]
         ua, la = _pb(r, f"upperarm01.{s}"), _pb(r, f"lowerarm01.{s}")
         E0, W0 = la.head.copy(), _pb(r, f"wrist.{s}").head.copy()
@@ -114,7 +114,39 @@ class Hands:
         _rotate_about(ua, S, (E0 - S).rotation_difference(E - S).to_matrix()); _upd()
         E1, W1 = la.head.copy(), _pb(r, f"wrist.{s}").head.copy()
         T = S + Dn * d
+        if hinge and self._hinge(s, S, E1, T):
+            return
         _rotate_about(la, E1, (W1 - E1).rotation_difference(T - E1).to_matrix()); _upd()
+
+    def _hinge(self, s, S, E, T):
+        """Bend the elbow the way an elbow bends (Kevin, Dec 24: "the coin flip animation has grix arms bend in the
+        wrong way"). A real elbow is a hinge: the forearm only folds about one axis, fixed in the upper arm, and the
+        plane it folds in is set by turning the whole upper arm about its own length. The old solve swung the forearm
+        the shortest way to the hand, so in the coin flip it folded about 35 degrees sideways at the elbow. Here the
+        upper arm turns about its length until the forearm's hinge axis (its bone X axis, which the rest pose bends
+        about) is square to the plane of the arm, then the forearm folds about that axis alone. The elbow stays where
+        the pole put it and the hand still reaches the target. False when the arm is too straight to have a plane."""
+        r = self.rig; ua, la = _pb(r, f"upperarm01.{s}"), _pb(r, f"lowerarm01.{s}")
+        u = E - S; want = u.cross(T - E)
+        if u.length < 1e-6 or want.length < 1e-6 * u.length * max(1e-6, (T - E).length) * 50:
+            return False
+        un = u.normalized(); want.normalize()
+        x = la.matrix.to_3x3().col[0].normalized()
+        xp = x - un * x.dot(un); hp = want - un * want.dot(un)
+        if xp.length < 1e-6 or hp.length < 1e-6:
+            return False
+        xp.normalize(); hp.normalize()
+        phi = math.atan2(xp.cross(hp).dot(un), xp.dot(hp))
+        _rotate_about(ua, S, Matrix.Rotation(phi, 3, un)); _upd()
+        E1, W1 = la.head.copy(), _pb(r, f"wrist.{s}").head.copy()
+        x = la.matrix.to_3x3().col[0].normalized()
+        a, b = (W1 - E1), (T - E1)
+        a = a - x * a.dot(x); b = b - x * b.dot(x)
+        if a.length < 1e-9 or b.length < 1e-9:
+            return False
+        theta = math.atan2(a.cross(b).dot(x), a.dot(b))
+        _rotate_about(la, E1, Matrix.Rotation(theta, 3, x)); _upd()
+        return True
 
     def orient_hand(self, s, along, normal):
         r = self.rig; wb, fb = _pb(r, f"wrist.{s}"), _pb(r, f"lowerarm02.{s}")
@@ -163,7 +195,7 @@ class Hands:
         self.apply(self.rest)
         for s, h in spec.items():
             if s not in self.shoulder: continue
-            if h.get("target") is not None: self.solve_arm(s, h["target"], h["pole"])
+            if h.get("target") is not None: self.solve_arm(s, h["target"], h["pole"], hinge=AC.hinge_on())
             if h.get("along") is not None: self.orient_hand(s, h["along"], h["normal"])
             if h.get("curl"): self.curl(s, h["curl"], h.get("thumb"))
         out = self.capture(); self.reset_scale(); self.apply(self.rest); return out

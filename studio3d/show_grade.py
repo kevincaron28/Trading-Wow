@@ -21,9 +21,13 @@ LIFT = (0.985, 1.0, 1.025)    # shadows a touch cooler
 GAMMA = (1.0, 1.0, 0.99)
 GAIN = (1.03, 1.01, 0.97)     # highlights a touch warmer
 SATURATION = 1.08
-BLOOM_THRESHOLD = 0.9
+BLOOM_THRESHOLD = 1.0         # what every show has rendered with since Dec 22 (Blender 4.5 kept its own 1.0)
 BLOOM_MIX = -0.65             # Glare node mix: -1 is only the picture, 0 is half and half
 VIGNETTE = 0.22               # how much the corners darken
+VIGNETTE_SIZE = (0.95, 0.88)  # the bright oval's width and height, as parts of the frame's width and height
+VIGNETTE_SOFT = 0.25          # blur of the oval's edge, as a part of the frame's size
+FRAME_LEVEL = 0.78            # brightness of the frame inside the oval: the level every show has had outside the old
+                              # small oval since Dec 22, so removing the oval keeps the look Kevin likes
 
 
 def on(name, env=None):
@@ -57,17 +61,34 @@ def soften(scene, tag="GRADE"):
 
 
 def _set(node, val, *names):
-    """Set a compositor setting by property or by input socket: Blender 4.5 is moving settings from one to the other."""
+    """Set a compositor setting by input socket or by property. Blender 4.5 moved settings to input sockets and kept
+    some old properties that no longer do anything (an Ellipse Mask's "width" is now the node box's width), so a
+    socket wins over a property of the same name."""
+    ins = getattr(node, "inputs", None)
     for n in names:
-        if hasattr(node, n):
-            try: setattr(node, n, val); return True
-            except Exception: pass
-        s = node.inputs.get(n.replace("_", " ").title()) if hasattr(node, "inputs") else None
-        if s is None and hasattr(node, "inputs"): s = node.inputs.get(n)
-        if s is not None:
+        s = None
+        if ins is not None:
+            s = ins.get(n) or (ins.get(n.replace("_", " ").title()) if "_" in n else None)
+        if s is not None and hasattr(s, "default_value"):
             try: s.default_value = val; return True
             except Exception: pass
+    for n in names:
+        if hasattr(node, n) and n not in ("width", "height"):
+            try: setattr(node, n, val); return True
+            except Exception: pass
     return False
+
+
+def vignette_size(res_x, res_y):
+    """Ellipse Mask size for the vignette. Blender measures both the mask's width and height against the frame's
+    width, so a tall 9:16 frame needs the height scaled by 16/9 to cover the frame."""
+    w, h = VIGNETTE_SIZE
+    return (w, round(h * res_y / max(1, res_x), 4))
+
+
+def vignette_blur(res_x, res_y):
+    """Blur size in pixels for the oval's edge."""
+    return (max(1, round(res_x * VIGNETTE_SOFT)), max(1, round(res_y * VIGNETTE_SOFT)))
 
 
 def grade(scene, tag="GRADE"):
@@ -87,11 +108,21 @@ def grade(scene, tag="GRADE"):
     kind = "BLOOM" if _set(gl, "BLOOM", "glare_type", "Type") else ("FOG_GLOW" if _set(gl, "FOG_GLOW", "glare_type", "Type") else "?")
     _set(gl, BLOOM_THRESHOLD, "threshold", "Threshold"); _set(gl, BLOOM_MIX, "mix"); _set(gl, 0.35, "Strength")
     _set(gl, "MEDIUM", "quality", "Quality"); _set(gl, 8, "size"); _set(gl, 0.5, "Size")
-    em = nt.nodes.new("CompositorNodeEllipseMask"); _set(em, 0.95, "width", "Size"); _set(em, 0.88, "height")
-    bl = nt.nodes.new("CompositorNodeBlur"); _set(bl, "GAUSS", "filter_type"); _set(bl, True, "use_relative")
-    _set(bl, 0.25, "factor_x"); _set(bl, 0.25, "factor_y")
+    # Dec 24 (Kevin: "a lighter oval near the centre ... especially when on grix face"): the oval's size and blur
+    # never reached Blender 4.5, so the vignette was the mask's default 20% x 10% oval, hard-edged, brighter than the
+    # rest of the frame. Size and blur now go to the node's sockets (and old properties where they still work).
+    rx = scene.render.resolution_x * scene.render.resolution_percentage // 100
+    ry = scene.render.resolution_y * scene.render.resolution_percentage // 100
+    vw, vh = vignette_size(rx, ry)
+    em = nt.nodes.new("CompositorNodeEllipseMask")
+    if not _set(em, (vw, vh), "Size"):
+        _set(em, vw, "mask_width"); _set(em, vh, "mask_height")
+    bl = nt.nodes.new("CompositorNodeBlur"); _set(bl, "FAST_GAUSS", "filter_type")
+    bx, by = vignette_blur(rx, ry)
+    if not _set(bl, (bx, by), "Size"):
+        _set(bl, True, "use_relative"); _set(bl, VIGNETTE_SOFT, "factor_x"); _set(bl, VIGNETTE_SOFT, "factor_y")
     mr = nt.nodes.new("CompositorNodeMapRange")
-    mr.inputs["To Min"].default_value = 1 - VIGNETTE; mr.inputs["To Max"].default_value = 1.0
+    mr.inputs["To Min"].default_value = FRAME_LEVEL * (1 - VIGNETTE); mr.inputs["To Max"].default_value = FRAME_LEVEL
     mx = nt.nodes.new("CompositorNodeMixRGB"); _set(mx, "MULTIPLY", "blend_type"); mx.inputs[0].default_value = 1.0
     L(rl.outputs["Image"], cb.inputs["Image"]); L(cb.outputs["Image"], hs.inputs["Image"]); L(hs.outputs["Image"], gl.inputs["Image"])
     L(em.outputs["Mask"], bl.inputs["Image"]); L(bl.outputs["Image"], mr.inputs["Value"])

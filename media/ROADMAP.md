@@ -814,7 +814,7 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   yellow-lime next to Mags's grass green (P10). Size: M.
 
 - [ ] **P24. Polish round 3, overnight (Kevin, Dec 23 night: "keep working throught the night"; the three items P22 left).**
-  Built on branch `claude/goldcandle-polish-round3` (PR waiting for Kevin's word), each checked first in a local
+  Parts a, b and c merged Dec 24 (PR 414, Kevin: "merge eveything you did lsst night"), each checked first in a local
   Blender 4.5 render of a saved stage scene: (a) in team shows the opening crane lands on the middle of the seated heads
   with a metre to spare each side, lower, so Grix and Mags are each about a quarter of the frame and the desk fills the
   bottom (`show_shots.GROUP_*`, `GOLDCANDLE_GROUP_CRANE=0` goes back); before, it backed off from Grix until Mags fitted and
@@ -828,7 +828,25 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   (`grix_wow_look.SKIN_OLIVE`; `GOLDCANDLE_GRIX_SKIN=warm` brings back the Dec 22 skin, Kevin's choice). Stills:
   `goldcandle-polish-2026-12-24/`. Still open: a hard-edged lighter patch on the lower half of Grix's nose and a round one
   on his left cheek in the Dec 23 renders, not seen in the older saved scene, so likely a reflection of one of the new
-  set's lights; needs a look at which light. Size: M.
+  set's lights; needs a look at which light. Dec 24: the nose patch was the vignette's small bright oval (P25 a). Still
+  open: the glasses arms look choice (b) and the cheek patch, if it is still there after P25. Size: M.
+- [ ] **P25. Light oval and arm bends (Kevin, Dec 24: "a lighter oval near the centrr of the video especially when on grix
+  face" and "the coin flip animation has grix arms bend in the wrong way, make sure animations dont revers hand or arm
+  bends in un natural ways").** Branch `claude/goldcandle-oval-and-arms`, PR waiting for Kevin's word. (a) The oval: the
+  grade's vignette (`show_grade.py`, Dec 22) set its size and blur on settings Blender 4.5 no longer reads (an Ellipse
+  Mask's "width" is now the node box's width), so it rendered as Blender's default oval, 20% by 10% of the frame,
+  hard-edged, in the middle of every show (Grix's nose in his close-ups) and about 12% brighter than the rest. Size and
+  blur now go to the node's sockets, the oval covers the frame with a soft edge, and the frame keeps the brightness it has
+  had since Dec 22 (`FRAME_LEVEL`). (b) The coin flip: the arm solve swung the forearm the shortest way to the hand, so
+  the elbow folded 32 to 37 degrees sideways out of its hinge (the rub and point gestures 12 to 15). Every gesture,
+  habit and emote pose now turns the upper arm about its length and folds the elbow about its one hinge axis
+  (`grix_motion.Hands._hinge`; `GOLDCANDLE_ELBOW_HINGE=0` goes back): under 1 degree sideways in every pose, hands in the
+  same places. (c) Check: `joint_check.py` walks every frame of every show after all arm keys and reports each anchor's
+  worst elbow (backward, sideways, over-folded), wrist and finger joint in the stage log ("STAGE joints"); tests in
+  `test_joint_check.py`. On the Dec 22 saved scene it found, besides the elbows, a wrist folded 99 degrees (Grix, a two-shot)
+  and 86 (Mags, his close-up) and finger joints bent back 33 to 42 degrees. Still open: fix whatever the check reports
+  on a current show (the resting-hand passes in `hand_polish` and `stage_hands` still use the old solve); then turn on
+  `GOLDCANDLE_JOINT_STRICT=1` for test renders. Stills: `goldcandle-polish-2026-12-24b/`. Size: M.
 
 What already holds up: every spoken figure is checked against its data; 1,680 bank lines name no later-expansion place or
 character; loudness is on target; captions, cards and the coin stay clear of faces (items 2 and 3); the studio set reads as a
