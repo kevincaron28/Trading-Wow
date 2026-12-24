@@ -36,7 +36,7 @@ class ReleaseTest(unittest.TestCase):
     def test_schedule_staggers_the_starts(self):
         s = r.schedule(dt.datetime(2026, 12, 22, 3, 0, tzinfo=UTC), {"daily": 120})   # Monday night, Toronto
         self.assertEqual([(x["kind"], x["start"][11:16], x["release"][11:16]) for x in s if x["kind"] != "weekly"],
-                         [("daily", "12:30", "14:30"), ("raid", "14:30", "17:00"), ("gap", "21:30", "00:00")])
+                         [("daily", "12:30", "14:30"), ("raid", "14:30", "17:00"), ("gap", "20:35", "23:05")])   # the Sunday after Dec 25: media/live_day.py
         self.assertEqual(len({x["start"] for x in s[:3]}), 3)
         # Kevin, Dec 24: the weekly is made in the night and up at 9:50 AM Toronto, ten minutes before the servers go down
         w = next(x for x in r.schedule(dt.datetime(2026, 12, 28, 3, 0, tzinfo=UTC)) if x["kind"] == "weekly")

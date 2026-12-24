@@ -18,6 +18,8 @@ import argparse, datetime as dt, io, json, math, os, pathlib, subprocess, sys, z
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import render_split as rs
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "media"))
+import live_day
 
 WORKFLOW = "goldcandle-studio3d-show.yml"
 RECENT_H = 20        # artifacts are kept 3 days; a show this old is resumed, anything older starts fresh
@@ -45,6 +47,15 @@ def candidates(runs, current, now):
     return sorted(out, key=lambda r: r["id"], reverse=True)
 
 
+def stale(episode, root, run, runs, now):
+    """True for an evening show (media/live_day.py) whose prices were read too long ago to pick up again: it starts over with
+    fresh ones (Kevin, Dec 24: old prices are useless). root: the run that read them."""
+    kind, key = (str(episode or "").split("-", 3) + ["", ""])[2:4]
+    if not live_day.live(kind, key): return False
+    read = ts(next((r.get("created_at") for r in runs if r["id"] == root), None) or run.get("created_at"))
+    return read is None or (now - read).total_seconds() > live_day.RESUME_H * 3600
+
+
 def plan_for(run, artifacts, read_plan):
     """{"root", "frames_from"} when `run` can be resumed, else None. read_plan(run_id, artifact) -> {name: bytes}."""
     live = {a["name"]: a for a in artifacts if not a.get("expired")}
@@ -63,7 +74,7 @@ def plan_for(run, artifacts, read_plan):
 def find(episode, current, runs, artifacts_of, read_plan, now):
     for r in candidates(runs, current, now):
         p = plan_for(r, artifacts_of(r["id"]), read_plan)
-        if not p or p["episode"] != episode:
+        if not p or p["episode"] != episode or stale(episode, p["root"], r, runs, now):
             continue
         if len(p["frames_from"]) > MAX_CHAIN:
             return None   # this scene failed too often: start fresh
@@ -82,6 +93,8 @@ def unfinished(runs, artifacts_of, read_plan, posted, now):
         files = read_plan(r["id"], live["show-plan"])
         ep = json.loads(files.get("publication.json", b"{}")).get("episode_id")
         chain = json.loads(files["resume.json"]) if "resume.json" in files else {"frames_from": []}
+        if stale(ep, chain.get("root"), r, runs, now):
+            continue
         if not ep or posted(ep) or len(chain["frames_from"]) + 1 > MAX_CHAIN:
             continue
         if "resume.json" not in files and "show-anchor-stage" not in live:

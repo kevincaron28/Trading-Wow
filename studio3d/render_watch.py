@@ -33,6 +33,9 @@ Usage:  python studio3d/render_watch.py scan [--dry]    (env GH_TOKEN, GITHUB_RE
 """
 import argparse, datetime as dt, json, os, pathlib, re, subprocess, sys, urllib.parse
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "media"))
+import live_day   # noqa: E402  the evening shows' times (Kevin, Dec 24)
+
 WATCHED = ("goldcandle-studio3d-show.yml", "goldcandle-studio3d-episode.yml")
 NAMES = {"goldcandle-studio3d-show.yml": "live show", "goldcandle-studio3d-episode.yml": "3D episode"}
 PART_LIMIT_MIN = 120      # matches render_budget.PART_LIMIT_MIN: no planned part should run this long
@@ -107,6 +110,7 @@ def watched(run, now):
     return run.get("conclusion") == "failure" and mins(ts(run["updated_at"]), now) < LOOKBACK_H * 60
 
 
+# From Dec 25 the daily and raid prep are evening shows: media/live_day.py START plus LATE_MIN. Until then:
 # When each show should be up on YouTube, in UTC (Toronto winter time + 5 h). The daily needs the day's recap, which is
 # ready around 12:30 UTC (13:30 UTC until Dec 21), and usually posts about two hours later; raid prep (Tuesday and Friday) and the weekly (Tuesday) likewise.
 EXPECTED = {"daily": (16, 0), "raid": (21, 0), "weekly": (20, 0)}
@@ -118,8 +122,10 @@ WEEKLY_EARLY_FROM, WEEKLY_EARLY_BY = "2026-12-29", (16, 0)
 
 
 def expected(kind, key):
-    """UTC (hour, minute) by which this show should be up."""
-    return WEEKLY_EARLY_BY if kind == "weekly" and key >= WEEKLY_EARLY_FROM else EXPECTED[kind]
+    """When this show should be up (aware datetime, UTC)."""
+    if live_day.live(kind, key): return live_day.start(kind, key) + dt.timedelta(minutes=live_day.LATE_MIN)
+    h, m = WEEKLY_EARLY_BY if kind == "weekly" and key >= WEEKLY_EARLY_FROM else EXPECTED[kind]
+    return dt.datetime.combine(dt.date.fromisoformat(key), dt.time(h, m), dt.timezone.utc)
 
 
 # Kevin, Dec 23 ("make sure nothing gets bug/frozen stopped"): a show that slips past midnight UTC stays watched. The
@@ -133,8 +139,10 @@ def due_shows(now):
     out = []
     for kind in EXPECTED:
         for back in range(LOOKBACK_D[kind] + 1):
-            day = now.date() - dt.timedelta(days=back); h, m = expected(kind, day.isoformat())
-            if day.weekday() in SHOW_DAYS[kind] and (back or (now.hour, now.minute) >= (h, m)):
+            day = now.date() - dt.timedelta(days=back)
+            # an evening show isn't started again once its day is over, so it isn't watched after that either
+            if live_day.live(kind, day.isoformat()) and now >= live_day.closes(kind, day.isoformat()) + dt.timedelta(hours=1): continue
+            if day.weekday() in SHOW_DAYS[kind] and now >= expected(kind, day.isoformat()):
                 out.append((kind, day.isoformat()))  # the weekly's key is the reset day itself (show_pick.py)
     return out
 
@@ -317,8 +325,8 @@ def missed(repo, owner, now=None, dry=False):
                 gh(f"repos/{repo}/labels", "-f", f"name={MARK}", "-f", "color=d73a4a", "-f", "description=A GoldCandle render is slow, stuck or failed")
             except RuntimeError:
                 pass
-            hh, mm = expected(kind, key)
-            body = (f"@{owner} the GoldCandle {show} for {key} wasn't on YouTube by {hh:02d}:{mm:02d} UTC, and no show was "
+            by = expected(kind, key)
+            body = (f"@{owner} the GoldCandle {show} for {key} wasn't on YouTube by {by:%H:%M} UTC, and no show was "
                     f"rendering, so I started the show again. If it still hasn't posted in an hour, this issue gets another note."
                     f"\n\n{marker}\n<!-- code=missed:1 -->")
             gh(f"repos/{repo}/issues", "--input", "-", body=json.dumps({"title": f"GoldCandle {show} for {key} is late",

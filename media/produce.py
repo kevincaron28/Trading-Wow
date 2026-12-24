@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse, datetime as dt, hashlib, json, os, re, math, pathlib, time, urllib.request
 from zoneinfo import ZoneInfo
 from render import render
-import release
+import live_day, release
 
 BASE = "https://data.kcaron.top/"
 PLAY = "https://play.google.com/store/apps/details?id=top.kcaron.goldline"
@@ -101,6 +101,7 @@ def daily_day(now):
 def key_for(kind, now):
     day=now.date()
     if kind=="alert": return now.astimezone(ET).date().isoformat()
+    if kind=="gap" and live_day.on(now): return live_day.today(now)   # its day is Toronto's (media/live_day.py)
     if kind in ("news","gap"): return day.isoformat()
     if kind=="weekly":
         # The latest US weekly reset whose recap is ready: the reset day from 15:30 UTC, else the reset before.
@@ -116,6 +117,9 @@ def recap_end(r,key):
     early, from Dec 29) Tuesday 05:00 UTC. A file that says early for an older week is held to the reset, so it is refused."""
     return release.weekly_early_end(key).timestamp() if r.get("early") is True and release.early_weekly(key) else weekly_end(key)
 def check_recap(r,kind,key,now,manual=False):
+    if r.get("live") is True:   # the last 24 hours up to the newest snapshot (media/live_day.py), for the daily and raid prep
+        if r.get("v")!=1 or kind!="daily" or not live_day.valid(r,key,None if manual else now):raise ValueError("not this day's live prices, or too old")
+        return
     end=recap_end(r,key) if kind=="weekly" else day_end(key)
     if (r.get("v"),r.get("house"),r.get("kind"),r.get("key"))!=(1,HOUSE,kind,key):
         raise ValueError("recap identity mismatch")
@@ -144,7 +148,8 @@ def weekly_period(end):
     t=dt.datetime.fromtimestamp(end,UTC)
     return f"7D • RESET TO RESET {t:%H:%M} UTC" if t.weekday()==RESET_WEEKDAY and t.hour==RESET_HOUR else f"7D • ENDS {t:%H:%M} UTC"
 def base_episode(kind,key,end):
-    when=format_date(end)
+    # An evening show's day is Toronto's: after 7 PM the UTC date is already tomorrow's.
+    when=dt.date.fromisoformat(key).strftime("%b %d, %Y").upper() if live_day.live(kind,key) else format_date(end)
     return {"type":{"daily":"DAILY MARKET","weekly":"WEEKLY MARKET","alert":"PRICE WATCH","raid":"RAID MARKET","news":"BLIZZARD NEWS","gap":"FACTION GAP"}[kind],
       "date":when,"period":(weekly_period(end) if kind=="weekly" else f"24H • ENDS {dt.datetime.fromtimestamp(end,UTC):%H:%M} UTC") if kind not in ("alert","news","gap") else dt.datetime.fromtimestamp(end,UTC).strftime(("POSTED %H:%M UTC" if kind=="news" else "SNAPSHOT %H:%M UTC")),
       "house":"US • PVP • HORDE, ALLIANCE, BLACKWATER" if kind=="gap" else "US • PVP HORDE","filename":f"goldcandle-113-{kind}-{key}","kind":kind,"key":key,"snapshot":end,
@@ -272,7 +277,7 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None,hardcore=Non
     check_recap(r,"weekly" if kind=="weekly" else "daily",key,now,manual)
     ep=base_episode(kind,key,r["end"])
     weekly=kind=="weekly"
-    if weekly and r.get("early") is True:ep["source"]=EARLY_SOURCE
+    if (weekly and r.get("early") is True) or r.get("live") is True:ep["source"]=EARLY_SOURCE
     window="this week" if weekly else "in 24 hours"
     before="last week" if weekly else "the day before"
     market=index_row(r,"gl100")
@@ -686,7 +691,8 @@ def metadata(ep):
     metric=f"{story['metric'].lower()} on {story['before_key'].title()}" if kind=="gap" else story["metric"]
     tiktok=f"{first} {story['title']}: {metric}. Track your auction house — search GoldCandle on Google Play. {disclosure} #WoWForever #AuctionHouse #GoldCandle"
     day=dt.date.fromisoformat(ep["key"][:10]);local=dt.datetime.combine(day,dt.time(12 if kind=="weekly" else 17 if kind in ("alert","raid","news") else 19),ET)
-    if ep["source"]==EARLY_SOURCE:local=release.weekly_public(ep["key"]).astimezone(ET)
+    if live_day.live(kind,ep["key"]):local=live_day.start(kind,ep["key"]).astimezone(ET)   # as soon as it is finished
+    elif ep["source"]==EARLY_SOURCE:local=release.weekly_public(ep["key"]).astimezone(ET)
     return {"episode_id":ep["filename"],"source":ep["source"],"data_timestamp_utc":dt.datetime.fromtimestamp(ep["snapshot"],UTC).isoformat(),"proposed_publish_at":local.isoformat(),"youtube":{"title":title,"description":desc,"tags":tags,"language":"en","made_for_kids":False},"tiktok":{"caption":tiktok,"language":"en","own_brand":True,"synthetic_narration":True,"ai_generated_content_label":True},"thumbnail":thumbnail.hook(ep),"alert_item":ep.get("item"),"approval_required":True,"publication_status":"awaiting_review","play_store":PLAY}
 def main():
     p=argparse.ArgumentParser();p.add_argument("--kind",choices=["daily","weekly","alert","raid","news","gap"],required=True);p.add_argument("--key");p.add_argument("--manual",action="store_true");p.add_argument("--out",type=pathlib.Path,default=pathlib.Path("media-output"));p.add_argument("--fixtures",type=pathlib.Path);p.add_argument("--now");p.add_argument("--capture",type=pathlib.Path);p.add_argument("--plan-only",action="store_true")
@@ -694,10 +700,14 @@ def main():
     # The weeklies made for the Tuesday maintenance (Kevin, Dec 24): the early week's file (media/weekly_early.py), read in
     # place of the published reset-to-reset recap. Without it a weekly reads the published one, as before.
     p.add_argument("--recap",type=pathlib.Path)
+    # The daily and raid prep from Dec 25 (media/live_day.py): the 24 hours up to the newest snapshot, in place of the published
+    # recap that ends at 7 AM Toronto. Without it they read the published one, as before.
+    p.add_argument("--live",type=pathlib.Path)
     p.add_argument("--lang",choices=["en","fr"],default="en");args=p.parse_args()
     if args.recap and args.kind!="weekly":raise ValueError("--recap is only for the weekly")
-    early=json.loads(args.recap.read_text()) if args.recap else None
-    if early is not None and early.get("early") is not True:raise ValueError("--recap takes an early week's file")
+    if args.live and args.kind not in ("daily","raid"):raise ValueError("--live is only for the daily and raid prep")
+    early=json.loads((args.recap or args.live).read_text()) if args.recap or args.live else None
+    if early is not None and early.get("live" if args.live else "early") is not True:raise ValueError("--recap takes an early week's file, --live a live day's")
     now=dt.datetime.fromisoformat(args.now).astimezone(UTC) if args.now else dt.datetime.now(UTC);key=args.key or key_for(args.kind,now)
     # Valid ISO date only; prevents path traversal from dispatch inputs.
     # A Wowhead story's news Short is keyed by its day and Wowhead's news id (2026-12-21-w384317, media/wowhead.py).
@@ -722,7 +732,7 @@ def main():
     if args.kind=="gap":
         import faction_gap as fg
         if key!=key_for("gap",now):raise ValueError("a faction gap episode compares the houses now; no past days")
-        if not args.manual and now.weekday()!=fg.WEEKDAY:print("No episode scheduled today");return
+        if not args.manual and dt.date.fromisoformat(key).weekday()!=fg.WEEKDAY:print("No episode scheduled today");return
     source=f"latest/{HOUSE}.json" if args.kind=="alert" else f"recap/{HOUSE}/{'daily' if args.kind=='raid' else args.kind}-{key}.json"
     get=lambda f:json.loads((args.fixtures/f).read_text()) if args.fixtures else fetch(f)
     if args.kind=="news":
