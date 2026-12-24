@@ -161,6 +161,9 @@ def as_of(md):
         t = dt.datetime.fromisoformat(md["data_timestamp_utc"]).astimezone(ZoneInfo("America/New_York"))
     except Exception:
         return ""
+    if md.get("lang") == "fr" or (md.get("youtube") or {}).get("language") == "fr" or str(md.get("episode_id", "")).endswith("-fr"):
+        import french   # the French weekly: "Prix à 10 h 00 HE, 22 déc." (media/french.py)
+        return f"Prix à {french.clock(t)}, {french.date(t).rsplit(' ', 1)[0]}"
     return f"Prices as of {t.strftime('%-I:%M %p')} ET, {t.strftime('%b')} {t.day}"
 
 
@@ -169,22 +172,24 @@ def moved_line(title, after, now):
 
 
 MARK = "Prices as of "
+MARK_FR = "Prix à "
 
 
 def annotate(md, moved):
     """Add the posting notes to publication.json's copy (once, so a retry doesn't add them twice). Returns md."""
     notes = [moved_line(t, a, n) for t, _, a, n in moved]
     stamp = as_of(md)
+    end = lambda t: t if t.endswith(".") else t + "."   # "22 déc." already ends its sentence
     y, tt = md.get("youtube") or {}, md.get("tiktok") or {}
-    if y.get("description") and MARK not in y["description"] and (stamp or notes):
+    if y.get("description") and MARK not in y["description"] and not (MARK_FR in y["description"] and stamp.startswith(MARK_FR)) and (stamp or notes):
         first, _, rest = y["description"].partition("\n")
-        y["description"] = "\n".join([first] + notes + ([stamp + "."] if stamp else []) + ([rest] if rest else []))
-    if tt.get("caption") and MARK not in tt["caption"] and (stamp or notes):
-        add = " ".join(notes + ([stamp + "."] if stamp else []))
+        y["description"] = "\n".join([first] + notes + ([end(stamp)] if stamp else []) + ([rest] if rest else []))
+    if tt.get("caption") and MARK not in tt["caption"] and not (MARK_FR in tt["caption"] and stamp.startswith(MARK_FR)) and (stamp or notes):
+        add = " ".join(notes + ([end(stamp)] if stamp else []))
         cap = tt["caption"]; at = cap.find(" #")
         tt["caption"] = (cap[:at] + " " + add + cap[at:]) if at >= 0 else (cap + " " + add)
     if notes:
-        y["comment"] = " ".join(notes) + (f" {stamp}." if stamp else "")
+        y["comment"] = " ".join(notes) + (f" {end(stamp)}" if stamp else "")
     return md
 
 
