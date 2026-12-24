@@ -530,3 +530,7 @@ for layout work and ask Kevin to download artifacts.
   `podcast_cover.py OUT fr` draws its cover, `podcast.render` takes another show's voices, name and title. Off: no switch file
   `GOLDCANDLE_PODCAST_FR_AUTOPOST`. **Podcast start** (N8): the weekly podcast cron is gone; `media/podcast_start.py` starts each
   show on the collector's signal when it is due. Tests: `test_podcast_fr.py`.
+- 2026-12-24 (Claude; Kevin: "the podcast seem pretty slow"): **the podcasts' pace** (ROADMAP N9), in `podcast.render` for both shows:
+  `PACE`, `ENTER` (how far into a bell or tune the voice comes in; the rest rings on at `UNDER`), `tighten()` (cuts only steps
+  36 dB under the line's loudest) and `SPEED` (ffmpeg atempo; `podcast_fr.SPEED` for French). `timeline.json` carries the new
+  times. `GOLDCANDLE_PODCAST_PACE=slow` brings the Dec 22 pace back. Not `podcast.tight()`, which is about the script.

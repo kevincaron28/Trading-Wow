@@ -101,8 +101,9 @@ class Timing(unittest.TestCase):
 
     def test_podcast_writes_its_timeline_and_the_pauses_agree(self):
         """podcast.render writes when each line is said; for an older episode without that file, align() finds the same
-        line starts from the pauses (within a third of a second), with the harbour and bells on."""
-        keep = PC.speak; PC.speak = TP.fake_voice
+        line starts from the pauses (within a third of a second), with the harbour and bells on. Those older episodes all
+        have the pace of Dec 22, so that one is rendered here."""
+        keep = PC.speak; PC.speak = TP.fake_voice; os.environ["GOLDCANDLE_PODCAST_PACE"] = "slow"
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 segs = self.segs(); mp3 = PC.render(segs, tmp, TP.KEY, "natural")
@@ -118,7 +119,7 @@ class Timing(unittest.TestCase):
                 ts = L.timed_segments(pathlib.Path(tmp), L.load_script(pathlib.Path(tmp)), mp3)
                 self.assertEqual(ts[2]["lines"][1]["start"], tl["segments"][2]["lines"][1]["start"])
         finally:
-            PC.speak = keep
+            PC.speak = keep; os.environ.pop("GOLDCANDLE_PODCAST_PACE", None)
 
     def test_script_txt_marks_facts(self):
         with tempfile.TemporaryDirectory() as tmp:

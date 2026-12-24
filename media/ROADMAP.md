@@ -678,6 +678,11 @@ ideas to make this polished and professional? (free ai)", then "Start both" (Fre
   week's recap only. Also fixed there: the harbour bed could come out one sample short of the cold open and crash the mix after
   every line was read (about 1 week in 16, both shows). Who: Claude. Size: S. Status: done, merged Dec 24 (PR 423).
   Check on Dec 29 that the first episode came out between about 1 and 2 PM Toronto.
+- [ ] **N9. A quicker podcast.** Kevin, Dec 24: "the podcast seem pretty slow [with] breaks between words bells etc". Both shows:
+  the next host comes in while the bell rings (a segment change took 3.2 s, now 1.0 s), long breaths inside a line are
+  shortened, the silence around each line is cut, and the voices read a touch faster at the same pitch (English 7%, French 4%,
+  as those voices are already quicker). The Dec 22 week: English 8:44 to 7:19, French 6:49 to 5:46, not a word less. Who: Claude.
+  Size: S. Status: built; Kevin compares the two versions, then it merges.
 
 ### Phase 15: alerts with real analysis (Kevin, Dec 23)
 Kevin, Dec 23: "review the latest alert video that went live the script seems very basic, no analysis no stats othrr that
