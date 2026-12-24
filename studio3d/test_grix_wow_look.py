@@ -50,7 +50,8 @@ class Colour(unittest.TestCase):
         self.assertEqual(out[1, 0], .45); self.assertEqual(out[2, 0], .2)
 
     def test_skin_turns_warmer(self):
-        self.assertLess(W.SKIN["hue"], 0); self.assertGreater(W.SKIN["hue"], -.06)
+        # the Dec 22 warm look, now behind GOLDCANDLE_GRIX_SKIN=warm (Dec 24 polish: olive by default)
+        self.assertLess(W.SKIN_WARM["hue"], 0); self.assertGreater(W.SKIN_WARM["hue"], -.06)
 
 
 class Face(unittest.TestCase):
@@ -78,6 +79,13 @@ class SoftNose(unittest.TestCase):
         self.assertLess(abs(s[15] - s[14]), .8 * .5)       # no jump across one edge
         self.assertLess(s[5], .01)                         # far away stays skin
         self.assertTrue(np.allclose(W.feather(a, edges, n, passes=0), a))
+
+
+class Skin(unittest.TestCase):
+    def test_grix_turns_olive_by_default_and_warm_comes_back_by_switch(self):
+        self.assertGreater(W.SKIN["hue"], 0)                    # toward green (Dec 24 polish)
+        self.assertLess(W.SKIN_WARM["hue"], 0)                  # the Dec 22 look stays one switch away
+        self.assertIn("GOLDCANDLE_GRIX_SKIN", open(W.__file__).read())
 
 
 if __name__ == "__main__":

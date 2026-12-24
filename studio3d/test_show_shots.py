@@ -76,6 +76,14 @@ def test_opening_crane_lands_on_the_host():
     assert "host=heads['grix']" in st and "SH.wall_dimmer(scene," in st
 
 
+def test_team_crane_lands_on_the_pair_not_on_grix():
+    # Dec 24 polish: in team shows the crane backed off from Grix until Mags fitted (each about a tenth of the frame);
+    # it now frames the seated heads' middle, a metre to spare each side, and lands lower so the desk fills the bottom.
+    assert .6 <= SH.GROUP_MARGIN <= 1.2 and 3.0 <= SH.GROUP_MIN <= SH.END_DIST and SH.GROUP_UP < 1.0 and SH.GROUP_HEAD_V < .5
+    src = (HERE / "show_shots.py").read_text()
+    assert "GOLDCANDLE_GROUP_CRANE" in src and "sum(pts, Vector()) / len(pts)" in src
+
+
 def test_tv_moves():
     # Kevin, Dec 22: "camera zooms like real tv news broadcasts"
     k = SH.move_keys("single", 10.0, 16.0, fig=12.0)

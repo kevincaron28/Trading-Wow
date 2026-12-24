@@ -715,10 +715,9 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   each extra second posts about 3 to 4 minutes later. `GOLDCANDLE_MORE_INFO=off` gives back the old Shorts. The long
   horizontal weekly (roadmap thread) reads the same index board, second mover and flip scorecard. Status: PR open.
 
-- [ ] **P22. Polish round (Kevin, Dec 23: "another polish round of the video rendering and models").** Looked at: the
+- [x] **P22. Polish round (Kevin, Dec 23: "another polish round of the video rendering and models").** Looked at: the
   Dec 23 private raid test (the newest code, PR 383) frame by frame, today's daily check copy, and Grix's close-ups in a
-  local Blender 4.5 render of a saved stage scene. Built on branch `claude/goldcandle-polish-dec23` (PR waiting for
-  Kevin's word): (a) index stories on the big screen draw the published hourly index as a line instead of two flat bars,
+  local Blender 4.5 render of a saved stage scene. Merged Dec 23 (PR 409) on Kevin's "Merge 408 and 409": (a) index stories on the big screen draw the published hourly index as a line instead of two flat bars,
   whose light grey BEFORE bar read as a blank white panel behind the anchors once the emerald glow boost landed;
   (b) a line shot on the speaker alone, after someone else's line, starts the turn to the lens 0.45 s early
   (`show_gaze.TURN_LEAD`), because the raid verdict's tight shot opened on Grix in profile still looking at Mags;
@@ -731,6 +730,20 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   reads as a wire past his face from the front (checked: moving them in against the head changes nothing from the front,
   so it needs a look change, such as shorter arms that end at the hair line, for Kevin to pick); Grix's skin is still one
   yellow-lime next to Mags's grass green (P10). Size: M.
+
+- [ ] **P24. Polish round 3, overnight (Kevin, Dec 23 night: "keep working throught the night"; the three items P22 left).**
+  Built on branch `claude/goldcandle-polish-round3` (PR waiting for Kevin's word), each checked first in a local
+  Blender 4.5 render of a saved stage scene: (a) in team shows the opening crane lands on the middle of the seated heads
+  with a metre to spare each side, lower, so Grix and Mags are each about a quarter of the frame and the desk fills the
+  bottom (`show_shots.GROUP_*`, `GOLDCANDLE_GROUP_CRANE=0` goes back); before, it backed off from Grix until Mags fitted and
+  each was about a tenth of the frame over dark floor; (b) after the hair-line cut, each glasses arm ended a centimetre off
+  the skin over the raised ear root, a gold wire hanging beside his face; the end of each arm now bends back into the
+  head as if it ran on behind the ear (`grix_hair_ears.tip_sink`, `GOLDCANDLE_GRIX_ARM_TIPS=0` off); (c) Grix read mustard
+  yellow next to Mags's forest green; his skin turns a little toward olive green and a touch richer, still yellower than
+  Mags (`grix_wow_look.SKIN_OLIVE`; `GOLDCANDLE_GRIX_SKIN=warm` brings back the Dec 22 skin, Kevin's choice). Stills:
+  `goldcandle-polish-2026-12-24/`. Still open: a hard-edged lighter patch on the lower half of Grix's nose and a round one
+  on his left cheek in the Dec 23 renders, not seen in the older saved scene, so likely a reflection of one of the new
+  set's lights; needs a look at which light. Size: M.
 
 What already holds up: every spoken figure is checked against its data; 1,680 bank lines name no later-expansion place or
 character; loudness is on target; captions, cards and the coin stay clear of faces (items 2 and 3); the studio set reads as a

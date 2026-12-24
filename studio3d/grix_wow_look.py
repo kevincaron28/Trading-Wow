@@ -20,7 +20,12 @@ import math, os
 import numpy as np
 
 EARS = dict(angle=14.0, length=1.06, back=.25, thin=.95)
-SKIN = dict(hue=-.03, saturation=1.0, value=1.0)
+SKIN_WARM = dict(hue=-.03, saturation=1.0, value=1.0)     # the Dec 22 friendly look: warmer, more yellow
+# Dec 24 polish (roadmap P10, P22): next to Mags's forest green, Grix read mustard yellow rather than goblin green in
+# every team shot. His hue now turns a little toward olive green and a touch richer; he stays yellower than Mags.
+# GOLDCANDLE_GRIX_SKIN=warm brings back the Dec 22 skin.
+SKIN_OLIVE = dict(hue=.04, saturation=1.12, value=1.0)
+SKIN = SKIN_WARM if os.environ.get("GOLDCANDLE_GRIX_SKIN", "olive").strip().lower() == "warm" else SKIN_OLIVE
 EAR_RED = .1          # share of the extra red kept in the ear pigment
 FACE = dict(eyeSquintLeft=.42, eyeSquintRight=.42, browDownLeft=.18, browDownRight=.18, Grix_Smug=.3,
             mouthSmileLeft=.12, cheekSquintLeft=.2, cheekSquintRight=.2)
