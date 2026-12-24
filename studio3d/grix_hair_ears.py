@@ -147,6 +147,15 @@ def temple_cut(arm, covered, tuck=None, min_arm=None):
     return None if cut >= y1 else float(cut)
 
 
+def arm_param(A):
+    """0..1 along one arm's own long axis, 0 at the hinge (the end nearer the middle of the face)."""
+    A = np.asarray(A, float); c = A.mean(0)
+    u = np.linalg.svd(A - c, full_matrices=False)[2][0]
+    t = (A - c) @ u
+    if np.abs(A[np.argmin(t), 0]) > np.abs(A[np.argmax(t), 0]): t = -t
+    return (t - t.min()) / max(np.ptp(t), 1e-9)
+
+
 def tip_sink(P, arm, skin, start=None, depth=None, bins=30):
     """Displacements (n, 3) that bend the end of one temple arm down into the skin.
 
@@ -159,11 +168,7 @@ def tip_sink(P, arm, skin, start=None, depth=None, bins=30):
     P = np.asarray(P, float); out = np.zeros_like(P)
     a_idx = np.nonzero(arm)[0]
     if len(a_idx) < 8 or not len(skin): return out
-    A = P[a_idx]; c = A.mean(0)
-    u = np.linalg.svd(A - c, full_matrices=False)[2][0]
-    t = (A - c) @ u
-    if np.abs(A[np.argmin(t), 0]) > np.abs(A[np.argmax(t), 0]): t = -t   # the hinge (nearer the middle of the face) at 0
-    t = (t - t.min()) / max(np.ptp(t), 1e-9)
+    A = P[a_idx]; t = arm_param(A)
     edges = np.linspace(0, 1, bins + 1); mids = (edges[:-1] + edges[1:]) / 2
     disp = np.zeros((bins, 3)); have = np.zeros(bins, bool)
     skin = np.asarray(skin, float)

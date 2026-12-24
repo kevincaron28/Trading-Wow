@@ -142,7 +142,17 @@ def _skin(body):
         hsv = nt.nodes.new("ShaderNodeHueSaturation"); hsv.name = SKIN_NODE
         hsv.inputs["Hue"].default_value = .5 + SKIN["hue"]
         hsv.inputs["Saturation"].default_value = SKIN["saturation"]; hsv.inputs["Value"].default_value = SKIN["value"]
-        nt.links.new(src, hsv.inputs["Color"]); nt.links.new(hsv.outputs["Color"], bsdf.inputs["Base Color"])
+        nt.links.new(src, hsv.inputs["Color"])
+        out = hsv.outputs["Color"]
+        if SKIN is SKIN_OLIVE and "GC face pigment" in body.data.color_attributes:
+            # Dec 24: the olive turn kept off the peach nose and pink inner ears (the first test turned the nose
+            # yellow-green): where the face pigment is, the colour before the turn shows through.
+            vc = nt.nodes.new("ShaderNodeVertexColor"); vc.layer_name = "GC face pigment"; vc.name = SKIN_NODE + " pigment"
+            mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"; mix.name = SKIN_NODE + " keep pigment"
+            nt.links.new(vc.outputs["Alpha"], mix.inputs["Factor"])
+            nt.links.new(out, mix.inputs[6]); nt.links.new(src, mix.inputs[7])
+            out = mix.outputs[2]
+        nt.links.new(out, bsdf.inputs["Base Color"])
         done += 1
         break   # the first material is the skin
     return done

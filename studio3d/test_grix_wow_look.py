@@ -85,7 +85,9 @@ class Skin(unittest.TestCase):
     def test_grix_turns_olive_by_default_and_warm_comes_back_by_switch(self):
         self.assertGreater(W.SKIN["hue"], 0)                    # toward green (Dec 24 polish)
         self.assertLess(W.SKIN_WARM["hue"], 0)                  # the Dec 22 look stays one switch away
-        self.assertIn("GOLDCANDLE_GRIX_SKIN", open(W.__file__).read())
+        src = open(W.__file__).read()
+        self.assertIn("GOLDCANDLE_GRIX_SKIN", src)
+        self.assertIn("keep pigment", src)                      # the peach nose and pink inner ears keep their colour
 
 
 if __name__ == "__main__":
