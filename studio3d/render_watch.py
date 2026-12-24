@@ -34,7 +34,7 @@ Usage:  python studio3d/render_watch.py scan [--dry]    (env GH_TOKEN, GITHUB_RE
 import argparse, datetime as dt, json, os, pathlib, re, subprocess, sys, urllib.parse
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "media"))
-import live_day   # noqa: E402  the evening shows' times (Kevin, Dec 24)
+import french, live_day, release   # noqa: E402  the evening shows' and the Tuesday weeklies' times (Kevin, Dec 24)
 
 WATCHED = ("goldcandle-studio3d-show.yml", "goldcandle-studio3d-episode.yml")
 NAMES = {"goldcandle-studio3d-show.yml": "live show", "goldcandle-studio3d-episode.yml": "3D episode"}
@@ -116,16 +116,16 @@ def watched(run, now):
 EXPECTED = {"daily": (16, 0), "raid": (21, 0), "weekly": (20, 0)}
 SHOW_DAYS = {"daily": range(7), "raid": (1, 4), "weekly": (1,)}
 RETRY_AFTER_MIN = 60
-# From this reset day the weekly is made in the night for the Tuesday maintenance and public at 9:50 AM Toronto (media/release.py
-# WEEKLY_EARLY_FROM, Kevin Dec 24), so it is late an hour after that, not in the afternoon.
-WEEKLY_EARLY_FROM, WEEKLY_EARLY_BY = "2026-12-29", (16, 0)
+# From Dec 29 the weekly is public at 9:50 AM Toronto on Tuesday and Semaine en Or at noon (media/release.py), so each is late
+# this many minutes after its time. Semaine en Or is watched too (Kevin, Dec 24: "make sure shows are not skipped").
+WEEKLY_LATE_MIN = 20
 
 
 def expected(kind, key):
     """When this show should be up (aware datetime, UTC)."""
     if live_day.live(kind, key): return live_day.start(kind, key) + dt.timedelta(minutes=live_day.LATE_MIN)
-    h, m = WEEKLY_EARLY_BY if kind == "weekly" and key >= WEEKLY_EARLY_FROM else EXPECTED[kind]
-    return dt.datetime.combine(dt.date.fromisoformat(key), dt.time(h, m), dt.timezone.utc)
+    if kind == "weekly" and release.early_weekly(key): return release.weekly_public(key) + dt.timedelta(minutes=WEEKLY_LATE_MIN)
+    return dt.datetime.combine(dt.date.fromisoformat(key), dt.time(*EXPECTED[kind]), dt.timezone.utc)
 
 
 # Kevin, Dec 23 ("make sure nothing gets bug/frozen stopped"): a show that slips past midnight UTC stays watched. The
@@ -144,6 +144,8 @@ def due_shows(now):
             if live_day.live(kind, day.isoformat()) and now >= live_day.closes(kind, day.isoformat()) + dt.timedelta(hours=1): continue
             if day.weekday() in SHOW_DAYS[kind] and now >= expected(kind, day.isoformat()):
                 out.append((kind, day.isoformat()))  # the weekly's key is the reset day itself (show_pick.py)
+            fr = day.isoformat() + french.SUFFIX
+            if kind == "weekly" and release.early_weekly(fr) and french.on() and now >= expected(kind, fr): out.append((kind, fr))
     return out
 
 
@@ -318,7 +320,7 @@ def missed(repo, owner, now=None, dry=False):
         report.append((kind, key, step))
         if dry or step in ("ok", "wait"):
             continue
-        show = {"daily": "daily market show", "raid": "raid prep show", "weekly": "weekly recap"}[kind]
+        show = "Semaine en Or" if key.endswith(french.SUFFIX) else {"daily": "daily market show", "raid": "raid prep show", "weekly": "weekly recap"}[kind]
         if step == "nudge":
             gh(f"repos/{repo}/dispatches", "--input", "-", body=json.dumps({"event_type": "collector-check"}))
             try:

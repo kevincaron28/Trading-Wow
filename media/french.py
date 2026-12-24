@@ -13,7 +13,7 @@ French voices, posted on YouTube only, to a French playlist on the GoldCandle ch
     the reset day plus "-fr" (goldcandle-113-weekly-2026-12-22-fr), so it never clashes with the English show.
   * Item names: Blizzard's French client name from items.json (row[1], the collector's fr_FR name); the English name only
     when the catalog has no French one. Coin suffixes stay g/s/c, as in the app (Kevin's rule: never po/pa/pc).
-  * Queue: it renders only overnight (WINDOW, UTC), only after that week's English weekly is made, and only when nothing
+  * Queue: it renders only in its start windows (in_window), only after that week's English weekly is made, and only when nothing
     else is due (show_pick.french_ready), so it never holds up an English show.
   * Playlist: the YouTube playlist id comes from GOLDCANDLE_YT_FR_PLAYLIST (repository variable), else the file of that
     name at the repository root. Without one the video still posts, just outside a playlist (publish.py says so).
@@ -40,12 +40,12 @@ MAX_AGE_H = 72
 # usual 3 hours, media/release.py MINUTES) is done before any English show is due. It goes public at 7 AM Toronto
 # (media/release.py holds regular shows finished in the night).
 WINDOW = ((2, 0), (8, 30))
-# From Dec 29 it airs at noon Toronto on the reset day (Kevin, Dec 24: "tuesday noonish"; media/release.py), so it is made that
-# day: right after the English one, 5:30 to 10:30 UTC (12:30 to 5:30 AM Toronto in winter), done before the daily starts at
-# 12:30. That leaves hours to render it again before noon; starting after the daily, a slow render would miss it. When the
-# night didn't work it starts once the daily and raid prep are made, 12:30 to 18:00 UTC, and posts when finished; after that,
-# the next nights' WINDOW. It is made and posted once whatever the window (show_pick.already_made, publish.py's record).
-EARLY_WINDOWS = (((5, 30), (10, 30)), ((12, 30), (18, 0)))
+# From Dec 29 it airs at noon Toronto on the reset day (Kevin, Dec 24: "tuesday noonish"; media/release.py), so it starts that
+# day from release.WEEKLY_START_FR, 8:35 AM (Kevin, Dec 24: "Start weeklies later"), once the English one is made. Late or failed,
+# it is still made (Kevin, Dec 24: "make sure shows are not skipped even if they dont start on time") any time but CLOSED, when
+# raid prep, the faction show and the daily have the queue (media/live_day.py) and alerts may come, and posts when it is
+# finished. It is made and posted once whatever the window (show_pick.already_made, publish.py's record).
+CLOSED = ((13, 0), (20, 0))   # Toronto
 NBSP = "\u00a0"
 
 OFF = ("0", "off", "no", "false")
@@ -77,9 +77,11 @@ def playlist_id(env=None, root=ROOT) -> str:
 
 
 def in_window(now, key="") -> bool:
-    """key: the reset day; on that day itself a week made for the maintenance has its own windows (EARLY_WINDOWS)."""
+    """key: the reset day plus -fr. A week made for the maintenance: from its start time on, but not in CLOSED."""
+    if release.early_weekly(key):
+        local = now.astimezone(release.TORONTO)
+        return now >= release.weekly_start(key[:10] + SUFFIX) and not CLOSED[0] <= (local.hour, local.minute) < CLOSED[1]
     t = (now.hour, now.minute)
-    if release.early_weekly(key) and now.date().isoformat() == key[:10]: return any(a <= t < b for a, b in EARLY_WINDOWS)
     return WINDOW[0] <= t < WINDOW[1]
 
 

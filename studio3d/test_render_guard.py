@@ -480,11 +480,11 @@ class PipelineWatchTests(unittest.TestCase):
 
 
 class MaintenanceTuesdayTests(unittest.TestCase):
-    """Kevin, Dec 24: the weeklies are up during the Tuesday maintenance (10 to 11 AM Toronto), so from Dec 29 they are made in
-    the night from the week that ends at 05:00 UTC: English first, French right after, both before the daily."""
+    """Kevin, Dec 24: Week in Gold is up during the Tuesday maintenance (10 to 11 AM Toronto) and Semaine en Or at noon. "Start
+    weeklies later": from Dec 29 they start at 6:35 and 8:35 AM Toronto (11:35 and 13:35 UTC in winter)."""
     TUE = "2026-12-29"
 
-    def night(self, now, made=(), built="", news=(), urgent=False):
+    def night(self, now, made=(), built="", news=(), urgent=False, has=("daily", "weekly")):
         """(picked kind and key, produce.py calls, what was kept for the next run) of a run at `now`."""
         import live_day, show_pick, weekly_early
         calls = []
@@ -492,10 +492,10 @@ class MaintenanceTuesdayTests(unittest.TestCase):
             if "media/wowhead.py" in cmd: return mock.Mock(stdout=json.dumps(list(news)), stderr="", returncode=0)
             kind, key, out = cmd[cmd.index("--kind") + 1], cmd[cmd.index("--key") + 1], pathlib.Path(cmd[cmd.index("--out") + 1])
             fr = "--lang" in cmd; calls.append((kind, key + ("-fr" if fr else ""), "--recap" in cmd))
-            if kind == "daily" or kind == "weekly" or (kind == "news" and "-w" in key):
+            if kind in has or (kind == "news" and "-w" in key):
                 out.mkdir(parents=True, exist_ok=True)
                 (out / "episode.json").write_text(json.dumps({"key": key, "urgent": urgent and kind == "news", "snapshot": now.timestamp()}))
-                stamp = "2026-12-29T05:00:00+00:00" if kind == "weekly" else (now - dt.timedelta(hours=1)).isoformat()
+                stamp = "2026-12-29T11:00:00+00:00" if kind == "weekly" else (now - dt.timedelta(hours=1)).isoformat()
                 (out / "publication.json").write_text(json.dumps({"episode_id": f"goldcandle-113-{kind}-{key}", "data_timestamp_utc": stamp}))
             return mock.Mock(stdout="", stderr="", returncode=0)
         def build(key, out, at):
@@ -518,37 +518,61 @@ class MaintenanceTuesdayTests(unittest.TestCase):
 
     def at(self, h, m=46, day=29): return dt.datetime(2026, 12, day, h, m, tzinfo=UTC)
 
-    def test_the_english_weekly_starts_after_midnight_from_the_early_week(self):
-        pick, calls, kept = self.night(self.at(5), made={("daily", "2026-12-28")})
+    OLD = {("daily", "2026-12-28"), ("weekly", "2026-12-22"), ("weekly", "2026-12-22-fr")}
+
+    def test_the_english_weekly_starts_at_6_35_from_the_early_week(self):
+        pick, calls, kept = self.night(self.at(11), made=self.OLD)
         self.assertEqual(pick, ("weekly", self.TUE)); self.assertIn(("weekly", self.TUE, True), calls); self.assertTrue(kept)
-        # before the week is over nothing of it is planned
-        pick, calls, _ = self.night(self.at(5, 6), made={("daily", "2026-12-28"), ("weekly", "2026-12-22"), ("weekly", "2026-12-22-fr")})
-        self.assertEqual(pick, ("", "")); self.assertFalse([c for c in calls if c[1].startswith(self.TUE) and c[0] == "weekly"])
+        for before in (self.at(5), self.at(10), self.at(11, 6)):       # nothing of it is planned before
+            pick, calls, _ = self.night(before, made=self.OLD)
+            self.assertEqual(pick, ("", "")); self.assertFalse([c for c in calls if c[1].startswith(self.TUE) and c[0] == "weekly"])
 
-    def test_the_french_weekly_is_next_and_never_runs_into_the_daily(self):
-        done = {("daily", "2026-12-28"), ("weekly", self.TUE)}
-        pick, calls, _ = self.night(self.at(7), made=done)
-        self.assertEqual(pick, ("weekly", self.TUE + "-fr")); self.assertIn(("weekly", self.TUE + "-fr", True), calls)
-        self.assertEqual(self.night(self.at(10), made=done)[0], ("", ""))                                    # too close to the daily
-        self.assertEqual(self.night(self.at(12), made=done)[0], ("weekly", self.TUE + "-fr"))      # the daily starts at 5:35 PM now
-        self.assertEqual(self.night(self.at(14, 6), made=done | {("daily", self.TUE)})[0], ("weekly", self.TUE + "-fr"))      # second chance
-        self.assertEqual(self.night(self.at(3, day=30), made=done | {("daily", self.TUE)})[0], ("weekly", self.TUE + "-fr"))
-        # made once: no window, Tuesday night's old one included, makes it again
-        for now in (self.at(7), self.at(14, 6), self.at(3, day=30), self.at(3, day=31)):
-            both = done | {("weekly", self.TUE + "-fr"), ("daily", self.TUE), ("daily", now.date().isoformat())}
-            self.assertNotEqual(self.night(now, made=both)[0][0], "weekly", now)
+    def test_the_french_weekly_starts_at_8_35_once_the_english_one_is_made(self):
+        done = self.OLD | {("weekly", self.TUE)}; fr = ("weekly", self.TUE + "-fr")
+        self.assertEqual(self.night(self.at(13, 6), made=done)[0], ("", ""))
+        pick, calls, _ = self.night(self.at(13), made=done)
+        self.assertEqual(pick, fr); self.assertIn((*fr, True), calls)
+        self.assertEqual(self.night(self.at(14, 6), made=self.OLD)[0], ("weekly", self.TUE))      # the English one first, however late
 
-    def test_urgent_news_first_other_news_after_the_weekly(self):
-        kw = dict(made={("daily", "2026-12-28")}, news=["2026-12-29-w9"])
-        self.assertEqual(self.night(self.at(5), urgent=True, **kw)[0], ("news", "2026-12-29-w9"))
-        self.assertEqual(self.night(self.at(5), **kw)[0], ("weekly", self.TUE))
-        self.assertEqual(self.night(self.at(7), urgent=True, **kw)[0], ("weekly", self.TUE))                 # two hours late: it goes first
+    def test_a_late_weekly_is_still_made_once(self):
+        # Kevin, Dec 24: "make sure shows are not skipped even if they dont start on time"
+        fr = ("weekly", self.TUE + "-fr"); day = {("daily", self.TUE), ("raid", self.TUE)}
+        for now in (self.at(15), self.at(19), self.at(3, day=30), self.at(15, day=30), self.at(3, day=31)):
+            daily = {("daily", "2026-12-30")} if now.day > 29 else set()
+            self.assertEqual(self.night(now, made=self.OLD | day | daily)[0], ("weekly", self.TUE), now)
+        done = self.OLD | day | {("weekly", self.TUE)}
+        for now in (self.at(17), self.at(1, day=30), self.at(12, day=30), self.at(3, day=31), self.at(15, day=31)):
+            self.assertEqual(self.night(now, made=done)[0], fr, now)
+            self.assertNotEqual(self.night(now, made=done | {fr})[0][0], "weekly", now)           # made once, whatever the window
+        # an English one that can't be made doesn't take the French one down with it after noon
+        import show_pick
+        noon = self.at(17, 6)
+        self.assertEqual(show_pick.french_ready(noon, fr[1], self.OLD, [], on=True), "")
+        self.assertIn("isn't made", show_pick.french_ready(self.at(16), fr[1], self.OLD, [], on=True))
+        self.assertIn("English show", show_pick.french_ready(noon, fr[1], self.OLD, [("weekly",)], on=True))
+
+    def test_urgent_news_first_but_only_one_before_the_weekly(self):
+        kw = dict(made=self.OLD, news=["2026-12-29-w9"]); news = ("news", "2026-12-29-w9")
+        self.assertEqual(self.night(self.at(11), urgent=True, **kw)[0], news)
+        self.assertEqual(self.night(self.at(11), **kw)[0], ("weekly", self.TUE))
+        self.assertEqual(self.night(self.at(12), urgent=True, **kw)[0], ("weekly", self.TUE))                 # an hour late: it goes first
+        fr = dict(made=self.OLD | {("weekly", self.TUE)}, news=["2026-12-29-w9"])
+        self.assertEqual(self.night(self.at(13), **fr)[0], ("weekly", self.TUE + "-fr"))                      # noon is a set minute too
+        self.assertEqual(self.night(self.at(13), urgent=True, **fr)[0], news)
+        self.assertEqual(self.night(self.at(17, 6), **fr)[0], news)                                           # after noon: English first again
+
+    def test_a_late_show_of_the_day_before_waits_for_the_weekly(self):
+        import show_pick
+        by = lambda h, day: self.at(h, day=day)
+        due = [(0, by(22, 28), 1, 3, 0, "daily", "2026-12-28"), (1, by(11, 29), 1, 2, 0, "weekly", self.TUE)]
+        self.assertEqual(show_pick.tuesday_first(due, self.at(11), set())[0][-2], "weekly")
+        self.assertEqual(show_pick.tuesday_first(due, self.at(15), set())[0][-2], "daily")                     # past its time: the usual order
 
     def test_without_the_early_week_the_published_recap_is_used_as_before(self):
         late = "the newest prices are 1 h before the week's end"
-        pick, calls, kept = self.night(self.at(5), made={("daily", "2026-12-28")}, built=late)
+        pick, calls, kept = self.night(self.at(11), made=self.OLD, built=late)
         self.assertEqual((pick, kept), (("", ""), False)); self.assertFalse([c for c in calls if c[0] == "weekly"])
-        pick, calls, _ = self.night(self.at(15), made={("daily", self.TUE), ("raid", self.TUE)}, built=late)
+        pick, calls, _ = self.night(self.at(15), made=self.OLD | {("daily", self.TUE), ("raid", self.TUE)}, built=late)
         self.assertEqual(pick, ("weekly", self.TUE)); self.assertIn(("weekly", self.TUE, False), calls)
 
     def test_this_weeks_french_episode_is_untouched(self):
@@ -556,11 +580,16 @@ class MaintenanceTuesdayTests(unittest.TestCase):
         pick, calls, _ = self.night(self.at(2, 29, day=25), made={("daily", "2026-12-24"), ("weekly", "2026-12-22")})
         self.assertEqual(pick, ("weekly", "2026-12-22-fr")); self.assertIn(("weekly", "2026-12-22-fr", False), calls)
 
-    def test_the_watch_expects_it_by_11_am(self):
-        self.assertNotIn(("weekly", self.TUE), rw.due_shows(self.at(15, 59))); self.assertIn(("weekly", self.TUE), rw.due_shows(self.at(16, 0)))
+    def test_the_watch_starts_a_missing_weekly_again_20_minutes_after_its_time(self):
         import show_pick
-        self.assertEqual(show_pick.latest_start("weekly", self.TUE), self.at(7, 30))
-        self.assertEqual((rw.WEEKLY_EARLY_FROM, show_pick.release.WEEKLY_EARLY_FROM), (self.TUE, self.TUE))
+        en, fr = ("weekly", self.TUE), ("weekly", self.TUE + "-fr")
+        with mock.patch.dict("os.environ", {"GOLDCANDLE_FRENCH_WEEKLY": "on"}):
+            self.assertNotIn(en, rw.due_shows(self.at(15, 9))); self.assertIn(en, rw.due_shows(self.at(15, 10)))
+            self.assertNotIn(fr, rw.due_shows(self.at(17, 19))); self.assertIn(fr, rw.due_shows(self.at(17, 20)))
+            self.assertIn(fr, rw.due_shows(self.at(12, day=31)))
+            self.assertNotIn(("weekly", "2026-12-22-fr"), rw.due_shows(dt.datetime(2026, 12, 24, 12, tzinfo=UTC)))
+        self.assertNotIn(fr, rw.due_shows(self.at(18)))      # switched off
+        self.assertEqual(show_pick.latest_start("weekly", self.TUE), self.at(12, 35))
 
 
 class EveningShowTests(unittest.TestCase):

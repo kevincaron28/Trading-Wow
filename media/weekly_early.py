@@ -2,8 +2,8 @@
 instead? in best world we get them during patch server downtime").
 
 The published weekly recap runs reset to reset and is out after the servers are back (Tuesday 15:30 UTC), too late for a show
-that takes one and a half to three hours to render. From Dec 29 the shows tell the 7 days up to Tuesday 05:00 UTC (midnight in
-Toronto in winter), built by collector/weekly-early.ts with the published recap's own rules, on the show's GitHub runner, from
+that takes one and a half to three hours to render. From Dec 29 the shows tell the 7 days up to Tuesday 6 AM Toronto (11:00
+UTC in winter), built by collector/weekly-early.ts with the published recap's own rules, on the show's GitHub runner, from
 the public data branch. The app, Discord, the podcasts, the economy page and the other regions keep their reset-to-reset week.
 
 `recap_file` gives studio3d/show_pick.py the file for a reset day:
@@ -42,7 +42,7 @@ def _gh(path, raw=False):
 
 
 def valid(recap, key):
-    """The early week of this reset day, whole (7 days to 05:00 UTC)."""
+    """The early week of this reset day, whole (7 days to 6 AM Toronto)."""
     end = release.weekly_early_end(key).timestamp()
     return (isinstance(recap, dict) and recap.get("early") is True and recap.get("kind") == "weekly" and recap.get("key") == key[:10]
             and recap.get("house") == HOUSE and recap.get("end") == end and recap.get("start") == end - 7 * 86400)
