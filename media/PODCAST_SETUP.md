@@ -49,7 +49,7 @@ Opening an account and accepting each service's terms are Kevin's; Claude can't 
 Its own podcast (Kevin, Dec 24: "we create podcast in french and english two shows"): `media/podcast_fr.py`, Grix and Mags in
 Québécois, from the same weekly recap, in its own words. Feed `https://data.kcaron.top/podcast-fr/feed.xml`, cover and
 episodes in `podcast-fr/` on R2, language `fr-ca`, same feed email. It runs Wednesday from 5 AM Toronto
-(`goldcandle-podcast-fr.yml`), the morning the French video goes out. **Off** until Kevin has heard an episode and says yes:
+(`goldcandle-podcast-fr.yml`), the morning after the French video. **Off** until Kevin has heard an episode and says yes:
 Claude then adds the switch file `GOLDCANDLE_PODCAST_FR_AUTOPOST`. After its first episode it is submitted to Spotify once,
 as a second show, with the same steps as above and its own feed address.
 - Every line is heard back by a French speech recogniser and read again when words blur; `heard.json` lists what it heard.

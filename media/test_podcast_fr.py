@@ -235,7 +235,8 @@ class Start(unittest.TestCase):
         self.assertFalse(self.go("en", self.TUE, eps=("2026-12-29",))[0])
         self.assertFalse(self.go("en", self.TUE, eps="down")[0])
         self.assertFalse(self.go("en", self.TUE, on=False)[0])
-        self.assertFalse(self.go("en", self.TUE + dt.timedelta(days=3))[0])
+        self.assertTrue(self.go("en", self.TUE + dt.timedelta(days=3))[0])                       # late, still made
+        self.assertIsNone(ST.due("en", self.TUE + dt.timedelta(days=6, hours=1)))                 # the next week is a day away
         self.assertFalse(self.go("en", self.TUE, runs=[dict(status="in_progress")])[0])
         done = dict(status="completed", conclusion="failure")
         self.assertTrue(self.go("en", self.TUE, runs=[done])[0]); self.assertFalse(self.go("en", self.TUE, runs=[done, done])[0])
