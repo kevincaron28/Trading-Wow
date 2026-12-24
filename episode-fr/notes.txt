@@ -1,0 +1,27 @@
+La semaine du 22 décembre 2026 à l'hôtel des ventes de World of Warcraft Forever (US, JcJ, Horde), avec Grix et Mags.
+
+Les chiffres exacts de la semaine :
+- Indice GoldCandle 100 : −13 %
+- Saphir bleu : +81 %, de 6g 84s 74c à 12g 39s 81c
+- Altérateur de vrai-argent : +72 %, de 2g 85s à 4g 90s
+- Gangrecristal : +61 %, de 11g 48s 40c à 18g 50s 68c
+- Élixir des clercs : +42 %, de 1g 2s 99c à 1g 45s 99c
+- Kit de feu de camp de spécialiste : +41 %, de 13g 20s 38c à 18g 65s 99c
+- Sel de Fonderoc raffiné : −56 %, de 25g 94s 9c à 11g 37s 57c
+- Peau robuste traitée : −55 %, de 13g 94s 75c à 6g 23s 99c
+- Lotus noir : −53 %, de 16g 8s 19c à 7g 49s 85c
+- Élixir de la chouette : −53 %, de 3g 34s 42c à 1g 56s 82c
+- Flacon de pouvoir suprême : −53 %, de 38g 15s 11c à 18g 3s 14c
+- Terre élémentaire : record à 1g 34s 99c, ancien record 73s 98c
+- Saphir bleu : record à 13g 21s 87c, ancien record 11g 20s 29c
+- Air élémentaire : record à 1g 36s 71c, ancien record 1g 14s 32c
+- Altérateur de vrai-argent : record à 5g 45s 97c, ancien record 4g 28s 37c
+- Robot réparateur 74A : record à 11g 99s 23c, ancien record 10g 87s 80c
+- Flacon de sagesse distillée : −50 %, à 19g
+- Flacon des Titans : −50 %, à 17g 49s 50c
+- Potion de mana majeure : −46 %, à 1g 15s 65c
+
+Données : récap hebdomadaire de GoldCandle, d'une réinitialisation à l'autre, jusqu'au 2026-12-22 15:00 UTC. Source : https://data.kcaron.top/recap/113/weekly-2026-12-22.json
+Au calendrier : dates et détails tirés du message de Blizzard, https://worldofwarcraft.blizzard.com/news/24315750
+Les prix sont des estimations en or du jeu, pas des conseils. Grix et Mags sont des animateurs IA avec des voix IA.
+Projet de fans indépendant. GoldCandle sur Google Play : https://play.google.com/store/apps/details?id=top.kcaron.goldline
