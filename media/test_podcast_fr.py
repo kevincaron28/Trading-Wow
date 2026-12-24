@@ -204,6 +204,10 @@ class Start(unittest.TestCase):
         done = dict(status="completed", conclusion="failure")
         self.assertTrue(self.go("en", self.TUE, runs=[done])[0]); self.assertFalse(self.go("en", self.TUE, runs=[done, done])[0])
 
+    def test_no_public_episode_before_december_29(self):
+        for d in range(7): self.assertIsNone(ST.due("en", self.TUE - dt.timedelta(days=7) + dt.timedelta(days=d)))
+        self.assertEqual(ST.due("en", self.TUE + dt.timedelta(days=7))[0], "2027-01-05")
+
     def test_the_french_show_is_wednesday(self):
         self.assertFalse(self.go("fr", self.TUE)[0])
         self.assertEqual(self.go("fr", dt.datetime(2026, 12, 30, 10, 1, tzinfo=UTC)), (True, "2026-12-29"))
