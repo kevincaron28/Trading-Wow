@@ -14,7 +14,11 @@ thumbnail.title); a title without one is kind "other".
 Published by .github/workflows/goldcandle-shows-feed.yml to Cloudflare R2 (data.kcaron.top/shows.json, what the app
 reads first) and to the repository's `shows` branch (the app's fallback). Never posts anything anywhere.
 
-    python media/shows_feed.py --out shows.json [--r2]
+YouTube's feed answers HTTP 503 for hours on some nights (Dec 22, 23 and 24, up to 3 h 19 min). With --keep-hours N, a
+failed read keeps the list already on R2 while that list is under N hours old: a warning, not a failed run (each failed
+run emails Kevin). Older than that, or no list to keep, and the run fails as before.
+
+    python media/shows_feed.py --out shows.json [--r2] [--keep-hours 6]
 """
 from __future__ import annotations
 import argparse, datetime as dt, json, os, re, sys, time, urllib.request
@@ -112,15 +116,52 @@ def r2_put(text, env=None):
         if r.status not in (200, 201): raise RuntimeError(f"R2 refused shows.json ({r.status})")
 
 
+def r2_get(env=None):
+    """The shows.json now on R2, read with a signed link (no public cache in between)."""
+    from instagram import r2_link
+    with urllib.request.urlopen(r2_link("GET", R2_KEY, env or os.environ, seconds=600), timeout=30) as r:
+        return r.read().decode("utf-8")
+
+
+def kept_list(hours):
+    """(text, age in hours) of the published list when it is under `hours` old, else None. Every good run stamps
+    `updated`, even when the episodes did not change, so its age is the time since YouTube last answered."""
+    try:
+        text = r2_get(); doc = json.loads(text)
+        age = (time.time() - doc["updated"]) / 3600
+        ok = bool(doc["episodes"]) and age < hours
+    except Exception as e:  # no R2 secrets, R2 down, or a broken file: nothing to keep
+        print(f"no published list to keep: {type(e).__name__}"); return None
+    return (text, age) if ok else None
+
+
+def set_output(name, value):
+    path = os.environ.get("GITHUB_OUTPUT")
+    if path:
+        with open(path, "a", encoding="utf-8") as f: f.write(f"{name}={value}\n")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="shows.json")
     ap.add_argument("--r2", action="store_true", help="also upload to R2 when the R2_* secrets are set")
+    ap.add_argument("--keep-hours", type=float, default=0,
+                    help="when YouTube does not answer, keep the published list while it is under this many hours old")
     a = ap.parse_args(argv)
-    cid = resolve_channel_id()
-    episodes = parse_feed(get(FEED_URL.format(cid)))
+    try:
+        cid = resolve_channel_id()
+        xml_text = get(FEED_URL.format(cid))
+    except RuntimeError as e:   # get() gave up; a bad channel ID (SystemExit) still fails the run
+        kept = kept_list(a.keep_hours) if a.keep_hours > 0 else None
+        if not kept: raise
+        with open(a.out, "w", encoding="utf-8") as f: f.write(kept[0])
+        set_output("fresh", "false")
+        print(f"::warning::YouTube did not answer, kept the published list from {kept[1]:.1f} h ago ({e})")
+        return
+    episodes = parse_feed(xml_text)
     text = json.dumps(build(episodes), ensure_ascii=False, separators=(",", ":"))
     with open(a.out, "w", encoding="utf-8") as f: f.write(text)
+    set_output("fresh", "true")
     print(f"channel {cid}: {len(episodes)} episodes")
     for e in episodes: print(f"  {e['kind']:<7} {e['id']} {e['title']}")
     if a.r2:
