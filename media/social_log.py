@@ -28,6 +28,7 @@ PLATFORMS = ("tiktok", "instagram", "facebook")
 TYPES = {"views": "views", "reactions": "likes", "comments": "comments", "shares": "shares"}   # Buffer's names -> ours
 KINDS = (("faction", "gap"), ("weekly", "weekly"), ("raid", "raid"), ("alert", "alert"), ("news", "news"), ("daily", "daily"))
 MAX_PAGES = 12
+SENT = {}   # which numbers Buffer sent for each network, for the message when views are missing
 # Ids are written into the query as JSON strings, so no guess at Buffer's input type names is needed.
 POSTS = """query { posts(first: 50%s, input: { organizationId: %s, filter: { status: [sent], channelIds: %s } }) {
   edges { node { id text dueAt channelId metrics { type value } metricsUpdatedAt } }
@@ -51,6 +52,8 @@ def read_post(node, services):
     metrics = node.get("metrics")
     if platform not in PLATFORMS or not node.get("id") or not metrics: return None   # no numbers yet: not a post with 0
     got = {TYPES[m["type"]]: number(m.get("value")) for m in metrics if m.get("type") in TYPES}
+    if platform == "facebook" and "views" not in got:   # Dec 23: Buffer sent likes for 15 posts there, and nothing called "views"
+        got["views"] = next((number(m.get("value")) for m in metrics if m.get("type") == "impressions"), "")
     kind, headline = about(node.get("text"))
     return {"platform": platform, "id": str(node["id"]), "kind": kind, "sent": str(node.get("dueAt") or ""), "headline": headline,
             **{n: got.get(n, "") for n in NUMBERS}}
@@ -68,6 +71,7 @@ def fetch(key, send, call):
         for _ in range(MAX_PAGES if services else 0):
             page = call(send, key, POSTS % (after, json.dumps(org["id"]), json.dumps(sorted(services)))).get("posts") or {}
             nodes = [e.get("node") or {} for e in page.get("edges") or []]
+            for n in nodes: SENT.setdefault(services.get(n.get("channelId")), set()).update(str(m.get("type")) for m in n.get("metrics") or [])
             posts += [p for p in (read_post(n, services) for n in nodes) if p]
             info = page.get("pageInfo") or {}
             if not info.get("hasNextPage") or not info.get("endCursor"): break
@@ -112,7 +116,7 @@ def main(argv=None):
     lines = [f"{t['platform']}: {t['headline']}, {t['views'] or 'no'} views, {t['likes'] or 'no'} likes" for t in totals]
     print("\n".join(lines) or f"Connected: {', '.join(sorted(connected)) or 'none'}. No post has numbers yet.")
     for name in sorted(connected - {t["platform"] for t in totals if t["views"]}):
-        print(f"::notice::Buffer gave no views for {name} yet.")
+        print(f"::notice::Buffer gave no views for {name} yet. It sent: {', '.join(sorted(SENT.get(name, ()))) or 'nothing'}.")
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
             f.write("\n## TikTok, Instagram and Facebook (from Buffer)\n" + "\n".join("- " + x for x in lines or ["No post has numbers yet."]) + "\n")
