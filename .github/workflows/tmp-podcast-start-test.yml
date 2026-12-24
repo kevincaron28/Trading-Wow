@@ -1,0 +1,33 @@
+name: tmp podcast start test (branch only)
+on:
+  push:
+    branches: ['claude/goldcandle-podcast-start-test']
+permissions:
+  contents: read
+  actions: write
+jobs:
+  t:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /GOLDCANDLE_PODCAST*
+            /media/podcast*.py
+          sparse-checkout-cone-mode: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls; ls media
+          python3 media/podcast_start.py --dry-run | tee /tmp/o
+          python3 - <<'PY' | tee -a /tmp/o
+          import sys, datetime as dt; sys.path.insert(0, "media")
+          import podcast_start as S
+          # as if it were this Tuesday 17:05 UTC and Wednesday 10:05 UTC (Dec 22-23), with this week's real recap and feed
+          for l, t in (("en", dt.datetime(2026,12,22,17,5,tzinfo=S.UTC)), ("fr", dt.datetime(2026,12,23,10,5,tzinfo=S.UTC))):
+              try: print(l, S.decide(l, t, True, S.fetch, S.main_runs))
+              except Exception as e: print(l, type(e).__name__, getattr(e, "stderr", e))
+          S.start("goldcandle-podcast.yml", {"key": "2026-12-22", "shorts_sample": "no"}, ref="claude/goldcandle-podcast-start-test"); print("dispatched")
+          PY
+          echo "::notice title=out::$(tr '\n' '|' < /tmp/o)"
