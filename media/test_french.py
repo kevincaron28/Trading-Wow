@@ -26,8 +26,9 @@ class Switch(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.assertTrue(F.on({F.SWITCH: "on"}, d))
 
-    def test_repo_ships_with_it_off(self):
-        self.assertFalse((F.ROOT / F.SWITCH).exists(), "the French weekly must stay off until Kevin OKs the first episode")
+    def test_the_switch_file_decides(self):
+        # Kevin turned it on on Dec 24 ("Yes", PR 419); deleting the file turns it off again. Either way the tests pass.
+        self.assertEqual(F.on({}), (F.ROOT / F.SWITCH).is_file())
 
     def test_playlist_id_from_env_or_file(self):
         with tempfile.TemporaryDirectory() as d:
