@@ -112,6 +112,14 @@ def watched(run, now):
 EXPECTED = {"daily": (16, 0), "raid": (21, 0), "weekly": (20, 0)}
 SHOW_DAYS = {"daily": range(7), "raid": (1, 4), "weekly": (1,)}
 RETRY_AFTER_MIN = 60
+# From this reset day the weekly is made in the night for the Tuesday maintenance and public at 9:50 AM Toronto (media/release.py
+# WEEKLY_EARLY_FROM, Kevin Dec 24), so it is late an hour after that, not in the afternoon.
+WEEKLY_EARLY_FROM, WEEKLY_EARLY_BY = "2026-12-29", (16, 0)
+
+
+def expected(kind, key):
+    """UTC (hour, minute) by which this show should be up."""
+    return WEEKLY_EARLY_BY if kind == "weekly" and key >= WEEKLY_EARLY_FROM else EXPECTED[kind]
 
 
 # Kevin, Dec 23 ("make sure nothing gets bug/frozen stopped"): a show that slips past midnight UTC stays watched. The
@@ -123,9 +131,9 @@ LOOKBACK_D = {"daily": 1, "raid": 1, "weekly": 2}
 def due_shows(now):
     """[(kind, key)] whose expected time has passed: today's, and the last LOOKBACK_D days' that are still watched."""
     out = []
-    for kind, (h, m) in EXPECTED.items():
+    for kind in EXPECTED:
         for back in range(LOOKBACK_D[kind] + 1):
-            day = now.date() - dt.timedelta(days=back)
+            day = now.date() - dt.timedelta(days=back); h, m = expected(kind, day.isoformat())
             if day.weekday() in SHOW_DAYS[kind] and (back or (now.hour, now.minute) >= (h, m)):
                 out.append((kind, day.isoformat()))  # the weekly's key is the reset day itself (show_pick.py)
     return out
@@ -309,7 +317,7 @@ def missed(repo, owner, now=None, dry=False):
                 gh(f"repos/{repo}/labels", "-f", f"name={MARK}", "-f", "color=d73a4a", "-f", "description=A GoldCandle render is slow, stuck or failed")
             except RuntimeError:
                 pass
-            hh, mm = EXPECTED[kind]
+            hh, mm = expected(kind, key)
             body = (f"@{owner} the GoldCandle {show} for {key} wasn't on YouTube by {hh:02d}:{mm:02d} UTC, and no show was "
                     f"rendering, so I started the show again. If it still hasn't posted in an hour, this issue gets another note."
                     f"\n\n{marker}\n<!-- code=missed:1 -->")

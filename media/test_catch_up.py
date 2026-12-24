@@ -50,6 +50,21 @@ class CatchUpTests(unittest.TestCase):
             sent, _ = self.sweep(hub)
             self.assertEqual(sent, [BOTH])
 
+    def test_the_weeklies_wait_for_the_maintenance_and_the_job_waits_for_their_minute(self):
+        # Kevin, Dec 24: both up as the servers go down. GitHub starts this job every 20 to 40 minutes, so a run close to the
+        # release time waits for it.
+        utc = dt.timezone.utc; public = dt.datetime(2026, 12, 29, 14, 50, tzinfo=utc)
+        name = "goldcandle-live-weekly-2026-12-29"
+        hub = Hub({name: [art(created="2026-12-29T07:10:00Z")]}); hub.eid = "goldcandle-113-weekly-2026-12-29"
+        with mock.patch.dict(os.environ, {"GOLDCANDLE_RELEASE_TIMES": "on"}):
+            held = []; now = dt.datetime(2026, 12, 29, 14, 6, tzinfo=utc)
+            sent, rep = self.sweep(hub, now=now, held=held)
+            self.assertEqual((sent, held), ([], [public]))
+            self.assertEqual(cu.next_release(held, now), 44 * 60)
+            self.assertEqual(self.sweep(hub, now=public + dt.timedelta(seconds=1))[0], [BOTH])
+        self.assertIsNone(cu.next_release([public], public - dt.timedelta(minutes=46))); self.assertIsNone(cu.next_release([public], public))
+        self.assertIsNone(cu.next_release([], now))
+
     def test_an_out_of_date_call_holds_the_first_post(self):
         # Audit P1 (Kevin, Dec 22, changed Dec 23): only bad price data holds the first post; Kevin is told once, it posts when prices are fresh.
         hub = Hub({DAILY: [art()]})

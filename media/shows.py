@@ -25,7 +25,7 @@ SHOWS = {
         tags=["Gold News", "WoW Forever Gold News", "Daily Market Report", "WoW Prices Today", "Auction House Prices"]),
     "weekly": dict(
         name="Week in Gold", hashtag="#WeekInGold",
-        about="Week in Gold is GoldCandle's weekly WoW Forever auction house recap, from one weekly reset to the next, on US PvP Horde.",
+        about="Week in Gold is GoldCandle's weekly WoW Forever auction house recap: the last seven days on US PvP Horde.",
         tags=["Week in Gold", "Weekly Recap", "WoW Weekly Reset", "Weekly Market Report", "Auction House Prices"]),
     "raid": dict(
         name="Raid Prep", hashtag="#RaidPrep",

@@ -500,6 +500,14 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   waited for days. Now a show's first release takes Instagram with it, missed videos go newest first three hours after the
   last Reel in four windows a day, and the catch-up report names every video still waiting (`media/catch_up.py`).
 
+- [ ] **F20. Both weeklies up during the Tuesday maintenance (Kevin, Dec 24: "make weekly finish earlier on Tuesdays instead?
+  in best world we get them during patch server downtime").** The US servers go down Tuesday at 10 AM Toronto for an hour
+  (noon on Dec 8). A weekly renders in 1 h 20 to 2 h 50, so from the week of Dec 29 both are made in the night from the 7 days
+  to midnight Toronto (05:00 UTC, `collector/weekly-early.ts`, `media/weekly_early.py`) and go public together at 9:50 AM.
+  English from 12:30 AM, French right after; the daily at 7:30 AM keeps its slot. Podcasts, the app and the economy page keep
+  the full reset-to-reset week, so their figures can differ a little from the shows'. Left: check that both were up by 10 AM on
+  Dec 29 with the same figures, then tick this. Later idea, not asked: in a week with a big patch, open on what the patch does.
+
 **Suggested order:** F1 first, because February 4 is a fixed date and the first hours can't be collected later; then F2 and
 F3, which reuse what the news and raid shows already read; then F4 and F5. Nothing public changes until Kevin has seen a
 sample.

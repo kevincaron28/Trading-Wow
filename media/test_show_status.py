@@ -70,7 +70,8 @@ class QueueAndTimesTest(unittest.TestCase):
             out = ss.build([], [], d, NOW, queue=q, durations=[("daily", 81)])
         self.assertEqual(out["queue"]["queue"][0]["title"], "Barrow Deeps")
         self.assertEqual(out["render_minutes"], {"daily": 81})
-        self.assertEqual([x["kind"] for x in out["schedule"]][:1], ["daily"])
+        self.assertEqual([x["kind"] for x in out["schedule"]][:2], ["weekly", "daily"])   # Dec 24: the weekly starts in the night
+        self.assertEqual(out["schedule"][0]["release"][11:16], "14:50")   # 9:50 AM Toronto
 
 
 class PipelineHealthTest(unittest.TestCase):

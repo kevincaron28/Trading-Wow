@@ -75,7 +75,7 @@ important broadcasts when market events happen. Vertical 1080x1920 for YouTube S
 | `assets/` | Original goblin portrait + speaking pose + mouth rig. The rig names him "Grix Goldwick"; the README says "Grix GoldCandle". Kevin to pick one name. |
 | Draft PR #128 + branch `studio3d-continue` | ChatGPT's 3D studio R&D (Blender/MPFB), continued by Claude on Dec 17 (see "3D studio" below). Not approved, not merged, not used by production. |
 
-Episodes: `daily` (after the 12:00 UTC recap, 7 AM Toronto; 13:00 UTC until 21 Dec 2026), `weekly` (Tuesdays after the 15:00 UTC US weekly reset, the week from reset to reset), `raid` (Tue/Fri, from the daily recap's
+Episodes: `daily` (after the 12:00 UTC recap, 7 AM Toronto; 13:00 UTC until 21 Dec 2026), `weekly` (from Dec 29: Tuesdays from 05:30 UTC, the 7 days to 05:00 UTC, public 9:50 AM Toronto as the servers go down for maintenance, `weekly_early.py`; before, and as the fallback, after the 15:00 UTC US weekly reset, reset to reset), `raid` (Tue/Fri, from the daily recap's
 raid consumables), `alert` (price watch, rule of Dec 20: at most one per Eastern day, started 4 to 8 PM Eastern, ±50% off its
 7-day average for 3 hours, 100 sold and 1,000 gold traded in 24 h, same item once in 7 days; `ALERT_*` in `produce.py`).
 Triggers: `repository_dispatch recap-published` from the collector; an hourly cron at minute 47 that checks the
@@ -473,6 +473,7 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   Fenwick bm_george 60% + bm_fable 40%, +1.5 st, faint vibrato. Grix's sign-off opens with a "Heh." chuckle. Each effect result is level-checked (a chain that goes silent or turns to noise is skipped; seen with vibrato straight after rubberband). Previews (made locally on Dec 18 to keep runners free; the workflow is manual only): `goldcandle-voice-preview.yml` narrates
   `media/ci/voice-samples/*.json` (Dec 18 real-data plans; the news sample uses the unit-test hotfix text) and
   fails if a goblin voice is harder to recognise than the plain voice or its Rhubarb cues drift. Tests: 64.
+- 2026-12-24 (Claude; Kevin: "make weekly finish earlier on Tuesdays instead? in best world we get them during patch server downtime"): from the week of Dec 29 Week in Gold and Semaine en Or are public Tuesday 9:50 AM Toronto (`release.WEEKLY_PUBLIC`), ten minutes before the US maintenance (10 to 11 AM, to noon on Dec 8). They tell the 7 days to Tuesday 05:00 UTC, built on the show's runner from the data branch by `collector/weekly-early.ts` (the published recap's own rules, file marked `early`, kept as artifact `goldcandle-weekly-recap-<key>` so both languages say the same figures). English starts from 05:30 UTC, French right after (until 10:30 UTC, else the next night); the catch-up job waits up to 45 minutes for the release minute. No early file by 15:30 UTC: the old path (published recap, posts when finished). The app, Discord, podcasts, economy page and other regions still use reset to reset.
 
 ## How to run and test
 ```

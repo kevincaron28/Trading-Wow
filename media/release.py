@@ -10,6 +10,10 @@ they are finished. The one hold is the night: a show finished between midnight a
 Before Dec 23 the regular shows waited for set times (daily 11 AM, raid prep noon, faction show 7 PM, weekly 8 PM); on
 Dec 22 the weekly finished around 2 AM and would have waited 18 hours. media/fresh_check.py adds "Prices as of" and any moved
 price to the posting copy, and holds a show only while the price data is bad.
+From Dec 29 the two weeklies (Week in Gold and Semaine en Or) go public on Tuesday at 9:50 AM Toronto (Kevin, Dec 24: "in
+best world we get them during patch server downtime"): the US servers go down for the weekly maintenance at 7 AM Pacific, 10 AM
+Toronto, for an hour and longer in a big patch week. They are made in the night from a week that closes at 05:00 UTC
+(weekly_early.py) and held until then; one that is finished later goes public at once.
 The publish job skips a show that is held for the morning; the catch-up job (media/catch_up.py, every 30 minutes) posts
 it once 7 AM has passed.
 
@@ -26,6 +30,13 @@ REGULAR = ("daily", "raid", "weekly", "gap")   # alert and news: always at once
 HOLD = (7, 0)   # Toronto: a regular show finished before 7 AM goes public at 7 AM
 # Minutes from a show's start to its finished video when recent runs say nothing (show_status.py render_minutes).
 MINUTES = {"daily": 150, "raid": 150, "weekly": 180, "gap": 150}
+# The weeklies at the Tuesday maintenance (see above): from this reset day on, the week the shows tell ends at this UTC hour on
+# the reset day (collector/weekly-early.ts EARLY_HOUR_UTC), is ready half an hour later, and goes public at WEEKLY_PUBLIC.
+WEEKLY_EARLY_FROM = "2026-12-29"
+WEEKLY_END_HOUR = 5
+WEEKLY_READY = (5, 30)      # UTC: earliest start of the English weekly
+WEEKLY_START_BY = (12, 0)   # UTC: starting later, even a slow render (3 hours) would miss the maintenance
+WEEKLY_PUBLIC = (9, 50)     # Toronto: posting takes a few minutes, so both are up when the servers go down
 EP = re.compile(r"^goldcandle-\d+-([a-z]+)-(\d{4}-\d{2}-\d{2})")
 
 
@@ -33,11 +44,33 @@ def on(env=None):
     return (env if env is not None else os.environ).get("GOLDCANDLE_RELEASE_TIMES", "on").strip().lower() != "off"
 
 
-def release_at(kind, made_at, env=None):
+def early_weekly(key):
+    """True for a weekly key (the reset day, with or without the French -fr) whose shows are made for the maintenance."""
+    try:
+        day = dt.date.fromisoformat(str(key)[:10])
+    except ValueError:
+        return False
+    return day.weekday() == 1 and day.isoformat() >= WEEKLY_EARLY_FROM
+
+
+def weekly_early_end(key):
+    """When the early week keyed `key` ends (aware datetime, UTC)."""
+    return dt.datetime.combine(dt.date.fromisoformat(key[:10]), dt.time(WEEKLY_END_HOUR), dt.timezone.utc)
+
+
+def weekly_public(key):
+    """When the weeklies of this reset day go public (aware datetime, UTC): 9:50 AM Toronto, summer and winter."""
+    return dt.datetime.combine(dt.date.fromisoformat(key[:10]), dt.time(*WEEKLY_PUBLIC), TORONTO).astimezone(dt.timezone.utc)
+
+
+def release_at(kind, made_at, env=None, key=""):
     """When a show of this kind, finished at made_at (aware datetime), goes public; None means at once. A regular show
-    finished between midnight and 7 AM Toronto waits until 7 AM that morning; any other time it goes out at once."""
+    finished between midnight and 7 AM Toronto waits until 7 AM that morning; any other time it goes out at once. A weekly
+    (key: its reset day) finished before the Tuesday maintenance waits for it."""
     if not on(env) or kind not in REGULAR:
         return None
+    if kind == "weekly" and early_weekly(key) and made_at < weekly_public(key):
+        return weekly_public(key)
     local = made_at.astimezone(TORONTO)
     if local.time() >= dt.time(*HOLD):
         return None
@@ -57,13 +90,13 @@ def waiting(md, now, made_at=None, env=None):
         return None
     if stamp.tzinfo is None:
         stamp = stamp.replace(tzinfo=dt.timezone.utc)
-    at = release_at(m.group(1), stamp, env)
+    at = release_at(m.group(1), stamp, env, m.group(2))
     return at if at and now < at else None
 
 
 # When each regular show may start, in UTC (studio3d/show_pick.py: START and the recap times in candidates), and on which
-# weekdays (0 = Monday). The daily and the weekly start when their recap is ready.
-STARTS = {"daily": ((12, 30), range(7)), "weekly": ((15, 30), (1,)), "raid": ((14, 30), (1, 4)), "gap": ((21, 30), (6,))}
+# weekdays (0 = Monday). The daily and the weekly start when their recap is ready (the French weekly right after the English).
+STARTS = {"daily": ((12, 30), range(7)), "weekly": (WEEKLY_READY, (1,)), "raid": ((14, 30), (1, 4)), "gap": ((21, 30), (6,))}
 
 
 def schedule(now=None, minutes=None):
@@ -80,7 +113,7 @@ def schedule(now=None, minutes=None):
             start = dt.datetime.combine(day, dt.time(h, m), dt.timezone.utc)
             if day.weekday() in days and start > now:
                 done = start + dt.timedelta(minutes=minutes[kind])
-                out.append({"kind": kind, "start": iso(start), "release": iso(release_at(kind, done) or done)})
+                out.append({"kind": kind, "start": iso(start), "release": iso(release_at(kind, done, key=day.isoformat()) or done)})
                 break
     return sorted(out, key=lambda x: x["start"])
 

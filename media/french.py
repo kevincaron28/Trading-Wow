@@ -22,7 +22,10 @@ Rule 1 of AI_HANDOFF.md holds: no number here that the recap doesn't publish, no
 The French show has no trader verdicts (studio3d/show_fr.py).
 """
 from __future__ import annotations
-import datetime as dt, math, os, pathlib, re
+import datetime as dt, math, os, pathlib, re, sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import release  # noqa: E402  which weeks are made for the Tuesday maintenance
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SWITCH = "GOLDCANDLE_FRENCH_WEEKLY"
@@ -37,6 +40,10 @@ MAX_AGE_H = 72
 # usual 3 hours, media/release.py MINUTES) is done before any English show is due. It goes public at 7 AM Toronto
 # (media/release.py holds regular shows finished in the night).
 WINDOW = ((2, 0), (8, 30))
+# From Dec 29 (Kevin, Dec 24: both weeklies up during the Tuesday maintenance) it starts right after the English one on the
+# reset day itself: 5:30 to 10:30 UTC (12:30 to 5:30 AM Toronto in winter), so a usual render is done before the daily starts
+# at 12:30. A French weekly that misses it still gets the next nights' WINDOW.
+EARLY_WINDOW = ((5, 30), (10, 30))
 NBSP = "\u00a0"
 
 OFF = ("0", "off", "no", "false")
@@ -67,8 +74,10 @@ def playlist_id(env=None, root=ROOT) -> str:
     return v if re.fullmatch(r"[A-Za-z0-9_-]{10,64}", v) else ""
 
 
-def in_window(now) -> bool:
+def in_window(now, key="") -> bool:
+    """key: the reset day; on that day itself a week made for the maintenance has its own window (EARLY_WINDOW)."""
     t = (now.hour, now.minute)
+    if release.early_weekly(key) and now.date().isoformat() == key[:10]: return EARLY_WINDOW[0] <= t < EARLY_WINDOW[1]
     return WINDOW[0] <= t < WINDOW[1]
 
 
@@ -232,17 +241,18 @@ def weekly_episode(r, catalog, key, now, manual=False):
     """The French weekly from the recap file `r` (the same file and checks as produce.recap_episode's weekly), or None.
     Same picks, same order and the same optional scenes as the English weekly; only its words are French."""
     import produce as P
-    end = P.weekly_end(key)
+    end = P.recap_end(r, key)
     if not manual and now.timestamp() - end > MAX_AGE_H * 3600: raise ValueError("future or stale recap")
     P.check_recap(r, "weekly", key, now, manual=True)   # identity and period exactly as English; age is checked above
     if end > now.timestamp(): raise ValueError("future or stale recap")
     en = P.recap_episode(r, catalog, "weekly", key, now, manual=True)
     if not en: return None
     kept = [s["label"] for s in en["scenes"]]
-    ep = P.base_episode("weekly", key, r["end"])
+    ep = P.base_episode("weekly", key, r["end"]); early = r.get("early") is True   # the week made for the maintenance
     ep.update(key=key + SUFFIX, filename=ep["filename"] + SUFFIX, lang=LANG, type="SEMAINE EN OR", house_fr=HOUSE,
               date=date(dt.datetime.fromtimestamp(end, dt.timezone.utc)).upper(),
-              period="7 J • D'UNE RÉINITIALISATION À L'AUTRE, 15 H UTC")
+              period=f"7 J • JUSQU'À {dt.datetime.fromtimestamp(end, dt.timezone.utc).hour} H UTC" if early else "7 J • D'UNE RÉINITIALISATION À L'AUTRE, 15 H UTC")
+    if early: ep["source"] = P.EARLY_SOURCE
     market = P.index_row(r, "gl100")
     risers = P.valid_movers(r.get("risers"), catalog, 1); fallers = P.valid_movers(r.get("fallers"), catalog, -1)
     sparks = r.get("sparks") or {}
@@ -373,8 +383,8 @@ CLOSE_CTA = ["Abonnez-vous pour la Semaine en Or.", "Abonnez-vous, chaque semain
 TAGS = ["Semaine en Or", "WoW Forever en français", "WoW en français", "Hôtel des ventes", "Récap hebdomadaire",
         "Or WoW", "Faire de l'or WoW", "Réinitialisation hebdomadaire"]
 HASHTAGS = ["#WoWForever", "#SemaineEnOr", "#HotelDesVentes", "#WoWFrancais", "#OrWoW", "#GoldCandle", "#Shorts"]
-ABOUT = ("Semaine en Or est le récap hebdomadaire de GoldCandle pour l'hôtel des ventes de WoW Forever, d'une réinitialisation "
-         "hebdomadaire à l'autre, sur É.-U. JcJ Horde, en français.")
+ABOUT = ("Semaine en Or est le récap hebdomadaire de GoldCandle pour l'hôtel des ventes de WoW Forever : les sept derniers "
+         "jours sur É.-U. JcJ Horde, en français.")
 TITLE_MAX = 100
 
 
@@ -458,6 +468,7 @@ def metadata(ep):
             f"Projet de fan indépendant.\n\n{' '.join(HASHTAGS)}")
     story = ep["scenes"][0]
     local = dt.datetime.combine(dt.date.fromisoformat(ep["key"][:10]) + dt.timedelta(days=1), dt.time(7), P.ET)
+    if ep["source"] == P.EARLY_SOURCE: local = release.weekly_public(ep["key"]).astimezone(P.ET)
     return {"episode_id": ep["filename"], "lang": LANG, "platforms": ["youtube"], "source": ep["source"],
             "data_timestamp_utc": dt.datetime.fromtimestamp(ep["snapshot"], dt.timezone.utc).isoformat(),
             "proposed_publish_at": local.isoformat(),
