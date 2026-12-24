@@ -738,9 +738,12 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   bottom (`show_shots.GROUP_*`, `GOLDCANDLE_GROUP_CRANE=0` goes back); before, it backed off from Grix until Mags fitted and
   each was about a tenth of the frame over dark floor; (b) after the hair-line cut, each glasses arm ended a centimetre off
   the skin over the raised ear root, a gold wire hanging beside his face; the end of each arm now bends back into the
-  head as if it ran on behind the ear (`grix_hair_ears.tip_sink`, `GOLDCANDLE_GRIX_ARM_TIPS=0` off); (c) Grix read mustard
+  head as if it ran on behind the ear (`grix_hair_ears.tip_sink`, `GOLDCANDLE_GRIX_ARM_TIPS=0` off; clear on the saved
+  scene, barely visible from the front in the first GitHub test, so still open: Kevin to pick shorter arms that stop at
+  the face, or arms hidden from the front); (c) Grix read mustard
   yellow next to Mags's forest green; his skin turns a little toward olive green and a touch richer, still yellower than
-  Mags (`grix_wow_look.SKIN_OLIVE`; `GOLDCANDLE_GRIX_SKIN=warm` brings back the Dec 22 skin, Kevin's choice). Stills:
+  Mags, while the peach nose and pink inner ears keep their colour (the first test had turned the nose green too)
+  (`grix_wow_look.SKIN_OLIVE`; `GOLDCANDLE_GRIX_SKIN=warm` brings back the Dec 22 skin, Kevin's choice). Stills:
   `goldcandle-polish-2026-12-24/`. Still open: a hard-edged lighter patch on the lower half of Grix's nose and a round one
   on his left cheek in the Dec 23 renders, not seen in the older saved scene, so likely a reflection of one of the new
   set's lights; needs a look at which light. Size: M.
