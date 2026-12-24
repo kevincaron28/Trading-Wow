@@ -13,7 +13,7 @@ from xml.sax.saxutils import escape, quoteattr
 
 SHOW = "GoldCandle Weekly"
 SITE = "https://kcaron.top/goldcandle/"
-DESCRIPTION = ("The week on the World of Warcraft Forever auction house in about ten minutes: the biggest risers and fallers, "
+DESCRIPTION = ("The week on the World of Warcraft Forever auction house in under ten minutes: the biggest risers and fallers, "
                "record highs, the best flips and crafts, and raid supplies, from GoldCandle's verified weekly market recap. "
                "Hosted by Grix with Zip, Fenwick and Mags, AI anchors with AI voices. Game gold prices, never advice.")
 
