@@ -51,11 +51,18 @@ jobs:
       - run: python -m unittest discover -s media -p 'test_shows_feed.py' -v
       - run: python -m unittest discover -s media -p 'test_show_status.py' -v
       - name: Read the channel feed
+        id: feed
+        # YouTube's feed is down for hours on some nights (HTTP 503): the published list then stays as it is, and the run
+        # fails (and emails) only once that list is 6 hours old. The R2 secrets only read the published list here.
         env:
           GOLDCANDLE_YT_CHANNEL_ID: ${{ vars.GOLDCANDLE_YT_CHANNEL_ID }}
-        run: python media/shows_feed.py --out "$RUNNER_TEMP/shows.json"
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: python media/shows_feed.py --out "$RUNNER_TEMP/shows.json" --keep-hours 6
       - name: Publish to R2
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.feed.outputs.fresh == 'true'
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -82,7 +89,7 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: python media/show_status.py --out "$RUNNER_TEMP/goldcandle-status.json" --r2
       - name: Publish to the shows branch (only when the episodes changed)
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.feed.outputs.fresh == 'true'
         run: |
           set -euo pipefail
           new="$RUNNER_TEMP/shows.json"

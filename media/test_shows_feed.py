@@ -1,4 +1,5 @@
-import json, os, sys, unittest
+import contextlib, io, json, os, sys, tempfile, unittest
+from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import shows_feed as sf
 
@@ -58,6 +59,40 @@ class ShowsFeed(unittest.TestCase):
             self.assertEqual(sf.resolve_channel_id(), "UC" + "b" * 22)
         finally:
             del os.environ["GOLDCANDLE_YT_CHANNEL_ID"]
+
+    def run_main(self, published, feed=None, args=("--keep-hours", "6")):
+        """main() with YouTube down (or answering `feed`) and `published` on R2: (shows.json text, step output)."""
+        def get(url):
+            if feed is None: raise RuntimeError(f"could not read {url}: HTTP Error 503: Service Unavailable")
+            return feed
+        def read(env=None):
+            if published is None: raise KeyError("R2_ACCOUNT_ID")
+            return published
+        with tempfile.TemporaryDirectory() as d:
+            out, gh = os.path.join(d, "shows.json"), os.path.join(d, "output")
+            env = {"GOLDCANDLE_YT_CHANNEL_ID": "UC" + "b" * 22, "GITHUB_OUTPUT": gh}
+            with mock.patch.dict(os.environ, env), mock.patch.object(sf, "get", get), \
+                 mock.patch.object(sf, "r2_get", read), \
+                 contextlib.redirect_stdout(io.StringIO()):   # a printed ::warning:: would show on every GitHub run
+                sf.main(["--out", out, *args])
+            with open(out, encoding="utf-8") as f, open(gh, encoding="utf-8") as g: return f.read(), g.read()
+
+    def published(self, hours, episodes=None):
+        eps = sf.parse_feed(FEED) if episodes is None else episodes
+        return json.dumps(sf.build(eps, now=sf.time.time() - hours * 3600))
+
+    def test_youtube_down_keeps_a_recent_list(self):
+        old = self.published(3.4)   # longer than the longest outage seen (3 h 19 min, Dec 24)
+        self.assertEqual(self.run_main(old), (old, "fresh=false\n"))
+
+    def test_youtube_down_fails_when_nothing_recent_to_keep(self):
+        for published in (self.published(6.1), self.published(1, episodes=[]), "not json", None):
+            with self.assertRaises(RuntimeError): self.run_main(published)
+        with self.assertRaises(RuntimeError): self.run_main(self.published(1), args=())   # only when asked
+
+    def test_youtube_up_publishes_the_new_list(self):
+        text, output = self.run_main(None, feed=FEED)
+        self.assertEqual(len(json.loads(text)["episodes"]), 3); self.assertEqual(output, "fresh=true\n")
 
 
 if __name__ == "__main__":
