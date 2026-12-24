@@ -1,0 +1,44 @@
+{
+ "line": "Salut tout le monde, ici Mags. Cette semaine, le Lotus noir a perdu plus de la moitié de son prix. Il s'en vend quand même environ mille quatre cents par jour. Au bureau du raid, on a sorti les calepins.",
+ "options": [
+  {
+   "option": "MAGS-E",
+   "name": "Mags, accent du marchand",
+   "pitch_hz": 100,
+   "take": "MAGS-E-17",
+   "seconds": 12.3,
+   "heard": "Salut tout le monde, ici Max.  Cette semaine, le lotus noir a perdu plus de la moitié de son prix.  Il s'en vend quand même environ 1400 par jour.  Au bureau du raid, on a sorti les calpins.",
+   "word_error": 0.051,
+   "others": [
+    0.077,
+    0.051
+   ]
+  },
+  {
+   "option": "MAGS-H",
+   "name": "Mags, accent du conteur",
+   "pitch_hz": 106,
+   "take": "MAGS-H-3",
+   "seconds": 11.4,
+   "heard": "Salut tout le monde, ici Mags. Cette semaine, le lotus noir a perdu plus de la moitié de son prix.  Il s'en vend quand même environ 1400 par jour.  Au bureau du raid, on a sorti les calpins.",
+   "word_error": 0.026,
+   "others": [
+    0.128,
+    0.051
+   ]
+  },
+  {
+   "option": "TAVERNE",
+   "name": "Mags, conteur de la taverne",
+   "pitch_hz": 180,
+   "take": "TAVERNE-17",
+   "seconds": 11.9,
+   "heard": "Salut tout le monde, ici Mags.  Cette semaine, le lotus noir a perdu plus de la moitié de son prix.  Il s'en vend quand même environ 1400 par jour.  Au bureau du raid, on a sorti les calpins.",
+   "word_error": 0.026,
+   "others": [
+    0.026,
+    0.077
+   ]
+  }
+ ]
+}

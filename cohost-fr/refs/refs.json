@@ -1,0 +1,38 @@
+{
+ "MAGS-E": {
+  "clip": "MAGS-E",
+  "name": "Mags, accent du marchand",
+  "quebec_voice": "E",
+  "goblin_colour": "mags",
+  "file": "goblin-MAGS-E.mp3",
+  "seconds": 13.9,
+  "heard": "Belle semaine sur le parquet, les goblins,  Saphir bleu étant hausse de 81% cette semaine,  à 12 pièces d'or et 40 argent maintenant.  Au cartel Jean-Tepression, on aime les registres bien tenus.",
+  "word_error": 0.162,
+  "quebec_source_word_error": 0.054,
+  "tau": "0.1"
+ },
+ "MAGS-H": {
+  "clip": "MAGS-H",
+  "name": "Mags, accent du conteur",
+  "quebec_voice": "H",
+  "goblin_colour": "mags",
+  "file": "goblin-MAGS-H.mp3",
+  "seconds": 13.4,
+  "heard": "Belle semaine sur le parquet, les goblins.  Sa firme bleue est en hausse de 81 % cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jantecretion, on aime les registres bien tenus.",
+  "word_error": 0.135,
+  "quebec_source_word_error": 0.081,
+  "tau": "0.1"
+ },
+ "TAVERNE": {
+  "clip": "TAVERNE",
+  "name": "Mags, conteur de la taverne",
+  "quebec_voice": "H",
+  "goblin_colour": "H",
+  "file": "goblin-TAVERNE.mp3",
+  "seconds": 13.4,
+  "heard": "Belle semaine sur le parquet, les goblins.  Sa firme bleue est en rose de 81 % cette semaine,  à 12 pièces d'or et 40 d'avgeants maintenant.  Au cartel Jean-Décrétion, on aime les registres bien tenus.",
+  "word_error": 0.216,
+  "quebec_source_word_error": 0.081,
+  "tau": "0.3"
+ }
+}
