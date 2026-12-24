@@ -28,6 +28,9 @@ jobs:
   watch:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash   # with pipefail: a check that stops with an error fails this job instead of looking fine (Dec 24)
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,6 +40,9 @@ jobs:
             media/publish.py
             media/show_status.py
             media/release.py
+            media/live_day.py
+            media/french.py
+            GOLDCANDLE_FRENCH_WEEKLY
           sparse-checkout-cone-mode: false
       - name: Check running and failed episode renders
         env:

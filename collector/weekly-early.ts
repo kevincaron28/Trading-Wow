@@ -7,7 +7,7 @@
  * The weekly recap of the app, Discord, the podcasts and the economy page runs from one US weekly reset to the next
  * (Tuesday 15:00 UTC, collector/recaps.ts) and is written after the servers are back. A show takes one and a half to three
  * hours to render, so one made from it is always late for the maintenance (Tuesday 10 to 11 AM Toronto). This builds the
- * same recap, with the same rules (buildRecap), over the 7 days up to Tuesday EARLY_HOUR_UTC (midnight in Toronto in
+ * same recap, with the same rules (buildRecap), over the 7 days up to Tuesday EARLY_HOUR (6 AM in Toronto, summer and
  * winter), on the show's own runner from the public data branch. Always 168 hours, so weeks compare with each other. The
  * collector VM, the published recaps and the other regions are untouched, and nothing is uploaded to the app's data.
  *
@@ -21,10 +21,11 @@ import { finishRecap, type RecapFile } from "./recaps.ts";
 
 const HOUR = 3_600;
 export const HOUSE = 113;
-/** The early week ends at this UTC hour on the reset day (media/release.py WEEKLY_END_HOUR). */
-export const EARLY_HOUR_UTC = 5;
+/** The early week ends at this hour in Toronto on the reset day (media/release.py WEEKLY_END_HOUR). */
+export const EARLY_HOUR = 6;
+const TORONTO = new Intl.DateTimeFormat("en-US", { timeZone: "America/Toronto", hour: "numeric", hourCycle: "h23" });
 /** When Blizzard's refresh is late, the newest prices are used from this long after the end, if not older than LATE_MAX_H. */
-export const LATE_AFTER_H = 2;
+export const LATE_AFTER_H = 1;
 /** buildRecap leaves out an index whose last value is more than 3 hours before the end, so nothing older is accepted. */
 export const LATE_MAX_H = 3;
 
@@ -37,7 +38,12 @@ export function earlyEnd(key: string): number {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) throw new Error(`bad key ${key}`);
   const t = Date.parse(`${key}T00:00:00Z`) / 1000;
   if (!Number.isFinite(t) || new Date(t * 1000).getUTCDay() !== 2) throw new Error(`${key} is not a reset day (Tuesday)`);
-  return t + EARLY_HOUR_UTC * HOUR;
+  // Toronto is 5 hours behind UTC in winter, 4 in summer.
+  for (const behind of [5, 4]) {
+    const end = t + (EARLY_HOUR + behind) * HOUR;
+    if (Number(TORONTO.format(end * 1000)) === EARLY_HOUR) return end;
+  }
+  throw new Error(`no ${EARLY_HOUR}:00 in Toronto on ${key}`);
 }
 
 /** Whether the week can be built: "" or why not yet. Hours are hour indexes (unix hours). */

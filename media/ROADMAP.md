@@ -502,10 +502,13 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
 
 - [ ] **F20. Week in Gold up for the Tuesday maintenance, Semaine en Or at noon (Kevin, Dec 24: "make weekly finish earlier on Tuesdays instead?
   in best world we get them during patch server downtime").** The US servers go down Tuesday at 10 AM Toronto for an hour
-  (noon on Dec 8). A weekly renders in 1 h 20 to 2 h 50, so from the week of Dec 29 both are made in the night from the 7 days
-  to midnight Toronto (05:00 UTC, `collector/weekly-early.ts`, `media/weekly_early.py`). Week in Gold goes public at 9:50 AM,
-  Semaine en Or at noon (Kevin, Dec 24: "semaine en or fix so it airs at an optimal time tuesday noonish").
-  English from 12:30 AM, French right after; the daily at 7:30 AM keeps its slot. Podcasts, the app and the economy page keep
+  (noon on Dec 8). A weekly renders in 1 h 20 to 2 h 50. Week in Gold goes public at 9:50 AM, Semaine en Or at noon (Kevin, Dec 24:
+  "semaine en or fix so it airs at an optimal time tuesday noonish"). Kevin, Dec 24: "Start weeklies later" (they had started at 12:30 AM
+  and would have waited 5 to 8 hours): from the week of Dec 29 they start at 6:35 and 8:35 AM Toronto, about three hours before
+  their times, from the 7 days to 6 AM (`collector/weekly-early.ts`, `media/weekly_early.py`, `release.WEEKLY_*`), summer and winter.
+  That covers the slowest render, or a usual one that fails and is made again; the usual wait is under two hours. A late one goes
+  public when it is finished and is still made up to 72 hours after its week ends, once ("make sure shows are not skipped even
+  if they dont start on time"); the render watch starts either one again 20 minutes after its time. Podcasts, the app and the economy page keep
   the full reset-to-reset week, so their figures can differ a little from the shows'. Left: check on Dec 29 that
   they were up by 10 AM and 12:05 PM with the same figures, then tick this. The owner dashboard lists one time for the weekly (the
   English one); a row for the French one needs a small change there. Later idea, not asked: in a week with a big patch, open on what the patch does.
