@@ -656,19 +656,20 @@ ideas to make this polished and professional? (free ai)", then "Start both" (Fre
 - [ ] **N7. Semaine en Or, the French podcast.** Kevin, Dec 24: "we create podcast in frnech and I nglish two shows". Its own
   show beside GoldCandle Weekly: Grix and Mags in Québécois (`media/podcast_fr.py`), written in French from the same verified
   recap, own feed (`podcast-fr/feed.xml`), title and night-blue cover, Wednesday from 5 AM Toronto. Every line is heard back by
-  a French recogniser and read again when it blurs. Who: Claude. Size: L. Status: built Dec 24 on branch
-  `claude/goldcandle-podcast-fr`, off. Samples: Kevin's project files, `goldcandle-podcast-fr/`. Left:
-  - [ ] Kevin hears the first episode and picks Mags's French voice (`media/fr_cohost.py`), then the switch file
-    `GOLDCANDLE_PODCAST_FR_AUTOPOST` goes on main (his yes).
+  a French recogniser and read again when it blurs. Who: Claude. Size: L. Status: built and merged Dec 24
+  (PR 423), off. Samples: Kevin's project files, `goldcandle-podcast-fr/`. Left:
+  - [x] Mags's French voice: Kevin, Dec 24: "Voice 1", the deep one of the first episode (`media/assets/voices/fr/mags.mp3`).
+  - [ ] Going public, first on Wednesday Dec 30: the switch file `GOLDCANDLE_PODCAST_FR_AUTOPOST` on main (Kevin's yes).
   - [ ] After its first public episode: submit the feed to Spotify as a second show (as N5; terms and code are his).
   - [ ] Blizzard's posts are in English, so the French show names only their kind and day. Later: a checked French summary.
   - [ ] Zip and Fenwick in French (two more Québécois goblin voices), if Kevin wants the whole crew.
   - [ ] A line for the French podcast in the French video's description, once its feed is public.
-- [ ] **N8. Podcasts start on time.** Found Dec 24 while checking Dec 29: both shows' runs hung on GitHub crons, and here those
+- [x] **N8. Podcasts start on time.** Found Dec 24 while checking Dec 29: both shows' runs hung on GitHub crons, and here those
   lag by hours or are skipped (the half-hourly catch-up cron ran 4 times in 20 hours). `media/podcast_start.py` and
   `goldcandle-podcast-start.yml` start each show on the collector's signal once its recap is out, once a week, from this
   week's recap only. Also fixed there: the harbour bed could come out one sample short of the cold open and crash the mix after
-  every line was read (about 1 week in 16, both shows). Who: Claude. Size: S. Status: same branch as N7; needs to be on main before Tuesday Dec 29.
+  every line was read (about 1 week in 16, both shows). Who: Claude. Size: S. Status: done, merged Dec 24 (PR 423).
+  Check on Dec 29 that the first episode came out between about 1 and 2 PM Toronto.
 
 ### Phase 15: alerts with real analysis (Kevin, Dec 23)
 Kevin, Dec 23: "review the latest alert video that went live the script seems very basic, no analysis no stats othrr that
