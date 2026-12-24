@@ -50,7 +50,13 @@ def convert(inp, out):
     cfg = hf_hub_download("myshell-ai/OpenVoiceV2", "converter/config.json")
     ckpt = hf_hub_download("myshell-ai/OpenVoiceV2", "converter/checkpoint.pth")
     torch.set_num_threads(os.cpu_count() or 4)
-    tc = ToneColorConverter(cfg, device="cpu", enable_watermark=False); tc.load_ckpt(ckpt)
+    # The converter always loads its audio watermark model (wavmark) at start; these clips are private review clips, so
+    # a stand-in module skips that download, and the converter is told it has no watermark model (it then adds none).
+    import types
+    class _NoMark:
+        def to(self, *_): return self
+    sys.modules.setdefault("wavmark", types.SimpleNamespace(load_model=lambda *a, **k: _NoMark()))
+    tc = ToneColorConverter(cfg, device="cpu"); tc.watermark_model = None; tc.load_ckpt(ckpt)
     inp, out = pathlib.Path(inp), pathlib.Path(out); work = out / "work"; work.mkdir(parents=True, exist_ok=True)
     se = {}
     def emb(kind, i):
