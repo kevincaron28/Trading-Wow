@@ -9,7 +9,8 @@ shows, and what this does about it:
   width between them, then circle slowly.
 * every move snapped in and out in a third of a second with both hands in step: slower ease, a small settle, the
   right hand a frame or two behind the left and the fingers behind the hand.
-* the coin flip happened behind the sign-off card: the hand now comes up beside his head.
+* the coin flip happened behind the sign-off card: the hand came up beside his head (Dec 24: now a fist beside
+  his chest, elbow down, as a real thumb flip).
 Targets are measured from the rig, as in grix_motion, so a changed body or camera still works.
 """
 import bpy
@@ -20,6 +21,9 @@ import arm_checks as AC
 IN, OUT = .5, .6          # seconds to reach a pose and to come home (were .32 and .36)
 SETTLE = .16              # after arriving, ease back from a slight overshoot
 OVER = 1.06
+# Coin flip hand (Dec 24): shares of shoulder width out to his right, arm length forward, desk -> chin height
+FLIP_AT = (.70, .50, .45)
+FLICK_AT = (.70, .53, .53)
 LAG_R, LAG_FINGERS = AC.LAG_R, AC.LAG_FINGERS  # frames
 
 
@@ -344,11 +348,17 @@ def library(H):
                                                    pole=Vector((.6, .4, -1)), along=Vector((.5, -.3, .95)),
                                                    normal=Vector((-.25, -1, .1)), curl=(0, 1.0, 1.1, 1.15), thumb=.6)}, close)
     if "R" in H.shoulder:
-        for key, z, along, normal, curl in (("flip", .74, (.3, -.8, .1), (0, 0, 1), (.28, .34, .42, .5)),
-                                            ("flick", .86, (.25, -.6, .6), (0, .35, 1), (.12, .18, .26, .34))):
-            lib[key] = _fit(H, key, {"R": dict(target=Vector((-.72 * sw, mid.y - .34 * A, desk + z * rise)),
-                                               pole=Vector((-.5, .5, -1)), along=Vector(along), normal=Vector(normal),
-                                               curl=curl, thumb=.25)}, three or close)
+        # The coin flip as people do it (Dec 24, Kevin: "reseaech real movements ... i dtill have a feeling the
+        # rotations are the erong way"): a loose fist, thumb up and tucked under the index finger with the coin on the
+        # thumbnail, the elbow down by the ribs and the fist beside the chest (in the close-up), the wrist about straight; the
+        # thumb snaps up and the hand lifts a little. Before, the elbow rose out to the side, the hand came up beside
+        # the jaw palm-up, and to turn the palm up from there the forearm was twisted about 175 degrees, past where a
+        # forearm can turn (and the wrist was tipped back 48 degrees). Palm facing in = the forearm's thumb-up middle.
+        fist = (1.55, 1.5, 1.3, 1.2)     # a closed fist: knuckles 80-90, middle joints 95-100, end joints 65 degrees
+        for key, (x, y, z), along, thumb in (("flip", FLIP_AT, (.12, -1, .3), .9), ("flick", FLICK_AT, (.1, -1, .45), 0.0)):
+            lib[key] = _fit(H, key, {"R": dict(target=Vector((-x * sw, mid.y - y * A, desk + z * rise)),
+                                               pole=Vector((-.25, .7, -1)), along=Vector(along), normal=Vector((1, 0, .12)),
+                                               curl=fist, thumb=thumb)}, three or close)
     for s in H.shoulder:
         tap = H.pose({s: dict(curl=(*AC.TAP_CURL, 0, 0), thumb=0)})
         lib["tap" + s] = {b: (q if b.endswith("." + s) else H.rest[b]) for b, q in tap.items()}
@@ -365,10 +375,15 @@ def key(rig, pose, frame, bones=None, lag=True):
         pb.keyframe_insert("rotation_quaternion", frame=frame + late)
 
 
+TURN_BONES = ("lowerarm02", "wrist")
+
+
 def overshoot(rest, pose, w=OVER):
     """The pose carried a little past itself, for the settle."""
     out = {}
     for b, q in pose.items():
+        if b.startswith(TURN_BONES):   # Dec 24: carrying the forearm's turn past itself took palms-up 10 degrees past
+            out[b] = q; continue       # where a forearm turns (joint check, GitHub test); the arm settles, the hand doesn't
         delta = rest[b].inverted() @ q
         if delta.w < 0: delta.negate()
         axis, angle = delta.to_axis_angle()
