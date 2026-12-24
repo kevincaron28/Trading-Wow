@@ -15,11 +15,13 @@ import argparse, datetime as d, json, os, pathlib, re, shutil, subprocess, sys
 from zoneinfo import ZoneInfo
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "media"))
 import french  # noqa: E402  the French weekly (media/french.py): switch, key suffix, start window
+import release, weekly_early  # noqa: E402  the weeklies made for the Tuesday maintenance (Kevin, Dec 24)
 
 # Tie-break order when two episodes' data would go stale at the same time (the most urgent one renders first).
 ORDER = ("alert", "raid", "weekly", "daily", "news", "gap")
-# Earliest start in UTC (Toronto winter time is 5 hours behind): daily 7:30 AM, weekly Tuesday 10:30 AM (both set by when
-# their data is ready, in candidates), raid prep Tuesday and Friday 9:30 AM (after the daily, from the same 7 AM recap),
+# Earliest start in UTC (Toronto winter time is 5 hours behind): daily 7:30 AM, weekly Tuesday 12:30 AM, to be up when the
+# servers go down at 10 AM (10:30 AM until Dec 22; both set by when their data is ready, in candidates), raid prep Tuesday
+# and Friday 9:30 AM (after the daily, from the same 7 AM recap),
 # faction show Sunday 4:30 PM (it reads the latest prices when it starts, so it starts late and airs at 7 PM; Kevin,
 # Dec 22: no show airing old information; media/release.py).
 START = {"raid": (14, 30), "gap": (21, 30)}
@@ -45,13 +47,28 @@ def wowhead_keys():
     return [k for k in keys if isinstance(k, str) and len(k) <= 22]
 
 
+def weekly_ready(key):
+    """UTC (hour, minute) from which the weekly of this day may start."""
+    return release.WEEKLY_READY if release.early_weekly(key) else (15, 30)
+
+
+def weekly_args(key, now, out):
+    """(extra produce.py arguments, "") for the weekly of this reset day, or (None, why it waits). A week made for the
+    maintenance reads its own file; once the published recap is out and there is no such file, that one is read as before."""
+    if not release.early_weekly(key): return [], ""
+    path, why = weekly_early.recap_file(key[:10], out.parent / "weekly-early", now)
+    if path: return ["--recap", str(path)], ""
+    return ([], "") if now >= weekly_early.open_until(key) else (None, why)
+
+
 def candidates(now, only=None):
     # The day's recap is ready half an hour after the day ends: 12:00 UTC from 22 Dec 2026 on, 13:00 UTC before (7 AM
     # Toronto, Kevin, Dec 21; collector/recaps.ts dayEnd).
     end_h = 12 if now.date() >= d.date(2026, 12, 22) else 13
     day = now.date() if (now.hour, now.minute) >= (end_h, 30) else now.date() - d.timedelta(days=1)
-    # Weekly: the last US weekly reset (Tuesday 15:00 UTC) whose reset-to-reset recap is ready (from 15:30 UTC).
-    wday = now.date() if (now.hour, now.minute) >= (15, 30) else now.date() - d.timedelta(days=1)
+    # Weekly: the last US weekly reset (Tuesday 15:00 UTC) whose recap is ready: from 05:30 UTC that day for the early week
+    # made for the maintenance (media/weekly_early.py, from Dec 29), else the reset-to-reset one from 15:30 UTC.
+    wday = now.date() if (now.hour, now.minute) >= weekly_ready(now.date().isoformat()) else now.date() - d.timedelta(days=1)
     wkey = (wday - d.timedelta(days=(wday.weekday() - 1) % 7)).isoformat()
     keys = {"raid": day.isoformat(), "weekly": wkey, "daily": day.isoformat(), "news": now.date().isoformat(),
             "alert": now.astimezone(ET).date().isoformat(), "gap": now.date().isoformat()}
@@ -72,7 +89,7 @@ def french_ready(now, key, made, due, on=None):
     hours of its reset, and nothing else is due (due: the shows this run could make, English or not). A reason string when
     it may not, "" when it may."""
     if not (french.on() if on is None else on): return "the French weekly is off"
-    if not french.in_window(now): return "outside the French weekly's start window"
+    if not french.in_window(now, key): return "outside the French weekly's start window"
     week = key[: -len(french.SUFFIX)]
     if not (made(("weekly", week)) if callable(made) else ("weekly", week) in made): return "the English weekly isn't made yet"
     try: reset = d.datetime.combine(d.date.fromisoformat(week), d.time(15), d.timezone.utc)
@@ -86,6 +103,8 @@ def make_by(now, kind, post_by, key=""):
     """When this show has to have started: its Post by time, or the end of the UTC day if it can't be made after that.
     A Wowhead story's Short (key ...-w<id>) can be made for a day after the story, so its Post by time is its limit."""
     if kind not in SAME_DAY or "-w" in key: return post_by
+    if kind == "weekly" and release.early_weekly(key):   # up when the servers go down (Kevin, Dec 24)
+        return min(post_by, d.datetime.combine(d.date.fromisoformat(key[:10]), d.time(*release.WEEKLY_START_BY), d.timezone.utc))
     if kind == "alert":
         return min(post_by, d.datetime.combine(now.astimezone(ET).date(), d.time(ALERT_HOURS[1]), ET).astimezone(d.timezone.utc))
     return min(post_by, d.datetime.combine(now.date() + d.timedelta(days=1), d.time(0), d.timezone.utc))
@@ -171,13 +190,17 @@ SKIP_ALERT_H = 2
 SKIP_LOOKBACK_D = 3
 
 
+def normal_start(kind, key):
+    return weekly_ready(key) if kind == "weekly" else NORMAL_START[kind]
+
+
 def skip_overdue(kind, key, now):
     """True when a scheduled show for this key is due and SKIP_ALERT_H hours past its normal start (UTC)."""
     if kind not in SCHEDULED: return False
     try: day = d.date.fromisoformat(key[:10])
     except ValueError: return False
     if day.weekday() not in SCHEDULED[kind] or (now.date() - day).days > SKIP_LOOKBACK_D: return False
-    h, m = NORMAL_START[kind]
+    h, m = normal_start(kind, key)
     return now >= d.datetime.combine(day, d.time(h, m), d.timezone.utc) + d.timedelta(hours=SKIP_ALERT_H)
 
 
@@ -187,7 +210,7 @@ def latest_start(kind, key):
     if kind not in NORMAL_START: return None
     try: day = d.date.fromisoformat(key[:10])
     except ValueError: return None
-    h, m = NORMAL_START[kind]
+    h, m = normal_start(kind, key)
     return d.datetime.combine(day, d.time(h, m), d.timezone.utc) + d.timedelta(hours=SKIP_ALERT_H)
 
 
@@ -308,7 +331,10 @@ def main():
             if kind == "weekly" and key < now.date().isoformat() and not already_made("daily", now.date().isoformat()):
                 print("late weekly waits for today's daily:", key); continue
             out = a.out / (kind if "-w" not in key else f"{kind}-{key}")   # each Wowhead story plans in its own folder
-            r = subprocess.run([sys.executable, "media/produce.py", "--kind", kind, "--key", key, "--out", str(out), "--plan-only"],
+            extra, why = weekly_args(key, now, a.out) if kind == "weekly" else ([], "")
+            if extra is None:
+                print("weekly not this run:", key, why); skip_alert(kind, key, why, now); continue
+            r = subprocess.run([sys.executable, "media/produce.py", "--kind", kind, "--key", key, "--out", str(out), "--plan-only", *extra],
                                capture_output=True, text=True)
             print(kind, key, r.stdout[-800:], r.stderr[-800:])
             source_alert(kind, key, r.stdout, r.stderr, r.returncode != 0)
@@ -338,12 +364,14 @@ def main():
         if not left and not a.only and french.on():
             fk = french_key(now)
             why = french_ready(now, fk[1], lambda x: x in made or already_made(*x), due)
-            if why: print("French weekly not this run:", why)
-            elif already_made(*fk): print("already made", *fk)
+            made_fr = not why and already_made(*fk)
+            extra, late = weekly_args(fk[1], now, a.out) if not why and not made_fr else (None, "")
+            if why or late: print("French weekly not this run:", why or late)
+            elif made_fr: print("already made", *fk)
             else:
                 out = a.out / "weekly-fr"
                 r = subprocess.run([sys.executable, "media/produce.py", "--kind", "weekly", "--key", fk[1][: -len(french.SUFFIX)],
-                                    "--lang", "fr", "--out", str(out), "--plan-only"], capture_output=True, text=True)
+                                    "--lang", "fr", "--out", str(out), "--plan-only", *extra], capture_output=True, text=True)
                 print("weekly (French)", fk[1], r.stdout[-800:], r.stderr[-800:])
                 if (out / "episode.json").exists() and (out / "publication.json").exists():
                     due.append((1, post_by(out / "publication.json", "weekly"), 1, len(ORDER), 0, "weekly", fk[1]))
@@ -368,6 +396,9 @@ def main():
             print("due, most urgent first:", [(x[-2], x[-1], x[1].isoformat()) for x in due])
         write_queue(a.out, now, ([(pick, titles.get(pick, ""), None)] if left else [])
                     + [((x[-2], x[-1]), titles.get((x[-2], x[-1]), ""), x[1]) for x in due])
+    new = sorted((a.out.parent / "weekly-early" / "new").glob("weekly-*.json"))
+    if new:   # the plan job keeps the week built now, so the other language and later runs tell the same figures
+        with open(env_file, "a") as f: f.write(f"WEEKLY_RECAP_KEY={new[-1].stem[len('weekly-'):]}\n")
     with open(out_file, "a") as f:
         f.write(f"go={'true' if pick else 'false'}\n"); f.write(f"kind={pick[0] if pick else ''}\n")
     if pick:
