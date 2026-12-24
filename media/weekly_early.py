@@ -64,15 +64,15 @@ def kept(key, gh=_gh):
     return None
 
 
-def build(key, out, now):
-    """Builds the early week from the data branch into `out`. Returns "" or why not."""
+def from_data(script, key, out, now):
+    """Runs collector/<script> on the newest public prices, writing `out`. Returns "" or why not. Also media/live_day.py's."""
     url = f"https://github.com/{os.environ.get('GITHUB_REPOSITORY') or REPO}"
     with tempfile.TemporaryDirectory() as t:
         steps = [["git", "init", "-q", t], ["git", "-C", t, "remote", "add", "origin", url],
                  ["git", "-C", t, "sparse-checkout", "set", "--no-cone", *FILES],
                  ["git", "-C", t, "fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", "data"],
                  ["git", "-C", t, "checkout", "-q", "FETCH_HEAD"],
-                 ["node", "--max-old-space-size=4096", str(ROOT / "collector" / "weekly-early.ts"), t, key[:10], str(out), "--now", now.isoformat()]]
+                 ["node", "--max-old-space-size=4096", str(ROOT / "collector" / script), t, key[:10], str(out), "--now", now.isoformat()]]
         for cmd in steps:
             try: r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
             except (OSError, subprocess.TimeoutExpired) as e: return f"{cmd[0]} did not finish: {type(e).__name__}"
@@ -80,6 +80,13 @@ def build(key, out, now):
                 said = (r.stdout.strip() if r.returncode == 3 else r.stderr.strip() or r.stdout.strip()).splitlines()
                 return said[-1][:200] if said else f"{cmd[0]} failed ({r.returncode})"
         print(r.stdout.strip())
+    return ""
+
+
+def build(key, out, now):
+    """Builds the early week from the data branch into `out`. Returns "" or why not."""
+    why = from_data("weekly-early.ts", key, out, now)
+    if why: return why
     try: ok = valid(json.loads(pathlib.Path(out).read_text()), key)
     except (OSError, ValueError): ok = False
     return "" if ok else "the built week isn't the one asked for"

@@ -15,11 +15,12 @@ import argparse, datetime as d, json, os, pathlib, re, shutil, subprocess, sys
 from zoneinfo import ZoneInfo
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "media"))
 import french  # noqa: E402  the French weekly (media/french.py): switch, key suffix, start window
-import release, weekly_early  # noqa: E402  the weeklies made for the Tuesday maintenance (Kevin, Dec 24)
+import live_day, release, weekly_early  # noqa: E402  the weeklies made for the Tuesday maintenance (Kevin, Dec 24)
 
 # Tie-break order when two episodes' data would go stale at the same time (the most urgent one renders first).
 ORDER = ("alert", "raid", "weekly", "daily", "news", "gap")
-# Earliest start in UTC (Toronto winter time is 5 hours behind): daily 7:30 AM, weekly Tuesday 12:30 AM, to be up when the
+# From Dec 25 the daily, raid prep and the faction show start at media/live_day.py's times, with the newest prices.
+# Until then: earliest start in UTC (Toronto winter time is 5 hours behind): daily 7:30 AM, weekly Tuesday 12:30 AM, to be up when the
 # servers go down at 10 AM (10:30 AM until Dec 22; both set by when their data is ready, in candidates), raid prep Tuesday
 # and Friday 9:30 AM (after the daily, from the same 7 AM recap),
 # faction show Sunday 4:30 PM (it reads the latest prices when it starts, so it starts late and airs at 7 PM; Kevin,
@@ -72,7 +73,11 @@ def candidates(now, only=None):
     wkey = (wday - d.timedelta(days=(wday.weekday() - 1) % 7)).isoformat()
     keys = {"raid": day.isoformat(), "weekly": wkey, "daily": day.isoformat(), "news": now.date().isoformat(),
             "alert": now.astimezone(ET).date().isoformat(), "gap": now.date().isoformat()}
-    kinds = [only] if only else [k for k in ORDER if (now.hour, now.minute) >= START.get(k, (0, 0))
+    if live_day.on(now):
+        keys.update({k: live_day.today(now) for k in live_day.START})
+        closed = [k for k in live_day.START if not live_day.is_open(k, now)]
+    else: closed = [k for k, t in START.items() if (now.hour, now.minute) < t]
+    kinds = [only] if only else [k for k in ORDER if k not in closed
                                   and (k != "alert" or ALERT_HOURS[0] <= now.astimezone(ET).hour < ALERT_HOURS[1])]
     return [(k, keys[k]) for k in kinds]
 
@@ -102,6 +107,7 @@ def french_ready(now, key, made, due, on=None):
 def make_by(now, kind, post_by, key=""):
     """When this show has to have started: its Post by time, or the end of the UTC day if it can't be made after that.
     A Wowhead story's Short (key ...-w<id>) can be made for a day after the story, so its Post by time is its limit."""
+    if live_day.live(kind, key): return live_day.start(kind, key)   # due the moment it may start, ahead of an alert or news
     if kind not in SAME_DAY or "-w" in key: return post_by
     if kind == "weekly" and release.early_weekly(key):   # up when the servers go down (Kevin, Dec 24)
         return min(post_by, d.datetime.combine(d.date.fromisoformat(key[:10]), d.time(*release.WEEKLY_START_BY), d.timezone.utc))
@@ -200,8 +206,7 @@ def skip_overdue(kind, key, now):
     try: day = d.date.fromisoformat(key[:10])
     except ValueError: return False
     if day.weekday() not in SCHEDULED[kind] or (now.date() - day).days > SKIP_LOOKBACK_D: return False
-    h, m = normal_start(kind, key)
-    return now >= d.datetime.combine(day, d.time(h, m), d.timezone.utc) + d.timedelta(hours=SKIP_ALERT_H)
+    return now >= latest_start(kind, key)
 
 
 def latest_start(kind, key):
@@ -210,6 +215,7 @@ def latest_start(kind, key):
     if kind not in NORMAL_START: return None
     try: day = d.date.fromisoformat(key[:10])
     except ValueError: return None
+    if live_day.live(kind, key[:10]): return live_day.start(kind, key[:10]) + d.timedelta(hours=SKIP_ALERT_H)
     h, m = normal_start(kind, key)
     return d.datetime.combine(day, d.time(h, m), d.timezone.utc) + d.timedelta(hours=SKIP_ALERT_H)
 
@@ -328,12 +334,17 @@ def main():
             story = kind == "news" and "-w" in key
             if (kind, key) in made: continue
             # Kevin, Dec 23 ("Daily first"): a weekly recap that missed its own day waits until today's daily is made.
-            if kind == "weekly" and key < now.date().isoformat() and not already_made("daily", now.date().isoformat()):
+            # From Dec 25 the daily starts in the evening, so the weekly only waits once the daily may start.
+            today = live_day.today(now) if live_day.on(now) else now.date().isoformat()
+            if kind == "weekly" and key < today and (live_day.is_open("daily", now) or not live_day.on(now)) and not already_made("daily", today):
                 print("late weekly waits for today's daily:", key); continue
             out = a.out / (kind if "-w" not in key else f"{kind}-{key}")   # each Wowhead story plans in its own folder
             extra, why = weekly_args(key, now, a.out) if kind == "weekly" else ([], "")
+            if kind in ("daily", "raid") and live_day.live(kind, key):   # its own 24 hours, up to the newest prices
+                path, why = live_day.recap_file(key, a.out.parent / "live-day", now)
+                extra = ["--live", str(path)] if path else None
             if extra is None:
-                print("weekly not this run:", key, why); skip_alert(kind, key, why, now); continue
+                print(kind, "not this run:", key, why); skip_alert(kind, key, why, now); continue
             r = subprocess.run([sys.executable, "media/produce.py", "--kind", kind, "--key", key, "--out", str(out), "--plan-only", *extra],
                                capture_output=True, text=True)
             print(kind, key, r.stdout[-800:], r.stderr[-800:])

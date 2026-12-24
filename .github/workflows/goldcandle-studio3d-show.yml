@@ -164,7 +164,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           AI_DIR: ${{ runner.temp }}/ai-polish
         run: bash studio3d/ci/install_ai_polish.sh
-      - name: Node, for the week made ahead of the Tuesday maintenance (collector/weekly-early.ts)
+      - name: Node, for the shows' own figures: the week for the Tuesday maintenance and the last 24 hours (collector/weekly-early.ts, live-day.ts)
         if: env.AUTO == 'true'
         continue-on-error: true
         uses: actions/setup-node@v4

@@ -15,6 +15,8 @@ best world we get them during patch server downtime"): the US servers go down fo
 Toronto, for an hour and longer in a big patch week. The French one (Semaine en Or) goes public at noon that day (Kevin,
 Dec 24: "semaine en or fix so it airs at an optimal time tuesday noonish"). Both are made in the night from a week that
 closes at 05:00 UTC (weekly_early.py) and held until then; one that is finished later goes public at once.
+From Dec 25 the daily, raid prep and the faction show start in the afternoon and evening with the newest prices (media/live_day.py;
+Kevin, Dec 24: "move all three but make sure information doesnt start stalle to long") and are never held, not even at night.
 The publish job skips a show that is held for the morning; the catch-up job (media/catch_up.py, every 30 minutes) posts
 it once 7 AM has passed.
 
@@ -25,6 +27,9 @@ The repository variable GOLDCANDLE_RELEASE_TIMES=off drops the night hold too (e
 from __future__ import annotations
 import datetime as dt, json, os, re, sys
 from zoneinfo import ZoneInfo
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import live_day   # noqa: E402  the daily, raid prep and faction show from Dec 25: late start, fresh prices, never held
 
 TORONTO = ZoneInfo("America/Toronto")
 REGULAR = ("daily", "raid", "weekly", "gap")   # alert and news: always at once
@@ -71,7 +76,7 @@ def release_at(kind, made_at, env=None, key=""):
     """When a show of this kind, finished at made_at (aware datetime), goes public; None means at once. A regular show
     finished between midnight and 7 AM Toronto waits until 7 AM that morning; any other time it goes out at once. A weekly
     (key: its reset day) finished before its Tuesday time waits for it."""
-    if not on(env) or kind not in REGULAR:
+    if not on(env) or kind not in REGULAR or live_day.live(kind, key):
         return None
     if kind == "weekly" and early_weekly(key) and made_at < weekly_public(key):
         return weekly_public(key)
@@ -99,7 +104,7 @@ def waiting(md, now, made_at=None, env=None):
 
 
 # When each regular show may start, in UTC (studio3d/show_pick.py: START and the recap times in candidates), and on which
-# weekdays (0 = Monday). The daily and the weekly start when their recap is ready (the French weekly right after the English).
+# weekdays (0 = Monday). Until Dec 24 for the daily, raid prep and the faction show (then media/live_day.py START). The daily and the weekly start when their recap is ready (the French weekly right after the English).
 STARTS = {"daily": ((12, 30), range(7)), "weekly": (WEEKLY_READY, (1,)), "raid": ((14, 30), (1, 4)), "gap": ((21, 30), (6,))}
 
 
@@ -114,7 +119,7 @@ def schedule(now=None, minutes=None):
     for kind, ((h, m), days) in STARTS.items():
         for i in range(9):
             day = now.date() + dt.timedelta(days=i)
-            start = dt.datetime.combine(day, dt.time(h, m), dt.timezone.utc)
+            start = live_day.start(kind, day.isoformat()) if live_day.live(kind, day.isoformat()) else dt.datetime.combine(day, dt.time(h, m), dt.timezone.utc)
             if day.weekday() in days and start > now:
                 done = start + dt.timedelta(minutes=minutes[kind])
                 out.append({"kind": kind, "start": iso(start), "release": iso(release_at(kind, done, key=day.isoformat()) or done)})

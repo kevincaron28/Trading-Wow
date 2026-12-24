@@ -43,6 +43,18 @@ class FindTests(unittest.TestCase):
         self.assertEqual(rr.candidates([run(30, hours_ago=25), run(31, event="workflow_dispatch"), run(32, branch="dev"),
                                         run(33, status="in_progress", conclusion=None), run(34, "success"), run(50)], 40, NOW), [])
 
+    def test_an_evening_show_with_old_prices_starts_over(self):
+        # Kevin, Dec 24: old prices are useless. From Dec 25 a stopped show is picked up within two hours of its first start only.
+        ep, now = "goldcandle-113-daily-2026-12-25", dt.datetime(2026, 12, 26, 1, 0, tzinfo=dt.timezone.utc)   # 8 PM Toronto
+        def at(i, h): return {**run(i), "created_at": iso(now - dt.timedelta(hours=h))}
+        self.plans = {30: {"publication.json": {"episode_id": ep}}, 31: {"publication.json": {"episode_id": ep}, "resume.json": {"root": 30, "frames_from": [30]}}}
+        a = {30: arts("show-plan", "show-anchor-stage"), 31: arts("show-plan")}
+        self.assertEqual(rr.find(ep, 40, [at(30, 1.5)], a.get, self.read, now)["root"], 30)
+        self.assertIsNone(rr.find(ep, 40, [at(30, 2.5)], a.get, self.read, now))
+        self.assertIsNone(rr.find(ep, 40, [at(31, 0.5), at(30, 2.5)], a.get, self.read, now))      # its prices are run 30's
+        self.assertEqual(rr.unfinished([at(30, 1.5)], a.get, self.read, lambda e: False, now)["episode"], ep)
+        self.assertIsNone(rr.unfinished([at(31, 0.5), at(30, 2.5)], a.get, self.read, lambda e: False, now))
+
     def test_a_run_that_never_staged_its_scene_has_nothing_to_lend(self):
         self.plans = {30: {"publication.json": {"episode_id": EP}}}
         self.assertIsNone(rr.find(EP, 40, [run(30)], {30: arts("show-plan")}.get, self.read, NOW))

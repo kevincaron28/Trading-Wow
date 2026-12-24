@@ -510,6 +510,16 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   they were up by 10 AM and 12:05 PM with the same figures, then tick this. The owner dashboard lists one time for the weekly (the
   English one); a row for the French one needs a small change there. Later idea, not asked: in a week with a big patch, open on what the patch does.
 
+- [x] **F21. Daily, raid prep and faction show in the evening, with fresh prices (Kevin, Dec 24: "review our schedule for every show",
+  then "move all three but make sure information doesnt start stalle to long if a show stayts a couple hours without posting after
+  rendering prices because useless").** From Dec 25 (`media/live_day.py`, Toronto times): raid prep starts Tuesday and Friday 2:35 PM
+  (public about 4 to 5 PM), the faction show Sunday 3:35 PM (about 5 to 6 PM), the daily 5:35 PM (about 7 to 8 PM). Each reads the
+  newest prices when it starts and posts the moment it is finished, never held, so its prices are about 2 to 3 hours old when it is up.
+  The daily and raid prep tell their own 24 hours up to that snapshot (`collector/live-day.ts`), so their figures differ from the
+  app's and Discord's 7 AM recap. A stopped show is picked up only within 2 hours; later it starts over with new prices.
+  Why evening: gold traded per hour on US PvP Horde peaks around 7 PM (hourly sales, 17 days, Nov 20 to Dec 23). Next: compare
+  views with the two weeks before, around Jan 8. Who: Claude. Size: M. Free.
+
 **Suggested order:** F1 first, because February 4 is a fixed date and the first hours can't be collected later; then F2 and
 F3, which reuse what the news and raid shows already read; then F4 and F5. Nothing public changes until Kevin has seen a
 sample.
