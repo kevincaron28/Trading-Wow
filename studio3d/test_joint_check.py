@@ -38,10 +38,47 @@ class Elbow(unittest.TestCase):
 
 class Fingers(unittest.TestCase):
     def test_sign(self):
-        palm = (0, 0, -1)                    # palm faces down, fingers along -y
-        self.assertGreater(J.finger_bend((0, -1, 0), (0, -.7, -.7), palm), 40)    # curls toward the palm
-        self.assertLess(J.finger_bend((0, -1, 0), (0, -.7, .7), palm), -40)       # bends back
-        self.assertAlmostEqual(J.finger_bend((0, -1, 0), (0, -1, 0), palm), 0.0)
+        along, palm = (0, -1, 0), (0, 0, -1)            # fingers forward, palm faces down
+        k = (1, 0, 0)                                   # along x palm
+        self.assertGreater(J.finger_bend(along, (0, -.7, -.7), k), 40)    # curls toward the palm
+        self.assertLess(J.finger_bend(along, (0, -.7, .7), k), -40)       # bends back
+        self.assertAlmostEqual(J.finger_bend(along, along, k), 0.0)
+
+    def test_a_curled_finger_still_measures_right(self):
+        # Dec 24: measured about the palm normal, a knuckle bent 80 degrees made the next joint read as bent back
+        k = (1, 0, 0)
+        prev = (0, -.17, -.98)                          # first bone pointing almost straight into the palm
+        self.assertGreater(J.finger_bend(prev, (0, .5, -.87), k), 30)     # the middle joint keeps curling: positive
+
+
+class Turn(unittest.TestCase):
+    # right arm: upper arm hanging, forearm forward (-y); the body's middle is +x
+    U, F, MED = (0, 0, -1), (0, -1, 0), (1, 0, 0)
+
+    def test_forearm_turn_directions(self):
+        self.assertAlmostEqual(AC.forearm_turn(self.U, self.F, (1, 0, 0), self.MED), 0.0)     # palm in, thumb up
+        self.assertAlmostEqual(AC.forearm_turn(self.U, self.F, (0, 0, 1), self.MED), 90.0)    # palm up
+        self.assertAlmostEqual(AC.forearm_turn(self.U, self.F, (0, 0, -1), self.MED), -90.0)  # palm down
+        self.assertAlmostEqual(abs(AC.forearm_turn(self.U, self.F, (-1, 0, 0), self.MED)), 180.0)   # palm out: impossible
+        self.assertIsNone(AC.forearm_turn(self.U, (0, 0, -1), (1, 0, 0), self.MED))          # straight elbow
+
+    def test_left_arm_mirrors(self):
+        self.assertAlmostEqual(AC.forearm_turn(self.U, self.F, (-1, 0, 0), (-1, 0, 0)), 0.0)
+        self.assertAlmostEqual(AC.forearm_turn(self.U, self.F, (0, 0, 1), (-1, 0, 0)), 90.0)
+
+    def test_limit_turns_the_palm_back(self):
+        for palm, want in (((-1, 0, .1), AC.SUPINATION_MAX), ((-1, 0, -.1), -AC.PRONATION_MAX)):
+            a, n, turned, _ = AC.limit_hand(self.U, self.F, (0, -1, 0), palm, self.MED)
+            self.assertAlmostEqual(AC.forearm_turn(self.U, self.F, n, self.MED), want, places=3)
+        a, n, turned, tilted = AC.limit_hand(self.U, self.F, (0, -1, 0), (.3, 0, 1), self.MED)
+        self.assertEqual((turned, tilted), (0.0, 0.0))
+
+    def test_wrist_tip_limit_both_hands(self):
+        for hand in (1.0, -1.0):
+            for along in ((-.7, -.7, 0), (.7, -.7, 0)):
+                a, n, _, _ = AC.limit_hand(self.U, self.F, along, (0, 0, -1), self.MED, hand)
+                u = AC.wrist_angles(self.F, a, n, hand)[1]
+                self.assertTrue(-AC.RADIAL_MAX - .1 <= u <= AC.ULNAR_MAX + .1, (hand, along, u))
 
 
 class Judge(unittest.TestCase):
@@ -54,7 +91,9 @@ class Judge(unittest.TestCase):
 
     def test_each_limit_is_caught(self):
         for bad in (dict(backward=True), dict(off=AC.ELBOW_OFF_MAX + 1), dict(fold=AC.ELBOW_FLEX_MAX + 1),
-                    dict(wrist=AC.WRIST_MAX_DEG + J.WRIST_SLACK + 1), dict(finger=-J.FINGER_BACK_MAX - 1)):
+                    dict(wrist=AC.WRIST_MAX_DEG + J.WRIST_SLACK + 1), dict(finger=-J.FINGER_BACK_MAX - 1),
+                    dict(turn=-173.0), dict(turn=AC.SUPINATION_MAX + J.TURN_SLACK + 1),
+                    dict(ulnar=AC.ULNAR_MAX + J.TILT_SLACK + 1), dict(ulnar=-AC.RADIAL_MAX - J.TILT_SLACK - 1)):
             r = J.judge([self.s(), self.s(frame=5, **bad)])
             self.assertFalse(r["ok"], bad); self.assertEqual(r["bad"][0][0], 5)
 
@@ -67,6 +106,15 @@ class Wiring(unittest.TestCase):
         src = (HERE / "grix_motion.py").read_text()
         self.assertIn('self.solve_arm(s, h["target"], h["pole"], hinge=AC.hinge_on())', src)
         self.assertIn("def _hinge(self, s, S, E, T):", src)
+
+    def test_the_hand_is_limited_before_it_is_set(self):
+        src = (HERE / "grix_motion.py").read_text()
+        self.assertLess(src.index("AC.limit_hand("), src.index("AC.limit_bend("))
+
+    def test_coin_flip_is_a_fist_with_the_elbow_down(self):
+        src = (HERE / "hand_polish.py").read_text()
+        i = src.index('("flip", ')
+        self.assertIn("fist = (", src[i - 200:i]); self.assertIn("pole=Vector((-.25, .7, -1))", src[i:i + 600])
 
     def test_the_show_runs_the_check_after_all_arm_keys(self):
         src = (HERE / "show_stage.py").read_text()

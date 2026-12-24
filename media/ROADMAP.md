@@ -832,7 +832,7 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   open: the glasses arms look choice (b) and the cheek patch, if it is still there after P25. Size: M.
 - [ ] **P25. Light oval and arm bends (Kevin, Dec 24: "a lighter oval near the centrr of the video especially when on grix
   face" and "the coin flip animation has grix arms bend in the wrong way, make sure animations dont revers hand or arm
-  bends in un natural ways").** Branch `claude/goldcandle-oval-and-arms`, PR waiting for Kevin's word. (a) The oval: the
+  bends in un natural ways").** Merged Dec 24 (PR 433, Kevin: "Merge the video fix"). (a) The oval: the
   grade's vignette (`show_grade.py`, Dec 22) set its size and blur on settings Blender 4.5 no longer reads (an Ellipse
   Mask's "width" is now the node box's width), so it rendered as Blender's default oval, 20% by 10% of the frame,
   hard-edged, in the middle of every show (Grix's nose in his close-ups) and about 12% brighter than the rest. Size and
@@ -847,6 +847,29 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   and 86 (Mags, his close-up) and finger joints bent back 33 to 42 degrees. Still open: fix whatever the check reports
   on a current show (the resting-hand passes in `hand_polish` and `stage_hands` still use the old solve); then turn on
   `GOLDCANDLE_JOINT_STRICT=1` for test renders. Stills: `goldcandle-polish-2026-12-24b/`. Size: M.
+- [ ] **P26. Real movements vs ours (Kevin, Dec 24: "reseaech real movements and compwre eith our animationd i dtill have a
+  feeling the rotations are the erong way").** Branch `claude/goldcandle-natural-arms`, PR waiting for Kevin's word.
+  Every Grix gesture and emote measured joint by joint, both arms, against normal ranges (Luttgens & Hamilton via WikEM:
+  elbow 0-140, forearm 80 each way from thumb-up, wrist 60 forward and back, 20 toward the thumb, 30 toward the little
+  finger) and against how a thumb coin flip is done (wikiHow: a loose fist, thumb up and tucked under the index finger,
+  coin on the thumbnail, the thumb snaps up as the hand lifts). Left and right measure the same, so no mirrored axis.
+  Wrong: (a) the coin flip turned the forearm about 175 degrees to get the palm up beside the jaw, with the elbow lifted
+  65 degrees out to the side and the wrist bent back 48; it is now a fist beside the chest, elbow down by the ribs
+  (27 degrees out, folded 116), forearm about thumb-up (33), wrist about straight (-5), the coin on the thumbnail, still
+  inside the close-up; (b) the fist pound turned
+  the forearm 157-162 degrees, now held at palm-down (85); (c) open palms and the shrug were turned 106-108 degrees, now 90;
+  (d) the points, "see you", finger-up, laugh and wave tipped the wrist 41-56 degrees toward the little finger and the
+  low fist pump 56 toward the thumb, now within 35 and 20 (`arm_checks.limit_hand`, used by every pose's hand); (e) in
+  every fist and point the ring and little fingers' middle joints bent 40 to 80 degrees backward: each finger joint
+  turned about its own bone crossed with the palm normal, and that axis flips once a finger has curled past about 90
+  degrees, so the next joint folded the other way. Fingers now fold about the hand's one knuckle axis
+  (`grix_motion.Hands.curl`), and the coin flip's fist closes fully (knuckles 80-90, middle joints 95-100). The joint
+  check (P25 c) now also fails a frame whose forearm is turned past palm-up or palm-down or whose wrist tips too far
+  sideways, and measures finger joints about the knuckle axis (on the Dec 22 saved show it now finds the backward
+  fingers, 58-61 degrees, a forearm turned 175 and a wrist tipped 48; PR 433's GitHub test of today's daily showed
+  elbows at most 4 degrees sideways). Still open: the same table for Mags, Fenwick and Zip (they share these solvers, so the limits already
+  apply); a check of the order of the moves over each gesture (shoulder leads, hand follows). Stills:
+  `goldcandle-polish-2026-12-24b/natural-arms/`. Size: M.
 
 What already holds up: every spoken figure is checked against its data; 1,680 bank lines name no later-expansion place or
 character; loudness is on target; captions, cards and the coin stay clear of faces (items 2 and 3); the studio set reads as a

@@ -151,6 +151,13 @@ class Hands:
     def orient_hand(self, s, along, normal):
         r = self.rig; wb, fb = _pb(r, f"wrist.{s}"), _pb(r, f"lowerarm02.{s}")
         el = _pb(r, f"lowerarm01.{s}")
+        if el is not None and AC.hinge_on() and s in self.shoulder:
+            # Dec 24 (Kevin: "i dtill have a feeling the rotations are the erong way"): never turn the forearm past
+            # palm-up or palm-down, or tip the wrist further sideways than a wrist goes (arm_checks.limit_hand)
+            medial = (1.0 if self.chest.x > wb.head.x else -1.0, 0.0, 0.0)
+            a2, n2, turned, tilted = AC.limit_hand(tuple(el.head - self.shoulder[s]), tuple(wb.head - el.head),
+                                                    tuple(along), tuple(normal), medial, self.palm_sign.get(s, 1.0))
+            along, normal = Vector(a2), Vector(n2)
         if el is not None:  # Dec 22: never fold the hand more than a wrist can (arm_checks.limit_bend)
             along, normal, cut = AC.limit_bend(tuple(along), tuple(normal), tuple(wb.head - el.head))
             along, normal = Vector(along), Vector(normal)
@@ -171,12 +178,21 @@ class Hands:
     def curl(self, s, amounts, thumb=None):
         """amounts: curl 0..1 for fingers 2..5 (index..pinky); thumb separate."""
         r = self.rig
+        # Dec 24: the fingers fold about the knuckle line, one fixed axis for the hand. Each joint used to turn about
+        # its own bone crossed with the palm normal, and that axis flips once a finger has curled past pointing into
+        # the palm (about 90 degrees from the knuckle), so in a fist the ring and little fingers' middle joints bent
+        # 50-80 degrees backward. GOLDCANDLE_ELBOW_HINGE=0 brings the old way back with the rest of Dec 24's arm work.
+        a0, _, n0 = self.hand_frame(s); knuckle = a0.cross(n0)
+        fixed = AC.hinge_on() and knuckle.length > 1e-6
         for i in range(1, 6):
             c = (thumb if thumb is not None else .2) if i == 1 else amounts[i - 2]
             if c == 0: continue
             for j in range(1, 4):
                 pb = _pb(r, f"finger{i}-{j}.{s}")
                 if not pb: continue
+                if fixed and i > 1:
+                    _rotate_about(pb, pb.head.copy(), Matrix.Rotation(c * CURL[i][j - 1], 3, knuckle.normalized())); _upd()
+                    continue
                 _, _, n = self.hand_frame(s)
                 d = (pb.tail - pb.head).normalized(); k = d.cross(n)
                 if k.length < 1e-6: continue
@@ -366,7 +382,7 @@ def animate(scene, rig, timeline, total, fps=30, seed=7, coin_material=None, mas
             put(rig, lib["flip"], fr(t + IN + .15)); put(rig, lib["flick"], fr(t + IN + .27))
             put(rig, lib["flip"], fr(t + IN + .5)); put(rig, lib["flip"], fr(t + IN + hold - .1))
             c = fr(t + IN + hold - .1)
-            _coin(scene, rig, H, fps, t + IN + .27, .62, coin_material)
+            _coin(scene, rig, H, fps, t + IN + .27, .62, coin_material, on_thumb=polished)
         elif polished:
             put(rig, lib["rest"], a)
             if g not in over: over[g] = HP.safe_overshoot(H, lib["rest"], lib[g])
@@ -450,7 +466,7 @@ def _breathe(scene, rig, timeline, total, fps, rnd):
             c.keyframe_insert("rotation_quaternion", frame=f)
 
 
-def _coin(scene, rig, H, fps, t0, dur, material):
+def _coin(scene, rig, H, fps, t0, dur, material, on_thumb=False):
     """A gold coin tossed from the right palm: up, three flips, caught. Positions follow the animated hand."""
     if "R" not in H.shoulder: return
     bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=.032, depth=.006)
@@ -467,6 +483,9 @@ def _coin(scene, rig, H, fps, t0, dur, material):
         w = rig.pose.bones["wrist.R"]; m3 = rig.pose.bones.get("finger3-1.R")
         _, _, n = H.hand_frame("R")
         palm = (w.head * .45 + (m3.head if m3 else w.tail) * .55) + n * .018
+        th = rig.pose.bones.get("finger1-3.R") if on_thumb else None
+        if th is not None:   # the polished flip is a fist: the coin sits flat on the thumbnail (hand_polish, Dec 24)
+            palm = th.tail + (mw.inverted().to_3x3() @ Vector((0, 0, 1))).normalized() * (.012 / max(1e-6, sc))
         p = mw @ palm
         tt = (f - 1) / fps - t0
         spin = 0

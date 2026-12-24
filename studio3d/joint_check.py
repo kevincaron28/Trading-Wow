@@ -9,6 +9,10 @@ the episode's frames and measures each anchor's joints the way a body bends:
 * wrist  bends at most WRIST_MAX_DEG from the forearm (arm_checks.limit_bend sets that when poses are solved; the
          blend between two keys may pass a few degrees over, so WRIST_SLACK).
 * finger joints never fold backward (toward the back of the hand) more than FINGER_BACK_MAX degrees.
+* forearm turns no further than palm-up or palm-down (Dec 24, Kevin: "i dtill have a feeling the rotations are the
+         erong way": the old coin flip turned it about 175 degrees, palm facing out, and the fist pound 160), and the
+         wrist tips no further toward the thumb or the little finger than a wrist goes (arm_checks ranges). A pose can
+         sit inside every bend limit and still be turned the wrong way round; these two catch that.
 
 It prints one JOINTS line per anchor with the worst frame of each kind and keeps the result on the scene
 (scene["gc_joints"]), so the render log and the test render's report show it. A frame over a limit is reported, not
@@ -20,6 +24,8 @@ import arm_checks as AC
 
 STEP = 2                  # frames between checks
 WRIST_SLACK = 8.0         # degrees a blend between two keys may pass WRIST_MAX_DEG
+TURN_SLACK = 10.0         # the same for the forearm's turn
+TILT_SLACK = 5.0          # and the wrist's side tilt
 FINGER_BACK_MAX = 30.0    # a knuckle may lift back a little (a flat hand on a desk); more reads as broken
 FINGERS = (2, 3, 4, 5)
 
@@ -33,16 +39,16 @@ def strict(env=None):
     return str(env.get("GOLDCANDLE_JOINT_STRICT", "0")).strip().lower() in ("1", "on", "true", "yes")
 
 
-def finger_bend(prev, cur, palm):
-    """Signed fold in degrees from bone direction prev to cur, positive toward the palm (palm: the direction the palm
-    faces). Negative is a finger bending backward."""
+def finger_bend(prev, cur, axis):
+    """Signed fold in degrees from bone direction prev to cur about the hand's knuckle axis, positive toward the palm.
+    axis = along x palm for that hand (fingers' direction crossed with the way the palm faces): a fixed axis, so a
+    finger already curled toward the palm still measures right. Negative is a finger joint bending backward."""
     def dot(a, b): return sum(x * y for x, y in zip(a, b))
     def cross(a, b): return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
-    k = cross(prev, palm)
-    kn = math.sqrt(dot(k, k))
+    kn = math.sqrt(dot(axis, axis))
     if kn < 1e-9:
         return 0.0
-    k = tuple(x / kn for x in k)
+    k = tuple(x / kn for x in axis)
     return math.degrees(math.atan2(dot(cross(prev, cur), k), dot(prev, cur)))
 
 
@@ -50,7 +56,8 @@ def judge(samples):
     """samples: dicts with frame, side, fold, off, backward, wrist and finger (most backward finger fold, degrees).
     Returns a summary with the worst frame of each kind and the frames over a limit."""
     bad = []
-    worst = dict(off=(0.0, None), fold=(0.0, None), wrist=(0.0, None), finger=(0.0, None))
+    worst = dict(off=(0.0, None), fold=(0.0, None), wrist=(0.0, None), finger=(0.0, None), turn=(0.0, None),
+                 tilt=(0.0, None))
     backward = 0
     for s in samples:
         why = []
@@ -60,9 +67,16 @@ def judge(samples):
         if s["fold"] > AC.ELBOW_FLEX_MAX: why.append("elbow fold %.0f" % s["fold"])
         if s["wrist"] > AC.WRIST_MAX_DEG + WRIST_SLACK: why.append("wrist %.0f" % s["wrist"])
         if s.get("finger", 0.0) < -FINGER_BACK_MAX: why.append("finger back %.0f" % -s["finger"])
+        t = s.get("turn")
+        if t is not None and (t > AC.SUPINATION_MAX + TURN_SLACK or t < -AC.PRONATION_MAX - TURN_SLACK):
+            why.append("forearm turned %.0f" % t)
+        u = s.get("ulnar", 0.0)
+        if u > AC.ULNAR_MAX + TILT_SLACK or u < -AC.RADIAL_MAX - TILT_SLACK: why.append("wrist tipped %.0f" % u)
         for k in ("off", "fold", "wrist"):
             if s[k] > worst[k][0]: worst[k] = (s[k], s["frame"])
         if -s.get("finger", 0.0) > worst["finger"][0]: worst["finger"] = (-s.get("finger", 0.0), s["frame"])
+        if t is not None and abs(t) > abs(worst["turn"][0]): worst["turn"] = (t, s["frame"])
+        if abs(u) > abs(worst["tilt"][0]): worst["tilt"] = (u, s["frame"])
         if why: bad.append((s["frame"], s["side"], ", ".join(why)))
     return dict(checked=len(samples), ok=not bad, bad=bad[:40], bad_count=len(bad), backward=backward,
                 worst={k: (round(v, 1), f) for k, (v, f) in worst.items()})
@@ -82,6 +96,7 @@ def _measure(rig, sides, palm_sign):
         finger = 0.0
         if i2 and i5:
             palm = along.cross((i5.head - i2.head).normalized()).normalized() * palm_sign.get(s, 1.0)
+            knuckle = along.cross(palm)
             for i in FINGERS:
                 prev = None
                 for j in (1, 2, 3):
@@ -89,9 +104,14 @@ def _measure(rig, sides, palm_sign):
                     if b is None: break
                     d = (b.tail - b.head).normalized()
                     if prev is not None:   # middle and end joints: the knuckle itself may lift back a little
-                        finger = min(finger, finger_bend(tuple(prev), tuple(d), tuple(palm)))
+                        finger = min(finger, finger_bend(tuple(prev), tuple(d), tuple(knuckle)))
                     prev = d
-        out.append(dict(side=s, fold=fold, off=off, backward=back, wrist=wrist, finger=finger))
+        turn, ulnar = None, 0.0
+        if i2 and i5:
+            medial = (-1.0 if s == "L" else 1.0, 0.0, 0.0)       # armature +x is the anchor's left
+            turn = AC.forearm_turn(tuple(E - S), tuple(W - E), tuple(palm), medial)
+            ulnar = AC.wrist_angles(tuple(W - E), tuple(along), tuple(palm), palm_sign.get(s, 1.0))[1]
+        out.append(dict(side=s, fold=fold, off=off, backward=back, wrist=wrist, finger=finger, turn=turn, ulnar=ulnar))
     return out
 
 
@@ -119,9 +139,10 @@ def sweep(scene, rigs, step=STEP, tag="JOINTS"):
                 m["frame"] = fr; samples.append(m)
         res[gid] = judge(samples)
         r = res[gid]
-        print("%s %s: %s, %d checks, worst elbow sideways %s, fold %s, wrist %s, finger back %s, backward elbows %d%s" % (
+        print("%s %s: %s, %d checks, worst elbow sideways %s, fold %s, wrist %s, finger back %s, forearm turn %s, wrist "
+              "tip %s, backward elbows %d%s" % (
             tag, gid, "ok" if r["ok"] else "%d over a limit" % r["bad_count"], r["checked"], r["worst"]["off"],
-            r["worst"]["fold"], r["worst"]["wrist"], r["worst"]["finger"], r["backward"],
+            r["worst"]["fold"], r["worst"]["wrist"], r["worst"]["finger"], r["worst"]["turn"], r["worst"]["tilt"], r["backward"],
             "" if r["ok"] else "; first: %s" % r["bad"][:6]), flush=True)
     scene.frame_set(keep)
     try: scene["gc_joints"] = json.dumps(res)[:60000]
