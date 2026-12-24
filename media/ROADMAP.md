@@ -622,6 +622,14 @@ ideas to make this polished and professional? (free ai)", then "Start both" (Fre
   - Look again at TikTok and Instagram around March 2027, or when either account grows.
   - Podcasts: linking a podcast feed in YouTube Studio makes its own podcast playlist, so the English and the French podcast
     each get one then (`media/PODCAST_SETUP.md`); nothing to add to `media/playlists.py`.
+- [ ] **N9. The app on the end card (Kevin, Dec 24: "Should the signoff also include quick gpldcandle application promotion or
+  just a wcreen so it doesnt take air time?", then "Build it").** On screen only: the sign-off card keeps its big SUBSCRIBE
+  button and, under it, shows the app's icon with "GoldCandle / Free app on Google Play" (French: "Appli gratuite sur Google
+  Play") at 40 px, in place of the 24 px "link in the description" line. The two pitch lines went: Grix says them and the
+  captions show them. Same box, same seconds, same spoken line, every live show, English and French
+  (`show3d.subscribe_card`). Google Play is named in plain words; its badge and logo are not drawn. The podcasts say the app
+  once, at the end: `podcast.CTA` already does, and the French podcast's own `CTA` too. The 2D long weekly's end card already
+  names it. Who: Claude. Size: S. Status: built, waits for Kevin's yes to the pictures (`goldcandle-end-card-2026-12-24/`).
 - [ ] **N4. Long weekly on YouTube.** The weekly recap as an 8-minute 1920x1080 video drawn in 2D over the week's podcast
   episode (no 3D render, about 12 to 22 minutes of one GitHub machine a week, outside the show queue): the speaker's framed
   portrait and the crew, the weekly Short's own verified cards or cards built only from the spoken words, captions, W2

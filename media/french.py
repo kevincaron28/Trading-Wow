@@ -194,8 +194,7 @@ SECTORS = {"herbs": "Herbes", "ores": "Minerai", "cloth": "Tissu", "leather": "C
 # tr(), which only changes them while a French show is being composed (show3d.compose sets ACTIVE).
 SCREEN = {"START OF WEEK": "DÉBUT DE SEMAINE", "END OF WEEK": "FIN DE SEMAINE", "START OF DAY": "DÉBUT DE JOURNÉE",
           "END OF DAY": "FIN DE JOURNÉE", "BEFORE": "AVANT", "NOW": "MAINTENANT", "7-DAY AVERAGE": "MOYENNE SUR 7 JOURS",
-          "SUBSCRIBE": "ABONNEZ-VOUS", "Daily WoW Forever": "Chaque semaine sur", "auction house deals": "WoW Forever",
-          "GoldCandle app: link in the description": "Appli GoldCandle : lien dans la description",
+          "SUBSCRIBE": "ABONNEZ-VOUS", "Free app": "Appli gratuite", "on Google Play": "sur Google Play",
           "AI anchors & voices": AI_LABEL, "AI anchors & AI voices": AI_LABEL, "LIVE FROM THE TRADING FLOOR": "EN DIRECT DU PARQUET",
           "BREAKING NEWS": "DERNIÈRE HEURE", "START": "DÉBUT", "END PRICE": "PRIX FINAL",
           "END OF WEEK PRICE": "PRIX DE FIN DE SEMAINE", "END OF DAY PRICE": "PRIX DE FIN DE JOURNÉE",
