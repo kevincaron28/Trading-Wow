@@ -23,7 +23,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: goldcandle-podcast
+  group: goldcandle-podcast-${{ github.ref }}   # a private branch run never cuts the public one short
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}   # never cut a public episode's upload short
 jobs:
   episode:
