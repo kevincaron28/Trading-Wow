@@ -240,6 +240,11 @@ class Setup(unittest.TestCase):
         self.assertEqual(P.classify("Something", "blah #RaidPrep"), "raid")
         self.assertEqual(P.classify("Our Blizzard News today", ""), "news")
         self.assertIsNone(P.classify("Blue Sapphire jumps", "GoldCandle"))
+        for title, show in (("WoW Forever: EZ-Thro Shell +84% | GoldCandle Daily 2026-12-18", "daily"),   # the first titles
+                            ("WoW Forever: Crimson Lotus +2528% | GoldCandle Alert 2026-12-19", "daily"),
+                            ("WoW Forever: Flasks, elixirs and potions -36% | GoldCandle Raid 2026-12-18", "raid"),
+                            ("WoW Forever Blue Post: A Letter From the WoW Forever Team | GoldCandle News 2026-12-19", "news")):
+            self.assertEqual(P.classify(title, ""), show, title)
         self.assertEqual(P.classify("x", "", "goldcandle-113-gap-2026-12-20"), "daily")
 
     def test_save_ids_uses_the_environment_variable(self):
