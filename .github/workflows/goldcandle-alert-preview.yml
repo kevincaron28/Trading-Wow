@@ -35,6 +35,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Python packages the planner imports
+        run: pip install -q Pillow numpy
       - name: Plan the alert before and after
         env:
           ITEM: ${{ github.event.inputs.item || 'Magic Dust' }}
@@ -42,6 +44,7 @@ jobs:
           # the push run compares against the code that made the Dec 23 Magic Dust Short (show run 388)
           BEFORE: ${{ github.event.inputs.before || (github.event_name == 'push' && '8858be4862b0c1fe321edcc7b09999f2c34a0daf') || 'origin/main' }}
         run: |
+          set -o pipefail
           git worktree add -q "$RUNNER_TEMP/before" "$BEFORE"
           python studio3d/alert_preview.py "$RUNNER_TEMP/before" . "$ITEM" "$HOUR" "$RUNNER_TEMP/out" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
