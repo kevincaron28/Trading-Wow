@@ -55,7 +55,7 @@ jobs:
         # YouTube's feed is down for hours on some nights (HTTP 503): the published list then stays as it is, and the run
         # fails (and emails) only once that list is 6 hours old. The R2 secrets only read the published list here.
         env:
-          GOLDCANDLE_YT_CHANNEL_ID: ${{ vars.GOLDCANDLE_YT_CHANNEL_ID }}
+          GOLDCANDLE_YT_CHANNEL_ID: UCaaaaaaaaaaaaaaaaaaaaaa
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
