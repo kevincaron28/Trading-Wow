@@ -599,6 +599,19 @@ ideas to make this polished and professional? (free ai)", then "Start both" (Fre
   apply, creates the five public playlists, sorts the videos already posted and saves the ids as the goldcandle-publish
   variable `GOLDCANDLE_YT_PLAYLISTS`. The YouTube sign-in already has youtube.force-ssl (Dec 23). Who: Claude. Size: M.
   Status: PR 393. Done Dec 23: merged (PR 393); setup run 51413804916 created the five public playlists and sorted 19 videos (one Dec 18 video unsorted); ids saved, new videos join by themselves.
+- [ ] **N3b. Playlists on the other platforms.** Kevin, Dec 24: "can we group videos or create playlist or organise our
+  videos on the other platforms also like youtube". Checked Dec 24. Size: S each. Who: Claude, unless marked.
+  - Facebook: done by hand Dec 24 in Meta Business Suite (Content > Playlists, on the GoldCandle Page): the same four English
+    names as YouTube, all 13 reels sorted (Gold News 5, Blizzard News 6, Week in Gold 1, Raid Prep 1). A reel can be in one
+    playlist only. New reels do NOT join by themselves: Buffer's API has no playlist field and Meta's Graph API only reads
+    `video_lists`. Left: sort new reels in Business Suite now and then (in Kevin's Chrome, no game open).
+  - TikTok: playlists are not open to every account (TikTok's help page); grix.goldcandle had 0 followers on Dec 24, and
+    guides say about 10,000 are needed. Check: TikTok Studio > More tools > Playlist. Buffer can't fill one either.
+  - Instagram: linked reels ended Oct 28, 2026; "Series" is a Meta test for accounts Meta picks, in the app only, with no API
+    (creator blogs, not a Meta help page). Check: profile > + > Series.
+  - Look again at TikTok and Instagram around March 2027, or when either account grows.
+  - Podcasts: linking a podcast feed in YouTube Studio makes its own podcast playlist, so the English and the French podcast
+    each get one then (`media/PODCAST_SETUP.md`); nothing to add to `media/playlists.py`.
 - [ ] **N4. Long weekly on YouTube.** The weekly recap as an 8-minute 1920x1080 video drawn in 2D over the week's podcast
   episode (no 3D render, about 12 to 22 minutes of one GitHub machine a week, outside the show queue): the speaker's framed
   portrait and the crew, the weekly Short's own verified cards or cards built only from the spoken words, captions, W2

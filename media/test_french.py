@@ -26,8 +26,9 @@ class Switch(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.assertTrue(F.on({F.SWITCH: "on"}, d))
 
-    def test_repo_ships_with_it_off(self):
-        self.assertFalse((F.ROOT / F.SWITCH).exists(), "the French weekly must stay off until Kevin OKs the first episode")
+    def test_the_switch_file_decides(self):
+        # Kevin turned it on on Dec 24 ("Yes", PR 419); deleting the file turns it off again. Either way the tests pass.
+        self.assertEqual(F.on({}), (F.ROOT / F.SWITCH).is_file())
 
     def test_playlist_id_from_env_or_file(self):
         with tempfile.TemporaryDirectory() as d:
@@ -228,6 +229,17 @@ class Posting(unittest.TestCase):
             self.assertNotIn("goldcandle-113-weekly-2026-12-22-fr", [e for _, e in catch_up.wanted(now)])
         with mock.patch.dict(os.environ, {F.SWITCH: "on"}):
             self.assertIn(("goldcandle-live-weekly-2026-12-22-fr", "goldcandle-113-weekly-2026-12-22-fr"), catch_up.wanted(now))
+
+
+class FrenchDescription(unittest.TestCase):
+    def test_no_repeat_sector_percents_and_french_realm(self):
+        ep = {"scenes": [dict(key_label="MARKET INDEX", voice="Le GoldCandle 100 a baissé de 13 pour cent cette semaine."),
+                         dict(key_label="INDEX BOARD", voice="Le GoldCandle 100 a baissé de 13 pour cent cette semaine. Secteurs : herbes en baisse de 44 pour cent, cuir en baisse de 19.",
+                              rows=[dict(key="GoldCandle 100", label="−13\u00a0%"), dict(key="Herbes", label="−44\u00a0%"), dict(key="Cuir", label="−19\u00a0%")])]}
+        d = F.description_detail(ep)
+        self.assertEqual(d.count("GoldCandle 100"), 1)
+        self.assertIn("Secteurs : herbes −44\u00a0%, cuir −19\u00a0%.", d)
+        self.assertNotIn("US JcJ", F.ABOUT)
 
 
 class FrenchPriceStamp(unittest.TestCase):

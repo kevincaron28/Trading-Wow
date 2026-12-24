@@ -15,7 +15,8 @@ Also: "queue", what was waiting when the newest show was picked; "schedule", the
 (media/release.py); "render_minutes", the median minutes from start to finished video per kind from recent runs.
 Newest episodes first, the last 14 days. "tiktok"/"instagram"/"facebook" say how each platform posts now: "buffer"
 (automatic, through Buffer: the switch files GOLDCANDLE_TIKTOK_BUFFER and GOLDCANDLE_SOCIAL_BUFFER on main), or
-"direct"/"inbox" otherwise. "alerts" are the open goldcandle-render-alert issues (studio3d/render_watch.py). Uploaded to R2 next to
+"direct"/"inbox" otherwise. "alerts" are the open goldcandle-render-alert issues (studio3d/render_watch.py), "ready" the open
+"Ready to post" notices waiting for Kevin (null: couldn't be read). Uploaded to R2 next to
 shows.json by .github/workflows/goldcandle-shows-feed.yml; the dashboard reads it without a GitHub key, so its keyless
 hourly allowance stays for the live progress. Never posts anything anywhere.
 
@@ -150,7 +151,16 @@ def pipeline_health(runs_by_file, now=None):
     return out
 
 
-def build(labels, alerts, root=".", now=None, queue=None, durations=(), known=(), pipelines=None):
+def ready_notices(issues):
+    """The open "Ready to post" notices (media/open_ready_issue.sh) as the dashboard reads them; None when they couldn't be read,
+    so "nothing waits" is never said by mistake. The repo is public, so this shows nothing new."""
+    if issues is None: return None
+    return [{"number": i["number"], "title": str(i.get("title", ""))[:140], "url": i.get("html_url", ""), "created": i.get("created_at", ""),
+             "body": str(i.get("body") or "")[:8000]} for i in issues
+            if "pull_request" not in i and (i.get("user") or {}).get("login") == "github-actions[bot]"][:10]
+
+
+def build(labels, alerts, root=".", now=None, queue=None, durations=(), known=(), pipelines=None, ready=None):
     import release
     now = now or dt.datetime.now(dt.timezone.utc)
     return {"v": 1, "updated": int(now.timestamp()), **routes(root), "episodes": episodes(labels, now, known),
@@ -164,7 +174,9 @@ def build(labels, alerts, root=".", now=None, queue=None, durations=(), known=()
             "release_rule": {"at": "finished", "hold_until": list(release.HOLD)} if release.on() else {"at": "finished"},
             "render_minutes": typical_minutes(list(durations)),
             # Each automatic pipeline: ok, late or stuck (pipeline_health), for the dashboard's health panel.
-            "pipelines": pipelines or []}
+            "pipelines": pipelines or [],
+            # Episodes waiting for Kevin's OK (Dec 24: the dashboard asked GitHub itself without a key and got HTTP 403).
+            "ready": ready_notices(ready)}
 
 
 def gh_pages(path):
@@ -252,6 +264,8 @@ def main(argv=None):
     alerts = gh_pages(f"repos/{repo}/issues?labels=goldcandle-render-alert&state=open")
     try: alerts += [i for i in gh_pages(f"repos/{repo}/issues?labels=goldcandle-alert&state=open") if i["number"] not in {a["number"] for a in alerts}]
     except RuntimeError as e: print("could not read news source alerts:", e)
+    try: ready = gh_pages(f"repos/{repo}/issues?labels=goldcandle-ready&state=open")
+    except RuntimeError as e: print("could not read the ready-to-post notices:", e); ready = None
     runs_by_file = {}
     for f in PIPELINES:
         try: runs_by_file[f] = gh_json(f"repos/{repo}/actions/workflows/{f}/runs?branch=main&per_page=30").get("workflow_runs", [])
@@ -263,7 +277,7 @@ def main(argv=None):
     health = pipeline_health(runs_by_file)
     for row in health:
         if row["state"] != "ok": print(f"pipeline {row['state']}: {row['name']} ({row['note'] or 'could not read'})")
-    text = json.dumps(build(labels, alerts, queue=queue, durations=durations, known=known, pipelines=health),
+    text = json.dumps(build(labels, alerts, queue=queue, durations=durations, known=known, pipelines=health, ready=ready),
                       ensure_ascii=False, separators=(",", ":"))
     pathlib.Path(a.out).write_text(text, encoding="utf-8")
     d = json.loads(text)
