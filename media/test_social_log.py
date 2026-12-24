@@ -41,6 +41,9 @@ class SocialLog(unittest.TestCase):
         p = S.read_post({"id": "x", "text": CAP, "channelId": "c2", "metrics": [{"type": "reactions", "value": 1}]}, {"c2": "facebook"})
         text, totals = S.merge("", [p], {"facebook"}, "2026-12-24")
         self.assertEqual((totals[0]["views"], totals[0]["likes"]), ("", "1"))
+        # Facebook's views can come under their old name; no other network's impressions count as views.
+        seen = {"id": "x", "channelId": "c2", "metrics": [{"type": "impressions", "value": 12}]}
+        self.assertEqual(S.read_post(seen, {"c2": "facebook"})["views"], 12); self.assertEqual(S.read_post(seen, {"c2": "instagram"})["views"], "")
 
     def test_an_account_without_numbers_adds_nothing(self):
         text, totals = S.merge("", [], {"tiktok"}, "2026-12-24"); self.assertEqual((rows(text), totals), ([], []))
