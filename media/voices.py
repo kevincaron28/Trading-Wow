@@ -237,8 +237,8 @@ def stop_qwen():
     except Exception:  # noqa: BLE001
         w.kill()
 
-def qwen_say(text, wav, anchor, lang="en"):
-    """One line through the Qwen worker (media/qwen_voice.py in its own environment, started once and kept open). If the
+def qwen_say(text, wav, anchor, lang="en", take=0):
+    """take: 0 as always; 1, 2 ... another reading of the same line (another seed). One line through the Qwen worker (media/qwen_voice.py in its own environment, started once and kept open). If the
     worker can't start, it isn't tried again in this run: one model in memory, never two."""
     import json
     global _worker, _worker_failed
@@ -252,7 +252,8 @@ def qwen_say(text, wav, anchor, lang="en"):
             _worker.kill(); _worker_failed = True; raise RuntimeError("Qwen worker did not start")
     if lang == "fr": text = fr_say(text)
     _worker.stdin.write(json.dumps({"text": text, "out": str(wav), "anchor": anchor,
-                                    "language": "French" if lang == "fr" else "English"}) + "\n"); _worker.stdin.flush()
+                                    "language": "French" if lang == "fr" else "English",
+                                    **({"take": take} if take else {})}) + "\n"); _worker.stdin.flush()
     ans = _answer(_worker) or {"ok": False, "error": "worker stopped"}
     if not ans.get("ok"): raise RuntimeError(ans.get("error"))
     # A sampled voice can now and then run on or cut short: a line far from a normal speaking rate falls back to Kokoro.

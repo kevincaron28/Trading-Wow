@@ -1,10 +1,9 @@
 name: GoldCandle Weekly podcast (private episode)
 # media/ROADMAP.md item 28 (Kevin, Dec 22: "start the weekly podcast"). Builds the week's audio episode from the verified
 # weekly recap (media/podcast.py): script, notes, MP3 at -16 LUFS and the square cover, as a private artifact. Audio only,
-# minutes of CPU. Every Tuesday after merge. It posts nothing until the switch file GOLDCANDLE_PODCAST_AUTOPOST exists (Kevin's yes).
+# minutes of CPU. Every Tuesday from noon Toronto: goldcandle-podcast-start.yml starts it once
+# this week's recap is out (Dec 24: GitHub's own crons lag by hours here). It posts nothing until the switch file GOLDCANDLE_PODCAST_AUTOPOST exists (Kevin's yes).
 on:
-  schedule:
-    - cron: '0 17 * * 2'   # Tuesday noon Toronto, after the US reset recap is out (plan default)
   push:
     branches: ['claude/goldcandle-voices-podcast']
     paths: ['media/podcast*.py', 'media/voices.py', 'media/qwen_voice.py', 'media/assets/voices/**', '.github/workflows/goldcandle-podcast.yml']
@@ -25,7 +24,7 @@ permissions:
   contents: write
 concurrency:
   group: goldcandle-podcast
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}   # never cut a public episode's upload short
 jobs:
   episode:
     runs-on: ubuntu-24.04
@@ -58,15 +57,14 @@ jobs:
         run: |
           test -n "${KOKORO_MODEL:-}" || { echo "::error::Kokoro voices did not install"; exit 1; }
           KEY="${{ github.event.inputs.key }}"
-          # The Tuesday run waits up to 90 minutes for this week's recap rather than reading last week's (Dec 22: out ~16:15 UTC).
-          WAIT="${{ github.event_name == 'schedule' && '90' || '0' }}"
-          python media/podcast.py --out podcast-out --manual --wait "$WAIT" ${KEY:+--key "$KEY"}
+          # The Tuesday run is started with this week's key once its recap is out, so it never reads last week's.
+          python media/podcast.py --out podcast-out --manual ${KEY:+--key "$KEY"}
           python media/podcast_cover.py podcast-out/goldcandle-weekly-cover.jpg
           cat podcast-out/episode.json >> "$GITHUB_STEP_SUMMARY" || true
       - name: Check the episode as Apple and Spotify will (loudness, cover, feed; uploads nothing)
         run: python media/podcast_publish.py --check podcast-out
       - name: Shorts narration sample with the same voices (review only)
-        if: github.event_name != 'schedule' && github.event.inputs.shorts_sample != 'no'
+        if: github.event.inputs.shorts_sample != 'no'
         continue-on-error: true
         working-directory: media
         run: python voice_preview.py ../podcast-out/shorts-sample ci/voice-samples/daily.json ci/voice-samples/raid.json ci/voice-samples/news.json ci/voice-samples/alert.json

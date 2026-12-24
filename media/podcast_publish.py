@@ -11,8 +11,11 @@ Every run, on or off, first checks the episode the way Apple and Spotify will (c
 (the tags they need, every enclosure with its length and audio/mpeg), and writes podcast-out/feed-preview.xml (the feed as
 it would read with this episode) and podcast-out/check.json. Nothing is uploaded when a check fails.
 
-Usage: python podcast_publish.py podcast-out          (checks, then publishes only when switched on)
-       python podcast_publish.py --check podcast-out  (checks only; never uploads)
+The French show (media/podcast_fr.py) publishes the same way to podcast-fr/, with its own switch file
+GOLDCANDLE_PODCAST_FR_AUTOPOST: podcast_feed.SHOWS says which show is which; --fr picks it.
+
+Usage: python podcast_publish.py [--fr] podcast-out          (checks, then publishes only when switched on)
+       python podcast_publish.py [--fr] --check podcast-out  (checks only; never uploads)
 """
 from __future__ import annotations
 import datetime as dt, hashlib, json, os, pathlib, re, subprocess as sp, sys, time, urllib.error, urllib.request
@@ -24,6 +27,7 @@ import podcast_feed as F  # noqa: E402
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SWITCH = ROOT / "GOLDCANDLE_PODCAST_AUTOPOST"
 PUBLIC = "https://data.kcaron.top/podcast/"
+BASE = "https://data.kcaron.top/"
 R2_KEYS = ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET")
 # The feed's public email (Kevin, Dec 22: "Yes, use that one", then "Open the PR now" knowing the repository is public).
 # A PODCAST_EMAIL repository variable, if one is ever set, takes its place.
@@ -35,56 +39,63 @@ def email(env=None):
     return (env or os.environ).get("PODCAST_EMAIL") or DEFAULT_EMAIL
 
 
-def ready(env=None):
+def switch(lang="en"):
+    return SWITCH if lang == "en" else SWITCH.with_name(F.SHOWS[lang]["switch"])
+
+
+def ready(env=None, lang="en"):
     """(True, "") when publishing is on, else (False, why)."""
     env = env or os.environ
-    if not SWITCH.exists(): return False, "switch file GOLDCANDLE_PODCAST_AUTOPOST is not in the repository (Kevin's yes)"
+    if not switch(lang).exists(): return False, f"switch file {switch(lang).name} is not in the repository (Kevin's yes)"
     if not all(env.get(k) for k in R2_KEYS): return False, "R2 is not configured"
     return True, ""
 
 
-def put(key, data, ctype, env, cache="public, max-age=300"):
+def put(key, data, ctype, env, cache="public, max-age=300", folder="podcast/"):
     from instagram import r2_link
-    req = urllib.request.Request(r2_link("PUT", "podcast/" + key, env, seconds=900), data=data, method="PUT",
+    req = urllib.request.Request(r2_link("PUT", folder + key, env, seconds=900), data=data, method="PUT",
                                  headers={"Content-Type": ctype, "Cache-Control": cache})
     with urllib.request.urlopen(req, timeout=120) as r:
         if r.status not in (200, 201): raise RuntimeError(f"R2 refused {key} ({r.status})")
 
 
-def listed(env, get=None):
-    """The episodes already in the feed (podcast/episodes.json), read straight from R2 (not the 5-minute CDN copy), or []
+def listed(env, get=None, folder="podcast/"):
+    """The episodes already in the feed (<folder>episodes.json), read straight from R2 (not the 5-minute CDN copy), or []
     when the file isn't there yet (first episode). Any other error stops the publish: a feed written from an empty list
     would drop every earlier episode."""
     from instagram import r2_link
     try:
-        with (get or urllib.request.urlopen)(r2_link("GET", "podcast/episodes.json", env, seconds=300), timeout=30) as r:
+        with (get or urllib.request.urlopen)(r2_link("GET", folder + "episodes.json", env, seconds=300), timeout=30) as r:
             return json.loads(r.read())
     except urllib.error.HTTPError as e:
         if e.code == 404: return []
         raise
 
 
-def title(key):
+def title(key, lang="en"):
     """Episode title without the show's name (Apple: don't repeat the show title in an episode title)."""
     d = dt.date.fromisoformat(key)
+    if lang == "fr":
+        from podcast_fr import jour_mois
+        return f"La semaine du {jour_mois(d)} {d.year}"
     return f"The week of {d:%B} {d.day}, {d.year}"
 
 
-def remote_name(out, meta):
+def remote_name(out, meta, stem="goldcandle-weekly"):
     """The MP3's name on R2: the week plus 8 characters of its content hash, so a rebuilt week is a new file and no app
     or CDN keeps the old audio (the MP3s are cached for a year)."""
     digest = hashlib.sha256((pathlib.Path(out) / meta["file"]).read_bytes()).hexdigest()[:8]
-    return f"goldcandle-weekly-{meta['key']}-{digest}.mp3"
+    return f"{stem}-{meta['key']}-{digest}.mp3"
 
 
-def entry(out, before=()):
+def entry(out, before=(), lang="en"):
     """This week's feed entry. A week already in the feed keeps its first publish time (and its guid), so a rebuilt
     episode, or a Tuesday run that fell back to last week's recap, replaces the audio without showing up in the apps
     as a new episode."""
     out = pathlib.Path(out); meta = json.loads((out / "episode.json").read_text())
     notes = (out / "notes.txt").read_text()
     first = next((x.get("published") for x in before if x.get("key") == meta["key"]), None)
-    return dict(key=meta["key"], title=title(meta["key"]), notes=notes, file=remote_name(out, meta),
+    return dict(key=meta["key"], title=title(meta["key"], lang), notes=notes, file=remote_name(out, meta, F.SHOWS[lang]["stem"]),
                 bytes=meta["bytes"], seconds=meta["seconds"], published=int(first or time.time()))
 
 
@@ -146,7 +157,7 @@ def check_feed(xml, needs_email=True):
         e = it.find("enclosure"); t = it.findtext("title") or f"episode {n + 1}"
         for tag in ("title", "guid", "pubDate", f"{IT}duration"):
             if not (it.findtext(tag) or "").strip(): bad.append(f"{t}: no {tag.replace(IT, 'itunes:')}")
-        if F.SHOW.lower() in t.lower(): bad.append(f"{t}: the title repeats the show's name")
+        if any(s["show"].lower() in t.lower() for s in F.SHOWS.values()): bad.append(f"{t}: the title repeats the show's name")
         if len(it.findtext("description") or "") > F.DESCRIPTION_MAX: bad.append(f"{t}: description over 4,000 characters")
         if e is None: bad.append(f"{t}: no enclosure"); continue
         if e.get("type") != "audio/mpeg": bad.append(f"{t}: enclosure type {e.get('type')}")
@@ -155,15 +166,16 @@ def check_feed(xml, needs_email=True):
     return bad
 
 
-def check(out, eps=None, env=None):
+def check(out, eps=None, env=None, lang="en"):
     """Check this episode and write feed-preview.xml and check.json in `out`. Returns (problems, the feed's episodes)."""
     out = pathlib.Path(out); env = env or os.environ; meta = json.loads((out / "episode.json").read_text())
-    e = entry(out, eps or ()); eps = [x for x in (eps or []) if x.get("key") != e["key"]] + [e]
+    S = F.SHOWS[lang]; public = BASE + S["folder"]
+    e = entry(out, eps or (), lang); eps = [x for x in (eps or []) if x.get("key") != e["key"]] + [e]
     a_bad, audio = check_audio(out / meta["file"])
     if meta["bytes"] != (out / meta["file"]).stat().st_size: a_bad.append("episode.json bytes differ from the MP3")
-    cover = out / "goldcandle-weekly-cover.jpg"
+    cover = out / f"{S['stem']}-cover.jpg"
     c_bad, art = check_cover(cover) if cover.exists() else (["no cover"], {})
-    xml = F.feed(eps, PUBLIC, PUBLIC + "cover.jpg", email(env))
+    xml = F.feed(eps, public, public + "cover.jpg", email(env), lang=lang)
     bad = a_bad + c_bad + check_feed(xml)
     (out / "feed-preview.xml").write_text(xml)
     (out / "check.json").write_text(json.dumps(dict(ok=not bad, problems=bad, audio=audio, cover=art, feed_episodes=len(eps),
@@ -183,31 +195,31 @@ def served(url, get=None):
         return [f"{url} could not be read ({type(e).__name__})"]
 
 
-def main(out, env=None):
+def main(out, env=None, lang="en"):
     """True when published, False when the episode passed its checks but posting is off, None when a check failed."""
-    env = env or os.environ; out = pathlib.Path(out)
-    ok, why = ready(env)
-    bad, eps = check(out, listed(env) if ok else None, env)
+    env = env or os.environ; out = pathlib.Path(out); S = F.SHOWS[lang]; folder = S["folder"]; public = BASE + folder
+    ok, why = ready(env, lang)
+    bad, eps = check(out, listed(env, folder=folder) if ok else None, env, lang)
     for b in bad: print("::error::Podcast check:", b)
     e = eps[-1]
     if bad: print("Not published: the episode failed its checks."); return None   # the job fails (exit 1)
     print(f"Checks passed: {e['title']} ({e['seconds']} s, {e['bytes']:,} bytes); feed preview in {out / 'feed-preview.xml'}")
-    if not ok: print(f"Not published ({why}). Would upload {e['file']} and update {PUBLIC}feed.xml."); return False
+    if not ok: print(f"Not published ({why}). Would upload {e['file']} and update {public}feed.xml."); return False
     meta = json.loads((out / "episode.json").read_text())
-    put(e["file"], (out / meta["file"]).read_bytes(), "audio/mpeg", env, cache="public, max-age=31536000, immutable")
-    cover = out / "goldcandle-weekly-cover.jpg"
-    if cover.exists(): put("cover.jpg", cover.read_bytes(), "image/jpeg", env, cache="public, max-age=86400")
-    put("episodes.json", json.dumps(eps).encode(), "application/json", env)
-    put("feed.xml", F.feed(eps, PUBLIC, PUBLIC + "cover.jpg", email(env)).encode(), "application/rss+xml; charset=utf-8", env)
-    print(f"Published {e['file']}: {len(eps)} episodes in {PUBLIC}feed.xml")
-    for b in served(PUBLIC + e["file"]): print("::warning::", b)
+    put(e["file"], (out / meta["file"]).read_bytes(), "audio/mpeg", env, cache="public, max-age=31536000, immutable", folder=folder)
+    cover = out / f"{S['stem']}-cover.jpg"
+    if cover.exists(): put("cover.jpg", cover.read_bytes(), "image/jpeg", env, cache="public, max-age=86400", folder=folder)
+    put("episodes.json", json.dumps(eps).encode(), "application/json", env, folder=folder)
+    put("feed.xml", F.feed(eps, public, public + "cover.jpg", email(env), lang=lang).encode(), "application/rss+xml; charset=utf-8", env, folder=folder)
+    print(f"Published {e['file']}: {len(eps)} episodes in {public}feed.xml")
+    for b in served(public + e["file"]): print("::warning::", b)
     return True
 
 
 if __name__ == "__main__":
-    args = [x for x in sys.argv[1:] if x != "--check"]; where = args[0] if args else "podcast-out"
+    args = [x for x in sys.argv[1:] if not x.startswith("--")]; lang = "fr" if "--fr" in sys.argv[1:] else "en"; where = args[0] if args else "podcast-out"
     if "--check" in sys.argv[1:]:   # check only, never uploads (every run, any branch)
-        problems, eps = check(where, None)
+        problems, eps = check(where, None, lang=lang)
         for b in problems: print("::error::Podcast check:", b)
         print(open(pathlib.Path(where) / "check.json").read()); sys.exit(1 if problems else 0)
-    sys.exit(0 if main(where) is not None else 1)
+    sys.exit(0 if main(where, lang=lang) is not None else 1)
