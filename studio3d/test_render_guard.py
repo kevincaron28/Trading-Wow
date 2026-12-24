@@ -1,11 +1,16 @@
 """Tests for the render safeguards added after the Dec 18 raid prep missed its slot (render_budget.py, render_watch.py,
 show_pick.py's soonest-Post-by order). Run: python -m unittest discover -s studio3d -p 'test_render_guard.py' -v"""
-import datetime as dt, json, pathlib, sys, tempfile, unittest
+import datetime as dt, json, os, pathlib, sys, tempfile, unittest
 from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parent / "media"))
 import render_budget as rb, render_watch as rw
+
+# These tests pick English shows from stand-in lists. The French weekly's switch file (on main since Dec 24, PR 419) added a
+# French pick they don't stand in for, three of them stopped, and with them the plan step of every show. Its own rules are
+# tested in test_show_fr.py.
+os.environ["GOLDCANDLE_FRENCH_WEEKLY"] = "off"
 
 UTC = dt.timezone.utc
 NOW = dt.datetime(2026, 12, 18, 23, 0, tzinfo=UTC)
