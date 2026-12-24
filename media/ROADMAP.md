@@ -568,16 +568,17 @@ ideas to make this polished and professional? (free ai)", then "Start both" (Fre
   when Kevin picks it up: new French voices and new place names (he steers), a Blender look at the hook, index chart and
   sign-off, his OK of the first episode, then the switch file on main. Samples: `goldcandle-roadmap-2026-12-23/french-weekly/`.
   Dec 23 evening (Kevin: "lets start tommroows work for the french show"), branch `claude/goldcandle-french-voices`, not
-  merged. Kevin, Dec 23: "for the names we keep the same english names" (Grix stays Grix in French). (b) a
-  French voice of his own: `media/voice_options_fr.py` (workflow "GoldCandle French voice options") made four free voices
-  (A today's Kokoro blend, B Quebec showman, C France radio host, D Quebec old auctioneer, all Qwen3-TTS VoiceDesign but A;
-  clips on the voice-previews branch `options-fr/`); the picked clip goes in `media/assets/voices/fr/grix.mp3` and Qwen clones
-  it for every French line (B is a stand-in on the branch until he picks); (c) French lip sync uses Rhubarb's phonetic
-  recogniser; (d) hand-started show runs take kind `weekly-fr` for a private sample. Left: [ ] Kevin picks the
-  voice, [ ] his look at the private sample, [ ] merge, [ ] a Blender look at the hook, index chart and sign-off, [ ] his OK of
-  the first episode, then the switch file on main. Later ideas: [ ] a French look for the host's model (a different jacket or
-  hat), [ ] the in-game event card (N6) in French, [ ] a second French voice if the
-  show ever gets a co-host. Samples: `goldcandle-french-weekly/`.
+  merged. Kevin, Dec 23: "for the names we keep the same english names" (Grix stays Grix in French). Voices, four rounds
+  (`media/voice_options_fr.py`, `media/quebec_refs.py`, `media/goblin_fr.py`; clips on the voice-previews branch): VoiceDesign
+  goblins (liked, but "a french france accent"), then clones of CC0 Common Voice Quebec volunteers ("alot better but they dont
+  fit a goblin"), then those Quebec clones in the goblin voice colours with OpenVoice V2 (MIT). Kevin's pick, Dec 23: "4, dock
+  boss" (G), saved as `media/assets/voices/fr/grix.mp3`; Qwen3-TTS Base clones it for every French line. Also on the branch:
+  French lip sync with Rhubarb's phonetic recogniser, the card's price stamp and the description's in French ("Prix à 10 h 00
+  HE"), and kind `weekly-fr` for hand-started samples. Private sample (run 403, 16 s): words about 90 percent clear; "hausse"
+  can sound like "house" and "Saphir" blurs. Left: [ ] Kevin's look at the sample, [ ] merge on his yes, [ ] clearer
+  "hausse" (a spoken spelling or a different line), [ ] a Blender look at the index chart and sign-off, [ ] his OK of the first
+  episode, then the switch file on main. Later ideas: [ ] a French look for the host's model (a different jacket or hat), [ ]
+  the in-game event card (N6) in French. Samples: `goldcandle-french-weekly/`.
 - [ ] **N2. Free AI wording pass.** `studio3d/script_polish.py` rewords each English show's lines once at plan time, before
   voicing, with a free open model on the plan runner (llama.cpp and Qwen2.5-1.5B-Instruct, Apache-2.0; GitHub Models closed
   July 30, 2026). Hard gate per line: figures unchanged and in order, names kept and none added, up/down and fact words kept,
