@@ -1,6 +1,6 @@
 """Tests for the render safeguards added after the Dec 18 raid prep missed its slot (render_budget.py, render_watch.py,
 show_pick.py's soonest-Post-by order). Run: python -m unittest discover -s studio3d -p 'test_render_guard.py' -v"""
-import datetime as dt, json, os, pathlib, sys, tempfile, unittest
+import datetime as dt, json, os, pathlib, shutil, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -477,6 +477,25 @@ class PipelineWatchTests(unittest.TestCase):
                   {"number": 6, "body": "<!-- pipeline-health file=goldcandle-shows-feed.yml -->"}]
         self.assertEqual([(a, r["file"], i["number"]) for a, r, i in rw.pipeline_steps(rows, issues)],
                          [("close", "goldcandle-shows-feed.yml", 6)])
+
+
+class WatchCheckoutTests(unittest.TestCase):
+    """Dec 24: render_watch.py began to import media/live_day.py, which its workflow doesn't check out, so every check stopped at
+    the import while the job said success. A failed show would not have been started again."""
+    WF = HERE.parent / ".github" / "workflows" / "goldcandle-render-watch.yml"
+
+    def test_everything_it_loads_is_checked_out(self):
+        text = self.WF.read_text(); block = text.split("sparse-checkout: |", 1)[1].split("sparse-checkout-cone-mode", 1)[0]
+        files = block.split()
+        with tempfile.TemporaryDirectory() as t:
+            for f in files:
+                src = HERE.parent / f
+                if src.exists(): (pathlib.Path(t) / f).parent.mkdir(parents=True, exist_ok=True); shutil.copy(src, pathlib.Path(t) / f)
+            r = subprocess.run([sys.executable, "studio3d/render_watch.py", "--help"], cwd=t, capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr[-400:])
+
+    def test_an_error_fails_the_job(self):
+        self.assertIn("shell: bash", self.WF.read_text())
 
 
 class MaintenanceTuesdayTests(unittest.TestCase):
