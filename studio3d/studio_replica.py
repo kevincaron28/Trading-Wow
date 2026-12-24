@@ -264,7 +264,7 @@ def story_screens(beats, fr):
                 brass=get("GC painted brass") or G._mat("Replica brass", (.8, .5, .15), 1, .3))
     try: ep = json.loads(bpy.context.scene.get("goldcandle_episode") or "{}")
     except Exception: ep = {}
-    ep = dict(house=ep.get("house", ""), date=ep.get("date", ""))
+    ep = dict(house=ep.get("house", ""), date=ep.get("date", ""), lang=ep.get("lang"), house_fr=ep.get("house_fr"))
     w0, h0 = 1.80, 1.0125
     k_ = min(2 * SCREEN_HALF * .92 / w0, (SCREEN_Z1 - SCREEN_Z0) * .90 / h0); zc = (SCREEN_Z0 + SCREEN_Z1) / 2
     roots, made = [], []
