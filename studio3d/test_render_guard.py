@@ -529,7 +529,12 @@ class MaintenanceTuesdayTests(unittest.TestCase):
         self.assertEqual(pick, ("weekly", self.TUE + "-fr")); self.assertIn(("weekly", self.TUE + "-fr", True), calls)
         self.assertEqual(self.night(self.at(10), made=done)[0], ("", ""))                                    # too close to the daily
         self.assertEqual(self.night(self.at(12), made=done)[0], ("daily", self.TUE))
+        self.assertEqual(self.night(self.at(14, 6), made=done | {("daily", self.TUE)})[0], ("weekly", self.TUE + "-fr"))      # second chance
         self.assertEqual(self.night(self.at(3, day=30), made=done | {("daily", self.TUE)})[0], ("weekly", self.TUE + "-fr"))
+        # made once: no window, Tuesday night's old one included, makes it again
+        for now in (self.at(7), self.at(14, 6), self.at(3, day=30), self.at(3, day=31)):
+            both = done | {("weekly", self.TUE + "-fr"), ("daily", self.TUE), ("daily", now.date().isoformat())}
+            self.assertNotEqual(self.night(now, made=both)[0][0], "weekly", now)
 
     def test_urgent_news_first_other_news_after_the_weekly(self):
         kw = dict(made={("daily", "2026-12-28")}, news=["2026-12-29-w9"])

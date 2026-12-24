@@ -62,6 +62,10 @@ class CatchUpTests(unittest.TestCase):
             self.assertEqual((sent, held), ([], [public]))
             self.assertEqual(cu.next_release(held, now), 44 * 60)
             self.assertEqual(self.sweep(hub, now=public + dt.timedelta(seconds=1))[0], [BOTH])
+            fr = Hub({name + "-fr": [art(created="2026-12-29T09:30:00Z")]}); fr.eid = "goldcandle-113-weekly-2026-12-29-fr"
+            with mock.patch.object(cu.french, "on", return_value=True):   # Semaine en Or: noon Toronto (17:00 UTC), not with the English one
+                self.assertEqual(self.sweep(fr, now=public + dt.timedelta(minutes=5))[0], [])
+                self.assertEqual(self.sweep(fr, now=dt.datetime(2026, 12, 29, 17, 0, 1, tzinfo=utc))[0], [BOTH])
         self.assertIsNone(cu.next_release([public], public - dt.timedelta(minutes=46))); self.assertIsNone(cu.next_release([public], public))
         self.assertIsNone(cu.next_release([], now))
 

@@ -40,10 +40,12 @@ MAX_AGE_H = 72
 # usual 3 hours, media/release.py MINUTES) is done before any English show is due. It goes public at 7 AM Toronto
 # (media/release.py holds regular shows finished in the night).
 WINDOW = ((2, 0), (8, 30))
-# From Dec 29 (Kevin, Dec 24: both weeklies up during the Tuesday maintenance) it starts right after the English one on the
-# reset day itself: 5:30 to 10:30 UTC (12:30 to 5:30 AM Toronto in winter), so a usual render is done before the daily starts
-# at 12:30. A French weekly that misses it still gets the next nights' WINDOW.
-EARLY_WINDOW = ((5, 30), (10, 30))
+# From Dec 29 it airs at noon Toronto on the reset day (Kevin, Dec 24: "tuesday noonish"; media/release.py), so it is made that
+# day: right after the English one, 5:30 to 10:30 UTC (12:30 to 5:30 AM Toronto in winter), done before the daily starts at
+# 12:30. That leaves hours to render it again before noon; starting after the daily, a slow render would miss it. When the
+# night didn't work it starts once the daily and raid prep are made, 12:30 to 18:00 UTC, and posts when finished; after that,
+# the next nights' WINDOW. It is made and posted once whatever the window (show_pick.already_made, publish.py's record).
+EARLY_WINDOWS = (((5, 30), (10, 30)), ((12, 30), (18, 0)))
 NBSP = "\u00a0"
 
 OFF = ("0", "off", "no", "false")
@@ -75,9 +77,9 @@ def playlist_id(env=None, root=ROOT) -> str:
 
 
 def in_window(now, key="") -> bool:
-    """key: the reset day; on that day itself a week made for the maintenance has its own window (EARLY_WINDOW)."""
+    """key: the reset day; on that day itself a week made for the maintenance has its own windows (EARLY_WINDOWS)."""
     t = (now.hour, now.minute)
-    if release.early_weekly(key) and now.date().isoformat() == key[:10]: return EARLY_WINDOW[0] <= t < EARLY_WINDOW[1]
+    if release.early_weekly(key) and now.date().isoformat() == key[:10]: return any(a <= t < b for a, b in EARLY_WINDOWS)
     return WINDOW[0] <= t < WINDOW[1]
 
 

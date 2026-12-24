@@ -48,6 +48,7 @@ class Switch(unittest.TestCase):
         at = lambda h, m=0, day=29: NOW.replace(day=day, hour=h, minute=m)
         self.assertTrue(F.in_window(at(5, 46), "2026-12-29-fr")); self.assertTrue(F.in_window(at(10, 29), "2026-12-29-fr"))
         self.assertFalse(F.in_window(at(10, 30), "2026-12-29-fr"))        # it would still be rendering when the daily starts
+        self.assertTrue(F.in_window(at(14, 6), "2026-12-29-fr")); self.assertFalse(F.in_window(at(18, 0), "2026-12-29-fr"))   # second chance that day
         self.assertTrue(F.in_window(at(2, 0, 30), "2026-12-29-fr"))        # missed on Tuesday: the next night, as before
         self.assertFalse(F.in_window(at(9, 0, 25), "2026-12-22-fr")); self.assertTrue(F.in_window(at(2, 29, 25), "2026-12-22-fr"))
 

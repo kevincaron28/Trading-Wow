@@ -43,8 +43,9 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual((w["start"], w["release"]), ("2026-12-29T05:30:00Z", "2026-12-29T14:50:00Z"))
 
     def test_the_weeklies_go_public_as_the_servers_go_down(self):
-        public = dt.datetime(2026, 12, 29, 14, 50, tzinfo=UTC)
-        for ep in ("goldcandle-113-weekly-2026-12-29", "goldcandle-113-weekly-2026-12-29-fr"):
+        # English 9:50 AM Toronto; Semaine en Or noon (Kevin, Dec 24: "tuesday noonish")
+        for ep, public in (("goldcandle-113-weekly-2026-12-29", dt.datetime(2026, 12, 29, 14, 50, tzinfo=UTC)),
+                           ("goldcandle-113-weekly-2026-12-29-fr", dt.datetime(2026, 12, 29, 17, 0, tzinfo=UTC))):
             for h in (7, 9, 13):   # finished 2 AM, 4 AM and 8 AM Toronto
                 made = dt.datetime(2026, 12, 29, h, 30, tzinfo=UTC)
                 self.assertEqual(r.waiting({"episode_id": ep}, made, made_at=made), public)
@@ -54,6 +55,7 @@ class ReleaseTest(unittest.TestCase):
         night = dt.datetime(2026, 12, 30, 6, 0, tzinfo=UTC)                                 # the French one, a night later
         self.assertEqual(r.waiting({"episode_id": "goldcandle-113-weekly-2026-12-29-fr"}, night, made_at=night), dt.datetime(2026, 12, 30, 12, 0, tzinfo=UTC))
         self.assertEqual(r.weekly_public("2027-06-01"), dt.datetime(2027, 6, 1, 13, 50, tzinfo=UTC))   # 9:50 AM in summer too
+        self.assertEqual(r.weekly_public("2027-06-01-fr"), dt.datetime(2027, 6, 1, 16, 0, tzinfo=UTC))
         self.assertIsNone(r.release_at("daily", dt.datetime(2026, 12, 29, 13, 0, tzinfo=UTC), key="2026-12-29"))
 
     def test_tonights_first_french_episode_is_still_held_for_7_am(self):

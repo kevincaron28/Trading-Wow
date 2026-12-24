@@ -10,10 +10,11 @@ they are finished. The one hold is the night: a show finished between midnight a
 Before Dec 23 the regular shows waited for set times (daily 11 AM, raid prep noon, faction show 7 PM, weekly 8 PM); on
 Dec 22 the weekly finished around 2 AM and would have waited 18 hours. media/fresh_check.py adds "Prices as of" and any moved
 price to the posting copy, and holds a show only while the price data is bad.
-From Dec 29 the two weeklies (Week in Gold and Semaine en Or) go public on Tuesday at 9:50 AM Toronto (Kevin, Dec 24: "in
+From Dec 29 the English weekly (Week in Gold) goes public on Tuesday at 9:50 AM Toronto (Kevin, Dec 24: "in
 best world we get them during patch server downtime"): the US servers go down for the weekly maintenance at 7 AM Pacific, 10 AM
-Toronto, for an hour and longer in a big patch week. They are made in the night from a week that closes at 05:00 UTC
-(weekly_early.py) and held until then; one that is finished later goes public at once.
+Toronto, for an hour and longer in a big patch week. The French one (Semaine en Or) goes public at noon that day (Kevin,
+Dec 24: "semaine en or fix so it airs at an optimal time tuesday noonish"). Both are made in the night from a week that
+closes at 05:00 UTC (weekly_early.py) and held until then; one that is finished later goes public at once.
 The publish job skips a show that is held for the morning; the catch-up job (media/catch_up.py, every 30 minutes) posts
 it once 7 AM has passed.
 
@@ -36,8 +37,9 @@ WEEKLY_EARLY_FROM = "2026-12-29"
 WEEKLY_END_HOUR = 5
 WEEKLY_READY = (5, 30)      # UTC: earliest start of the English weekly
 WEEKLY_START_BY = (12, 0)   # UTC: starting later, even a slow render (3 hours) would miss the maintenance
-WEEKLY_PUBLIC = (9, 50)     # Toronto: posting takes a few minutes, so both are up when the servers go down
-EP = re.compile(r"^goldcandle-\d+-([a-z]+)-(\d{4}-\d{2}-\d{2})")
+WEEKLY_PUBLIC = (9, 50)     # Toronto: posting takes a few minutes, so it is up when the servers go down
+WEEKLY_PUBLIC_FR = (12, 0)  # Toronto: Semaine en Or
+EP = re.compile(r"^goldcandle-\d+-([a-z]+)-(\d{4}-\d{2}-\d{2}(?:-fr)?)")
 
 
 def on(env=None):
@@ -59,14 +61,16 @@ def weekly_early_end(key):
 
 
 def weekly_public(key):
-    """When the weeklies of this reset day go public (aware datetime, UTC): 9:50 AM Toronto, summer and winter."""
-    return dt.datetime.combine(dt.date.fromisoformat(key[:10]), dt.time(*WEEKLY_PUBLIC), TORONTO).astimezone(dt.timezone.utc)
+    """When the weekly of this key goes public (aware datetime, UTC), summer and winter: 9:50 AM Toronto on its reset day,
+    the French one (key ending in -fr) at noon."""
+    at = WEEKLY_PUBLIC_FR if key.endswith("-fr") else WEEKLY_PUBLIC
+    return dt.datetime.combine(dt.date.fromisoformat(key[:10]), dt.time(*at), TORONTO).astimezone(dt.timezone.utc)
 
 
 def release_at(kind, made_at, env=None, key=""):
     """When a show of this kind, finished at made_at (aware datetime), goes public; None means at once. A regular show
     finished between midnight and 7 AM Toronto waits until 7 AM that morning; any other time it goes out at once. A weekly
-    (key: its reset day) finished before the Tuesday maintenance waits for it."""
+    (key: its reset day) finished before its Tuesday time waits for it."""
     if not on(env) or kind not in REGULAR:
         return None
     if kind == "weekly" and early_weekly(key) and made_at < weekly_public(key):

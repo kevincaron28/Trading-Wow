@@ -81,7 +81,7 @@ class Checks(unittest.TestCase):
         en = produce.recap_episode(week(), CAT, "weekly", KEY, AT(5, 46)); fr = french.weekly_episode(week(), CAT, KEY, AT(7, 46))
         self.assertEqual(french.figures(fr), french.figures(en)); self.assertEqual(fr["snapshot"], END)
         self.assertEqual(fr["period"], "7 J • JUSQU'À 5 H UTC")
-        self.assertEqual(french.metadata(fr)["proposed_publish_at"], "2026-12-29T09:50:00-05:00")
+        self.assertEqual(french.metadata(fr)["proposed_publish_at"], "2026-12-29T12:00:00-05:00")
 
     def test_produce_reads_the_file_it_is_given(self):
         with tempfile.TemporaryDirectory() as t:
