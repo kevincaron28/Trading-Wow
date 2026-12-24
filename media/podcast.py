@@ -26,7 +26,7 @@ import produce as P  # noqa: E402
 SHOW = "GoldCandle Weekly"
 LIMIT = 5                     # collector/weekly.ts keeps at most 5 of each list
 BIG = 30                      # a move this size gets the bigger reaction
-PAUSE_LINE, PAUSE_SEGMENT = 0.32, 0.8
+PAUSE_LINE, PAUSE_SEGMENT = 0.32, 0.8      # the Dec 22 pace; PACE below is the pace since Dec 24
 WHO = ("grix", "zip", "fenwick", "mags")
 
 # ---------------------------------------------------------------------------------------------- fixed talk, no numbers
@@ -474,9 +474,52 @@ def add_harbour(mix, cold_end, seed, sr):
     return out
 
 
-def render(segs, out, key, engine, say=None, stem="goldcandle-weekly", show=None):
-    """The episode's MP3. say, stem, show: another show's voices, file name and title (media/podcast_fr.py)."""
-    say = say or speak
+# ---------------------------------------------------------------------------------------------- the pace
+# Kevin, Dec 24: "the podcast seem pretty slow [with] breaks between words bells etc". Measured on the first private episodes:
+# 3.2 s between two segments (12 times), 0.3 s of silence at the start of an English line, breaths up to 1 s inside a line.
+# Now the next host starts while the bell still rings (softly, under the voice), each line is cut to its first and last word,
+# a long breath inside a line is shortened (a short one, and so the rhythm of the words, is left alone), and the voices are
+# read a touch faster at the same pitch. GOLDCANDLE_PODCAST_PACE=slow brings the Dec 22 pace back exactly.
+PACE = dict(line=0.16, segment=0.12)      # seconds after a line, and on top of it before the next segment's sound
+ENTER = dict(opening=2.0, bell=0.7, bell_low=0.95, turn=0.6, coins=0.6)   # seconds into a sound when the voice comes in
+UNDER = 0.35                               # the rest of that sound's level, under the voice
+BREATH, BREATH_KEEP = 0.20, 0.3            # a pause inside a line keeps its first 0.20 s and 0.3 of the rest
+SPEED = 1.07                               # the English voices read about 155 words a minute; French: podcast_fr.SPEED
+
+
+def brisk():
+    return str(os.environ.get("GOLDCANDLE_PODCAST_PACE", "brisk")).strip().lower() not in ("slow", "off", "0", "no", "false")
+
+
+def tighten(x, sr, least=0.12):
+    """A spoken line cut to its first and last word, its long breaths shortened. Only silence is removed: 10 ms steps under
+    1.5% of the line's loudest step (36 dB down), with at least 60 ms kept after a word and 40 ms before one so no soft consonant is cut."""
+    import numpy as np
+    h = int(0.01 * sr); n = len(x) // h
+    if n < 20: return x
+    e = np.sqrt((x[:n * h].reshape(n, h) ** 2).mean(1)); on = np.flatnonzero(e > max(float(e.max()) * 0.015, 1e-4))
+    if not len(on): return x
+    a, b = max(0, on[0] - 4) * h, min(n, on[-1] + 1 + 8) * h
+    cuts = []
+    for i, j in zip(on[:-1], on[1:]):
+        g = (j - i - 1) * 0.01
+        if g < least or g <= BREATH: continue
+        drop = int((g - BREATH) * (1 - BREATH_KEEP) * sr); lo, hi = (i + 1 + 6) * h, (j - 4) * h
+        drop = min(drop, hi - lo - h)
+        if drop > 0: m = (lo + hi) // 2; cuts.append((m - drop // 2, m - drop // 2 + drop))
+    f = int(0.004 * sr); ramp = np.linspace(0, 1, f, dtype=np.float32); out = x[a:b][:0]; at = a
+    for lo, hi in cuts + [(b, b)]:       # 4 ms crossfade at each cut, so nothing clicks
+        piece = x[at:lo].copy()
+        if len(out) >= f and len(piece) >= f and at != a:
+            piece[:f] = piece[:f] * ramp + out[-f:] * (1 - ramp); out = out[:-f]
+        out = np.concatenate([out, piece]); at = hi
+    return out
+
+
+def render(segs, out, key, engine, say=None, stem="goldcandle-weekly", show=None, speed=None):
+    """The episode's MP3. say, stem, show, speed: another show's voices, file name, title and pace (media/podcast_fr.py)."""
+    say = say or speak; quick = brisk(); speed = (SPEED if speed is None else speed) if quick else 1.0
+    pause_line, pause_segment = (PACE["line"], PACE["segment"]) if quick else (PAUSE_LINE, PAUSE_SEGMENT)
     import numpy as np
     out = pathlib.Path(out); tmp = out / "lines"; tmp.mkdir(parents=True, exist_ok=True)
     seed = int(hashlib.sha256(key.encode()).hexdigest(), 16) % 1000
@@ -486,27 +529,35 @@ def render(segs, out, key, engine, say=None, stem="goldcandle-weekly", show=None
         (out / "wav").mkdir(exist_ok=True)
         for a in WHO: V.make_now(V.REFERENCE[a], V.clip(out, a, "reference"), a)
     def read(wav):
-        raw = sp.check_output(["ffmpeg", "-v", "error", "-i", str(wav), "-f", "f32le", "-ac", "1", "-ar", str(sr), "-"])
-        return np.frombuffer(raw, np.float32)
-    parts, made = [], []
+        faster = ["-af", f"atempo={speed:.3f}"] if speed != 1.0 else []      # same pitch
+        raw = sp.check_output(["ffmpeg", "-v", "error", "-i", str(wav), *faster, "-f", "f32le", "-ac", "1", "-ar", str(sr), "-"])
+        x = np.frombuffer(raw, np.float32)
+        return tighten(x, sr) if quick else x
+    parts, made, ringing = [], [], []       # ringing: (sample, the end of a sound that goes on under the voice)
     sil = lambda s: np.zeros(int(s * sr), np.float32)
     before, after = cues(segs); harbour = after is not None and bool(segs) and segs[0]["name"] == "cold open"
     if harbour: parts.append(sil(HARBOUR_LEAD))
     cold_end = 0; at = lambda: sum(len(p) for p in parts) / sr; timed = []
     for si, s in enumerate(segs):
         seg = dict(name=s["name"], start=round(at(), 3), lines=[])
-        if before[si]: parts += [sfx[before[si]], sil(0.25)]
+        if before[si] and quick:
+            x = sfx[before[si]]; n = int(ENTER.get(before[si], 9) * sr); parts.append(x[:n])
+            if len(x) > n:
+                f = min(int(0.25 * sr), len(x) - n); g = np.full(len(x) - n, UNDER, np.float32); g[:f] = np.linspace(1, UNDER, f)
+                ringing.append((sum(len(p) for p in parts), x[n:] * g))
+        elif before[si]: parts += [sfx[before[si]], sil(0.25)]
         for li, l in enumerate(s["lines"]):
             w = tmp / f"{si:02d}-{li:02d}-{l['who']}.wav"
             if not (w.exists() and os.environ.get("GOLDCANDLE_PODCAST_REUSE")): say(l["text"], w, l["who"], engine, out)
             x = read(w); peak = float(np.abs(x).max()) if len(x) else 0
             t0 = at(); parts += [x / peak * 0.9 if peak > 0 else x]
             seg["lines"].append(dict(who=l["who"], text=l["text"], fact=bool(l.get("fact")), start=round(t0, 3), end=round(at(), 3)))
-            parts.append(sil(PAUSE_LINE)); made.append(w)
-        parts.append(sil(PAUSE_SEGMENT)); seg["end"] = round(at(), 3); timed.append(seg)
+            parts.append(sil(pause_line)); made.append(w)
+        parts.append(sil(pause_segment)); seg["end"] = round(at(), 3); timed.append(seg)
         if si == 0: cold_end = sum(len(p) for p in parts)
     if after: parts += [sfx[after], sil(0.6)]
     mix = np.concatenate(parts)
+    for i, x in ringing: n = min(len(x), len(mix) - i); mix[i:i + n] += x[:n]
     # When each line is said, on the MP3's clock (loudness changes no timing): the long YouTube weekly (media/long_weekly.py)
     # times its pictures and captions from it.
     (out / "timeline.json").write_text(json.dumps(dict(key=key, seconds=round(len(mix) / sr, 3), segments=timed), indent=1))

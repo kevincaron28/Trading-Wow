@@ -35,6 +35,7 @@ from podcast import line, pick, Used  # noqa: E402
 
 SHOW = "Semaine en Or"
 STEM = "goldcandle-semaine-en-or"
+SPEED = 1.04          # Kevin, Dec 24: a bit quicker; these voices already read about 185 words a minute (podcast.SPEED for the pauses)
 WHO = ("grix", "mags")
 LIMIT = 5
 
@@ -685,7 +686,7 @@ def mix(out):
     segs = json.loads((out / "script.json").read_text(encoding="utf-8")); key = (out / "key.txt").read_text().strip()
     def missing(text, wav, *a): raise RuntimeError(f"not read: {wav.name} {text}")
     with_lines = {"GOLDCANDLE_PODCAST_REUSE": "1"}; old = os.environ.get("GOLDCANDLE_PODCAST_REUSE"); os.environ.update(with_lines)
-    try: mp3 = PC.render(segs, out, key, "picked", say=missing, stem=STEM, show=SHOW)
+    try: mp3 = PC.render(segs, out, key, "picked", say=missing, stem=STEM, show=SHOW, speed=SPEED)
     finally: os.environ.pop("GOLDCANDLE_PODCAST_REUSE") if old is None else None
     say = Reader(listen=False); say.asr = True
     order = {l["text"]: i for i, l in enumerate(l for s in segs for l in s["lines"])}

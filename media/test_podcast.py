@@ -1,5 +1,5 @@
 """GoldCandle Weekly podcast (media/podcast.py): every spoken figure from the recap, talk with no figures, all four anchors."""
-import unittest, datetime as dt, re
+import unittest, datetime as dt, pathlib, re
 import podcast as PC
 import produce as P
 UTC = dt.timezone.utc
@@ -306,6 +306,38 @@ class ByEar(unittest.TestCase):
                     self.assertLess(abs(i + 16), 1.0, (ear, i)); self.assertLessEqual(tp, -1.0, (ear, tp))
         finally:
             PC.speak = keep; os.environ.pop('GOLDCANDLE_PODCAST_EAR', None)
+
+    def test_long_breaths_are_shortened_and_no_word_is_cut(self):
+        """Kevin, Dec 24: "the podcast seem pretty slow [with] breaks between words"."""
+        import numpy as np
+        sr = 24000; tone = lambda s, g=0.5: (g * np.sin(2 * np.pi * 220 * np.arange(int(s * sr)) / sr)).astype(np.float32)
+        z = lambda s: np.zeros(int(s * sr), np.float32); spoken = lambda x: float(np.square(x).sum())
+        x = np.concatenate([z(0.4), tone(0.5), z(0.15), tone(0.5), z(1.0), tone(0.5), tone(0.1, 0.02), z(0.5)])
+        y = PC.tighten(x, sr)
+        self.assertAlmostEqual(spoken(y) / spoken(x), 1.0, places=2)                  # every word is still there, the quiet end too
+        # 0.15 s stays; 1 s becomes 0.2 + 0.3 x 0.8 = 0.44; the silence around the line goes, but for a few hundredths
+        self.assertAlmostEqual(len(y) / sr, 0.5 + 0.15 + 0.5 + 0.44 + 0.6 + 0.12, delta=0.05)
+        self.assertLess(float(np.abs(np.diff(y)).max()), 0.1)                         # and nothing clicks
+        np.testing.assert_array_equal(PC.tighten(z(1.0), sr), z(1.0))
+
+    def test_the_next_host_comes_in_over_the_ringing_bell(self):
+        import json, os, tempfile
+        segs = [dict(name='cold open', sting=None, lines=[PC.line('grix', 'A big week.', True)]),
+                dict(name='hello', sting='opening', lines=[PC.line('grix', PC.INTRO[0])]),
+                dict(name='market', sting='turn', lines=[PC.line('fenwick', 'The index rose 6 percent.', True)]),
+                dict(name='sign-off', sting='closing', lines=[PC.line('grix', PC.OUTRO[0])])]
+        keep = PC.speak; PC.speak = fake_voice; got = {}
+        try:
+            for pace in ('brisk', 'slow'):
+                os.environ['GOLDCANDLE_PODCAST_PACE'] = pace
+                with tempfile.TemporaryDirectory() as tmp:
+                    PC.render(segs, tmp, KEY, 'natural'); got[pace] = json.loads((pathlib.Path(tmp) / 'timeline.json').read_text())
+        finally: PC.speak = keep; os.environ.pop('GOLDCANDLE_PODCAST_PACE', None)
+        change = lambda t: t['segments'][2]['lines'][0]['start'] - t['segments'][1]['lines'][-1]['end']
+        self.assertLess(change(got['brisk']), 1.1); self.assertGreater(change(got['slow']), 3.0)
+        self.assertLess(got['brisk']['seconds'], got['slow']['seconds'])
+        for a, b in zip(got['brisk']['segments'], got['slow']['segments']):
+            self.assertEqual([l['text'] for l in a['lines']], [l['text'] for l in b['lines']])
 
 
 
