@@ -37,7 +37,7 @@ def main(out: pathlib.Path):
     for f in list(FIX.iterdir()) + list((MEDIA / "fixtures").glob("wowhead-article-2026-12-22-*.html")): shutil.copy(f, fix / f.name)
     get = past(produce.fetch, NOW)
     daily = json.loads((FIX / "daily.json").read_text())
-    lead = produce.news_lead(get, get("items.json"), NOW, None, fix)
+    lead = produce.news_lead(get, get("items.json"), NOW, None, fix, daily["snapshot"])
     if not lead: raise SystemExit("no news lead for the sample day")
     (out / "news-lead.json").write_text(json.dumps(lead, indent=1, ensure_ascii=False))
     report, text = {}, ["# The daily, before and after", "", "Dec 23, 2026, real figures. Kokoro voices, title frame counted.", ""]

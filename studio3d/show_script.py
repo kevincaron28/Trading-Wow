@@ -716,7 +716,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     others = [p for p in present if p != "grix"]
     lead_kind = "alert" if "alert" in guests else meta_kind
     line, card = hook(episodes[lead_kind])
-    beat("grix", line, "single", "hook", kind=lead_kind, scene=card, strap=STRAP[lead_kind])
+    beat("grix", line, "single", "hook", kind=lead_kind, scene=card, strap=STRAP["news" if news else lead_kind])
     hkey = host.get("day") or host.get("key", host.get("date", ""))   # day: a late show greets the day it is made
     m = lead_mood(card) if card else "gold"
     opens = LB.holiday(hkey) or (LB.merged(LB.opens("reset"), L.RESET_OPEN) if L.is_tuesday(hkey) else   # US weekly reset day

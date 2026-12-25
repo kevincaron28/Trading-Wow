@@ -807,15 +807,16 @@ def main():
     if args.kind!="alert":add_index_charts(ep,lambda:get(f"index/{HOUSE}.json"))
     add_item_info(ep,catalog,get)
     if ep and args.kind=="daily":
-        lead=news_lead(get,catalog,now,None if args.news_made is None else {k for k in args.news_made.split(",") if k},args.fixtures)
+        lead=news_lead(get,catalog,now,None if args.news_made is None else {k for k in args.news_made.split(",") if k},args.fixtures,ep["snapshot"])
         if lead:   # its own "since the news" figures replace the day-after AFTER THE PATCH card (the week-after one stays)
             ep["news_lead"]=lead
             kept=[s for s in ep["scenes"] if (s.get("after_patch") or {}).get("span")!="day"]
             if len(kept)>1:ep["scenes"]=kept
     return finish(ep,args)
-def news_lead(get,catalog,now,made=None,fixtures=None):
+def news_lead(get,catalog,now,made=None,fixtures=None,snapshot=None):
     """The Blizzard news the daily opens on (media/daily_news.py), or None: a day without one, a source that is down or any
-    trouble leaves the daily as it was. made: keys of the news Shorts already made (None: nothing keeps count, a sample)."""
+    trouble leaves the daily as it was. made: keys of the news Shorts already made (None: nothing keeps count, a sample).
+    snapshot: the daily's own data time, which its cards show; the prices since the news are read up to then, not later."""
     import daily_news as dn, news, wowhead
     if not dn.on(now):return None
     forum=lambda f:json.loads((fixtures/("forum-"+f.replace("/","_"))).read_text()) if fixtures else news.fetch(f)
@@ -838,7 +839,8 @@ def news_lead(get,catalog,now,made=None,fixtures=None):
             at=int(item)%64
             if at not in shards:shards[at]=get(f"h64/{HOUSE}/{at}.json")
             return (shards[at].get("items",{}).get(str(item)) or {}).get("h",[])
-        return dn.lead(now,found,news.catalog_names(catalog),get(f"latest/{HOUSE}.json").get("items",{}),history,
+        upto=dt.datetime.fromtimestamp(snapshot,UTC) if snapshot else now
+        return dn.lead(upto,found,news.catalog_names(catalog),get(f"latest/{HOUSE}.json").get("items",{}),history,
                        lambda:(get(f"index/{HOUSE}.json") or {}).get("indexes"),SECTORS,dict(pct=pct,speech_pct=speech_pct,speech_gold=speech_gold))
     except (OSError,ValueError,KeyError,TypeError,IndexError,AttributeError) as e:print("no news lead:",type(e).__name__,e);return None
 def ruleset_card(get,catalog,now):

@@ -39,7 +39,7 @@ class Base(unittest.TestCase):
         for f in list(FIX.iterdir()) + list((HERE / "fixtures").glob("wowhead-article-2026-12-22-*.html")): shutil.copy(f, self.fix / f.name)
         env = mock.patch.dict(os.environ, {dn.SWITCH: "on", "GOLDCANDLE_LENGTH": "short"}); env.start(); self.addCleanup(env.stop)
 
-    def lead(self, get, made=None, now=NOW): return P.news_lead(get, CAT, now, made, self.fix)
+    def lead(self, get, made=None, now=NOW, snapshot=None): return P.news_lead(get, CAT, now, made, self.fix, snapshot)
     def daily(self): return json.loads((FIX / "daily.json").read_text())
 
 
@@ -59,6 +59,13 @@ class WhatItSays(Base):
         s = self.lead(files({"12217": (1000, 1000), "3829": (3440, 5065)}))
         self.assertEqual((s["metric"], s["hook"]), ("NERF", "Dragonbreath Chili nerfed, and Frost Oil is up 47 percent since."))
         self.assertIn("not why", s["note"])
+
+    def test_prices_stop_at_the_dailys_own_snapshot(self):
+        # the cards say "prices as of" the daily's snapshot, so a later hour is not read
+        h = hist(1200, 1000); h[-1][2] = h[-2][2] = 600; base = files({"12217": (1200, 1000)})
+        get = lambda f: {"items": {"12217": {"h": h}}} if f == f"h64/113/{12217 % 64}.json" else base(f)
+        self.assertEqual(self.lead(get)["metric"], "−50%")
+        self.assertEqual(self.lead(get, snapshot=(H1 - 3) * 3600)["metric"], "−17%")
 
     def test_no_item_moved_reads_the_indexes(self):
         s = self.lead(files({}, INDEXES))
@@ -133,7 +140,7 @@ class TheShow(Base):
         for get in (files({"12217": (1200, 960), "3824": (12000, 11000)}), files({}, INDEXES), files()):
             lead = self.lead(get); _, was = self.show(None); ep, now = self.show(lead)
             self.assertEqual([b["speaker"] for b in now[:3]], ["grix", "grix", "fenwick"])
-            self.assertEqual((now[0]["voice"], now[2]["strap"]), (lead["hook"], "BLIZZARD NEWS"))
+            self.assertEqual((now[0]["voice"], now[0]["strap"], now[2]["strap"]), (lead["hook"], "BLIZZARD NEWS", "BLIZZARD NEWS"))
             titles = lambda beats: [b["scene"]["title"] for b in beats if b["role"] == "story" and b["scene"].get("label") != dn.LABEL]
             self.assertEqual(titles(now), titles(was))                           # no market story is dropped for it
             self.assertEqual(now[3]["scene"]["title"], ep["scenes"][0]["title"])

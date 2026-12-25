@@ -125,8 +125,9 @@ def item_move(hours, at, now):
     return b, a
 
 
-def lead(now, found, catalog_names, latest, history, indexes, sectors, fmt):
-    """The daily's opening scene, or None. found: stories(); latest: latest/113.json's items; history(item) -> hourly rows;
+def lead(upto, found, catalog_names, latest, history, indexes, sectors, fmt):
+    """The daily's opening scene, or None. upto: the hour prices are read to (the daily's snapshot);
+    found: stories(); latest: latest/113.json's items; history(item) -> hourly rows;
     indexes() -> index/113.json's "indexes"; fmt: produce.py's pct, speech_pct, speech_gold."""
     import after_patch
     pct, speech_pct, speech_gold = fmt["pct"], fmt["speech_pct"], fmt["speech_gold"]
@@ -136,7 +137,7 @@ def lead(now, found, catalog_names, latest, history, indexes, sectors, fmt):
         for item in items(story[3], catalog_names):
             row = (latest or {}).get(str(item))
             if not (isinstance(row, list) and len(row) >= 7 and all(_num(x) for x in row[:7]) and row[2] >= LISTED and row[6] >= SOLD): continue
-            got = item_move(history(item), story[0], now)
+            got = item_move(history(item), story[0], upto)
             if got: moves.append((round((got[1] / got[0] - 1) * 100, 1), catalog_names[item], got[1], item))
         # An item in the headline goes first when it moved, so the hook's figure is about what it names; then the biggest move.
         head = lambda m: m[1].lower() in story[1].lower() and abs(m[0]) >= ITEM_MOVE
@@ -164,7 +165,7 @@ def lead(now, found, catalog_names, latest, history, indexes, sectors, fmt):
         rows = moves[:4]
         s["rows"] = [dict(key=m[1], label=pct(m[0]), value=max(abs(m[0]), .1), tone=way(m[0]) if m[0] else None) for m in rows]
         return {**s, **opening(s, speech_pct)}
-    h0, h1 = int(at.timestamp()) // 3600, int(now.timestamp()) // 3600
+    h0, h1 = int(at.timestamp()) // 3600, int(upto.timestamp()) // 3600
     idx = indexes() or {}
     get = lambda k: after_patch.since((idx.get(k) or {}).get("hourly"), h0, h1)
     market = get("gl100"); sec = []
