@@ -122,6 +122,70 @@ class WatchTests(unittest.TestCase):
         self.assertIsNone(rw.close_reason(fresh, None, lambda ep: True, NOW))
         self.assertIn("more than 3 days old", rw.close_reason(old, None, lambda ep: False, NOW))
 
+    def plan_run(self, number, conclusion="failure", attempt=1, event="repository_dispatch", branch="main"):
+        return {**run("completed", conclusion, attempt, branch=branch, event=event), "id": 1000 + number, "run_number": number, "workflow_id": 9,
+                "html_url": f"https://github.com/x/y/actions/runs/{1000 + number}"}
+
+    STOPPED = [job("plan", "completed", "failure", started=NOW), job("Show: ", "completed", "skipped"), job("render", "completed", "skipped"),
+               job("publish", "completed", "skipped")]
+
+    def test_a_run_that_never_had_a_show_is_over_once_a_later_one_works(self):
+        # Dec 25: alerts 436 and 438 (runs 484 and 495, a stalled download) had no show to wait for and stayed red.
+        bad, over = self.plan_run(484), rw.no_show_over
+        self.assertIn("run 485", over(bad, self.STOPPED, [self.plan_run(485, "success"), self.plan_run(486, "success"), bad]))
+        self.assertEqual(over(bad, self.STOPPED, [self.plan_run(485), bad, self.plan_run(483, "success")]), "")             # still failing
+        self.assertEqual(over(bad, self.STOPPED, [self.plan_run(485, "success", event="workflow_dispatch")]), "")           # a sample proves nothing
+        self.assertEqual(over(bad, self.STOPPED, [self.plan_run(485, "success", branch="claude/x")]), "")
+        made = [job("plan", "completed", "success"), job("render (stage, 1, 9)", "completed", "failure")]                    # its show is missing
+        self.assertEqual(over(bad, made, [self.plan_run(485, "success")]), "")
+        self.assertEqual(over(bad, [job("publish (alert)", "completed", "failure")], [self.plan_run(485, "success")]), "")   # a 3D episode's posting
+        self.assertEqual(over(bad, [], [self.plan_run(485, "success")]), "")                                                # couldn't read its jobs
+        fresh = {"created_at": iso(NOW - dt.timedelta(hours=2))}
+        self.assertEqual(rw.close_reason(fresh, None, lambda ep: False, NOW, "over"), "over")
+        self.assertIsNone(rw.close_reason(fresh, "goldcandle-113-daily-2026-12-25", lambda ep: False, NOW, "over"))         # a show not up stays red
+
+    def watch(self, runs, jobs, issues=()):
+        """Runs scan and tidy on stand-ins for GitHub. The writes they made, as (method or path, detail)."""
+        calls, by_id = [], {r["id"]: r for r in runs}
+        def gh(*args, body=None):
+            path = next(a for a in args if a.startswith("repos/"))
+            if body is not None or "-X" in args or "-f" in args:
+                calls.append((path.split("x/y/")[1], " ".join(args) + (body or ""))); return None
+            if "/workflows/" in path and "studio3d-episode" in path: return {"workflow_runs": []}
+            if "/workflows/" in path: return {"workflow_runs": [r for r in runs if "status=success" not in path or r["conclusion"] == "success"]}
+            if "/jobs" in path: return {"jobs": jobs(by_id[int(path.split("/runs/")[1].split("/")[0])])}
+            if "/artifacts" in path: return {"artifacts": []}
+            if "/actions/runs/" in path: return by_id[int(path.split("/runs/")[1])]
+            if "/issues?" in path: return list(issues)
+            raise RuntimeError("not found")
+        with mock.patch.object(rw, "gh", gh), mock.patch("builtins.print"):
+            rw.scan("x/y", "kevin", now=NOW); rw.tidy("x/y", now=NOW)
+        return calls
+
+    def jobs_of(self, r): return self.STOPPED if r["conclusion"] == "failure" else [job("plan", "completed", "success")]
+
+    def test_one_stop_while_planning_restarts_without_an_alert(self):
+        calls = self.watch([self.plan_run(484), self.plan_run(483, "success")], self.jobs_of)
+        self.assertEqual([c[0] for c in calls], ["dispatches"])
+        # the next check, with the restart on its way or done, does nothing more
+        self.assertEqual(self.watch([self.plan_run(485, "success"), self.plan_run(484), self.plan_run(483, "success")], self.jobs_of), [])
+
+    def test_a_second_stop_in_a_row_opens_the_alert(self):
+        calls = self.watch([self.plan_run(485), self.plan_run(484), self.plan_run(483, "success")], self.jobs_of)
+        opened = [c for c in calls if c[0] == "issues"]
+        self.assertEqual(len(opened), 1); self.assertIn("live show run 485", opened[0][1])
+
+    def test_a_stopped_render_still_alerts_at_once(self):
+        lost = lambda r: [job("plan", "completed", "success"), job("render (stage, 1, 9)", "completed", "failure")]
+        self.assertTrue([c for c in self.watch([self.plan_run(484), self.plan_run(483, "success")], lost) if c[0] == "issues"])
+
+    def test_an_alert_that_is_over_closes_and_leaves_the_dashboard(self):
+        issue = {"number": 436, "created_at": iso(NOW), "body": f"<!-- {rw.MARK} run=1484 -->"}
+        old = {**self.plan_run(484), "updated_at": iso(NOW - dt.timedelta(hours=5))}
+        calls = self.watch([self.plan_run(485, "success"), old], self.jobs_of, [issue])
+        self.assertEqual([c[0] for c in calls], ["issues/436/comments", "issues/436", "actions/workflows/goldcandle-shows-feed.yml/dispatches"])
+        self.assertEqual(self.watch([old], self.jobs_of, [issue]), [])   # nothing worked since: it stays
+
     def test_failed_publish_is_never_rerun(self):
         # Dec 19: YouTube posted, TikTok's sign-in failed, the re-run posted the Blizzard news episode on YouTube again.
         jobs = [job("compose", "completed", "success", started=NOW), job("publish", "completed", "failure", started=NOW)]
