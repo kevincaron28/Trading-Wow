@@ -680,6 +680,11 @@ def metadata(ep):
     where="US PvP: Horde, Alliance and Blackwater" if kind=="gap" else "US PvP Horde"
     first=f"{ep['type'].title()} • {where} • {ep['date']} ({ep['period']})."
     detail=screen_text(" ".join(s["voice"] for s in ep["scenes"]))
+    first_news=ep.get("news_lead")   # the daily that opens on Blizzard's news (media/daily_news.py): its story first, then its sources
+    if first_news:
+        src=first_news["news"];detail=screen_text(first_news["voice"])+" "+detail
+        if src["link"]!=src["wowhead"]:detail+=f"\nFull official post from Blizzard: {src['link']}"
+        if src["wowhead"]:detail+=f"\nNews reported by Wowhead (wowhead.com), thank you: {src['wowhead']}"
     if kind=="news":
         wh=ep.get("wowhead") or []
         if ep.get("blizzard"):detail+=f"\nFull official post from Blizzard: {ep['blizzard']}"
@@ -710,6 +715,9 @@ def main():
     # The daily and raid prep from Dec 25 (media/live_day.py): the 24 hours up to the newest snapshot, in place of the published
     # recap that ends at 7 AM Toronto. Without it they read the published one, as before.
     p.add_argument("--live",type=pathlib.Path)
+    # The daily that opens on Blizzard's news (media/daily_news.py): the news Shorts already made, comma separated, so it
+    # only follows up a story that had its own Short. Without it (a sample) any story old enough counts.
+    p.add_argument("--news-made")
     p.add_argument("--lang",choices=["en","fr"],default="en");args=p.parse_args()
     if args.recap and args.kind!="weekly":raise ValueError("--recap is only for the weekly")
     if args.live and args.kind not in ("daily","raid"):raise ValueError("--live is only for the daily and raid prep")
@@ -798,7 +806,41 @@ def main():
     add_candles(ep,lambda shard:get(f"h64/{HOUSE}/{shard}.json"))
     if args.kind!="alert":add_index_charts(ep,lambda:get(f"index/{HOUSE}.json"))
     add_item_info(ep,catalog,get)
+    if ep and args.kind=="daily":
+        lead=news_lead(get,catalog,now,None if args.news_made is None else {k for k in args.news_made.split(",") if k},args.fixtures)
+        if lead:   # its own "since the news" figures replace the day-after AFTER THE PATCH card (the week-after one stays)
+            ep["news_lead"]=lead
+            kept=[s for s in ep["scenes"] if (s.get("after_patch") or {}).get("span")!="day"]
+            if len(kept)>1:ep["scenes"]=kept
     return finish(ep,args)
+def news_lead(get,catalog,now,made=None,fixtures=None):
+    """The Blizzard news the daily opens on (media/daily_news.py), or None: a day without one, a source that is down or any
+    trouble leaves the daily as it was. made: keys of the news Shorts already made (None: nothing keeps count, a sample)."""
+    import daily_news as dn, news, wowhead
+    if not dn.on(now):return None
+    forum=lambda f:json.loads((fixtures/("forum-"+f.replace("/","_"))).read_text()) if fixtures else news.fetch(f)
+    try:feed=wowhead.parse((fixtures/"wowhead-forever.xml").read_bytes() if fixtures else wowhead.fetch())
+    except (OSError,ValueError) as e:print("no Wowhead stories for the daily:",e);feed=[]
+    try:tracker=forum(news.TRACKER)
+    except (OSError,ValueError) as e:print("no forum posts for the daily:",e);tracker=None
+    load=lambda pid:news.load_post(pid,forum)
+    def episode(source,key,story,at):
+        if source=="forum":return news.blizzard_episode(tracker,load,catalog,{},key,at,base_episode,gold,speech_gold)
+        article=None;page=fixtures/f"wowhead-article-{key}.html" if fixtures else None
+        try:article=wowhead.article_parts(page.read_text() if page else wowhead.fetch_article(story["link"]))
+        except (OSError,ValueError) as e:print("no article for the daily:",key,e)
+        return news.wowhead_episode(story,catalog,{},key,base_episode,speech_gold,tracker,load,article=article if article and article[0] else None)
+    try:
+        found=dn.stories(now,tracker,feed,episode,made);print("news the daily could open on:",[(s[1],s[0].isoformat()) for s in found])
+        if not found:return None
+        shards={}
+        def history(item):
+            at=int(item)%64
+            if at not in shards:shards[at]=get(f"h64/{HOUSE}/{at}.json")
+            return (shards[at].get("items",{}).get(str(item)) or {}).get("h",[])
+        return dn.lead(now,found,news.catalog_names(catalog),get(f"latest/{HOUSE}.json").get("items",{}),history,
+                       lambda:(get(f"index/{HOUSE}.json") or {}).get("indexes"),SECTORS,dict(pct=pct,speech_pct=speech_pct,speech_gold=speech_gold))
+    except (OSError,ValueError,KeyError,TypeError,IndexError,AttributeError) as e:print("no news lead:",type(e).__name__,e);return None
 def ruleset_card(get,catalog,now):
     """The daily's ALL RULESETS scene from the four US Horde houses (media/rulesets.py), re-read from the hourly history."""
     import rulesets as rs

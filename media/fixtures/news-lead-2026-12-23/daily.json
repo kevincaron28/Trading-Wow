@@ -1,0 +1,551 @@
+{
+  "type": "DAILY MARKET",
+  "date": "DEC 23, 2026",
+  "period": "24H • ENDS 12:00 UTC",
+  "house": "US • PVP HORDE",
+  "filename": "goldcandle-113-daily-2026-12-23",
+  "kind": "daily",
+  "key": "2026-12-23",
+  "snapshot": 1798027200,
+  "source": "https://data.kcaron.top/recap/113/daily-2026-12-23.json",
+  "scenes": [
+    {
+      "label": "TOP GAINER",
+      "title": "Major Rejuvenation Potion",
+      "metric": "+101%",
+      "tone": "up",
+      "before": 13431,
+      "after": 27000,
+      "before_label": "1g 34s 31c",
+      "after_label": "2g 70s",
+      "voice": "Major Rejuvenation Potion more than doubled in 24 hours, to 2 gold, 70 silver.",
+      "note": "Estimated sales/day: 212",
+      "spark": [
+        13431,
+        13430,
+        13430,
+        13400,
+        13335,
+        13240,
+        13089,
+        12999,
+        12950,
+        12999,
+        12999,
+        13179,
+        33882,
+        33882,
+        33882,
+        33882,
+        32909,
+        30948,
+        29999,
+        29000,
+        27500,
+        27242,
+        27156,
+        27000
+      ],
+      "item": 18253,
+      "price_line": {
+        "kind": "daily",
+        "end": 1798027200,
+        "span": [
+          499428,
+          499452
+        ],
+        "rows": [
+          [
+            499428,
+            13430
+          ],
+          [
+            499429,
+            13430
+          ],
+          [
+            499430,
+            12901
+          ],
+          [
+            499432,
+            12530
+          ],
+          [
+            499433,
+            13179
+          ],
+          [
+            499434,
+            12999
+          ],
+          [
+            499435,
+            12999
+          ],
+          [
+            499436,
+            100
+          ],
+          [
+            499437,
+            14461
+          ],
+          [
+            499438,
+            34009
+          ],
+          [
+            499439,
+            34055
+          ],
+          [
+            499440,
+            34053
+          ],
+          [
+            499441,
+            33882
+          ],
+          [
+            499442,
+            32909
+          ],
+          [
+            499443,
+            30948
+          ],
+          [
+            499444,
+            29999
+          ],
+          [
+            499445,
+            29000
+          ],
+          [
+            499446,
+            27500
+          ],
+          [
+            499447,
+            27242
+          ],
+          [
+            499448,
+            27000
+          ],
+          [
+            499449,
+            27156
+          ],
+          [
+            499450,
+            26931
+          ],
+          [
+            499451,
+            26899
+          ],
+          [
+            499452,
+            26792
+          ]
+        ],
+        "spoken": 27000,
+        "end_hours": [
+          499446,
+          499452
+        ],
+        "end_name": "END OF DAY PRICE",
+        "start": 13431,
+        "start_name": "START OF DAY"
+      },
+      "icon": "134827",
+      "about": "Potion • Restores 1,440 to 1,760 mana and health"
+    },
+    {
+      "label": "MARKET INDEX",
+      "title": "GoldCandle 100",
+      "metric": "−0.6%",
+      "tone": "down",
+      "before": 25.5,
+      "after": 25.35,
+      "before_label": "25.50 pts",
+      "after_label": "25.35 pts",
+      "voice": "In 24 hours, the GoldCandle one hundred index fell 0.6 percent.",
+      "note": "100 most-traded items",
+      "spark": null,
+      "index_id": "gl100",
+      "index_chart": {
+        "kind": "daily",
+        "start": 1797940800,
+        "end": 1798027200,
+        "rows": [
+          [
+            499428,
+            25.5
+          ],
+          [
+            499429,
+            25.59
+          ],
+          [
+            499430,
+            25.61
+          ],
+          [
+            499431,
+            25.67
+          ],
+          [
+            499432,
+            25.72
+          ],
+          [
+            499433,
+            25.74
+          ],
+          [
+            499434,
+            25.76
+          ],
+          [
+            499435,
+            25.76
+          ],
+          [
+            499436,
+            25.8
+          ],
+          [
+            499437,
+            25.8
+          ],
+          [
+            499438,
+            25.77
+          ],
+          [
+            499439,
+            25.74
+          ],
+          [
+            499440,
+            25.68
+          ],
+          [
+            499441,
+            25.64
+          ],
+          [
+            499442,
+            25.62
+          ],
+          [
+            499443,
+            25.71
+          ],
+          [
+            499444,
+            25.84
+          ],
+          [
+            499445,
+            25.82
+          ],
+          [
+            499446,
+            25.75
+          ],
+          [
+            499447,
+            25.61
+          ],
+          [
+            499448,
+            25.5
+          ],
+          [
+            499449,
+            25.46
+          ],
+          [
+            499450,
+            25.42
+          ],
+          [
+            499451,
+            25.38
+          ],
+          [
+            499452,
+            25.35
+          ]
+        ]
+      }
+    },
+    {
+      "label": "INDEX BOARD",
+      "title": "GoldCandle indexes",
+      "metric": "−0.6%",
+      "tone": "down",
+      "note": "GoldCandle indexes, 24 hours • biggest sector moves",
+      "rows": [
+        {
+          "key": "GoldCandle 100",
+          "label": "−0.6%",
+          "value": 0.5882352941176415,
+          "tone": "down",
+          "best": true
+        },
+        {
+          "key": "Elemental mats",
+          "label": "−5.8%",
+          "value": 5.828814872192095,
+          "tone": "down",
+          "bare": false
+        },
+        {
+          "key": "Consumables",
+          "label": "+4.1%",
+          "value": 4.126582278481019,
+          "tone": "up",
+          "bare": true
+        },
+        {
+          "key": "Ore",
+          "label": "+3.0%",
+          "value": 3.015291837174238,
+          "tone": "up",
+          "bare": true
+        }
+      ],
+      "voice": "The GoldCandle one hundred fell 0.6 percent in 24 hours. Sectors: elemental mats down 5.8 percent, consumables up 4.1, ore up 3."
+    },
+    {
+      "label": "TOP FALLER",
+      "title": "Righteous Orb",
+      "metric": "−27%",
+      "tone": "down",
+      "before": 32497,
+      "after": 23692,
+      "before_label": "3g 24s 97c",
+      "after_label": "2g 36s 92c",
+      "voice": "Righteous Orb: dropped 27 percent, now 2 gold, 37 silver. That is its daily low.",
+      "note": "Estimated sales/day: 411",
+      "spark": [
+        32497,
+        31781,
+        31167,
+        31167,
+        31157,
+        31143,
+        31022,
+        30873,
+        30713,
+        29635,
+        28685,
+        28373,
+        27027,
+        27028,
+        27027,
+        26766,
+        25432,
+        25395,
+        25395,
+        25247,
+        24836,
+        24471,
+        23920,
+        23692
+      ],
+      "item": 12811,
+      "price_line": {
+        "kind": "daily",
+        "end": 1798027200,
+        "span": [
+          499428,
+          499452
+        ],
+        "rows": [
+          [
+            499428,
+            31166
+          ],
+          [
+            499429,
+            31147
+          ],
+          [
+            499430,
+            30840
+          ],
+          [
+            499432,
+            30585
+          ],
+          [
+            499433,
+            31138
+          ],
+          [
+            499434,
+            30906
+          ],
+          [
+            499435,
+            26327
+          ],
+          [
+            499436,
+            28685
+          ],
+          [
+            499437,
+            28373
+          ],
+          [
+            499438,
+            27027
+          ],
+          [
+            499439,
+            26766
+          ],
+          [
+            499440,
+            24968
+          ],
+          [
+            499441,
+            27028
+          ],
+          [
+            499442,
+            27452
+          ],
+          [
+            499443,
+            25395
+          ],
+          [
+            499444,
+            25432
+          ],
+          [
+            499445,
+            25247
+          ],
+          [
+            499446,
+            24836
+          ],
+          [
+            499447,
+            24471
+          ],
+          [
+            499448,
+            23543
+          ],
+          [
+            499449,
+            23442
+          ],
+          [
+            499450,
+            23657
+          ],
+          [
+            499451,
+            23920
+          ],
+          [
+            499452,
+            23692
+          ]
+        ],
+        "spoken": 23692,
+        "start": 32497,
+        "start_name": "START OF DAY"
+      },
+      "icon": "134122",
+      "about": "Crafting reagent"
+    },
+    {
+      "label": "ALL RULESETS",
+      "title": "Black Lotus",
+      "metric": "59% LESS",
+      "tone": "gold",
+      "ruleset_item": "13468",
+      "rows": [
+        {
+          "key": "PvP",
+          "value": 66051,
+          "label": "6g 60s 51c",
+          "best": false
+        },
+        {
+          "key": "Normal",
+          "value": 89704,
+          "label": "8g 97s 4c",
+          "best": false
+        },
+        {
+          "key": "RP",
+          "value": 57595,
+          "label": "5g 75s 95c",
+          "best": false
+        },
+        {
+          "key": "RP-PvP",
+          "value": 36598,
+          "label": "3g 65s 98c",
+          "best": true
+        }
+      ],
+      "strap_title": "Black Lotus, on every ruleset",
+      "note": "Horde market price, same hour • RP-PvP is cheapest",
+      "voice": "One item across the rulesets, Horde side. Cheapest is RP-PvP, where Black Lotus costs 3 gold, 66 silver. Priciest is Normal, at 8 gold, 97 silver. That's 59 percent less on RP-PvP.",
+      "icon": "134202",
+      "about": "Herb • Crafting reagent"
+    }
+  ],
+  "ticker": [
+    [
+      "RECORD HIGH ELEMENTAL EARTH 1g 53s 73c",
+      "up"
+    ],
+    [
+      "COOLDOWN MOONCLOTH +39g 27s",
+      "up"
+    ],
+    [
+      "EZ-THRO SHELL +81%",
+      "up"
+    ],
+    [
+      "STEEL WEAPON CHAIN +73%",
+      "up"
+    ],
+    [
+      "ELEMENTAL AIR +71%",
+      "up"
+    ],
+    [
+      "WIZARD OIL +59%",
+      "up"
+    ],
+    [
+      "ELIXIR OF CUNNING −25%",
+      "down"
+    ],
+    [
+      "ESSENCE OF WATER −20%",
+      "down"
+    ]
+  ],
+  "anchor": "grix",
+  "cta": "Heh. Subscribe for daily WoW Forever deals."
+}

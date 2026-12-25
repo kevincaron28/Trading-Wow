@@ -1,0 +1,47 @@
+name: GoldCandle daily that opens on the news (script preview)
+# Kevin, Dec 25: "GoldCandle news". Plans the real Dec 23 daily as it aired and again opening on that day's Blizzard news
+# (media/daily_news.py), with GoldCandle's own published prices of that morning, voices both (no video) and pushes the two
+# scripts with each line's time to branch news-lead-previews. One GitHub runner, never posts anything.
+on:
+  pull_request:
+    paths: ['media/daily_news.py', 'studio3d/news_lead_preview.py', '.github/workflows/goldcandle-news-lead-preview.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: goldcandle-news-lead-preview
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GOLDCANDLE_QWEN: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: ./.github/actions/kept-packages
+        with:
+          set: sound
+      - name: Fonts, ffmpeg and the quick voices
+        run: |
+          bash media/ci/apt_install.sh ffmpeg fonts-inter fonts-dejavu-core
+          pip install -q Pillow numpy
+          bash media/ci/install_anchor_voices.sh
+      - name: Plan both
+        run: python studio3d/news_lead_preview.py "$RUNNER_TEMP/out"
+      - name: Publish to the news-lead-previews branch (review only, not social media)
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/pub" && cd "$RUNNER_TEMP/pub"
+          cp "$RUNNER_TEMP"/out/report.* "$RUNNER_TEMP/out/news-lead.json" .
+          for s in before after; do cp "$RUNNER_TEMP/out/work/$s/plan/timeline.json" "$s-timeline.json"; done
+          echo "${GITHUB_SHA} run ${GITHUB_RUN_NUMBER}" > commit.txt
+          git init -q && git checkout -q -b news-lead-previews
+          git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "News lead preview run ${GITHUB_RUN_NUMBER}"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" news-lead-previews

@@ -14,6 +14,7 @@ Usage: python studio3d/show_pick.py --out eps
 import argparse, datetime as d, json, os, pathlib, re, shutil, subprocess, sys
 from zoneinfo import ZoneInfo
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "media"))
+import daily_news  # noqa: E402  the daily that opens on Blizzard's news (off outside its test, media/experiments.json)
 import french  # noqa: E402  the French weekly (media/french.py): switch, key suffix, start window
 import live_day, release, weekly_early  # noqa: E402  the weeklies made for the Tuesday maintenance (Kevin, Dec 24)
 
@@ -46,6 +47,16 @@ def wowhead_keys():
     try: keys = json.loads(r.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError): return []
     return [k for k in keys if isinstance(k, str) and len(k) <= 22]
+
+
+def news_keys(now):
+    """Keys of the news Shorts the daily could follow up (media/daily_news.py). None readable: the daily opens as usual."""
+    import news, wowhead
+    try: feed = wowhead.parse(wowhead.fetch())
+    except (OSError, ValueError) as e: print("no Wowhead stories for the daily:", e); feed = []
+    try: tracker = news.fetch(news.TRACKER)
+    except (OSError, ValueError) as e: print("no forum posts for the daily:", e); tracker = None
+    return daily_news.keys(now, tracker, feed)
 
 
 def weekly_start(key):
@@ -384,6 +395,8 @@ def main():
             if kind in ("daily", "raid") and live_day.live(kind, key):   # its own 24 hours, up to the newest prices
                 path, why = live_day.recap_file(key, a.out.parent / "live-day", now)
                 extra = ["--live", str(path)] if path else None
+            if kind == "daily" and extra is not None and daily_news.on(now):   # it follows up only a story that had its own Short
+                extra = extra + ["--news-made", ",".join(k for k in news_keys(now) if ("news", k) in made or already_made("news", k))]
             if extra is None:
                 print(kind, "not this run:", key, why); skip_alert(kind, key, why, now); continue
             r = subprocess.run([sys.executable, "media/produce.py", "--kind", kind, "--key", key, "--out", str(out), "--plan-only", *extra],

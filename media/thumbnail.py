@@ -55,6 +55,9 @@ def hook(ep):
     s, kind = ep["scenes"][0], ep["kind"]
     name, metric, label, p = str(s.get("title", "")), str(s.get("metric", "")), str(s.get("label", "")), pct(s.get("metric"))
     way = "down" if s.get("tone") == "down" else "up"
+    if kind == "daily" and ep.get("news_lead"):   # the week the daily opens on Blizzard's news (media/daily_news.py)
+        n = ep["news_lead"]
+        return dict(headline=n["headline"], kicker=n["label"], big=n["metric"], name=n["title"], art="news")
     if kind in ("daily", "weekly") and p:
         when = "this week" if kind == "weekly" else "in a day"
         move = f"{name} {verb(p)}" + ("" if p > HUGE else f" {whole(p)}") + f" {when}"

@@ -207,6 +207,7 @@ in the 3D studio so the regular campaign continues. Details and acceptance gates
   because it would need causes we cannot verify (rule 1); a human-written note per episode is the safe way to add it.
 
 ## Change log
+- **Dec 25 2026 (Claude, ROADMAP 23a, one-week test Jan 1 to 7):** the daily can open on Blizzard's news and what prices did since. `media/daily_news.py` picks the story (3 to 27 hours old, its own news Short already made: `show_pick.py` passes `--news-made`) and reads the prices since from our hourly history; `produce.py` keeps it beside the daily's scenes as `ep["news_lead"]`, `show_script.py` opens on it with Fenwick, `thumbnail.py` titles it. No story, a source down or any error: the usual daily. It says what moved since, never why, and gets no verdict. `GOLDCANDLE_NEWS_LEAD=test|on|off`; dates in `media/experiments.json`. Sample: `studio3d/news_lead_preview.py` (branch `news-lead-previews`).
 - 2026-12-22 (Claude; Kevin: "the latest episodes seem to have little important information compared ro all the filler talk
   or exhange"): tighter scripts, on by default; `GOLDCANDLE_TIGHT=0` gives back the looser show (both kept under test).
   * Short: every desk Short goes the news Short's way (item 50): the hello names the guest, who reads the story right

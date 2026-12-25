@@ -36,7 +36,7 @@ class ResultsLog(unittest.TestCase):
             json.dump({"tests": [{"name": "a", "change": "x", "start": "2026-12-01", "end": "2026-12-10"},
                                  {"name": "b", "change": "y", "start": "2026-12-09"}]}, f)
         with self.assertRaises(ValueError): R.load_tests(f.name)
-        self.assertEqual(R.load_tests(), [])   # the committed file starts empty
+        self.assertIsInstance(R.load_tests(), list)   # the committed file is valid, whatever test is set
 
     def test_compare_needs_enough_shorts(self):
         test = {"name": "hook", "change": "new opening", "start": "2026-12-15", "end": "2026-12-21"}

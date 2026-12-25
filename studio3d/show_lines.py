@@ -214,7 +214,7 @@ def check_names(show, episodes):
     Raises with the offending lines."""
     have = set(VOCAB)
     for ep in episodes.values():
-        for s in ep.get("scenes", []):
+        for s in ep.get("scenes", []) + ([ep["news_lead"]] if ep.get("news_lead") else []):
             for f in ("title", "voice", "label", "about", "strap_title"):
                 have.update(re.findall(r"[A-Za-z][\w'&-]*", str(s.get(f) or "")))
     bad = []

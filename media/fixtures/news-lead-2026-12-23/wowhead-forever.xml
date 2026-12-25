@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The three WoW Forever stories of Dec 22, 2026 as Wowhead's feed gave them (titles and summaries; media/test_wowhead.py DEC22). -->
+<rss version="2.0"><channel><title>WoW Forever</title>
+<item><title>Nerfs to Dragonbreath Chili and Oil Consumables in WoW: Forever</title><link>https://www.wowhead.com/news=384329/forever</link><category>Forever</category><pubDate>Tue, 22 Dec 2026 20:31:02 +0000</pubDate><description>There are some nerfs to Dragonbreath Chili and Oil consumables in WoW: Forever.</description></item>
+<item><title>Another Solo Farm Bites the Dust - Rogue DMT Nerfed</title><link>https://www.wowhead.com/news=384327/forever</link><category>Forever</category><pubDate>Tue, 22 Dec 2026 18:40:03 +0000</pubDate><description>Another solo farm nerf has been reported, this time targeting Rogues soloing the Dire Maul Tribute run.</description></item>
+<item><title>Arcanum of Rapidity Enchant Buffed for Casters in WoW: Forever Hotfix</title><link>https://www.wowhead.com/news=384328/forever</link><category>Forever</category><pubDate>Tue, 22 Dec 2026 19:20:00 +0000</pubDate><description>In the latest hotfixes, the Arcanum of Rapidity enchant has been buffed for casters!</description></item>
+</channel></rss>

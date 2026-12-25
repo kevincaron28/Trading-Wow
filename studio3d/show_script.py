@@ -98,6 +98,16 @@ def short_keep(kind):
     return MORE_KEEP.get(kind, SHORT_KEEP.get(kind, 1)) if more_info() else SHORT_KEEP.get(kind, 1)
 
 
+# The daily that opens on Blizzard's news (media/daily_news.py; Kevin, Dec 25: "GoldCandle news"): Fenwick's line is extra time,
+# so no market story is dropped for it.
+NEWS_LEAD = 8.0
+
+
+def lead_time(episodes) -> float:
+    """Extra seconds of a daily Short that opens on Blizzard's news; 0 for every other show."""
+    return NEWS_LEAD if isinstance(episodes, dict) and set(episodes) == {"daily"} and episodes["daily"].get("news_lead") else 0.0
+
+
 def _one_kind(kinds):
     ks = list(kinds or [])
     return ks[0] if len(ks) == 1 else None
@@ -161,10 +171,11 @@ def target(kinds, mode=None):
     """Seconds a show made of these episodes aims for."""
     if length(mode) == "short" and full_list(kinds):
         return LIST_BUDGET
+    more = lead_time(kinds)
     kinds = list(kinds)
     if length(mode) == "short":
         k = _one_kind(kinds)
-        return MORE_LENGTH[k][0] if more_info() and k in MORE_LENGTH else SHORT_BUDGET
+        return (MORE_LENGTH[k][0] if more_info() and k in MORE_LENGTH else SHORT_BUDGET) + more
     return max(LONG_TARGET[k] for k in kinds) if kinds and all(k in LONG_TARGET for k in kinds) else BUDGET
 
 
@@ -172,8 +183,8 @@ def hard_max(mode=None, episodes=None):
     """Seconds a show may never run past (show3d.py plans again with the real line lengths until it fits)."""
     if length(mode) == "short" and full_list(episodes): return LIST_MAX
     k = _one_kind(episodes)
-    if length(mode) == "short" and more_info() and k in MORE_LENGTH: return MORE_LENGTH[k][1]
-    return SHORT_MAX if length(mode) == "short" else 90.0
+    if length(mode) == "short" and more_info() and k in MORE_LENGTH: return MORE_LENGTH[k][1] + lead_time(episodes)
+    return SHORT_MAX + lead_time(episodes) if length(mode) == "short" else 90.0
 
 
 def short_pick(episodes):
@@ -440,6 +451,8 @@ def tease_on(value=None) -> bool:
 def hook(ep):
     """(spoken line, card scene) for the first seconds: the lead story's own figure, said first and shown from frame one.
     The figure is copied from the scene's metric, the name from its title; nothing is rounded or added."""
+    if ep["kind"] == "daily" and ep.get("news_lead"):   # the day's Blizzard news first (media/daily_news.py)
+        return ep["news_lead"]["hook"], dict(ep["news_lead"])
     s, kind = ep["scenes"][0], ep["kind"]; metric, label = str(s.get("metric", "")), str(s.get("label", ""))
     name = str(s.get("title", "")).rstrip("….").strip(); p = pct(metric); card = dict(s, strap_title=s.get("strap_title") or name)
     if kind == "news":
@@ -674,7 +687,9 @@ def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timin
 def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     host = episodes[host_kind or guests[0]]
     meta_kind = host_kind or guests[0]
-    present = list(dict.fromkeys(["grix"] + [DESK[k] for k in (["alert"] if "alert" in guests else []) + later]))
+    # The daily's Blizzard news opening is Fenwick's, right after the hello, unless this show leads on something else.
+    news = host.get("news_lead") if host_kind == "daily" and "alert" not in guests else None
+    present = list(dict.fromkeys(["grix"] + [DESK[k] for k in (["alert"] if "alert" in guests else []) + later] + (["fenwick"] if news else [])))
     # Who reads each of the host's stories. The lead is always Grix's, and a desk that already has its own episode in this
     # show (or had its one segment) leaves the story to him.
     idx = segment_scenes(host_kind, host, keep[host_kind]) if host_kind else []
@@ -776,10 +791,12 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
 
     if "alert" in guests:
         guest("alert")
+    if news:
+        beat("fenwick", news["voice"], "single", "story", kind=host_kind, scene=news, strap=STRAP["news"])
     back = ""
     for j, i in enumerate(idx):
         s = host["scenes"][i]; v = unlabel(s["voice"]); a = reader.get(i)
-        if host_kind == lead_kind and i == 0 and flags.get("after_hook", True):
+        if host_kind == lead_kind and i == 0 and not news and flags.get("after_hook", True):   # after the news, the hook didn't say it
             v = after_hook(host_kind, s) or v
         if j == 0 and flags["bridge"] and len(beats) > 2:   # more than the hook and the hello came first
             v = pick("bridge", BRIDGE) + " " + v
@@ -854,7 +871,9 @@ def numbers(text):
 def check(show, episodes):
     """Rule 1 guard: every number spoken in the show appears in its verified source scenes (the note counts: it is the card's
     own verified small print, where Grix's calls take a sales-a-day figure from)."""
+    leads = [ep["news_lead"] for ep in episodes.values() if ep.get("news_lead")]
     corpus = " ".join(f"{s.get('voice', '')} {s.get('metric', '')} {s.get('title', '')} {s.get('note', '')}" for ep in episodes.values() for s in ep["scenes"])
+    corpus += " " + " ".join(f"{s['voice']} {s['metric']} {s['title']} " + " ".join(f"{r['key']} {r['label']}" for r in s.get("rows") or []) for s in leads)
     have = set(numbers(corpus)) | set(numbers(SM.say(corpus)))   # a rounded price traces to its exact one (idea 3)
     bad = [(b["speaker"], n, b["voice"]) for b in show["beats"] for n in numbers(b["voice"]) if n not in have]
     if bad:
