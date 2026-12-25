@@ -144,6 +144,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: ./.github/actions/kept-packages
+        with:
+          set: sound
       - run: |
           bash media/ci/apt_install.sh ffmpeg fonts-inter fonts-dejavu-core
           pip install -q Pillow numpy
@@ -401,6 +404,9 @@ jobs:
             git fetch -q --depth 1 origin "$WALL_REF" && git checkout FETCH_HEAD -- studio3d/stand_wall.py
             echo "Zip at the wall: $WALL_REF at $(git rev-parse --short FETCH_HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
+      - uses: ./.github/actions/kept-packages
+        with:
+          set: studio
       - name: Free tools (Blender 4.5 LTS, MPFB, MakeHuman CC0 packs, Rhubarb)
         run: bash studio3d/ci/setup.sh
       - uses: actions/download-artifact@v4
@@ -479,6 +485,9 @@ jobs:
         with:
           path: ${{ steps.tools.outputs.dir }}/dl
           key: studio-tools-blender-4.5.18-v1
+      - uses: ./.github/actions/kept-packages
+        with:
+          set: studio
       - run: bash studio3d/ci/setup.sh --no-mpfb
       - uses: actions/download-artifact@v4
         with:
@@ -643,6 +652,9 @@ jobs:
         run: |
           git fetch -q --depth 1 origin "$GRIX_REF"
           git checkout FETCH_HEAD -- $(git ls-tree --name-only FETCH_HEAD studio3d/ | grep -E '^studio3d/(grix_[a-z_]+|newsroom_grix|create_grix_mpfb|cycles_gpu)\.py$')
+      - uses: ./.github/actions/kept-packages
+        with:
+          set: studio
       - run: bash studio3d/ci/setup.sh --no-mpfb
       - uses: actions/download-artifact@v4
         with:
@@ -888,6 +900,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: ./.github/actions/kept-packages
+        with:
+          set: sound
       - run: |
           bash media/ci/apt_install.sh ffmpeg fonts-inter fonts-dejavu-core
           pip install -q Pillow numpy

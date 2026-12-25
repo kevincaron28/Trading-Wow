@@ -1,0 +1,26 @@
+name: GoldCandle kept packages
+description: Ubuntu packages kept from an earlier job on the same machine image, for media/ci/apt_install.sh and studio3d/ci/setup.sh. Check out first.
+# Dec 24 and 25: Ubuntu's mirror stalled in two plan jobs (runs 453 and 484: 13 and 15 minutes, the second failed). The
+# render parts keep their packages since Dec 22 (render-setup) and didn't stall. This does the same for the other jobs.
+# The first job on a new GitHub image downloads and saves them; later ones install with no download.
+inputs:
+  set:
+    description: Name of the package list, so jobs that need different packages keep their own
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: at
+      if: runner.environment == 'github-hosted'
+      # actions/cache refuses a path with '..', so the folder is spelled out. Same folder as $TOOLS/debs.
+      shell: bash
+      run: |
+        dir="$(realpath -m "$GITHUB_WORKSPACE/../studio-tools")/debs"
+        echo "dir=$dir" >> "$GITHUB_OUTPUT"; echo "APT_KEEP=$dir" >> "$GITHUB_ENV"
+        echo "image=${ImageOS:-ubuntu}-${ImageVersion:-0}" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v4
+      if: runner.environment == 'github-hosted'
+      continue-on-error: true   # no cache is only slower
+      with:
+        path: ${{ steps.at.outputs.dir }}
+        key: kept-debs-v1-${{ inputs.set }}-${{ steps.at.outputs.image }}
