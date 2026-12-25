@@ -99,13 +99,13 @@ def short_keep(kind):
 
 
 # The daily that opens on Blizzard's news (media/daily_news.py; Kevin, Dec 25: "GoldCandle news"): Fenwick's line is extra time,
-# so no market story is dropped for it.
-NEWS_LEAD = 8.0
+# so no market story is dropped for it, and none is added.
 
 
 def lead_time(episodes) -> float:
     """Extra seconds of a daily Short that opens on Blizzard's news; 0 for every other show."""
-    return NEWS_LEAD if isinstance(episodes, dict) and set(episodes) == {"daily"} and episodes["daily"].get("news_lead") else 0.0
+    news = episodes["daily"].get("news_lead") if isinstance(episodes, dict) and set(episodes) == {"daily"} else None
+    return seconds(news["voice"]) if news else 0.0
 
 
 def _one_kind(kinds):

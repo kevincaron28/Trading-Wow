@@ -48,8 +48,16 @@ class WhatItSays(Base):
         s = self.lead(files({"12217": (1200, 960), "3824": (12000, 11000)}))
         self.assertEqual((s["title"], s["metric"], s["tone"]), ("Dragonbreath Chili nerfed", "−20%", "down"))
         self.assertEqual(s["hook"], "Dragonbreath Chili nerfed, and it's down 20 percent since.")
-        self.assertEqual(s["voice"], "Blizzard nerfed Dragonbreath Chili and Oil Consumables in Forever. Four items no longer scale with "
-                                     "spell power. Dragonbreath Chili now trades near 9 silver, 60 copper. Shadow Oil is down 8.3 percent.")
+        self.assertEqual(s["voice"], "Blizzard nerfed Dragonbreath Chili and Oil Consumables. Four items no longer scale with "
+                                     "spell power. Since then, Shadow Oil is down 8.3 percent.")
+        s = self.lead(files({"12217": (1200, 960)}))
+        self.assertTrue(s["voice"].endswith("spell power. Dragonbreath Chili now trades near 9 silver, 60 copper."), s["voice"])
+        # the real Dec 23 moves: the item in the headline leads, the bigger ones follow
+        s = self.lead(files({"12217": (1000, 937), "3829": (3440, 5065), "3824": (10000, 7170)}))
+        self.assertEqual((s["metric"], s["hook"]), ("−6.3%", "Dragonbreath Chili nerfed, and it's down 6.3 percent since."))
+        self.assertTrue(s["voice"].endswith("Since then, Frost Oil is up 47 percent and Shadow Oil is down 28 percent."), s["voice"])
+        s = self.lead(files({"12217": (1000, 1000), "3829": (3440, 5065)}))
+        self.assertEqual((s["metric"], s["hook"]), ("NERF", "Dragonbreath Chili nerfed, and Frost Oil is up 47 percent since."))
         self.assertIn("not why", s["note"])
 
     def test_no_item_moved_reads_the_indexes(self):

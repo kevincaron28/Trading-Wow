@@ -27,7 +27,7 @@ OLD, NEWEST = 3, 27        # hours: older than OLD (its own Short is out), and n
 GAP = 3                    # hours a price may be from the hour it stands for (media/after_patch.py)
 SOLD, LISTED = 10, 10      # an item has to sell and be listed for its price to be worth saying (the daily's movers rule)
 ITEM_MOVE, SECTOR_MOVE = 5.0, 2.0   # percent
-MAX_WORDS = 20             # the news itself, in one line
+MAX_WORDS = 16             # the news itself, in one line
 WHEN = re.compile(r"\s+(?:with tomorrow's weekly reset|tomorrow|today|now|next reset|soon)$", re.I)
 COMING = re.compile(r"\b(on the way|are coming|is making|is changing|is buffing)\b", re.I)
 
@@ -93,7 +93,7 @@ def stories(now, tracker, feed, episode, made=None):
 def news_line(what, voice, scenes) -> str:
     """The news in one line that is still true hours later, then its first change when that fits."""
     first = re.split(r"(?<=[.!?])\s+", voice.strip())[0]
-    line = f"Blizzard announced {what}." if COMING.search(first) else re.sub(r"\bjust ", "", first)
+    line = f"Blizzard announced {what}." if COMING.search(first) else re.sub(r"\bjust | in Forever(?=\.$)", "", first)
     for s in scenes[1:2]:
         change = re.split(r"(?<=[.!?])\s+", str(s.get("voice", "")).strip())[0]
         if ":" in change: change = change.split(":")[0].rstrip() + "."      # the names of a list: the Short reads them
@@ -138,7 +138,9 @@ def lead(now, found, catalog_names, latest, history, indexes, sectors, fmt):
             if not (isinstance(row, list) and len(row) >= 7 and all(_num(x) for x in row[:7]) and row[2] >= LISTED and row[6] >= SOLD): continue
             got = item_move(history(item), story[0], now)
             if got: moves.append((round((got[1] / got[0] - 1) * 100, 1), catalog_names[item], got[1], item))
-        moves.sort(key=lambda m: (-abs(m[0]), m[1]))
+        # An item in the headline goes first when it moved, so the hook's figure is about what it names; then the biggest move.
+        head = lambda m: m[1].lower() in story[1].lower() and abs(m[0]) >= ITEM_MOVE
+        moves.sort(key=lambda m: (not head(m), -abs(m[0]), m[1]))
         if best is None or (moves and abs(moves[0][0]) >= ITEM_MOVE): best = (story, moves)
         if moves and abs(moves[0][0]) >= ITEM_MOVE: break     # the newest story that moved an item's price; else the newest
     if not best: return None
@@ -155,10 +157,10 @@ def lead(now, found, catalog_names, latest, history, indexes, sectors, fmt):
         own = nm.lower() in what.lower()
         s.update(move=dict(name=nm, pct=c, own=own), icon_item=item)
         if own: s.update(metric=pct(c), tone=way(c), strap_title=f"{what}, since the news")
-        # Grix's hook just said this item's move (hook below), so Fenwick says its price now and the next item's move.
-        s["voice"] = f"{line} {nm} now trades near {speech_gold(price)}."
-        rest = [m for m in moves[1:] if abs(m[0]) >= 1][:1]
-        if rest: s["voice"] += f" {rest[0][1]} is {way(rest[0][0])} {speech_pct(rest[0][0])}."
+        # Grix's hook just said this item's move (opening below), so Fenwick says the next two items', or its price now.
+        rest = [m for m in moves[1:] if abs(m[0]) >= ITEM_MOVE][:2]
+        s["voice"] = line + (" Since then, " + " and ".join(f"{m[1]} is {way(m[0])} {speech_pct(m[0])}" for m in rest) + "." if rest
+                             else f" {nm} now trades near {speech_gold(price)}.")
         rows = moves[:4]
         s["rows"] = [dict(key=m[1], label=pct(m[0]), value=max(abs(m[0]), .1), tone=way(m[0]) if m[0] else None) for m in rows]
         return {**s, **opening(s, speech_pct)}
