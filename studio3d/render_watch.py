@@ -24,8 +24,14 @@ an hour later, the issue gets a second note so Kevin knows it needs a look.
 It also answers, before a show renders, whether there is time for one retry before the episode's Post by time
 (deadline subcommand, used by the show's plan job).
 
-It closes alert issues that no longer need Kevin (tidy): the show they were about posted after all, or they are more than
-three days old. Each live-show run names its show in a "Show: <kind> <key> | <title>" job.
+It closes alert issues that no longer need Kevin (tidy): the show they were about posted after all, the run they were about
+never had a show and a later run worked, or they are more than three days old. Each live-show run names its show in a
+"Show: <kind> <key> | <title>" job.
+
+A run that stops in its plan job, before any show is made, is started again without an alert the first time (Dec 25: two
+stalled downloads, no show due either time, each restart fine a minute later, and both alerts stayed red on Kevin's
+dashboard). A second one in a row opens the alert. A show that is due is
+still watched by its own time (missed).
 
 Usage:  python studio3d/render_watch.py scan [--dry]    (env GH_TOKEN, GITHUB_REPOSITORY, OWNER)
         python studio3d/render_watch.py tidy [--dry]
@@ -194,6 +200,33 @@ def time_for_retry(deadline, now, est_minutes, margin_min=30):
     return now + dt.timedelta(minutes=2 * est_minutes + margin_min) <= deadline
 
 
+AUTO_EVENTS = ("schedule", "repository_dispatch")
+
+
+def never_had_a_show(jobs):
+    """True when a run did nothing past its plan job, so no show, part or post of it is missing."""
+    return any(j["name"] == "plan" for j in jobs) and all(j["name"] == "plan" or j.get("conclusion") == "skipped" for j in jobs)
+
+
+def auto_runs(runs):
+    """The automatic runs on main: hand-started and branch runs say nothing about the shows."""
+    return [r for r in runs if r.get("event") in AUTO_EVENTS and r.get("head_branch") == "main"]
+
+
+def first_plan_stop(run, jobs, runs):
+    """True when this run stopped in its plan job and the run before it didn't fail: the restart is all it needs."""
+    if run["status"] != "completed" or not never_had_a_show(jobs):
+        return False
+    before = [r for r in auto_runs(runs) if r["run_number"] < run["run_number"] and r["status"] == "completed" and r.get("conclusion") in ("success", "failure")]
+    return bool(before) and max(before, key=lambda r: r["run_number"])["conclusion"] == "success"
+
+
+def worked_since(run, runs):
+    """The first later automatic run that succeeded, or None."""
+    later = [r for r in auto_runs(runs) if r["run_number"] > run["run_number"] and r.get("conclusion") == "success"]
+    return min(later, key=lambda r: r["run_number"]) if later else None
+
+
 def issue_text(run, wf, decision, owner):
     name = NAMES.get(wf, wf)
     lines = [f"@{owner} the GoldCandle {name} render needs attention: {run['html_url']}", ""]
@@ -262,6 +295,15 @@ def scan(repo, owner, now=None, dry=False):
                 continue
             if dry:
                 report.append((wf, run["id"], [c for c, _ in d["problems"]], "dry run: would " + ("re-run and " if d["rerun"] else "") + "alert"))
+                continue
+            if d["rerun"] and int(run.get("run_attempt", 1)) == 1 and first_plan_stop(run, jobs, runs):
+                if wf != SHOW:
+                    gh("-X", "POST", f"repos/{repo}/actions/runs/{run['id']}/rerun-failed-jobs")
+                elif any(r["run_number"] > run["run_number"] for r in auto_runs(runs)):
+                    continue   # already followed by a newer run, which is watched itself
+                else:
+                    gh("-X", "POST", f"repos/{repo}/dispatches", "-f", "event_type=collector-check")
+                report.append((wf, run["id"], [c for c, _ in d["problems"]], "stopped while planning: started again, no alert"))
                 continue
             if d["rerun"] and wf == SHOW and too_many_tries(runs, now):
                 d = {**d, "rerun": False}
@@ -372,11 +414,14 @@ def show_of(jobs):
     return None
 
 
-def close_reason(issue, episode, posted, now):
+def close_reason(issue, episode, posted, now, over=""):
     """Why an open alert issue can be closed now, or None (Dec 22: ten alerts from Dec 18 on were still open, so a new one
-    was hard to spot). episode: the show the issue is about (or None); posted(ep): its YouTube record."""
+    was hard to spot). episode: the show the issue is about (or None); posted(ep): its YouTube record. over: why the run it
+    is about is over although it never had a show (no_show_over), or ""."""
     if episode and posted(episode):
         return f"The show posted after all ({episode}), so I'm closing this."
+    if not episode and over:
+        return over
     if mins(ts(issue["created_at"]), now) > STALE_ALERT_H * 60:
         return f"This alert is more than {STALE_ALERT_H // 24} days old and nothing is left to retry, so I'm closing it to keep the list current."
     return None
@@ -399,8 +444,28 @@ def plan_episode(repo, run_id):
         return None
 
 
+def no_show_over(run, jobs, runs):
+    """Why an alert about a run that never had a show is over, or "": the run itself ended well, or a later one did (Dec 25:
+    alerts 436 and 438 had no show to wait for, so they would have stayed open for three days)."""
+    if run["status"] != "completed" or not never_had_a_show(jobs):
+        return ""
+    if run.get("conclusion") == "success":
+        return "The run finished after all and no show was due, so I'm closing this."
+    ok = worked_since(run, runs)
+    return f"This run stopped while planning, before any show was made, and run {ok['run_number']} after it worked. Closing this; a show that is due is watched by its own time." if ok else ""
+
+
+def refresh_dashboard(repo):
+    """Kevin's dashboard reads the open alerts from the shows feed, so a closed one leaves it in a minute or two and not at
+    the feed's next turn. Never stops the watch."""
+    try:
+        gh("-X", "POST", f"repos/{repo}/actions/workflows/goldcandle-shows-feed.yml/dispatches", "-f", "ref=main")
+    except RuntimeError as e:
+        print("could not refresh the dashboard's list:", e)
+
+
 def tidy(repo, now=None, dry=False):
-    """Closes alert issues that no longer need Kevin: the show posted, or the alert is old."""
+    """Closes alert issues that no longer need Kevin: the show posted, there was no show and a later run worked, or the alert is old."""
     now = now or dt.datetime.now(dt.timezone.utc)
     def posted(ep):
         try:
@@ -410,23 +475,34 @@ def tidy(repo, now=None, dry=False):
     out = []
     for issue in gh(f"repos/{repo}/issues?labels={MARK}&state=open&per_page=50") or []:
         body = issue.get("body") or ""
-        ep = None
+        ep, over = None, ""
         m = re.search(r"<!-- " + MARK + r" missed=([a-z]+)-(\d{4}-\d{2}-\d{2}) -->", body)
         if m:
             ep = f"goldcandle-113-{m.group(1)}-{m.group(2)}"
         else:
             m = re.search(r"<!-- " + MARK + r" run=(\d+) -->", body)
             if m:
+                jobs = []
                 try:
-                    ep = show_of((gh(f"repos/{repo}/actions/runs/{m.group(1)}/jobs?per_page=100&filter=all") or {}).get("jobs", []))
+                    jobs = (gh(f"repos/{repo}/actions/runs/{m.group(1)}/jobs?per_page=100&filter=all") or {}).get("jobs", [])
+                    ep = show_of(jobs)
                 except RuntimeError:
                     ep = None
                 ep = ep or plan_episode(repo, m.group(1))   # runs from before the Show job (Dec 22: alerts 226, 232, 233)
-        why = close_reason(issue, ep, posted, now)
+                if not ep and never_had_a_show(jobs):
+                    try:
+                        run = gh(f"repos/{repo}/actions/runs/{m.group(1)}")
+                        runs = (gh(f"repos/{repo}/actions/workflows/{run['workflow_id']}/runs?branch=main&status=success&per_page=20") or {}).get("workflow_runs", [])
+                        over = no_show_over(run, jobs, runs)
+                    except RuntimeError:
+                        over = ""
+        why = close_reason(issue, ep, posted, now, over)
         out.append((issue["number"], why or "kept open"))
         if why and not dry:
             gh(f"repos/{repo}/issues/{issue['number']}/comments", "-f", "body=" + why)
             gh("-X", "PATCH", f"repos/{repo}/issues/{issue['number']}", "-f", "state=closed", "-f", "state_reason=completed")
+    if not dry and any(why != "kept open" for _, why in out):
+        refresh_dashboard(repo)
     for r in out:
         print("alert:", *r)
     return out
@@ -474,6 +550,8 @@ def pipelines(repo, owner, now=None, dry=False):
         else:
             gh(f"repos/{repo}/issues/{issue['number']}/comments", "-f", f"body=Working again: it had a successful run ({row['last_ok']}).")
             gh("-X", "PATCH", f"repos/{repo}/issues/{issue['number']}", "-f", "state=closed")
+    if not dry and any(action == "close" for action, _, _ in steps):
+        refresh_dashboard(repo)
     for row in health:
         print("pipeline health:", row["state"], row["name"])
     return steps
