@@ -1,0 +1,1548 @@
+{
+ "total": 47.709999999999994,
+ "title": 1.0,
+ "video": 48.71,
+ "fps": 30,
+ "anchor_fps": 15,
+ "seed": 1525684618,
+ "anchors": [
+  "grix",
+  "fenwick"
+ ],
+ "voice_engine": "kokoro:fenwick,kokoro:grix",
+ "side": null,
+ "frames_30": 1432,
+ "show": {
+  "kind": "show",
+  "host": "daily",
+  "length": "short",
+  "key": "2026-12-23",
+  "date": "DEC 23, 2026",
+  "period": "24H • ENDS 12:00 UTC",
+  "house": "US • PVP HORDE",
+  "snapshot": 1798027200,
+  "source": "https://data.kcaron.top/recap/113/daily-2026-12-23.json",
+  "type": "GOLDCANDLE LIVE",
+  "desks": [
+   "daily"
+  ],
+  "anchors": [
+   "grix",
+   "fenwick"
+  ],
+  "ticker": [
+   [
+    "RECORD HIGH ELEMENTAL EARTH 1g 53s 73c",
+    "up"
+   ],
+   [
+    "COOLDOWN MOONCLOTH +39g 27s",
+    "up"
+   ],
+   [
+    "EZ-THRO SHELL +81%",
+    "up"
+   ],
+   [
+    "STEEL WEAPON CHAIN +73%",
+    "up"
+   ],
+   [
+    "ELEMENTAL AIR +71%",
+    "up"
+   ],
+   [
+    "WIZARD OIL +59%",
+    "up"
+   ],
+   [
+    "ELIXIR OF CUNNING −25%",
+    "down"
+   ],
+   [
+    "ESSENCE OF WATER −20%",
+    "down"
+   ]
+  ],
+  "sources": {
+   "daily": "https://data.kcaron.top/recap/113/daily-2026-12-23.json"
+  },
+  "estimate": 43.5
+ },
+ "timeline": [
+  {
+   "speaker": "grix",
+   "voice": "Dragonbreath Chili nerfed, and it's down 6.3 percent since.",
+   "shot": "single",
+   "role": "hook",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "BLIZZARD NEWS",
+    "title": "Dragonbreath Chili nerfed",
+    "metric": "−6.3%",
+    "tone": "down",
+    "note": "Reported by Wowhead • Dec 22, 3:31 PM ET • what moved since, not why",
+    "news": {
+     "at": 1797971462,
+     "link": "https://www.wowhead.com/news=384329/forever",
+     "wowhead": "https://www.wowhead.com/news=384329/forever"
+    },
+    "move": {
+     "name": "Dragonbreath Chili",
+     "pct": -6.3,
+     "own": true
+    },
+    "icon_item": "12217",
+    "strap_title": "Dragonbreath Chili nerfed, since the news",
+    "voice": "Blizzard nerfed Dragonbreath Chili and Oil Consumables. Four items no longer scale with spell power. Since then, Shadow Oil is down 28 percent.",
+    "rows": [
+     {
+      "key": "Dragonbreath Chili",
+      "label": "−6.3%",
+      "value": 6.3,
+      "tone": "down"
+     },
+     {
+      "key": "Shadow Oil",
+      "label": "−28%",
+      "value": 27.8,
+      "tone": "down"
+     },
+     {
+      "key": "Frost Oil",
+      "label": "−1.5%",
+      "value": 1.5,
+      "tone": "down"
+     }
+    ],
+    "hook": "Dragonbreath Chili nerfed, and it's down 6.3 percent since.",
+    "headline": "Dragonbreath Chili nerfed: price drops 6% since"
+   },
+   "tone": "down",
+   "strap": "BLIZZARD NEWS",
+   "delivery": {
+    "pause_at": 6
+   },
+   "vin": 0.06,
+   "vout": 4.0,
+   "said": "Dragonbreath Chili nerfed, and it's down 6.3 percent since.",
+   "index": 0,
+   "start": 0.0,
+   "length": 4.28,
+   "vstart": 0.12,
+   "words": [
+    [
+     0.12,
+     0.8841666666666667,
+     "Dragonbreath"
+    ],
+    [
+     0.8841666666666667,
+     1.2662499999999999,
+     "Chili"
+    ],
+    [
+     1.2662499999999999,
+     1.8666666666666667,
+     "nerfed,"
+    ],
+    [
+     1.8666666666666667,
+     2.1395833333333334,
+     "and"
+    ],
+    [
+     2.1395833333333334,
+     2.4125,
+     "it's"
+    ],
+    [
+     2.4125,
+     2.74,
+     "down"
+    ],
+    [
+     3.19,
+     3.3308,
+     "6.3"
+    ],
+    [
+     3.3308,
+     3.6475999999999997,
+     "percent"
+    ],
+    [
+     3.6475999999999997,
+     4.069999999999999,
+     "since."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Gifts wrapped, ledgers open. Grix here, with Fenwick, live.",
+   "shot": "quad",
+   "role": "open",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "TOP GAINER",
+    "title": "Major Rejuvenation Potion",
+    "metric": "+101%",
+    "tone": "up",
+    "before": 13431,
+    "after": 27000,
+    "before_label": "1g 34s 31c",
+    "after_label": "2g 70s",
+    "voice": "Major Rejuvenation Potion more than doubled in 24 hours, to 2 gold, 70 silver.",
+    "note": "Estimated sales/day: 212",
+    "spark": [
+     13431,
+     13430,
+     13430,
+     13400,
+     13335,
+     13240,
+     13089,
+     12999,
+     12950,
+     12999,
+     12999,
+     13179,
+     33882,
+     33882,
+     33882,
+     33882,
+     32909,
+     30948,
+     29999,
+     29000,
+     27500,
+     27242,
+     27156,
+     27000
+    ],
+    "item": 18253,
+    "price_line": {
+     "kind": "daily",
+     "end": 1798027200,
+     "span": [
+      499428,
+      499452
+     ],
+     "rows": [
+      [
+       499428,
+       13430
+      ],
+      [
+       499429,
+       13430
+      ],
+      [
+       499430,
+       12901
+      ],
+      [
+       499432,
+       12530
+      ],
+      [
+       499433,
+       13179
+      ],
+      [
+       499434,
+       12999
+      ],
+      [
+       499435,
+       12999
+      ],
+      [
+       499436,
+       100
+      ],
+      [
+       499437,
+       14461
+      ],
+      [
+       499438,
+       34009
+      ],
+      [
+       499439,
+       34055
+      ],
+      [
+       499440,
+       34053
+      ],
+      [
+       499441,
+       33882
+      ],
+      [
+       499442,
+       32909
+      ],
+      [
+       499443,
+       30948
+      ],
+      [
+       499444,
+       29999
+      ],
+      [
+       499445,
+       29000
+      ],
+      [
+       499446,
+       27500
+      ],
+      [
+       499447,
+       27242
+      ],
+      [
+       499448,
+       27000
+      ],
+      [
+       499449,
+       27156
+      ],
+      [
+       499450,
+       26931
+      ],
+      [
+       499451,
+       26899
+      ],
+      [
+       499452,
+       26792
+      ]
+     ],
+     "spoken": 27000,
+     "end_hours": [
+      499446,
+      499452
+     ],
+     "end_name": "END OF DAY PRICE",
+     "start": 13431,
+     "start_name": "START OF DAY"
+    },
+    "icon": "134827",
+    "about": "Potion • Restores 1,440 to 1,760 mana and health"
+   },
+   "tone": "up",
+   "strap": null,
+   "emote": "wave",
+   "vin": 0.06,
+   "vout": 3.14,
+   "index": 1,
+   "start": 4.28,
+   "length": 3.5,
+   "vstart": 4.48,
+   "words": [
+    [
+     4.4799999999999995,
+     4.739759036144578,
+     "Gifts"
+    ],
+    [
+     4.739759036144578,
+     5.185060240963855,
+     "wrapped,"
+    ],
+    [
+     5.185060240963855,
+     5.519036144578313,
+     "ledgers"
+    ],
+    [
+     5.519036144578313,
+     5.92722891566265,
+     "open."
+    ],
+    [
+     5.92722891566265,
+     6.1498795180722885,
+     "Grix"
+    ],
+    [
+     6.1498795180722885,
+     6.483855421686746,
+     "here,"
+    ],
+    [
+     6.483855421686746,
+     6.7065060240963845,
+     "with"
+    ],
+    [
+     6.7065060240963845,
+     7.151807228915662,
+     "Fenwick,"
+    ],
+    [
+     7.151807228915662,
+     7.56,
+     "live."
+    ]
+   ]
+  },
+  {
+   "speaker": "fenwick",
+   "voice": "Blizzard nerfed Dragonbreath Chili and Oil Consumables. Four items no longer scale with spell power. Since then, Shadow Oil is down 28 percent.",
+   "shot": "single",
+   "role": "story",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "BLIZZARD NEWS",
+    "title": "Dragonbreath Chili nerfed",
+    "metric": "−6.3%",
+    "tone": "down",
+    "note": "Reported by Wowhead • Dec 22, 3:31 PM ET • what moved since, not why",
+    "news": {
+     "at": 1797971462,
+     "link": "https://www.wowhead.com/news=384329/forever",
+     "wowhead": "https://www.wowhead.com/news=384329/forever"
+    },
+    "move": {
+     "name": "Dragonbreath Chili",
+     "pct": -6.3,
+     "own": true
+    },
+    "icon_item": "12217",
+    "strap_title": "Dragonbreath Chili nerfed, since the news",
+    "voice": "Blizzard nerfed Dragonbreath Chili and Oil Consumables. Four items no longer scale with spell power. Since then, Shadow Oil is down 28 percent.",
+    "rows": [
+     {
+      "key": "Dragonbreath Chili",
+      "label": "−6.3%",
+      "value": 6.3,
+      "tone": "down"
+     },
+     {
+      "key": "Shadow Oil",
+      "label": "−28%",
+      "value": 27.8,
+      "tone": "down"
+     },
+     {
+      "key": "Frost Oil",
+      "label": "−1.5%",
+      "value": 1.5,
+      "tone": "down"
+     }
+    ],
+    "hook": "Dragonbreath Chili nerfed, and it's down 6.3 percent since.",
+    "headline": "Dragonbreath Chili nerfed: price drops 6% since"
+   },
+   "tone": "down",
+   "strap": "BLIZZARD NEWS",
+   "delivery": {
+    "pause_at": 21
+   },
+   "vin": 0.0,
+   "vout": 10.02,
+   "said": "Blizzard nerfed Dragonbreath Chili and Oil Consumables. Four items no longer scale with spell power. Since then, Shadow Oil is down 28 percent.",
+   "index": 2,
+   "start": 7.78,
+   "length": 10.64,
+   "vstart": 7.98,
+   "words": [
+    [
+     7.9799999999999995,
+     8.505153374233128,
+     "Blizzard"
+    ],
+    [
+     8.505153374233128,
+     8.925276073619631,
+     "nerfed"
+    ],
+    [
+     8.925276073619631,
+     9.660490797546013,
+     "Dragonbreath"
+    ],
+    [
+     9.660490797546013,
+     10.028098159509202,
+     "Chili"
+    ],
+    [
+     10.028098159509202,
+     10.290674846625766,
+     "and"
+    ],
+    [
+     10.290674846625766,
+     10.553251533742332,
+     "Oil"
+    ],
+    [
+     10.553251533742332,
+     11.498527607361964,
+     "Consumables."
+    ],
+    [
+     11.498527607361964,
+     11.81361963190184,
+     "Four"
+    ],
+    [
+     11.81361963190184,
+     12.181226993865032,
+     "items"
+    ],
+    [
+     12.181226993865032,
+     12.391288343558283,
+     "no"
+    ],
+    [
+     12.391288343558283,
+     12.811411042944787,
+     "longer"
+    ],
+    [
+     12.811411042944787,
+     13.179018404907977,
+     "scale"
+    ],
+    [
+     13.179018404907977,
+     13.494110429447854,
+     "with"
+    ],
+    [
+     13.494110429447854,
+     13.861717791411046,
+     "spell"
+    ],
+    [
+     13.861717791411046,
+     14.491901840490799,
+     "power."
+    ],
+    [
+     14.491901840490799,
+     14.859509202453989,
+     "Since"
+    ],
+    [
+     14.859509202453989,
+     15.332147239263804,
+     "then,"
+    ],
+    [
+     15.332147239263804,
+     15.752269938650308,
+     "Shadow"
+    ],
+    [
+     15.752269938650308,
+     16.01484662576687,
+     "Oil"
+    ],
+    [
+     16.01484662576687,
+     16.224907975460123,
+     "is"
+    ],
+    [
+     16.224907975460123,
+     16.540000000000003,
+     "down"
+    ],
+    [
+     16.99,
+     17.214444444444442,
+     "28"
+    ],
+    [
+     17.214444444444442,
+     18.0,
+     "percent."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Major Rejuvenation Potion more than doubled in 24 hours, to 2 and a half gold.",
+   "shot": "single",
+   "role": "story",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "TOP GAINER",
+    "title": "Major Rejuvenation Potion",
+    "metric": "+101%",
+    "tone": "up",
+    "before": 13431,
+    "after": 27000,
+    "before_label": "1g 34s 31c",
+    "after_label": "2g 70s",
+    "voice": "Major Rejuvenation Potion more than doubled in 24 hours, to 2 gold, 70 silver.",
+    "note": "Estimated sales/day: 212",
+    "spark": [
+     13431,
+     13430,
+     13430,
+     13400,
+     13335,
+     13240,
+     13089,
+     12999,
+     12950,
+     12999,
+     12999,
+     13179,
+     33882,
+     33882,
+     33882,
+     33882,
+     32909,
+     30948,
+     29999,
+     29000,
+     27500,
+     27242,
+     27156,
+     27000
+    ],
+    "item": 18253,
+    "price_line": {
+     "kind": "daily",
+     "end": 1798027200,
+     "span": [
+      499428,
+      499452
+     ],
+     "rows": [
+      [
+       499428,
+       13430
+      ],
+      [
+       499429,
+       13430
+      ],
+      [
+       499430,
+       12901
+      ],
+      [
+       499432,
+       12530
+      ],
+      [
+       499433,
+       13179
+      ],
+      [
+       499434,
+       12999
+      ],
+      [
+       499435,
+       12999
+      ],
+      [
+       499436,
+       100
+      ],
+      [
+       499437,
+       14461
+      ],
+      [
+       499438,
+       34009
+      ],
+      [
+       499439,
+       34055
+      ],
+      [
+       499440,
+       34053
+      ],
+      [
+       499441,
+       33882
+      ],
+      [
+       499442,
+       32909
+      ],
+      [
+       499443,
+       30948
+      ],
+      [
+       499444,
+       29999
+      ],
+      [
+       499445,
+       29000
+      ],
+      [
+       499446,
+       27500
+      ],
+      [
+       499447,
+       27242
+      ],
+      [
+       499448,
+       27000
+      ],
+      [
+       499449,
+       27156
+      ],
+      [
+       499450,
+       26931
+      ],
+      [
+       499451,
+       26899
+      ],
+      [
+       499452,
+       26792
+      ]
+     ],
+     "spoken": 27000,
+     "end_hours": [
+      499446,
+      499452
+     ],
+     "end_name": "END OF DAY PRICE",
+     "start": 13431,
+     "start_name": "START OF DAY"
+    },
+    "icon": "134827",
+    "about": "Potion • Restores 1,440 to 1,760 mana and health"
+   },
+   "tone": "up",
+   "strap": "TOP STORY",
+   "written": "Major Rejuvenation Potion more than doubled in 24 hours, to 2 gold, 70 silver.",
+   "delivery": {
+    "mood": "up"
+   },
+   "vin": 0.04,
+   "vout": 4.72,
+   "said": "Major Rejuvenation Potion more than doubled in 24 hours, to 2 and a half gold.",
+   "index": 3,
+   "start": 18.42,
+   "length": 5.4,
+   "vstart": 18.72,
+   "words": [
+    [
+     18.72,
+     19.0476,
+     "Major"
+    ],
+    [
+     19.0476,
+     19.7028,
+     "Rejuvenation"
+    ],
+    [
+     19.7028,
+     20.077199999999998,
+     "Potion"
+    ],
+    [
+     20.077199999999998,
+     20.357999999999997,
+     "more"
+    ],
+    [
+     20.357999999999997,
+     20.6388,
+     "than"
+    ],
+    [
+     20.6388,
+     21.06,
+     "doubled"
+    ],
+    [
+     21.06,
+     21.2472,
+     "in"
+    ],
+    [
+     21.2472,
+     21.434399999999997,
+     "24"
+    ],
+    [
+     21.434399999999997,
+     21.9024,
+     "hours,"
+    ],
+    [
+     21.9024,
+     22.089599999999997,
+     "to"
+    ],
+    [
+     22.089599999999997,
+     22.229999999999997,
+     "2"
+    ],
+    [
+     22.229999999999997,
+     22.464,
+     "and"
+    ],
+    [
+     22.464,
+     22.6044,
+     "a"
+    ],
+    [
+     22.6044,
+     22.885199999999998,
+     "half"
+    ],
+    [
+     22.885199999999998,
+     23.4,
+     "gold."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Up big, with about 212 selling a day: sellers, list now.",
+   "shot": "single",
+   "role": "verdict",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "TOP GAINER",
+    "title": "Major Rejuvenation Potion",
+    "metric": "+101%",
+    "tone": "up",
+    "before": 13431,
+    "after": 27000,
+    "before_label": "1g 34s 31c",
+    "after_label": "2g 70s",
+    "voice": "Major Rejuvenation Potion more than doubled in 24 hours, to 2 gold, 70 silver.",
+    "note": "Estimated sales/day: 212",
+    "spark": [
+     13431,
+     13430,
+     13430,
+     13400,
+     13335,
+     13240,
+     13089,
+     12999,
+     12950,
+     12999,
+     12999,
+     13179,
+     33882,
+     33882,
+     33882,
+     33882,
+     32909,
+     30948,
+     29999,
+     29000,
+     27500,
+     27242,
+     27156,
+     27000
+    ],
+    "item": 18253,
+    "price_line": {
+     "kind": "daily",
+     "end": 1798027200,
+     "span": [
+      499428,
+      499452
+     ],
+     "rows": [
+      [
+       499428,
+       13430
+      ],
+      [
+       499429,
+       13430
+      ],
+      [
+       499430,
+       12901
+      ],
+      [
+       499432,
+       12530
+      ],
+      [
+       499433,
+       13179
+      ],
+      [
+       499434,
+       12999
+      ],
+      [
+       499435,
+       12999
+      ],
+      [
+       499436,
+       100
+      ],
+      [
+       499437,
+       14461
+      ],
+      [
+       499438,
+       34009
+      ],
+      [
+       499439,
+       34055
+      ],
+      [
+       499440,
+       34053
+      ],
+      [
+       499441,
+       33882
+      ],
+      [
+       499442,
+       32909
+      ],
+      [
+       499443,
+       30948
+      ],
+      [
+       499444,
+       29999
+      ],
+      [
+       499445,
+       29000
+      ],
+      [
+       499446,
+       27500
+      ],
+      [
+       499447,
+       27242
+      ],
+      [
+       499448,
+       27000
+      ],
+      [
+       499449,
+       27156
+      ],
+      [
+       499450,
+       26931
+      ],
+      [
+       499451,
+       26899
+      ],
+      [
+       499452,
+       26792
+      ]
+     ],
+     "spoken": 27000,
+     "end_hours": [
+      499446,
+      499452
+     ],
+     "end_name": "END OF DAY PRICE",
+     "start": 13431,
+     "start_name": "START OF DAY"
+    },
+    "icon": "134827",
+    "about": "Potion • Restores 1,440 to 1,760 mana and health"
+   },
+   "tone": "up",
+   "strap": null,
+   "verdict": "sell",
+   "emote": "point",
+   "delivery": {
+    "sound": "Heh."
+   },
+   "vin": 0.02,
+   "vout": 4.08,
+   "said": "Heh. Up big, with about 212 selling a day: sellers, list now.",
+   "index": 4,
+   "start": 23.82,
+   "length": 4.48,
+   "vstart": 24.02,
+   "words": [
+    [
+     24.529999999999998,
+     24.71358974358974,
+     "Up"
+    ],
+    [
+     24.71358974358974,
+     25.080769230769228,
+     "big,"
+    ],
+    [
+     25.080769230769228,
+     25.35615384615384,
+     "with"
+    ],
+    [
+     25.35615384615384,
+     25.677435897435895,
+     "about"
+    ],
+    [
+     25.677435897435895,
+     25.906923076923075,
+     "212"
+    ],
+    [
+     25.906923076923075,
+     26.319999999999997,
+     "selling"
+    ],
+    [
+     26.319999999999997,
+     26.457692307692305,
+     "a"
+    ],
+    [
+     26.457692307692305,
+     26.82487179487179,
+     "day:"
+    ],
+    [
+     26.82487179487179,
+     27.375641025641023,
+     "sellers,"
+    ],
+    [
+     27.375641025641023,
+     27.651025641025637,
+     "list"
+    ],
+    [
+     27.651025641025637,
+     28.11,
+     "now."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Righteous Orb: dropped 27 percent, now 2 and a half gold. That is its daily low.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "TOP FALLER",
+    "title": "Righteous Orb",
+    "metric": "−27%",
+    "tone": "down",
+    "before": 32497,
+    "after": 23692,
+    "before_label": "3g 24s 97c",
+    "after_label": "2g 36s 92c",
+    "voice": "Righteous Orb: dropped 27 percent, now 2 gold, 37 silver. That is its daily low.",
+    "note": "Estimated sales/day: 411",
+    "spark": [
+     32497,
+     31781,
+     31167,
+     31167,
+     31157,
+     31143,
+     31022,
+     30873,
+     30713,
+     29635,
+     28685,
+     28373,
+     27027,
+     27028,
+     27027,
+     26766,
+     25432,
+     25395,
+     25395,
+     25247,
+     24836,
+     24471,
+     23920,
+     23692
+    ],
+    "item": 12811,
+    "price_line": {
+     "kind": "daily",
+     "end": 1798027200,
+     "span": [
+      499428,
+      499452
+     ],
+     "rows": [
+      [
+       499428,
+       31166
+      ],
+      [
+       499429,
+       31147
+      ],
+      [
+       499430,
+       30840
+      ],
+      [
+       499432,
+       30585
+      ],
+      [
+       499433,
+       31138
+      ],
+      [
+       499434,
+       30906
+      ],
+      [
+       499435,
+       26327
+      ],
+      [
+       499436,
+       28685
+      ],
+      [
+       499437,
+       28373
+      ],
+      [
+       499438,
+       27027
+      ],
+      [
+       499439,
+       26766
+      ],
+      [
+       499440,
+       24968
+      ],
+      [
+       499441,
+       27028
+      ],
+      [
+       499442,
+       27452
+      ],
+      [
+       499443,
+       25395
+      ],
+      [
+       499444,
+       25432
+      ],
+      [
+       499445,
+       25247
+      ],
+      [
+       499446,
+       24836
+      ],
+      [
+       499447,
+       24471
+      ],
+      [
+       499448,
+       23543
+      ],
+      [
+       499449,
+       23442
+      ],
+      [
+       499450,
+       23657
+      ],
+      [
+       499451,
+       23920
+      ],
+      [
+       499452,
+       23692
+      ]
+     ],
+     "spoken": 23692,
+     "start": 32497,
+     "start_name": "START OF DAY"
+    },
+    "icon": "134122",
+    "about": "Crafting reagent"
+   },
+   "tone": "down",
+   "strap": null,
+   "written": "Righteous Orb: dropped 27 percent, now 2 gold, 37 silver. That is its daily low.",
+   "vin": 0.04,
+   "vout": 4.86,
+   "index": 5,
+   "start": 28.3,
+   "length": 5.44,
+   "vstart": 28.5,
+   "words": [
+    [
+     28.499999999999996,
+     28.98642201834862,
+     "Righteous"
+    ],
+    [
+     28.98642201834862,
+     29.34018348623853,
+     "Orb:"
+    ],
+    [
+     29.34018348623853,
+     29.738165137614676,
+     "dropped"
+    ],
+    [
+     29.738165137614676,
+     29.91504587155963,
+     "27"
+    ],
+    [
+     29.91504587155963,
+     30.445688073394493,
+     "percent,"
+    ],
+    [
+     30.445688073394493,
+     30.666788990825683,
+     "now"
+    ],
+    [
+     30.666788990825683,
+     30.7994495412844,
+     "2"
+    ],
+    [
+     30.7994495412844,
+     31.020550458715594,
+     "and"
+    ],
+    [
+     31.020550458715594,
+     31.153211009174306,
+     "a"
+    ],
+    [
+     31.153211009174306,
+     31.41853211009174,
+     "half"
+    ],
+    [
+     31.41853211009174,
+     31.904954128440362,
+     "gold."
+    ],
+    [
+     31.904954128440362,
+     32.17027522935779,
+     "That"
+    ],
+    [
+     32.17027522935779,
+     32.34715596330275,
+     "is"
+    ],
+    [
+     32.34715596330275,
+     32.56825688073394,
+     "its"
+    ],
+    [
+     32.56825688073394,
+     32.87779816513761,
+     "daily"
+    ],
+    [
+     32.87779816513761,
+     33.31999999999999,
+     "low."
+    ]
+   ],
+   "react": [
+    30.088,
+    31.088
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "The GoldCandle one hundred fell about 1 percent in 24 hours. Sectors: elemental mats down 6 percent, consumables up 4, ore up 3.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "INDEX BOARD",
+    "title": "GoldCandle indexes",
+    "metric": "−0.6%",
+    "tone": "down",
+    "note": "GoldCandle indexes, 24 hours • biggest sector moves",
+    "rows": [
+     {
+      "key": "GoldCandle 100",
+      "label": "−0.6%",
+      "value": 0.5882352941176415,
+      "tone": "down",
+      "best": true
+     },
+     {
+      "key": "Elemental mats",
+      "label": "−5.8%",
+      "value": 5.828814872192095,
+      "tone": "down",
+      "bare": false
+     },
+     {
+      "key": "Consumables",
+      "label": "+4.1%",
+      "value": 4.126582278481019,
+      "tone": "up",
+      "bare": true
+     },
+     {
+      "key": "Ore",
+      "label": "+3.0%",
+      "value": 3.015291837174238,
+      "tone": "up",
+      "bare": true
+     }
+    ],
+    "voice": "The GoldCandle one hundred fell 0.6 percent in 24 hours. Sectors: elemental mats down 5.8 percent, consumables up 4.1, ore up 3."
+   },
+   "tone": "down",
+   "strap": null,
+   "written": "The GoldCandle one hundred fell 0.6 percent in 24 hours. Sectors: elemental mats down 5.8 percent, consumables up 4.1, ore up 3.",
+   "vin": 0.08,
+   "vout": 9.42,
+   "index": 6,
+   "start": 33.74,
+   "length": 10.06,
+   "vstart": 34.04,
+   "words": [
+    [
+     34.03999999999999,
+     34.32132530120481,
+     "The"
+    ],
+    [
+     34.32132530120481,
+     34.99650602409638,
+     "GoldCandle"
+    ],
+    [
+     34.99650602409638,
+     35.2778313253012,
+     "one"
+    ],
+    [
+     35.2778313253012,
+     35.78421686746987,
+     "hundred"
+    ],
+    [
+     35.78421686746987,
+     36.12180722891566,
+     "fell"
+    ],
+    [
+     36.12180722891566,
+     36.5156626506024,
+     "about"
+    ],
+    [
+     36.5156626506024,
+     36.6844578313253,
+     "1"
+    ],
+    [
+     36.6844578313253,
+     37.19084337349397,
+     "percent"
+    ],
+    [
+     37.19084337349397,
+     37.415903614457825,
+     "in"
+    ],
+    [
+     37.415903614457825,
+     37.64096385542168,
+     "24"
+    ],
+    [
+     37.64096385542168,
+     38.31614457831324,
+     "hours."
+    ],
+    [
+     38.31614457831324,
+     38.99132530120481,
+     "Sectors:"
+    ],
+    [
+     38.99132530120481,
+     39.61024096385542,
+     "elemental"
+    ],
+    [
+     39.61024096385542,
+     39.947831325301195,
+     "mats"
+    ],
+    [
+     39.947831325301195,
+     40.28542168674698,
+     "down"
+    ],
+    [
+     40.28542168674698,
+     40.454216867469874,
+     "6"
+    ],
+    [
+     40.454216867469874,
+     41.129397590361435,
+     "percent,"
+    ],
+    [
+     41.129397590361435,
+     41.86084337349397,
+     "consumables"
+    ],
+    [
+     41.86084337349397,
+     42.08590361445783,
+     "up"
+    ],
+    [
+     42.08590361445783,
+     42.42349397590361,
+     "4,"
+    ],
+    [
+     42.42349397590361,
+     42.70481927710843,
+     "ore"
+    ],
+    [
+     42.70481927710843,
+     42.92987951807228,
+     "up"
+    ],
+    [
+     42.92987951807228,
+     43.379999999999995,
+     "3."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Snowy coins. Subscribe: daily WoW Forever deals.",
+   "shot": "quad",
+   "role": "sign",
+   "kind": "daily",
+   "partner": null,
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "emote": "wave",
+   "vin": 0.06,
+   "vout": 3.42,
+   "index": 7,
+   "start": 43.8,
+   "length": 3.91,
+   "vstart": 44.0,
+   "words": [
+    [
+     44.0,
+     44.35636363636364,
+     "Snowy"
+    ],
+    [
+     44.35636363636364,
+     44.96727272727273,
+     "coins."
+    ],
+    [
+     44.96727272727273,
+     45.68,
+     "Subscribe:"
+    ],
+    [
+     45.68,
+     46.03636363636364,
+     "daily"
+    ],
+    [
+     46.03636363636364,
+     46.29090909090909,
+     "WoW"
+    ],
+    [
+     46.29090909090909,
+     46.74909090909091,
+     "Forever"
+    ],
+    [
+     46.74909090909091,
+     47.36,
+     "deals."
+    ]
+   ]
+  }
+ ]
+}

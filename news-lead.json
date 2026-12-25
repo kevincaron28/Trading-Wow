@@ -1,0 +1,42 @@
+{
+ "label": "BLIZZARD NEWS",
+ "title": "Dragonbreath Chili nerfed",
+ "metric": "−6.3%",
+ "tone": "down",
+ "note": "Reported by Wowhead • Dec 22, 3:31 PM ET • what moved since, not why",
+ "news": {
+  "at": 1797971462,
+  "link": "https://www.wowhead.com/news=384329/forever",
+  "wowhead": "https://www.wowhead.com/news=384329/forever"
+ },
+ "move": {
+  "name": "Dragonbreath Chili",
+  "pct": -6.3,
+  "own": true
+ },
+ "icon_item": "12217",
+ "strap_title": "Dragonbreath Chili nerfed, since the news",
+ "voice": "Blizzard nerfed Dragonbreath Chili and Oil Consumables. Four items no longer scale with spell power. Since then, Shadow Oil is down 28 percent.",
+ "rows": [
+  {
+   "key": "Dragonbreath Chili",
+   "label": "−6.3%",
+   "value": 6.3,
+   "tone": "down"
+  },
+  {
+   "key": "Shadow Oil",
+   "label": "−28%",
+   "value": 27.8,
+   "tone": "down"
+  },
+  {
+   "key": "Frost Oil",
+   "label": "−1.5%",
+   "value": 1.5,
+   "tone": "down"
+  }
+ ],
+ "hook": "Dragonbreath Chili nerfed, and it's down 6.3 percent since.",
+ "headline": "Dragonbreath Chili nerfed: price drops 6% since"
+}
