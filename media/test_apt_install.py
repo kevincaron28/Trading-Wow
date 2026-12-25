@@ -39,7 +39,7 @@ def run(keep=None, **env):
             for f in keep: (d / "kept" / f).touch()
         t = time.time()
         r = subprocess.run(["bash", str(SCRIPT), "ffmpeg"], capture_output=True, text=True, timeout=50,
-                           env={**os.environ, "PATH": f"{d}:{os.environ['PATH']}", "COUNT": str(d / "count"), "APT_PAUSE_S": "0",
+                           env={**os.environ, "APT_KEEP": "", "PATH": f"{d}:{os.environ['PATH']}", "COUNT": str(d / "count"), "APT_PAUSE_S": "0",
                                 "APT_INSTALL_S": "1", "APT_UPDATE_S": "1", **env})
         tries = int((d / "count").read_text()) if (d / "count").exists() else 0
         return r.returncode, tries, time.time() - t, sorted(f.name for f in (d / "kept").iterdir()) if keep is not None else None
