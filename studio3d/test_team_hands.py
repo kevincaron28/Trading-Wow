@@ -69,11 +69,6 @@ def test_grix_motion_uses_the_shared_rule():
     assert "HP.safe_overshoot(" in (HERE / "grix_motion.py").read_text()
 
 
-if __name__ == "__main__":
-    for k, f in list(globals().items()):
-        if k.startswith("test_"): f(); print("ok", k)
-
-
 def test_wrist_bend_is_limited():
     import arm_checks as AC, math
     fore = (0, -1, 0)
@@ -89,3 +84,8 @@ def test_fingers_never_bend_far_up():
     import arm_checks as AC
     assert -0.10 <= AC.FINGER_LIFT_MIN < 0
     assert all(-0.12 <= c < 0 for c in AC.TAP_CURL)
+
+
+if __name__ == "__main__":
+    for k, f in list(globals().items()):
+        if k.startswith("test_"): f(); print("ok", k)
