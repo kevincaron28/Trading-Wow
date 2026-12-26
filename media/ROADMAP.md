@@ -202,7 +202,15 @@ vendor, auction house, or whichever is cheaper (the default), for the whole rout
 
 **What they get back.** Steps in order (craft this, about how many, from skill X to Y, expected cost), a stop at 75, 150 and
 225 to train the next rank, each recipe to buy with its source and price (counted once), the total with recipes included, and
-one shopping list that says merchant or auction house for each material and recipe.
+one shopping list that says merchant or auction house for each material and recipe. Kevin, Dec 25, on what else it needs:
+"with a couple options if one craft is not working? and a wuick way to buy everything that is needed at AH with the addon like
+the tsm sesrch string and buy the proper quantities". So:
+- **Backup crafts.** Each step shows the next two cheapest crafts that still give points there, with how much more each costs.
+  One tap swaps it in, and the rest of the route, the total and the list recalculate. Reasons to swap: materials not listed or
+  too dear, a recipe you can't get, or a craft that has stopped giving points.
+- **Buy it all with the addon.** A Copy for GoldCandle button puts the auction house part of the list in one line of text (item,
+  how many, the most to pay each). Paste it into the addon at the auction house. The copy has to be made on the computer that
+  runs WoW, so this works best from the web version of the app. See "Buying the list in game" below.
 
 **What GoldCandle already has.**
 - App: hourly prices for every house, merchant prices for trade supplies, material cost per craft with missing prices named
@@ -234,18 +242,36 @@ one shopping list that says merchant or auction house for each material and reci
    checked list (item, price, vendor, zone, faction, limited stock), kept in the repo like `collector/vendor-reagents.ts` and
    started from what the addon has recorded. A recipe with no price from the chosen source is left out of the route, and the
    screen says so and offers the other source. A recipe that no item teaches is taken as learned from a trainer: it stays in
-   the route, marked that way, with its price not counted yet. Spread the recipe's price over the points it can give, as the addon does.
+   the route, marked that way, with its price not counted yet. Spread the recipe's price over the points it can give, as the
+   addon does.
 4. Skip a recipe with an unpriced material, and let the player untick any recipe they can't get or tick one they already know
    (then it costs nothing); the route recalculates.
-5. Shopping list for the whole route, saved as a watchlist in one tap.
+5. Two backup crafts per step, from the same ranking as step 2. A craft with an unpriced material is never offered.
+6. Shopping list for the whole route or only up to the next training stop (75, 150, 225), so a swap later wastes less. Saved as
+   a watchlist in one tap, and copied as text for the addon.
+
+**Buying the list in game (addon work, Guilded repo, GL1 to GL3 in its `ROADMAP.md`).**
+- Already there: Level up queues its own route, and Shopping > Buy at the house searches what the queue still needs, less what
+  your characters hold, at up to 10% over market. Named shopping lists (`/gc list`) hold an amount and a top price per item, but
+  items are added one at a time. The TSM import brings over groups and prices, not a pasted search.
+- To add: a paste box that turns the copied line into a shopping list; buying that stops at the amount wanted (today a recipe
+  or gear can show every listing under the top price); a warning when a list is over the addon's own spend limits (200 of an
+  item and 100g a scan unless changed); and the same backup crafts and recipe choice on the addon's Level up page.
+- **Clicks the player still makes.** WoW doesn't let an addon buy by itself: a purchase has to start from a click or key press.
+  So: Copy in the app, paste in the addon (an addon can't read the clipboard), one click to search the list, then for each
+  material two clicks on the same button (buy, then confirm the final price), and one click for each recipe or other item
+  sold as a single listing. Each material is bought in one go, across several sellers. Merchant goods stay a separate list.
+- The line is GoldCandle's own format. A second button for TSM's search box can come later, once its exact format is checked
+  in game.
 
 Done when: tests cover the skill-up estimate, the route and the shopping list; the same prices and the same allowed recipes
-give the same route as the addon's method with merchant resale left out; switching the
-recipe source changes the route and the total; it works offline from saved prices and in every app language.
+give the same route as the addon's method with merchant resale left out; switching the recipe source or a craft changes the
+route, the total and the list; the addon reads back exactly what the app copied; it works offline from saved prices and in
+every app language.
 
 **Later, in this order.** Cost after selling to a merchant, disenchanting or auctioning the results (after the house cut, and
-only as many as the house really sells per day); training costs in the total; the same recipe switch in the
-addon; making bolts, bars and leather yourself when that is cheaper; 7-day average prices for a steadier plan; what a full 1 to 300 costs, week by week.
+only as many as the house really sells per day); training costs in the total; making bolts, bars and leather
+yourself when that is cheaper; 7-day average prices for a steadier plan; what a full 1 to 300 costs, week by week.
 
 **Still unknown, check before building on it.**
 - Skill-up chances in WoW Forever: the yellow to grey curve is an estimate, in the addon and on WoWCraft alike. The
