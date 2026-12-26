@@ -77,6 +77,34 @@ class Figures(unittest.TestCase):
             for n in card_numbers(card): self.assertIn(n, spoken_numbers(b["text"]), (b["text"], card))
         self.assertTrue(p["ticker"]); self.assertEqual(p["head"]["name"], "Item A")
 
+    def test_event_calendar_cards(self):
+        """The podcast's event segment (game_events.podcast_segment) gets its own name and cards: the dates it says, then
+        Blizzard's highlights, then the event goods' moves; and no card without an event named first."""
+        self.assertEqual(L.SEGMENTS["event calendar"][0], "EVENT CALENDAR"); ctx = {}
+        c = L.parse_card("event calendar", "The Feast of Winter Veil is on in WoW Forever. Blizzard's dates run from Tuesday, December "
+                         "fifteenth to Saturday, January second. So it ends this week.", 0, ctx)
+        self.assertEqual((c["label"], c["title"], c["metric"], c["note"]),
+                         ("IN-GAME EVENT", "Feast of Winter Veil", "UNTIL JAN 2", "Blizzard's dates: December 15 to January 2"))
+        c = L.parse_card("event calendar", "From Blizzard's post: Ice Cold Milk comes from any innkeeper.", 1, ctx)
+        self.assertEqual((c["text"], c["title"]), (["Ice Cold Milk comes from any innkeeper."], "Feast of Winter Veil"))
+        c = L.parse_card("event calendar", "Before it ends on Saturday, January second: Holiday quests start in Orgrimmar and Ironforge.", 2, ctx)
+        self.assertEqual(len(c["text"]), 2)
+        c = L.parse_card("event calendar", "In the Feast of Winter Veil basket: Egg Nog rose 51 percent over seven days, to 45 silver, 30 copper. "
+                         "Elixir of Frost Power fell 25 percent over seven days, to 1 gold.", 3, ctx)
+        self.assertEqual((c["label"], len(c["text"])), ("EVENT GOODS", 2))
+        c = L.parse_card("event calendar", "The Darkmoon Faire starts Monday, January twenty-first in WoW Forever, and runs to Sunday, January "
+                         "twenty-seventh, by Blizzard's dates.", 0, {})
+        self.assertEqual((c["title"], c["metric"], c["note"]), ("Darkmoon Faire", "FROM JAN 21", "Blizzard's dates: January 21 to January 27"))
+        self.assertEqual(L.parse_card("event calendar", "Something else.", 0, {})["text"], ["Something else."])
+
+    def test_event_segment_as_the_podcast_writes_it(self):
+        import datetime as dt, game_events as GE
+        seg = GE.podcast_segment(dt.date(2026, 12, 29), dt.datetime(2026, 12, 29, 18, tzinfo=dt.timezone.utc), None, None, {}, {}, lambda slot, lst: lst[0])
+        ctx = {}; facts = [l["text"] for l in seg["lines"] if l["fact"]]
+        cards = [L.parse_card(seg["name"], t, k, ctx) for k, t in enumerate(facts)]
+        self.assertEqual(cards[0]["metric"], "UNTIL JAN 2")
+        self.assertTrue(all(c["title"] == "Feast of Winter Veil" for c in cards), cards)
+
     def test_short_card_and_sparks(self):
         cards = {"key": TP.KEY, "scenes": [dict(label="TOP GAINER", title="Blue Sapphire", metric="+81%"), dict(label="MARKET INDEX", title="GoldCandle 100")]}
         self.assertEqual(L.short_card("risers", LINES[0][1], cards)["metric"], "+81%")

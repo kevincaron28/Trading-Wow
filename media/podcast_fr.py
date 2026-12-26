@@ -454,14 +454,8 @@ def dire_nouvelles(rows):
     return out
 
 
-# Blizzard's highlights (src/data/events.json) in French, by their exact English text: a highlight that changes there, or
-# isn't here, is left out rather than guessed.
-FAITS = {"Holiday quests start in Orgrimmar and Ironforge.": "Les quêtes de la fête commencent à Orgrimmar et à Forgefer.",
-         "Greatfather Winter is in the Valley of Strength in Orgrimmar, and in the Commons in Ironforge.":
-             "Le Grandpère Hiver vous attend à Orgrimmar, dans la vallée de la Force, et à Forgefer, dans la salle commune.",
-         "Ice Cold Milk comes from any innkeeper.": "Pour le lait glacé, n'importe quel aubergiste fait l'affaire.",
-         "On December twenty-fifth, Greatfather Winter leaves presents under the tree.":
-             "Le 25 décembre, le Grandpère Hiver laisse des cadeaux sous l'arbre."}
+# Blizzard's highlights in French, by their exact English text: shared with the weekly Short (media/french.py).
+FAITS = F.FAITS
 
 
 def evenement(get, catalog, key, now):
