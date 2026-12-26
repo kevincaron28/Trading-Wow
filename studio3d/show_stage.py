@@ -500,6 +500,8 @@ try:
 except Exception as e:
     joint_check = None; _JointError = None; print('STAGE joints skipped: %r' % e, flush=True)
 try:
+    if joint_check and os.environ.get('GOLDCANDLE_JOINT_FIX', '1') != '0':   # Dec 26: guests' elbows and forearm turns
+        joint_check.fix(scene, {g: r[0] for g, r in rigs.items()}, tag='STAGE joint fix')
     if joint_check: joint_check.sweep(scene, {g: r[0] for g, r in rigs.items()}, tag='STAGE joints')
 except Exception as e:
     if _JointError and isinstance(e, _JointError): raise   # strict test renders only; a show never stops here

@@ -871,6 +871,19 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   elbows at most 4 degrees sideways). Still open: the same table for Mags, Fenwick and Zip (they share these solvers, so the limits already
   apply); a check of the order of the moves over each gesture (shoulder leads, hand follows). Stills:
   `goldcandle-polish-2026-12-24b/natural-arms/`. Size: M.
+- [ ] **P27. Six polish fixes from the Dec 25 rewatch (Kevin, Dec 26: "rewatch the videos and what can we polish?", then
+  "Build all six").** Branch `claude/goldcandle-polish-six`, PR waiting for Kevin's word. (1) The screen wall read through
+  above the top strip and behind seated heads: the band above the strip is now near-solid dark (`show3d.TOP_DARK`), and on
+  close shots the wall's words and bars leave the frame (`show_shots.quiet_on_close`), the soft chart lines stay. (2) The
+  sign-off card covered Grix's chin: it is now one row under the ticker (`show3d.SUB_BOX`); the coin-flip fist sat half
+  under the ticker: it flips at shoulder height (`hand_polish.FLIP_AT` z .60). (3) Card names were cut ("Elixir of M…"):
+  prices shrink a little first, then names go on two lines; card notes get two lines. (4) The price alert said +65% and
+  +77% under the same "vs 7-day average": both are right (vs the 7-day average, vs a day ago), and the second card now
+  says "VS 1 DAY AGO" with "a day ago" on its line; the label no longer runs into those words. (5) Cards held 9-10 s: a
+  card up more than 7 s gets a short cut back to the speaker at a pause near the middle (`show3d.hold_breaks`). (6) Guests'
+  arms: Mags's elbow 13 degrees sideways and forearm -95, Zip's forearm 106: a fix pass after all arm keys
+  (`joint_check.fix`) spins the forearm into the elbow's plane and turns forearms back inside the range (switch
+  GOLDCANDLE_JOINT_FIX=0). Stills: `goldcandle-polish-2026-12-26/`. Size: M.
 
 What already holds up: every spoken figure is checked against its data; 1,680 bank lines name no later-expansion place or
 character; loudness is on target; captions, cards and the coin stay clear of faces (items 2 and 3); the studio set reads as a

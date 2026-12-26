@@ -61,3 +61,27 @@ class ReactCuts(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LongHolds(unittest.TestCase):
+    # Dec 26 (Kevin's polish pick): the daily's index board held about 10 s, the raid prep shopping list about 9 s
+    def long_show(self, fig=None):
+        b = show(); b[2].update(length=10.0, fig=fig); b[3]["start"] = 21; return b
+
+    def test_a_long_card_gets_a_break_at_a_sentence_end_near_the_middle(self):
+        b = self.long_show()
+        b[2]["words"] = [[11.2, 11.6, "The"], [11.6, 12.4, "index"], [12.4, 13.0, "fell."], [13.3, 14.0, "Bars"],
+                         [14.0, 15.6, "lead"], [15.6, 16.1, "it."], [16.5, 17.0, "Ore"], [17.0, 18.5, "held"], [18.5, 20.5, "steady"]]
+        cuts(b); r = b[2]["react"]
+        self.assertEqual(len(r), 2); self.assertAlmostEqual(r[0], 16.25)   # after "it."
+        firsts = S3.first_stories(b)
+        self.assertEqual(S3.shot_at(b, firsts, 16.8)[1], "single"); self.assertEqual(S3.shot_at(b, firsts, 18.0)[1], "chart")
+
+    def test_no_stretch_of_a_long_card_holds_past_the_limit(self):
+        for fig in (None, 12.0, 19.0):
+            b = self.long_show(fig); cuts(b); r = b[2]["react"]
+            edges = [11.0] + r + [21.0]
+            self.assertLessEqual(max(edges[i + 1] - edges[i] for i in range(0, len(edges), 2)), S3.LONG_HOLD, fig)
+
+    def test_a_short_card_keeps_one_cut_at_most(self):
+        b = show(); cuts(b); self.assertEqual(len(b[2]["react"]), 2)
