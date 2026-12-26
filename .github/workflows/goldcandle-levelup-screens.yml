@@ -1,0 +1,42 @@
+name: GoldCandle level up screenshots
+# Phone screenshots of the Level up calculator for pull request review (scripts/levelup-screens.mjs), in English and
+# French: artifact levelup-screens, also printed in the run log. Reads public prices only; posts and publishes nothing.
+on:
+  pull_request:
+    paths:
+      - 'src/lib/leveling.ts'
+      - 'src/lib/lang/levelup.ts'
+      - 'src/data/leveling.json'
+      - 'src/ui/LevelUpView.tsx'
+      - 'src/ui/levelup.css'
+      - 'scripts/levelup-screens.mjs'
+      - '.github/workflows/goldcandle-levelup-screens.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: levelup-screens-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screens:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vite build
+      - name: Chromium
+        run: npx playwright install --with-deps chromium
+      - run: node scripts/levelup-screens.mjs --out levelup-screens --log 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: levelup-screens
+          path: levelup-screens
+          if-no-files-found: warn

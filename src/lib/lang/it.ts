@@ -102,6 +102,7 @@ export const it: Record<MessageKey, string> = {
   vsAvg7d: "Prezzo vs media 7 giorni",
   flipNote: "Compra al compralo subito più basso, rivendi al prezzo di mercato meno la commissione della casa d'aste. Le vendite sono stimate dalle aste sparite prima di scadere.",
   crafts: "Creazione",
+  levelUp: "Sali di livello",
   craftsHint: "Le ricette più redditizie in questa casa: il prezzo dell'oggetto dopo la commissione meno il costo dei materiali (la ricetta più economica, con ogni reagente prezzato). I reagenti dei mercanti usano il prezzo del mercante. Depositi esclusi.",
   cooldowns: "Ricariche",
   cooldownsHint: "Creazioni che il gioco consente una volta per ricarica (trasmutazioni, stoffa lunare): quanto rende una creazione ora, il risultato dopo la commissione meno i materiali. Quasi tutte le trasmutazioni condividono una ricarica, quindi oggi conta solo la migliore. Depositi esclusi. Ordinate per oro al giorno: il profitto per ricarica diviso sulle sue ore, se crei ogni volta che è pronta.",

@@ -26,6 +26,8 @@ Archived app screenshots: [Watchlist](https://kcaron.top/assets/products/goldcan
 - **Explore**: gainers, losers, most listed, below-average deals, a flip finder between your faction house
   and the neutral house, profitable crafts, and the Cooldown Crafts index: transmutes and Mooncloth ranked by profit per
   cooldown ([docs/INDEXES.md](docs/INDEXES.md#cooldown-crafts-index)).
+- **Level up** (Explore > Markets): the cheapest crafts to raise a profession at the house's prices, with vendor or auction
+  house recipes, two backup crafts per step, and one shopping list to save or copy for the GoldCandle addon.
 - **Alerts**: price above/below, and deal alerts on a whole watchlist (lowest buyout 20, 30 or 50% under the 7-day
   average). Checked while the app is open and on Android about every 30 minutes in the background (Capacitor
   Background Runner, `public/runners/alerts.js`), with a phone notification; browser notifications on the website.

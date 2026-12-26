@@ -102,6 +102,7 @@ export const pt: Record<MessageKey, string> = {
   vsAvg7d: "Preço vs. média de 7 dias",
   flipNote: "Compre pelo menor arremate e revenda pelo preço de mercado menos a taxa da casa de leilões. As vendas são estimadas a partir de leilões que sumiram antes de expirar.",
   crafts: "Criação",
+  levelUp: "Subir profissão",
   craftsHint: "As receitas mais lucrativas desta casa: o preço do item após a taxa da casa menos o custo dos materiais (a receita mais barata, com todos os reagentes precificados). Reagentes de comerciante usam o preço do comerciante. Sem depósitos.",
   cooldowns: "Recargas",
   cooldownsHint: "Criações que o jogo permite uma vez por recarga (transmutações, tecido lunar): quanto uma criação rende agora, o resultado após a comissão menos os materiais. A maioria das transmutações divide uma recarga, então hoje só conta a melhor. Depósitos não incluídos. Ordenadas por ouro por dia: o lucro por recarga dividido pelas horas dela, se você criar sempre que estiver pronta.",

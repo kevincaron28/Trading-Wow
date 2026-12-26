@@ -478,3 +478,26 @@ stays English until Blizzard's API has it.
 
 **New items** need no list: any item that appears on an auction house is in that run's catalog, from Blizzard's API or
 from the tables.
+
+## Level up calculator data (26 Dec 2026)
+
+`src/data/leveling.json` (loaded only by Explore > Markets > Level up): one row per recipe that can still raise a skill,
+`[id, profession, crafted item (0 = enchant), made, yellow, grey, skill to learn, source, reagents, recipe items, merchant pays, English name, French name]`.
+`id` is the recipe id of `recipes.json`, or minus the spell id for an enchant. Sources: `A` with the profession, `T` trainer, `X` trainer
+of one specialization, `V` merchant for gold, `F` merchant for Merchant's Favor, `Q` quest, `?` loot or not known. Recipe items:
+`[item, skill it asks for, merchant price (0 = none known), flags: 1 binds when picked up, 2 one specialization only]`.
+
+Rebuild after a patch, after `collector/build-recipes-wago.ts` (a test fails when the two files disagree):
+
+```bash
+node collector/build-leveling.ts --recipes ../Guilded/data/recipes/recipes.csv --data ../wow-trading-data
+```
+
+- `recipes.csv` is the Guilded repository's extract of the same game tables: it gives the yellow and grey skill and the enchants.
+- `--data` is a checkout of the `data` branch: `items.json` and `tip/` hold the recipe items and the skill they ask for.
+- `collector/recipe-sources.txt` says how recipes are learned (Warcraft Wiki, community data, CC BY-SA 4.0). A name that matches
+  no recipe, or a skill at or above the recipe's grey skill, is printed and left out.
+- The merchant price of a recipe is Blizzard's purchase price, used only where the source list says a merchant sells it.
+
+Checks on 26 Dec 2026: 715 of 767 recipe items matched one recipe by name alone; the route's craft counts agree with
+players' WoW Forever guides (Rough Sharpening Stone 1 to 30: about 32 there, 33 here).
