@@ -9,12 +9,14 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           cat > /tmp/c.py <<'P'
-          import sys, datetime as dt; sys.path.insert(0,'media')
-          import player_news as P, wowhead, xml.etree.ElementTree as ET
-          for s,u in P.FEEDS.items():
+          import re, urllib.request
+          U=["https://www.warcrafttavern.com/forever/news/","https://www.warcrafttavern.com/wp-json/wp/v2/posts?per_page=5","https://www.warcrafttavern.com/news-sitemap.xml","https://www.warcrafttavern.com/sitemap_index.xml","https://massivelyop.com/feed/","https://massivelyop.com/category/world-of-warcraft/","https://www.pcgamer.com/games/world-of-warcraft/","https://www.pcgamer.com/feeds/tag/world-of-warcraft","https://www.icy-veins.com/wow/news/","https://www.icy-veins.com/wow-forever/news/","https://www.icy-veins.com/rss","https://www.gamesradar.com/feeds/tag/world-of-warcraft/","https://mein-mmo.de/en/feed/","https://wowforever.news/","https://wowforever.be/news/"]
+          for u in U:
               try:
-                  d=wowhead.fetch(u); n=len(ET.fromstring(d).findall('./channel/item')); r=P.parse(s,d)
-                  print(f"::notice::{s}: {n} items, {len(r)} Forever, oldest {min((x['at'] for x in r),default=None)}, e.g. " + ' | '.join(x['title'][:70] for x in r[:4]))
-              except Exception as e: print(f"::notice::{s}: FAILED {type(e).__name__} {str(e)[:120]}")
+                  q=urllib.request.Request(u,headers={"User-Agent":"GoldCandleMedia/1.0 (+https://kcaron.top/goldcandle/)"})
+                  with urllib.request.urlopen(q,timeout=25) as r: d=r.read(3000000).decode("utf-8","replace"); c=r.status
+                  k=[m.start() for m in re.finditer(r"(?i)world first|vexillum|polar",d)][:2]
+                  print(f"::notice::{u} {c} {len(d)} items={d.count('<item>')} dates={re.findall(r'2026-12-[0-9T:]+',d)[:3]} forever={len(re.findall('(?i)forever',d))} hit={[' '.join(d[max(0,x-160):x+120].split()) for x in k]}")
+              except Exception as e: print(f"::notice::{u} FAILED {type(e).__name__} {str(e)[:90]}")
           P
           python3 /tmp/c.py
