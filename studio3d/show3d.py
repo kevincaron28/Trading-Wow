@@ -487,7 +487,7 @@ def show_name(show):
     """The posted episode's show ("RAID PREP"), or "" for a plan made before the show knew its host kind."""
     host = show.get("host")
     if show.get("lang") == "fr": return FR.SHOW_NAME.upper()
-    return shows.name(host).upper() if host in shows.SHOWS else ""
+    return shows.name(shows.kind_of(dict(show, kind="show"))).upper() if host in shows.SHOWS else ""
 
 
 def slim_band():

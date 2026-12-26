@@ -1078,8 +1078,13 @@ jobs:
           python media/fresh_check.py episode | tee -a "$GITHUB_STEP_SUMMARY"; code=${PIPESTATUS[0]}
           if [[ $code == 3 ]]; then echo "held=true" >> "$GITHUB_OUTPUT"; echo "Held: the price data is bad; the catch-up job tells Kevin and posts it once fresh prices can be read." | tee -a "$GITHUB_STEP_SUMMARY"
           else echo "held=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Player News waits for Kevin's OK (media/player_news.py held; the file GOLDCANDLE_PLAYER_NEWS_AUTOPOST on main ends that)
+        id: ok
+        run: |
+          # If this check itself breaks, the show goes on as usual; publish.py still refuses a Player News video without his OK.
+          echo "ask=$(python media/player_news.py held episode/publication.json || echo no)" | tee -a "$GITHUB_OUTPUT"
       - name: Upload (guards in media/publish.py; only platforms whose keys exist)
-        if: steps.when.outputs.wait != 'true' && steps.fresh.outputs.held != 'true'
+        if: steps.when.outputs.wait != 'true' && steps.fresh.outputs.held != 'true' && steps.ok.outputs.ask == 'no'
         env:
           GOLDCANDLE_YT_MODE: ${{ hashFiles('GOLDCANDLE_YT_AUTOPOST') != '' && 'direct' || vars.GOLDCANDLE_YT_MODE || 'direct' }}
           GOLDCANDLE_PUBLISH: live
@@ -1118,14 +1123,14 @@ jobs:
           fi
           python media/publish.py episode "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Tell Kevin it's ready (tap to post on YouTube)
-        if: always() && steps.get.outcome == 'success' && steps.when.outputs.wait != 'true' && steps.fresh.outputs.held != 'true' && vars.GOLDCANDLE_YT_MODE == 'tap' && hashFiles('GOLDCANDLE_YT_AUTOPOST') == ''
+        if: always() && steps.get.outcome == 'success' && steps.when.outputs.wait != 'true' && steps.fresh.outputs.held != 'true' && (steps.ok.outputs.ask == 'yes' || (vars.GOLDCANDLE_YT_MODE == 'tap' && hashFiles('GOLDCANDLE_YT_AUTOPOST') == ''))
         env:
           OWNER: ${{ github.repository_owner }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           WATCH_URL: ${{ github.server_url }}/${{ github.repository }}/blob/studio3d-episodes/live/${{ needs.plan.outputs.kind }}${{ endsWith(needs.plan.outputs.key, '-fr') && '-fr' || '' }}/goldcandle-live-${{ needs.plan.outputs.kind }}.mp4
         run: bash media/open_ready_issue.sh episode
       - name: Thumbnail on the new YouTube video (after YouTube has processed it; never fails the post)
-        if: always() && steps.get.outcome == 'success' && steps.when.outputs.wait != 'true' && steps.fresh.outputs.held != 'true'
+        if: always() && steps.get.outcome == 'success' && steps.when.outputs.wait != 'true' && steps.fresh.outputs.held != 'true' && steps.ok.outputs.ask == 'no'
         continue-on-error: true
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}

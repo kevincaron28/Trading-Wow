@@ -28,7 +28,8 @@ def notice(folder, artifact, owner, run_url="", watch_url=""):
     md = json.loads((folder / "publication.json").read_text())
     sha = md["sha256"].lower()
     if not re.fullmatch(r"[0-9a-f]{64}", sha): raise ValueError("bad sha256")
-    kind, day = artifact.split("-")[2], artifact[-10:]
+    kind, day = artifact.split("-")[2], re.search(r"\d{4}-\d{2}-\d{2}", artifact).group(0)
+    player = bool(md.get("player_news"))
     result_file = folder / "publish-result.json"
     result = json.loads(result_file.read_text()) if result_file.exists() else {}
     tt_done = result.get("posted", {}).get("tiktok", {})
@@ -41,7 +42,8 @@ def notice(folder, artifact, owner, run_url="", watch_url=""):
         tiktok = f"**TikTok:** the draft didn't go through ({tt_failed})."
     else:
         tiktok = "**TikTok:** not sent (no TikTok sign-in saved yet)."
-    lines = [f"@{owner} the GoldCandle {KIND_NAME[kind]} for {day} is ready to post.", "",
+    if player: tiktok = "**Everywhere else:** not sent. The first three Player News videos wait for your OK and go to YouTube only."
+    lines = [f"@{owner} the GoldCandle {'Player News video' if player else KIND_NAME[kind]} for {day} is ready to post.", "",
              "**YouTube:** close this issue to post it publicly. Choose \"Close as not planned\" to skip it.",
              tiktok, "",
              f"**Title:** {md['youtube']['title']}"]
@@ -50,7 +52,7 @@ def notice(folder, artifact, owner, run_url="", watch_url=""):
     caption = md.get("tiktok", {}).get("caption", "")
     if caption: lines += ["", "TikTok caption:", "", "```", caption, "```"]
     lines += ["", f"<!-- goldcandle-tap artifact={artifact} sha256={sha} -->"]
-    return {"title": f"Ready to post: GoldCandle {kind} {day}", "body": "\n".join(lines)}
+    return {"title": f"Ready to post: GoldCandle {'Player News' if player else kind} {day}", "body": "\n".join(lines)}
 
 def parse(body):
     """(artifact, sha256) from an issue body written by notice(), or None."""

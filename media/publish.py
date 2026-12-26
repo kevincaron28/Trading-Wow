@@ -107,7 +107,11 @@ def check_fresh(md, now):
         return f"Posting late: data from {md['data_timestamp_utc']} was meant to go out by {deadline(md).isoformat()}"
     return None
 
-def check_approval(digest):
+def check_approval(digest, md=None):
+    if md and md.get("player_news"):   # Kevin, Dec 26: he sees the first three Player News videos before they go out
+        import player_news
+        if player_news.held(md) and os.environ.get("GOLDCANDLE_APPROVED_SHA", "").strip().lower() != digest:
+            raise Refused("Player News waits for Kevin's OK (GOLDCANDLE_PLAYER_NEWS_AUTOPOST isn't on main)")
     if os.environ.get("GOLDCANDLE_AUTOPUBLISH", "").lower() == "on": return "standing approval"
     if os.environ.get("GOLDCANDLE_APPROVED_SHA", "").strip().lower() == digest: return "approved this episode"
     raise Refused("No approval: set GOLDCANDLE_APPROVED_SHA to this episode's sha256, or turn on auto-publish")
@@ -499,7 +503,7 @@ def run(folder, platforms=PLATFORMS, now=None, send=http):
     digest = check_file(md, video)
     late = check_fresh(md, now or dt.datetime.now(dt.timezone.utc))
     if late: print(late)
-    why = check_approval(digest)
+    why = check_approval(digest, md)
     data = video.read_bytes(); done = {}; failed = {}
     eid, rec = md["episode_id"], PostedRecord(send)
     # Each platform on its own: a TikTok problem never stops (or repeats) the YouTube post, and the other way round.

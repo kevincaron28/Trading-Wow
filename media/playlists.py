@@ -77,6 +77,7 @@ def is_french(md) -> bool:
 def show_of(md):
     """The playlist key ("daily", "weekly", "raid", "news", "french") for an episode's publication.json, or None."""
     if is_french(md): return "french"
+    if (md or {}).get("player_news"): return None   # Blizzard's list is for Blizzard's posts only
     parts = str((md or {}).get("episode_id") or "").split("-")
     return PLAYLIST_OF.get(parts[2]) if len(parts) > 2 and parts[0] == "goldcandle" else None
 

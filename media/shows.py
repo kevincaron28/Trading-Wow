@@ -39,6 +39,10 @@ SHOWS = {
         name="Blizzard News", hashtag="#BlizzardNews",
         about="Blizzard News is GoldCandle's quick read of the latest WoW Forever news from Blizzard: hotfixes, patch notes, server news and announcements.",
         tags=["Blizzard News", "WoW Forever News", "WoW Hotfixes", "Patch Notes", "WoW News"]),
+    "player": dict(   # a news video about something players did (media/player_news.py), not Blizzard
+        name="Player News", hashtag="#PlayerNews",
+        about="Player News is GoldCandle's quick read of the big things WoW Forever players do: world firsts, server events and record sales.",
+        tags=["Player News", "WoW Forever News", "World First", "WoW Guild", "WoW News"]),
     "gap": dict(
         name="Faction Gap", hashtag="#FactionGap",
         about="Faction Gap is GoldCandle's price check across the WoW Forever auction houses: Horde, Alliance and Blackwater.",
@@ -48,6 +52,11 @@ SHOWS = {
 COMMON_TAGS = ["WoW Forever", "World of Warcraft", "WoW", "WoW Gold", "WoW Gold Making", "Gold Making", "Auction House",
                "WoW Auction House", "WoW Economy", "GoldCandle", "Grix"]
 COMMON_HASHTAGS = ["#WoWForever", "#WoWGold", "#AuctionHouse", "#WorldofWarcraft", "#GoldMaking", "#GoldCandle", "#Shorts"]
+
+
+def kind_of(ep):
+    """The entry an episode, a planned show or a publication.json goes by: its kind, or "player" for Player News."""
+    return "player" if ep.get("player_news") else ep.get("kind") if ep.get("kind") != "show" else ep.get("host")
 
 
 def show(kind):

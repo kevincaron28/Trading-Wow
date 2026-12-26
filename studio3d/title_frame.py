@@ -103,7 +103,7 @@ def facts(show, date):
     import french as FR
     pills = realm(show.get("house", ""))
     if french: pills = [(FR.RULESETS.get(l, l), c) for l, c in pills]
-    return dict(kind=kind, show=(FR.SHOW_NAME if french else shows.name(kind)).upper(), story=story, span=span.upper(), big=str(s.get("metric", "")).strip(),
+    return dict(kind=kind, show=(FR.SHOW_NAME if french else shows.name(shows.kind_of(dict(show, kind=kind)))).upper(), story=story, span=span.upper(), big=str(s.get("metric", "")).strip(),
                 tone=s.get("tone", "gold"), date=f"WOW FOREVER  •  {date}" if date else "WOW FOREVER", look=look,
                 realm=pills)
 
