@@ -558,7 +558,8 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
 - [ ] **F8. Safer mail in the addon.** Blizzard can put a "Temporary Economy Hold" on accounts that receive gold it suspects
   was bought (no trade, mail, guild bank or auction house, usually 72 hours), and players on the forums worry about being
   sent gold on purpose. The addon's Open all could pause on gold from a character that isn't yours, a guildmate or a known
-  buyer, and ask first. It never blocks; it asks. Size: S. Free.
+  buyer, and ask first. It never blocks; it asks. Size: S. Free. Status: built Dec 26 in Guilded PR 1971 (Open all asks before it
+  takes gold from someone you don't know), not merged and not seen in game yet; waits for Kevin's yes.
 - [x] **F9. Legacy talents and supply.** Bountiful Harvest gives gatherers more herbs, ore and leather; Reagent Economy removes
   reagent costs from class spells. A research note and one show segment on what our data shows for gathered materials and
   vendor reagents since launch, with no cause claimed. Size: S. Free. Done: merged Dec 23 (PR 374): note `docs/LEGACY_SUPPLY.md` (Blizzard's own words on both talents; Nov 18 to Dec 23 on the US PvP Horde house: herbs -24.8%, ores and bars +1.0%, leather -53.6%; reagents mixed and thin) and an optional GATHERED MATS card in the daily when herbs, ore and leather all moved the same way by 5% or more in seven days (`media/gathering.py`, about 6 of 29 days). No cause claimed. Switch `GOLDCANDLE_GATHERING=off`.
@@ -701,8 +702,12 @@ are later and stay refused by `show_lines.vet()`; the goblin world is the Steamw
 - [x] **W5. Podcast by ear.** A harbour bed (waves, gulls, creaking dock) under the cold open only, one padded ship's bell
   per segment change and a lower bell for the sign-off, from `goblin_audio.py`'s own sounds. Size: S. Done: merged Dec 23 (PR 366): `goblin_audio` waves, gull, creak, harbour and ship_bell; 2.2 s of harbour alone before the cold open, then about 20 dB under it; one bell per later segment, a lower bell for the sign-off; loudness still -16 LUFS. Switch `GOLDCANDLE_PODCAST_EAR=off`. Sample: Kevin's project files `goldcandle-roadmap-2026-12-23/podcast/w5-sample.mp3` (and `-before`).
 - [ ] **W6. Zeppelin past the window.** An original low-poly goblin zeppelin crossing the harbour window behind Mags now and
-  then. Stills first. Size: M.
-- [ ] **W7. Shark-jaw arch.** An original giant shark jaw around the vault door, a Booty Bay nod. Stills first. Size: M.
+  then. Stills first. Size: M. Checked Dec 26 on two real stage scenes (price alert, raid prep): not worth building for the vertical
+  shows. The title strip hides the top fifth of the frame, which leaves a 7% tall band of the back window, behind the lamps and
+  pipes, in the two wide shots only (3 to 4 s a show); the side window behind Mags is an 8% sliver at the edge of his close-up.
+  Come back to it if a horizontal show gets the 3D room, or if a camera is framed on the window.
+- [ ] **W7. Shark-jaw arch.** An original giant shark jaw around the vault door, a Booty Bay nod. Stills first. Size: M. The room has had
+  no vault door since the Dec 23 set (P12), and the back window's arch, the next place for it, is under the title strip (see W6).
 - [x] **W8. A sound tag per desk.** Steam whistle for the Wire, a far zeppelin horn for Across the Counter, a cash ratchet
   for the Dockside Flip. Original synths, under 1 s. Size: S. Status: built Dec 22 (branch `claude/goldcandle-desk-sound-tags`, waits for Kevin's yes): `goblin_audio.whistle`, `zeppelin_horn` and `till` (each under 1 s), played once as the BREAKING, ACROSS THE COUNTER and DOCKSIDE FLIP straps come up (`show3d.beat_sounds`); Mags's flip segment now carries the DOCKSIDE FLIP strap (W2's leftover). `GOLDCANDLE_DESK_TAGS=off` leaves the tags out. Sample: `goldcandle-roadmap-2026-12-22/w8-desk-sound-tags.wav`. Done: merged Dec 22 (PR 332).
 - [ ] **W9. Sunday fishing.** If Forever keeps Booty Bay's Sunday fishing contest (check in game), a Sunday fish and cooking
@@ -885,7 +890,12 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   Dec 21 has had Mags (A8), so his emotes, lights and close-up are untested. Severity: medium. Size: M. Status: open as A5 and A8. Done: guests' hands on the curved desk (PR 311) and Fenwick at the desk (PR 324), merged Dec 22; Mags checked in the Dec 22 raid test show (A8).
 - [ ] **P10. Skin and faces.** Grix's skin is one flat lime, his nose reads as a separate beige piece, and Fenwick's head is large
   for his shoulders in his close-up. The Grix friendly-look work (anchors thread, Dec 22) covers Grix; check Fenwick, Zip and Mags
-  against the same look once it lands. Severity: medium. Size: M. Status: note for the anchors work.
+  against the same look once it lands. Severity: medium. Size: M. Status: built Dec 26, branch
+  `claude/goldcandle-faces`, waits for Kevin's look at the stills and his yes: `studio3d/team_look.py` (stage pass, guests only) gives
+  Zip red-orange hair instead of salmon and a plain shirt front, Mags dark hair and a red suit at the shoulders instead of
+  grey and pink, all three one clean brow each instead of a row of beads, and a softer nose edge; Fenwick's head is a tenth
+  smaller on wider shoulders (`news_team.py`). `GOLDCANDLE_TEAM_LOOK=0` turns the stage pass off. After merge: look at the
+  first price alert, raid prep and Blizzard news show. Stills: `goldcandle-solo-2026-12-26/`.
 - [x] **P11. 15 pictures a second.** Goblins still move at 15 shown twice while graphics move at 30. Item 15 (RIFE) is merged
   behind a switch; Kevin compares 10 s both ways. Severity: medium. Size: S to decide. Status: on since Dec 23 (Kevin: "yees dadd the smoother motion"); about 25 more minutes per show; `GOLDCANDLE_RIFE=off` turns it off.
 - [x] **P12. Time words that don't fit the posting time.** Banks say "tonight", "Evening, goblins" and "Quite the morning", but
@@ -972,8 +982,9 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   same places. (c) Check: `joint_check.py` walks every frame of every show after all arm keys and reports each anchor's
   worst elbow (backward, sideways, over-folded), wrist and finger joint in the stage log ("STAGE joints"); tests in
   `test_joint_check.py`. On the Dec 22 saved scene it found, besides the elbows, a wrist folded 99 degrees (Grix, a two-shot)
-  and 86 (Mags, his close-up) and finger joints bent back 33 to 42 degrees. Still open: fix whatever the check reports
-  on a current show (the resting-hand passes in `hand_polish` and `stage_hands` still use the old solve); then turn on
+  and 86 (Mags, his close-up) and finger joints bent back 33 to 42 degrees. Dec 26: the check on the newest shows (daily, polish six and price alert of
+  Dec 25 and 26) is clean for Grix, and `joint_check.fix` brings Zip's forearm, the one thing over a limit, inside it (106 to 91
+  degrees, tried on the Dec 25 alert's own scene). Left: turn on
   `GOLDCANDLE_JOINT_STRICT=1` for test renders. Stills: `goldcandle-polish-2026-12-24b/`. Size: M.
 - [ ] **P26. Real movements vs ours (Kevin, Dec 24: "reseaech real movements and compwre eith our animationd i dtill have a
   feeling the rotations are the erong way").** Branch `claude/goldcandle-natural-arms`, PR waiting for Kevin's word.

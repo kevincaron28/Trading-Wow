@@ -90,7 +90,7 @@ ANCHORS = {
                  "l-ear-scale-vert-incr": 1.0, "r-ear-scale-vert-incr": 1.0, "mouth-scale-horiz-incr": .70, "cheek-volume-incr": 0.0},
         shape=dict(head=(1.06, 1.02, 1.00), ear_angle=28, ear_length=1.15, ear_back=.40),
         hands=1.40,
-        pose=dict(spine02=-.30, spine01=-.45, neck=-.60, head_tilt=.22, head_scale=1.58, shoulders=.80,
+        pose=dict(spine02=-.30, spine01=-.45, neck=-.60, head_tilt=.22, head_scale=1.42, shoulders=.90,  # Dec 26 (P10): was 1.58 and .80, his head sat too wide on his shoulders
                   arm_fwd=.50),  # Dec 22 (Kevin: "Fix Fenwick"): his hands rested 15 cm behind his belly, never over the desk
         chin=dict(hook=.072, curl=.030), ears=2.2, nose=2.9, hair=None, glasses=False, monocle=True, earrings=False, variant="a",
         skin=dict(hue=.52, sat=.85, val=.78),

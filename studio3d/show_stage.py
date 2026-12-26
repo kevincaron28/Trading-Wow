@@ -769,6 +769,11 @@ try:
     import anchor_finish
     anchor_finish.apply(scene, rigs, heads, {g: bpy.data.objects.get(f'CLOSE_{g}') for g in heads})
 except Exception as e: print('ANCHOR FINISH skipped:', e, flush=True)
+# Guests' hair, brows, nose and cloth under those lights (team_look.py, media/ROADMAP.md P10). GOLDCANDLE_TEAM_LOOK=0 off.
+try:
+    import team_look
+    team_look.apply(rigs)
+except Exception as e: print('TEAM LOOK skipped:', e, flush=True)
 # Floor and desk top as real surfaces (set_surfaces.py, media/ROADMAP.md V7): bevelled, dirty flagstones, darker; a varnished,
 # grained desk top with soft edge wear. GOLDCANDLE_SET_SURFACES=off keeps the painted floor and desk.
 try:
