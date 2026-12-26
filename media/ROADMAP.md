@@ -951,10 +951,30 @@ One pull request each, so Kevin can say yes to them one by one.
   Replayed on Dec 13 to 25: 13 of 13 calls right, because most calls are "sell" on a one-day spike. `GOLDCANDLE_TRACK_RECORD=off`
   turns it off. Who: Claude. Size: M. Status: built Dec 26 (branch `claude/goldcandle-track-record`), merge on Kevin's word.
   Idea for later: a running score ("7 for 9 this week") once there are two weeks of posted calls.
-- [ ] **G2. Player-made news on days Blizzard is quiet.** Rules and one sample script to Kevin first. Status: open.
-- [ ] **G3. A question ending, tested for a week** against today's subscribe line (item 36, Kevin's words). Status: open.
-- [ ] **G4. Watch time in the results:** where people stop watching. Status: open.
-- [ ] **G5. Own cover art for Price Alert and Faction Gap.** Status: open.
+- [ ] **G2. Player-made news on days Blizzard is quiet.** Status: rules and a sample script written Dec 26 for Kevin's OK;
+  nothing is built until he gives it. Proposed rules:
+  1. Only on a day with no Blizzard post and no game change to report. At most one a day, its own video, never in the daily.
+  2. Only big things players did: a world first, a server-wide event, a big auction house story.
+  3. Two separate news sites must report it, within the last day. No story, no video.
+  4. Guild names only, never one person's name. No drama, accusations, bans or real-money sales.
+  5. Told in our own words. No text or pictures copied; the video's description credits both sites.
+  6. It ends on our own auction house number for that day, and never claims the story caused it.
+  7. Kevin sees each of the first three before it goes out.
+  Sample (Dec 10, reported by Wowhead and Warcraft Tavern; the 28% is our own US PvP Horde raid supply sales, Dec 10 vs Dec 9):
+  Grix: "World first! Vexillum cleared Hyjal Summit. Hello, goblins. Grix here, with Fenwick." Fenwick: "All 13 bosses are
+  down, and the Wild King fell last. It was close: Numen led for part of the night." Grix: "And raid supplies on our auction
+  house? Sales rose 28 percent that same day." To build after his OK: `media/wowhead.py` leaves these stories out today
+  (NOT_NEWS), and the hook says "New from Blizzard".
+- [ ] **G3. A question ending, tested for a week** against today's subscribe line (item 36, Kevin's words). Every other day
+  Grix ends on his own call ("I'm selling. Are you? Tell me below."). Status: built Dec 26 (branch
+  `claude/goldcandle-question-ending`, on top of G4's), merge on Kevin's word; move its dates if it merges after Dec 28.
+- [ ] **G4. Watch time in the results:** where people stop watching. The watch time was never broken: YouTube counts it 2 to 3
+  days late. Status: built Dec 26 (PR 445), merge on Kevin's word. Then: a line on the owner dashboard once there are readings.
+- [ ] **G5. Own cover art for Price Alert and Faction Gap.** Status: made Dec 26 (branch `claude/goldcandle-two-covers`), merge
+  on Kevin's word.
+- [ ] **G6. Two script tests never run on GitHub (found Dec 26).** In `studio3d/test_show_script.py`, every test written after
+  the `if __name__` block is skipped when the file is run as a script, and two of them (`test_lead_figure_is_said_once`,
+  `test_more_information_daily_weekly_and_raid`) fail on main. Move the block to the end and settle both. Who: Claude. Size: S.
 
 ## Suggested order
 Items 2, 3 and 6 first (small and clearly wrong today), then 1, 4, 8 and 10 together as one sample for Kevin, then 7 so everything
