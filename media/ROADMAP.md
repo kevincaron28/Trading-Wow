@@ -197,39 +197,55 @@ prices and recipe data built from the game's tables. Copy no text, layout or dat
 
 **What the player picks.** Profession (Alchemy, Blacksmithing, Cooking, Enchanting, Engineering, First Aid, Leatherworking,
 Tailoring), current skill and goal, up to 300. Region, realm, faction and price type (market or lowest buyout) come from the
-app's settings.
+app's settings. Where to buy recipes (Kevin, Dec 25: "option to buy vendor recepies or the recepies at ah for level up"):
+vendor, auction house, or whichever is cheaper (the default), for the whole route and changeable on any one recipe.
 
 **What they get back.** Steps in order (craft this, about how many, from skill X to Y, expected cost), a stop at 75, 150 and
-225 to train the next rank, the total, and one shopping list that says merchant or auction house for each material.
+225 to train the next rank, each recipe to buy with its source and price (counted once), the total with recipes included, and
+one shopping list that says merchant or auction house for each material and recipe.
 
 **What GoldCandle already has.**
 - App: hourly prices for every house, merchant prices for trade supplies, material cost per craft with missing prices named
-  (`src/lib/crafting.ts`), 2,318 recipes that make an item, and what a merchant pays for an item (in the tooltip files).
+  (`src/lib/crafting.ts`), 2,318 recipes that make an item, what a merchant pays for an item (in the tooltip files), and
+  auction prices for the recipe items ("Pattern: ...", "Recipe: ...") seen on each house.
 - Addon (Guilded repo): a working Level up route from the character's rank (`addon/GoldCandle/Learning.lua`, `ns.levelRoute`),
   its skill-up estimate (`Crafting.lua`, `ns.skillChance`) and a disenchant table (`Disenchant.lua`). Reuse the method, so the
-  app and the addon agree. The app's version is for planning away from the game, for any profession or skill.
+  app and the addon agree. It already takes the cheapest of trainer, vendor and auction house for each recipe
+  (`ns.recipeSource`) and counts the price once, but has no switch to choose.
+  The app's version is for planning away from the game, for any profession or skill.
 
 **What is missing.**
 - The skill where each recipe turns yellow and grey. It is in SkillLineAbility (`TrivialSkillLineRankLow` and `High`), a table
   `collector/build-recipes-wago.ts` already downloads, so the builder only has to keep it.
 - Enchants. The app's file leaves out recipes that make no item, and 180 of the addon's 261 Enchanting recipes are enchants.
-- The skill needed to learn a recipe, and where it comes from. The game's tables don't say. The addon learns it from trainers
-  and merchants as you play, and otherwise guesses 15 points under yellow.
+- Which recipe item teaches which recipe. The game's tables should link them (ItemEffect, which the collector already reads
+  for tooltips); the addon matches by name. A recipe item's own requirement also gives the skill needed to learn it.
+- Which vendors sell a recipe. The tables and Blizzard's API don't say, and the purchase price Blizzard gives is no proof: it
+  exists even for items no vendor sells. The addon records vendors as you open them (price, who, zone, limited stock), but
+  that stays on the player's PC, so the app has none of it.
+- The skill and price of recipes taught by trainers, also only seen in game. The addon guesses 15 points under yellow when it
+  doesn't know.
 
-**First version.** Materials cost only.
+**First version.** Materials plus the recipes you buy, with nothing taken off for selling the crafts.
 1. Add yellow, grey and the enchants to the recipe file, without putting enchants in the Crafts list.
 2. For each skill point, pick the recipe with the lowest material cost divided by its chance to give the point. Use the addon's
    estimate: certain below yellow, then falling to zero at grey. Say on screen that the number of crafts is an estimate.
-3. Skip a recipe with an unpriced material. Mark steps whose recipe is sold as an item ("Pattern: ...", "Recipe: ...") with
-   its auction price when listed, and let the player untick any recipe they can't get; the route then recalculates.
-4. Shopping list for the whole route, saved as a watchlist in one tap.
+3. Vendor, auction house or cheapest for recipes. The auction price is live. The vendor option shows only for recipes on a
+   checked list (item, price, vendor, zone, faction, limited stock), kept in the repo like `collector/vendor-reagents.ts` and
+   started from what the addon has recorded. A recipe with no price from the chosen source is left out of the route, and the
+   screen says so and offers the other source. A recipe that no item teaches is taken as learned from a trainer: it stays in
+   the route, marked that way, with its price not counted yet. Spread the recipe's price over the points it can give, as the addon does.
+4. Skip a recipe with an unpriced material, and let the player untick any recipe they can't get or tick one they already know
+   (then it costs nothing); the route recalculates.
+5. Shopping list for the whole route, saved as a watchlist in one tap.
 
 Done when: tests cover the skill-up estimate, the route and the shopping list; the same prices and the same allowed recipes
-give the same route as the addon's method with merchant resale left out; it works offline from saved prices and in every app language.
+give the same route as the addon's method with merchant resale left out; switching the
+recipe source changes the route and the total; it works offline from saved prices and in every app language.
 
 **Later, in this order.** Cost after selling to a merchant, disenchanting or auctioning the results (after the house cut, and
-only as many as the house really sells per day); recipe and training costs in the total; making bolts, bars and leather
-yourself when that is cheaper; 7-day average prices for a steadier plan; what a full 1 to 300 costs, week by week.
+only as many as the house really sells per day); training costs in the total; the same recipe switch in the
+addon; making bolts, bars and leather yourself when that is cheaper; 7-day average prices for a steadier plan; what a full 1 to 300 costs, week by week.
 
 **Still unknown, check before building on it.**
 - Skill-up chances in WoW Forever: the yellow to grey curve is an estimate, in the addon and on WoWCraft alike. The
