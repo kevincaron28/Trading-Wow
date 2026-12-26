@@ -19,6 +19,7 @@ on:
       - 'media/social_log.py'
       - 'media/test_social_log.py'
       - 'media/experiments.json'
+      - 'media/arms.py'
       - '.github/workflows/goldcandle-results-log.yml'
 
 permissions:

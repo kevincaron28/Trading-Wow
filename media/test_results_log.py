@@ -36,7 +36,17 @@ class ResultsLog(unittest.TestCase):
             json.dump({"tests": [{"name": "a", "change": "x", "start": "2026-12-01", "end": "2026-12-10"},
                                  {"name": "b", "change": "y", "start": "2026-12-09"}]}, f)
         with self.assertRaises(ValueError): R.load_tests(f.name)
-        self.assertEqual(R.load_tests(), [])   # the committed file starts empty
+        self.assertLessEqual(len(R.load_tests()), 1)   # the committed file is valid
+
+    def test_every_other_day_compares_within_the_same_week(self):
+        test = {"name": "ending", "change": "a question", "start": "2026-12-28", "end": "2027-01-03", "kinds": ["alert", "news"], "every_other_day": True}
+        rows = [ep(i, "alert" if i % 2 else "news", f"2026-12-{28 + i // 4:02d}", 10) for i in range(16)] + [ep(40, "weekly", "2026-12-29", 9), ep(41, "news", "2026-12-20", 9)]
+        res = R.build([e for e, _ in rows], {}, {e["id"]: {"avg_pct": 70 if e["title"].split()[1] in "0 1 2 3 8 9 10 11".split() else 50} for e, _ in rows}, "on", [test])
+        self.assertEqual(res["tests"][0]["verdict"], "better on percent watched (50.0 with today's version, 70.0 with the new one)")
+        self.assertEqual([s["test"] for s in res["shorts"][-2:]], ["", ""])
+        # a show made after midnight counts for its own day, not the day it went up
+        late, _ = ep(1, "news", "2026-12-29", 5)
+        self.assertEqual(R.build([late], {}, {}, "on", [test], keys={late["id"]: "2026-12-28"})["shorts"][0]["test"], "ending:during")
 
     def test_compare_needs_enough_shorts(self):
         test = {"name": "hook", "change": "new opening", "start": "2026-12-15", "end": "2026-12-21"}

@@ -322,6 +322,26 @@ CLOSE = LB.merged(LB.closes(), CLOSE)
 TOSS = {k: LB.merged(LB.tosses(k), v) for k, v in TOSS.items()}
 REPLY = {k: (LB.merged(LB.replies(k), v) if k in LB.REPLY_A else v) for k, v in REPLY.items()}
 REACT = {k: (LB.merged(LB.reacts(k), v) if k in LB.REACT_A else v) for k, v in REACT.items()}
+# The question ending (Kevin, Dec 25: "All five"; script research idea 6, media/ROADMAP.md G3): for a one-week test against the
+# close above, every other day (media/experiments.json, media/arms.py). It asks about the call Grix just made, so it only
+# repeats his own verdict; a show with no call (Blizzard news) asks what viewers think. No figures, nothing new claimed.
+ASK = {"sell": ["I'm selling. Are you? Tell me below.", "Selling or keeping yours? Tell me below.", "I'd list mine now. Would you?"],
+       "buy": ["I'm buying. Are you? Tell me below.", "Buying or waiting? Tell me below.", "I'd stock up now. Would you?"],
+       "wait": ["I'm holding. Are you? Tell me below.", "Holding or selling? Tell me below."],
+       "flip": ["I'd flip it again. Would you?", "Flipping or skipping? Tell me below."],
+       "craft": ["I'd craft it. Would you?", "Crafting or skipping? Tell me below."],
+       "skip": ["I'm skipping it. Are you?", "Would you skip it? Tell me below."],
+       "raid": ["Stocking up tonight? Tell me below.", "Raiders, is your bag ready? Tell me."],
+       "news": ["Good change or bad? Tell me below.", "Happy with this one? Tell me below."]}
+
+
+def ask(kind, key, beats):
+    """The question a tested show ends on, or None for today's close."""
+    if not ARMS.runs("question_ending", kind, key): return None
+    call = next((b["verdict"] for b in reversed(beats) if b.get("verdict")), None)
+    return ASK["raid"] if kind == "raid" else ASK.get(call or "news", ASK["news"]) if call or kind == "news" else None
+
+
 SIGN = SIGN_SOLO = SIGN_ONE = CLOSE   # one closer list for a team show, a solo show and a show with one guest
 
 PCT = re.compile(r"([+\-−]?\d+(?:\.\d+)?)\s*%")
@@ -416,10 +436,10 @@ def lead_mood(scene):
 import show_verdicts as V   # noqa: E402  (Grix's calls: the rule table and its phrasings live there)
 import show_lines as L      # noqa: E402  (tradeskill asides, guest tags, reset-day hellos and emotes; Dec 22)
 try:
-    import spoken_money as SM   # noqa: E402  (rounded prices in the voice, media/spoken_money.py; script research idea 3)
+    import spoken_money as SM, arms as ARMS   # noqa: E402  (rounded prices in the voice, media/spoken_money.py; script research idea 3)
 except ImportError:             # run from studio3d/ alone: media/ sits next to it
     import sys as _sys, pathlib as _pl
-    _sys.path.append(str(_pl.Path(__file__).resolve().parent.parent / "media")); import spoken_money as SM  # noqa: E402
+    _sys.path.append(str(_pl.Path(__file__).resolve().parent.parent / "media")); import spoken_money as SM, arms as ARMS  # noqa: E402
 
 # Script research idea 1 (Kevin, Dec 23: "Ideas 1, 2, 3 and 8"): the hook keeps its figure first (ROADMAP item 1) and adds
 # one short question that points at Grix's call, so the viewer has a reason to stay for it. Only in a show that airs a
@@ -801,7 +821,8 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         q = pick("quip", L.texts(L.GOBLIN)); beat("grix", q, "single", "aside", kind=meta_kind, emote=L.emote_of(L.GOBLIN, q))
     team = team_phrase(others) if others else ""
     signs = LB.event_closes(hkey) or ((SIGN_ONE if len(others) == 1 else SIGN) if others else SIGN_SOLO)   # ROADMAP W1
-    beat("grix", pick("sign", signs).format(team=team), "quad", "sign", kind=meta_kind)
+    question = ask(meta_kind, hkey, beats)
+    beat("grix", pick("sign-ask", question) if question else pick("sign", signs).format(team=team), "quad", "sign", kind=meta_kind)
 
     if flags.get("tease") and tease_on() and beats and beats[0]["role"] == "hook" and lead_kind != "news":
         lead_title = str((beats[0].get("scene") or {}).get("title", ""))
