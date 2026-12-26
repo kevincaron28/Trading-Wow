@@ -33,3 +33,6 @@
 .lv-cap { display: inline-block; }
 .lv-cap::first-letter { text-transform: uppercase; }
 @media (max-width: 360px) { .lv-backup { flex-wrap: wrap; } .lv-backup-text { flex-basis: 100%; } }
+.lv-list .lv-fold { margin-top: 10px; }
+.lv-days svg { display: block; width: 100%; height: 72px; }
+.lv-days-ends { display: flex; justify-content: space-between; margin: 2px 0 0; font-size: 11px; color: var(--muted); }

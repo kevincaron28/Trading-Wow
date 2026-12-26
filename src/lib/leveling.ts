@@ -209,6 +209,8 @@ export interface LevelPlan {
   total: number;
   /** What a merchant pays for the crafts that no later step uses. */
   back: number;
+  /** Those crafts: item, how many, and what a merchant pays for one. */
+  leftovers: { item: number; units: number; sells: number }[];
   crafts: number;
   /** Points the route gives, and points asked for. */
   points: number;
@@ -383,6 +385,7 @@ export function planLevels(recipes: readonly LevelRecipe[], options: LevelOption
     steps, stops, gaps: best.gaps, materials, recipes: bought, training,
     total: materials + bought + training,
     back: settled.back,
+    leftovers: settled.leftovers,
     crafts: steps.reduce((n, s) => n + s.crafts, 0),
     points: points - best.missing,
     wanted: points,
@@ -438,7 +441,7 @@ function craftsBefore(s: LevelStep, until: number): number {
  * material the player makes is bought as its own materials. Gives each step's cost, what to buy, and what a merchant pays
  * for the crafts left over.
  */
-function settle(steps: readonly LevelStep[], until = MAX_SKILL + 1): { costs: number[]; rows: BuyRow[]; back: number } {
+function settle(steps: readonly LevelStep[], until = MAX_SKILL + 1): { costs: number[]; rows: BuyRow[]; back: number; leftovers: LevelPlan["leftovers"] } {
   const stock = new Map<number, { units: number; sells: number }>();
   const rows = new Map<number, BuyRow>();
   const costs: number[] = [];
@@ -472,14 +475,52 @@ function settle(steps: readonly LevelStep[], until = MAX_SKILL + 1): { costs: nu
     }
     if (crafts && s.buy?.item && s.buy.price) buy(s.buy.item, 1, s.buy.price, s.buy.from === "merchant" ? "merchant" : "ah", true);
   }
-  let back = 0;
-  for (const { units, sells } of stock.values()) back += Math.floor(units) * sells;
-  return { costs, rows: [...rows.values()].sort((a, b) => b.units * b.unit - a.units * a.unit || a.item - b.item), back };
+  const leftovers = [...stock].map(([item, x]) => ({ item, units: Math.floor(x.units), sells: x.sells })).filter((x) => x.units > 0);
+  const back = leftovers.reduce((n, x) => n + x.units * x.sells, 0);
+  return { costs, rows: [...rows.values()].sort((a, b) => b.units * b.unit - a.units * a.unit || a.item - b.item), back, leftovers };
 }
 
 /** Everything to buy for the route, or only for the skills before a training stop; one row per item, dearest first. */
 export function shoppingList(plan: Pick<LevelPlan, "steps">, until?: number): BuyRow[] {
   return settle(plan.steps, until).rows;
+}
+
+/**
+ * What the crafts nobody needs could bring on the auction house after its cut: at most one day of the item's own sales
+ * each, because a house won't take hundreds of the same levelling craft; the rest goes to a merchant. An item with no
+ * price, no counted sales, or worth more to a merchant is counted at the merchant's price.
+ */
+export function houseBack(leftovers: LevelPlan["leftovers"], quote: (id: number) => { price: number; perDay: number } | null, cut: number): number {
+  let sum = 0;
+  for (const { item, units, sells } of leftovers) {
+    const q = quote(item);
+    const each = q ? q.price * (1 - cut) : 0;
+    const n = each > sells ? Math.min(units, Math.floor(q!.perDay)) : 0;
+    sum += n * each + (units - n) * sells;
+  }
+  return Math.round(sum);
+}
+
+/**
+ * What the same list cost on each of the last days: every auction house row at its price that day (its last known price,
+ * at most three days old), merchant goods at the merchant's price. Days where a row has no price are left out, so a day's
+ * total is never a partial one. Times are the days' starts, oldest first.
+ */
+export function listByDay(rows: readonly BuyRow[], daily: ReadonlyMap<number, readonly { time: number; close: number }[]>, days: readonly number[]): { time: number; total: number }[] {
+  const out: { time: number; total: number }[] = [];
+  for (const time of days) {
+    let total = 0;
+    let whole = true;
+    for (const r of rows) {
+      if (r.from === "merchant") { total += r.units * r.unit; continue; }
+      let close = 0;
+      for (const c of daily.get(r.item) ?? []) if (c.time <= time && time - c.time <= 3 * 86_400) close = c.close;
+      if (!(close > 0)) { whole = false; break; }
+      total += r.units * close;
+    }
+    if (whole) out.push({ time, total: Math.round(total) });
+  }
+  return out;
 }
 
 /** Limits of the addon's list line (docs/GOLDCANDLE_LIST_FORMAT.md in the Guilded repository). */

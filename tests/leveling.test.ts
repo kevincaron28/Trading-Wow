@@ -5,7 +5,7 @@ import { expand, levelRows, parseSources, plainName, readTeachItem, type LevelIn
 import { RECIPE_MERCHANTS } from "../src/data/recipeMerchants";
 import { LANGS } from "../src/lib/i18n";
 import { LEVEL_TEXTS, lt } from "../src/lib/lang/levelup";
-import { LEVEL_PROFESSIONS, addonList, parseLeveling, planLevels, shoppingList, skillChance, skillColor, type LevelOptions, type LevelRecipe } from "../src/lib/leveling";
+import { LEVEL_PROFESSIONS, addonList, houseBack, listByDay, parseLeveling, planLevels, shoppingList, skillChance, skillColor, type LevelOptions, type LevelRecipe } from "../src/lib/leveling";
 import { NO_CHOICES, loadLevelSettings, skillInput } from "../src/app/levelup";
 
 const shipped = parseLeveling(JSON.parse(readFileSync(new URL("../src/data/leveling.json", import.meta.url), "utf8")));
@@ -225,6 +225,20 @@ describe("shipped recipes", () => {
     }
     expect(shipped.filter((r) => !r.item).length).toBeGreaterThan(150);
     expect(book.recipes.every((r) => r[2] > 0)).toBe(true);
+  });
+});
+
+describe("what the crafts bring and what the list cost", () => {
+  it("counts at most a day of sales on the house, the rest at a merchant", () => {
+    const left = [{ item: 1, units: 40, sells: 5 }, { item: 2, units: 10, sells: 50 }, { item: 3, units: 4, sells: 1 }];
+    const quote = (id: number) => (id === 1 ? { price: 100, perDay: 12.8 } : id === 2 ? { price: 40, perDay: 99 } : null);
+    expect(houseBack(left, quote, 0.05)).toBe(12 * 95 + 28 * 5 + 10 * 50 + 4);
+  });
+  it("prices the same list on past days and skips a day that misses a price", () => {
+    const D = 86_400;
+    const rows = [{ item: 1, units: 10, unit: 9, from: "ah" as const, recipe: false }, { item: 2, units: 2, unit: 7, from: "merchant" as const, recipe: false }];
+    const daily = new Map([[1, [{ time: 10 * D, close: 5 }, { time: 11 * D, close: 6 }]]]);
+    expect(listByDay(rows, daily, [9 * D, 10 * D, 11 * D, 14 * D, 15 * D])).toEqual([{ time: 10 * D, total: 64 }, { time: 11 * D, total: 74 }, { time: 14 * D, total: 74 }]);
   });
 });
 

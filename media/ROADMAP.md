@@ -206,13 +206,15 @@ prices and recipe data built from the game's tables. Copy no text, layout or dat
   cheaper or costs at most 0.2% more. `tidy: false` gives the addon's own route (tested).
 - Also in: rank training in the total (5s, 50s, 5g, from players' WoW Forever guides; unknown for Cooking and First Aid), making
   bolts, leather and powder yourself when cheaper, using up what earlier steps made, what a merchant pays for the crafts,
-  7-day average prices, and "only N listed" where the house holds less than the list needs.
+  7-day average prices, what the leftover crafts could bring on the auction house (at most one day of sales each, after the cut),
+  what the list's materials cost on each of the last 30 days, and "only N listed" where the house holds less than the list needs.
 - The copied line is `GC1;<name>;<item id>x<units>@<most copper each>;...;#<items>`, agreed with the addon side
   (`docs/GOLDCANDLE_LIST_FORMAT.md` in the Guilded repo). The most to pay is today's price plus 10%.
 
 **Still to do.** Trainer prices and the other merchants (seen in game: the addon records both, so they can come from its saved
-data); reagent counts of enchants after the Dec 16 hotfixes (8 of 56 Enchanting recipes that make an item had changed, all
-above skill 225); disenchanting or auctioning the results; what a full 1 to 300 costs, week by week; backup crafts and the recipe
+data); reagent counts of enchants after the Dec 16 hotfixes (8 of 56 Enchanting recipes that make an item had changed, all above skill
+225; five enchants the routes use, two of them above 225, match Wowhead's WoW Forever pages); disenchanting the results; French
+names of the enchants trainers teach (they show in English); backup crafts and the recipe
 choice on the addon's own Level up page (GL3).
 
 **What the player picks.** Profession (Alchemy, Blacksmithing, Cooking, Enchanting, Engineering, First Aid, Leatherworking,

@@ -6,9 +6,10 @@ import { houseId, openChart, setState, useStore } from "../app/store";
 import { PROFESSIONS } from "../lib/crafting";
 import { itemLang, loc, localeOf, t } from "../lib/i18n";
 import { lt, type LevelText } from "../lib/lang/levelup";
-import { LEVEL_PROFESSIONS, RANKS, addonList, parseLeveling, planLevels, shoppingList, type LevelBackup, type LevelFile, type LevelPlan, type LevelRecipe, type LevelStep, type RecipeBuy, type RecipeChoice } from "../lib/leveling";
+import { LEVEL_PROFESSIONS, RANKS, addonList, houseBack, listByDay, parseLeveling, planLevels, shoppingList, type BuyRow, type LevelBackup, type LevelFile, type LevelPlan, type LevelRecipe, type LevelStep, type RecipeBuy, type RecipeChoice } from "../lib/leveling";
 import { formatMoney } from "../lib/money";
-import { useAsync, useCatalog, useMeta, useQuotes, useRecipes } from "./data";
+import { houseCut, salesPerDay } from "../lib/quotes";
+import { useAsync, useCatalog, useHistories, useMeta, useQuotes, useRecipes } from "./data";
 import { Icon, ItemIcon, Loading, Money } from "./parts";
 
 let filePromise: Promise<LevelRecipe[]> | null = null;
@@ -66,6 +67,12 @@ export function LevelUpView() {
     };
   }, [quotes.data, book.data, s.priceField, s.faction, settings]);
   const plan = useMemo(() => (options && recipes.data ? planLevels(recipes.data, options) : null), [options, recipes.data]);
+
+  // What the crafts nobody needs could bring on the house, and only when that beats a merchant.
+  const atHouse = plan ? houseBack(plan.leftovers, (id) => {
+    const q = quotes.data?.get(id);
+    return q && q.auctions > 0 ? { price: q[s.priceField], perDay: salesPerDay(q) ?? 0 } : null;
+  }, houseCut(s.faction)) : 0;
 
   const itemName = (id: number) => catalog.data?.get(id)?.name[lang] ?? `#${id}`;
   // An enchant has its own name; so does an item the auction houses have never listed.
@@ -198,11 +205,12 @@ export function LevelUpView() {
             {settings.resale && <div><dt>{x("merchant")}</dt><dd class="up"><Money copper={-plan.back} lang={lang} short /></dd></div>}
           </dl>
           <p class="muted small"><span class="lv-cap">{crafts(plan.crafts)}</span>. {!settings.resale && plan.back > 0 ? x("back", { price: money(plan.back) }) : ""}</p>
+          {plan.back > 0 && atHouse > plan.back * 1.05 && <p class="muted small">{x("backHouse", { price: money(atHouse) })}</p>}
           {plan.trainerRecipes > 0 && <p class="muted small">{x("trainerNote", { n: plan.trainerRecipes })}</p>}
           {plan.stops.some((r) => r.cost == null) && <p class="muted small">{x("trainingUnknown")}</p>}
         </div>
         <ul class="rows">{route(plan)}</ul>
-        <ShoppingCard plan={plan} title={loc(PROFESSIONS[profession]!, lang)} listed={(id) => quotes.data?.get(id)?.listed ?? 0} />
+        <ShoppingCard plan={plan} title={loc(PROFESSIONS[profession]!, lang)} house={house} listed={(id) => quotes.data?.get(id)?.listed ?? 0} />
         {plan.leftOut.length > 0 && (
           <div class="craft-card">
             <button type="button" class="lv-fold" aria-expanded={showLeft} onClick={() => setShowLeft(!showLeft)}>
@@ -246,12 +254,13 @@ function SkillField({ label, value, lo, onChange }: { label: string; value: numb
 }
 
 /** What to buy for the whole route or up to a training stop: auction house and merchants apart, with the copy for the addon. */
-function ShoppingCard({ plan, title, listed }: { plan: LevelPlan; title: string; listed: (id: number) => number }) {
+function ShoppingCard({ plan, title, house, listed }: { plan: LevelPlan; title: string; house: number; listed: (id: number) => number }) {
   const s = useStore();
   const lang = s.lang;
   const catalog = useCatalog();
   const meta = useMeta();
   const [until, setUntil] = useState<number | null>(null);
+  const [byDay, setByDay] = useState(false);
   const [note, setNote] = useState<{ text: string; line?: string } | null>(null);
   const x = (key: LevelText, values?: Record<string, string | number>) => lt(lang, key, values);
   const first = plan.steps[0]?.from ?? 1;
@@ -309,6 +318,46 @@ function ShoppingCard({ plan, title, listed }: { plan: LevelPlan; title: string;
       <button type="button" class="btn ghost" onClick={save}>{x("save")}</button>
       {note && <p class="muted small" role="status">{note.text}</p>}
       {note?.line && <textarea class="lv-line" readOnly rows={3} value={note.line} onFocus={(e) => e.currentTarget.select()} />}
+      <button type="button" class="lv-fold" aria-expanded={byDay} onClick={() => setByDay(!byDay)}>
+        <span>{x("byDay")}</span><Icon name={byDay ? "chevron" : "chevronRight"} size={18} />
+      </button>
+      {byDay && <ListByDay rows={rows} house={house} />}
+    </div>
+  );
+}
+
+const DAY = 86_400;
+/** The same list at each of the last 30 days' prices: a line, the cheapest day and today (opened on request: it reads histories). */
+function ListByDay({ rows, house }: { rows: BuyRow[]; house: number }) {
+  const s = useStore();
+  const lang = s.lang;
+  const ids = useMemo(() => rows.filter((r) => r.from === "ah").map((r) => r.item), [rows]);
+  const histories = useHistories(house, ids);
+  const days = useMemo(() => {
+    if (!histories.data) return null;
+    const today = Math.floor(Date.now() / 1000 / DAY) * DAY;
+    // Recipes are bought once whatever the day: only the materials' prices are compared.
+    return listByDay(rows.filter((r) => !r.recipe), new Map([...histories.data].map(([id, h]) => [id, h.daily])), Array.from({ length: 30 }, (_, i) => today - (29 - i) * DAY));
+  }, [histories.data, rows]);
+  if (!days) return <p class="muted small">{t(lang, "loading")}</p>;
+  if (days.length < 3) return <p class="muted small">{lt(lang, "byDayNone")}</p>;
+  const low = days.reduce((a, b) => (b.total < a.total ? b : a));
+  const high = Math.max(...days.map((d) => d.total));
+  const span = Math.max(1, high - low.total);
+  const first = days[0]!.time;
+  const width = Math.max(1, days[days.length - 1]!.time - first);
+  const at = (d: { time: number; total: number }) => [((d.time - first) / width) * 300, 6 + (1 - (d.total - low.total) / span) * 48] as const;
+  const date = (time: number) => new Date(time * 1000).toLocaleDateString(localeOf(lang), { month: "short", day: "numeric", timeZone: "UTC" });
+  const text = lt(lang, "byDayLow", { date: date(low.time), price: formatMoney(low.total, lang), today: formatMoney(days[days.length - 1]!.total, lang) });
+  const [cx, cy] = at(low);
+  return (
+    <div class="lv-days">
+      <svg viewBox="0 0 300 60" preserveAspectRatio="none" role="img" aria-label={text}>
+        <polyline points={days.map((d) => at(d).map((n) => n.toFixed(1)).join(",")).join(" ")} fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+        <line x1={cx} x2={cx} y1={cy} y2="60" stroke="var(--up)" stroke-width="2" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" />
+      </svg>
+      <p class="lv-days-ends"><span>{date(first)}</span><span>{date(days[days.length - 1]!.time)}</span></p>
+      <p class="muted small">{text}</p>
     </div>
   );
 }

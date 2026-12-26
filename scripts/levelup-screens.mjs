@@ -5,7 +5,7 @@
  *   npx vite build && node scripts/levelup-screens.mjs --out levelup-screens
  *
  * Serves dist/ on 127.0.0.1 (prices come from the real data host) and, in English then French: 1 Explore > Markets >
- * Level up, 2 the route, 3 a step opened with its backup crafts, 4 the shopping list, 5 the recipes left out. It also
+ * Level up, 2 the route, 3 a step opened with its backup crafts, 4 the shopping list and its cost day by day, 5 the recipes left out. It also
  * swaps a backup craft in, copies the list for the addon and checks both, and fails when a screen is wider than the phone.
  * --log 1 also prints every picture as base64 lines in the run log.
  */
@@ -107,9 +107,15 @@ async function run(lang, first, { width = 390, height = 844, profession = 7, fro
   else console.log(`${who}: ${line.slice(0, 200)}${line.length > 200 ? "..." : ""}`);
   await top(".lv-copy");
   await shot("levelup-copied");
-  if (await page.locator(".lv-fold").count()) {
-    await page.locator(".lv-fold").click();
-    await top(".lv-fold");
+  await page.locator(".lv-list .lv-fold").click();
+  await page.waitForSelector(".lv-days, .lv-list .lv-fold + .muted", { timeout: 60_000 });
+  await page.waitForTimeout(6_000);
+  if (!(await page.locator(".lv-days").count())) problems.push(`${who}: no day by day cost for the list`);
+  await top(".lv-copy");
+  await shot("levelup-by-day");
+  if (await page.locator(".levelup > .craft-card > .lv-fold").count()) {
+    await page.locator(".levelup > .craft-card > .lv-fold").last().click();
+    await top(".lv-left");
     await shot("levelup-left-out");
   }
   await ctx.close();
