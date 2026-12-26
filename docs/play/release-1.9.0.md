@@ -17,10 +17,10 @@ published; each step waits for Kevin's yes.
 
 ## In this order
 
-1. **The addon first.** "Copy for the GoldCandle addon" needs the paste box (Guilded PR 1973, addon 0.8.0). Before that version is on
+1. **The addon first.** "Copy for the GoldCandle addon" needs the paste box (Guilded PR 1973, merged on 26 December 2026). Before that version is on
    CurseForge, the app would tell players to paste a list where there is no box. Checked on 26 December 2026: all 2,060 different
-   lists the calculator writes for the eight houses (nine professions with a list, English and French names) are read by the addon's
-   own code as they stand, and one becomes a list to buy.
+   lists the calculator writes for the eight houses (nine professions with a list, English and French names) are read by the
+   addon's own code in its main branch as they stand, and one becomes a list to buy.
 2. **Merge the release pull request**, then **internal testing**: Actions > Android APK > Run workflow on `main`; upload
    `goldcandle-1.9.0.aab` to the internal track and try it on a phone.
 3. **The website**: the same build at kcaron.top/goldcandle/app/ (`npm run build` here, then `node scripts/sync-goldcandle.mjs` in
