@@ -32,6 +32,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(1, str(HERE.parent / "studio3d"))
 import podcast as PC, produce as P, french as F  # noqa: E402
 from podcast import line, pick, Used  # noqa: E402
+import spoken_money as SM  # noqa: E402
 
 SHOW = "Semaine en Or"
 STEM = "goldcandle-semaine-en-or"
@@ -95,6 +96,26 @@ def dit(copper):
     return f"{s} pièce{'s' if s > 1 else ''} d'argent" if s else f"{c} pièce{'s' if c > 1 else ''} de cuivre"
 
 
+def exact(copper):
+    """The same price to the silver: '14 pièces d'or et 35 d'argent' (under 1 gold: silver and copper)."""
+    c = round(copper); g, r = divmod(c, 10_000)
+    if not g: return f"{r // 100} pièces d'argent et {r % 100} de cuivre" if r >= 200 and r % 100 else dit(c)
+    s = round(r / 100); g, s = (g + 1, 0) if s == 100 else (g, s)
+    return _or(g) + (f" et {s} d'argent" if s else "")
+
+
+def _valeur(copper):
+    """What dit() stands for, in copper."""
+    c = round(copper)
+    return int(c / 10_000 + 0.5) * 10_000 if c >= 100_000 else round(c / 5000) * 5000 if c >= 20_000 else max(1, round(c / 100)) * 100 if c >= 100 else c
+
+
+def dits(*prix):
+    """Prices said side by side: rounded like dit(), but exactly when rounding would make two of them the same amount or
+    change the step between them (spoken_money.muddled; Kevin, Dec 25)."""
+    return [exact(a) if any(SM.muddled(a, b, _valeur(a), _valeur(b)) for b in prix) else dit(a) for a in prix]
+
+
 def _or(n): return f"{F.group(n)} pièce{'s' if n > 1 else ''} d'or"
 
 
@@ -105,7 +126,7 @@ def de(price):
 
 def passage(b, a):
     """'de 16 à 7 pièces d'or et demie': the coin said once when both prices are in gold."""
-    x, y = dit(b), dit(a)
+    x, y = dits(b, a)
     if x.endswith(" pièces d'or") and " d'argent" not in y and "pièces d'or" in y: x = x[:-len(" pièces d'or")]
     return f"{de(x)} à {y}"
 
@@ -181,7 +202,7 @@ def monte(n, b, a, c, k, sales):
     else: fait = f"a pris {pct(c)}"
     t = [f"{n} {fait}. On est passé {passage(b, a)}.",
          f"Ensuite, {n}, qui {fait}. C'est rendu à {dit(a)}.",
-         f"{n}, de son côté, {fait}. Ça se vendait {dit(b)}, et là, on parle de {dit(a)}.",
+         f"{n}, de son côté, {fait}. Ça se vendait {dits(b, a)[0]}, et là, on parle de {dits(b, a)[1]}.",
          f"Il y a {n}, aussi, qui {fait}, pour finir à {dit(a)}.",
          f"Et on complète avec {n}, qui {fait}. C'est rendu à {dit(a)}."][k]
     return t + ventes(sales, k)
@@ -193,7 +214,7 @@ def ventes(sales, k):
 
 
 def descend(n, b, a, c, k, sales):
-    t = [f"{n} a mangé la plus grosse claque : {pct(c)} de moins. Ça se vendait {dit(b)}, et là, c'est tombé à {dit(a)}.",
+    t = [f"{n} a mangé la plus grosse claque : {pct(c)} de moins. Ça se vendait {dits(b, a)[0]}, et là, c'est tombé à {dits(b, a)[1]}.",
          f"Juste derrière, {n}, avec {pct(c)} de moins. C'est rendu à {dit(a)}.",
          f"{n} a fondu {de(pct(c))}. On est passé {passage(b, a)}.",
          f"{n}, même histoire : {pct(c)} de moins, à {dit(a)}.",
@@ -269,12 +290,12 @@ def build(r, catalog, key, now, manual=False, news=None, gap=None, tips=None, ev
     if highs:
         lines = [g(pk("records", RECORDS))]
         fresh = [x for x in highs if x[0] not in said][:3]; again = [x for x in highs if x[0] in said][:2]
-        shapes = [lambda x: f"{N(x[0])} a fermé une journée à {dit(x[1])}. Le vieux record était à {dit(x[3])}.",
+        shapes = [lambda x: f"{N(x[0])} a fermé une journée à {dits(x[1], x[3])[0]}. Le vieux record était à {dits(x[1], x[3])[1]}.",
                   lambda x: f"{N(x[0])} aussi a battu le sien, à {dit(x[1])}.",
                   lambda x: f"Même chose pour {N(x[0])}, à {dit(x[1])}."]
         lines += [g(shapes[k](x), True) for k, x in enumerate(fresh)]
         if len(again) == 2:
-            lines.append(m(f"{N(again[0][0])} et {N(again[1][0])}, on en a parlé tantôt, ont fait leur record eux autres aussi, à {dit(again[0][1])} et à {dit(again[1][1])}.", True))
+            lines.append(m(f"{N(again[0][0])} et {N(again[1][0])}, on en a parlé tantôt, ont fait leur record eux autres aussi, à {dits(again[0][1], again[1][1])[0]} et à {dits(again[0][1], again[1][1])[1]}.", True))
         elif again:
             lines.append(m(f"Et {N(again[0][0])}, on en a parlé tantôt, a fait son record à {dit(again[0][1])}.", True))
         seg("record highs", "Les records", "coins", lines)
@@ -489,7 +510,7 @@ def ecart(ep, catalog):
         if lab.startswith("CHEAPER ON") and n:
             side = lab.split()[-1].lower(); far = "horde" if side == "alliance" else "alliance"
             less = round((1 - s["before"] / s["after"]) * 100)
-            out.append(f"{n} : {dit(s['before'])} {COTE[side]}, {dit(s['after'])} {COTE[far]}. C'est {less} pour cent de moins {COTE[side]}.")
+            out.append(f"{n} : {dits(s['before'], s['after'])[0]} {COTE[side]}, {dits(s['before'], s['after'])[1]} {COTE[far]}. C'est {less} pour cent de moins {COTE[side]}.")
         elif lab == "THROUGH BLACKWATER" and n:
             side = str(s["before_key"]).split()[0].lower(); left = round((s["after"] - s["before"]) / 100) * 100; black += 1
             if left <= 0: continue
