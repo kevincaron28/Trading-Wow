@@ -942,8 +942,15 @@ One pull request each, so Kevin can say yes to them one by one.
   English podcast and the French weekly already said every price to the silver. Real cases: the Dec 25 raid prep ("Flask of
   Supreme Power, about 14 gold; Flask of the Titans, about 14 gold", really 14g 35s and 13g 74s). Who: Claude. Size: S.
   Status: built Dec 26 (branch `claude/goldcandle-spoken-prices`), merge on Kevin's word.
-- [ ] **G1. Grix's track record.** The daily opens on yesterday's call and what the price did since, right or wrong
-  (`media/track_record.py`). Status: being built.
+- [ ] **G1. Grix's track record (script research idea 5).** The daily opens on yesterday's call and what the price did since:
+  "Yesterday I said sell Molten Foundry. It's down 13 percent since. Good call.", then "And today, up 51 percent: ...". Right,
+  wrong and flat (under 3 percent) calls are told by one rule. The call comes from yesterday's posted daily (its own artifact,
+  only when it is up on YouTube), its price must match the item's hourly rows, and both prices are the same 7-hour middle
+  price (`media/track_record.py`). Anything missing or slow: the usual daily goes out. About 5 seconds longer, same 48 s
+  maximum; the hook's "Stay for my call." question is left out on those days. Cover and title still show today's story.
+  Replayed on Dec 13 to 25: 13 of 13 calls right, because most calls are "sell" on a one-day spike. `GOLDCANDLE_TRACK_RECORD=off`
+  turns it off. Who: Claude. Size: M. Status: built Dec 26 (branch `claude/goldcandle-track-record`), merge on Kevin's word.
+  Idea for later: a running score ("7 for 9 this week") once there are two weeks of posted calls.
 - [ ] **G2. Player-made news on days Blizzard is quiet.** Rules and one sample script to Kevin first. Status: open.
 - [ ] **G3. A question ending, tested for a week** against today's subscribe line (item 36, Kevin's words). Status: open.
 - [ ] **G4. Watch time in the results:** where people stop watching. Status: open.

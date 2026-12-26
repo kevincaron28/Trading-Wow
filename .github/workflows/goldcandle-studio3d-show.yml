@@ -109,6 +109,9 @@ env:
   # Gathered materials (media/ROADMAP.md F9, media/gathering.py): the daily's GATHERED MATS card, on a day herbs, ore and leather
   # all moved the same way by 5% or more in seven days. Repository variable GOLDCANDLE_GATHERING=off turns it off.
   GOLDCANDLE_GATHERING: ${{ vars.GOLDCANDLE_GATHERING || 'on' }}
+  # Grix's track record (media/ROADMAP.md G1, media/track_record.py): the daily opens on yesterday's call and what its price did
+  # since. Any trouble leaves it out. Repository variable GOLDCANDLE_TRACK_RECORD=off turns it off.
+  GOLDCANDLE_TRACK_RECORD: ${{ vars.GOLDCANDLE_TRACK_RECORD || 'on' }}
   # Free AI script polish (studio3d/script_polish.py, Kevin Dec 23 "Start both"): a small open model on the plan runner
   # rewords lines before they are voiced; a hard gate keeps every figure, name and up/down word, and any line that fails
   # (or any error) keeps its original. Off until repository variable GOLDCANDLE_AI_POLISH=on.

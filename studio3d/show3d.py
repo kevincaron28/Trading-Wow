@@ -45,7 +45,7 @@ SEGMENT_SHOTS = ("single", "chart")
 # The sign-off is about 2 s of speech (show_script.CLOSE, ROADMAP item 36) and holds 2.6 s at least: room for a short look at
 # the team, then Grix alone with the subscribe card and his coin flip (grix_motion needs 1.82 s after the cut for the flip).
 TAIL = {"story": 0.42, "sign": 0.35}
-MIN_LEN = {"story": 2.2, "sign": 2.6, "open": 1.6, "hook": 1.8}
+MIN_LEN = {"story": 2.2, "sign": 2.6, "open": 1.6, "hook": 1.8, "callback": 2.2}
 
 # ----------------------------------------------------------------------------- plan
 
@@ -118,7 +118,7 @@ def _cams(beats, who):
     out, seen, k = [], False, 0
     for b in beats:
         cam = "CAM_02"
-        if b["shot"] == "single" and b["speaker"] == who and b["role"] != "hook":   # the hook is a plain close-up
+        if b["shot"] == "single" and b["speaker"] == who and b["role"] not in ("hook", "callback"):   # the hook is a plain close-up
             if not seen:
                 out.append((b["start"], "CAM_01")); out.append((b["start"] + min(1.0, b["length"] * 0.3), "CAM_02"))
                 seen = True; k += 1; continue
@@ -613,7 +613,7 @@ def strap(b, t, first, stamp=None) -> Image.Image:
     tag = b.get("strap") or S.STRAP.get(kind, "TOP STORY")
     # In a segment of Grix's show (Fenwick's Ledger, Mags's Workbench) the story's own label stands in for the desk's.
     # The French weekly's beats carry their desk line in French (show_fr.py: "CHEF D'ANTENNE").
-    desk = b.get("desk") or (S.DESK_LABEL[b["speaker"]] if b["role"] == "hook" else s["label"] if b.get("strap") in S.SEGMENT_STRAP.values() else S.KIND_LABEL.get(kind) or S.DESK_LABEL[b["speaker"]])
+    desk = b.get("desk") or (S.DESK_LABEL[b["speaker"]] if b["role"] in ("hook", "callback") else s["label"] if b.get("strap") in S.SEGMENT_STRAP.values() else S.KIND_LABEL.get(kind) or S.DESK_LABEL[b["speaker"]])
     who = f"{S.NAMES[b['speaker']].upper()}  •  {desk}"
     kit = v2.kit()
     if kit:   # the goblin graphics kit (ROADMAP V3): slides in with the kit's move, slides out, then the slim bar slides in
@@ -787,7 +787,7 @@ def figure_stamps(beats):
     out = []
     for k, b in enumerate(beats):
         at = None
-        if b.get("role") in ("hook", "story") and b.get("shot") in ("single", "chart") and b.get("scene") and b.get("words"):
+        if b.get("role") in ("callback", "hook", "story") and b.get("shot") in ("single", "chart") and b.get("scene") and b.get("words"):
             at = next((t for t, p in v2.card_cues(b["scene"], [tuple(w) for w in b["words"]]) if p == "metric"), None)
         prev = beats[k - 1] if k else None
         if at is not None and b["shot"] == "single" and prev and prev.get("shot") == "single" and out[-1] is not None \
@@ -1022,8 +1022,8 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                 if life: im = camera_apply(im, camera_move(shot, b, now, figs[k]), fr.pip_uv(spk, now) if fr.stage else fr.uv[spk][fr.cam(spk, now)])
                 im.paste(e3.SHADE_RGB, (0, 0, W, H), shade()); im.paste(hdr, (0, 0), hdr)
                 stamp = None if stamps[k] is None else now - stamps[k]
-                if b["role"] == "hook":   # the lead figure from the very first frame, under his face
-                    st = strap(b, t, False, stamp); im.paste(st, (0, 1070), st)
+                if b["role"] in ("hook", "callback"):   # the lead figure from the very first frame, under his face
+                    st = strap(b, t, k > 0, stamp); im.paste(st, (0, 1070), st)   # after the track record, today's slides in
                 elif reacting: pass   # a reaction cut (M10): no strap, the card comes straight back
                 elif b["role"] == "story":
                     k0 = first_story.get((b["kind"], spk), k)
