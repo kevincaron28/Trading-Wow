@@ -1031,7 +1031,7 @@ Attach: the MP4 or the YouTube link. Compare its notes with the table above befo
 ## Waiting on Kevin
 - Answer the open questions for the podcast (item 28) and for Grix in the app (item 29), when those updates start.
 - Press Allow once on the captions sign-in link (item 7, merged): it asks for captions and watch time together.
-- Title cards for Price Alert and Faction Gap, which open on Grix's older portrait until they have their own (media/title-art/).
+- His look at the new Price Alert and Faction Gap covers (Dec 26, `media/title-art/price-alert.png`, `faction-gap.png`; made with `studio3d/cover_props.py` and `cover_cards.py`). Until they merge, both open on Grix's older portrait.
 
 ## Sources
 - YouTube monetization rules, "Generic or Repetitive Content": https://support.google.com/youtube/answer/1311392?hl=en . The same page bars AI hosts posing as human experts who give financial guidance. Game gold is not that, but keep the "AI anchors & AI voices" label and keep advice out of the script.

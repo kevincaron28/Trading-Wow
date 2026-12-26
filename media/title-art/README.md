@@ -36,3 +36,10 @@ painted portrait from `media/thumb-art/`, and without that a navy and gold gradi
 - If a card already says the show's name in its lettering, add its kind to `LETTERED` in `studio3d/title_frame.py` so
   the name isn't written twice, and set its `SHARE` entry to `None` so the partner show doesn't borrow a card with the
   wrong name on it.
+
+## The two cards made here
+
+`price-alert.png` and `faction-gap.png` (Dec 26, Kevin's "All five") use the Gold News card's own Grix and room, relit, with an
+alarm bell and a pair of coin scales modelled from plain shapes in Blender (`studio3d/cover_props.py`, put together by
+`studio3d/cover_cards.py`). No game art, no emblems, no paid tools. The frame drops every card 480 px, so what matters in them
+sits above y 1440.
