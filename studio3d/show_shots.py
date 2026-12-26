@@ -326,7 +326,26 @@ def wall_dimmer(scene, cuts, standing=(), wall_y=2.2, half_x=3.6, z_lo=1.3, z_hi
             for fc in ad.action.fcurves:
                 for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
     for s, b in zip(socks, base): s.default_value = b
+    # Dec 26 (Kevin's polish pick): dimmed, the wall's big words and bars still read behind a seated anchor's head
+    # ("-3.0%", "861 sold", a flat green bar). On those shots they leave the frame; the soft chart lines stay.
+    quiet = [o for o in wall if quiet_on_close(o)]
+    for o in quiet:
+        for f, cam in cuts:
+            o.hide_render = wall_level(cam, standing) < 1.0; o.keyframe_insert('hide_render', frame=f)
+        ad = o.animation_data
+        if ad and ad.action:
+            for fc in ad.action.fcurves:
+                for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
+    scene["gc_wall_quiet"] = len(quiet)
     return len(mats)
+
+
+QUIET_SHAPES = ("Bar", "Bar top")   # the chart builder's bar shapes (newsroom_trading_floor.bars)
+
+
+def quiet_on_close(o):
+    """Whether a wall object leaves the frame on a dimmed (close) shot: every word and number, and the bars."""
+    return o.type == 'FONT' or o.name.split('.')[0] in QUIET_SHAPES
 
 
 def pair(aim, name, h1, h2, centre, lens=40, fill=.72, down=.35, up=.25):
