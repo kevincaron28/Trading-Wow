@@ -196,7 +196,7 @@ Kevin gave: skill range in, ordered crafts and total cost out. GoldCandle's is i
 prices and recipe data built from the game's tables. Copy no text, layout or data from WoWCraft.
 
 **Built Dec 26, 2026 (branch `claude/level-up-calculator`).** Explore > Markets > Level up, next to Crafts.
-- Data: `src/data/leveling.json`, written by `collector/build-leveling.ts` (2,398 recipes with yellow and grey skill, 180 of them
+- Data: `src/data/leveling.json`, written by `collector/build-leveling.ts` (2,398 recipes with yellow and grey skill, 176 of them
   enchants; how to run it is in docs/DATA.md). `src/data/recipes.json` and the Crafts list are unchanged.
 - Where recipes are learned: `collector/recipe-sources.txt`, read Dec 26 from Warcraft Wiki's WoW Forever recipe pages (CC BY-SA 4.0,
   credited in the app). It names 442 trainer or starter recipes with their skill, and which recipes merchants sell. 125 of those
