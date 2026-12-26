@@ -319,8 +319,9 @@ def strap_full(w, x0, right, dy, tag, who, metric, title, tone, red, stamp=None)
     return im
 
 
-def strap_slim(w, x0, right, tag, metric, tone, red, stamp=None) -> Image.Image:
-    """The strap folded to a slim riveted bar over the ticker: the desk tab and the figure."""
+def strap_slim(w, x0, right, tag, metric, tone, red, stamp=None, name=None) -> Image.Image:
+    """The strap folded to a slim riveted bar over the ticker: the desk tab, the figure and, room allowing, the item's name
+    (Dec 26, Kevin on the price alert: a label went missing near the start when the strap folded to "BREAKING +65%")."""
     im = Image.new("RGBA", (w, 330), (0, 0, 0, 0)); y0 = 184
     im.alpha_composite(plate(right - x0, 252 - y0, 6, 12, True, "navy", 240), (x0, y0)); d = ImageDraw.Draw(im)
     t = tab(tag, 25, 46, red, 14); im.alpha_composite(t, (x0 + 10, y0 + 11)); d = ImageDraw.Draw(im)
@@ -328,6 +329,11 @@ def strap_slim(w, x0, right, tag, metric, tone, red, stamp=None) -> Image.Image:
     f_m = fit_display(d, metric, 44, right - mx - 20, 24)
     if not _figure(im, (mx, y0 + 34), "lm", metric, f_m, tone, stamp, right - mx - 20, 2):
         d.text((mx, y0 + 34), metric, font=f_m, fill=tone, anchor="lm", stroke_width=2, stroke_fill=EDGE)
+    if name:
+        nx = mx + d.textlength(metric, font=f_m) + 18; room = right - nx - 20
+        f_n = v2.fit(d, name, 32, room, "Bold") if room > 60 else None
+        if f_n is not None and d.textlength(name, font=f_n) <= room and f_n.size >= 22:
+            d.text((nx, y0 + 34), name, font=f_n, fill=v2.WHITE, anchor="lm", stroke_width=2, stroke_fill=EDGE)
     return im
 
 

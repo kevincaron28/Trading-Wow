@@ -160,8 +160,7 @@ def shot_at(beats, firsts, now):
     ls = lead_split(b, firsts.get((b["kind"], b["speaker"])) == k)
     if ls is not None and t >= ls: shot = "chart"
     if b["role"] == "sign" and t >= sign_split(b): shot = "single"
-    r = b.get("react")
-    if shot == "chart" and r and r[0] <= now < r[1]: shot = "single"   # the reaction cut on the figure (ROADMAP M10)
+    if shot == "chart" and in_react(b, now): shot = "single"   # the reaction cut on the figure (ROADMAP M10), and long-hold breaks
     return k, shot, ls
 
 # ----------------------------------------------------------------------------- reaction cut on a chart (ROADMAP M10)
@@ -181,7 +180,7 @@ def chart_react_on():
 
 
 def react_cuts(beats, side=None):
-    """Sets beat["react"] = [start, end] on each chart moment that gets a reaction cut; returns how many."""
+    """Sets beat["react"] = [start, end, ...] on each chart moment that gets a reaction cut or long-hold breaks; returns how many."""
     firsts = first_stories(beats); n = 0
     for k, b in enumerate(beats):
         b.pop("react", None)
@@ -191,12 +190,53 @@ def react_cuts(beats, side=None):
         elif ls is not None: c0 = b["start"] + ls
         else: continue
         if side and side[0] == k: continue
-        fig = figure_time(b)
-        if fig is None: continue
-        a = fig + REACT_AFTER; e = a + REACT_LEN; end = b["start"] + b["length"]
-        if a - c0 < REACT_MIN_BEFORE or end - e < REACT_MIN_AFTER: continue
-        b["react"] = [round(a, 3), round(e, 3)]; n += 1
+        fig = figure_time(b); end = b["start"] + b["length"]; cuts = []
+        # Dec 26 (Kevin: "alot of transitions"): a card that hands straight to the speaker's next card already changes the
+        # picture; a 1 s cut between them made the price alert's three cards flicker. Long-hold breaks still apply.
+        nxt = beats[k + 1] if k + 1 < len(beats) else None
+        if nxt is not None and nxt["shot"] == "chart" and nxt["speaker"] == b["speaker"]: fig = None
+        if fig is not None:
+            a = fig + REACT_AFTER; e = a + REACT_LEN
+            if a - c0 >= REACT_MIN_BEFORE and end - e >= REACT_MIN_AFTER: cuts.append((a, e))
+        cuts = hold_breaks(b, c0, end, cuts)
+        if cuts: b["react"] = [round(x, 3) for c in cuts for x in c]; n += 1
     return n
+
+
+# Dec 26 (Kevin's polish pick): the daily's index board held about 10 s and raid prep's shopping list about 9 s with no
+# cut. A card up longer than LONG_HOLD gets a short cut back to the speaker at a pause in what he says, near the middle
+# of the longest stretch, so no graphic holds much past LONG_HOLD.
+LONG_HOLD, BREAK_LEN, BREAK_MAX = 7.0, 1.4, 3
+
+
+def in_react(b, now):
+    """Whether this second is one of the beat's cuts back to the speaker (beat["react"]: start, end pairs)."""
+    r = b.get("react") or []
+    return any(r[i] <= now < r[i + 1] for i in range(0, len(r) - 1, 2))
+
+
+def hold_breaks(b, c0, end, cuts):
+    """The cuts plus breaks in any card stretch over LONG_HOLD, each at the end of a word with a pause after it (a
+    sentence end first) near the stretch's middle. Returns the cuts sorted."""
+    words = [tuple(w) for w in b.get("words") or []]
+    cuts = sorted(cuts)
+    for _ in range(BREAK_MAX):
+        edges = [c0] + [x for c in cuts for x in c] + [end]
+        spans = [(edges[i], edges[i + 1]) for i in range(0, len(edges) - 1, 2)]
+        s0, s1 = max(spans, key=lambda p: p[1] - p[0])
+        if s1 - s0 <= LONG_HOLD: break
+        mid = (s0 + s1) / 2; best = None
+        for i, (w0, w1, w) in enumerate(words):
+            a = w1 + 0.15; e = a + BREAK_LEN
+            if a - s0 < REACT_MIN_BEFORE or s1 - e < REACT_MIN_AFTER: continue
+            gap = (words[i + 1][0] - w1) if i + 1 < len(words) else 1.0
+            score = abs(a - mid) - (1.5 if str(w).rstrip().endswith((".", "!", "?")) else 0) - min(gap, .5)
+            if best is None or score < best[0]: best = (score, a, e)
+        if best is None:   # no words to time it by: the middle
+            a = mid - BREAK_LEN / 2; best = (0, a, a + BREAK_LEN)
+            if a - s0 < REACT_MIN_BEFORE: break
+        cuts = sorted(cuts + [(best[1], best[2])])
+    return cuts
 
 
 def chart_frames(beats, total, side=None):
@@ -377,7 +417,7 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
     anchors = [a for a in ("grix", "zip", "fenwick", "mags") if any(b["speaker"] == a for b in beats)]
     side = side_window(beats) if side_chart_on() else None
     reacts = react_cuts(beats, side)
-    if reacts: print(f"REACT cuts on charts: {reacts} ({', '.join('%.2f-%.2fs' % tuple(b['react']) for b in beats if b.get('react'))})", flush=True)
+    if reacts: print(f"REACT cuts on charts: {reacts} ({', '.join('%.2f-%.2fs' % (r[i], r[i + 1]) for b in beats for r in [b.get('react') or []] for i in range(0, len(r) - 1, 2))})", flush=True)
     if side:
         n, extra = side_cost(beats, side)
         print(f"SIDE chart: beat {side[0]} ({beats[side[0]]['speaker']}), {side[1]:.2f}-{side[2]:.2f}s, {n} frames full size instead of half, about +{extra} GitHub runner minutes", flush=True)
@@ -498,6 +538,7 @@ def slim_band():
 
 
 STRIP = (236, 318)   # the dark strip's top and bottom, then a 3 px gold rule
+TOP_DARK = 238       # how dark the band above the strip is (of 255): the wall's words must not read through
 DATE_TAG_S = 3.2     # how long the date tag shows at the start of the show
 
 
@@ -568,6 +609,11 @@ def shade():
     if "m" not in _slim_shade:
         a = np.asarray(e3.SHADE).copy(); a[:H // 2] = 0; y = np.arange(380)
         a[:380, :] = np.maximum(a[:380, :], (150 * (1 - y / 380) ** 1.6)[:, None].astype(np.uint8))
+        # Dec 26 (Kevin's polish pick): the screen wall read through above the strip ("ignia", "dexes BIGGEST SECTOR
+        # MOVES"), so the band above it is near-solid dark, easing out over 60 px under the strip's gold rule
+        a[:STRIP[0], :] = np.maximum(a[:STRIP[0], :], TOP_DARK)
+        z = np.arange(STRIP[0], STRIP[1] + 64)
+        a[z, :] = np.maximum(a[z, :], (TOP_DARK * np.clip((STRIP[1] + 64 - z) / 64, 0, 1))[:, None].astype(np.uint8))
         _slim_shade["m"] = Image.fromarray(a)
     return _slim_shade["m"]
 
@@ -625,7 +671,7 @@ def strap(b, t, first, stamp=None) -> Image.Image:
             x0 = v2.SAFE_L + dx
             return kit.fade(kit.strap_full(W, x0, v2.SAFE_R + dx, 0, tag, who, s["metric"], name, tone, red, stamp), a)
         dx, a = kit.slide(tf - kit.OUT_S, 420)
-        return kit.fade(kit.strap_slim(W, v2.SAFE_L + dx, v2.SAFE_R + dx, tag, s["metric"], tone, red, stamp), a)
+        return kit.fade(kit.strap_slim(W, v2.SAFE_L + dx, v2.SAFE_R + dx, tag, s["metric"], tone, red, stamp, name), a)
     im = Image.new("RGBA", (W, 330), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     e = v2.ease(min(1, t / 0.35)) if first else 1.0; x0 = int(-W * (1 - e)) + v2.SAFE_L
     tone = v2.TONE.get(s.get("tone"), v2.GOLD); pill = v2.RED if kind == "alert" else v2.GOLD
@@ -684,21 +730,24 @@ def app_icon(size) -> Image.Image:
     im.paste(pic, (0, 0), mask.resize((size, size), Image.LANCZOS)); return im
 
 
-def subscribe_card(t) -> Image.Image:
-    """The sign-off card: the big SUBSCRIBE button Grix's line asks for (ROADMAP item 36), and under it the app, icon and name
-    with "Free app on Google Play" in words a phone can show (ROADMAP N9, Kevin Dec 24: on screen only, so it takes no air
-    time). It keeps the Play card's place under his chin (episode3d.PLAY_BOX, kept off his face by test_faces.py), over the
-    ticker and left of the apps' own buttons. Slides up in 0.3 s."""
-    w, h = e3.PLAY_BOX[2] - e3.PLAY_BOX[0], e3.PLAY_BOX[3] - e3.PLAY_BOX[1]
-    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im); e = v2.ease(min(1, max(0, t) / 0.3)); dy = int(60 * (1 - e))
+SUB_BOX = (v2.SAFE_L, v2.TICKER[3] + 14, v2.SAFE_R, v2.TICKER[3] + 184)   # under the ticker, off Grix's chin (Dec 26)
+
+
+def subscribe_card(t, box=SUB_BOX) -> Image.Image:
+    """The sign-off card, one row under the ticker: the app's icon, "GoldCandle / Free app on Google Play", and the big
+    SUBSCRIBE button. Dec 26 (Kevin's polish pick): the tall card sat over Grix's chin and mouth as he signed off; under
+    the ticker it covers only the desk. Slides up in 0.3 s."""
+    w, h = box[2] - box[0], box[3] - box[1]
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im); e = v2.ease(min(1, max(0, t) / 0.3)); dy = int(40 * (1 - e))
     d.rounded_rectangle((0, dy, w - 1, h - 1), 18, fill=(*v2.INK, 240), outline=v2.GOLD, width=4)
-    txt = FR.tr("SUBSCRIBE"); f = v2.fit(d, txt, 54, w - 80, "Black"); pulse = int(3 * math.sin(t * 6))
-    d.rounded_rectangle((20 - pulse, dy + 18 - pulse, w - 20 + pulse, dy + 92 + pulse), 14, fill=v2.GOLD)
-    d.text((w / 2, dy + 55), txt, font=f, fill=v2.INK, anchor="mm")
-    icon = app_icon(APP_ICON_PX); im.alpha_composite(icon, (24, dy + 110)); x = 24 + APP_ICON_PX + 20; room = w - x - 20
-    d.text((x, dy + 104), "GoldCandle", font=v2.font(36, "Black"), fill=v2.WHITE)
+    ip = h - 40; icon = app_icon(ip); im.alpha_composite(icon, (20, dy + 20))
+    txt = FR.tr("SUBSCRIBE"); bw = 330; pulse = int(3 * math.sin(t * 6)); bx = w - bw - 20
+    d.rounded_rectangle((bx - pulse, dy + 28 - pulse, w - 20 + pulse, h - 28 + pulse), 14, fill=v2.GOLD)
+    d.text((bx + bw / 2, dy + (h + 0) / 2), txt, font=v2.fit(d, txt, 50, bw - 30, "Black"), fill=v2.INK, anchor="mm")
+    x = 20 + ip + 18; room = bx - x - 16
+    d.text((x, dy + 14), "GoldCandle", font=v2.fit(d, "GoldCandle", 36, room, "Black"), fill=v2.WHITE)
     for i, line in enumerate(APP_LINES):
-        line = FR.tr(line); d.text((x, dy + 145 + i * 42), line, font=v2.fit(d, line, 40, room, "Black"), fill=v2.GOLD)
+        line = FR.tr(line); d.text((x, dy + 62 + i * 46), line, font=v2.fit(d, line, 40, room, "Black"), fill=v2.GOLD)
     if e < 1: im.putalpha(im.getchannel("A").point(lambda q: int(q * e)))
     return im
 
@@ -716,6 +765,21 @@ def card_move(tc):
     if kit:
         dx, a = kit.slide(tc, 90, over=10); return -dx, a
     e = v2.ease(tc / 0.32); return int(90 * (1 - e)), e
+
+
+WIPE_GAP = 4.0   # seconds between two brass shutters at least
+
+
+def wipe_cuts(beats):
+    """Where the brass shutter plays. Dec 26 (Kevin on the Dec 25 price alert: "alot of transitions"): it played on every
+    change of shot, six times in 36 s, twice 0.6 s apart at the sign-off. Now only where another anchor takes over, at
+    most one every WIPE_GAP seconds; the other changes are straight cuts, as a news edit does it."""
+    out = []
+    for k, b in enumerate(beats):
+        if not k or b["speaker"] == beats[k - 1]["speaker"]: continue
+        if out and b["start"] - out[-1] < WIPE_GAP: continue
+        out.append(b["start"])
+    return out
 
 
 def wipe(im, t):
@@ -986,10 +1050,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
     if side:
         b = beats[side[0]]; side_card = v2.card_static(episodes[b["kind"]], b["scene"], (SIDE_CARD[2] - SIDE_CARD[0], SIDE_CARD[3] - SIDE_CARD[1]))
     alert_start = next((b["start"] for b in beats if b["kind"] == "alert" and b["role"] == "story"), None)
-    cuts = [b["start"] for k, b in enumerate(beats) if k and (b["shot"] != beats[k - 1]["shot"] or b["role"] == "toss")]
-    cuts += [b["start"] + lead_split(b, first_story.get((b["kind"], b["speaker"])) == k) for k, b in enumerate(beats)
-             if lead_split(b, first_story.get((b["kind"], b["speaker"])) == k) is not None]
-    cuts += [b["start"] + sign_split(b) for b in beats if b["role"] == "sign"]
+    cuts = wipe_cuts(beats)
     end = total if end is None else min(total, end)
     # The title frame opens the video (frame 0, held meta["title"] seconds, then the hook). mix.wav runs on the video's
     # clock. A plan from before the title frame has no "title" and composes as it did. A part starting later has no title.
@@ -1010,7 +1071,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
             now = start + (f - round(lead * FPS)) / FPS
             k, shot, ls = shot_at(beats, first_story, now)
             b = beats[k]; t = now - b["start"]; spk = b["speaker"]
-            reacting = bool(b.get("react")) and b["react"][0] <= now < b["react"][1]   # M10: captions keep the chart's band
+            reacting = in_react(b, now)   # M10: captions keep the chart's band
             main = fr.get(spk, now)
             if fr.stage and shot in ("quad", "two") and main is not None:
                 # Shared newsroom: the room and two-shots are real camera shots, no boxes.
@@ -1029,7 +1090,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                     k0 = first_story.get((b["kind"], spk), k)
                     st = strap(b, now - beats[k0]["start"], k == k0, stamp); im.paste(st, (0, 1070), st)
                 elif b["role"] == "sign":
-                    c = subscribe_card(t - sign_split(b)); im.paste(c, e3.PLAY_BOX[:2], c)
+                    c = subscribe_card(t - sign_split(b)); im.paste(c, SUB_BOX[:2], c)
             elif shot == "chart" and main is not None and side and side[0] == k and side[1] <= now < side[2]:
                 where = "side"; im = side_picture(main, fr.pip_uv(spk, now) if fr.stage else fr.uv[spk][fr.cam(spk, now)], int(now * ANCHOR_FPS), hdr)
                 tc = now - side[1]; cues = [(at - side[1], p) for at, p in b["cues"]]

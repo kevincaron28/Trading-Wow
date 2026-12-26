@@ -35,17 +35,23 @@ def test_captions_stay_off_eyes_and_mouth_in_every_shot():
     assert up0 >= 400 and lo1 < v2.TICKER[1] and lo0 > v2.CARD[3]  # under the header, over the ticker, under the card
 
 
+def test_sign_off_card_sits_under_the_ticker_not_on_the_face():
+    # Dec 26 (Kevin's polish pick): the tall card covered Grix's chin and mouth in the sign-off close-up
+    B = D.SUB_BOX
+    assert B[1] > v2.TICKER[3] and B[3] <= 1600 and B[0] >= v2.SAFE_L and B[2] <= v2.SAFE_R
+
+
 def test_app_line_on_the_sign_off_card_is_readable_and_stays_inside():
     # ROADMAP N9 (Kevin, Dec 24): the app is on screen only, so a phone must be able to show it, in both languages.
     import french as FR
-    x = 24 + D.APP_ICON_PX + 20; room = e3.PLAY_BOX[2] - e3.PLAY_BOX[0] - x - 20
+    B = D.SUB_BOX; w, h = B[2] - B[0], B[3] - B[1]; ip = h - 40; x = 20 + ip + 18; room = w - 330 - 20 - x - 16
     d = D.ImageDraw.Draw(D.Image.new("RGB", (8, 8)))
     try:
         for FR.ACTIVE, want in ((False, "Free app on Google Play"), (True, "Appli gratuite sur Google Play")):
             lines = [FR.tr(t) for t in D.APP_LINES]; assert " ".join(lines) == want
             for t in lines: assert v2.fit(d, t, 40, room, "Black").size >= 36, t   # about 13 points on a phone
-            c = D.subscribe_card(1.0); assert c.size == (e3.PLAY_BOX[2] - e3.PLAY_BOX[0], e3.PLAY_BOX[3] - e3.PLAY_BOX[1])
-            assert c.getpixel((24 + D.APP_ICON_PX // 2, 110 + D.APP_ICON_PX // 2))[:3] != v2.INK, "the app icon is missing"
+            c = D.subscribe_card(1.0); assert c.size == (w, h)
+            assert c.getpixel((20 + ip // 2, 20 + ip // 2))[:3] != v2.INK, "the app icon is missing"
             assert D.subscribe_card(0.0).getchannel("A").getextrema()[1] == 0   # still slides in from nothing
     finally: FR.ACTIVE = False
 
