@@ -4,6 +4,7 @@ name: GoldCandle level up screenshots
 on:
   pull_request:
     paths:
+      - 'package.json'
       - 'src/lib/leveling.ts'
       - 'src/lib/gathering.ts'
       - 'src/data/gathering.ts'

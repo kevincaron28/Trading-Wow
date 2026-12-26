@@ -8,6 +8,7 @@
  * Level up, 2 the route, 3 a step opened with its backup crafts, 4 the shopping list and its cost day by day, 5 the recipes left out. It also
  * swaps a backup craft in, copies the list for the addon and checks both, and fails when a screen is wider than the phone.
  * Mining, Herbalism, Skinning and Fishing get three pictures each of their guide.
+ * Then the event strip, Camp and Raid night, one picture each.
  * --log 1 also prints every picture as base64 lines in the run log.
  */
 import { createServer } from "node:http";
@@ -57,6 +58,9 @@ async function open(lang, first, { width = 390, height = 844, profession = 197, 
   const shot = async (name) => {
     if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) problems.push(`${who}: ${name} is wider than the screen`);
     await page.waitForTimeout(700);
+    // A name squeezed into a few letters ("B..."): a row's columns are wrong.
+    const squeezed = await page.evaluate(() => [...document.querySelectorAll(".row-name .name")].filter((el) => el.clientWidth < 60 && el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent));
+    if (squeezed.length) problems.push(`${who}: ${name} cuts names short: ${squeezed.slice(0, 3).join(", ")}`);
     const path = join(o.out, `${first + n++}-${name}-${lang}${width < 390 ? "-small" : ""}.jpg`);
     await page.screenshot({ path, type: "jpeg", quality: 82 });
     shots.push(path);
@@ -90,6 +94,27 @@ async function guide(lang, first, name, options) {
   await shot(`${name}-guide`);
   await top(".levelup .lv-guide", Math.min(steps - 1, 3));
   await shot(`${name}-later`);
+  await ctx.close();
+}
+
+/** The market overview's events and two more Explore lists (Camp and Raid night), for a release's pictures. */
+async function others(lang, first, options) {
+  const { page, ctx, who, shot, top } = await open(lang, first, options);
+  for (const [name, view] of [["camp", 9], ["raids", 10]]) {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.locator(".chips.wrap .chip").nth(view).click();
+    await page.waitForTimeout(6_000);
+    await top(".chips.wrap");
+    await shot(name);
+  }
+  await page.locator(".tabbar button").nth(0).click();
+  await page.waitForTimeout(6_000);
+  if (await page.locator(".ov-event").count()) {
+    await top(".ov-event");
+    await page.locator(".ov-event button").first().click();
+    await page.waitForTimeout(3_000);
+    await shot("event");
+  } else console.log(`${who}: no event running or near`);
   await ctx.close();
 }
 
@@ -151,6 +176,8 @@ await guide("en", 41, "herbalism", { profession: 182 });
 await guide("en", 51, "skinning", { profession: 393, from: "60" });
 await guide("en", 61, "fishing", { profession: 356 });
 await guide("fr", 71, "peche", { width: 320, height: 568, profession: 356, theme: "light" });
+await others("en", 81);
+await others("fr", 91, { width: 320, height: 568, theme: "light" });
 await browser.close();
 server.close();
 if (o.log === "1") {
