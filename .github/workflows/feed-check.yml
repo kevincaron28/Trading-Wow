@@ -1,0 +1,20 @@
+name: Feed check (temporary)
+on: { push: { branches: ['claude/goldcandle-feed-check'] } }
+permissions: { contents: read }
+jobs:
+  feeds:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cat > /tmp/c.py <<'P'
+          import sys, datetime as dt; sys.path.insert(0,'media')
+          import player_news as P, wowhead, xml.etree.ElementTree as ET
+          for s,u in P.FEEDS.items():
+              try:
+                  d=wowhead.fetch(u); n=len(ET.fromstring(d).findall('./channel/item')); r=P.parse(s,d)
+                  print(f"::notice::{s}: {n} items, {len(r)} Forever, oldest {min((x['at'] for x in r),default=None)}, e.g. " + ' | '.join(x['title'][:70] for x in r[:4]))
+              except Exception as e: print(f"::notice::{s}: FAILED {type(e).__name__} {str(e)[:120]}")
+          P
+          python3 /tmp/c.py
