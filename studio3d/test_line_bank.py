@@ -239,10 +239,6 @@ class WowFlavor(unittest.TestCase):
         self.assertEqual((S.STRAP["raid"], S.STRAP["gap"], S.DESK_LABEL["zip"]), ("GUILD BANK HOUR", "ACROSS THE COUNTER", "GADGETZAN WIRE"))
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=1)
-
-
 class TimeWords(unittest.TestCase):
     def test_hellos_and_fenwick_never_name_a_time_of_day(self):
         # Audit P12 (Dec 22): Blizzard news posts the moment it is ready, at any hour, and every show opens with a hello;
@@ -252,3 +248,7 @@ class TimeWords(unittest.TestCase):
         for mood, lines in B.GREET.items():
             self.assertEqual([l for l in lines if T.search(l)], [], mood)
         self.assertEqual([l for g in (B.TAG_A, B.TAG_B) for ls in g.values() for l in ls if re.search(r"\bmorning\b", l, re.I)], [])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)

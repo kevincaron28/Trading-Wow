@@ -102,6 +102,7 @@ export const de: Record<MessageKey, string> = {
   vsAvg7d: "Preis vs. 7-Tage-Schnitt",
   flipNote: "Zum niedrigsten Sofortkauf kaufen, zum Marktpreis abzüglich der Auktionshausgebühr weiterverkaufen. Verkäufe werden aus Auktionen geschätzt, die vor dem Ablauf verschwanden.",
   crafts: "Herstellung",
+  levelUp: "Beruf steigern",
   craftsHint: "Die profitabelsten Rezepte in diesem Haus: der Preis des Gegenstands nach der Auktionshausgebühr minus die Kosten seiner Materialien (das günstigste Rezept, jedes Reagenz bepreist). Händlerreagenzien zum Händlerpreis. Ohne Anzahlungen.",
   cooldowns: "Abklingzeiten",
   cooldownsHint: "Herstellungen, die das Spiel einmal pro Abklingzeit erlaubt (Transmutationen, Mondstoff): was eine Herstellung jetzt einbringt, ihr Ergebnis nach der Auktionshausgebühr minus Materialien. Die meisten Transmutationen teilen sich eine Abklingzeit, heute zählt nur die beste. Ohne Anzahlungen. Sortiert nach Gold pro Tag: Gewinn pro Abklingzeit, verteilt auf ihre Stunden, wenn Sie jedes Mal herstellen, sobald sie bereit ist.",

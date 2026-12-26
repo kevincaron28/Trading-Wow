@@ -40,7 +40,7 @@ Usage:  python studio3d/render_watch.py scan [--dry]    (env GH_TOKEN, GITHUB_RE
 import argparse, datetime as dt, json, os, pathlib, re, subprocess, sys, urllib.parse
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "media"))
-import french, live_day, release   # noqa: E402  the evening shows' and the Tuesday weeklies' times (Kevin, Dec 24)
+import french, live_day, release, show_queue_lines as QL   # noqa: E402  the evening shows' and the Tuesday weeklies' times (Kevin, Dec 24)
 
 WATCHED = ("goldcandle-studio3d-show.yml", "goldcandle-studio3d-episode.yml")
 NAMES = {"goldcandle-studio3d-show.yml": "live show", "goldcandle-studio3d-episode.yml": "3D episode"}
@@ -285,27 +285,28 @@ def scan(repo, owner, now=None, dry=False):
     now = now or dt.datetime.now(dt.timezone.utc)
     report = []
     for wf in WATCHED:
-        runs = (gh(f"repos/{repo}/actions/workflows/{wf}/runs?branch=main&per_page=30") or {}).get("workflow_runs", [])
+        runs = (gh(f"repos/{repo}/actions/workflows/{wf}/runs?branch=main&per_page=100") or {}).get("workflow_runs", [])
         for run in runs:
             if not watched(run, now):
                 continue
             jobs = (gh(f"repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100") or {}).get("jobs", [])
             d = decide(run, jobs, now)
+            line = QL.same(run, runs) if wf == SHOW else runs   # scheduled shows and news each have their own line
             if not d["problems"]:
                 continue
             if dry:
                 report.append((wf, run["id"], [c for c, _ in d["problems"]], "dry run: would " + ("re-run and " if d["rerun"] else "") + "alert"))
                 continue
-            if d["rerun"] and int(run.get("run_attempt", 1)) == 1 and first_plan_stop(run, jobs, runs):
+            if d["rerun"] and int(run.get("run_attempt", 1)) == 1 and first_plan_stop(run, jobs, line):
                 if wf != SHOW:
                     gh("-X", "POST", f"repos/{repo}/actions/runs/{run['id']}/rerun-failed-jobs")
-                elif any(r["run_number"] > run["run_number"] for r in auto_runs(runs)):
+                elif any(r["run_number"] > run["run_number"] for r in auto_runs(line)):
                     continue   # already followed by a newer run, which is watched itself
                 else:
-                    gh("-X", "POST", f"repos/{repo}/dispatches", "-f", "event_type=collector-check")
+                    gh("-X", "POST", f"repos/{repo}/dispatches", "-f", "event_type=" + QL.event_for(run))
                 report.append((wf, run["id"], [c for c, _ in d["problems"]], "stopped while planning: started again, no alert"))
                 continue
-            if d["rerun"] and wf == SHOW and too_many_tries(runs, now):
+            if d["rerun"] and wf == SHOW and too_many_tries(line, now):
                 d = {**d, "rerun": False}
                 d["problems"] = d["problems"] + [("tries", f"The live show has failed {MAX_SHOW_TRIES} times in {TRIES_WINDOW_H} hours, so it isn't started again until someone looks.")]
             if d["rerun"] and wf == SHOW:
@@ -314,7 +315,7 @@ def scan(repo, owner, now=None, dry=False):
                 # are rendered. GitHub's "re-run failed jobs" refused on Dec 21 and had to wait in the shows' queue.
                 # Once per failed run: the run stays failed, so later checks find it "already told".
                 if told != "already told":
-                    gh("-X", "POST", f"repos/{repo}/dispatches", "-f", "event_type=collector-check")
+                    gh("-X", "POST", f"repos/{repo}/dispatches", "-f", "event_type=" + QL.event_for(run))
                 report.append((wf, run["id"], [c for c, _ in d["problems"]], told))
                 continue
             if d["rerun"]:
@@ -350,10 +351,10 @@ def missed(repo, owner, now=None, dry=False):
             posted = False
         # Made and waiting for its evening release time (media/release.py, Dec 22) counts as on time: the catch-up job posts it.
         posted = posted or made(repo, kind, key)
-        runs = (gh(f"repos/{repo}/actions/workflows/goldcandle-studio3d-show.yml/runs?branch=main&per_page=20") or {}).get("workflow_runs", [])
+        runs = (gh(f"repos/{repo}/actions/workflows/goldcandle-studio3d-show.yml/runs?branch=main&per_page=60") or {}).get("workflow_runs", [])
         running = False
         for r in runs:
-            if r["status"] != "completed":
+            if r["status"] != "completed" and QL.of(r) != "news":   # a news Short doesn't hold up a scheduled show
                 jobs = (gh(f"repos/{repo}/actions/runs/{r['id']}/jobs?per_page=100") or {}).get("jobs", [])
                 running = running or any(j["name"].startswith(("render", "compose", "publish")) and j.get("conclusion") != "skipped" for j in jobs)
         marker = f"<!-- {MARK} missed={kind}-{key} -->"
@@ -492,7 +493,8 @@ def tidy(repo, now=None, dry=False):
                 if not ep and never_had_a_show(jobs):
                     try:
                         run = gh(f"repos/{repo}/actions/runs/{m.group(1)}")
-                        runs = (gh(f"repos/{repo}/actions/workflows/{run['workflow_id']}/runs?branch=main&status=success&per_page=20") or {}).get("workflow_runs", [])
+                        runs = (gh(f"repos/{repo}/actions/workflows/{run['workflow_id']}/runs?branch=main&status=success&per_page=60") or {}).get("workflow_runs", [])
+                        if str(run.get("path", "")).split("@")[0].endswith(SHOW): runs = QL.same(run, runs)
                         over = no_show_over(run, jobs, runs)
                     except RuntimeError:
                         over = ""
@@ -528,7 +530,7 @@ def pipelines(repo, owner, now=None, dry=False):
     import show_status
     runs = {}
     for f in show_status.PIPELINES:
-        try: runs[f] = (gh(f"repos/{repo}/actions/workflows/{f}/runs?branch=main&per_page=30") or {}).get("workflow_runs", [])
+        try: runs[f] = (gh(f"repos/{repo}/actions/workflows/{f}/runs?branch=main&per_page=60") or {}).get("workflow_runs", [])
         except RuntimeError: runs[f] = None
     health = show_status.pipeline_health(runs, now)
     issues = gh(f"repos/{repo}/issues?labels={MARK}&state=open&per_page=50") or []

@@ -15,6 +15,9 @@ on:
       polish:
         description: '1 = WoW goblin polish on (goblin_polish.py), 0 = off, for before/after stills'
         default: '1'
+      scenes:
+        description: '1 = also keep each anchor scene (.blend, in 90 MB parts) on the previews branch, for quick stills elsewhere'
+        default: '0'
 
 permissions:
   contents: write
@@ -93,6 +96,8 @@ jobs:
       - name: Lineup sheet
         run: python studio3d/team_sheet.py --team "$WORK/team" --out "$WORK/team/lineup.png"
       - name: Publish to the studio3d-team-previews branch (private R&D, not social media)
+        env:
+          SCENES: ${{ github.event.inputs.scenes || '0' }}
         run: |
           set -e
           mkdir -p "$RUNNER_TEMP/prev" && cd "$RUNNER_TEMP/prev"
@@ -102,7 +107,12 @@ jobs:
           git init -q && git checkout -q -b "$pb"
           dest="runs/${GITHUB_RUN_NUMBER}"; mkdir -p "$dest" latest
           cp -r "$WORK/team/." "$dest/"; cp -r "$WORK/team/." latest/
-          find . -name '*.blend' -delete
+          if [[ "$SCENES" == 1 && "$GITHUB_REF_NAME" != main ]]; then
+            find "$dest" -name '*.blend' -delete
+            find latest -name '*.blend' -print0 | while IFS= read -r -d '' f; do split -b 90M -d "$f" "$f.part-" && rm "$f"; done
+          else
+            find . -name '*.blend' -delete
+          fi
           echo "${GITHUB_SHA} run ${GITHUB_RUN_NUMBER}" > "$dest/commit.txt"; cp "$dest/commit.txt" latest/
           git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "News team previews run ${GITHUB_RUN_NUMBER}"
           git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" "$pb"

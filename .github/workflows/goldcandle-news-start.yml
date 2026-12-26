@@ -1,0 +1,26 @@
+name: GoldCandle news line start
+# The live shows run in two lines (media/show_queue_lines.py, media/ROADMAP.md F18): scheduled shows, and price alerts with
+# news. The collector's signal starts the scheduled line; one signal can't start the same workflow twice, so this passes it on
+# to the news line. Nothing is rendered or posted here. Repository variable GOLDCANDLE_TWO_LINES=off turns it off.
+on:
+  repository_dispatch:
+    types: [collector-check]
+  schedule:
+    - cron: '44 * * * *'   # a second chance if the collector's signal is quiet
+permissions:
+  contents: write   # to send the signal (repository_dispatch)
+jobs:
+  start:
+    if: vars.GOLDCANDLE_TWO_LINES != 'off' && (vars.GOLDCANDLE_FORMAT || 'live') == 'live'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Start the news line
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in 1 2 3; do
+            gh api -X POST "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=goldcandle-news-check && exit 0
+            sleep $((i * 10))
+          done
+          exit 1

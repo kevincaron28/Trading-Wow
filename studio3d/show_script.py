@@ -81,10 +81,11 @@ SHORT_KEEP = {"daily": 2, "weekly": 2, "alert": 2, "raid": 2, "news": 3, "gap": 
 # card) and one money tip (flip of the day, flip scorecard or top craft);
 # raid prep says its index and one shopping list card with the top three items (produce.py raid_list). To make room, a Short
 # has no tradeskill aside and a shorter hello. These shows get their own length; GOLDCANDLE_MORE_INFO=off gives back the old.
-MORE_KEEP = {"daily": 4, "weekly": 4, "alert": 3, "raid": 3}
+MORE_KEEP = {"daily": 4, "weekly": 4, "alert": 5, "raid": 3}
 # (aim by word estimate, hard maximum of the real voiced show) in seconds; real voices run about a fifth over the estimate
 # Kevin, Dec 23 ("the script seems very basic, no analysis no stats"): a price alert says the price against its usual one,
-# how the move built up (produce.py PRICE TRAIL) and how busy the market is, so it gets the daily's length.
+# how the move built up (produce.py PRICE TRAIL) and how busy the market is, so it gets the daily's length. Dec 26 (ROADMAP A2, A3):
+# also whether it jumped like this before and what moved with it, when there is something to say (media/alert_context.py).
 MORE_LENGTH = {"daily": (40.0, 48.0), "weekly": (40.0, 48.0), "raid": (30.0, 36.0), "alert": (40.0, 48.0)}
 TIP = ("FLIP OF THE DAY", "FLIP SCORECARD", "TOP CRAFT")
 # Grix's track record (Kevin, Dec 25: "All five"; media/track_record.py): the daily opens on yesterday's call and what its
@@ -550,6 +551,13 @@ def after_hook(kind, s):
     return None
 
 
+def brief(s):
+    """The weekly flip scorecard without its "Best: ..." sentence (the card still shows it), said when the full line would
+    cost the weekly its money tip (Kevin, Dec 23, picked the tip; since the rounded prices of PR 407 it no longer fitted)."""
+    v = str(s.get("voice", ""))
+    return re.split(r"\s+(?=Best: )", v, maxsplit=1)[0] if s.get("label") == "FLIP SCORECARD" else v
+
+
 def raid_price_mood(ep):
     """Direction of raid consumable prices, from the raid prep index scene only. The units-sold scene's tone is about
     sales (more bought is "up"), which said nothing about prices, so without the index the mood stays neutral."""
@@ -584,8 +592,9 @@ def more_order(kind, ep, skip_lead=False):
     if kind == "raid":
         first = [i for i in n if lab(i) == "RAID PREP INDEX"] + [i for i in n if lab(i) == "SHOPPING LIST" and sc[i].get("rows")]
         out = first + [i for i in n if i not in first]
-    elif kind == "alert":   # the price, then the market's sales (Grix's call rests on them), then how the move built up
-        out = [0] + [i for i in n if lab(i) == "MARKET ACTIVITY"] + [i for i in n if i and lab(i) != "MARKET ACTIVITY"]
+    elif kind == "alert":   # the price, the market's sales (Grix's call rests on them), then what is newest to a trader
+        rank = ("MARKET ACTIVITY", "PAST JUMPS", "PAST DROPS", "SAME RECIPES", "PRICE TRAIL")
+        out = [0] + sorted([i for i in n if i], key=lambda i: rank.index(lab(i)) if lab(i) in rank else len(rank))
     else:
         tip = ([i for i in n if lab(i) in PAYDAY] or [i for i in n if lab(i) in TIP])[:1]   # a paying cooldown is the day's tip
         board = [i for i in n if lab(i) == "INDEX BOARD"]
@@ -598,7 +607,9 @@ def more_order(kind, ep, skip_lead=False):
 def segment_scenes(kind, ep, keep, skip_lead=False):
     if more_info() and (kind in MORE_KEEP or kind == "raid") and (kind != "raid" or any(s.get("rows") for s in ep["scenes"])):
         picked = more_order(kind, ep, skip_lead)[:keep]
-        if kind == "alert": return sorted(picked)   # an alert airs in produce.py's order: price, trail, sales
+        if kind == "alert":   # aired as: price, trail, past jumps, what moved with it, sales (Grix's call follows them)
+            air = ("PRICE TRAIL", "PAST JUMPS", "PAST DROPS", "SAME RECIPES", "MARKET ACTIVITY")
+            return sorted(picked, key=lambda i: (i != 0, air.index(ep["scenes"][i].get("label")) if ep["scenes"][i].get("label") in air else -1, i))
         if kind == "raid":   # kept by importance (index, list, then sales), aired as index, what raiders bought, the list
             lab = lambda i: ep["scenes"][i].get("label")
             air = sorted(picked, key=lambda i: (lab(i) != "RAID PREP INDEX", lab(i) != "RAID CONSUMABLES", picked.index(i)))
@@ -698,6 +709,10 @@ def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timin
             flags["segments"] = False; continue
         if flags.get("verdicts", 9) > 1:  # Grix keeps his call on the show's first item story; the others go before stories do
             flags["verdicts"] = 1; continue
+        if mode == "short" and more_info() and not flags.get("brief") and any(
+                brief(episodes[host_kind]["scenes"][i]) != episodes[host_kind]["scenes"][i].get("voice")
+                for i in (segment_scenes(host_kind, episodes[host_kind], keep[host_kind]) if host_kind else [])):
+            flags["brief"] = True; continue   # a shorter money tip before a whole story goes
         if over(2):
             k = max(over(2), key=lambda k: (keep[k], k == host_kind)); keep[k] -= 1; continue
         if flags["react"] > 1:
@@ -833,7 +848,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         guest("alert")
     back = ""
     for j, i in enumerate(idx):
-        s = host["scenes"][i]; v = unlabel(s["voice"]); a = reader.get(i)
+        s = host["scenes"][i]; v = unlabel(brief(s) if flags.get("brief") else s["voice"]); a = reader.get(i)
         if host_kind == lead_kind and i == 0 and flags.get("after_hook", True):
             v = after_hook(host_kind, s) or v
         if j == 0 and flags["bridge"] and len(beats) > 2:   # more than the hook and the hello came first

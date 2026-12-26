@@ -1,0 +1,49 @@
+/* Level up calculator (src/ui/LevelUpView.tsx). */
+.lv-range { display: flex; gap: 12px; margin: 12px 0 6px; }
+.lv-field { flex: 1; min-width: 0; margin: 0; }
+.lv-field input { width: 100%; box-sizing: border-box; }
+.lv-toggle { display: flex; min-height: 40px; }
+.levelup .small { font-size: 12.5px; line-height: 1.4; margin: 6px 0 0; }
+.levelup > .craft-card { margin: 12px; }
+.lv-sum { margin: 2px 0 8px; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lv-wrap.sub { white-space: normal !important; line-height: 1.3; }
+.lv-buy.sub { color: var(--accent); }
+.lv-skill { font-variant-numeric: tabular-nums; color: var(--text); font-weight: 600; }
+.lv-note { display: flex; gap: 8px; align-items: flex-start; padding: 10px 16px; font-size: 13px; line-height: 1.4; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.lv-note .icon { flex: none; color: var(--accent); margin-top: 1px; }
+.lv-gap { color: var(--down); }
+.lv-backup { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 13px; }
+.lv-backup-text { flex: 1; min-width: 0; display: grid; gap: 2px; line-height: 1.3; }
+.lv-backup .chip, .lv-actions .chip, .lv-left .chip { min-height: 40px; }
+.lv-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.lv-list h2 { font-size: 17px; margin: 0 0 6px; }
+.lv-group { display: flex; justify-content: space-between; margin: 12px 0 0; }
+.lv-list .btn { width: 100%; margin-top: 8px; }
+.lv-list .btn.ghost { background: var(--surface); }
+.lv-few { color: var(--down) !important; }
+.lv-line { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 12px/1.4 ui-monospace, monospace; }
+.lv-fold { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 40px; padding: 0; background: none; border: 0; font-weight: 600; text-align: left; }
+.lv-left { list-style: none; margin: 8px 0 0; padding: 0; max-height: 420px; overflow-y: auto; }
+.lv-left li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
+.lv-reset { display: block; width: calc(100% - 24px); margin: 0 12px 12px; }
+.levelup .rows .row-name .name { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+.levelup .sheet-label { margin-left: 0; margin-right: 0; }
+.levelup .sheet-label .money { text-transform: none; letter-spacing: 0; }
+.levelup .stats { margin-left: 0; margin-right: 0; }
+.lv-cap { display: inline-block; }
+.lv-cap::first-letter { text-transform: uppercase; }
+@media (max-width: 360px) { .lv-backup { flex-wrap: wrap; } .lv-backup-text { flex-basis: 100%; } }
+.lv-list .lv-fold { margin-top: 10px; }
+.lv-days svg { display: block; width: 100%; height: 72px; }
+.lv-days-ends { display: flex; justify-content: space-between; margin: 2px 0 0; font-size: 11px; color: var(--muted); }
+.levelup .lv-profs { padding: 0; margin: 4px 0 8px; }
+.lv-need p { margin: 0; font-size: 13.5px; line-height: 1.45; }
+.lv-need p + p { margin-top: 6px; }
+.lv-guide { display: block; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.lv-guide-head { margin: 0 0 4px; font-size: 14px; line-height: 1.4; }
+.levelup .lv-guide .reagents { margin: 0; }
+.levelup .lv-guide .reagent { min-height: 40px; }
+.lv-node .sub { display: block; font-size: 12px; color: var(--muted); }
+.levelup .lv-node .reagent-name { white-space: normal; line-height: 1.3; }
+.lv-beasts { list-style: none; margin: 0; padding: 0; }
+.lv-beasts li { display: grid; gap: 2px; padding: 6px 0; font-size: 13px; line-height: 1.35; }
