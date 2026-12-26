@@ -131,3 +131,12 @@ class Wiring(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_fix_pass_lands_inside_the_limits_and_leaves_wrong_poses_to_the_report():
+    # Dec 26 (Kevin's polish pick): Mags's elbow 13 degrees sideways, his forearm -95, Zip's 106
+    import arm_checks as AC
+    import joint_check as J
+    assert J.FIX_OFF_TO < AC.ELBOW_OFF_MAX and J.FIX_TURN_IN > 0
+    assert AC.SUPINATION_MAX + J.TURN_SLACK < 106.1 <= AC.SUPINATION_MAX + J.FIX_TURN_MAX       # Zip: fixed
+    assert -AC.PRONATION_MAX - J.FIX_TURN_MAX <= -95.2 < -AC.PRONATION_MAX - J.TURN_SLACK     # Mags: fixed

@@ -150,3 +150,86 @@ def sweep(scene, rigs, step=STEP, tag="JOINTS"):
     if strict() and any(not r["ok"] for r in res.values()):
         raise JointError("%s: an anchor's arm bends past a natural limit (GOLDCANDLE_JOINT_STRICT=1)" % tag)
     return res
+
+
+# ---- Fix pass (Dec 26, Kevin's polish pick: Mags's elbow swung 13 degrees sideways and his forearm turned 95 degrees in
+# raid prep, Zip's forearm 106 in the price alert; Grix's own gestures were already inside every limit).
+# Runs before sweep(), on every anchor, and only touches frames over a limit. Two corrections, each keyed at that frame:
+# * elbow out of its plane: the forearm spins about its own length (lowerarm01) until its hinge lies in the plane the arm
+#   bends in, and the twist bone (lowerarm02) spins back by the same amount, so the hand ends where it was;
+# * forearm turned past palm-up or palm-down: the twist bone turns back to just inside the range (the hand turns with it).
+FIX_OFF_TO = AC.ELBOW_OFF_MAX - 4.0            # where an elbow swung sideways ends up, in degrees
+FIX_TURN_IN = 2.0                              # degrees inside the turn range a fixed forearm ends
+FIX_TURN_MAX = 30.0                            # a forearm further past than this is a wrong pose, left to the report
+
+
+def _signed(a, b, axis):
+    """Signed angle from a to b about axis (all unit-ish mathutils vectors), radians."""
+    return math.atan2(a.cross(b).dot(axis), a.dot(b))
+
+
+def _key(pb, fr):
+    path = "rotation_quaternion" if pb.rotation_mode == "QUATERNION" else "rotation_euler"
+    pb.keyframe_insert(path, frame=fr)
+
+
+def _spin(pb, angle):
+    from mathutils import Matrix
+    pb.matrix_basis = pb.matrix_basis @ Matrix.Rotation(angle, 4, "Y")
+
+
+def fix(scene, rigs, step=1, tag="JOINT FIX"):
+    """Brings each anchor's elbows back into their plane and forearm turns back inside the range at the frames over a
+    limit (see above). Returns {id: number of corrections}. Never raises: a rig it can't read is left as it was."""
+    import bpy
+    out = {}
+    keep = scene.frame_current
+    for gid, rig in rigs.items():
+        try:
+            if rig is None or getattr(rig, "type", "") != "ARMATURE": continue
+            pb = rig.pose.bones
+            sides = [s for s in ("L", "R") if all(pb.get(f"{n}.{s}") for n in ("upperarm01", "lowerarm01", "lowerarm02", "wrist"))]
+            if not sides: continue
+            scene.frame_set(scene.frame_start); bpy.context.view_layer.update()
+            palm_sign = {}
+            for s in sides:
+                W = pb[f"wrist.{s}"].head; mid = pb.get(f"finger3-1.{s}"); i2, i5 = pb.get(f"finger2-1.{s}"), pb.get(f"finger5-1.{s}")
+                if mid and i2 and i5:
+                    n = (mid.head - W).normalized().cross((i5.head - i2.head).normalized())
+                    palm_sign[s] = -1.0 if n.z > 0 else 1.0
+            n_fix = 0
+            for fr in range(scene.frame_start, scene.frame_end + 1, step):
+                scene.frame_set(fr)
+                for m in _measure(rig, sides, palm_sign):
+                    s = m["side"]; lo1, lo2 = pb[f"lowerarm01.{s}"], pb[f"lowerarm02.{s}"]
+                    if m["off"] > AC.ELBOW_OFF_MAX and not m["backward"]:
+                        S, E, W = pb[f"upperarm01.{s}"].head, lo1.head, pb[f"wrist.{s}"].head
+                        c = (E - S).normalized().cross((W - E).normalized()).normalized()
+                        mx = lo1.matrix.to_3x3(); X, Y = mx.col[0].normalized(), mx.col[1].normalized()
+                        tgt = c if X.dot(c) >= 0 else -c
+                        full = _signed(X - Y * X.dot(Y), tgt - Y * tgt.dot(Y), Y)
+                        ang = full * (1.0 - FIX_OFF_TO / max(m["off"], 1e-6))
+                        _spin(lo1, ang); bpy.context.view_layer.update(); _spin(lo2, -ang)
+                        _key(lo1, fr); _key(lo2, fr); n_fix += 1
+                        bpy.context.view_layer.update()
+                    t = m.get("turn")
+                    if t is not None and (AC.SUPINATION_MAX + TURN_SLACK < t <= AC.SUPINATION_MAX + FIX_TURN_MAX
+                                          or -AC.PRONATION_MAX - FIX_TURN_MAX <= t < -AC.PRONATION_MAX - TURN_SLACK):
+                        goal = AC.SUPINATION_MAX - FIX_TURN_IN if t > 0 else -AC.PRONATION_MAX + FIX_TURN_IN
+                        for _ in range(3):   # the measured turn follows the spin closely, not exactly: a few passes
+                            ex = math.radians(t - goal); best = None
+                            for sign in (1.0, -1.0):
+                                base = lo2.matrix_basis.copy(); _spin(lo2, -sign * ex); bpy.context.view_layer.update()
+                                t2 = next((q.get("turn") for q in _measure(rig, [s], palm_sign)), None)
+                                if t2 is not None and (best is None or abs(t2 - goal) < best[0]): best = (abs(t2 - goal), sign, t2)
+                                lo2.matrix_basis = base; bpy.context.view_layer.update()
+                            if not best: break
+                            _spin(lo2, -best[1] * ex); bpy.context.view_layer.update(); t = best[2]
+                            if abs(t - goal) < 3.0: break
+                        _key(lo2, fr); n_fix += 1
+            out[gid] = n_fix
+        except Exception as e:   # never lose a show over the fix pass
+            print("%s %s skipped: %r" % (tag, gid, e), flush=True)
+    scene.frame_set(keep)
+    print("%s: %s" % (tag, out), flush=True)
+    return out
