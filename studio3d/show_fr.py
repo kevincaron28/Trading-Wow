@@ -179,10 +179,15 @@ def build(episodes, budget=None, max_extra=3, timing=None, mode=None, extras=Tru
     budget = S.target(["weekly"], "short") if budget is None else budget
     timing = timing or (lambda b: seconds(b["voice"]))
     # Most news first, the goblin line last (Kevin, Dec 22: facts before filler): the index with its sector, then the index's
-    # first sentence alone, then no index; at each, the goblin line if it still fits.
-    tries = [(i, q) for i in (("full", "short", None) if len(ep["scenes"]) > 1 else (None,)) for q in ((True, False) if extras else (False,))]
-    for index, quip in tries:
-        show = _assemble(ep, dict(index=index, quip=quip))
+    # first sentence alone, then no index; at each, the goblin line if it still fits. In a week with an in-game event
+    # (french.event_scene) its line comes before the goblin line and the index's sector, first with the thing to do, then
+    # its dates alone.
+    quips = (True, False) if extras else (False,); more = len(ep["scenes"]) > 1
+    event = next((s for s in ep["scenes"][1:] if s.get("key_label") == "IN-GAME EVENT"), None)
+    tries = [(i, q, e) for i in (("full", "short") if more else ()) for q in quips for e in ("full", "short")] if event else []
+    tries += [(i, q, None) for i in (("full", "short", None) if more else (None,)) for q in quips]
+    for index, quip, said in tries:
+        show = _assemble(ep, dict(index=index, quip=quip, event=said and event, event_full=said == "full"))
         est = sum(timing(b) for b in show["beats"]); show["estimate"] = round(est, 1)
         if est <= budget: return show
     return show
@@ -204,6 +209,9 @@ def _assemble(ep, flags):
         idx = next((s for s in ep["scenes"][1:] if s.get("key_label") == "MARKET INDEX"), ep["scenes"][1])
         v = idx["voice"] if flags["index"] == "full" else re.split(r"(?<=\.)\s+", idx["voice"])[0]   # its own first sentence
         beat(v, "chart", "story", scene=idx)
+    if flags["event"]:
+        ev = flags["event"]; first, _, rest = ev["voice"].partition("d'après Blizzard. ")
+        beat(ev["voice"] if flags["event_full"] or not rest else first + "d'après Blizzard.", "single", "story", scene=ev, strap=F.LABELS["IN-GAME EVENT"])
     if flags["quip"]:
         q = pick(key, "quip", bank("quip")); beat(q, "single", "aside", emote=QUIP_EMOTE[QUIP.index(q)])
     beat(pick(key, "sign", bank("sign")), "quad", "sign", emote="wave")

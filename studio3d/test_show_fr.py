@@ -49,6 +49,20 @@ class Show(unittest.TestCase):
     def setUp(self):
         self.ep = episode(); self.eps = {"weekly": self.ep}
 
+    def test_event_line(self):
+        """The week's in-game event is said after the market, before the goblin line; a tight show keeps its dates and drops
+        the thing to do, then the goblin line; a week with no event is as before."""
+        s = SF.build(self.eps); SF.check(s, self.eps)
+        ev = next(b for b in s["beats"] if (b["scene"] or {}).get("key_label") == "IN-GAME EVENT")
+        self.assertIn("cadeaux", ev["voice"]); self.assertEqual((ev["speaker"], ev["strap"]), ("grix", "CALENDRIER DU JEU"))
+        roles = [b["role"] for b in s["beats"]]
+        self.assertLess(s["beats"].index(ev), roles.index("aside")); self.assertLessEqual(s["estimate"], 40)
+        tight = SF.build(self.eps, budget=s["estimate"] - 6); SF.check(tight, self.eps)
+        said = [b["voice"] for b in tight["beats"] if (b["scene"] or {}).get("key_label") == "IN-GAME EVENT"]
+        self.assertEqual(said, ["Dans le jeu, la Fête du Voile d'hiver dure toute la semaine, jusqu'au 2 janvier, d'après Blizzard."])
+        none = {"weekly": dict(self.ep, scenes=self.ep["scenes"][:-1])}
+        self.assertFalse([b for b in SF.build(none)["beats"] if "Dans le jeu" in b["voice"]])
+
     def test_shape_and_check(self):
         s = SF.build(self.eps); SF.check(s, self.eps)
         roles = [b["role"] for b in s["beats"]]
@@ -65,8 +79,8 @@ class Show(unittest.TestCase):
 
     def test_fits_a_short_and_keeps_news_before_the_goblin_line(self):
         s = SF.build(self.eps)
-        self.assertLessEqual(s["estimate"], 32.0)
-        tight = SF.build(self.eps, budget=22.0)
+        self.assertLessEqual(s["estimate"], 40.0)   # the weekly's own aim (show_script.MORE_LENGTH), with the event line
+        tight = SF.build(self.eps, budget=22.0)   # too tight for the event too
         self.assertNotIn("aside", [b["role"] for b in tight["beats"]])
         self.assertLessEqual(tight["estimate"], 22.0)
 

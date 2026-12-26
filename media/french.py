@@ -189,7 +189,7 @@ RULESETS = {"PvP": "JcJ", "RP-PvP": "JdR-JcJ", "RP": "JdR", "Normal": "Normal", 
 LABELS = {"TOP GAINER": "PLUS FORTE HAUSSE", "TOP FALLER": "PLUS FORTE BAISSE", "MARKET INDEX": "INDICE DU MARCHÉ",
           "INDEX BOARD": "TABLEAU DES INDICES",
           "FLIP SCORECARD": "BILAN DES REVENTES", "GOLD TRADED": "OR ÉCHANGÉ", "RECORD HIGH": "NOUVEAU SOMMET",
-          "TOP CRAFT": "MEILLEUR ARTISANAT", "RAID MARKET": "MARCHÉ DU RAID"}
+          "TOP CRAFT": "MEILLEUR ARTISANAT", "RAID MARKET": "MARCHÉ DU RAID", "IN-GAME EVENT": "CALENDRIER DU JEU"}
 SECTORS = {"herbs": "Herbes", "ores": "Minerai", "cloth": "Tissu", "leather": "Cuir", "enchanting": "Matériaux d'enchantement",
            "elemental": "Matériaux élémentaires", "consumables": "Consommables", "raidprep": "Préparation de raid"}
 # Fixed words the renderers draw themselves (broadcast_v2 bars, market_chart and line_chart labels). They pass through
@@ -238,6 +238,45 @@ def move_phrase(c):
 def direction(c):
     """The index's move: 'a monté de 4,5 pour cent', 'est resté stable'."""
     return "est resté stable" if c == 0 else f"{'a monté' if c > 0 else 'a baissé'} de {speech_pct(c)}"
+
+
+# Blizzard's highlights (src/data/events.json) in French, by their exact English text: a highlight that changes there, or
+# isn't here, is left out rather than guessed.
+FAITS = {"Holiday quests start in Orgrimmar and Ironforge.": "Les quêtes de la fête commencent à Orgrimmar et à Forgefer.",
+         "Greatfather Winter is in the Valley of Strength in Orgrimmar, and in the Commons in Ironforge.":
+             "Le Grandpère Hiver vous attend à Orgrimmar, dans la vallée de la Force, et à Forgefer, dans la salle commune.",
+         "Ice Cold Milk comes from any innkeeper.": "Pour le lait glacé, n'importe quel aubergiste fait l'affaire.",
+         "On December twenty-fifth, Greatfather Winter leaves presents under the tree.":
+             "Le 25 décembre, le Grandpère Hiver laisse des cadeaux sous l'arbre."}
+MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+
+
+def event_scene(start, events=None):
+    """The in-game event of the week that opens on `start` (the reset day), in French, or None: the same event, dates and
+    Blizzard source as the English weekly's IN-GAME EVENT card (media/game_events.py). Its French name comes from the
+    calendar and its one thing to do from FAITS, so an event with no French name says nothing."""
+    import game_events as GE
+    if not GE.on(): return None
+    for ev in GE.calendar() if events is None else events:
+        m = GE.week_moment(ev, start); nom = (ev.get("name") or {}).get("fr")
+        if not m or not nom: continue
+        kind, a, b = m
+        la = f"la {nom}" if nom.startswith(("Fête", "Foire", "Semaine")) else nom
+        def jour(d): return f"{JOURS[d.weekday()]} {'1er' if d.day == 1 else d.day} {MOIS[d.month - 1]}"
+        def court(d): return f"{'1er' if d.day == 1 else d.day} {MONTHS[d.month - 1]}"
+        quand = {"starts": f"commence {jour(a)}", "both": f"commence {jour(a)} et finit {jour(b)}",
+                 "ends": f"finit {jour(b)}", "runs": f"dure toute la semaine, jusqu'au {jour(b).split(' ', 1)[1]}"}[kind]
+        lead = f"Dans le jeu, {la} {quand}, d'après Blizzard."
+        # A dated moment of this week first (Dec 25's presents), else one thing to do: only what FAITS has in French.
+        last = min(b, start + dt.timedelta(days=6))
+        dated = [h for h in GE.highlights(ev, max(start, a), ("date",)) if dt.date.fromisoformat(h["day"]) <= last]
+        said = [FAITS[h["text"]] for h in dated + GE.highlights(ev, start, ("do",)) if h["text"] in FAITS][:1]
+        metric = {"starts": f"DÈS {JOURS[a.weekday()]}", "both": f"{court(a)} AU {court(b)}", "ends": f"FINIT {JOURS[b.weekday()]}",
+                  "runs": "TOUTE LA SEMAINE"}[kind].upper()
+        return dict(label=LABELS["IN-GAME EVENT"], key_label="IN-GAME EVENT", title=nom, metric=metric, tone="gold", event=ev["id"],
+                    voice=" ".join([lead] + said), note=f"Dates de Blizzard : {court(a)} au {court(b)}")
+    return None
 
 
 def weekly_episode(r, catalog, key, now, manual=False):
@@ -364,6 +403,8 @@ def weekly_episode(r, catalog, key, now, manual=False):
         if label in scenes: ep["scenes"].append(scenes[label])
         else: print("French weekly: no French scene for", label)
     if len(ep["scenes"]) < 2: return None
+    event = event_scene(dt.date.fromisoformat(key[:10]))   # last, as in the English weekly: never instead of a story
+    if event: ep["scenes"].append(event)
     ticker = [(f"{name(catalog, x[0]).upper()} {pct(x[3])}", P.tone(x[3])) for x in risers[1:5] + fallers[1:5]]
     ep["ticker"] = ticker[:8]
     ep["anchor"] = "grix"; ep["cta"] = CLOSE_CTA[0]
@@ -376,6 +417,7 @@ def figures(ep):
     out = {}
     for s in ep["scenes"]:
         k = s.get("key_label") or s["label"]
+        if k == "IN-GAME EVENT": continue   # dates only, no market figure
         out[k] = {f: s.get(f) for f in ("before", "after", "item", "icon_item", "index_id") if s.get(f) is not None}
     return out
 

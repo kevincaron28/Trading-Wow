@@ -81,10 +81,11 @@ SHORT_KEEP = {"daily": 2, "weekly": 2, "alert": 2, "raid": 2, "news": 3, "gap": 
 # card) and one money tip (flip of the day, flip scorecard or top craft);
 # raid prep says its index and one shopping list card with the top three items (produce.py raid_list). To make room, a Short
 # has no tradeskill aside and a shorter hello. These shows get their own length; GOLDCANDLE_MORE_INFO=off gives back the old.
-MORE_KEEP = {"daily": 4, "weekly": 4, "alert": 3, "raid": 3}
+MORE_KEEP = {"daily": 4, "weekly": 4, "alert": 5, "raid": 3}
 # (aim by word estimate, hard maximum of the real voiced show) in seconds; real voices run about a fifth over the estimate
 # Kevin, Dec 23 ("the script seems very basic, no analysis no stats"): a price alert says the price against its usual one,
-# how the move built up (produce.py PRICE TRAIL) and how busy the market is, so it gets the daily's length.
+# how the move built up (produce.py PRICE TRAIL) and how busy the market is, so it gets the daily's length. Dec 26 (ROADMAP A2, A3):
+# also whether it jumped like this before and what moved with it, when there is something to say (media/alert_context.py).
 MORE_LENGTH = {"daily": (40.0, 48.0), "weekly": (40.0, 48.0), "raid": (30.0, 36.0), "alert": (40.0, 48.0)}
 TIP = ("FLIP OF THE DAY", "FLIP SCORECARD", "TOP CRAFT")
 # Grix's track record (Kevin, Dec 25: "All five"; media/track_record.py): the daily opens on yesterday's call and what its
@@ -591,8 +592,9 @@ def more_order(kind, ep, skip_lead=False):
     if kind == "raid":
         first = [i for i in n if lab(i) == "RAID PREP INDEX"] + [i for i in n if lab(i) == "SHOPPING LIST" and sc[i].get("rows")]
         out = first + [i for i in n if i not in first]
-    elif kind == "alert":   # the price, then the market's sales (Grix's call rests on them), then how the move built up
-        out = [0] + [i for i in n if lab(i) == "MARKET ACTIVITY"] + [i for i in n if i and lab(i) != "MARKET ACTIVITY"]
+    elif kind == "alert":   # the price, the market's sales (Grix's call rests on them), then what is newest to a trader
+        rank = ("MARKET ACTIVITY", "PAST JUMPS", "PAST DROPS", "SAME RECIPES", "PRICE TRAIL")
+        out = [0] + sorted([i for i in n if i], key=lambda i: rank.index(lab(i)) if lab(i) in rank else len(rank))
     else:
         tip = ([i for i in n if lab(i) in PAYDAY] or [i for i in n if lab(i) in TIP])[:1]   # a paying cooldown is the day's tip
         board = [i for i in n if lab(i) == "INDEX BOARD"]
@@ -605,7 +607,9 @@ def more_order(kind, ep, skip_lead=False):
 def segment_scenes(kind, ep, keep, skip_lead=False):
     if more_info() and (kind in MORE_KEEP or kind == "raid") and (kind != "raid" or any(s.get("rows") for s in ep["scenes"])):
         picked = more_order(kind, ep, skip_lead)[:keep]
-        if kind == "alert": return sorted(picked)   # an alert airs in produce.py's order: price, trail, sales
+        if kind == "alert":   # aired as: price, trail, past jumps, what moved with it, sales (Grix's call follows them)
+            air = ("PRICE TRAIL", "PAST JUMPS", "PAST DROPS", "SAME RECIPES", "MARKET ACTIVITY")
+            return sorted(picked, key=lambda i: (i != 0, air.index(ep["scenes"][i].get("label")) if ep["scenes"][i].get("label") in air else -1, i))
         if kind == "raid":   # kept by importance (index, list, then sales), aired as index, what raiders bought, the list
             lab = lambda i: ep["scenes"][i].get("label")
             air = sorted(picked, key=lambda i: (lab(i) != "RAID PREP INDEX", lab(i) != "RAID CONSUMABLES", picked.index(i)))

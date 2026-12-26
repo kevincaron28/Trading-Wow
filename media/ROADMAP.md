@@ -750,8 +750,8 @@ ideas to make this polished and professional? (free ai)", then "Start both" (Fre
   French recogniser: "hausse" now right both times; still blurred: "Saphir" in the hook ("sa fière"), "Gentepression" in the
   goblin line; "gobelins" heard as "goblins". The wall screen showed "US • PVP HORDE" in run 409 (fixed on the branch, not yet
   seen in a render). Left: [ ] merge on Kevin's yes, [ ] "Saphir" in the hook and "Gentepression" (more spoken spellings, or
-  drop that goblin line), [ ] his OK of the first episode, then the switch file on main. Later ideas: [ ] a French look for the host's model (a different jacket or hat), [ ]
-  the in-game event card (N6) in French. Samples: `goldcandle-french-weekly/`.
+  drop that goblin line), [ ] his OK of the first episode, then the switch file on main. Later ideas: [ ] a French look for the host's model (a different jacket or hat), [x]
+  the in-game event card (N6) in French (Dec 26, see N6). Samples: `goldcandle-french-weekly/`.
 - [ ] **N2. Free AI wording pass.** `studio3d/script_polish.py` rewords each English show's lines once at plan time, before
   voicing, with a free open model on the plan runner (llama.cpp and Qwen2.5-1.5B-Instruct, Apache-2.0; GitHub Models closed
   July 30, 2026). Hard gate per line: figures unchanged and in order, names kept and none added, up/down and fact words kept,
@@ -794,7 +794,7 @@ ideas to make this polished and professional? (free ai)", then "Start both" (Fre
   `goldcandle-long-weekly.yml` after the Tuesday podcast run). The 3D weekly Short stays the Short (TikTok, Instagram,
   Facebook, Shorts). Posting: YouTube only, once the switch file `GOLDCANDLE_LONG_WEEKLY` is on main (off). Who: Claude;
   Kevin watches the first one and says yes. Size: M. Status: PR 394. Samples: `goldcandle-roadmap-2026-12-23/long-weekly/`. Merged Dec 23 (PR 394), off until Kevin watches the first one.
-- [x] **N6. In-game events in the shows (Kevin, Dec 23: "we should also mention in game wow events? like winter veil etc in episodes when they start when they end important things to do in the event or things not to miss").** An IN-GAME EVENT card in the daily (first day, the two days before the last, last day) and the weekly Short, an event segment in the podcast (dates, highlights, what not to miss before it ends, the event basket's moves), and first and last-day hellos. Facts only from Blizzard's post via `src/data/events.json` highlights (Winter Veil from news 24315750, its WoW: Forever section); basket moves only from our prices, no causes, no advice. `media/game_events.py`. Switch `GOLDCANDLE_EVENTS=off`. Stills: `goldcandle-roadmap-2026-12-23/events/`. Who: Claude. Size: M. Done: merged Dec 23 (PR 400). Open: the French weekly and the long weekly don't carry it yet.
+- [x] **N6. In-game events in the shows (Kevin, Dec 23: "we should also mention in game wow events? like winter veil etc in episodes when they start when they end important things to do in the event or things not to miss").** An IN-GAME EVENT card in the daily (first day, the two days before the last, last day) and the weekly Short, an event segment in the podcast (dates, highlights, what not to miss before it ends, the event basket's moves), and first and last-day hellos. Facts only from Blizzard's post via `src/data/events.json` highlights (Winter Veil from news 24315750, its WoW: Forever section); basket moves only from our prices, no causes, no advice. `media/game_events.py`. Switch `GOLDCANDLE_EVENTS=off`. Stills: `goldcandle-roadmap-2026-12-23/events/`. Who: Claude. Size: M. Done: merged Dec 23 (PR 400). Dec 26, branch `claude/goldcandle-events-fr`, waits for Kevin's yes: the French weekly says the event with its French name, Blizzard's dates and one thing to do (`french.event_scene`, `show_fr.py`), and the long weekly gives the podcast's event segment its own name and cards (`long_weekly.event_card`). After merge: look at the Tuesday Dec 29 French show (event ends Saturday, January 2).
 - [ ] **N5. Spotify for the podcast.** After the first public episode (Tuesday Dec 29), claim the show on Spotify for
   Creators with the feed `https://data.kcaron.top/podcast/feed.xml` and the code Spotify emails to kcaronprojects@gmail.com.
   Kevin, Dec 23: he'll connect that Gmail so a session can paste the feed and read the code; accepting Spotify's terms stays
@@ -839,13 +839,15 @@ Labelled A1, A2 ... so they never clash with other numbers.
   faction gap no longer repeat the hook's percent either (the gap says each side's sales a day instead). Preview:
   `studio3d/alert_preview.py` and workflow `goldcandle-alert-preview.yml` (text only, never posts). Who: Claude. Size: M.
   Status: done, merged Dec 23 (PR 411). Left: read the first real alert made with it.
-- [ ] **A2. Related items.** Name the items that moved with the alert's item (the same tradeskill's mats, the recipe it goes
-  into). Not collected yet: the recipes list (`src/data/recipes.json`) links crafts to their mats, but no daily file says
-  which related items moved the same hour. Who: Claude (collector change + a scene). Size: M. Status: idea.
-- [ ] **A3. What drives demand, and whether it holds.** Only facts we can count: whether the item spiked before and how long
-  those spikes lasted (needs a longer alert history than `alert_history.py`'s 7 days of item ids: each past alert's price
-  over the next 24 h), and an in-game event or Blizzard change on the same day (`game_events.py`, `news.py`). No guessed
-  causes or forecasts (rule 1). Who: Claude. Size: M. Status: idea.
+- [ ] **A2. Related items.** Built Dec 26 with A3 (`media/alert_context.py`), PR waits for Kevin's yes. SAME RECIPES card: what the
+  alert's item is made of, or what is made with it, when that moved 10 percent or more the same way in the same 24 hours (real
+  case, Dec 24: Cerulean Dye up 53 percent, its Frilled Lichen up 29). From `src/data/recipes.json` and each item's hourly
+  rows; vendor items, copper prices and items that hardly sell are left out. No collector change was needed. Who: Claude. Size: M.
+- [ ] **A3. Whether it holds.** Built Dec 26, same PR. PAST JUMPS card: how often the item's daily price sat 50 percent or more from
+  the week before, and how fast half of that was gone (real cases: Scorpok Pincer, Dec 25: twice before in 38 days, half gone by
+  the next day both times; Elemental Earth: 3 times, within 2 days). Past facts only, no forecast. The alert keeps its length: when
+  time is short the PRICE TRAIL goes first. `GOLDCANDLE_ALERT_CONTEXT=off` turns both off. Left out on purpose: naming an in-game
+  event or Blizzard change of the same day, because next to a jump it reads as the cause. Who: Claude. Size: M.
 
 ### Phase 13: whole-show audit for a professional finish (Kevin, Dec 22)
 Kevin, Dec 22: "a total system audit with your recommendations after todays work, go over all animation, scripts, decore,

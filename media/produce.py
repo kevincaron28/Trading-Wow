@@ -1,5 +1,6 @@
 """Generate English GoldCandle video episodes from its public, versioned JSON feed."""
 from __future__ import annotations
+import alert_context
 import argparse, datetime as dt, hashlib, json, os, re, math, pathlib, time, urllib.request
 from zoneinfo import ZoneInfo
 from render import render
@@ -647,6 +648,13 @@ def alert_episode(latest,catalog,key,now,history_loader=None,recent=()):
             voice=activity,
             # Kevin, Dec 22 ("can we add visual for the alersts also"): sold and listed as two bars, the figures the voice says
             rows=[dict(key="SOLD IN 24H",label=f"{sold:,.0f}",value=float(sold),best=True),dict(key="LISTED NOW",label=f"{listed:,.0f}",value=float(listed))])]
+    # Has it jumped like this before, and did what shares its recipes move too (media/alert_context.py, ROADMAP A2 and A3)
+    if hours:
+        def rows_of(i):
+            if int(i)%64 not in shards:shards[int(i)%64]=history_loader(int(i)%64)
+            return (shards[int(i)%64].get("items",{}).get(str(i)) or {}).get("h",[])
+        daily=(shards[int(item)%64].get("items",{}).get(str(item)) or {}).get("d",[])
+        ep["scenes"]+=alert_context.scenes(item,title,c,ALERT_MOVE,latest,int(stamp)//3600,daily,rows_of,lambda i:name(catalog,i),lambda x:speech_pct(abs(x)))
     ep["scenes"][0]["before_key"]="7D AVERAGE";ep["scenes"][0]["after_key"]="MARKET NOW"
     ep["ticker"]=[(f"7D AVG {gold(avg)}","gold"),(f"NOW {gold(market)}",tone(c)),(f"SOLD 24H {sold:,.0f}","gold"),(f"LISTED {listed:,.0f}","gold")]
     ep["item"]=ep["scenes"][0]["item"]=item;return sign_off(ep)

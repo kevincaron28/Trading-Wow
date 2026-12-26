@@ -63,6 +63,7 @@ SEGMENTS = {
     "record highs": ("THE RECORD BOOK", "The record book: new highs"),
     "item of the week": ("ITEM OF THE WEEK", "Item of the week"),
     "workbench": ("THE WORKBENCH", "The Workbench: flips and crafts"),
+    "event calendar": ("EVENT CALENDAR", "The event calendar: what's on in the game"),
     "newsroom": ("FROM THE NEWSROOM", "Blizzard news of the week"),
     "faction gap": ("ACROSS THE COUNTER", "Across the Counter: Horde and Alliance"),
     "sign-off": ("SEE YOU NEXT WEEK", "Sign-off"),
@@ -278,6 +279,28 @@ def sold_note(text):
     return " • ".join(bits)
 
 
+def event_card(text, tab, ctx):
+    """An event-calendar line's card: the event's name and last day from the dates line (said in words, shown as "JAN 2"),
+    then Blizzard's highlights as words under the event's name, then its goods' seven-day moves. None: not such a line."""
+    import game_events as GE
+    said = [(GE.MONTHS.index(m) + 1, GE.ORDINAL.index(d) + 1) for m, d in
+            re.findall(rf"\b({'|'.join(GE.MONTHS)}) ({'|'.join(sorted(GE.ORDINAL, key=len, reverse=True))})\b", text)]
+    m = re.match(r"The (?P<n>.+?) (?:is on in WoW Forever\.|starts )", text)
+    if m and len(said) >= 2:
+        ctx["event"] = m.group("n"); ctx["said"] = []
+        (am, ad), (bm, bd) = said[0], said[1]; soon = " starts " in text
+        return dict(label="IN-GAME EVENT", title=ctx["event"], tone="gold", tab=tab,
+                    metric=f"{'FROM' if soon else 'UNTIL'} {GE.MONTHS[(am if soon else bm) - 1][:3].upper()} {ad if soon else bd}",
+                    note=f"Blizzard's dates: {GE.MONTHS[am - 1]} {ad} to {GE.MONTHS[bm - 1]} {bd}")
+    name = ctx.get("event")
+    if not name: return None
+    if text.startswith(f"In the {name} basket: "):
+        moves = [x[:1].upper() + x[1:] for x in re.split(r"(?<=[.!?])\s+(?=[A-Z])", text.split(": ", 1)[1]) if x]
+        return dict(text=moves, label="EVENT GOODS", title=name, tab=tab)
+    ctx.setdefault("said", []).append(re.sub(r"^From Blizzard's post: ", "", text))
+    return dict(text=list(ctx["said"]), label="IN-GAME EVENT", title=name, tab=tab)
+
+
 def parse_card(seg: str, text: str, k: int, ctx: dict) -> dict | None:
     """A card scene (broadcast_v2.card_static's shape) or a text card {"text": ...} for one fact line, from its words only.
     k: the fact's number inside its segment (0 = first). ctx: kept between the lines of a segment (item of the week, news)."""
@@ -346,6 +369,9 @@ def parse_card(seg: str, text: str, k: int, ctx: dict) -> dict | None:
         if m: ctx["item"] = m.group("n"); ctx["said"] = []
         ctx.setdefault("said", []).append(text)
         return dict(text=list(ctx["said"]), label="ITEM OF THE WEEK", title=ctx.get("item") or "Item of the week", tab=seg_tab)
+    if seg == "event calendar":   # media/game_events.podcast_segment's lines: the dates, Blizzard's highlights, the basket
+        card = event_card(text, seg_tab, ctx)
+        if card: return card
     if seg == "newsroom":
         m = re.match(r"From (\w+day): (.+)", text)
         if m: ctx["day"] = m.group(1); ctx["said"] = [m.group(2)]
