@@ -5,6 +5,8 @@ on:
   pull_request:
     paths:
       - 'src/lib/leveling.ts'
+      - 'src/lib/gathering.ts'
+      - 'src/data/gathering.ts'
       - 'src/lib/lang/levelup.ts'
       - 'src/data/leveling.json'
       - 'src/ui/LevelUpView.tsx'

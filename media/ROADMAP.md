@@ -81,7 +81,7 @@ has seen or heard a first private sample. The hard rules in `media/AI_HANDOFF.md
 
 - [ ] **28. Weekly GoldCandle podcast on Spotify.** An 8 to 12 minute audio version of the weekly reset: Grix hosts, Zip reacts, made from the same weekly recap file as the Tuesday Short, with no video render. Free tools and free hosting only. Who: Claude builds; Kevin answers the questions below and owns the Spotify account. Size: L. Status: planned (Kevin, Dec 20: "plan the podcast and add to roadmap for a future update"). Dec 22: step 1 built (Kevin: "start the weekly podcast in parallel"): `media/podcast.py` (Grix hosts, Zip reacts, Fenwick reads the market index, Mags the flips, crafts and raid supplies), `podcast_cover.py` (3000 px), `podcast_feed.py` (RSS for hosting B, not uploaded), `voice_compare.py` (Kevin: "refine voices before the podcast ... less robot") and two private workflows; a full week reads in about 5 minutes until the news and faction gap segments are added. Next: Kevin picks the voice and answers the questions below; the suggested defaults are 8 to 12 min, Grix and Zip with Fenwick on news weeks, hosting B, Tuesday noon, Spotify first, "GoldCandle Weekly", kcaronprojects@gmail.com Dec 23: a private episode passed every Apple and Spotify check and the feed fixes merged (PR 391); Kevin: "i love the podcast", "Start posting": posting on (switch file `GOLDCANDLE_PODCAST_AUTOPOST`, PR 395), first public episode Tuesday Dec 29 at noon Toronto. Spotify step: N5.
 - [ ] **29. Grix and the show inside the GoldCandle app.** The latest episode, Grix's weekly take and Grix as the app's guide, inside the app (this repo: `src/`, Android through Capacitor, version 1.7.0). Who: Claude builds; Kevin picks the pieces and approves screenshots. Size: M for the first app update, L for everything. Status: planned (Kevin, Dec 20: "a way to integrate grix and this project in the goldcandle app"). Dec 22: piece 1 is done another way (the app's Today's show card and episode list read `shows.json`, Dec 21). Next step: pieces 2 and 3 together in one app update (Grix's weekly take on the recap screen, Grix on the welcome tour and empty screens), English Grix lines, linking out to YouTube so the privacy policy stays as it is; screenshots for Kevin before any release
-- [ ] **51. Profession leveling calculator in the GoldCandle app.** Pick a profession, your skill and your goal, and get the cheapest crafts to level it at today's prices on your own auction house, with one shopping list (plan below). Who: Claude builds; Kevin approves screenshots before a release. Size: M for the first version, L for everything. Status: built Dec 26 on branch `claude/level-up-calculator` (all eight professions, recipe source choice, backup crafts, shopping list and the copied line for the addon), waiting for Kevin's yes to merge and for the addon's paste box (GL1) (Kevin, Dec 25: "add to goldcandle application roadmap, a level up profession calculator like wowcraft.io"). Next step: merge on his yes, then the "Still to do" list in the plan.
+- [ ] **51. Profession leveling calculator in the GoldCandle app.** Pick a profession, your skill and your goal, and get the cheapest crafts to level it at today's prices on your own auction house, with one shopping list (plan below). Who: Claude builds; Kevin approves screenshots before a release. Size: M for the first version, L for everything. Status: merged Dec 26 on Kevin's word (PR 450: eight crafting professions, recipe source choice, backup crafts, shopping list and the copied line for the addon). Mining with smelting, Herbalism, Skinning and Fishing are built on branch `claude/level-up-gathering`, so all twelve professions are in (Kevin, Dec 26: "make sure all professions are in the level up calculator we didnt foget any primary or secondary"), waiting for his yes to merge. The website copy and app 1.9.0 wait for the addon's paste box (GL1) and his yes (Kevin, Dec 25: "add to goldcandle application roadmap, a level up profession calculator like wowcraft.io"). Next step: merge on his yes, then the "Still to do" list in the plan.
 
 #### Plan for item 28: the weekly podcast
 **What it is.** An audio show each week, after the US reset recap is ready. Grix reads the week's verified figures and
@@ -195,7 +195,7 @@ common size; check Spotify's and Apple's current cover rules when building.
 Kevin gave: skill range in, ordered crafts and total cost out. GoldCandle's is its own: our design, our hourly Blizzard
 prices and recipe data built from the game's tables. Copy no text, layout or data from WoWCraft.
 
-**Built Dec 26, 2026 (branch `claude/level-up-calculator`).** Explore > Markets > Level up, next to Crafts.
+**Built Dec 26, 2026 (PR 450, merged).** Explore > Markets > Level up, next to Crafts.
 - Data: `src/data/leveling.json`, written by `collector/build-leveling.ts` (2,398 recipes with yellow and grey skill, 176 of them
   enchants; how to run it is in docs/DATA.md). `src/data/recipes.json` and the Crafts list are unchanged.
 - Where recipes are learned: `collector/recipe-sources.txt`, read Dec 26 from Warcraft Wiki's WoW Forever recipe pages (CC BY-SA 4.0,
@@ -204,14 +204,23 @@ prices and recipe data built from the game's tables. Copy no text, layout or dat
   Merchants' names and places are in for the 27 recipes that the cheapest routes bought on Dec 26 (`src/data/recipeMerchants.ts`).
 - Route: `src/lib/leveling.ts`, the addon's method plus a tidy pass that drops a recipe used for a few points only when that is
   cheaper or costs at most 0.2% more. `tidy: false` gives the addon's own route (tested).
-- Also in: rank training in the total (5s, 50s, 5g, from players' WoW Forever guides; unknown for Cooking and First Aid), making
+- Also in: rank training in the total (5s, 50s, 5g, from players' WoW Forever guides; the books and quests of Cooking, First Aid and Fishing with who has them), making
   bolts, leather and powder yourself when cheaper, using up what earlier steps made, what a merchant pays for the crafts,
   7-day average prices, what the leftover crafts could bring on the auction house (at most one day of sales each, after the cut),
   what the list's materials cost on each of the last 30 days, and "only N listed" where the house holds less than the list needs.
 - The copied line is `GC1;<name>;<item id>x<units>@<most copper each>;...;#<items>`, agreed with the addon side
   (`docs/GOLDCANDLE_LIST_FORMAT.md` in the Guilded repo). The most to pay is today's price plus 10%.
 
-**Still to do.** Trainer prices and the other merchants (seen in game: the addon records both, so they can come from its saved
+**Every profession, built Dec 26 (branch `claude/level-up-gathering`).** WoW Forever has nine primary and three secondary professions
+(Icy Veins and Warcraft Tavern list the same twelve; the game's recipe tables hold no other, only the rogue's Poisons, a class skill). Jewelcrafting, Inscription and Archaeology
+aren't in it.
+- Mining: smelts bought ore from 1 to 140 and 155 to 185, where a smelt gives points, and says what to mine for the rest; one tick
+  turns it into a mining guide only. Herbalism, Skinning and Fishing: what to gather, from which skill, where, for the player's side,
+  with today's price, the beast level a skill can skin, the skill that loses no fish, and the lure to buy.
+- Facts and sources: `src/data/gathering.ts`, `src/lib/gathering.ts`. How many nodes, beasts or catches a point takes is in no
+  source, so the app says so and gives no number. Zone and beast names are in English in every language.
+
+**Still to do.** Trainer prices (ranks of the gathering and secondary professions included) and the other merchants (seen in game: the addon records both, so they can come from its saved
 data); reagent counts of enchants after the Dec 16 hotfixes (8 of 56 Enchanting recipes that make an item had changed, all above skill
 225; five enchants the routes use, two of them above 225, match Wowhead's WoW Forever pages); disenchanting the results; French
 names of the enchants trainers teach (they show in English); backup crafts and the recipe

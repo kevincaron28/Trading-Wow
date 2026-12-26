@@ -7,6 +7,7 @@
  * Serves dist/ on 127.0.0.1 (prices come from the real data host) and, in English then French: 1 Explore > Markets >
  * Level up, 2 the route, 3 a step opened with its backup crafts, 4 the shopping list and its cost day by day, 5 the recipes left out. It also
  * swaps a backup craft in, copies the list for the addon and checks both, and fails when a screen is wider than the phone.
+ * Mining, Herbalism, Skinning and Fishing get three pictures each of their guide.
  * --log 1 also prints every picture as base64 lines in the run log.
  */
 import { createServer } from "node:http";
@@ -43,8 +44,8 @@ const browser = await chromium.launch();
 const problems = [];
 const shots = [];
 
-/** `profession`: the chip's place in the list (0 Alchemy ... 7 Tailoring). */
-async function run(lang, first, { width = 390, height = 844, profession = 7, from = "1", to = "300", theme = "dark" } = {}) {
+/** Opens Explore > Markets > Level up in a fresh app, on one profession (its skill line id). */
+async function open(lang, first, { width = 390, height = 844, profession = 197, from = "1", to = "300", theme = "dark" } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, colorScheme: theme, locale: lang === "fr" ? "fr-CA" : "en-US", permissions: ["clipboard-read", "clipboard-write"] });
   await ctx.addInitScript(([l, th]) => {
     if (!localStorage.getItem("goldline:v2")) localStorage.setItem("goldline:v2", JSON.stringify({ onboarded: true, lang: l, theme: th, faction: "horde" }));
@@ -66,16 +67,36 @@ async function run(lang, first, { width = 390, height = 844, profession = 7, fro
   await page.locator(".mode-switch .seg button").nth(1).click();
   // Level up is the 8th Explore view (VIEWS in src/ui/ExploreScreen.tsx).
   await page.locator(".chips.wrap .chip").nth(7).click();
-  await page.waitForSelector(".levelup .lv-total", { timeout: 60_000 });
-  await page.locator(".levelup .chips.small .chip").nth(profession).click();
+  await page.waitForSelector(".levelup .lv-profs", { timeout: 60_000 });
+  await page.locator(`.levelup [data-profession="${profession}"]`).click();
   for (const [i, value] of [from, to].entries()) {
     await page.locator(".lv-field input").nth(i).fill(value);
     await page.locator(".lv-field input").nth(i).press("Enter");
   }
   await page.waitForTimeout(2_000);
+  const top = (selector, i = 0) => page.locator(selector).nth(i).evaluate((el) => { el.scrollIntoView({ block: "start" }); window.scrollBy(0, -70); });
+  return { page, ctx, who, shot, top };
+}
+
+/** A gathering profession: the guide's first screen, then a later stretch of it. */
+async function guide(lang, first, name, options) {
+  const { page, ctx, who, shot, top } = await open(lang, first, options);
+  await page.waitForSelector(".levelup .lv-guide", { timeout: 60_000 });
+  await page.waitForTimeout(2_000);
+  await shot(`${name}`);
+  const steps = await page.locator(".levelup .lv-guide").count();
+  if (!steps) problems.push(`${who}: ${name} has no guide`);
+  await top(".levelup .rows");
+  await shot(`${name}-guide`);
+  await top(".levelup .lv-guide", Math.min(steps - 1, 3));
+  await shot(`${name}-later`);
+  await ctx.close();
+}
+
+async function run(lang, first, options) {
+  const { page, ctx, who, shot, top } = await open(lang, first, options);
   await shot("levelup");
 
-  const top = (selector, i = 0) => page.locator(selector).nth(i).evaluate((el) => { el.scrollIntoView({ block: "start" }); window.scrollBy(0, -70); });
   await top(".lv-total");
   await shot("levelup-route");
   const steps = await page.locator(".levelup .rows .row").count();
@@ -122,9 +143,14 @@ async function run(lang, first, { width = 390, height = 844, profession = 7, fro
 }
 
 await run("en", 1);
-await run("fr", 11, { profession: 3, from: "60", to: "225" });
+await run("fr", 11, { profession: 333, from: "60", to: "225" });
 // A small phone (320 x 568, the smallest screens the app supports), in French and light colors: the longest texts.
-await run("fr", 21, { width: 320, height: 568, profession: 2, theme: "light" });
+await run("fr", 21, { width: 320, height: 568, profession: 185, theme: "light" });
+await guide("en", 31, "mining", { profession: 186 });
+await guide("en", 41, "herbalism", { profession: 182 });
+await guide("en", 51, "skinning", { profession: 393, from: "60" });
+await guide("en", 61, "fishing", { profession: 356 });
+await guide("fr", 71, "peche", { width: 320, height: 568, profession: 356, theme: "light" });
 await browser.close();
 server.close();
 if (o.log === "1") {

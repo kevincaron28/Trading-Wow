@@ -497,6 +497,10 @@ node collector/build-leveling.ts --recipes ../Guilded/data/recipes/recipes.csv -
 - `--data` is a checkout of the `data` branch: `items.json` and `tip/` hold the recipe items and the skill they ask for.
 - `collector/recipe-sources.txt` says how recipes are learned (Warcraft Wiki, community data, CC BY-SA 4.0). A name that matches
   no recipe, or a skill at or above the recipe's grey skill, is printed and left out.
+- Mining's rows are its smelts that still give points (copper to gold bars); the builder leaves out those that are grey as soon as
+  they can be learned.
+- `src/data/gathering.ts` (kept by hand) holds the guides for Mining, Herbalism, Skinning and Fishing: skills per vein and herb,
+  zones, beasts and lures, each with its source in the file's head.
 - The merchant price of a recipe is Blizzard's purchase price, used only where the source list says a merchant sells it.
 
 Checks on 26 Dec 2026: 715 of 767 recipe items matched one recipe by name alone; the route's craft counts agree with

@@ -22,7 +22,7 @@ import { join } from "node:path";
 import { parseCsv } from "./game-tables.ts";
 
 export const LEVEL_PROFESSIONS: Readonly<Record<string, number>> = {
-  Alchemy: 171, Blacksmithing: 164, Cooking: 185, Enchanting: 333, Engineering: 202, "First Aid": 129, Leatherworking: 165, Tailoring: 197,
+  Alchemy: 171, Blacksmithing: 164, Cooking: 185, Enchanting: 333, Engineering: 202, "First Aid": 129, Leatherworking: 165, Mining: 186, Tailoring: 197,
 };
 
 /**
@@ -121,6 +121,7 @@ export interface LevelReport {
   noSkill: number;
   cooldown: number;
   tooHigh: number;
+  neverPoints: number;
   unmatchedSources: string[];
   unmatchedTeach: string[];
   skillClash: string[];
@@ -131,7 +132,7 @@ export interface LevelReport {
 export const MAX_SKILL = 300;
 
 export function levelRows(t: LevelInputs): { rows: LevelRow[]; report: LevelReport } {
-  const report: LevelReport = { noSkill: 0, cooldown: 0, tooHigh: 0, unmatchedSources: [], unmatchedTeach: [], skillClash: [], how: {} };
+  const report: LevelReport = { noSkill: 0, cooldown: 0, tooHigh: 0, neverPoints: 0, unmatchedSources: [], unmatchedTeach: [], skillClash: [], how: {} };
   type Work = { id: number; profession: number; item: number; makes: number; yellow: number; grey: number; reagents: [number, number][]; name: string; fr: string; how: LearnHow; learn: number; teach: TeachRow[] };
   const professions = new Set(Object.values(LEVEL_PROFESSIONS));
   const nameOf = (id: number) => t.items[id]?.[0] ?? "";
@@ -209,6 +210,9 @@ export function levelRows(t: LevelInputs): { rows: LevelRow[]; report: LevelRepo
   for (const w of work.sort((a, b) => a.profession - b.profession || a.yellow - b.yellow || a.id - b.id)) {
     const learn = w.how === "A" || w.how === "T" || w.how === "X" ? w.learn : w.teach.length ? Math.min(...w.teach.map((x) => x[1])) : 0;
     if (learn >= MAX_SKILL) { report.tooHigh++; continue; }
+    // A smelt that is grey as soon as it can be learned never gives a point (steel, mithril and thorium bars). Such crafts
+    // of the other professions stay: their routes can make a material with them (rugged leather).
+    if (w.profession === LEVEL_PROFESSIONS.Mining && learn >= w.grey) { report.neverPoints++; continue; }
     w.teach.sort((a, b) => a[0] - b[0]);
     report.how[w.how] = (report.how[w.how] ?? 0) + 1;
     const row: LevelRow = [w.id, w.profession, w.item, w.makes, w.yellow, w.grey, learn, w.how, w.reagents, w.teach, w.item ? (t.tips.get(w.item)?.s ?? 0) : 0];
@@ -240,7 +244,7 @@ function main(): void {
   });
   writeFileSync(new URL("../src/data/leveling.json", import.meta.url), JSON.stringify({ built: new Date().toISOString().slice(0, 10), recipes: rows }) + "\n");
   console.log(`${rows.length} recipes: ${Object.entries(report.how).map(([k, n]) => `${k} ${n}`).join(", ")}`);
-  console.log(`left out: ${report.noSkill} without a yellow or grey skill, ${report.cooldown} with a cooldown, ${report.tooHigh} learned at ${MAX_SKILL}`);
+  console.log(`left out: ${report.noSkill} without a yellow or grey skill, ${report.cooldown} with a cooldown, ${report.tooHigh} learned at ${MAX_SKILL}, ${report.neverPoints} smelts already grey when learned`);
   for (const [title, list] of [["names in recipe-sources.txt that match no recipe", report.unmatchedSources], ["recipe items that match no recipe", report.unmatchedTeach], ["skills that contradict the game's tables", report.skillClash]] as const) {
     console.log(`${list.length} ${title}${list.length ? `:\n  ${list.join("\n  ")}` : ""}`);
   }

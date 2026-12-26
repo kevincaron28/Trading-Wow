@@ -4,8 +4,11 @@ import { readFileSync } from "node:fs";
 import { expand, levelRows, parseSources, plainName, readTeachItem, type LevelInputs } from "../collector/build-leveling";
 import { RECIPE_MERCHANTS } from "../src/data/recipeMerchants";
 import { LANGS } from "../src/lib/i18n";
+import { PROFESSIONS } from "../src/lib/crafting";
+import { FISH_STEPS, HERB_NODES, HERB_STEPS, MINING_NODES, MINING_STEPS, SKIN_STEPS } from "../src/data/gathering";
+import { ALL_PROFESSIONS, PRIMARY_PROFESSIONS, SECONDARY_PROFESSIONS, gatherGuide, isGathering, skinnableLevel } from "../src/lib/gathering";
 import { LEVEL_TEXTS, lt } from "../src/lib/lang/levelup";
-import { LEVEL_PROFESSIONS, addonList, houseBack, listByDay, parseLeveling, planLevels, shoppingList, skillChance, skillColor, type LevelOptions, type LevelRecipe } from "../src/lib/leveling";
+import { LEVEL_PROFESSIONS, addonList, houseBack, listByDay, parseLeveling, planLevels, ranksOf, shoppingList, skillChance, skillColor, trainStops, type LevelOptions, type LevelRecipe } from "../src/lib/leveling";
 import { NO_CHOICES, loadLevelSettings, skillInput } from "../src/app/levelup";
 
 const shipped = parseLeveling(JSON.parse(readFileSync(new URL("../src/data/leveling.json", import.meta.url), "utf8")));
@@ -112,7 +115,7 @@ describe("route", () => {
     expect(shoppingList(swapped).map((r) => r.item)).toEqual([2]);
   });
 
-  it("stops for the next rank with its price, unknown for Cooking and First Aid", () => {
+  it("stops for the next rank with its price, unknown for the trainer of a secondary profession", () => {
     const wide = recipe({ id: 1, yellow: 400, grey: 400 });
     const plan = planLevels([wide], options({ to: 300 }));
     expect(plan.stops.map((s) => [s.cap, s.skill, s.level, s.cost])).toEqual([[75, 50, 10, 500], [150, 125, 20, 5_000], [225, 200, 35, 50_000]]);
@@ -225,6 +228,78 @@ describe("shipped recipes", () => {
     }
     expect(shipped.filter((r) => !r.item).length).toBeGreaterThan(150);
     expect(book.recipes.every((r) => r[2] > 0)).toBe(true);
+  });
+});
+
+describe("every profession of WoW Forever", () => {
+  it("covers the nine primary and three secondary ones, each with a craft route or a guide", () => {
+    // The game's list, as Icy Veins' and Warcraft Tavern's WoW Forever overviews give it.
+    const names = (list: readonly number[]) => list.map((p) => PROFESSIONS[p]!.en).sort();
+    expect(names(PRIMARY_PROFESSIONS)).toEqual(["Alchemy", "Blacksmithing", "Enchanting", "Engineering", "Herbalism", "Leatherworking", "Mining", "Skinning", "Tailoring"]);
+    expect(names(SECONDARY_PROFESSIONS)).toEqual(["Cooking", "First Aid", "Fishing"]);
+    expect([...ALL_PROFESSIONS].sort()).toEqual(Object.keys(PROFESSIONS).map(Number).sort());
+    for (const p of ALL_PROFESSIONS) {
+      if (isGathering(p)) expect(gatherGuide(p, 1, 300).length, String(p)).toBeGreaterThan(0);
+      else expect(shipped.some((r) => r.profession === p), String(p)).toBe(true);
+    }
+  });
+
+  it("guides from 1 to 300 without a hole, on either side", () => {
+    for (const p of ALL_PROFESSIONS.filter(isGathering)) {
+      for (const side of ["alliance", "horde", undefined] as const) {
+        const steps = gatherGuide(p, 1, 300, side);
+        expect(steps[0]!.from).toBe(1);
+        expect(steps[steps.length - 1]!.to).toBe(300);
+        steps.slice(1).forEach((g, i) => expect(g.from).toBe(steps[i]!.to));
+        for (const g of steps) expect(g.zones.length, `${p} ${g.from} ${side}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("names something that gives a point at every skill", () => {
+    for (const nodes of [MINING_NODES, HERB_NODES]) for (let skill = 1; skill < 300; skill++) expect(nodes.some((n) => n.min <= skill && skill < n.grey), String(skill)).toBe(true);
+    // A step's zones hold at least one of its veins or herbs, by the nodes' own zone lists.
+    for (const [steps, nodes] of [[MINING_STEPS, MINING_NODES], [HERB_STEPS, HERB_NODES]] as const) {
+      for (const g of steps) expect(g.zones.some(([z]) => nodes.some((n) => n.min < g.to && n.grey > g.from && n.zones.includes(z))), `${g.from}`).toBe(true);
+    }
+    for (const g of SKIN_STEPS) for (const side of ["alliance", "horde"] as const) {
+      for (let skill = g.from; skill < g.to; skill++) expect(g.beasts.some((b) => (!b.side || b.side === side) && b.from <= skill && skill < b.to), `${side} ${skill}`).toBe(true);
+      // The easiest beasts named can be skinned as soon as the row starts.
+      for (const b of g.beasts) expect(skinnableLevel(b.from), b.names[0]).toBeGreaterThanOrEqual(b.levels[0]);
+    }
+    for (const f of FISH_STEPS) expect(f.from + (f.lure?.plus ?? 0), String(f.from)).toBeGreaterThanOrEqual(f.cast);
+  });
+
+  it("cuts the guide to the skills asked for and to the player's side", () => {
+    expect(gatherGuide(186, 140, 155).map((g) => [g.from, g.to])).toEqual([[140, 155]]);
+    expect(gatherGuide(186, 140, 155)[0]!.nodes.map((n) => n.item)).toEqual([2772, 2775, 2771]);
+    expect(gatherGuide(182, 1, 70, "horde")[0]!.zones).not.toContain("Elwynn Forest");
+    expect(gatherGuide(393, 1, 75, "alliance")[0]!.beasts.map((b) => b.zone)).toEqual(["Elwynn Forest"]);
+  });
+
+  it("knows which beasts a skill can skin", () => {
+    // The guides' examples: level 15 asks 50, 19 asks 90, 20 asks 100, 40 asks 200, 41 asks 205.
+    expect([1, 9, 10, 50, 90, 99, 100, 200, 204, 205, 300].map(skinnableLevel)).toEqual([10, 10, 11, 15, 19, 19, 20, 40, 40, 41, 60]);
+  });
+
+  it("smelts where that gives points and leaves the rest to mining", () => {
+    const plan = planLevels(shipped, { profession: 186, from: 1, to: 300, choice: "cheapest", price: (id) => (id < 3000 ? 100 : 100_000), vendor: new Map(), make: true });
+    expect(plan.gaps).toEqual([{ from: 140, to: 155 }, { from: 185, to: 300 }]);
+    expect(plan.leftOut).toEqual([]);
+    // wow-professions.com's list for the same smelts: 140 copper, 70 tin, 43 silver (and about 60 more to 125), 20 iron to 138, 25 gold to 177.
+    const units = new Map(shoppingList(plan).map((r) => [r.item, r.units]));
+    expect(units.get(2776)).toBeGreaterThan(25);
+    expect(units.get(2776)).toBeLessThan(70);
+  });
+
+  it("tells how each rank is learned: a trainer, a book at the game's price, a quest", () => {
+    expect(trainStops(186, 1, 300).map((r) => [r.cap, r.skill, r.level, r.cost])).toEqual([[75, 50, 0, null], [150, 125, 10, null], [225, 200, 25, null]]);
+    for (const p of SECONDARY_PROFESSIONS) {
+      const [trainer, book, quest] = ranksOf(p);
+      expect([trainer!.cost, book!.cost, quest!.cost]).toEqual([null, 10_000, 0]);
+      for (const side of ["alliance", "horde"]) for (const r of [book!, quest!]) expect(r.who!.some(([, , of]) => !of || of === side)).toBe(true);
+    }
+    expect(trainStops(197, 1, 300)).toHaveLength(3);
   });
 });
 
