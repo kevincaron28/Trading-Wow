@@ -666,8 +666,12 @@ are later and stay refused by `show_lines.vet()`; the goblin world is the Steamw
 - [x] **W5. Podcast by ear.** A harbour bed (waves, gulls, creaking dock) under the cold open only, one padded ship's bell
   per segment change and a lower bell for the sign-off, from `goblin_audio.py`'s own sounds. Size: S. Done: merged Dec 23 (PR 366): `goblin_audio` waves, gull, creak, harbour and ship_bell; 2.2 s of harbour alone before the cold open, then about 20 dB under it; one bell per later segment, a lower bell for the sign-off; loudness still -16 LUFS. Switch `GOLDCANDLE_PODCAST_EAR=off`. Sample: Kevin's project files `goldcandle-roadmap-2026-12-23/podcast/w5-sample.mp3` (and `-before`).
 - [ ] **W6. Zeppelin past the window.** An original low-poly goblin zeppelin crossing the harbour window behind Mags now and
-  then. Stills first. Size: M.
-- [ ] **W7. Shark-jaw arch.** An original giant shark jaw around the vault door, a Booty Bay nod. Stills first. Size: M.
+  then. Stills first. Size: M. Checked Dec 26 on two real stage scenes (price alert, raid prep): not worth building for the vertical
+  shows. The title strip hides the top fifth of the frame, which leaves a 7% tall band of the back window, behind the lamps and
+  pipes, in the two wide shots only (3 to 4 s a show); the side window behind Mags is an 8% sliver at the edge of his close-up.
+  Come back to it if a horizontal show gets the 3D room, or if a camera is framed on the window.
+- [ ] **W7. Shark-jaw arch.** An original giant shark jaw around the vault door, a Booty Bay nod. Stills first. Size: M. The room has had
+  no vault door since the Dec 23 set (P12), and the back window's arch, the next place for it, is under the title strip (see W6).
 - [x] **W8. A sound tag per desk.** Steam whistle for the Wire, a far zeppelin horn for Across the Counter, a cash ratchet
   for the Dockside Flip. Original synths, under 1 s. Size: S. Status: built Dec 22 (branch `claude/goldcandle-desk-sound-tags`, waits for Kevin's yes): `goblin_audio.whistle`, `zeppelin_horn` and `till` (each under 1 s), played once as the BREAKING, ACROSS THE COUNTER and DOCKSIDE FLIP straps come up (`show3d.beat_sounds`); Mags's flip segment now carries the DOCKSIDE FLIP strap (W2's leftover). `GOLDCANDLE_DESK_TAGS=off` leaves the tags out. Sample: `goldcandle-roadmap-2026-12-22/w8-desk-sound-tags.wav`. Done: merged Dec 22 (PR 332).
 - [ ] **W9. Sunday fishing.** If Forever keeps Booty Bay's Sunday fishing contest (check in game), a Sunday fish and cooking
