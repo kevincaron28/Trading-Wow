@@ -95,6 +95,7 @@ const ROWS: Record<string, Row> = {
   "Raid consumables": ["Schlachtzugsverbrauchsgüter", "Consumibles de banda", "Consumíveis de raide", "Consumabili da incursione", "Расходники для рейда", "공격대 소비용품", "團隊副本消耗品"],
   "Crates & writs": ["Kisten & Aufträge", "Cajas y órdenes", "Caixotes e ordens", "Casse e ordini", "Ящики и заказы", "상자와 주문서", "箱子與訂單"],
   "Camp & stations": ["Lager & Stationen", "Campamento y estaciones", "Acampamento e estações", "Accampamento e stazioni", "Лагерь и станки", "야영지와 작업대", "營地與工作站"],
+  "Collector looks": ["Sammler-Looks", "Apariencias de colección", "Visuais de colecionador", "Aspetti da collezione", "Облики для коллекции", "수집용 외형", "收藏外觀"],
   "Metal & stone": ["Metall & Stein", "Metal y piedra", "Metal e pedra", "Metalli e pietre", "Металл и камень", "광물", "金屬與石頭"],
   Parts: ["Teile", "Piezas", "Peças", "Parti", "Детали", "부품", "零件"],
   "Potions & flasks": ["Tränke & Fläschchen", "Pociones y frascos", "Poções e frascos", "Pozioni e tonici", "Зелья и настойки", "물약과 영약", "藥水與精煉藥劑"],

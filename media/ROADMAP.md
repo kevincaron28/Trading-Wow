@@ -571,7 +571,12 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   they see and share it through Guilded. Size: L. Free, but depends on players opting in. Not buildable from here (Dec 23): Blizzard's API doesn't list the Black Market Auction House, so it needs players' addons to record and share what they see (the addon lives in the Guilded repo), and players opting in. Size L; waits for Kevin to want the addon side.
 - [ ] **F12. Transmog collectors.** Forever adds a transmogrifier, appearances from dungeon drops for the whole group, and some
   rare cosmetic-only items. A Transmog watchlist of bind-on-equip items whose price sits well above their stats' value, once
-  we can tell which those are. Size: M. Free. Checked Dec 23: tooltips mark bind-on-equip on 4,539 of 6,029 gear items, but nothing in the repo turns stats into gold, so "well above its stats' value" can't be computed yet. Needs a reference first (for example the median price of the same slot, armour type and item level), and random-suffix gear shares one item ID, which mixes prices.
+  we can tell which those are. Size: M. Free. Checked Dec 23: tooltips mark bind-on-equip on 4,539 of 6,029 gear items, but nothing in the repo turns stats into gold, so "well above its stats' value" can't be computed yet. Needs a reference first (for example the median price of the same slot, armour type and item level), and random-suffix gear shares one item ID, which mixes prices. Status: built Dec 26, branch
+  `claude/goldcandle-transmog`, waits for Kevin's yes: the reference is gear just as good (same slot and type, stats, armor and damage
+  within 5%, about the same level), and `collector/build-transmog.ts` writes the 57 pieces that cost four times that or more and sell
+  every day to `src/data/transmog.ts`, the app's new "Collector looks" list. Items with random suffixes, special effects or weapon
+  skill are left out. The list never says why a piece is dear: the look is our reading of it. Later: [ ] run it again now and then
+  (prices move), [ ] a show card on it.
 
 - [ ] **F13. A backup source for Blizzard's hotfix notes (later option; Kevin, Dec 23: "Hold off").** Kevin asked for a third
   news source. Checked Dec 23: Blizzard's own news page ("WoW: Forever Hotfixes", worldofwarcraft.blizzard.com/en-us/news/24315281)
