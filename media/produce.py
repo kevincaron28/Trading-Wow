@@ -636,7 +636,7 @@ def alert_episode(latest,catalog,key,now,history_loader=None,recent=()):
     activity=[f"About {n_sold} sold in the last twenty four hours{busy}, with {n_listed} listed now.",
               f"About {n_sold} sold in the last twenty four hours{busy}; {n_listed} listed now.",
               f"{n_listed} listed now, after about {n_sold} sold in the last twenty four hours{busy}."][shape(key,"activity",3)]
-    ep["scenes"]=[compare("PRICE WATCH",title,avg,market,c,watch,price=True,note="Current market vs 7-day average")]
+    ep["scenes"]=[compare("PRICE WATCH",title,avg,market,c,watch,price=True,note="Now vs its 7-day average")]
     if trail:
         # the card: a day ago against now, with the last day's hourly prices as its line (no second "193%" on screen)
         sc=compare("PRICE TRAIL",title,trail["day_ago"],market,(market/trail["day_ago"]-1)*100,trail["voice"],price=True,

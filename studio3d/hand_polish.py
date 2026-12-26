@@ -22,8 +22,8 @@ IN, OUT = .5, .6          # seconds to reach a pose and to come home (were .32 a
 SETTLE = .16              # after arriving, ease back from a slight overshoot
 OVER = 1.06
 # Coin flip hand (Dec 24): shares of shoulder width out to his right, arm length forward, desk -> chin height
-FLIP_AT = (.70, .50, .45)
-FLICK_AT = (.70, .53, .53)
+FLIP_AT = (.70, .50, .60)    # Dec 26 (Kevin's polish pick): at .45 the fist sat half under the ticker in the close-up
+FLICK_AT = (.70, .53, .68)
 LAG_R, LAG_FINGERS = AC.LAG_R, AC.LAG_FINGERS  # frames
 
 

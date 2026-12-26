@@ -302,6 +302,25 @@ def balanced_two(d, words, f):
                                                         d.textlength(" ".join(words[i:]), font=f)), -i))
     return [" ".join(words[:best]), " ".join(words[best:])]
 
+def row_name(d, key, kf, room, step):
+    """A row's name whole: ([lines], font). Smaller first (down to MIN_TEXT), then on two lines when the row is tall
+    enough, and only a name that fits neither way ends in an ellipsis (Dec 26: "Elixir of M…", "Flask of S…")."""
+    size = getattr(kf, "size", SMALL)
+    for z in range(int(size), MIN_TEXT - 1, -2):
+        f = font(z, "Bold")
+        if d.textlength(key, font=f) <= room: return [key], f
+    f = font(MIN_TEXT, "Bold")
+    if step >= 60 and " " in key:
+        two = balanced_two(d, key.split(), f)
+        if all(d.textlength(x, font=f) <= room for x in two): return two, f
+        out = []
+        for x in two:
+            while d.textlength(x, font=f) > room and len(x) > 4: x = x[:-2].rstrip() + "…"
+            out.append(x)
+        return out, f
+    while d.textlength(key, font=f) > room and len(key) > 4: key = key[:-2].rstrip() + "…"
+    return [key], f
+
 def item_head(im, s, w, size, two_lines):
     """Icon, name and the item's one short line (kind, and what a consumable does) under the name. Returns (bottom y, title
     box, number of title lines)."""
@@ -354,25 +373,33 @@ def with_unit(label, unit):
     label = str(label)
     return label if not unit or label.endswith(unit.strip()) else label + unit
 
-SHORT_PERIOD = {"VS 7-DAY AVERAGE": "VS 7-DAY AVG", "IN 24 HOURS": "24 HOURS", "IN 7 DAYS": "7 DAYS"}
+SHORT_PERIOD = {"VS 7-DAY AVERAGE": "VS 7-DAY AVG", "IN 24 HOURS": "24 HOURS", "IN 7 DAYS": "7 DAYS", "VS A DAY AGO": "VS 1 DAY AGO"}
 
-def period_words(kind):
-    """What the big percent covers, in a few big words."""
+def day_ago(s):
+    """A card measured against a day ago (the alert's PRICE TRAIL), whatever kind of show it is in."""
+    return str((s or {}).get("before_key", "")).upper() == "A DAY AGO"
+
+def period_words(kind, s=None):
+    """What the big percent covers, in a few big words. Dec 26 (Kevin's polish pick): the alert's second card measures
+    against a day ago, not the 7-day average, so it says so; before, "+65%" and "+77%" stood under the same words."""
+    if day_ago(s): return FR.tr("VS A DAY AGO")
     return FR.tr("VS 7-DAY AVERAGE" if kind == "alert" else "IN 7 DAYS" if kind == "weekly" else "IN 24 HOURS")
 
 def chart_card(im, d, s, w, h, right, c, unit="", ep=None):
     """Shared layout of the item price-line and index cards: the item, the big number with an arrow, the two figures it is made of
     in one line under it, the chart, and one line of small print. The chart needs no key: its colours are the number's."""
     up = s["after"] >= s["before"]; col = TONE[s["tone"]]
-    pw = period_words(c["kind"])
-    if d.textlength(pw, font=font(SMALL, "Bold")) > w - 34 - right - 16: pw = SHORT_PERIOD.get(pw, pw)   # a narrow card
-    d.text((w - 34, 63), pw, font=font(SMALL, "Bold"), fill=WHITE, anchor="rm")
+    pw, room = period_words(c["kind"], s), w - 34 - right - 16
+    if d.textlength(pw, font=font(SMALL, "Bold")) > room: pw = SHORT_PERIOD.get(pw, pw)   # a narrow card
+    # Dec 26: on the narrow card the short words still ran into the label ("PRICE WATCHVS 7-DAY AVG"): smaller, then left out
+    pf = next((font(z, "Bold") for z in range(SMALL, 19, -2) if d.textlength(pw, font=font(z, "Bold")) <= room), None)
+    if pf is not None: d.text((w - 34, 63), pw, font=pf, fill=WHITE, anchor="rm")
     y, title_box, _ = item_head(im, s, w, 56, False); d = ImageDraw.Draw(im)
     # Kevin, Dec 23: "Make it bigger" (the card's 24-hour price line). The big number gives up some height, most of all on
     # the narrow card beside the anchor, and the line takes it: about half again as tall there, a quarter on the full card.
     size = 84 if w < 700 else 104; my = y + 2; ly = my + int(size * 1.02) + 4
     # A recap airs hours after its period ended, so only an alert says "now".
-    keys = ("7-day avg", "now") if c["kind"] == "alert" else (FR.tr("start"), FR.tr("end"))
+    keys = ("a day ago", "now") if day_ago(s) else ("7-day avg", "now") if c["kind"] == "alert" else (FR.tr("start"), FR.tr("end"))
     kf, vf, af = font(SMALL, "SemiBold"), font(38, "ExtraBold"), font(34, "Bold")
     parts = [(keys[0].capitalize() + " ", kf, MUTED), (with_unit(s["before_label"], unit), vf, MUTED), ("   →   ", af, MUTED),
              (keys[1].capitalize() + " ", kf, MUTED), (with_unit(s["after_label"], unit), vf, WHITE)]
@@ -391,9 +418,9 @@ def chart_card(im, d, s, w, h, right, c, unit="", ep=None):
     arrow_at = next(k for k, p in enumerate(parts) if "→" in p[0])
     boxes["before"] = (26, ly - 6, spans[arrow_at][0] + 10, ly + 48)
     boxes["after"] = (spans[arrow_at][1] - 10, ly - 6, min(w - 20, x + 14), ly + 48)
-    note = lines_for(d, s.get("note"), SMALL, w - 80, "Medium")
+    note = lines_for(d, s.get("note"), SMALL, w - 80, "Medium", 2)   # Dec 26: two lines before an ellipsis ("4 h in a row 50%+ above…")
     stamp = lines_for(d, prices_as_of(ep, s), SMALL, w - 80, "Medium")
-    lift = (SMALL + 6) if stamp and note else 0
+    lift = (SMALL + 6) * max(0, len(note) + len(stamp) - 1)
     b = draw_lines(d, 40, h - 50 - lift, note + stamp, MUTED); boxes["note"] = (26, b[1] - 8, w - 26, h - 10)
     return {"metric_y": my, "col": col, "metric_size": size, "metric_w": w - 64 - int(36 + size * .5 + 14), "arrow": 1 if up else -1,
             "chart": False, "line_box": (44, ly + 62, w - 44, h - 60 - lift), "boxes": boxes}
@@ -620,6 +647,18 @@ def draw_card_dynamic(card, geo, s, t, lead, cues=()):
         keyw = max(d.textlength(r["key"], font=kf) for r in s["rows"]) + 20
         bars = wide or (x1 - x0) - keyw - lab_w >= 80   # a narrow card whose names need the room keeps names and figures only
         if all(r.get("nobar") for r in s["rows"]): bars = False   # a list of changes (old values, what's new): names get the room
+        if not bars and not wide:
+            # Dec 26 (raid prep's shopping list read "Elixir of M…"): the prices give up a little size before a name wraps
+            mf = font(MIN_TEXT, "Bold")
+            def fits(room, two):
+                return all(max(d.textlength(x, font=mf) for x in (balanced_two(d, r["key"].split(), mf) if two else [r["key"]])) <= room
+                           for r in s["rows"])
+            for two in (False, True):   # one line each if the prices can shrink enough, else two lines each
+                for vs_ in (vs, 34, 32, 30):
+                    vf = font(vs_, "ExtraBold"); lab_w = max(d.textlength(r["label"], font=vf) for r in s["rows"]) + 24
+                    if fits(x1 - lab_w - x0 - 16, two and step >= 60): break
+                else: continue
+                break
         if not bars: bx0 = bx1 = int(x1 - lab_w)
         bar_h = 13 if step >= 60 else 11
         for i, r in enumerate(s["rows"]):
@@ -635,8 +674,10 @@ def draw_card_dynamic(card, geo, s, t, lead, cues=()):
                     while d.textlength(kk, font=sf) > bx0 - x0 - 16 and len(kk) > 4: kk = kk[:-2].rstrip() + "…"
                     d.text((x0, ky), kk, font=sf, fill=kcol if kk == k1 or own is None else MUTED, anchor="lm")
             else:
-                while d.textlength(key, font=kf) > bx0 - x0 - 16 and len(key) > 4: key = key[:-2].rstrip() + "…"
-                d.text((x0, cy), key, font=kf, fill=kcol, anchor="lm")
+                lines, lf = row_name(d, key, kf, bx0 - x0 - 16, step)
+                if len(lines) == 1: d.text((x0, cy), lines[0], font=lf, fill=kcol, anchor="lm")
+                else:
+                    for kk, ky in ((lines[0], cy - 15), (lines[1], cy + 15)): d.text((x0, ky), kk, font=lf, fill=kcol, anchor="lm")
             d.text((x1, cy), r["label"], font=vf, fill=hue, anchor="rm")
             if not bars: continue
             d.rounded_rectangle((bx0, cy - bar_h, bx1, cy + bar_h), radius=bar_h, fill=(41, 57, 75))
