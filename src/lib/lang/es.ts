@@ -102,6 +102,7 @@ export const es: Record<MessageKey, string> = {
   vsAvg7d: "Precio frente a la media de 7 días",
   flipNote: "Compra a la compra inmediata más baja y revende al precio de mercado menos la comisión de la casa de subastas. Las ventas se estiman a partir de subastas que desaparecieron antes de expirar.",
   crafts: "Fabricación",
+  levelUp: "Subir profesión",
   craftsHint: "Las recetas más rentables de esta casa: el precio del objeto tras la comisión de la casa menos el coste de sus materiales (la receta más barata, con cada componente con precio). Los componentes de mercader usan el precio del mercader. Sin depósitos.",
   cooldowns: "Reutilizaciones",
   cooldownsHint: "Fabricaciones que el juego permite una vez por tiempo de reutilización (transmutaciones, tela lunar): lo que rinde una fabricación ahora, su resultado tras la comisión menos sus materiales. La mayoría de transmutaciones comparten un tiempo, así que hoy solo cuenta la mejor. Sin depósitos. Ordenadas por oro al día: el beneficio por reutilización repartido en sus horas, si fabricas cada vez que está lista.",

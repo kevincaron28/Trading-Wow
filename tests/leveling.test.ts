@@ -1,0 +1,309 @@
+/** Level up calculator (ROADMAP item 51): recipe data, skill-up estimate, route, backup crafts and the shopping list. */
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { expand, levelRows, parseSources, plainName, readTeachItem, type LevelInputs } from "../collector/build-leveling";
+import { LANGS } from "../src/lib/i18n";
+import { LEVEL_TEXTS, lt } from "../src/lib/lang/levelup";
+import { LEVEL_PROFESSIONS, addonList, parseLeveling, planLevels, shoppingList, skillChance, skillColor, type LevelOptions, type LevelRecipe } from "../src/lib/leveling";
+import { NO_CHOICES, loadLevelSettings, skillInput } from "../src/app/levelup";
+
+const shipped = parseLeveling(JSON.parse(readFileSync(new URL("../src/data/leveling.json", import.meta.url), "utf8")));
+const book = JSON.parse(readFileSync(new URL("../src/data/recipes.json", import.meta.url), "utf8")) as { recipes: [number, number, number, number, number, [number, number][]][] };
+
+const TAILORING = 197;
+const recipe = (r: Partial<LevelRecipe> & { id: number }): LevelRecipe => ({ profession: TAILORING, item: 1000 + r.id, makes: 1, yellow: 50, grey: 100, learn: 1, how: "T", reagents: [{ id: 1, qty: 1 }], teach: [], sells: 0, ...r });
+const prices: Record<number, number> = { 1: 10, 2: 30, 3: 100 };
+const options = (o: Partial<LevelOptions> = {}): LevelOptions => ({ profession: TAILORING, from: 1, to: 50, choice: "cheapest", price: (id) => prices[id] ?? null, vendor: new Map([[9, 4]]), ...o });
+
+describe("skill-up estimate", () => {
+  it("is certain while orange, falls from yellow to grey, and is the addon's curve", () => {
+    const r = { yellow: 15, grey: 55 };
+    expect(skillChance(r, 14)).toBe(1);
+    expect(skillChance(r, 15)).toBe(1);
+    expect(skillChance(r, 35)).toBe(0.5);
+    expect(skillChance(r, 54)).toBe(0.05);
+    expect(skillChance(r, 55)).toBe(0);
+    expect([14, 15, 35, 55].map((n) => skillColor(r, n))).toEqual(["orange", "yellow", "green", "grey"]);
+  });
+
+  it("gives about the crafts players count: Rough Sharpening Stone from 1 to 30 in some 32 crafts", () => {
+    const stone = shipped.find((r) => r.item === 2862)!;
+    const plan = planLevels([stone], { profession: 164, from: 1, to: 30, choice: "cheapest", price: () => 10, vendor: new Map() });
+    expect(plan.crafts).toBeGreaterThanOrEqual(30);
+    expect(plan.crafts).toBeLessThanOrEqual(35);
+  });
+});
+
+describe("route", () => {
+  it("takes the cheapest craft per point and stops where nothing gives one", () => {
+    const plan = planLevels([recipe({ id: 1, yellow: 20, grey: 30 }), recipe({ id: 2, reagents: [{ id: 2, qty: 1 }], yellow: 40, grey: 45 })], options());
+    expect(plan.steps.map((s) => s.recipe.id)).toEqual([1, 2]);
+    expect(plan.steps[0]!.from).toBe(1);
+    // Recipe 1 costs 10 / chance: past the point where that is more than 30, recipe 2 is cheaper.
+    expect(plan.steps[0]!.to).toBe(27);
+    expect(plan.gaps).toEqual([{ from: 45, to: 50 }]);
+    expect(plan.points).toBe(44);
+    expect(plan.wanted).toBe(49);
+  });
+
+  it("never prices what has no price: the craft is left out and counted", () => {
+    const plan = planLevels([recipe({ id: 1 }), recipe({ id: 2, reagents: [{ id: 77, qty: 1 }] })], options());
+    expect(plan.steps.map((s) => s.recipe.id)).toEqual([1]);
+    expect(plan.leftOut.map((l) => [l.recipe.id, l.why])).toEqual([[2, "noPrice"]]);
+  });
+
+  it("waits for the skill a recipe asks for", () => {
+    const plan = planLevels([recipe({ id: 1, reagents: [{ id: 3, qty: 1 }], grey: 200, yellow: 200 }), recipe({ id: 2, learn: 20, grey: 200, yellow: 200 })], options());
+    expect(plan.steps.map((s) => [s.recipe.id, s.from, s.to])).toEqual([[1, 1, 20], [2, 20, 50]]);
+  });
+
+  const sold = recipe({ id: 5, how: "V", learn: 5, yellow: 200, grey: 220, teach: [{ item: 500, skill: 5, merchant: 40, binds: false, specialization: false }] });
+  const dear = recipe({ id: 6, reagents: [{ id: 3, qty: 1 }], yellow: 200, grey: 220 });
+
+  it("buys a recipe where the player chose, counts it once, and leaves it out when that place has no price", () => {
+    const at = (choice: LevelOptions["choice"], ah: number | null) => planLevels([sold, dear], options({ choice, price: (id) => (id === 500 ? ah : prices[id] ?? null) }));
+    expect(at("cheapest", 25).steps[1]!.buy).toMatchObject({ from: "ah", price: 25, item: 500, skill: 5 });
+    expect(at("cheapest", 60).steps[1]!.buy).toMatchObject({ from: "merchant", price: 40 });
+    expect(at("merchant", 25).recipes).toBe(40);
+    expect(at("ah", 60).recipes).toBe(60);
+    const none = at("ah", null);
+    expect(none.steps.map((s) => s.recipe.id)).toEqual([6]);
+    expect(none.leftOut.map((l) => l.why)).toEqual(["noRecipe"]);
+    // Bound recipes are never on the auction house, whatever a price says.
+    const bound = { ...sold, teach: [{ ...sold.teach[0]!, merchant: 0, binds: true }] };
+    expect(planLevels([bound, dear], options({ price: (id) => (id === 500 ? 25 : prices[id] ?? null) })).steps.map((s) => s.recipe.id)).toEqual([6]);
+  });
+
+  it("one recipe can have its own source, a known one costs nothing, a skipped one is gone", () => {
+    const price = (id: number) => (id === 500 ? 25 : prices[id] ?? null);
+    expect(planLevels([sold, dear], options({ price, choiceFor: new Map([[5, "merchant"]]) })).recipes).toBe(40);
+    const known = planLevels([sold, dear], options({ price, known: new Set([5]) }));
+    expect(known.steps.map((s) => s.recipe.id)).toEqual([5]);
+    expect(known.recipes).toBe(0);
+    expect(planLevels([sold, dear], options({ price, skip: new Set([5]) })).steps.map((s) => s.recipe.id)).toEqual([6]);
+  });
+
+  it("does not use recipes of an unknown source or of a specialization until the player knows them", () => {
+    const loot = recipe({ id: 7, how: "?", learn: 0 });
+    const goblin = recipe({ id: 8, how: "X", learn: 1 });
+    expect(planLevels([loot, goblin], options()).steps).toEqual([]);
+    expect(planLevels([loot, goblin], options({ known: new Set([7]) })).steps.map((s) => s.recipe.id)).toEqual([7]);
+  });
+
+  it("offers two backup crafts, and swapping one in changes the route, the total and the list", () => {
+    const all = [recipe({ id: 1, yellow: 60 }), recipe({ id: 2, yellow: 60, reagents: [{ id: 2, qty: 1 }] }), recipe({ id: 3, yellow: 60, reagents: [{ id: 3, qty: 1 }] }), recipe({ id: 4, yellow: 60, reagents: [{ id: 3, qty: 2 }] })];
+    const plan = planLevels(all, options());
+    expect(plan.steps).toHaveLength(1);
+    const backup = plan.steps[0]!.backups;
+    expect(backup.map((b) => [b.recipe.id, b.from, b.to, b.extra])).toEqual([[2, 1, 50, 49 * 20], [3, 1, 50, 49 * 90]]);
+    const swapped = planLevels(all, options({ pins: [{ from: 1, to: 50, recipe: 2 }] }));
+    expect(swapped.steps.map((s) => s.recipe.id)).toEqual([2]);
+    expect(swapped.total).toBe(plan.total + backup[0]!.extra);
+    expect(shoppingList(plan).map((r) => r.item)).toEqual([1]);
+    expect(shoppingList(swapped).map((r) => r.item)).toEqual([2]);
+  });
+
+  it("stops for the next rank with its price, unknown for Cooking and First Aid", () => {
+    const wide = recipe({ id: 1, yellow: 400, grey: 400 });
+    const plan = planLevels([wide], options({ to: 300 }));
+    expect(plan.stops.map((s) => [s.cap, s.skill, s.level, s.cost])).toEqual([[75, 50, 10, 500], [150, 125, 20, 5_000], [225, 200, 35, 50_000]]);
+    expect(plan.training).toBe(55_500);
+    const cooking = planLevels([{ ...wide, profession: 185 }], options({ profession: 185, to: 100 }));
+    expect(cooking.stops.map((s) => s.cost)).toEqual([null]);
+    expect(cooking.training).toBe(0);
+  });
+
+  it("makes a material itself when that is cheaper, from the skill its recipe asks for", () => {
+    const bolt = recipe({ id: 1, item: 3, learn: 10, yellow: 11, grey: 12, reagents: [{ id: 1, qty: 2 }] });
+    const shirt = recipe({ id: 2, yellow: 200, grey: 200, reagents: [{ id: 3, qty: 1 }] });
+    const bought = planLevels([bolt, shirt], options({ from: 20 }));
+    expect(bought.materials).toBe(30 * 100);
+    const made = planLevels([bolt, shirt], options({ from: 20, make: true }));
+    expect(made.materials).toBe(30 * 20);
+    expect(shoppingList(made)).toEqual([{ item: 1, units: 60, unit: 10, from: "ah", recipe: false }]);
+  });
+
+  it("uses up what earlier steps made before buying more, and counts what a merchant pays for the rest", () => {
+    const bolt = recipe({ id: 1, item: 3, yellow: 21, grey: 21, reagents: [{ id: 1, qty: 1 }], sells: 2 });
+    const shirt = recipe({ id: 2, item: 50, learn: 21, yellow: 200, grey: 200, reagents: [{ id: 3, qty: 1 }], sells: 5 });
+    const plan = planLevels([bolt, shirt], options());
+    expect(plan.steps.map((s) => s.crafts)).toEqual([20, 29]);
+    // 20 bolts made on the way, 9 bought.
+    expect(shoppingList(plan)).toEqual([{ item: 3, units: 9, unit: 100, from: "ah", recipe: false }, { item: 1, units: 20, unit: 10, from: "ah", recipe: false }]);
+    expect(plan.materials).toBe(20 * 10 + 9 * 100);
+    expect(plan.back).toBe(29 * 5);
+  });
+
+  it("drops a recipe bought for a few points when the route is cheaper without it", () => {
+    const base = recipe({ id: 1, yellow: 200, grey: 200, reagents: [{ id: 2, qty: 1 }] });
+    // Point by point, 60 copper spread over what it can still give looks cheap; it goes grey before that pays.
+    const trap = recipe({ id: 2, how: "V", learn: 1, yellow: 10, grey: 40, reagents: [{ id: 9, qty: 1 }], teach: [{ item: 500, skill: 1, merchant: 900, binds: false, specialization: false }] });
+    const plain = planLevels([base, trap], options({ tidy: false }));
+    const tidy = planLevels([base, trap], options());
+    expect(tidy.total).toBeLessThanOrEqual(plain.total);
+    expect(tidy.gaps).toEqual([]);
+  });
+});
+
+/** The addon's `ns.levelRoute` (Guilded repo, addon/GoldCandle/Learning.lua) with merchant resale left out, line for line. */
+function addonRoute(recipes: readonly LevelRecipe[], o: LevelOptions): { id: number; from: number; to: number }[] {
+  const out: { id: number; from: number; to: number }[] = [];
+  const list = planCandidates(recipes, o);
+  const owned = new Set<number>();
+  for (let at = o.from; at < o.to; at++) {
+    let best: (typeof list)[number] | null = null;
+    let bestScore = Infinity;
+    for (const c of list) {
+      const chance = c.req <= at ? skillChance(c.r, at) : 0;
+      if (chance <= 0) continue;
+      let score = c.cost / chance;
+      if (c.price && !owned.has(c.r.id)) score += c.price / Math.max(1, Math.min(c.r.grey, o.to) - at);
+      if (score < bestScore) { best = c; bestScore = score; }
+    }
+    if (!best) break;
+    owned.add(best.r.id);
+    const last = out[out.length - 1];
+    if (last?.id === best.r.id) last.to = at + 1;
+    else out.push({ id: best.r.id, from: at, to: at + 1 });
+  }
+  return out;
+}
+function planCandidates(recipes: readonly LevelRecipe[], o: LevelOptions) {
+  return recipes.filter((r) => r.profession === o.profession && (r.how === "A" || r.how === "T")).flatMap((r) => {
+    let cost = 0;
+    for (const m of r.reagents) {
+      const unit = Math.min(o.vendor.get(m.id) ?? Infinity, o.price(m.id) ?? Infinity);
+      cost += unit * m.qty;
+    }
+    return Number.isFinite(cost) ? [{ r, cost, req: r.learn, price: 0 }] : [];
+  });
+}
+
+describe("shipped recipes", () => {
+  it("gives the addon's route for the same prices and recipes", () => {
+    // Any fixed prices do: a spread of values from the item id.
+    const price = (id: number) => 20 + ((id * 7919) % 997);
+    for (const profession of LEVEL_PROFESSIONS) {
+      const o: LevelOptions = { profession, from: 1, to: 300, choice: "merchant", price, vendor: new Map(), tidy: false };
+      const trainers = shipped.filter((r) => r.how === "A" || r.how === "T");
+      const mine = planLevels(trainers, o).steps.map((s) => ({ id: s.recipe.id, from: s.from, to: s.to }));
+      const theirs = addonRoute(trainers, o);
+      expect(mine.slice(0, theirs.length), String(profession)).toEqual(theirs);
+    }
+  });
+
+  it("covers every profession from 1 to 300 when every material has a price", () => {
+    for (const profession of LEVEL_PROFESSIONS) {
+      const plan = planLevels(shipped, { profession, from: 1, to: 300, choice: "cheapest", price: () => 100, vendor: new Map() });
+      expect(plan.gaps, String(profession)).toEqual([]);
+    }
+  });
+
+  it("has sound rows: skills in order, reagents, the crafts list's own recipes unchanged", () => {
+    const ids = new Set<number>();
+    const known = new Map(book.recipes.map((r) => [r[0], r]));
+    for (const r of shipped) {
+      expect(ids.has(r.id)).toBe(false);
+      ids.add(r.id);
+      expect(r.yellow).toBeGreaterThan(0);
+      expect(r.grey).toBeGreaterThanOrEqual(r.yellow);
+      expect(r.reagents.length).toBeGreaterThan(0);
+      if (r.item) expect(known.get(r.id)?.[5]).toEqual(r.reagents.map((x) => [x.id, x.qty]));
+      else expect(r.name?.en).toBeTruthy();
+      if (r.how === "A" || r.how === "T") expect(r.learn).toBeGreaterThan(0);
+      // A merchant's price only where a merchant is known to sell the recipe.
+      if (r.how !== "V") expect(r.teach.every((x) => x.merchant === 0)).toBe(true);
+    }
+    expect(shipped.filter((r) => !r.item).length).toBeGreaterThan(150);
+    expect(book.recipes.every((r) => r[2] > 0)).toBe(true);
+  });
+});
+
+describe("list for the addon", () => {
+  const rows = [
+    { item: 2589, units: 120, unit: 31.2, from: "ah" as const, recipe: false },
+    { item: 2320, units: 40, unit: 10, from: "merchant" as const, recipe: false },
+    { item: 30001, units: 1, unit: 4545, from: "ah" as const, recipe: true },
+  ];
+  it("writes the agreed line: auction goods only, whole copper rounded up, the count last", () => {
+    expect(addonList("Tailoring 1-75", rows)).toBe("GC1;Tailoring 1-75;2589x120@35;30001x1@5000;#2");
+    expect(addonList("Tailoring", [rows[1]!])).toBeNull();
+  });
+  it("keeps the name and amounts inside the format", () => {
+    expect(addonList("#a;b|c", rows)!.split(";")[1]).toBe("a b c");
+    expect([...addonList("é".repeat(60), rows)!.split(";")[1]!]).toHaveLength(40);
+    expect(addonList(";", rows)!.split(";")[1]).toBe("Level up");
+    expect(addonList("x", [{ ...rows[0]!, units: 20_000 }])).toContain("x10000@");
+    const many = Array.from({ length: 250 }, (_, i) => ({ ...rows[0]!, item: i + 1 }));
+    expect(addonList("x", many)!.endsWith(";#200")).toBe(true);
+  });
+  it("can stop at a training rank", () => {
+    const plan = planLevels([recipe({ id: 1, yellow: 400, grey: 400 })], options({ to: 100 }));
+    expect(shoppingList(plan)[0]!.units).toBe(99);
+    expect(shoppingList(plan, 75)[0]!.units).toBe(74);
+  });
+});
+
+describe("recipe data builder", () => {
+  it("reads the source list: skills, sets of names, and refuses a line it can't read", () => {
+    expect(parseSources("# note\n[Tailoring]\nA Bolt\nC Shirt\nT25 {Red,Blue} Robe; Vest\nV Hat")).toEqual([
+      { profession: 197, name: "Bolt", how: "A", skill: 1 }, { profession: 197, name: "Shirt", how: "T", skill: 1 },
+      { profession: 197, name: "Red Robe", how: "T", skill: 25 }, { profession: 197, name: "Blue Robe", how: "T", skill: 25 }, { profession: 197, name: "Vest", how: "T", skill: 25 },
+      { profession: 197, name: "Hat", how: "V", skill: 0 },
+    ]);
+    expect(() => parseSources("[Tailoring]\nT Robe")).toThrow(/line 2/);
+    expect(() => parseSources("[Juggling]")).toThrow(/profession/);
+    expect(expand("{a,b} {c,d}")).toEqual(["a c", "a d", "b c", "b d"]);
+    expect(plainName("Elixir of Ogre’s Might (Forever)")).toBe("elixir of ogres might");
+  });
+
+  it("reads a recipe item's tooltip", () => {
+    const tip = { b: 500, en: [["Binds when picked up"], ["Requires Tribal Leatherworking"], ["Requires Leatherworking (50)"], ["Light Leather (4), Coarse Thread (2)"], ["Fine Leather Gloves", "q"]] as [string, string?][] };
+    expect(readTeachItem(2408, "Pattern: Fine Leather Gloves", tip)).toEqual({ id: 2408, taught: "Fine Leather Gloves", profession: 165, skill: 50, makes: "Fine Leather Gloves", reagents: "Light Leather (4), Coarse Thread (2)", flags: 3 });
+    expect(readTeachItem(1, "Libram of Focus", { en: [["Requires Level 50"]] })).toBeNull();
+  });
+
+  it("joins the tables, keeps unknown sources as unknown and drops what has no skill colors", () => {
+    const input: LevelInputs = {
+      recipes: [[1, 197, 100, 1, 1, [[5, 2]]], [2, 197, 101, 1, 1, [[5, 1]]], [3, 197, 102, 1, 1, [[5, 1]]], [4, 197, 103, 1, 1, [[5, 1]]]],
+      cooldowns: { 4: [1, 0] },
+      csv: [
+        { key: "100", profession: "Tailoring", name: "Red Robe", reagents: "5:9", yellow: "60", grey: "90" },
+        { key: "101", profession: "Tailoring", name: "Blue Robe", reagents: "5:1", yellow: "70", grey: "95" },
+        { key: "102", profession: "Tailoring", name: "Odd Robe", reagents: "5:1", yellow: "0", grey: "0" },
+        { key: "103", profession: "Tailoring", name: "Slow Robe", reagents: "5:1", yellow: "60", grey: "90" },
+        { key: "-7", profession: "Enchanting", name: "Enchant Hat - Cheer", reagents: "5:3", yellow: "20", grey: "40" },
+      ],
+      items: { 5: ["Cloth", "Tissu", 1, 7, 5, ""], 100: ["Red Robe", "Robe rouge", 1, 4, 1, ""], 200: ["Pattern: Red Robe", "Patron : Robe rouge", 1, 9, 2, ""], 201: ["Formula: Enchant Hat - Cheer", "Formule : enchantement de chapeau", 1, 9, 8, ""] },
+      tips: new Map([[200, { b: 300, en: [["Requires Tailoring (40)"], ["Cloth (2)"], ["Red Robe", "q"]] }], [201, { b: 80, en: [["Requires Enchanting (10)"]] }], [100, { s: 12, en: [] }]]),
+      sources: "[Tailoring]\nV Red Robe",
+    };
+    const { rows, report } = levelRows(input);
+    expect(rows).toEqual([
+      [1, 197, 100, 1, 60, 90, 40, "V", [[5, 2]], [[200, 40, 300, 0]], 12],
+      [2, 197, 101, 1, 70, 95, 0, "?", [[5, 1]], [], 0],
+      [-7, 333, 0, 1, 20, 40, 10, "?", [[5, 3]], [[201, 10, 0, 0]], 0, "Enchant Hat - Cheer", "Enchantement de chapeau"],
+    ]);
+    expect([report.noSkill, report.cooldown]).toEqual([1, 1]);
+  });
+});
+
+describe("the view's texts and settings", () => {
+  it("every language has every text with its placeholders", () => {
+    const holes = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(",");
+    for (const lang of LANGS) {
+      for (const [key, text] of Object.entries(LEVEL_TEXTS.en)) {
+        const mine = LEVEL_TEXTS[lang][key as keyof typeof LEVEL_TEXTS.en];
+        expect(mine, `${lang}.${key}`).toBeTruthy();
+        expect(holes(mine), `${lang}.${key}`).toBe(holes(text));
+      }
+    }
+    expect(lt("fr", "gap", { from: 45, to: 50 })).toContain("de 45 à 50");
+  });
+
+  it("keeps a typed skill in range and starts at 1 to 300", () => {
+    expect([skillInput("500", 1, 7), skillInput("0", 1, 7), skillInput("", 1, 7), skillInput("abc", 1, 7), skillInput("42.9", 1, 7)]).toEqual([300, 1, 7, 7, 42]);
+    expect(loadLevelSettings()).toMatchObject({ profession: 171, choice: "cheapest", prices: "now", make: true, resale: false, by: {} });
+    expect([NO_CHOICES.from, NO_CHOICES.to]).toEqual([1, 300]);
+  });
+});
