@@ -219,7 +219,7 @@ def check_names(show, episodes):
                 have.update(re.findall(r"[A-Za-z][\w'&-]*", str(s.get(f) or "")))
     bad = []
     for b in show["beats"]:
-        if b.get("role") in ("story", "verdict", "hook"): continue
+        if b.get("role") in ("story", "verdict", "hook", "callback"): continue
         extra = [n for n in proper_names(b["voice"]) if n not in have]
         if extra: bad.append((b["speaker"], b["role"], extra, b["voice"]))
     if bad:

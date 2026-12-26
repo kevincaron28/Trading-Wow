@@ -92,7 +92,7 @@ def pick_art(kind, look, art_dir=ART_DIR, thumb_dir=THUMB_DIR):
 
 def facts(show, date):
     """What the frame says, from the planned show (show_script.build): its host show and its hook beat (beats[0])."""
-    b = show["beats"][0]
+    b = next((b for b in show["beats"][:2] if b.get("role") != "callback"), {})   # (Grix's track record comes before it)
     if b.get("role") != "hook": raise ValueError("the show's first beat is not the hook")
     s = b["scene"] or {}; kind = show.get("host") or b["kind"]
     title = str(s.get("title", "")).rstrip("….").strip(); strap = str(s.get("strap_title") or title).strip()

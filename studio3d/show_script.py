@@ -87,6 +87,29 @@ MORE_KEEP = {"daily": 4, "weekly": 4, "alert": 3, "raid": 3}
 # how the move built up (produce.py PRICE TRAIL) and how busy the market is, so it gets the daily's length.
 MORE_LENGTH = {"daily": (40.0, 48.0), "weekly": (40.0, 48.0), "raid": (30.0, 36.0), "alert": (40.0, 48.0)}
 TIP = ("FLIP OF THE DAY", "FLIP SCORECARD", "TOP CRAFT")
+# Grix's track record (Kevin, Dec 25: "All five"; media/track_record.py): the daily opens on yesterday's call and what its
+# price did since, right or wrong. The words carry no figures; the percent comes from the scene. The daily gets a few seconds
+# more to aim for so the follow-up doesn't cost it a story; its hard maximum stays the same.
+CALLBACK_ROOM = 5.5
+CALLBACK = ["Yesterday I said {said} {item}. {moved} {judged}", "Yesterday's call: {said} {item}. {moved} {judged}"]
+CALLBACK_FLAT = ["It's barely moved since.", "It hasn't really moved since."]
+CALLBACK_JUDGED = {"right": ["Good call.", "Called it.", "I'll take that one.", "One for Grix."],
+                   "wrong": ["That one's on me.", "I got that wrong.", "Not my best call.", "My mistake."],
+                   "flat": ["Call it a draw.", "No harm done.", "Nothing in it yet."]}
+
+
+def callback(s, pick):
+    """The follow-up line for media/track_record.py's scene: the call, the move since, and whether it was a good one."""
+    moved = pick("callback-flat", CALLBACK_FLAT) if s["how"] == "flat" else f"It's {s['way']} {s['percent']} percent since."
+    return pick("callback", CALLBACK).format(said=s["said"], item=s["title"], moved=moved, judged=pick("callback-" + s["how"], CALLBACK_JUDGED[s["how"]]))
+
+
+def after_callback(line, s, card):
+    """Today's hook after the follow-up: "And today, up 41 percent: Fractured Insignia." The figure and name are the hook's own."""
+    m = re.fullmatch(r"(Up|Down) ([\d.,]+) percent in a day: (.+)\.", line)
+    if not m: return line
+    if str(card.get("item")) == str(s.get("item")): return "And that's today's biggest move on the board."   # the strap shows today's figure
+    return f"And today, {m.group(1).lower()} {m.group(2)} percent: {m.group(3)}."
 
 
 def more_info(value=None):
@@ -161,10 +184,11 @@ def target(kinds, mode=None):
     """Seconds a show made of these episodes aims for."""
     if length(mode) == "short" and full_list(kinds):
         return LIST_BUDGET
-    kinds = list(kinds)
+    episodes, kinds = kinds, list(kinds)
     if length(mode) == "short":
         k = _one_kind(kinds)
-        return MORE_LENGTH[k][0] if more_info() and k in MORE_LENGTH else SHORT_BUDGET
+        room = CALLBACK_ROOM if k == "daily" and isinstance(episodes, dict) and episodes[k].get("yesterday") else 0.0
+        return MORE_LENGTH[k][0] + room if more_info() and k in MORE_LENGTH else SHORT_BUDGET + room
     return max(LONG_TARGET[k] for k in kinds) if kinds and all(k in LONG_TARGET for k in kinds) else BUDGET
 
 
@@ -701,6 +725,11 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     others = [p for p in present if p != "grix"]
     lead_kind = "alert" if "alert" in guests else meta_kind
     line, card = hook(episodes[lead_kind])
+    yesterday = host.get("yesterday") if lead_kind == host_kind == "daily" else None
+    if yesterday:
+        beat("grix", callback(yesterday, pick), "single", "callback", kind=lead_kind, scene=yesterday, strap=yesterday["label"],
+             emote={"right": "flex", "wrong": "shrug", "flat": "think"}[yesterday["how"]])
+        line = after_callback(line, yesterday, card)
     beat("grix", line, "single", "hook", kind=lead_kind, scene=card, strap=STRAP[lead_kind])
     hkey = host.get("day") or host.get("key", host.get("date", ""))   # day: a late show greets the day it is made
     m = lead_mood(card) if card else "gold"
@@ -803,7 +832,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     signs = LB.event_closes(hkey) or ((SIGN_ONE if len(others) == 1 else SIGN) if others else SIGN_SOLO)   # ROADMAP W1
     beat("grix", pick("sign", signs).format(team=team), "quad", "sign", kind=meta_kind)
 
-    if flags.get("tease") and tease_on() and beats and beats[0]["role"] == "hook" and lead_kind != "news":
+    if flags.get("tease") and tease_on() and not yesterday and beats and beats[0]["role"] == "hook" and lead_kind != "news":
         lead_title = str((beats[0].get("scene") or {}).get("title", ""))
         if any(b["role"] == "verdict" and str((b.get("scene") or {}).get("title", "")) == lead_title for b in beats):
             slot = "raid" if lead_kind == "raid" else "gap" if lead_kind == "gap" else ("down" if m.startswith("down") else "up")
@@ -859,6 +888,8 @@ def check(show, episodes):
     """Rule 1 guard: every number spoken in the show appears in its verified source scenes (the note counts: it is the card's
     own verified small print, where Grix's calls take a sales-a-day figure from)."""
     corpus = " ".join(f"{s.get('voice', '')} {s.get('metric', '')} {s.get('title', '')} {s.get('note', '')}" for ep in episodes.values() for s in ep["scenes"])
+    y = (episodes.get("daily") or {}).get("yesterday")   # the track record's percent, from the two traced prices (track_record.py)
+    if y: corpus += f" {y['title']} {round(abs(y['after'] / y['before'] - 1) * 100)}"
     have = set(numbers(corpus)) | set(numbers(SM.rounded(corpus)))   # a rounded price traces to its exact one (idea 3)
     bad = [(b["speaker"], n, b["voice"]) for b in show["beats"] for n in numbers(b["voice"]) if n not in have]
     if bad:

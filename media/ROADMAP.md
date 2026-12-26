@@ -993,20 +993,48 @@ real goblin room.
 ### Phase 14: Kevin's Dec 25 picks ("All five") and the prices the anchors say
 One pull request each, so Kevin can say yes to them one by one.
 
-- [ ] **G0. Rounding never hides a move (Kevin, Dec 25: "some times it moves a couple silver but anchors says twice a gold
+- [x] **G0. Rounding never hides a move (Kevin, Dec 25: "some times it moves a couple silver but anchors says twice a gold
   because of rounding").** The voice still rounds a price that stands alone. When two prices in a story would be said as the
   same amount, or the step between them would sound clearly bigger or smaller than it is, both are said to the silver
   (`media/spoken_money.py` `muddled`, across the lines of one story in `show_script._assemble`; the French podcast through
   `podcast_fr.dits`). An index that moved less than half a percent keeps its decimal instead of "rose about 0 percent". The
   English podcast and the French weekly already said every price to the silver. Real cases: the Dec 25 raid prep ("Flask of
   Supreme Power, about 14 gold; Flask of the Titans, about 14 gold", really 14g 35s and 13g 74s). Who: Claude. Size: S.
-  Status: built Dec 26 (branch `claude/goldcandle-spoken-prices`), merge on Kevin's word.
-- [ ] **G1. Grix's track record.** The daily opens on yesterday's call and what the price did since, right or wrong
-  (`media/track_record.py`). Status: being built.
-- [ ] **G2. Player-made news on days Blizzard is quiet.** Rules and one sample script to Kevin first. Status: open.
-- [ ] **G3. A question ending, tested for a week** against today's subscribe line (item 36, Kevin's words). Status: open.
-- [ ] **G4. Watch time in the results:** where people stop watching. Status: open.
-- [ ] **G5. Own cover art for Price Alert and Faction Gap.** Status: open.
+  Status: merged Dec 26 (PR 444) on Kevin's word.
+- [x] **G1. Grix's track record (script research idea 5).** The daily opens on yesterday's call and what the price did since:
+  "Yesterday I said sell Molten Foundry. It's down 13 percent since. Good call.", then "And today, up 51 percent: ...". Right,
+  wrong and flat (under 3 percent) calls are told by one rule. The call comes from yesterday's posted daily (its own artifact,
+  only when it is up on YouTube), its price must match the item's hourly rows, and both prices are the same 7-hour middle
+  price (`media/track_record.py`). Anything missing or slow: the usual daily goes out. About 5 seconds longer, same 48 s
+  maximum; the hook's "Stay for my call." question is left out on those days. Cover and title still show today's story.
+  Replayed on Dec 13 to 25: 13 of 13 calls right, because most calls are "sell" on a one-day spike. `GOLDCANDLE_TRACK_RECORD=off`
+  turns it off. Who: Claude. Size: M. Status: merged Dec 26 (PR 447) on Kevin's word;
+  a full private sample came out right ("Yesterday's call: sell Magic Dust. It's down 46 percent since. One for Grix.", 42.7 s).
+  Idea for later: a running score ("7 for 9 this week") once there are two weeks of posted calls.
+- [ ] **G2. Player-made news on days Blizzard is quiet.** Status: being built. Kevin picked it Dec 26
+  ("Build player news") after seeing these rules and the sample:
+  1. Only on a day with no Blizzard post and no game change to report. At most one a day, its own video, never in the daily.
+  2. Only big things players did: a world first, a server-wide event, a big auction house story.
+  3. Two separate news sites must report it, within the last day. No story, no video.
+  4. Guild names only, never one person's name. No drama, accusations, bans or real-money sales.
+  5. Told in our own words. No text or pictures copied; the video's description credits both sites.
+  6. It ends on our own auction house number for that day, and never claims the story caused it.
+  7. Kevin sees each of the first three before it goes out.
+  Sample (Dec 10, reported by Wowhead and Warcraft Tavern; the 28% is our own US PvP Horde raid supply sales, Dec 10 vs Dec 9):
+  Grix: "World first! Vexillum cleared Hyjal Summit. Hello, goblins. Grix here, with Fenwick." Fenwick: "All 13 bosses are
+  down, and the Wild King fell last. It was close: Numen led for part of the night." Grix: "And raid supplies on our auction
+  house? Sales rose 28 percent that same day." To build: `media/wowhead.py` leaves these stories out today
+  (NOT_NEWS), and the hook says "New from Blizzard".
+- [ ] **G3. A question ending, tested for a week** against today's subscribe line (item 36, Kevin's words). Every other day
+  Grix ends on his own call ("I'm selling. Are you? Tell me below."). Status: merged Dec 26 (PR 448) on
+  Kevin's word; runs Dec 28 to Jan 3, then read the result in the results log and ask him which ending stays.
+- [ ] **G4. Watch time in the results:** where people stop watching. The watch time was never broken: YouTube counts it 2 to 3
+  days late. Status: merged Dec 26 (PR 445) on Kevin's word. Then: a line on the owner dashboard once there are readings.
+- [x] **G5. Own cover art for Price Alert and Faction Gap.** Status: merged Dec 26 (PR 446) on
+  Kevin's word.
+- [ ] **G6. Two script tests never run on GitHub (found Dec 26).** In `studio3d/test_show_script.py`, every test written after
+  the `if __name__` block is skipped when the file is run as a script, and two of them (`test_lead_figure_is_said_once`,
+  `test_more_information_daily_weekly_and_raid`) fail on main. Move the block to the end and settle both. Who: Claude. Size: S.
 
 ## Suggested order
 Items 2, 3 and 6 first (small and clearly wrong today), then 1, 4, 8 and 10 together as one sample for Kevin, then 7 so everything
@@ -1048,7 +1076,6 @@ Attach: the MP4 or the YouTube link. Compare its notes with the table above befo
 ## Waiting on Kevin
 - Answer the open questions for the podcast (item 28) and for Grix in the app (item 29), when those updates start.
 - Press Allow once on the captions sign-in link (item 7, merged): it asks for captions and watch time together.
-- His look at the new Price Alert and Faction Gap covers (Dec 26, `media/title-art/price-alert.png`, `faction-gap.png`; made with `studio3d/cover_props.py` and `cover_cards.py`). Until they merge, both open on Grix's older portrait.
 
 ## Sources
 - YouTube monetization rules, "Generic or Repetitive Content": https://support.google.com/youtube/answer/1311392?hl=en . The same page bars AI hosts posing as human experts who give financial guidance. Game gold is not that, but keep the "AI anchors & AI voices" label and keep advice out of the script.
