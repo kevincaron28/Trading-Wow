@@ -931,6 +931,24 @@ real goblin room.
   the branch can no longer start the history over. The owner dashboard's Stats and Videos tabs read both files. Left: check the
   first real run (which networks give Buffer views); followers on these three need each network's own sign-in.
 
+### Phase 14: Kevin's Dec 25 picks ("All five") and the prices the anchors say
+One pull request each, so Kevin can say yes to them one by one.
+
+- [ ] **G0. Rounding never hides a move (Kevin, Dec 25: "some times it moves a couple silver but anchors says twice a gold
+  because of rounding").** The voice still rounds a price that stands alone. When two prices in a story would be said as the
+  same amount, or the step between them would sound clearly bigger or smaller than it is, both are said to the silver
+  (`media/spoken_money.py` `muddled`, across the lines of one story in `show_script._assemble`; the French podcast through
+  `podcast_fr.dits`). An index that moved less than half a percent keeps its decimal instead of "rose about 0 percent". The
+  English podcast and the French weekly already said every price to the silver. Real cases: the Dec 25 raid prep ("Flask of
+  Supreme Power, about 14 gold; Flask of the Titans, about 14 gold", really 14g 35s and 13g 74s). Who: Claude. Size: S.
+  Status: built Dec 26 (branch `claude/goldcandle-spoken-prices`), merge on Kevin's word.
+- [ ] **G1. Grix's track record.** The daily opens on yesterday's call and what the price did since, right or wrong
+  (`media/track_record.py`). Status: being built.
+- [ ] **G2. Player-made news on days Blizzard is quiet.** Rules and one sample script to Kevin first. Status: open.
+- [ ] **G3. A question ending, tested for a week** against today's subscribe line (item 36, Kevin's words). Status: open.
+- [ ] **G4. Watch time in the results:** where people stop watching. Status: open.
+- [ ] **G5. Own cover art for Price Alert and Faction Gap.** Status: open.
+
 ## Suggested order
 Items 2, 3 and 6 first (small and clearly wrong today), then 1, 4, 8 and 10 together as one sample for Kevin, then 7 so everything
 after that is measured. Items 8 to 10 cost no extra render time and should change how alive the show feels the most.

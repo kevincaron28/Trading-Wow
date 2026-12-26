@@ -137,6 +137,10 @@ class Numbers(unittest.TestCase):
                          ["74 pièces d'argent", "1 pièce d'or et 46 d'argent", "un peu plus de 6 pièces d'or", "presque 7 pièces d'or",
                           "7 pièces d'or et demie", "12 pièces d'or"])
         self.assertEqual(Q.passage(160819, 74985), "de 16 à 7 pièces d'or et demie")
+        # Kevin, Dec 25: two prices that rounding would make the same are said to the silver
+        self.assertEqual(Q.passage(143500, 137400), "de 14 pièces d'or et 35 d'argent à 13 pièces d'or et 74 d'argent")
+        self.assertEqual(Q.dits(22700, 23300), ["2 pièces d'or et 27 d'argent", "2 pièces d'or et 33 d'argent"])
+        self.assertEqual(Q.dits(484900, 124000), [Q.dit(484900), Q.dit(124000)])
 
     def test_word_check_ignores_how_a_number_is_written(self):
         self.assertEqual(Q.erreur("81 pour cent de plus, 1 pièce d'or", "81% de plus, une pièce d'or"), 0)
