@@ -24,6 +24,9 @@ concurrency:
   group: goldcandle-render-watch
   cancel-in-progress: false
 
+env:
+  GOLDCANDLE_TWO_LINES: ${{ vars.GOLDCANDLE_TWO_LINES }}   # media/show_queue_lines.py: scheduled shows and news each in their own line
+
 jobs:
   watch:
     runs-on: ubuntu-24.04
@@ -39,6 +42,7 @@ jobs:
             studio3d/render_budget.py
             media/publish.py
             media/show_status.py
+            media/show_queue_lines.py
             media/release.py
             media/live_day.py
             media/french.py

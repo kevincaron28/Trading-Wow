@@ -418,7 +418,7 @@ class PickOrderTests(unittest.TestCase):
         self.assertNotIn("gap", self.kinds(2026, 12, 20, 17, 30))
         self.assertIn("gap", self.kinds(2026, 12, 20, 21, 30))
 
-    def test_alerts_and_news_wait_in_the_same_queue(self):
+    def test_alerts_and_news_have_their_hours_and_their_own_line(self):
         for hour in (0, 21, 23):
             self.assertLessEqual({"alert", "news", "daily"}, set(self.kinds(2026, 12, 19, hour, 0)))
         # Kevin, Dec 20: one alert per Eastern day, started 4 PM to 8 PM Eastern (21:00 to 01:00 UTC in winter).
@@ -426,7 +426,8 @@ class PickOrderTests(unittest.TestCase):
         self.assertEqual(self.kinds(2026, 12, 22, 0, 30)["alert"], "2026-12-21")
         flow = (HERE.parent / ".github/workflows/goldcandle-studio3d-show.yml").read_text(encoding="utf-8")
         group = next(l for l in flow.splitlines() if l.strip().startswith("group: studio3d-show-"))
-        self.assertIn("&& 'auto' ||", group); self.assertNotIn("alert", group)
+        # Two lines (ROADMAP F18): alerts and news in one, everything else in the other, one line with the switch off.
+        self.assertIn("vars.GOLDCANDLE_TWO_LINES != 'off'", group); self.assertIn("&& 'auto-news' || 'auto')", group)
 
     def test_a_show_that_ends_today_goes_before_one_that_can_wait(self):
         import show_pick
@@ -681,7 +682,7 @@ class EveningShowTests(unittest.TestCase):
     (media/live_day.py) and post when finished."""
     FRI = "2026-12-25"
 
-    def pick(self, now, made=(), why="", news=(), has=("daily", "raid", "gap", "alert", "news"), posted=()):
+    def pick(self, now, made=(), why="", news=(), has=("daily", "raid", "gap", "alert", "news"), posted=(), line="all"):
         """(picked kind and key, produce.py calls: kind, key, whether it read the live day)."""
         import live_day, show_pick
         calls = []
@@ -705,7 +706,7 @@ class EveningShowTests(unittest.TestCase):
                 mock.patch.object(live_day.recap_file, "__defaults__", (build,)), \
                 mock.patch.object(show_pick.d, "datetime", wraps=dt.datetime) as fake_dt, \
                 mock.patch.dict("os.environ", {"GITHUB_OUTPUT": f"{t}/out", "GITHUB_ENV": f"{t}/env", "GOLDCANDLE_FRENCH_WEEKLY": "off"}), \
-                mock.patch.object(sys, "argv", ["show_pick.py", "--out", f"{t}/eps"]):
+                mock.patch.object(sys, "argv", ["show_pick.py", "--out", f"{t}/eps", "--line", line]):
             fake_dt.now.return_value = now; fake_dt.combine = dt.datetime.combine; fake_dt.fromisoformat = dt.datetime.fromisoformat
             show_pick.main()
             env = pathlib.Path(f"{t}/env").read_text() if pathlib.Path(f"{t}/env").exists() else ""
@@ -730,6 +731,14 @@ class EveningShowTests(unittest.TestCase):
         pick, calls = self.pick(self.tor(17), made=raid, news=["2026-12-25-w9"])
         self.assertEqual(pick, ("daily", self.FRI)); self.assertIn(("daily", self.FRI, True), calls)
         self.assertEqual(self.pick(self.tor(20, 30), made=raid)[0], ("daily", self.FRI))   # past midnight UTC it is still Friday's
+
+    def test_two_lines_never_pick_the_same_show(self):
+        # ROADMAP F18: at 5:46 PM the daily, an alert and a Wowhead story are all due; each line takes its own.
+        now, story = self.tor(17), "2026-12-25-w9"
+        got, calls = self.pick(now, self.OLD, news=(story,), line="shows")
+        self.assertIn(got[0], ("daily", "raid")); self.assertFalse({"alert", "news"} & {k for k, *_ in calls})
+        got, calls = self.pick(now, self.OLD, news=(story,), line="news")
+        self.assertIn(got[0], ("alert", "news")); self.assertFalse({"daily", "raid", "gap", "weekly"} & {k for k, *_ in calls})
 
     def test_no_show_is_skipped_for_starting_late(self):
         """Kevin, Dec 24: "make sure shows are not skipped even if they dont start on time"."""
