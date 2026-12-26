@@ -58,6 +58,9 @@ async function open(lang, first, { width = 390, height = 844, profession = 197, 
   const shot = async (name) => {
     if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) problems.push(`${who}: ${name} is wider than the screen`);
     await page.waitForTimeout(700);
+    // A name squeezed into a few letters ("B..."): a row's columns are wrong.
+    const squeezed = await page.evaluate(() => [...document.querySelectorAll(".row-name .name")].filter((el) => el.clientWidth < 60 && el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent));
+    if (squeezed.length) problems.push(`${who}: ${name} cuts names short: ${squeezed.slice(0, 3).join(", ")}`);
     const path = join(o.out, `${first + n++}-${name}-${lang}${width < 390 ? "-small" : ""}.jpg`);
     await page.screenshot({ path, type: "jpeg", quality: 82 });
     shots.push(path);
