@@ -8,6 +8,7 @@
  * yellow skill to nothing at its grey skill. A material or a recipe without a price is never given one: the craft is left
  * out and counted, so the screen can say so. Data: src/data/leveling.json (collector/build-leveling.ts).
  */
+import { RECIPE_MERCHANTS } from "../data/recipeMerchants.ts";
 import { reagentUnit } from "./crafting.ts";
 
 export type LearnHow = "A" | "T" | "X" | "V" | "F" | "Q" | "?";
@@ -43,7 +44,7 @@ export interface LevelRecipe {
   teach: TeachItem[];
   /** What a merchant pays for one crafted item. */
   sells: number;
-  /** Enchants only: English and French names (items have theirs in the catalog). */
+  /** English and French names, for enchants and items the catalog may not have. */
   name?: { en: string; fr: string };
 }
 
@@ -104,14 +105,15 @@ export interface RecipeBuy {
 export type LeftOut = "noPrice" | "noRecipe" | "skipped";
 
 /** Where the player gets a recipe under their choice, or null when there is no known way at a known price. */
-export function recipeBuy(r: LevelRecipe, choice: RecipeChoice, known: boolean, price: (id: number) => number | null | undefined): RecipeBuy | null {
+export function recipeBuy(r: LevelRecipe, choice: RecipeChoice, known: boolean, price: (id: number) => number | null | undefined, side?: LevelOptions["side"]): RecipeBuy | null {
   if (known) return { from: "known", price: 0, skill: 0 };
   if (r.how === "A") return { from: "learned", price: 0, skill: 1 };
   if (r.how === "T") return { from: "trainer", price: null, skill: r.learn };
   let best: RecipeBuy | null = null;
   for (const t of r.teach) {
     if (t.specialization) continue;
-    if (choice !== "ah" && t.merchant > 0 && (!best || t.merchant < best.price!)) best = { from: "merchant", price: t.merchant, item: t.item, skill: t.skill };
+    const only = RECIPE_MERCHANTS[t.item]?.only;
+    if (choice !== "ah" && t.merchant > 0 && !(side && only && only !== side) && (!best || t.merchant < best.price!)) best = { from: "merchant", price: t.merchant, item: t.item, skill: t.skill };
     const ah = choice === "merchant" || t.binds ? null : price(t.item);
     if (ah != null && ah > 0 && (!best || ah < best.price!)) best = { from: "ah", price: ah, item: t.item, skill: t.skill };
   }
@@ -127,6 +129,8 @@ export interface LevelOptions {
   price: (id: number) => number | null | undefined;
   /** Merchant price per unit of trade supplies. */
   vendor: ReadonlyMap<number, number>;
+  /** The player's faction, for merchants that serve one faction only. */
+  side?: "alliance" | "horde";
   /** Recipes the player already has. */
   known?: ReadonlySet<number>;
   /** Recipes the player can't or won't use. */
@@ -264,7 +268,7 @@ function levelCandidates(recipes: readonly LevelRecipe[], o: LevelOptions): { ca
   for (const recipe of recipes) {
     if (recipe.profession !== o.profession || recipe.grey <= o.from || Math.max(recipe.learn, 1) >= o.to) continue;
     if (o.skip?.has(recipe.id)) { leftOut.push({ recipe, why: "skipped" }); continue; }
-    const buy = recipeBuy(recipe, o.choiceFor?.get(recipe.id) ?? o.choice, o.known?.has(recipe.id) ?? false, o.price);
+    const buy = recipeBuy(recipe, o.choiceFor?.get(recipe.id) ?? o.choice, o.known?.has(recipe.id) ?? false, o.price, o.side);
     if (!buy) { leftOut.push({ recipe, why: "noRecipe" }); continue; }
     const mats = materialsOf(recipe, o, makers);
     if (!mats) { leftOut.push({ recipe, why: "noPrice" }); continue; }

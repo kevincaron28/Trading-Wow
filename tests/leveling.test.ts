@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { expand, levelRows, parseSources, plainName, readTeachItem, type LevelInputs } from "../collector/build-leveling";
+import { RECIPE_MERCHANTS } from "../src/data/recipeMerchants";
 import { LANGS } from "../src/lib/i18n";
 import { LEVEL_TEXTS, lt } from "../src/lib/lang/levelup";
 import { LEVEL_PROFESSIONS, addonList, parseLeveling, planLevels, shoppingList, skillChance, skillColor, type LevelOptions, type LevelRecipe } from "../src/lib/leveling";
@@ -72,6 +73,14 @@ describe("route", () => {
     // Bound recipes are never on the auction house, whatever a price says.
     const bound = { ...sold, teach: [{ ...sold.teach[0]!, merchant: 0, binds: true }] };
     expect(planLevels([bound, dear], options({ price: (id) => (id === 500 ? 25 : prices[id] ?? null) })).steps.map((s) => s.recipe.id)).toEqual([6]);
+  });
+
+  it("does not send a player to the other faction's only merchant", () => {
+    const scorpid = { ...sold, teach: [{ item: 5483, skill: 5, merchant: 140, binds: false, specialization: false }] };
+    const ids = (side?: "alliance" | "horde") => planLevels([scorpid, dear], options({ ...(side ? { side } : {}) })).steps.map((s) => s.recipe.id);
+    expect(ids("horde")).toContain(5);
+    expect(ids("alliance")).toEqual([6]);
+    expect(ids()).toContain(5);
   });
 
   it("one recipe can have its own source, a known one costs nothing, a skipped one is gone", () => {
@@ -219,6 +228,16 @@ describe("shipped recipes", () => {
   });
 });
 
+describe("recipe merchants", () => {
+  it("names merchants only for recipe items sold for gold", () => {
+    const sold = new Set(shipped.flatMap((r) => r.teach.filter((x) => x.merchant > 0).map((x) => x.item)));
+    for (const [id, m] of Object.entries(RECIPE_MERCHANTS)) {
+      expect(sold.has(Number(id)), id).toBe(true);
+      expect(m.at.length, id).toBeGreaterThan(0);
+    }
+  });
+});
+
 describe("list for the addon", () => {
   const rows = [
     { item: 2589, units: 120, unit: 31.2, from: "ah" as const, recipe: false },
@@ -281,7 +300,7 @@ describe("recipe data builder", () => {
     const { rows, report } = levelRows(input);
     expect(rows).toEqual([
       [1, 197, 100, 1, 60, 90, 40, "V", [[5, 2]], [[200, 40, 300, 0]], 12],
-      [2, 197, 101, 1, 70, 95, 0, "?", [[5, 1]], [], 0],
+      [2, 197, 101, 1, 70, 95, 0, "?", [[5, 1]], [], 0, "Blue Robe", "Blue Robe"],
       [-7, 333, 0, 1, 20, 40, 10, "?", [[5, 3]], [[201, 10, 0, 0]], 0, "Enchant Hat - Cheer", "Enchantement de chapeau"],
     ]);
     expect([report.noSkill, report.cooldown]).toEqual([1, 1]);

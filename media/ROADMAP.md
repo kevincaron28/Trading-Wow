@@ -200,7 +200,8 @@ prices and recipe data built from the game's tables. Copy no text, layout or dat
   enchants; how to run it is in docs/DATA.md). `src/data/recipes.json` and the Crafts list are unchanged.
 - Where recipes are learned: `collector/recipe-sources.txt`, read Dec 26 from Warcraft Wiki's WoW Forever recipe pages (CC BY-SA 4.0,
   credited in the app). It names 442 trainer or starter recipes with their skill, and which recipes merchants sell. 125 of those
-  have a known recipe item, so a price; the rest bind when picked up and have none here.
+  have a known recipe item, so a price; the rest have no recipe item in the app's data.
+  Merchants' names and places are in for the 27 recipes that the cheapest routes bought on Dec 26 (`src/data/recipeMerchants.ts`).
 - Route: `src/lib/leveling.ts`, the addon's method plus a tidy pass that drops a recipe used for a few points only when that is
   cheaper or costs at most 0.2% more. `tidy: false` gives the addon's own route (tested).
 - Also in: rank training in the total (5s, 50s, 5g, from players' WoW Forever guides; unknown for Cooking and First Aid), making
@@ -209,8 +210,8 @@ prices and recipe data built from the game's tables. Copy no text, layout or dat
 - The copied line is `GC1;<name>;<item id>x<units>@<most copper each>;...;#<items>`, agreed with the addon side
   (`docs/GOLDCANDLE_LIST_FORMAT.md` in the Guilded repo). The most to pay is today's price plus 10%.
 
-**Still to do.** Trainer prices and merchant names (only seen in game: the addon records them, so they can come from its
-saved data); reagent counts of enchants after the Dec 16 hotfixes (8 of 56 Enchanting recipes that make an item had changed, all
+**Still to do.** Trainer prices and the other merchants (seen in game: the addon records both, so they can come from its saved
+data); reagent counts of enchants after the Dec 16 hotfixes (8 of 56 Enchanting recipes that make an item had changed, all
 above skill 225); disenchanting or auctioning the results; what a full 1 to 300 costs, week by week; backup crafts and the recipe
 choice on the addon's own Level up page (GL3).
 

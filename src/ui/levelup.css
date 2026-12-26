@@ -26,3 +26,10 @@
 .lv-left { list-style: none; margin: 8px 0 0; padding: 0; max-height: 420px; overflow-y: auto; }
 .lv-left li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
 .lv-reset { display: block; width: calc(100% - 24px); margin: 0 12px 12px; }
+.levelup .rows .row-name .name { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+.levelup .sheet-label { margin-left: 0; margin-right: 0; }
+.levelup .sheet-label .money { text-transform: none; letter-spacing: 0; }
+.levelup .stats { margin-left: 0; margin-right: 0; }
+.lv-cap { display: inline-block; }
+.lv-cap::first-letter { text-transform: uppercase; }
+@media (max-width: 360px) { .lv-backup { flex-wrap: wrap; } .lv-backup-text { flex-basis: 100%; } }

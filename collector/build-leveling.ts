@@ -37,7 +37,8 @@ export const TEACH_BINDS = 1;
 export const TEACH_SPECIALIZATION = 2;
 /**
  * [id, profession, crafted item (0 for an enchant), made per craft, yellow, grey, skill to learn it (0 = not known), how,
- * reagents, recipe items, what a merchant pays for one crafted item, English name, French name]; names only for enchants.
+ * reagents, recipe items, what a merchant pays for one crafted item, English name, French name]; names only for enchants and for items
+ * the app's catalog doesn't have yet.
  */
 export type LevelRow = [number, number, number, number, number, number, number, LearnHow, [number, number][], TeachRow[], number, string?, string?];
 
@@ -211,7 +212,7 @@ export function levelRows(t: LevelInputs): { rows: LevelRow[]; report: LevelRepo
     w.teach.sort((a, b) => a[0] - b[0]);
     report.how[w.how] = (report.how[w.how] ?? 0) + 1;
     const row: LevelRow = [w.id, w.profession, w.item, w.makes, w.yellow, w.grey, learn, w.how, w.reagents, w.teach, w.item ? (t.tips.get(w.item)?.s ?? 0) : 0];
-    if (!w.item) row.push(w.name, w.fr ? w.fr.charAt(0).toUpperCase() + w.fr.slice(1) : w.name);
+    if (!w.item || !nameOf(w.item)) row.push(w.name, w.fr ? w.fr.charAt(0).toUpperCase() + w.fr.slice(1) : w.name);
     rows.push(row);
   }
   return { rows, report };

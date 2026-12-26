@@ -1,6 +1,7 @@
 import "./levelup.css";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { NO_CHOICES, loadLevelSettings, saveLevelSettings, skillInput, type LevelChoices, type LevelSettings } from "../app/levelup";
+import { RECIPE_MERCHANTS } from "../data/recipeMerchants";
 import { houseId, openChart, setState, useStore } from "../app/store";
 import { PROFESSIONS } from "../lib/crafting";
 import { itemLang, loc, localeOf, t } from "../lib/i18n";
@@ -59,13 +60,17 @@ export function LevelUpView() {
         return settings.prices === "avg7" && row.avg7d > 0 ? row.avg7d : row[field];
       },
       vendor: book.data.vendor,
+      // The neutral house serves both factions: no merchant is ruled out there.
+      ...(s.faction === "blackwater" ? {} : { side: s.faction }),
       known: new Set(mine.known), skip: new Set(mine.skip), pins: mine.pins, choiceFor: new Map(mine.buy),
     };
-  }, [quotes.data, book.data, s.priceField, settings]);
+  }, [quotes.data, book.data, s.priceField, s.faction, settings]);
   const plan = useMemo(() => (options && recipes.data ? planLevels(recipes.data, options) : null), [options, recipes.data]);
 
   const itemName = (id: number) => catalog.data?.get(id)?.name[lang] ?? `#${id}`;
-  const recipeName = (r: LevelRecipe) => (r.item ? itemName(r.item) : r.name?.[itemLang(lang)] ?? "?");
+  // An enchant has its own name; so does an item the auction houses have never listed.
+  const recipeName = (r: LevelRecipe) => catalog.data?.get(r.item)?.name[lang] ?? r.name?.[itemLang(lang)] ?? `#${r.item}`;
+  const crafts = (n: number) => (n === 1 ? x("craftOne") : x("crafts", { n: num(n) }));
   const money = (copper: number) => formatMoney(copper, lang);
   const num = (n: number) => n.toLocaleString(localeOf(lang));
   const buyText = (b: RecipeBuy) =>
@@ -73,6 +78,12 @@ export function LevelUpView() {
       : b.from === "known" ? x("known")
         : b.from === "trainer" ? x("fromTrainer", { n: b.skill })
           : x(b.from === "merchant" ? "fromMerchant" : "fromHouse", { price: money(b.price ?? 0), n: b.skill });
+
+  /** "Sold by Grimtak (Durotar)": the merchants known for a recipe. */
+  const seller = (b: RecipeBuy | null) => {
+    const m = b?.from === "merchant" && b.item ? RECIPE_MERCHANTS[b.item] : undefined;
+    return m ? <p class="muted small">{x("soldBy", { who: m.at.map(([who, zone]) => `${who} (${zone})`).join(", ") })}{m.limited ? ` ${x("limited")}` : ""}</p> : null;
+  };
 
   const swap = (b: LevelBackup) => {
     const clear = mine.pins.filter((p) => p.to <= b.from || p.from >= b.to);
@@ -99,10 +110,10 @@ export function LevelUpView() {
     return (
       <li key={`${st.from}-${st.recipe.id}`} class={`row${isOpen ? " cd-open" : ""}`}>
         <button type="button" class="row-main no-pill" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : st.from)}>
-          <ItemIcon item={st.recipe.item ? catalog.data?.get(st.recipe.item) : undefined} meta={meta.data} />
+          <ItemIcon item={catalog.data?.get(st.recipe.item || st.materials[0]!.id)} meta={meta.data} />
           <span class="row-name">
             <span class={`name q${(st.recipe.item && catalog.data?.get(st.recipe.item)?.quality) || 1}`}>{recipeName(st.recipe)}</span>
-            <span class="sub"><b class={`lv-skill ${st.color}`}>{st.from} → {st.to}</b> · {x("crafts", { n: num(st.crafts) })}</span>
+            <span class="sub"><b class={`lv-skill ${st.color}`}>{st.from} → {st.to}</b> · {crafts(st.crafts)}</span>
             {st.buy && <span class={`sub lv-wrap${st.buy.from === "ah" || st.buy.from === "merchant" ? " lv-buy" : ""}`}>{buyText(st.buy)}</span>}
           </span>
           <span class="row-price"><Money copper={st.cost} lang={lang} short /></span>
@@ -120,6 +131,7 @@ export function LevelUpView() {
                 </li>
               ))}
             </ul>
+            {seller(st.buy)}
             {!st.buy && <p class="muted small">{isKnown ? x("known") : st.recipe.how === "A" ? x("start") : ""}</p>}
             {st.backups.length > 0 && <p class="sheet-label">{x("backups")}</p>}
             {st.backups.map((b) => (
@@ -185,7 +197,7 @@ export function LevelUpView() {
             {plan.stops.length > 0 && <div><dt>{x("training")}</dt><dd>{plan.stops.some((r) => r.cost == null) ? x("priceUnknown") : <Money copper={plan.training} lang={lang} short />}</dd></div>}
             {settings.resale && <div><dt>{x("merchant")}</dt><dd class="up"><Money copper={-plan.back} lang={lang} short /></dd></div>}
           </dl>
-          <p class="muted small">{x("crafts", { n: num(plan.crafts) })}. {!settings.resale && plan.back > 0 ? x("back", { price: money(plan.back) }) : ""}</p>
+          <p class="muted small"><span class="lv-cap">{crafts(plan.crafts)}</span>. {!settings.resale && plan.back > 0 ? x("back", { price: money(plan.back) }) : ""}</p>
           {plan.trainerRecipes > 0 && <p class="muted small">{x("trainerNote", { n: plan.trainerRecipes })}</p>}
           {plan.stops.some((r) => r.cost == null) && <p class="muted small">{x("trainingUnknown")}</p>}
         </div>
