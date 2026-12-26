@@ -1,0 +1,13 @@
+{
+  "anchor": "fenwick",
+  "name": "Fenwick GoldCandle",
+  "changed": [
+    "hands lowest hand 1.283, counter 1.225, lowered 0.054 m",
+    "skin Fenwick GoldCandle skin {'hue': 0.52, 'sat': 0.85, 'val': 0.78}",
+    "skin smooth Fenwick GoldCandle skin BUMP",
+    "monocle IOR 1.0",
+    "suit Fenwick GoldCandle / adaptable face mesh.toigo_male_suit_tie_an",
+    "eyes Fenwick GoldCandle / adaptable face mesh.high-poly (1.0, 0.8, 0.22, 1)",
+    "brows Grix bushy brows"
+  ]
+}
