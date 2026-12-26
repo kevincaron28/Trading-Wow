@@ -365,6 +365,30 @@ def test_sign_off_takes_about_two_seconds():
         assert "{" not in sign["voice"] and S.words(sign["voice"]) / S.WPS <= 2.6, sign["voice"]
 
 
+def test_question_ending_runs_every_other_day():
+    # Kevin, Dec 25 ("All five"; media/ROADMAP.md G3): for one week, every other day, Grix's last words ask about his own call.
+    test = {"name": "question-ending", "switch": "question_ending", "start": "2027-03-01", "end": "2027-03-07",
+            "kinds": ["daily", "alert", "news", "raid"], "every_other_day": True}
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        f = pathlib.Path(d) / "experiments.json"; f.write_text(json.dumps({"tests": [test]}))
+        runs = S.ARMS.runs; S.ARMS.runs = lambda switch, kind, key: runs(switch, kind, key, f)
+        try:
+            asked = [q for bank in S.ASK.values() for q in bank]
+            for kind in ("daily", "alert", "raid", "news", "weekly", "gap"):
+                for day in range(0, 9):
+                    key = f"2027-03-{day + 1:02d}" if kind != "news" or day % 3 else f"2027-03-{day + 1:02d}-w38"
+                    eps = load([kind]); eps[kind]["key"] = key
+                    show = S.build(eps, mode="short"); S.check(show, eps); sign = show["beats"][-1]
+                    want = kind in test["kinds"] and day <= 6 and day % 2 == 0
+                    assert sign["role"] == "sign" and (sign["voice"] in asked) == want, (kind, key, sign["voice"])
+                    call = next((b["verdict"] for b in reversed(show["beats"]) if b.get("verdict")), None)
+                    if want and call and kind != "raid": assert sign["voice"] in S.ASK[call], (call, sign["voice"])
+        finally: S.ARMS.runs = runs
+    for q in asked: assert not re.search(r"\d", q) and S.words(q) / S.WPS <= 3.2, q
+    assert S.ARMS.runs("question_ending", "daily", "2027-03-01", pathlib.Path("/nowhere/none.json")) is False   # no file: no test
+
+
 def test_two_weeks_of_shows_fit_and_keep_their_numbers():
     import datetime as dt
     for i in range(14):

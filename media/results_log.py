@@ -23,9 +23,10 @@ and which show kind is ahead (item 23). It reports; Kevin decides. Never posts, 
 from __future__ import annotations
 import argparse, csv, datetime as dt, io, json, os, pathlib, statistics, sys, time, urllib.parse
 import xml.etree.ElementTree as ET
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import shows_feed  # noqa: E402
+import arms, shows_feed  # noqa: E402
 
 R2_KEY = "goldcandle-results.json"
 ANALYTICS = "https://youtubeanalytics.googleapis.com/v2/reports"
@@ -79,9 +80,14 @@ def analytics(access, start, end, send):
     return {}, "error 400"
 
 
-def test_of(published, tests):
-    """Which part of a test a Short falls in: "<name>:during", "<name>:before" or ""."""
+def test_of(published, tests, kind="", key=""):
+    """Which part of a test a Short falls in: "<name>:during", "<name>:before" or "". A test that runs every other day
+    (media/arms.py) has both in the same week: "during" is the new version, "before" today's. key: the show's own (its day)."""
     for t in tests:
+        if t.get("every_other_day"):
+            new = arms.new_version(t, kind, key or dt.datetime.fromtimestamp(published, ZoneInfo("America/Toronto")).date().isoformat())
+            if new is None: continue
+            return f"{t['name']}:{'during' if new else 'before'}"
         start, end = t["start"], t.get("end") or "9999-12-31"
         day = dt.datetime.fromtimestamp(published, dt.timezone.utc).date().isoformat()
         length = (dt.date.fromisoformat(min(end, dt.date.today().isoformat())) - dt.date.fromisoformat(start)).days + 1
@@ -104,13 +110,14 @@ def compare(shorts, test):
     out = {"name": test["name"], "change": test.get("change", ""), "start": test["start"], "end": test.get("end", ""),
            "before": {"shorts": len(b), "median_views": med([s.get("views") for s in b]), "median_pct": med([s.get("avg_pct") for s in b])},
            "during": {"shorts": len(d), "median_views": med([s.get("views") for s in d]), "median_pct": med([s.get("avg_pct") for s in d])}}
+    old, new = ("with today's version", "with the new one") if test.get("every_other_day") else ("before", "during")
     if len(b) < MIN_EACH_SIDE or len(d) < MIN_EACH_SIDE:
-        out["verdict"] = f"too few to tell ({len(b)} before, {len(d)} during; {MIN_EACH_SIDE} each needed)"
+        out["verdict"] = f"too few to tell ({len(b)} {old}, {len(d)} {new}; {MIN_EACH_SIDE} each needed)"
     else:
         key = "median_pct" if out["before"]["median_pct"] is not None and out["during"]["median_pct"] is not None else "median_views"
         x, y = out["before"][key], out["during"][key]
         word = "percent watched" if key == "median_pct" else "views"
-        out["verdict"] = ("about the same" if x and abs(y - x) / x < 0.1 else ("better" if y > x else "worse")) + f" on {word} ({x} before, {y} during)"
+        out["verdict"] = ("about the same" if x and abs(y - x) / x < 0.1 else ("better" if y > x else "worse")) + f" on {word} ({x} {old}, {y} {new})"
     return out
 
 
@@ -127,7 +134,8 @@ def by_kind(shorts):
     return kinds, lead
 
 
-def build(episodes, views, rows, state, tests, now=None):
+def build(episodes, views, rows, state, tests, now=None, keys=None):
+    """keys: video id -> the show's key, for a test that runs every other day (else the day it was posted)."""
     now = now or time.time()
     shorts = []
     for e in episodes:
@@ -135,7 +143,7 @@ def build(episodes, views, rows, state, tests, now=None):
         s = {"id": e["id"], "title": e["title"], "kind": e["kind"], "published": e["published"],
              "views": max(views.get(e["id"], 0), r.get("views", 0)) if (e["id"] in views or r) else None,
              **{k: r.get(k) for k in ("engaged", "minutes", "avg_secs", "avg_pct", "likes", "shares", "subs")},
-             "test": test_of(e["published"], tests)}
+             "test": test_of(e["published"], tests, e["kind"], (keys or {}).get(e["id"], ""))}
         shorts.append(s)
     kinds, lead = by_kind(shorts)
     active = [t for t in tests if not t.get("end") or t["end"] >= dt.date.today().isoformat()]
@@ -208,7 +216,12 @@ def main(argv=None):
             state = "error " + str(e)[:80]
     tests = load_tests()
     known = {e["id"] for e in episodes}   # Shorts older than the feed's 15 still get YouTube's figures
-    result = build(episodes, views, rows, state, tests)
+    keys = {}
+    if any(t.get("every_other_day") for t in tests) and os.environ.get("GITHUB_REPOSITORY"):
+        import retention
+        try: keys = {p["id"]: p["key"] for p in retention.posted(os.environ["GITHUB_REPOSITORY"])}
+        except Exception as e: print(f"::warning::The shows' days weren't read ({type(e).__name__}); the test goes by the posting day.")
+    result = build(episodes, views, rows, state, tests, keys=keys)
     result["older"] = [{"id": k, **v} for k, v in rows.items() if k not in known]
     text = json.dumps(result, ensure_ascii=False, separators=(",", ":"))
     pathlib.Path(a.out).write_text(text, encoding="utf-8")
