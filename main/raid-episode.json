@@ -1,0 +1,313 @@
+{
+  "day": "2026-12-25",
+  "type": "RAID MARKET",
+  "date": "DEC 25, 2026",
+  "period": "24H • ENDS 12:00 UTC",
+  "house": "US • PVP HORDE",
+  "filename": "goldcandle-113-raid-2026-12-25",
+  "kind": "raid",
+  "key": "2026-12-25",
+  "snapshot": 1798200000,
+  "source": "https://data.kcaron.top/recap/113/daily-2026-12-25.json",
+  "scenes": [
+    {
+      "label": "RAID PREP INDEX",
+      "title": "Flasks, elixirs and potions",
+      "metric": "−12%",
+      "tone": "down",
+      "before": 41.45,
+      "after": 36.62,
+      "before_label": "41.45 pts",
+      "after_label": "36.62 pts",
+      "voice": "Before raid night, here's your shopping list. Raid consumable prices fell 12 percent in 24 hours.",
+      "note": "GoldCandle raid prep index, 24 hours",
+      "spark": null,
+      "index_id": "raidprep",
+      "index_chart": {
+        "kind": "raid",
+        "start": 1798113600,
+        "end": 1798200000,
+        "rows": [
+          [
+            499476,
+            41.45
+          ],
+          [
+            499477,
+            41.27
+          ],
+          [
+            499478,
+            41.22
+          ],
+          [
+            499479,
+            41.13
+          ],
+          [
+            499480,
+            41.03
+          ],
+          [
+            499481,
+            40.8
+          ],
+          [
+            499482,
+            40.72
+          ],
+          [
+            499483,
+            40.47
+          ],
+          [
+            499484,
+            40.06
+          ],
+          [
+            499485,
+            39.92
+          ],
+          [
+            499486,
+            39.64
+          ],
+          [
+            499487,
+            39.53
+          ],
+          [
+            499488,
+            39.35
+          ],
+          [
+            499489,
+            38.91
+          ],
+          [
+            499490,
+            38.63
+          ],
+          [
+            499491,
+            38.37
+          ],
+          [
+            499492,
+            38.03
+          ],
+          [
+            499493,
+            37.71
+          ],
+          [
+            499494,
+            37.02
+          ],
+          [
+            499495,
+            36.93
+          ],
+          [
+            499496,
+            36.79
+          ],
+          [
+            499497,
+            36.76
+          ],
+          [
+            499498,
+            36.65
+          ],
+          [
+            499499,
+            36.61
+          ],
+          [
+            499500,
+            36.62
+          ]
+        ]
+      }
+    },
+    {
+      "label": "RAID CONSUMABLES",
+      "title": "Sold in the last 24 hours",
+      "metric": "208K",
+      "tone": "down",
+      "note": "Flasks, elixirs and potions • −13% vs the day before",
+      "voice": "Raid sales: about 208 thousand flasks, elixirs and potions, down 13 percent on the day before.",
+      "before": 238651,
+      "after": 207782,
+      "before_label": "238,651/day",
+      "after_label": "207,782/day",
+      "before_key": "PREVIOUS PERIOD",
+      "after_key": "THIS PERIOD"
+    },
+    {
+      "label": "SHOPPING LIST",
+      "title": "Tonight's shopping list",
+      "metric": "TOP 3",
+      "tone": "down",
+      "note": "Raid prep index −12% in 24h • busiest first",
+      "rows": [
+        {
+          "key": "Flask of Supreme Power",
+          "label": "14g 59s 57c",
+          "value": 145957.0,
+          "nobar": true,
+          "tone": "down"
+        },
+        {
+          "key": "Flask of the Titans",
+          "label": "14g",
+          "value": 140000.0,
+          "nobar": true,
+          "tone": "down"
+        },
+        {
+          "key": "Flask of Distilled Wisdom",
+          "label": "15g 19s 91c",
+          "value": 151991.0,
+          "nobar": true,
+          "tone": "down"
+        }
+      ],
+      "voice": "Raiders buy most: Flask of Supreme Power, 14 gold, 60 silver; Flask of the Titans, 14 gold; Flask of Distilled Wisdom, 15 gold, 20 silver."
+    },
+    {
+      "label": "ALCHEMY MATS",
+      "title": "Herb index",
+      "metric": "−8.6%",
+      "tone": "down",
+      "before": 24.24,
+      "after": 22.16,
+      "before_label": "24.24 pts",
+      "after_label": "22.16 pts",
+      "voice": "Herb prices fell 8.6 percent.",
+      "note": "GoldCandle herb index, 24 hours",
+      "spark": null,
+      "index_id": "herbs",
+      "index_chart": {
+        "kind": "raid",
+        "start": 1798113600,
+        "end": 1798200000,
+        "rows": [
+          [
+            499476,
+            24.24
+          ],
+          [
+            499477,
+            24.23
+          ],
+          [
+            499478,
+            24.17
+          ],
+          [
+            499479,
+            24.52
+          ],
+          [
+            499480,
+            24.57
+          ],
+          [
+            499481,
+            24.48
+          ],
+          [
+            499482,
+            24.42
+          ],
+          [
+            499483,
+            24.23
+          ],
+          [
+            499484,
+            23.97
+          ],
+          [
+            499485,
+            23.94
+          ],
+          [
+            499486,
+            24.36
+          ],
+          [
+            499487,
+            24.32
+          ],
+          [
+            499488,
+            24.22
+          ],
+          [
+            499489,
+            23.83
+          ],
+          [
+            499490,
+            23.39
+          ],
+          [
+            499491,
+            23.1
+          ],
+          [
+            499492,
+            22.73
+          ],
+          [
+            499493,
+            22.5
+          ],
+          [
+            499494,
+            22.31
+          ],
+          [
+            499495,
+            22.18
+          ],
+          [
+            499496,
+            22.03
+          ],
+          [
+            499497,
+            21.78
+          ],
+          [
+            499498,
+            21.95
+          ],
+          [
+            499499,
+            22.3
+          ],
+          [
+            499500,
+            22.16
+          ]
+        ]
+      }
+    }
+  ],
+  "ticker": [
+    [
+      "GREATER ARCANE ELIXIR 98s 89c",
+      "down"
+    ],
+    [
+      "FLASK OF NATURAL AGGRESSION 41g 23s 80c",
+      "down"
+    ]
+  ],
+  "anchor": "mags",
+  "cta": "Raiders, subscribe for daily WoW Forever deals."
+}
