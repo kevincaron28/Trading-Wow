@@ -28,10 +28,9 @@ import news, wowhead
 
 UTC = dt.timezone.utc
 FEEDS = {"Wowhead": wowhead.FEED,
-         "Warcraft Tavern": "https://www.warcrafttavern.com/feed/",
-         "Icy Veins": "https://www.icy-veins.com/wow/news/feed",
-         "Massively Overpowered": "https://massivelyop.com/category/world-of-warcraft/feed/",
-         "PC Gamer": "https://www.pcgamer.com/rss/"}
+         "Warcraft Tavern": "https://www.warcrafttavern.com/news-sitemap.xml",   # its RSS feed is empty (checked Dec 26)
+         "Massively Overpowered": "https://massivelyop.com/feed/",
+         "PC Gamer": "https://www.pcgamer.com/feeds/tag/world-of-warcraft"}
 WINDOW = dt.timedelta(hours=24)
 QUIET = dt.timedelta(hours=18)
 SWITCH = pathlib.Path(__file__).resolve().parent.parent / "GOLDCANDLE_PLAYER_NEWS_AUTOPOST"
@@ -58,9 +57,19 @@ EVENTS = [(re.compile(r"(gates? of ahn'?\s?qiraj|\baq gates?\b|\bscarab gong\b)"
 SALE = re.compile(r"\b(sells|sold|auctioned|goes|went|bought)\b[^.]{0,40}?\bfor\b[^.\d]{0,20}([\d][\d,.]*)\s?(k|thousand|million|m)?\s+gold\b", re.I)
 
 
+def url_is_sitemap(data): return b"<urlset" in data[:3000]
+
+
 def parse(site, data):
     """[{site, title, link, text, at, forever}] of one feed. Items that aren't about WoW Forever are dropped."""
     if site == "Wowhead": rows = [dict(title=s["title"], link=s["link"], text=s["text"], at=s["at"], forever="Forever" in s["cats"]) for s in wowhead.parse(data)]
+    elif url_is_sitemap(data):   # a sitemap has addresses and times only: the headline is read from the address, so it confirms a
+        rows = []                # story by its names but never starts one (no capitals to tell a guild's name by)
+        for u in ET.fromstring(data).findall("{*}url"):
+            link = (u.findtext("{*}loc") or "").strip(); at = news.when(u.findtext("{*}lastmod") or "")
+            if not at or not re.match(r"^https://[\w.-]+/[\w/-]+$", link): continue
+            title = link.rstrip("/").rsplit("/", 1)[-1].replace("-", " ")
+            rows.append(dict(title=title, link=link, text=title, at=at, forever="/forever/" in link or " forever" in title))
     else:
         rows = []
         for it in ET.fromstring(data).findall("./channel/item"):
@@ -71,6 +80,24 @@ def parse(site, data):
             text = title + ". " + wowhead.plain(it.findtext("description") or "")
             rows.append(dict(title=title, link=link, text=text, at=at, forever=bool(re.search(r"\bforever\b", text, re.I))))
     return [dict(r, site=site) for r in rows if r["forever"]]
+
+
+def body(page):
+    """An article page's own paragraphs as plain text (Wowhead keeps them in its post markup)."""
+    markup, names = wowhead.article_parts(page)
+    if markup: return re.sub(r"\[[^\]]*\]", " ", markup)
+    return " ".join(wowhead.plain(p) for p in re.findall(r"<p[ >].*?</p>", page, re.S | re.I))
+
+
+def clean(story, fetch=wowhead.fetch):
+    """Rule 4 on the full reports, not only their headlines. A page we can't read counts as not clean: no story."""
+    for r in story["reports"][:2]:
+        try: text = body(fetch(r["link"]).decode("utf-8", "replace"))
+        except (OSError, ValueError) as e: print("player news: couldn't read", r["site"], type(e).__name__, file=sys.stderr); return False
+        m = SOUR.search(text)
+        if len(text) < 200 or m or not all(_has(text, n) for n in story["names"]):
+            print(f"player news: {r['site']}'s report left the story out ({m.group(0) if m else 'the names or the text are missing'})", file=sys.stderr); return False
+    return True
 
 
 def read(fetch=wowhead.fetch, feeds=FEEDS):
@@ -90,7 +117,7 @@ def _guild(title):
     return None
 
 
-def _has(text, name): return re.search(r"(?<![\w'])" + re.escape(name) + r"(?![\w'])", text, re.I) is not None
+def _has(text, name): text = text.replace("\u2019", "'"); return re.search(r"(?<![\w'])" + re.escape(name) + r"(?![\w'])", text, re.I) is not None
 
 
 def said(name): return name.title() if name.isupper() and len(name) > 3 else name   # "POLAR" is read as a word, not letter by letter
@@ -195,7 +222,7 @@ def due(now, fetch=wowhead.fetch, tracker=None, items=None):
     reports = read(fetch); got = stories(reports, now, items)
     if not got: return []
     if not quiet(now, tracker, wowhead.parse(fetch(wowhead.FEED))): print("player news: Blizzard has news, so this waits:", got[0]["title"], file=sys.stderr); return []
-    return [got[0]["key"]]
+    return [got[0]["key"]] if clean(got[0], fetch) else []
 
 
 if __name__ == "__main__":
