@@ -1,0 +1,275 @@
+# Where WoW Forever's recipes are learned, for the Level up calculator (collector/build-leveling.ts), read 26 Dec 2026.
+# Facts from Warcraft Wiki's "Forever <profession> recipes" pages (https://warcraft.wiki.gg, text under CC BY-SA 4.0), a
+# community source: the builder checks its skills against the game's own recipe items and leaves out what doesn't match.
+# Lines: A = known on learning the profession, T<skill> = taught by a trainer at that skill, V = a merchant sells the
+# recipe for gold, F = a merchant sells it for Merchant's Favor, Q = a quest gives it. Not listed = found as loot, or not
+# known. {a,b} expands. Recipes learned at skill 300 are left out: they can't raise a skill that stops at 300.
+# X<skill> = as T, but only for a specialization (goblin or gnomish engineering, dragonscale leatherworking) in the original
+# game. C = listed without a source there, taught by a trainer at skill 1 in the original game (the wiki's Classic pages).
+
+[Alchemy]
+A Minor Arcane Elixir; Elixir of Minor Force; Elixir of Minor Defense
+T15 Elixir of Minor Strength; Minor Troll's Blood Elixir
+T20 Mana Well
+T25 Minor Mana Potion
+T40 Cerulean Dye; Sulfuric Acid; Minor Rejuvenation Potion
+T50 Elixir of Minor Fortitude
+T80 Blackmouth Oil
+T90 Elixir of Wisdom; Draught of Water Breathing
+T100 Swim Speed Potion
+T120 Magenta Dye; Lesser Mana Potion
+T125 Lesser Troll's Blood Elixir
+T130 Fire Oil; Elixir of Lesser Defense
+T140 Elixir of Fire Power
+T160 Mana Potion
+T165 Lesser Invisibility Potion; Elixir of Lesser Fortitude
+T180 Greater Mender's Potion
+T185 Elixir of Agility
+T195 Elixir of Defense
+T200 Catseye Draught
+T205 Oil of Immolation; Greater Mana Potion
+T215 Viridian Dye; Draught of Greater Water Breathing
+T230 Draught of Detect Undead; Dreamless Sleep Potion
+T235 Arcane Elixir; Elixir of Greater Intellect
+T240 Elixir of Greater Agility
+T250 Stonescale Oil; Draught of Detect Demon
+V Rage Potion; Elixir of Coalesced Regret; Holy Protection Potion; Shadow Protection Potion; Free Action Potion; Shadow Oil; Fire Protection Potion; Great Rage Potion; Frost Protection Potion; Lesser Arcane Elixir; Nature Protection Potion; Insulating Gniodine; Frost Oil; Mildly Irradiated Rejuvenation Potion; Philosopher's Stone; Transmute Iron to Gold; Transmute Mithril to Truesilver; Ghost Dye; Elixir of Shadow Power; Elixir of Demonslaying; Superior Mana Potion; Elixir of Greater Defense; Elixir of the Sages; Transmute Arcanite; Transmute Earth to Water; Transmute Air to Fire; Transmute Water to Air; Transmute Fire to Earth; Mageblood Elixir; Greater Dreamless Sleep Potion; Living Action Potion; Major Troll's Blood Elixir
+F Elixir of Lesser Spirit; Lesser Mageblood Elixir; Lesser Cleric's Elixir; Elixir of Lesser Intellect; Mender's Potion; Spellblasting Potion; Frenzy Potion; Elixir of Greater Spirit; Greater Mageblood Elixir; Greater Cleric's Elixir; Elixir of Greater Fortitude; Dragonfire Potion; Elixir of the Phalanx; Caustic Smog Potion; Potion of Venomous Blood; Elixir of the Whale; Elixir of Sages; Elixir of Ferocity; Elixir of Cunning; Elixir of the Owl; Potion of Elemental Purging; Major Mender's Potion; Major Spellblasting Potion; Elixir of Wicked Regeneration; Elixir of Nature Power; Major Frenzy Potion
+Q Minor Discolored Healing Potion; Greater Spellblasting Potion; Greater Frenzy Potion; Lesser Stoneshield Potion
+
+[Tailoring]
+C Bolt of Linen Cloth; Brown Linen Shirt; Linen Cloak; Simple Linen Pants
+T1 White Linen Shirt
+T5 Linen Bag
+T10 Brown Linen Vest
+T15 Linen Belt
+T20 Simple Linen Boots
+T25 Blue Linen Shirt; Brown Linen Pants; Brown Linen Robe; Heavy Linen Gloves; Red Linen Shirt; Simple Dress; White Linen Robe
+T35 Novice Arcanist's Sash; Novice Ardent's Sash; Green Linen Bracers; Reinforced Linen Cape
+T40 Barbaric Linen Vest; Green Linen Shirt; Linen Boots
+T45 Handstitched Linen Britches
+T50 Simple Kilt; Woolen Bag
+T55 Bolt of Woolen Cloth; Soft-soled Linen Boots; Woolen Cape
+T60 Green Woolen Vest; Heavy Woolen Gloves
+T70 Pearl-clasped Cloak; Woolen Boots
+T80 Gray Woolen Shirt
+T85 Double-stitched Woolen Shoulders; Heavy Woolen Pants; Stylish Red Shirt; White Woolen Dress
+T100 Bolt of Silk Cloth; Spidersilk Boots
+T105 Gloves of Meditation
+T110 Lesser Wizard's Robe
+T115 Azure Silk Pants
+T120 Azure Silk Hood
+T125 Silk Headband; White Swashbuckler's Shirt; Azure Silk Vest; Small Silk Pack
+T135 Formal White Shirt; Earthen Vest
+T140 Bolt of Mageweave; Red Swashbuckler's Shirt; Azure Silk Belt; Crimson Silk Belt
+T145 Green Silken Shoulders
+T150 {Black,Fiery,Frothing,Gilded,Golden,Radiant} Slippers; Crimson Silk Vest; Long Silken Cloak
+T155 Robe of Power
+T160 Crimson Silk Pantaloons
+T170 Black Mageweave Leggings; Black Mageweave Vest; Earthen Vest
+T175 Black Mageweave Robe; Crimson Silk Gloves; Shadoweave Pants; Crimson Silk Belt
+T180 Orange Mageweave Shirt; Black Mageweave Gloves; Shadoweave Robe
+T185 Long Silken Cloak
+T190 Black Mageweave Boots; Black Mageweave Headband; Black Mageweave Shoulders; Cindercloth Robe; Dreamweave Gloves; Dreamweave Vest; Mageweave Bag; Shadoweave Gloves
+T195 Simple Black Dress; Red Mageweave Bag; Shadoweave Shoulders
+T200 Cindercloth Boots; Shadoweave Boots
+T205 Bolt of Runecloth; Black Mageweave Leggings; Black Mageweave Vest; Dreamweave Circlet
+T210 Runecloth Belt
+V Linen Reagent Bag; Blue Linen Vest; Blue Linen Robe; {Azure,Cloudy} Stormsewn {Cord,Cuffs,Handwraps,Shoes,Leggings,Vest,Cowl,Epaulets}; {Flame,Pearly,Pristine,Shadow,Shining,Silky} {Boots,Gloves,Sash,Circlet,Gown,Leggings}; Woolen Reagent Bag; Blue Overalls; Greater Adept's Robe; Bright Yellow Shirt; Dark Silk Shirt; Azure Silk Gloves; Phoenix Bindings; Enchanter's Cowl; White Wedding Dress; Tuxedo Jacket; Azure Silk Cloak; Tuxedo Pants; Crimson Silk Cloak; Black Swashbuckler's Shirt; {Black,Fiery,Frothing,Golden,Radiant} Handwraps; Icy Cloak; Crimson Silk Robe; Orange Martial Shirt; Lavender Mageweave Shirt; Mageweave Reagent Bag; Enchanted Mageweave Pouch; Pink Mageweave Shirt; {Netherflame,Netherfroth,Nethergeld,Netherlight,Netherpearl,Nethershine} {Shoulders,Cuffs}; Hyperconductive Arcano-Filament; Tuxedo Shirt; {Black,Fiery,Frothing,Gilded,Golden,Radiant} Waistcord; Runecloth Bag; Runecloth Reagent Bag; Runecloth Robe; Soul Pouch; Runecloth Cloak; Gneuro-Linked Arcano-Filament Monocle; Cenarion Herb Bag; Enchanted Runecloth Bag; Felcloth Pants; Runecloth Gloves; Mooncloth; {Black,Fiery,Frothing,Gilded,Golden,Radiant} Sandals; Runecloth Boots; Admiral's Hat; Runecloth Cuffs; Mooncloth Reagent Bag; Satchel of Cenarius; Wisdom of the Timbermaw; Mooncloth Robe; {Swarmtender's,Venomspew} {Gloves,Cord,Footpads}; Argent Boots; Mantle of the Timbermaw
+Q Faction Banner; Silk Reagent Bag; Shadoweave Mask; Festival Dress; Festival Suit; Mooncloth Boots
+
+[Leatherworking]
+A Handstitched Leather Boots; Light Leather; Light Armor Kit; Handstitched Leather Bracers; Handstitched Leather Cloak; Handstitched Leather Vest
+T15 Handstitched Leather Pants
+T25 Handstitched Leather Belt; Light Leather Quiver; Small Leather Ammo Pouch
+T30 Cured Light Hide
+T35 Embossed Leather Vest
+T40 Embossed Leather Cloak; Embossed Leather Gloves
+T45 Light Leather Bracers
+T50 Fine Leather Cloak; Embossed Leather Boots; Embossed Leather Pants
+T55 Fine Leather Belt
+T60 Fine Leather Tunic
+T70 Light Leather Pants
+T75 Medium Leather; Cured Medium Hide; Medium Armor Kit; Gray Leather Boots
+T85 Dark Leather Cloak
+T90 Dark Leather Pants
+T95 Nimble Leather Gloves; Toughened Leather Armor
+T100 Dark Leather Belt; Fletcher's Gloves
+T105 Hillman's Shoulders
+T110 Toughened Leather Gloves
+T120 Hillman's Leather Gloves
+T125 Heavy Leather; Cured Heavy Hide; Heavy Armor Kit; Heavy Leather Ammo Pouch; Heavy Quiver; Hillman's Cloak
+T135 Green Leather Belt; Guardian Pants
+T150 Barbaric Shoulders; Dusky Leather Armor
+T155 Frost Leather Cloak; Green Leather Bracers
+T160 Dusky Bracers; Guardian Pants
+T165 Barbaric Harness; Guardian Gloves
+T170 Dusky Belt
+T175 Cured Thick Hide; Thick Leather; Thick Armor Kit
+T180 Nightscape Headband; Nightscape Tunic
+T185 Turtle Scale Bracers; Turtle Scale Breastplate
+T200 Quickdraw Quiver; Thick Leather Ammo Pouch
+T205 Nightscape Pants; Turtle Scale Helm
+T210 Nightscape Boots; Turtle Scale Breastplate; Turtle Scale Leggings
+T225 Rugged Leather; Cured Rugged Hide; Rugged Armor Kit
+X225 Dragonscale Gauntlets
+X255 Dragonscale Breastplate
+V Black Whelp Slippers; Dark Leather Boots; Moonglow Boots; Murloc Scale Shoes; {Azure,Cloudy} Gustwoven {Belt,Bracers,Boots,Gloves,Harness,Trousers,Hood,Spaulders}; {Azure,Cloudy} Windraveled {Armguards,Strap,Footwraps,Mitts,Jerkin,Pants,Cover,Drapes}; {Brawler's,Defender's,Stormrider's,Totemic,Trapper's,Wisdom's} Leather {Belt,Boots,Tunic}; Deviate Scale Cloak; {Forceful,Mystic} Medium Armor Kit; Deviate Scale Gloves; Earthen Leather Shoulders; Green Leather Armor; Barbaric Bracers; {Forceful,Mystic} Heavy Armor Kit; Barbaric Leggings; Heavy Leather Ball; {Mender's,Prowler's,Skirmisher's,Skulker's,Skycaller's,Stalker's,Warden's} Leather {Belt,Gloves}; Green Whelp Bracers; Shadowskin Gloves; Forceful Thick Armor Kit; Nightscape Shoulders; Faintly Glowing Leather; {Mender's,Skirmisher's,Skycaller's,Stalker's} Mail {Shoulders,Bracers,Sabatons,Belt}; {Mender's,Prowler's,Skulker's,Skycaller's,Warden's} Leather {Shoulders,Bracers,Boots,Waistguard}; Glowing Gneuro-Linked Cowl; Glowing Hyperconductive Scale Coif; Gneuro-Conductive Channeler's Hood; Rad-Resistant Scale Hood; {Forceful,Mystic} Rugged Armor Kit; Green Dragonscale Breastplate; Wicked Leather Gauntlets; Chimeric Gloves; Ironfeather Shoulders; Living Shoulders; Frostsaber Boots; Stormshroud Pants; Heavy Scorpid Bracers; Tooled Leather Armor; Blue Dragonscale Breastplate; Living Green Dragonscale Breastplate; Warbear Woolies; Black Dragonscale Breastplate; Dawn Treaders; Devilsaur Gauntlets; Might of the Timbermaw; Runic Leather Headband; Heavy Scorpid Helm
+Q Camp Tent; Light Leather Reagent Bag; Kodo Hide Bag; Moonglow Vest; Deviate Scale Belt; Mystic Thick Armor Kit; Wild Leather {Shoulders,Helmet,Vest,Cloak,Leggings}; Blue Suede Armor
+
+[Blacksmithing]
+C Rough Sharpening Stone; Rough Weightstone; Copper Bracers
+T15 Copper Chain Pants; Copper Mace
+T20 Sharpening Wheel; Copper Axe; Copper Chain Boots
+T25 Rough Grinding Stone; Copper Claymore; Copper Dagger; Copper Shortsword
+T30 Copper Battle Axe; Copper Chain Belt
+T35 {Gemmed,Glowing,Strange} Copper Boots; Runed Copper Gauntlets; Runed Copper Pants
+T40 Coarse Sharpening Stone; Coarse Weightstone; Heavy Copper Maul
+T45 Runed Copper Belt; Thick War Axe
+T50 Coarse Grinding Stone
+T65 Runed Copper Bracers
+T70 Rough Bronze Boots; Heavy Copper Broadsword
+T75 Silver Skeleton Key; Silver Rod
+T80 Big Bronze Knife; Rough Bronze Cuirass; Rough Bronze Leggings
+T85 Bronze Mace; Pearl-handled Dagger; Rough Bronze Shoulders
+T90 Bronze Axe
+T95 Bronze Shortsword; Patterned Bronze Bracers
+T100 Bronze Warhammer; Heavy Sharpening Stone; Heavy Weightstone; Heavy Grinding Stone
+T105 Bronze Greatsword; Heavy Bronze Mace; Silvered Bronze Boots
+T110 Bronze Battle Axe; Silvered Bronze Gauntlets
+T120 Shining Silver Breastplate
+T125 Iron Buckle; Golden Skeleton Key; Golden Rod
+T130 Green Iron Leggings
+T140 Green Iron Bracers
+T145 Green Iron Helm
+T150 {Justicar's,Officer's,Prefect's,Sentinel's,Warder's} Belt
+T155 Glinting Steel Dagger; Green Iron Hauberk
+T160 Golden Scale Bracers
+T175 Solid Grinding Stone; Solid Sharpening Stone; Solid Weightstone; Truesilver Skeleton Key; Truesilver Rod; Steel Breastplate
+T180 Heavy Mithril Gauntlet; Heavy Mithril Shoulder
+T185 Mithril Plate Pants; Heavy Mithril Axe
+T190 Steel Plate Helm
+T200 Truesilver Gauntlets
+T205 Heavy Mithril Breastplate; Mithril Coif; Big Black Mace
+T210 Heavy Mithril Boots
+T220 Truesilver Breastplate
+T225 Dense Grinding Stone; Dense Sharpening Stone; Dense Weightstone
+T250 Arcanite Rod; Arcanite Skeleton Key
+V {Acolyte's,Crusader's,Guard's,Protector's,Veteran's} Chain Belt; {Azure,Cloudy} Skyforged {Chain,Wristguards,Gauntlets,Greaves,Chainmail,Legguards,Helm,Pauldrons}; {Acolyte's,Crusader's,Guard's,Protector's,Veteran's} Boots; {Acolyte's,Crusader's,Guard's,Protector's,Veteran's} Silvered Chain Shirt; Mantle of the Second War; Solid Iron Maul; Hardened Iron Shortsword; {Justicar's,Officer's,Prefect's,Sentinel's,Warder's} {Gauntlet,Pauldrons,Wristguards,Sabatons,Waistguard}; Moonsteel Broadsword; Massive Iron Axe; Golden Scale Coif; Mithril Warhammer; Low-Background Truesilver Plates; Mithril Plate Bracers; Reflective Truesilver Braincage; Tempered Interference-Negating Helmet; Thorium Cestus; Thorium Greatmace; Ebon Shiv; Bold Dirk; Ornate Thorium Handaxe; Huge Thorium Battleaxe; {Clutchlord's,Goregasher} {Grips,Support,Stompers}; Dawnbringer Shoulders; Girdle of the Dawn; Dark Iron Bracers; Fiery Chain Girdle
+Q Rough Copper Chain Boots; Ironforge Breastplate; Barbaric Iron {Breastplate,Shoulders,Helm,Boots,Gloves}; Iron Morningstar; Hard Gold Gauntlet; Ornate Mithril {Pants,Gloves,Shoulders}; Golden Scale Gauntlets; Imperial Plate {Belt,Shoulders,Bracers,Boots,Helm}; Dawn's Edge; Blazing Rapier; Enchanted Battlehammer; Demon Forged Breastplate; Fiery Plate Gauntlets
+
+[Engineering]
+C Rough Blasting Powder; Rough Dynamite
+T30 Handful of Copper Bolts; Rough Copper Bomb
+T50 Arclight Spanner; Copper Tube; Rough Boomstick
+T60 Crude Scope
+T65 Copper Modulator
+T75 Coarse Blasting Powder; Crafted Heavy Shot; Coarse Dynamite
+T85 Target Dummy
+T90 Silver Contact
+T100 Practice Lock; Flying Tiger Goggles
+T105 Bronze Tube; Large Copper Bomb; Deadly Blunderbuss
+T110 Standard Scope
+T120 Small Bronze Bomb; Sandpaper
+T125 Crafted Solid Shot; Heavy Blasting Powder; Heavy Dynamite; Whirring Bronze Gizmo
+T130 Silver-plated Shotgun
+T135 Ornate Spyglass
+T140 Big Bronze Bomb
+T145 Bronze Framework
+T150 Aquadynamic Fish Attractor; Gold Power Core; Explosive Sheep; Green Tinted Goggles
+T160 Iron Strut
+T170 Gyrochronatom
+T175 Solid Blasting Powder; Solid Dynamite; Compact Harvest Reaper Kit; Gyromatic Micro-Adjustor; Iron Grenade
+T185 Advanced Target Dummy
+T190 Big Iron Bomb
+T195 Mithril Tube
+T200 Mechanical Repair Kit; Unstable Trigger
+T205 Fire Goggles; Mithril Blunderbuss
+X205 Goblin Rocket Fuel Recipe; Inlaid Mithril Cylinder Plans; Goblin Sapper Charge; Gnomish Shrink Ray; Goblin Construction Helmet
+T210 Hi-Impact Mithril Slugs
+X210 Gnomish Goggles; Gnomish Net-o-Matic Projector
+T215 Mithril Casing; Mithril Frag Bomb
+X215 Gnomish Harm Prevention Belt
+X225 Gnomish Rocket Boots
+T230 Rose Colored Goggles
+X230 Goblin Bomb Dispenser; Gnomish Battle Chicken
+T235 Hi-Explosive Bomb
+X235 The Big One; Gnomish Mind Control Cap
+X240 Gnomish Death Ray; Goblin Dragon Gun
+T245 Mithril Gyro-Shot; Green Lens
+X245 Goblin Rocket Helmet
+T250 Dense Blasting Powder; Dense Dynamite; Salt Shaker
+V SAF-T Tabs; SAF-T Dynamite; SAF-T Copper Bomb; Satchel of Copper Bombs; EZ-Thro Wrap; Lovingly Crafted Boomstick; EZ-Thro Copper Bomb XL; No Slip SAF-T Padding; {Blue,Green,Red} Firework; Ice Deflector; Satchel of Bronze Bombs; SAF-T Bell; Clanking Cord; Gizmo Girdle; Whimsical Waistwrap; Accurate Scope; EZ-Thro Fireproof Fuse; EZ-Thro Dynamite II; Polished Truesilver Gears; {Bent,Dented,Floppy,Stuckbutton} Goggles; Mechanical Dragonling; Soul Vessel; Goblin Mining Helmet; Deadly Scope; Ez-Thro Radiation Bomb; High-Yield Radiation Bomb; Hyperconductive Goldwap; Whirling Truesilver Gearwall; Compact Critter Carrier; Emergency Field Cloak; Satchel of Iron Bombs; Deepdive Helmet; Gnomish Army Knife; Snake Burst Firework; Mithril Mechanical Dragonling; SAF-T Disposable Parachute; Truesilver Transformer; Gyrofreeze Ice Reflector; Thorium Grenade; Thorium Widget; Loot-A-Rang; Powerful Seaforium Charge; Masterwork Target Dummy; Thorium Tube; Satchel of Dark Iron Bombs; Delicate Arcanite Converter
+Q Reagent Bot; Hoof-Shaped Foot Pedal; Centaur Banner Deployment Device; Firework Launcher; Firework Cluster Launcher; Steam Tonk Controller
+
+[Cooking]
+A Basic Campfire Kit; Charred Wolf Meat; Roasted Boar Meat; Herb Baked Egg
+T10 Spiced Wolf Meat
+T25 Cooking Fire
+T50 Boiled Clams; Coyote Steak
+T75 Crab Cake
+T80 Dry Pork Ribs
+T150 Goblin Deviled Clams
+T200 Spider Sausage
+V Brilliant Smallfish; Slitherskin Mackerel; Crispy Bat Wing; Gingerbread Cookie; Scorpid Surprise; Pincer Bites; Roasted Kodo Meat; Winter Veil Egg Nog; Smoked Bear Meat; Longjaw Mud Snapper; Rainbow Fin Albacore; Fillet of Frenzy; Loch Frenzy Delight; Smoked Sagefish; Cooked Crab Claw; Clam Chowder; Bristle Whisker Catfish; Crispy Lizard Tail; Lean Venison; Lean Wolf Steak; Heavy Crocolisk Stew; Rockscale Cod; Mithril Headed Trout; Jungle Stew; Sagefish Delight; Hot Wolf Ribs; Carrion Surprise; Roast Raptor; Giant Clam Scorcho; Mystery Stew; Plain Ol' Paletusk; Dragonbreath Chili; Heavy Kodo Stew; Spotted Yellowtail; Filet of Redgill; Cooked Glossy Mightfish; Spiced Chili Crab; Tender Wolf Steak; Undermine Clam Chowder; Monster Omelet; Grilled Squid; Hot Smoked Bass; Poached Sunscale Salmon; Nightfin Soup; Sweetpaw Jam; Baked Salmon; Mightfish Steak; Lobster Stew
+F Venomous Smoothie; Slimy Smoothie; Mrrggl Smrrthle; Calcified Smoothie; Spicy Smoothie; Wicked Smoothie
+Q Kaldorei Spider Kabob; Skywall Souffle; Beer Basted Boar Ribs; Strider Stew; Goretusk Liver Pie; Thistle Tea; Blood Sausage; Twice-Spiced Raptor Slice; Westfall Stew; Crocolisk Steak; Murloc Fin Soup; Dig Rat Stew; Redridge Goulash; Seasoned Wolf Kabob; Gooey Spider Cake; Big Bear Steak; Crocolisk Gumbo; Hot Lion Chops; Curiously Tasty Omelet; Tasty Lion Steak; Barbecued Buzzard Wing; Soothing Turtle Bisque
+
+[First Aid]
+A Linen Bandage
+T1 Minor Healing Potion
+T20 First Aid Kit
+T40 Heavy Linen Bandage
+T55 Lesser Healing Potion
+T80 Anti-Venom; Wool Bandage
+T90 Simple Poultice
+T110 Healing Potion
+T115 Heavy Wool Bandage
+T120 Woolen Tourniquet
+T150 Silk Bandage
+T240 Heavy Mageweave Bandage
+T260 Runecloth Bandage
+T290 Heavy Runecloth Bandage
+V Heavy Silk Bandage; Mageweave Bandage; Major Healing Potion
+
+[Enchanting]
+T1 Runed Copper Rod; Dust to Motes; Novice's Practice Wand
+T10 Lesser Magic Wand
+T15 Enchant Chest - Inferior Stamina
+T40 Enchant Chest - Minor Absorption
+T45 Enchant Cloak - Minor Resistance
+T50 Enchant Bracer - Minor Stamina
+T60 Enchant Chest - Lesser Stamina
+T70 Enchant Cloak - Minor Protection; Greater Magic Wand
+T80 Enchant Bracer - Minor Agility
+T90 Enchant Weapon - Minor Striking
+T100 Enchant 2H Weapon - Minor Impact; Runed Silver Rod
+T105 Enchant Shield - Minor Stamina
+T115 Enchant Cloak - Lesser Protection
+T120 Enchant Chest - Stamina
+T125 Enchant Boots - Minor Stamina; Enchant Cloak - Lesser Fire Resistance
+T130 Enchant Bracer - Lesser Stamina; Enchant Shield - Lesser Spirit
+T140 Enchant Chest - Lesser Absorption; Enchant Weapon - Lesser Striking
+T145 Enchant 2H Weapon - Lesser Impact; Enchant Chest - Intellect
+T150 Enchant Bracer - Lesser Intellect; Enchant Chest - Minor Stats; Runed Golden Rod
+T155 Enchant Cloak - Defense; Enchant Shield - Lesser Stamina; Lesser Mystic Wand
+T160 Enchant Boots - Lesser Agility; Enchant Chest - Greater Stamina
+T165 Enchant Bracer - Spirit
+T170 Enchant Boots - Lesser Stamina; Enchant Bracer - Stamina
+T175 Enchant Cloak - Fire Resistance; Greater Mystic Wand
+T180 Enchant Bracer - Strength; Enchant Shield - Spirit
+T185 Enchant Chest - Greater Intellect
+T195 Enchant Weapon - Striking
+T200 Enchant 2H Weapon - Impact; Enchant Chest - Lesser Stats; Runed Truesilver Rod
+T205 Enchant Cloak - Greater Defense; Enchant Cloak - Resistance
+T210 Enchant Bracer - Intellect; Enchant Gloves - Agility
+T215 Enchant Boots - Stamina
+T220 Enchant Chest - Superior Stamina
+T225 Enchant Boots - Minor Speed; Enchant Gloves - Strength
+T230 Enchant Chest - Superior Intellect; Enchant Shield - Greater Spirit
+T235 Enchant Boots - Agility
+T240 Enchant 2H Weapon - Greater Impact; Enchant Bracer - Greater Strength
+T245 Enchant Chest - Stats; Enchant Weapon - Greater Striking
+T250 Enchanted Leather; Enchanted Thorium; Enchant Gloves - Minor Haste
+V Minor Wizard Oil; Enchant 2H Weapon - Lesser Intellect; Enchant Boots - Minor Agility; Magic Mushroom; Polished Driftwood Icon; Tenets of the Silver Hand; Enchant Weapon - {Insight,Recovery,Revelation}; Glimmering Staff; Orb of Mystic Insight; Orb of Souls; Soulstaff; Enchant Bracer - Lesser Strength; Minor Mana Oil; Enchant Bracer - Lesser Deflection; Lesser Wizard Oil; Enchant Necklace - {Agility,Deflection,Healing Power,Spell Power,Strength}; Talons of Wrath; Totem of Ancestral Protection; Dreamstaff; Enchant Chest - Absorption; Radiant Staff; Truesilver Conduit; Twisting Essence Jar; Enchant Weapon - Dismantle; Enchant Chest - Retricutioner; Sigil of Innovation; Enchant Bracer - Deflection; Lesser Mana Oil; Enchant Shield - Greater Stamina; Conductive Shield Coating; Wizard Oil; Enchant Chest - Major Stamina; Brilliant Wand; Enchant Cloak - Superior Defense; Sigil of Flowing Waters; Enchant 2H Weapon - Agility; Enchant Bracer - Mana Regeneration; Enchant Weapon - Agility; Enchant Weapon - Strength; Runed Arcanite Rod; Enchant Gloves - Lotus Claw
+Q Enchanted Lute; Enchant Bracer - Lesser Agility; Enchant Bracer - Lesser Healing Power
