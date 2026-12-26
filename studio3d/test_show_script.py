@@ -559,17 +559,6 @@ def test_hook_question_points_at_the_call():
         for t in ts: assert not S.L.vet(t) and not re.search(r"\d", t), t
 
 
-if __name__ == "__main__":
-    fails = 0
-    for name, fn in list(globals().items()):
-        if name.startswith("test_") and callable(fn):
-            try:
-                fn(); print("ok  ", name)
-            except Exception as e:  # noqa: BLE001
-                fails += 1; print("FAIL", name, repr(e)[:300])
-    sys.exit(1 if fails else 0)
-
-
 def test_lead_figure_is_said_once():
     # Audit P7 (Kevin, Dec 22): the hook says the figure and the name; the lead story then says what the hook didn't.
     import re
@@ -581,9 +570,13 @@ def test_lead_figure_is_said_once():
         figure = re.search(r"(\d[\d.,]*) percent", hook["voice"]).group(1)
         assert f"{figure} percent" not in story["voice"], (kind, story["voice"])
         assert eps[kind]["scenes"][0]["title"] not in story["voice"], (kind, story["voice"])
-    for kind in ("alert", "raid"):   # their first story is their chart moment: it keeps its own line
-        eps = load([kind]); story = next(b for b in S.build(eps)["beats"] if b["role"] == "story")
-        assert story["voice"] == S.unlabel(eps[kind]["scenes"][0]["voice"]), (kind, story["voice"])
+    # the alert's first story is its chart moment: it keeps its own line
+    eps = load(["alert"]); story = next(b for b in S.build(eps)["beats"] if b["role"] == "story")
+    assert story["voice"] == S.unlabel(eps["alert"]["scenes"][0]["voice"]), story["voice"]
+    # raid prep keeps its opening words over the index chart, without the hook's percent (PR 411, Kevin Dec 23)
+    eps = load(["raid"]); beats = S.build(eps)["beats"]; story = next(b for b in beats if b["role"] == "story")
+    assert "percent" in beats[0]["voice"] and "percent" not in story["voice"], story["voice"]
+    assert story["voice"] and story["voice"] in eps["raid"]["scenes"][0]["voice"], story["voice"]
     # A story that is not the lead keeps its own full line.
     eps = load(["daily"]); beats = S.build(eps)["beats"]
     assert any(b["voice"] == sc["voice"] for sc in eps["daily"]["scenes"][1:] for b in beats if b["role"] == "story")
@@ -595,7 +588,7 @@ def test_more_information_daily_weekly_and_raid():
     import re as _re
     for kind, want in (("daily", ["TOP GAINER", "TOP FALLER", "INDEX BOARD", "FLIP OF THE DAY"]),
                        ("weekly", ["TOP GAINER", "TOP FALLER", "INDEX BOARD", "FLIP SCORECARD"]),
-                       ("raid", ["RAID PREP INDEX", "SHOPPING LIST"])):
+                       ("raid", ["RAID PREP INDEX", "RAID CONSUMABLES", "SHOPPING LIST"])):   # what raiders bought: PR 411
         eps = load([kind]); show = S.build(eps, mode="short"); S.check(show, eps)
         stories = [b["scene"]["label"] for b in show["beats"] if b["role"] == "story"]
         assert stories == want, (kind, stories)
@@ -608,6 +601,16 @@ def test_more_information_daily_weekly_and_raid():
         assert item in said, said
 
 
+def test_the_weekly_keeps_its_money_tip_by_shortening_it():
+    # Kevin's Dec 23 pick; the "Best: ..." sentence goes first, never the whole story, and comes back when there is room
+    tip = lambda show: next(b["voice"] for b in show["beats"] if b["role"] == "story" and b["scene"]["label"] == "FLIP SCORECARD")
+    eps = load(["weekly"]); full = next(s["voice"] for s in eps["weekly"]["scenes"] if s["label"] == "FLIP SCORECARD")
+    assert "Best: " in full
+    short = tip(S.build(eps, mode="short")); roomy = tip(S.build(eps, mode="short", budget=60))
+    assert short == full.split(" Best: ")[0] and short.endswith("target."), short
+    assert "Best: " in roomy, roomy
+
+
 def test_more_information_switch_gives_back_the_old_shorts():
     os.environ["GOLDCANDLE_MORE_INFO"] = "off"
     try:
@@ -616,3 +619,14 @@ def test_more_information_switch_gives_back_the_old_shorts():
         assert S.target(["daily"], "short") == S.SHORT_BUDGET
     finally:
         os.environ.pop("GOLDCANDLE_MORE_INFO", None)
+
+
+if __name__ == "__main__":
+    fails = 0
+    for name, fn in list(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            try:
+                fn(); print("ok  ", name)
+            except Exception as e:  # noqa: BLE001
+                fails += 1; print("FAIL", name, repr(e)[:300])
+    sys.exit(1 if fails else 0)

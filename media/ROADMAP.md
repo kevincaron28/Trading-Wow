@@ -1039,9 +1039,13 @@ One pull request each, so Kevin can say yes to them one by one.
   100 views, look again and bring Kevin one change; [ ] a line on the owner dashboard, its own yes.
 - [x] **G5. Own cover art for Price Alert and Faction Gap.** Status: merged Dec 26 (PR 446) on
   Kevin's word.
-- [ ] **G6. Two script tests never run on GitHub (found Dec 26).** In `studio3d/test_show_script.py`, every test written after
-  the `if __name__` block is skipped when the file is run as a script, and two of them (`test_lead_figure_is_said_once`,
-  `test_more_information_daily_weekly_and_raid`) fail on main. Move the block to the end and settle both. Who: Claude. Size: S.
+- [ ] **G6. Script tests that never ran on GitHub (found Dec 26).** Twenty tests in seven files were skipped by goldcandle-checks:
+  written below the `if __name__` block (`test_show_script`, `test_chart_react`, `test_joint_check`, `test_line_bank`,
+  `test_show_shots`, `test_team_hands`), or in a file with no such block (`test_goblin_polish`). All run now, and
+  `studio3d/test_every_test_runs.py` fails when a test is left out again. Two had been failing: one described raid prep
+  before PR 411 (test corrected); the other was right, the weekly Short had lost its money tip (the flip scorecard) since
+  PR 407. The tip now drops its "Best: ..." sentence before the whole story goes (`show_script.brief`; the card still
+  shows the best flip). Who: Claude. Size: S. Status: built Dec 26, PR waits for Kevin's yes.
 
 ## Suggested order
 Items 2, 3 and 6 first (small and clearly wrong today), then 1, 4, 8 and 10 together as one sample for Kevin, then 7 so everything
