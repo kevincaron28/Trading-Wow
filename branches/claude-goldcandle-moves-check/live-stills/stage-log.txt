@@ -1,0 +1,32 @@
+STAGE desk curved: radius 4.00, back edge 6.52 m long, {'bend': 12, 'rigid': 27, 'prop': 29, 'monitor': 2}
+STAGE guest zip objects 16 head (1.22, 1.63, 2.47)
+STAGE light zip: own face lights ['Wall anchor key', 'Wall anchor fill'], desk lights kept off him ['Key', 'Fill', 'Screen spill', 'Screen spill.001']
+STAGE SET SURFACES camera CLOSE_grix: floor behind the head on 0 of 16 rays
+STAGE SET SURFACES camera THREEQ_grix: floor behind the head on 0 of 16 rays
+STAGE SET SURFACES camera TIGHT_grix: floor behind the head on 0 of 16 rays
+STAGE gaze grix: {'on_speaker': 0.94, 'changes': 5, 'looks': 2, 'forward': 'eyes', 'bones': ['neck01', 'head', 'eye.L', 'eye.R'], 'angles': {'zip': [142.9, 3.8]}, 'max_head': 42.1, 'max_eye': 20.0}
+STAGE gaze zip: {'on_speaker': 0.86, 'changes': 12, 'looks': 6, 'forward': 'eyes', 'bones': ['neck01', 'head', 'eye.L', 'eye.R'], 'angles': {'grix': [-19.8, -3.8]}, 'max_head': 14.2, 'max_eye': 20.0}
+STAGE react grix: {'count': 1, 'kinds': {'grin': 1}, 'keys': 9, 'bones': ['neck01', 'head'], 'leans': [], 'first': [(9.89, 'grin')]}
+STAGE react zip: {'count': 4, 'kinds': {'grin': 2, 'nod': 1, 'smile': 1}, 'keys': 10, 'bones': ['neck01', 'head'], 'leans': [], 'first': [(0.343, 'grin'), (7.056, 'nod'), (16.058, 'grin'), (20.406, 'smile')]}
+STAGE habits: pick [{'anchor': 'grix', 'habit': 'flip', 'start': 18.72, 'end': 22.23, 'index': 4, 'why': 'sign-off'}]
+STAGE emotes: plan [('grix', 'point', 0.246, 'script'), ('grix', 'wave', 3.78, 'script'), ('zip', 'pump', 9.65, 'story'), ('grix', 'adjust', 14.52, 'story')]
+STAGE emote grix point at 0.25: {'side': 'R', 'frames': (1, 32)}
+STAGE emote grix wave at 3.78: {'side': 'R', 'frames': (57, 202)}
+STAGE emote grix adjust at 14.52: {'side': 'R', 'frames': (420, 475)}
+STAGE emote zip pump at 9.65: {'side': 'R', 'frames': (279, 327)}
+STAGE crane ESTABLISH 3.46-8.18 s: 3.29 m
+STAGE wall dimmer: 28 materials keyed over 5 cuts
+STAGE check camera CLOSE_grix: others in frame 0, faces blocked none
+STAGE check camera ESTABLISH: others in frame 0, faces blocked none
+STAGE check camera CLOSE_zip: others in frame 0, faces blocked none
+STAGE check camera TIGHT_grix: others in frame 0, faces blocked none
+STAGE moves CLOSE_grix: single 0.0-3.5 s 1.00/0.95; pullback 18.1-22.2 s 1.00/1.45
+STAGE moves CLOSE_zip: single 8.2-14.0 s 1.00/0.99/0.93/0.90
+STAGE moves TIGHT_grix: tight 14.0-18.1 s 1.06/1.00
+STAGE check anchor grix: [{"frame": 13, "hands_gap": 0.014, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.015, "forearm_gap": 0.017, "through": 0}}, {"frame": 117, "hands_gap": 0.018, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.025, "forearm_gap": 0.021, "through": 0}}, {"frame": 258, "hands_gap": 0.007, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.025, "forearm_gap": 0.021, "through": 0}}, {"frame": 432, "hands_gap": 0.016, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.015, "forearm_gap": 0.02, "through": 0}}, {"frame": 557, "hands_gap": 0.008, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.008, "forearm_gap": 0.01, "through": 0}}]
+STAGE check anchor zip: [{"frame": 13, "feet": 0.314, "in_desk": 0}, {"frame": 117, "feet": 0.314, "in_desk": 0}, {"frame": 258, "feet": 0.314, "in_desk": 0}, {"frame": 432, "feet": 0.314, "in_desk": 0}, {"frame": 557, "feet": 0.314, "in_desk": 0}]
+STAGE check whole show grix: hands through the top on 0 of 23 frames []
+STAGE check anchors passing through each other: none
+STAGE check faces in frame: {'CLOSE_grix': {'grix': [0.5, 0.6067]}, 'CLOSE_zip': {'zip': [0.6504, 0.7168]}, 'TIGHT_grix': {'grix': [0.5, 0.5506]}}
+STAGE SET SURFACES floor on ['Studio floor'], desk top on ['Desk counter', 'Desk counter curved'] (desk grain along the arc)
+STAGE saved /home/runner/studio-work/out/performed.blend anchors ['grix', 'zip'] cuts 5

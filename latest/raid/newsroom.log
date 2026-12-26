@@ -1,0 +1,11 @@
+[INFO ] services.locationservice ...............: Not adding link to MakeHuman user data, since neither explicit path nor auto-discovery is set in preferences.
+[INFO ] mpfb.init ..............................: Build info 20261010
+[INFO ] mpfb.init ..............................: Online access preference is not enabled. Not checking if MakeHuman is online.
+[INFO ] mpfb.init ..............................: MPFB initialization has finished.
+NEWSROOM host scale 2.00 location (0.0, 0.05, -0.996) head (-0.003, -0.017, 2.282) hands [(0.36, -0.51, 2.27), (-0.36, -0.51, 2.27)]
+Info: Saved as "grix-newsroom.blend"
+NEWSROOM saved /home/runner/studio-work/newsroom/grix-newsroom.blend
+Blender 4.5.18 LTS (hash 4b433dc91dcc built 2026-12-15 01:32:49)
+Read blend: "/home/runner/studio-work/set/goldcandle-studio-alpha.blend"
+
+Blender quit

@@ -1,0 +1,2 @@
+DESK LIFE {'light beam top at counter front (m)': 1.042, 'counter top': 1.225, 'objects': 109, 'faces': 1870}
+WOW LOOK {'lights': 12, 'screens': 5, 'skin': ['Fenwick GoldCandle / adaptable face mesh.high-poly', 'Fenwick GoldCandle skin', 'Grix GoldCandle / adaptable face mesh.high-poly', 'Grix olive green skin', 'Mags GoldCandle / adaptable face mesh.high-poly', 'Mags GoldCandle skin'], 'lanterns': 4, 'steam': 4, 'embers': None, 'gears': 10, 'desk life': {'light beam top at counter front (m)': 1.042, 'counter top': 1.225, 'objects': 109, 'faces': 1870}}

@@ -1,0 +1,140 @@
+{
+  "cameras": {
+    "CLOSE_grix": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    },
+    "ESTABLISH": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    },
+    "CLOSE_zip": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    },
+    "TIGHT_grix": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    },
+    "STAGE_WIDE": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    }
+  },
+  "anchors": {
+    "grix": [
+      {
+        "frame": 13,
+        "hands_gap": 0.014,
+        "hands_through": 0,
+        "body_in_desk": 0,
+        "skin": {
+          "hand_gap": 0.015,
+          "forearm_gap": 0.017,
+          "through": 0
+        }
+      },
+      {
+        "frame": 134,
+        "hands_gap": 0.011,
+        "hands_through": 0,
+        "body_in_desk": 0,
+        "skin": {
+          "hand_gap": 0.016,
+          "forearm_gap": 0.014,
+          "through": 0
+        }
+      },
+      {
+        "frame": 276,
+        "hands_gap": 0.004,
+        "hands_through": 0,
+        "body_in_desk": 0,
+        "skin": {
+          "hand_gap": 0.016,
+          "forearm_gap": 0.014,
+          "through": 0
+        }
+      },
+      {
+        "frame": 458,
+        "hands_gap": 0.02,
+        "hands_through": 0,
+        "body_in_desk": 0,
+        "skin": {
+          "hand_gap": 0.022,
+          "forearm_gap": 0.024,
+          "through": 0
+        }
+      },
+      {
+        "frame": 582,
+        "hands_gap": 0.01,
+        "hands_through": 0,
+        "body_in_desk": 0,
+        "skin": {
+          "hand_gap": 0.012,
+          "forearm_gap": 0.012,
+          "through": 0
+        }
+      },
+      {
+        "frame": 600,
+        "hands_gap": 0.012,
+        "hands_through": 0,
+        "body_in_desk": 0,
+        "skin": {
+          "hand_gap": 0.018,
+          "forearm_gap": 0.015,
+          "through": 0
+        }
+      }
+    ],
+    "zip": [
+      {
+        "frame": 13,
+        "feet": 0.314,
+        "in_desk": 0
+      },
+      {
+        "frame": 134,
+        "feet": 0.314,
+        "in_desk": 0
+      },
+      {
+        "frame": 276,
+        "feet": 0.314,
+        "in_desk": 0
+      },
+      {
+        "frame": 458,
+        "feet": 0.314,
+        "in_desk": 0
+      },
+      {
+        "frame": 582,
+        "feet": 0.314,
+        "in_desk": 0
+      },
+      {
+        "frame": 600,
+        "feet": 0.314,
+        "in_desk": 0
+      }
+    ]
+  },
+  "seat_moves": {},
+  "guest_hands": {},
+  "whole_show": {
+    "grix": {
+      "frames_checked": 24,
+      "hands_through": []
+    }
+  },
+  "anchors_touching": []
+}

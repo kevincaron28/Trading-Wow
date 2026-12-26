@@ -1,0 +1,53 @@
+[
+ {
+  "src": "desk",
+  "anchor": "mags",
+  "habit": "thump",
+  "why": "toss",
+  "start": 33.406,
+  "end": 34.706,
+  "frames": [
+   500,
+   504,
+   509,
+   513,
+   518,
+   522
+  ],
+  "peak": 509
+ },
+ {
+  "src": "desk",
+  "anchor": "fenwick",
+  "habit": "monocle",
+  "why": "story",
+  "start": 16.84,
+  "end": 18.34,
+  "frames": [
+   251,
+   256,
+   261,
+   266,
+   272,
+   277
+  ],
+  "peak": 262
+ },
+ {
+  "src": "wall",
+  "anchor": "zip",
+  "habit": "bounce",
+  "why": "reply",
+  "start": 6.78,
+  "end": 7.44,
+  "frames": [
+   100,
+   103,
+   104,
+   106,
+   108,
+   112
+  ],
+  "peak": 104
+ }
+]

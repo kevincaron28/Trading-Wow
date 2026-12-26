@@ -1,0 +1,44 @@
+STAGE desk curved: radius 4.00, back edge 6.52 m long, {'bend': 12, 'rigid': 27, 'prop': 29, 'monitor': 2}
+STAGE guest fenwick objects 17 head (-2.04, -0.59, 1.99)
+STAGE guest mags objects 20 head (2.08, -0.51, 2.27)
+STAGE seat fit fenwick round 0: hands at r 4.184 (front 2.540, back 4.000), lowest -0.012 above the top in a quarter of frames, body from r 4.035, 0 of 40 frames over the counter
+STAGE seat fit fenwick round 1: hands at r 4.161 (front 2.540, back 4.000), lowest -0.012 above the top in a quarter of frames, body from r 4.012, 0 of 40 frames over the counter
+STAGE seat fit fenwick round 2: hands at r 4.161 (front 2.540, back 4.000), lowest 0.004 above the top in a quarter of frames, body from r 4.003, 0 of 40 frames over the counter
+STAGE seat fit fenwick round 3: hands at r 4.170 (front 2.540, back 4.000), lowest 0.004 above the top in a quarter of frames, body from r 4.012, 0 of 40 frames over the counter
+STAGE seat fit fenwick: moved (0.007, -0.013, 0.016) (in 0.015 m, up 0.016 m)
+STAGE seat fit mags round 0: hands at r 4.146 (front 2.540, back 4.000), lowest -0.003 above the top in a quarter of frames, body from r 4.020, 0 of 40 frames over the counter
+STAGE seat fit mags round 1: hands at r 4.138 (front 2.540, back 4.000), lowest -0.003 above the top in a quarter of frames, body from r 4.012, 0 of 40 frames over the counter
+STAGE seat fit mags round 2: hands at r 4.138 (front 2.540, back 4.000), lowest 0.004 above the top in a quarter of frames, body from r 4.012, 0 of 40 frames over the counter
+STAGE seat fit mags: moved (-0.004, -0.007, 0.007) (in 0.008 m, up 0.007 m)
+STAGE gaze grix: {'on_speaker': 0.88, 'changes': 25, 'looks': 12, 'forward': 'eyes', 'bones': ['neck01', 'head', 'eye.L', 'eye.R'], 'angles': {'fenwick': [-73.5, -8.7], 'mags': [76.5, -1.8]}, 'max_head': 45.0, 'max_eye': 20.0}
+STAGE gaze fenwick: {'on_speaker': 0.87, 'changes': 38, 'looks': 21, 'forward': 'eyes', 'bones': ['neck01', 'head', 'eye.L', 'eye.R'], 'angles': {'grix': [78.2, 8.7], 'mags': [63.0, 3.6]}, 'max_head': 45.0, 'max_eye': 20.0}
+STAGE gaze mags: {'on_speaker': 0.85, 'changes': 36, 'looks': 19, 'forward': 'eyes', 'bones': ['neck01', 'head', 'eye.L', 'eye.R'], 'angles': {'grix': [-74.8, 1.8], 'fenwick': [-59.9, -3.6]}, 'max_head': 45.0, 'max_eye': 20.0}
+STAGE react grix: {'count': 5, 'kinds': {'smile': 1, 'brow': 2, 'nod': 2}, 'keys': 9, 'bones': ['neck01', 'head'], 'first': [(27.564, 'smile'), (51.088, 'brow'), (55.43, 'nod'), (59.584, 'nod'), (69.068, 'brow')]}
+STAGE react fenwick: {'count': 9, 'kinds': {'smile': 3, 'nod': 3, 'brow': 3}, 'keys': 9, 'bones': ['neck01', 'head'], 'first': [(0.906, 'smile'), (6.914, 'nod'), (9.451, 'nod'), (21.18, 'smile'), (41.015, 'brow'), (55.28, 'brow')]}
+STAGE react mags: {'count': 7, 'kinds': {'grin': 2, 'nod': 1, 'smile': 3, 'brow': 1}, 'keys': 11, 'bones': ['neck01', 'head'], 'first': [(0.943, 'grin'), (6.521, 'nod'), (9.401, 'smile'), (21.281, 'grin'), (27.645, 'smile'), (41.01, 'brow')]}
+STAGE habits: pick [{'anchor': 'grix', 'habit': 'flip', 'start': 77.2, 'end': 80.25, 'index': 14, 'why': 'sign-off'}]
+STAGE emotes: plan [('grix', 'point', 0.61, 'script'), ('grix', 'wave', 4.02, 'script'), ('grix', 'point', 19.185, 'script'), ('grix', 'nod', 22.34, 'script'), ('grix', 'think', 48.151, 'script, instead of nod'), ('mags', 'nod', 50.81, 'script'), ('grix', 'shrug', 73.131, 'script'), ('mags', 'salute', 74.9, 'script')]
+STAGE emote grix point at 0.61: {'side': 'R', 'frames': (8, 43)}
+STAGE emote grix wave at 4.02: {'side': 'R', 'frames': (111, 196)}
+STAGE emote grix point at 19.18: {'side': 'R', 'frames': (565, 617)}
+STAGE emote grix think at 48.15: {'side': 'R', 'frames': (1432, 1484)}
+STAGE emote grix shrug at 73.13: {'side': 'LR', 'frames': (2173, 2228)}
+STAGE emote mags salute at 74.90: {'side': 'R', 'frames': (2236, 2297)}
+STAGE crane ESTABLISH 3.70-7.92 s: 1.3 m
+STAGE check camera CLOSE_grix: others in frame 0, faces blocked none
+STAGE check camera ESTABLISH: others in frame 0, faces blocked none
+STAGE check camera TIGHT_grix: others in frame 0, faces blocked none
+STAGE check camera TWO_fenwick: others in frame 0, faces blocked none
+STAGE check camera CLOSE_fenwick: others in frame 0, faces blocked none
+STAGE check camera TWO_mags: others in frame 0, faces blocked none
+STAGE check camera CLOSE_mags: others in frame 0, faces blocked none
+STAGE check camera STAGE_WIDE: others in frame 0, faces blocked none
+STAGE check anchor grix: [{"frame": 13, "hands_gap": 0.01, "hands_through": 0, "body_in_desk": 0}, {"frame": 124, "hands_gap": -0.004, "hands_through": 0, "body_in_desk": 0}, {"frame": 251, "hands_gap": 0.004, "hands_through": 0, "body_in_desk": 0}, {"frame": 508, "hands_gap": 0.007, "hands_through": 0, "body_in_desk": 0}, {"frame": 674, "hands_gap": 0.211, "hands_through": 0, "body_in_desk": 0}, {"frame": 718, "hands_gap": 0.011, "hands_through": 0, "body_in_desk": 0}, {"frame": 1440, "hands_gap": 0.016, "hands_through": 0, "body_in_desk": 0}, {"frame": 1584, "hands_gap": 0.007, "hands_through": 0, "body_in_desk": 0}]
+STAGE check anchor fenwick: [{"frame": 13, "hands_gap": 0.019, "hands_through": 0, "body_in_desk": 0}, {"frame": 124, "hands_gap": 0.024, "hands_through": 0, "body_in_desk": 0}, {"frame": 251, "hands_gap": 0.023, "hands_through": 0, "body_in_desk": 0}, {"frame": 508, "hands_gap": 0.034, "hands_through": 0, "body_in_desk": 0}, {"frame": 674, "hands_gap": 0.012, "hands_through": 0, "body_in_desk": 0}, {"frame": 718, "hands_gap": 0.132, "hands_through": 0, "body_in_desk": 0}, {"frame": 1440, "hands_gap": 0.029, "hands_through": 0, "body_in_desk": 0}, {"frame": 1584, "hands_gap": 0.019, "hands_through": 0, "body_in_desk": 0}]
+STAGE check anchor mags: [{"frame": 13, "hands_gap": 0.014, "hands_through": 0, "body_in_desk": 0}, {"frame": 124, "hands_gap": 0.022, "hands_through": 0, "body_in_desk": 0}, {"frame": 251, "hands_gap": 0.014, "hands_through": 0, "body_in_desk": 0}, {"frame": 508, "hands_gap": 0.017, "hands_through": 0, "body_in_desk": 0}, {"frame": 674, "hands_gap": 0.007, "hands_through": 0, "body_in_desk": 0}, {"frame": 718, "hands_gap": 0.005, "hands_through": 0, "body_in_desk": 0}, {"frame": 1440, "hands_gap": 0.017, "hands_through": 0, "body_in_desk": 0}, {"frame": 1584, "hands_gap": 0.009, "hands_through": 0, "body_in_desk": 0}]
+STAGE check whole show grix: hands through the top on 0 of 40 frames []
+STAGE check whole show fenwick: hands through the top on 0 of 40 frames []
+STAGE check whole show mags: hands through the top on 0 of 40 frames []
+STAGE check anchors passing through each other: none
+STAGE check faces in frame: {'CLOSE_grix': {'grix': [0.5, 0.6265]}, 'TIGHT_grix': {'grix': [0.5, 0.6167]}, 'TWO_fenwick': {'fenwick': [0.2014, 0.5408], 'grix': [0.7726, 0.5973]}, 'CLOSE_fenwick': {'fenwick': [0.5, 0.6265]}, 'TWO_mags': {'grix': [0.2201, 0.577], 'mags': [0.8042, 0.5619]}, 'CLOSE_mags': {'mags': [0.5, 0.6265]}}
+STAGE saved /home/runner/studio-work/out/performed.blend anchors ['grix', 'fenwick', 'mags'] cuts 12

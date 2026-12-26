@@ -1,0 +1,28 @@
+STAGE habits: pick [{'anchor': 'mags', 'habit': 'thump', 'start': 33.406, 'end': 34.706, 'index': 6, 'why': 'toss'}, {'anchor': 'fenwick', 'habit': 'monocle', 'start': 16.84, 'end': 18.34, 'index': 4, 'why': 'story'}]
+STAGE habits mags thump: {'side': 'R', 'lands': 33.91, 'frames': (1003, 1042)}
+STAGE habits fenwick monocle: {'side': 'R', 'monocle': (-0.056, -0.315, 1.314), 'frames': (506, 576)}
+STAGE check camera CLOSE_grix: others in frame 0, faces blocked none
+STAGE check camera STAGE_WIDE: others in frame 0, faces blocked none
+STAGE check camera TWO_fenwick: others in frame 0, faces blocked none
+STAGE check camera CLOSE_fenwick: others in frame 0, faces blocked none
+STAGE check camera TWO_mags: others in frame 0, faces blocked none
+STAGE check camera CLOSE_mags: others in frame 0, faces blocked none
+STAGE check anchor grix: [{"frame": 13, "hands_gap": 0.012, "hands_through": 0, "body_in_desk": 0}, {"frame": 109, "hands_gap": 0.122, "hands_through": 0, "body_in_desk": 0}, {"frame": 218, "hands_gap": 0.22, "hands_through": 0, "body_in_desk": 0}, {"frame": 471, "hands_gap": 0.004, "hands_through": 0, "body_in_desk": 0}, {"frame": 518, "hands_gap": 0.025, "hands_through": 0, "body_in_desk": 0}, {"frame": 990, "hands_gap": 0.004, "hands_through": 0, "body_in_desk": 0}, {"frame": 1051, "hands_gap": 0.003, "hands_through": 0, "body_in_desk": 0}, {"frame": 1226, "hands_gap": 0.002, "hands_through": 0, "body_in_desk": 0}]
+STAGE check anchor fenwick: [{"frame": 13, "hands_gap": 0.007, "hands_through": 0, "body_in_desk": 26}, {"frame": 109, "hands_gap": 0.031, "hands_through": 0, "body_in_desk": 27}, {"frame": 218, "hands_gap": 0.013, "hands_through": 0, "body_in_desk": 28}, {"frame": 471, "hands_gap": 0.008, "hands_through": 0, "body_in_desk": 27}, {"frame": 518, "hands_gap": 0.001, "hands_through": 0, "body_in_desk": 26}, {"frame": 990, "hands_gap": -0.003, "hands_through": 0, "body_in_desk": 26}, {"frame": 1051, "hands_gap": 0.01, "hands_through": 0, "body_in_desk": 27}, {"frame": 1226, "hands_gap": 0.006, "hands_through": 0, "body_in_desk": 26}]
+STAGE check anchor mags: [{"frame": 13, "hands_gap": 0.013, "hands_through": 0, "body_in_desk": 0}, {"frame": 109, "hands_gap": -0.004, "hands_through": 0, "body_in_desk": 0}, {"frame": 218, "hands_gap": 0.008, "hands_through": 0, "body_in_desk": 0}, {"frame": 471, "hands_gap": 0.01, "hands_through": 0, "body_in_desk": 0}, {"frame": 518, "hands_gap": 0.014, "hands_through": 0, "body_in_desk": 0}, {"frame": 990, "hands_gap": -0.0, "hands_through": 0, "body_in_desk": 0}, {"frame": 1051, "hands_gap": 0.011, "hands_through": 0, "body_in_desk": 0}, {"frame": 1226, "hands_gap": 0.0, "hands_through": 0, "body_in_desk": 0}]
+STAGE check whole show grix: hands through the top on 0 of 40 frames []
+STAGE check whole show fenwick: hands through the top on 0 of 40 frames []
+STAGE check whole show mags: hands through the top on 0 of 40 frames []
+STAGE check anchors passing through each other: none
+STAGE check faces in frame: {'CLOSE_grix': {'grix': [0.5, 0.627]}, 'TWO_fenwick': {'fenwick': [0.1992, 0.5449], 'grix': [0.7761, 0.5913]}, 'CLOSE_fenwick': {'fenwick': [0.5, 0.627]}, 'TWO_mags': {'grix': [0.2193, 0.576], 'mags': [0.8046, 0.5695]}, 'CLOSE_mags': {'mags': [0.5, 0.627]}}
+STAGE habits: pick [{'anchor': 'zip', 'habit': 'bounce', 'start': 6.78, 'end': 7.44, 'index': 2, 'why': 'reply'}]
+STAGE habits zip bounce: {'lift_m': 0.113, 'toes': 10}
+STAGE check camera STAGE_WIDE: others in frame 0, faces blocked none
+STAGE check camera TWO_zip: others in frame 0, faces blocked none
+STAGE check camera CLOSE_zip: others in frame 0, faces blocked none, moved 0.25 m to clear it
+STAGE check camera CLOSE_grix: others in frame 0, faces blocked none
+STAGE check anchor grix: [{"frame": 13, "hands_gap": 0.008, "hands_through": 0, "body_in_desk": 0}, {"frame": 142, "hands_gap": 0.236, "hands_through": 0, "body_in_desk": 0}, {"frame": 243, "hands_gap": 0.004, "hands_through": 0, "body_in_desk": 0}, {"frame": 815, "hands_gap": 0.003, "hands_through": 0, "body_in_desk": 0}, {"frame": 871, "hands_gap": 0.007, "hands_through": 0, "body_in_desk": 0}, {"frame": 889, "hands_gap": 0.246, "hands_through": 0, "body_in_desk": 0}]
+STAGE check anchor zip: [{"frame": 13, "feet": 0.013, "in_desk": 0}, {"frame": 142, "feet": 0.013, "in_desk": 0}, {"frame": 243, "feet": 0.013, "in_desk": 0}, {"frame": 815, "feet": 0.013, "in_desk": 0}, {"frame": 871, "feet": 0.013, "in_desk": 0}, {"frame": 889, "feet": 0.013, "in_desk": 0}]
+STAGE check whole show grix: hands through the top on 0 of 34 frames []
+STAGE check anchors passing through each other: none
+STAGE check faces in frame: {'TWO_zip': {'grix': [0.2972, 0.5474], 'zip': [0.6524, 0.5909]}, 'CLOSE_zip': {'zip': [0.6828, 0.705]}, 'CLOSE_grix': {'grix': [0.5, 0.6274]}}

@@ -1,0 +1,9 @@
+  0.0  grix     single Up 99 percent in a day: Truesilver Transformer.
+  3.2  grix     quad   This is GoldCandle, live. I'm Grix, with Fenwick and Mags.
+  6.8  grix     single Truesilver Transformer is up 99 percent in 24 hours, now 7 gold, 78 silver. That is its daily high.
+ 15.3  grix     two    How's the whole market, Fenwick?
+ 16.8  fenwick  single The GoldCandle one hundred index fell 0.1 percent in 24 hours. Elemental mats moved most: up 8 percent.
+ 26.0  grix     chart  Thanks, Fenwick. Righteous Orb dropped 29 percent, to 3 gold, 1 silver. That is its daily low.
+ 32.6  grix     two    Over to the workbench. Mags?
+ 34.6  mags     single Flip of the day: Fractured Insignia. Spotted at 12 gold, it hit its 16 gold target.
+ 40.4  grix     quad   That's the floor, live. For Fenwick and Mags, I'm Grix. Search GoldCandle, free on Google Play.

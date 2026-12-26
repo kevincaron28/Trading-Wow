@@ -1,0 +1,476 @@
+{
+ "total": 24.749999999999996,
+ "fps": 30,
+ "anchor_fps": 15,
+ "seed": 2444909199,
+ "anchors": [
+  "grix",
+  "fenwick"
+ ],
+ "voice_engine": "kokoro:fenwick,kokoro:grix",
+ "frames_30": 743,
+ "show": {
+  "kind": "show",
+  "key": "2026-12-19",
+  "date": "DEC 19, 2026",
+  "period": "POSTED 01:26 UTC",
+  "house": "US • PVP HORDE",
+  "snapshot": 1797643585.028,
+  "source": "https://us.forums.blizzard.com/en/wow/t/2455660/1",
+  "type": "GOLDCANDLE LIVE",
+  "desks": [
+   "news"
+  ],
+  "anchors": [
+   "grix",
+   "fenwick"
+  ],
+  "ticker": [],
+  "sources": {
+   "news": "https://us.forums.blizzard.com/en/wow/t/2455660/1"
+  },
+  "estimate": 24.0
+ },
+ "timeline": [
+  {
+   "speaker": "grix",
+   "voice": "This is GoldCandle, live from the trading floor. I'm Grix, with Fenwick.",
+   "shot": "quad",
+   "role": "open",
+   "kind": "news",
+   "partner": null,
+   "scene": {
+    "label": "BLUE POST",
+    "title": "A Letter From the WoW Forever Team",
+    "metric": "NEW",
+    "tone": "gold",
+    "note": "Official Blizzard forum post • 01:26 UTC",
+    "voice": "Blizzard posted news for WoW Forever. A Letter From the WoW Forever Team. Check the full post on the Blizzard forums for the details."
+   },
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 3.7,
+   "index": 0,
+   "start": 0.0,
+   "length": 4.43,
+   "vstart": 0.55,
+   "words": [
+    [
+     0.55,
+     0.77875,
+     "This"
+    ],
+    [
+     0.77875,
+     0.93125,
+     "is"
+    ],
+    [
+     0.93125,
+     1.503125,
+     "GoldCandle,"
+    ],
+    [
+     1.503125,
+     1.731875,
+     "live"
+    ],
+    [
+     1.731875,
+     1.960625,
+     "from"
+    ],
+    [
+     1.960625,
+     2.15125,
+     "the"
+    ],
+    [
+     2.15125,
+     2.494375,
+     "trading"
+    ],
+    [
+     2.494375,
+     2.9518750000000002,
+     "floor."
+    ],
+    [
+     2.9518750000000002,
+     3.104375,
+     "I'm"
+    ],
+    [
+     3.104375,
+     3.4475,
+     "Grix,"
+    ],
+    [
+     3.4475,
+     3.6762499999999996,
+     "with"
+    ],
+    [
+     3.6762499999999996,
+     4.21,
+     "Fenwick."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Fenwick, anything from Blizzard?",
+   "shot": "two",
+   "role": "toss",
+   "kind": "news",
+   "partner": "fenwick",
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.08,
+   "vout": 1.32,
+   "index": 1,
+   "start": 4.43,
+   "length": 1.66,
+   "vstart": 4.63,
+   "words": [
+    [
+     4.63,
+     4.9760465116279065,
+     "Fenwick,"
+    ],
+    [
+     4.9760465116279065,
+     5.264418604651163,
+     "anything"
+    ],
+    [
+     5.264418604651163,
+     5.437441860465116,
+     "from"
+    ],
+    [
+     5.437441860465116,
+     5.87,
+     "Blizzard?"
+    ]
+   ]
+  },
+  {
+   "speaker": "fenwick",
+   "voice": "Right here, Grix.",
+   "shot": "two",
+   "role": "reply",
+   "kind": "news",
+   "partner": "grix",
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.0,
+   "vout": 1.26,
+   "index": 2,
+   "start": 6.09,
+   "length": 1.6,
+   "vstart": 6.21,
+   "words": [
+    [
+     6.21,
+     6.536666666666667,
+     "Right"
+    ],
+    [
+     6.536666666666667,
+     6.956666666666667,
+     "here,"
+    ],
+    [
+     6.956666666666667,
+     7.47,
+     "Grix."
+    ]
+   ]
+  },
+  {
+   "speaker": "fenwick",
+   "voice": "Blizzard posted news for WoW Forever. A Letter From the WoW Forever Team. Check the full post on the Blizzard forums for the details.",
+   "shot": "single",
+   "role": "story",
+   "kind": "news",
+   "partner": null,
+   "scene": {
+    "label": "BLUE POST",
+    "title": "A Letter From the WoW Forever Team",
+    "metric": "NEW",
+    "tone": "gold",
+    "note": "Official Blizzard forum post • 01:26 UTC",
+    "voice": "Blizzard posted news for WoW Forever. A Letter From the WoW Forever Team. Check the full post on the Blizzard forums for the details."
+   },
+   "tone": "gold",
+   "strap": "BLIZZARD NEWS",
+   "vin": 0.0,
+   "vout": 9.24,
+   "index": 3,
+   "start": 7.69,
+   "length": 9.86,
+   "vstart": 7.89,
+   "words": [
+    [
+     7.89,
+     8.433529411764706,
+     "Blizzard"
+    ],
+    [
+     8.433529411764706,
+     8.86835294117647,
+     "posted"
+    ],
+    [
+     8.86835294117647,
+     9.194470588235294,
+     "news"
+    ],
+    [
+     9.194470588235294,
+     9.466235294117647,
+     "for"
+    ],
+    [
+     9.466235294117647,
+     9.738,
+     "WoW"
+    ],
+    [
+     9.738,
+     10.498941176470588,
+     "Forever."
+    ],
+    [
+     10.498941176470588,
+     10.661999999999999,
+     "A"
+    ],
+    [
+     10.661999999999999,
+     11.096823529411765,
+     "Letter"
+    ],
+    [
+     11.096823529411765,
+     11.422941176470587,
+     "From"
+    ],
+    [
+     11.422941176470587,
+     11.694705882352942,
+     "the"
+    ],
+    [
+     11.694705882352942,
+     11.966470588235293,
+     "WoW"
+    ],
+    [
+     11.966470588235293,
+     12.45564705882353,
+     "Forever"
+    ],
+    [
+     12.45564705882353,
+     13.053529411764705,
+     "Team."
+    ],
+    [
+     13.053529411764705,
+     13.434,
+     "Check"
+    ],
+    [
+     13.434,
+     13.705764705882352,
+     "the"
+    ],
+    [
+     13.705764705882352,
+     14.031882352941174,
+     "full"
+    ],
+    [
+     14.031882352941174,
+     14.357999999999999,
+     "post"
+    ],
+    [
+     14.357999999999999,
+     14.57541176470588,
+     "on"
+    ],
+    [
+     14.57541176470588,
+     14.847176470588234,
+     "the"
+    ],
+    [
+     14.847176470588234,
+     15.39070588235294,
+     "Blizzard"
+    ],
+    [
+     15.39070588235294,
+     15.825529411764705,
+     "forums"
+    ],
+    [
+     15.825529411764705,
+     16.097294117647056,
+     "for"
+    ],
+    [
+     16.097294117647056,
+     16.36905882352941,
+     "the"
+    ],
+    [
+     16.36905882352941,
+     17.13,
+     "details."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Good to know. Thanks, Fenwick.",
+   "shot": "two",
+   "role": "react",
+   "kind": "news",
+   "partner": "fenwick",
+   "scene": {
+    "label": "BLUE POST",
+    "title": "A Letter From the WoW Forever Team",
+    "metric": "NEW",
+    "tone": "gold",
+    "note": "Official Blizzard forum post • 01:26 UTC",
+    "voice": "Blizzard posted news for WoW Forever. A Letter From the WoW Forever Team. Check the full post on the Blizzard forums for the details."
+   },
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 1.26,
+   "index": 4,
+   "start": 17.55,
+   "length": 1.56,
+   "vstart": 17.67,
+   "words": [
+    [
+     17.669999999999998,
+     17.829130434782606,
+     "Good"
+    ],
+    [
+     17.829130434782606,
+     17.935217391304345,
+     "to"
+    ],
+    [
+     17.935217391304345,
+     18.22695652173913,
+     "know."
+    ],
+    [
+     18.22695652173913,
+     18.51869565217391,
+     "Thanks,"
+    ],
+    [
+     18.51869565217391,
+     18.889999999999997,
+     "Fenwick."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "That's GoldCandle Live, from Fenwick and me. Search GoldCandle, free on Google Play.",
+   "shot": "quad",
+   "role": "sign",
+   "kind": "news",
+   "partner": null,
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.06,
+   "vout": 4.8,
+   "index": 5,
+   "start": 19.11,
+   "length": 5.64,
+   "vstart": 19.31,
+   "words": [
+    [
+     19.309999999999995,
+     19.614403669724766,
+     "That's"
+    ],
+    [
+     19.614403669724766,
+     20.136238532110088,
+     "GoldCandle"
+    ],
+    [
+     20.136238532110088,
+     20.527614678899077,
+     "Live,"
+    ],
+    [
+     20.527614678899077,
+     20.788532110091737,
+     "from"
+    ],
+    [
+     20.788532110091737,
+     21.17990825688073,
+     "Fenwick"
+    ],
+    [
+     21.17990825688073,
+     21.39733944954128,
+     "and"
+    ],
+    [
+     21.39733944954128,
+     21.78871559633027,
+     "me."
+    ],
+    [
+     21.78871559633027,
+     22.136605504587152,
+     "Search"
+    ],
+    [
+     22.136605504587152,
+     22.788899082568804,
+     "GoldCandle,"
+    ],
+    [
+     22.788899082568804,
+     23.049816513761463,
+     "free"
+    ],
+    [
+     23.049816513761463,
+     23.223761467889904,
+     "on"
+    ],
+    [
+     23.223761467889904,
+     23.571651376146786,
+     "Google"
+    ],
+    [
+     23.571651376146786,
+     24.049999999999997,
+     "Play."
+    ]
+   ]
+  }
+ ]
+}

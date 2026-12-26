@@ -1,0 +1,52 @@
+{
+  "episode_id": "goldcandle-113-raid-2026-12-25",
+  "source": "https://data.kcaron.top/index/113.json",
+  "data_timestamp_utc": "2026-12-25T19:00:00+00:00",
+  "proposed_publish_at": "2026-12-25T14:35:00-05:00",
+  "youtube": {
+    "title": "Raid Prep | Raid night gets cheaper: flasks and potions down 10% | WoW Forever, Dec 25",
+    "description": "Raid Prep | Raid night gets cheaper: flasks and potions down 10%.\nRaid Prep is GoldCandle's raid night shopping list for WoW Forever: flask, elixir and potion prices before you raid.\n\nRaid Market • US PvP Horde • DEC 25, 2026 (24H • ENDS 19:00 UTC).\nBefore raid night, here's your shopping list. Raid consumable prices fell 9.7% in 24 hours. Raid sales: about 206 thousand flasks, elixirs and potions, down 11% on the day before. Raiders buy most: Elixir of Minor Force, 4 gold, 91 silver; Flask of Supreme Power, 14 gold, 35 silver; Flask of the Titans, 13 gold, 74 silver. Herb prices fell 8.8%.\nMarket values and sales estimates; prices vary by auction house.\n\nTrack prices, charts and alerts with GoldCandle on Android: https://play.google.com/store/apps/details?id=top.kcaron.goldline\nRecaps: https://kcaron.top/goldcandle/recaps/\nEvery GoldCandle show: https://www.youtube.com/@GrixGoldCandle\nSynthetic narration (AI voice). Independent fan project.\n\n#WoWForever #RaidPrep #WoWGold #AuctionHouse #WorldofWarcraft #GoldMaking #GoldCandle #Shorts",
+    "tags": [
+      "Raid Prep",
+      "WoW Raid",
+      "Raid Consumables",
+      "Flasks",
+      "Potions",
+      "Elixirs",
+      "Raid Night",
+      "WoW Forever",
+      "World of Warcraft",
+      "WoW",
+      "WoW Gold",
+      "WoW Gold Making",
+      "Gold Making",
+      "Auction House",
+      "WoW Auction House",
+      "WoW Economy",
+      "GoldCandle",
+      "Grix"
+    ],
+    "language": "en",
+    "made_for_kids": false
+  },
+  "tiktok": {
+    "caption": "Raid Market • US PvP Horde • DEC 25, 2026 (24H • ENDS 19:00 UTC). Flasks, elixirs and potions: −9.7%. Track your auction house — search GoldCandle on Google Play. Synthetic narration (AI voice). #WoWForever #AuctionHouse #GoldCandle",
+    "language": "en",
+    "own_brand": true,
+    "synthetic_narration": true,
+    "ai_generated_content_label": true
+  },
+  "thumbnail": {
+    "headline": "Raid night gets cheaper: flasks and potions down 10%",
+    "kicker": "RAID PREP PRICES",
+    "big": "−10%",
+    "name": "Flasks, elixirs & potions",
+    "art": "raid"
+  },
+  "alert_item": null,
+  "approval_required": true,
+  "publication_status": "awaiting_review",
+  "play_store": "https://play.google.com/store/apps/details?id=top.kcaron.goldline",
+  "sha256": "265a1160882ec528fdf79687360a8be30398afe34682fa04cbd7b5306fa557fe",
+  "format": "3d-live"
+}

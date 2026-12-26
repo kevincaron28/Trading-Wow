@@ -1,0 +1,14 @@
+STAGE check camera CLOSE_grix: others in frame 0, faces blocked none
+STAGE check camera STAGE_WIDE: others in frame 0, faces blocked none
+STAGE check camera TWO_fenwick: others in frame 0, faces blocked none
+STAGE check camera CLOSE_fenwick: others in frame 0, faces blocked none
+STAGE check camera TWO_mags: others in frame 0, faces blocked none
+STAGE check camera CLOSE_mags: others in frame 0, faces blocked none
+STAGE check anchor grix: [{"frame": 13, "hands_gap": 0.005, "hands_through": 0, "body_in_desk": 25}, {"frame": 109, "hands_gap": 0.013, "hands_through": 0, "body_in_desk": 20}, {"frame": 218, "hands_gap": 0.006, "hands_through": 0, "body_in_desk": 17}, {"frame": 471, "hands_gap": 0.259, "hands_through": 0, "body_in_desk": 0}, {"frame": 518, "hands_gap": 0.011, "hands_through": 0, "body_in_desk": 23}, {"frame": 990, "hands_gap": 0.018, "hands_through": 0, "body_in_desk": 19}, {"frame": 1051, "hands_gap": 0.013, "hands_through": 0, "body_in_desk": 23}, {"frame": 1226, "hands_gap": 0.015, "hands_
+STAGE check anchor fenwick: [{"frame": 13, "hands_gap": 0.106, "hands_through": 0, "body_in_desk": 24}, {"frame": 109, "hands_gap": 0.156, "hands_through": 0, "body_in_desk": 26}, {"frame": 218, "hands_gap": 0.059, "hands_through": 0, "body_in_desk": 26}, {"frame": 471, "hands_gap": 0.017, "hands_through": 0, "body_in_desk": 25}, {"frame": 518, "hands_gap": 0.28, "hands_through": 0, "body_in_desk": 24}, {"frame": 990, "hands_gap": 0.041, "hands_through": 0, "body_in_desk": 24}, {"frame": 1051, "hands_gap": 0.054, "hands_through": 0, "body_in_desk": 26}, {"frame": 1226, "hands_gap": 0.14, "hand
+STAGE check anchor mags: [{"frame": 13, "hands_gap": 0.01, "hands_through": 0, "body_in_desk": 7}, {"frame": 109, "hands_gap": 0.007, "hands_through": 0, "body_in_desk": 12}, {"frame": 218, "hands_gap": 0.006, "hands_through": 0, "body_in_desk": 13}, {"frame": 471, "hands_gap": 0.008, "hands_through": 0, "body_in_desk": 8}, {"frame": 518, "hands_gap": 0.008, "hands_through": 0, "body_in_desk": 16}, {"frame": 990, "hands_gap": 0.013, "hands_through": 0, "body_in_desk": 10}, {"frame": 1051, "hands_gap": -0.004, "hands_through": 0, "body_in_desk": 31}, {"frame": 1226, "hands_gap": 0.013, "hands_t
+STAGE check whole show grix: hands through the top on 0 of 40 frames []
+STAGE check whole show fenwick: hands through the top on 0 of 40 frames []
+STAGE check whole show mags: hands through the top on 0 of 40 frames []
+STAGE check anchors passing through each other: none
+STAGE check faces in frame: {'CLOSE_grix': {'grix': [0.5, 0.6266]}, 'TWO_fenwick': {'fenwick': [0.2, 0.5459], 'grix': [0.7745, 0.5951]}, 'CLOSE_fenwick': {'fenwick': [0.5, 0.6266]}, 'TWO_mags': {'grix': [0.2191, 0.5748], 'mags': [0.8044, 0.5627]}, 'CLOSE_mags': {'mags': [0.5, 0.6266]}}

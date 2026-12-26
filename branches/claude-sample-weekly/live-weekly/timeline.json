@@ -1,0 +1,776 @@
+{
+ "total": 39.79,
+ "fps": 30,
+ "anchor_fps": 15,
+ "seed": 666754309,
+ "anchors": [
+  "grix"
+ ],
+ "voice_engine": "kokoro:grix",
+ "frames_30": 1194,
+ "show": {
+  "kind": "show",
+  "key": "2026-12-14",
+  "date": "DEC 14, 2026",
+  "period": "7D • ENDS 13:00 UTC",
+  "house": "US • PVP HORDE",
+  "snapshot": 1797253200,
+  "source": "https://data.kcaron.top/recap/113/weekly-2026-12-14.json",
+  "type": "GOLDCANDLE LIVE",
+  "desks": [
+   "weekly"
+  ],
+  "anchors": [
+   "grix"
+  ],
+  "ticker": [
+   [
+    "SUPERIOR FRENZY POTION +80%",
+    "up"
+   ],
+   [
+    "FIELD REPAIR BOT 74A +80%",
+    "up"
+   ],
+   [
+    "ELIXIR OF BRUTE FORCE +46%",
+    "up"
+   ],
+   [
+    "BLUE SAPPHIRE +38%",
+    "up"
+   ],
+   [
+    "LOOM −54%",
+    "down"
+   ],
+   [
+    "SEWING MACHINE −54%",
+    "down"
+   ],
+   [
+    "MASTER FORGE −53%",
+    "down"
+   ],
+   [
+    "ELIXIR OF NATURE POWER −52%",
+    "down"
+   ]
+  ],
+  "sources": {
+   "weekly": "https://data.kcaron.top/recap/113/weekly-2026-12-14.json"
+  },
+  "estimate": 35.6
+ },
+ "timeline": [
+  {
+   "speaker": "grix",
+   "voice": "This is GoldCandle, live from the trading floor. I'm Grix.",
+   "shot": "quad",
+   "role": "open",
+   "kind": "weekly",
+   "partner": null,
+   "scene": {
+    "label": "TOP GAINER",
+    "title": "Elixir of Wicked Regeneration",
+    "metric": "+96%",
+    "tone": "up",
+    "before": 13800,
+    "after": 26998,
+    "before_label": "1g 38s",
+    "after_label": "2g 69s 98c",
+    "voice": "Elixir of Wicked Regeneration is up 96 percent this week, now 2 gold, 70 silver.",
+    "note": "Estimated sales/day: 264",
+    "spark": [
+     13800,
+     13800,
+     20200,
+     20200,
+     20200,
+     20200,
+     27500,
+     27367,
+     26790,
+     26783,
+     26783,
+     26782,
+     26782,
+     28999,
+     27597,
+     16944,
+     14965,
+     14000,
+     13999,
+     21893,
+     18086,
+     18068,
+     18061,
+     26998
+    ]
+   },
+   "tone": "up",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 3.1,
+   "index": 0,
+   "start": 0.0,
+   "length": 3.83,
+   "vstart": 0.55,
+   "words": [
+    [
+     0.55,
+     0.7853846153846155,
+     "This"
+    ],
+    [
+     0.7853846153846155,
+     0.9423076923076923,
+     "is"
+    ],
+    [
+     0.9423076923076923,
+     1.5307692307692309,
+     "GoldCandle,"
+    ],
+    [
+     1.5307692307692309,
+     1.7661538461538462,
+     "live"
+    ],
+    [
+     1.7661538461538462,
+     2.0015384615384617,
+     "from"
+    ],
+    [
+     2.0015384615384617,
+     2.1976923076923076,
+     "the"
+    ],
+    [
+     2.1976923076923076,
+     2.5507692307692302,
+     "trading"
+    ],
+    [
+     2.5507692307692302,
+     3.0215384615384613,
+     "floor."
+    ],
+    [
+     3.0215384615384613,
+     3.178461538461538,
+     "I'm"
+    ],
+    [
+     3.178461538461538,
+     3.6099999999999994,
+     "Grix."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Elixir of Wicked Regeneration is up 96 percent this week, now 2 gold, 70 silver.",
+   "shot": "single",
+   "role": "story",
+   "kind": "weekly",
+   "partner": null,
+   "scene": {
+    "label": "TOP GAINER",
+    "title": "Elixir of Wicked Regeneration",
+    "metric": "+96%",
+    "tone": "up",
+    "before": 13800,
+    "after": 26998,
+    "before_label": "1g 38s",
+    "after_label": "2g 69s 98c",
+    "voice": "Elixir of Wicked Regeneration is up 96 percent this week, now 2 gold, 70 silver.",
+    "note": "Estimated sales/day: 264",
+    "spark": [
+     13800,
+     13800,
+     20200,
+     20200,
+     20200,
+     20200,
+     27500,
+     27367,
+     26790,
+     26783,
+     26783,
+     26782,
+     26782,
+     28999,
+     27597,
+     16944,
+     14965,
+     14000,
+     13999,
+     21893,
+     18086,
+     18068,
+     18061,
+     26998
+    ]
+   },
+   "tone": "up",
+   "strap": "WEEK IN GOLD",
+   "vin": 0.04,
+   "vout": 5.88,
+   "index": 1,
+   "start": 3.83,
+   "length": 6.46,
+   "vstart": 4.03,
+   "words": [
+    [
+     4.03,
+     4.479230769230769,
+     "Elixir"
+    ],
+    [
+     4.479230769230769,
+     4.703846153846154,
+     "of"
+    ],
+    [
+     4.703846153846154,
+     5.153076923076924,
+     "Wicked"
+    ],
+    [
+     5.153076923076924,
+     5.93923076923077,
+     "Regeneration"
+    ],
+    [
+     5.93923076923077,
+     6.163846153846154,
+     "is"
+    ],
+    [
+     6.163846153846154,
+     6.388461538461538,
+     "up"
+    ],
+    [
+     6.388461538461538,
+     6.613076923076923,
+     "96"
+    ],
+    [
+     6.613076923076923,
+     7.118461538461538,
+     "percent"
+    ],
+    [
+     7.118461538461538,
+     7.455384615384615,
+     "this"
+    ],
+    [
+     7.455384615384615,
+     7.96076923076923,
+     "week,"
+    ],
+    [
+     7.96076923076923,
+     8.241538461538461,
+     "now"
+    ],
+    [
+     8.241538461538461,
+     8.41,
+     "2"
+    ],
+    [
+     8.41,
+     8.915384615384616,
+     "gold,"
+    ],
+    [
+     8.915384615384616,
+     9.14,
+     "70"
+    ],
+    [
+     9.14,
+     9.870000000000001,
+     "silver."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "The GoldCandle one hundred index fell 20 percent this week. Elemental mats moved most: down 41 percent.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "weekly",
+   "partner": null,
+   "scene": {
+    "label": "MARKET INDEX",
+    "title": "GoldCandle 100",
+    "metric": "−20%",
+    "tone": "down",
+    "before": 37.98,
+    "after": 30.3,
+    "before_label": "37.98",
+    "after_label": "30.30",
+    "voice": "The GoldCandle one hundred index fell 20 percent this week. Elemental mats moved most: down 41 percent.",
+    "note": "100 most-traded items • Elemental mats −41%",
+    "spark": null
+   },
+   "tone": "down",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 6.8,
+   "index": 2,
+   "start": 10.29,
+   "length": 7.48,
+   "vstart": 10.59,
+   "words": [
+    [
+     10.590000000000002,
+     10.848015267175574,
+     "The"
+    ],
+    [
+     10.848015267175574,
+     11.467251908396948,
+     "GoldCandle"
+    ],
+    [
+     11.467251908396948,
+     11.72526717557252,
+     "one"
+    ],
+    [
+     11.72526717557252,
+     12.189694656488552,
+     "hundred"
+    ],
+    [
+     12.189694656488552,
+     12.550916030534353,
+     "index"
+    ],
+    [
+     12.550916030534353,
+     12.86053435114504,
+     "fell"
+    ],
+    [
+     12.86053435114504,
+     13.066946564885498,
+     "20"
+    ],
+    [
+     13.066946564885498,
+     13.531374045801527,
+     "percent"
+    ],
+    [
+     13.531374045801527,
+     13.840992366412216,
+     "this"
+    ],
+    [
+     13.840992366412216,
+     14.408625954198474,
+     "week."
+    ],
+    [
+     14.408625954198474,
+     14.976259541984735,
+     "Elemental"
+    ],
+    [
+     14.976259541984735,
+     15.28587786259542,
+     "mats"
+    ],
+    [
+     15.28587786259542,
+     15.647099236641223,
+     "moved"
+    ],
+    [
+     15.647099236641223,
+     16.111526717557254,
+     "most:"
+    ],
+    [
+     16.111526717557254,
+     16.42114503816794,
+     "down"
+    ],
+    [
+     16.42114503816794,
+     16.6275572519084,
+     "41"
+    ],
+    [
+     16.6275572519084,
+     17.35,
+     "percent."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Death Lotus lost more than half its value, down 58 percent, to 3 gold, 65 silver.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "weekly",
+   "partner": null,
+   "scene": {
+    "label": "TOP FALLER",
+    "title": "Death Lotus",
+    "metric": "−58%",
+    "tone": "down",
+    "before": 86757,
+    "after": 36548,
+    "before_label": "8g 67s 57c",
+    "after_label": "3g 65s 48c",
+    "voice": "Death Lotus lost more than half its value, down 58 percent, to 3 gold, 65 silver.",
+    "note": "Estimated sales/day: 1,365",
+    "spark": [
+     86757,
+     80978,
+     80740,
+     89442,
+     89395,
+     90845,
+     102188,
+     116217,
+     103789,
+     87115,
+     82226,
+     71640,
+     88440,
+     80037,
+     72098,
+     42357,
+     37015,
+     31085,
+     29748,
+     32367,
+     36334,
+     37505,
+     30220,
+     36548
+    ]
+   },
+   "tone": "down",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 5.74,
+   "index": 3,
+   "start": 17.77,
+   "length": 6.42,
+   "vstart": 18.07,
+   "words": [
+    [
+     18.07,
+     18.439444444444444,
+     "Death"
+    ],
+    [
+     18.439444444444444,
+     18.808888888888887,
+     "Lotus"
+    ],
+    [
+     18.808888888888887,
+     19.125555555555557,
+     "lost"
+    ],
+    [
+     19.125555555555557,
+     19.442222222222224,
+     "more"
+    ],
+    [
+     19.442222222222224,
+     19.75888888888889,
+     "than"
+    ],
+    [
+     19.75888888888889,
+     20.075555555555557,
+     "half"
+    ],
+    [
+     20.075555555555557,
+     20.339444444444446,
+     "its"
+    ],
+    [
+     20.339444444444446,
+     20.86722222222222,
+     "value,"
+    ],
+    [
+     20.86722222222222,
+     21.183888888888887,
+     "down"
+    ],
+    [
+     21.183888888888887,
+     21.395,
+     "58"
+    ],
+    [
+     21.395,
+     22.028333333333332,
+     "percent,"
+    ],
+    [
+     22.028333333333332,
+     22.239444444444445,
+     "to"
+    ],
+    [
+     22.239444444444445,
+     22.397777777777776,
+     "3"
+    ],
+    [
+     22.397777777777776,
+     22.872777777777777,
+     "gold,"
+    ],
+    [
+     22.872777777777777,
+     23.08388888888889,
+     "65"
+    ],
+    [
+     23.08388888888889,
+     23.77,
+     "silver."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "GoldCandle flagged 43 flips this week, and 39 hit their target. Best: Flask of Natural Aggression, about 4 gold, 57 silver profit each.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "weekly",
+   "partner": null,
+   "scene": {
+    "label": "FLIP SCORECARD",
+    "title": "Flips that hit their target",
+    "metric": "39/43",
+    "tone": "up",
+    "note": "Best: Flask of Natural Aggression +4g 57s each",
+    "voice": "GoldCandle flagged 43 flips this week, and 39 hit their target. Best: Flask of Natural Aggression, about 4 gold, 57 silver profit each."
+   },
+   "tone": "up",
+   "strap": null,
+   "vin": 0.1,
+   "vout": 10.08,
+   "index": 4,
+   "start": 24.19,
+   "length": 10.7,
+   "vstart": 24.49,
+   "words": [
+    [
+     24.49,
+     25.174342857142854,
+     "GoldCandle"
+    ],
+    [
+     25.174342857142854,
+     25.6876,
+     "flagged"
+    ],
+    [
+     25.6876,
+     25.915714285714284,
+     "43"
+    ],
+    [
+     25.915714285714284,
+     26.314914285714284,
+     "flips"
+    ],
+    [
+     26.314914285714284,
+     26.657085714285714,
+     "this"
+    ],
+    [
+     26.657085714285714,
+     27.170342857142856,
+     "week,"
+    ],
+    [
+     27.170342857142856,
+     27.455485714285714,
+     "and"
+    ],
+    [
+     27.455485714285714,
+     27.6836,
+     "39"
+    ],
+    [
+     27.6836,
+     27.968742857142857,
+     "hit"
+    ],
+    [
+     27.968742857142857,
+     28.367942857142857,
+     "their"
+    ],
+    [
+     28.367942857142857,
+     29.109314285714284,
+     "target."
+    ],
+    [
+     29.109314285714284,
+     29.622571428571426,
+     "Best:"
+    ],
+    [
+     29.622571428571426,
+     30.021771428571427,
+     "Flask"
+    ],
+    [
+     30.021771428571427,
+     30.24988571428571,
+     "of"
+    ],
+    [
+     30.24988571428571,
+     30.763142857142853,
+     "Natural"
+    ],
+    [
+     30.763142857142853,
+     31.61857142857143,
+     "Aggression,"
+    ],
+    [
+     31.61857142857143,
+     32.01777142857143,
+     "about"
+    ],
+    [
+     32.01777142857143,
+     32.188857142857145,
+     "4"
+    ],
+    [
+     32.188857142857145,
+     32.70211428571429,
+     "gold,"
+    ],
+    [
+     32.70211428571429,
+     32.93022857142857,
+     "57"
+    ],
+    [
+     32.93022857142857,
+     33.38645714285714,
+     "silver"
+    ],
+    [
+     33.38645714285714,
+     33.842685714285714,
+     "profit"
+    ],
+    [
+     33.842685714285714,
+     34.47,
+     "each."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "That's the floor, live. Grix out. Search GoldCandle, free on Google Play.",
+   "shot": "quad",
+   "role": "sign",
+   "kind": "weekly",
+   "partner": null,
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.02,
+   "vout": 4.02,
+   "index": 5,
+   "start": 34.89,
+   "length": 4.9,
+   "vstart": 35.09,
+   "words": [
+    [
+     35.09,
+     35.36722772277228,
+     "That's"
+    ],
+    [
+     35.36722772277228,
+     35.56524752475248,
+     "the"
+    ],
+    [
+     35.56524752475248,
+     35.961287128712875,
+     "floor,"
+    ],
+    [
+     35.961287128712875,
+     36.39693069306931,
+     "live."
+    ],
+    [
+     36.39693069306931,
+     36.634554455445546,
+     "Grix"
+    ],
+    [
+     36.634554455445546,
+     37.03059405940594,
+     "out."
+    ],
+    [
+     37.03059405940594,
+     37.34742574257426,
+     "Search"
+    ],
+    [
+     37.34742574257426,
+     37.94148514851486,
+     "GoldCandle,"
+    ],
+    [
+     37.94148514851486,
+     38.179108910891095,
+     "free"
+    ],
+    [
+     38.179108910891095,
+     38.337524752475254,
+     "on"
+    ],
+    [
+     38.337524752475254,
+     38.654356435643564,
+     "Google"
+    ],
+    [
+     38.654356435643564,
+     39.09,
+     "Play."
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+[INFO ] services.locationservice ...............: Not adding link to MakeHuman user data, since neither explicit path nor auto-discovery is set in preferences.
+[INFO ] mpfb.init ..............................: Build info 20261010
+[INFO ] mpfb.init ..............................: Online access preference is not enabled. Not checking if MakeHuman is online.
+[INFO ] mpfb.init ..............................: MPFB initialization has finished.
+Info: Saved as "gtest.blend"
+Blender 4.5.18 LTS (hash 4b433dc91dcc built 2026-12-15 01:32:49)
+Read blend: "/home/runner/studio-work/wall/zip-wall.blend"
+
+Blender quit
+[INFO ] services.locationservice ...............: Not adding link to MakeHuman user data, since neither explicit path nor auto-discovery is set in preferences.
+[INFO ] mpfb.init ..............................: Build info 20261010
+[INFO ] mpfb.init ..............................: Online access preference is not enabled. Not checking if MakeHuman is online.
+[INFO ] mpfb.init ..............................: MPFB initialization has finished.
+WALL removed seated gesture curves 4
+WALL overshoot point elbow rise {'L': -0.915, 'R': -0.177} kept
+WALL overshoot trace_up elbow rise {'L': -0.915, 'R': -0.101} dropped
+WALL overshoot trace_down elbow rise {'L': -0.915, 'R': -0.363} kept
+WALL overshoot present elbow rise {'L': -0.915, 'R': -0.636} kept
+WALL overshoot both elbow rise {'L': -0.89, 'R': -0.87} kept
+WALL gestures keyed 2 events over 9.0s
+Info: Saved as "gtest.blend"
+WALL SAVED /home/runner/studio-work/wall/gtest.blend
+Blender 4.5.18 LTS (hash 4b433dc91dcc built 2026-12-15 01:32:49)
+Read blend: "/home/runner/studio-work/wall/gtest.blend"
+
+Blender quit

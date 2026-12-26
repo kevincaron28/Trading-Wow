@@ -1,0 +1,9 @@
+REDO removed 212 body curves
+MOTION gestures [(16.67, 'shrug', 1.1, 17.32)]
+REDO saved /home/runner/studio-work/after/anchors/fenwick/performed.blend 1 gestures
+REDO removed 212 body curves
+MOTION gestures [(0.9, 'open', 0.96, 1.55), (3.7, 'open', 0.89, 4.35), (8.29, 'open', 0.69, 8.94), (15.06, 'open', 0.5, 15.71), (42.84, 'flip', 1.25)]
+REDO saved /home/runner/studio-work/after/anchors/grix/performed.blend 5 gestures
+REDO removed 212 body curves
+MOTION gestures [(35.17, 'open', 0.96, 35.82)]
+REDO saved /home/runner/studio-work/after/anchors/mags/performed.blend 1 gestures

@@ -1,0 +1,503 @@
+{
+ "total": 24.27,
+ "title": 1.0,
+ "video": 25.27,
+ "fps": 30,
+ "anchor_fps": 15,
+ "seed": 1703072664,
+ "anchors": [
+  "grix",
+  "fenwick"
+ ],
+ "voice_engine": "kokoro:fenwick,kokoro:grix",
+ "frames_30": 729,
+ "show": {
+  "kind": "show",
+  "host": "news",
+  "length": "short",
+  "key": "2026-12-21-w384317",
+  "date": "DEC 21, 2026",
+  "period": "POSTED 18:59 UTC",
+  "house": "US • PVP HORDE",
+  "snapshot": 1797879586.0,
+  "source": "https://www.wowhead.com/news=384317/mage-buffs-coming-tomorrow-with-weekly-reset",
+  "type": "GOLDCANDLE LIVE",
+  "desks": [
+   "news"
+  ],
+  "anchors": [
+   "grix",
+   "fenwick"
+  ],
+  "ticker": [],
+  "sources": {
+   "news": "https://www.wowhead.com/news=384317/mage-buffs-coming-tomorrow-with-weekly-reset"
+  },
+  "estimate": 25.1
+ },
+ "timeline": [
+  {
+   "speaker": "grix",
+   "voice": "Forever news: Mage buffs at tomorrow's reset.",
+   "shot": "single",
+   "role": "hook",
+   "kind": "news",
+   "partner": null,
+   "scene": {
+    "label": "WOWHEAD REPORTS",
+    "title": "Mage buffs at tomorrow's reset",
+    "metric": "JUST IN",
+    "tone": "gold",
+    "note": "Reported by Wowhead • 18:59 UTC",
+    "voice": "Mage players, buffs are on the way with tomorrow's weekly reset. Stronger mages usually mean more of them in raid groups, so watch the gear and consumables they use.",
+    "strap_title": "Mage buffs at tomorrow's reset"
+   },
+   "tone": "gold",
+   "strap": "BLIZZARD NEWS",
+   "vin": 0.06,
+   "vout": 2.38,
+   "index": 0,
+   "start": 0.0,
+   "length": 2.66,
+   "vstart": 0.12,
+   "words": [
+    [
+     0.12,
+     0.48,
+     "Forever"
+    ],
+    [
+     0.48,
+     0.84,
+     "news:"
+    ],
+    [
+     0.84,
+     1.08,
+     "Mage"
+    ],
+    [
+     1.08,
+     1.3599999999999999,
+     "buffs"
+    ],
+    [
+     1.3599999999999999,
+     1.52,
+     "at"
+    ],
+    [
+     1.52,
+     1.96,
+     "tomorrow's"
+    ],
+    [
+     1.96,
+     2.44,
+     "reset."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Pull up a stool. I'm Grix, with Fenwick, and this is GoldCandle.",
+   "shot": "quad",
+   "role": "open",
+   "kind": "news",
+   "partner": null,
+   "scene": {
+    "label": "WOWHEAD REPORTS",
+    "title": "Mage buffs at tomorrow's reset",
+    "metric": "BUFF",
+    "tone": "gold",
+    "note": "Reported by Wowhead • 18:59 UTC",
+    "voice": "Mage players, buffs are on the way with tomorrow's weekly reset. Stronger mages usually mean more of them in raid groups, so watch the gear and consumables they use."
+   },
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.08,
+   "vout": 3.18,
+   "index": 1,
+   "start": 2.66,
+   "length": 3.52,
+   "vstart": 2.86,
+   "words": [
+    [
+     2.8600000000000003,
+     3.0713636363636367,
+     "Pull"
+    ],
+    [
+     3.0713636363636367,
+     3.212272727272728,
+     "up"
+    ],
+    [
+     3.212272727272728,
+     3.317954545454546,
+     "a"
+    ],
+    [
+     3.317954545454546,
+     3.7406818181818187,
+     "stool."
+    ],
+    [
+     3.7406818181818187,
+     3.8815909090909093,
+     "I'm"
+    ],
+    [
+     3.8815909090909093,
+     4.198636363636364,
+     "Grix,"
+    ],
+    [
+     4.198636363636364,
+     4.41,
+     "with"
+    ],
+    [
+     4.41,
+     4.832727272727274,
+     "Fenwick,"
+    ],
+    [
+     4.832727272727274,
+     5.008863636363637,
+     "and"
+    ],
+    [
+     5.008863636363637,
+     5.220227272727273,
+     "this"
+    ],
+    [
+     5.220227272727273,
+     5.361136363636365,
+     "is"
+    ],
+    [
+     5.361136363636365,
+     5.960000000000001,
+     "GoldCandle."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Blizzard had something to say. Fenwick?",
+   "shot": "two",
+   "role": "toss",
+   "kind": "news",
+   "partner": "fenwick",
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.02,
+   "vout": 1.74,
+   "index": 2,
+   "start": 6.18,
+   "length": 2.14,
+   "vstart": 6.38,
+   "words": [
+    [
+     6.380000000000001,
+     6.69851851851852,
+     "Blizzard"
+    ],
+    [
+     6.69851851851852,
+     6.857777777777779,
+     "had"
+    ],
+    [
+     6.857777777777779,
+     7.208148148148149,
+     "something"
+    ],
+    [
+     7.208148148148149,
+     7.3355555555555565,
+     "to"
+    ],
+    [
+     7.3355555555555565,
+     7.6540740740740745,
+     "say."
+    ],
+    [
+     7.6540740740740745,
+     8.100000000000001,
+     "Fenwick?"
+    ]
+   ]
+  },
+  {
+   "speaker": "fenwick",
+   "voice": "Mage players, buffs are on the way with tomorrow's weekly reset. Stronger mages usually mean more of them in raid groups, so watch the gear and consumables they use.",
+   "shot": "single",
+   "role": "story",
+   "kind": "news",
+   "partner": null,
+   "scene": {
+    "label": "WOWHEAD REPORTS",
+    "title": "Mage buffs at tomorrow's reset",
+    "metric": "BUFF",
+    "tone": "gold",
+    "note": "Reported by Wowhead • 18:59 UTC",
+    "voice": "Mage players, buffs are on the way with tomorrow's weekly reset. Stronger mages usually mean more of them in raid groups, so watch the gear and consumables they use."
+   },
+   "tone": "gold",
+   "strap": "BLIZZARD NEWS",
+   "vin": 0.0,
+   "vout": 10.38,
+   "index": 3,
+   "start": 8.32,
+   "length": 11.0,
+   "vstart": 8.52,
+   "words": [
+    [
+     8.52,
+     8.822330097087379,
+     "Mage"
+    ],
+    [
+     8.822330097087379,
+     9.426990291262136,
+     "players,"
+    ],
+    [
+     9.426990291262136,
+     9.779708737864077,
+     "buffs"
+    ],
+    [
+     9.779708737864077,
+     10.031650485436893,
+     "are"
+    ],
+    [
+     10.031650485436893,
+     10.233203883495145,
+     "on"
+    ],
+    [
+     10.233203883495145,
+     10.485145631067962,
+     "the"
+    ],
+    [
+     10.485145631067962,
+     10.737087378640776,
+     "way"
+    ],
+    [
+     10.737087378640776,
+     11.039417475728154,
+     "with"
+    ],
+    [
+     11.039417475728154,
+     11.59368932038835,
+     "tomorrow's"
+    ],
+    [
+     11.59368932038835,
+     11.996796116504854,
+     "weekly"
+    ],
+    [
+     11.996796116504854,
+     12.601456310679612,
+     "reset."
+    ],
+    [
+     12.601456310679612,
+     13.105339805825242,
+     "Stronger"
+    ],
+    [
+     13.105339805825242,
+     13.458058252427184,
+     "mages"
+    ],
+    [
+     13.458058252427184,
+     13.911553398058253,
+     "usually"
+    ],
+    [
+     13.911553398058253,
+     14.21388349514563,
+     "mean"
+    ],
+    [
+     14.21388349514563,
+     14.51621359223301,
+     "more"
+    ],
+    [
+     14.51621359223301,
+     14.717766990291263,
+     "of"
+    ],
+    [
+     14.717766990291263,
+     15.020097087378641,
+     "them"
+    ],
+    [
+     15.020097087378641,
+     15.221650485436893,
+     "in"
+    ],
+    [
+     15.221650485436893,
+     15.523980582524272,
+     "raid"
+    ],
+    [
+     15.523980582524272,
+     16.078252427184466,
+     "groups,"
+    ],
+    [
+     16.078252427184466,
+     16.27980582524272,
+     "so"
+    ],
+    [
+     16.27980582524272,
+     16.63252427184466,
+     "watch"
+    ],
+    [
+     16.63252427184466,
+     16.884466019417474,
+     "the"
+    ],
+    [
+     16.884466019417474,
+     17.186796116504855,
+     "gear"
+    ],
+    [
+     17.186796116504855,
+     17.43873786407767,
+     "and"
+    ],
+    [
+     17.43873786407767,
+     18.09378640776699,
+     "consumables"
+    ],
+    [
+     18.09378640776699,
+     18.39611650485437,
+     "they"
+    ],
+    [
+     18.39611650485437,
+     18.9,
+     "use."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Noted. Thanks, Fenwick.",
+   "shot": "two",
+   "role": "react",
+   "kind": "news",
+   "partner": "fenwick",
+   "scene": {
+    "label": "WOWHEAD REPORTS",
+    "title": "Mage buffs at tomorrow's reset",
+    "metric": "BUFF",
+    "tone": "gold",
+    "note": "Reported by Wowhead • 18:59 UTC",
+    "voice": "Mage players, buffs are on the way with tomorrow's weekly reset. Stronger mages usually mean more of them in raid groups, so watch the gear and consumables they use."
+   },
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 1.04,
+   "index": 4,
+   "start": 19.32,
+   "length": 1.34,
+   "vstart": 19.44,
+   "words": [
+    [
+     19.44,
+     19.764324324324324,
+     "Noted."
+    ],
+    [
+     19.764324324324324,
+     20.061621621621622,
+     "Thanks,"
+    ],
+    [
+     20.061621621621622,
+     20.44,
+     "Fenwick."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Coins counted. Subscribe for WoW Forever deals.",
+   "shot": "quad",
+   "role": "sign",
+   "kind": "news",
+   "partner": null,
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.06,
+   "vout": 3.12,
+   "index": 5,
+   "start": 20.66,
+   "length": 3.61,
+   "vstart": 20.86,
+   "words": [
+    [
+     20.86,
+     21.2,
+     "Coins"
+    ],
+    [
+     21.2,
+     21.88,
+     "counted."
+    ],
+    [
+     21.88,
+     22.414285714285715,
+     "Subscribe"
+    ],
+    [
+     22.414285714285715,
+     22.65714285714286,
+     "for"
+    ],
+    [
+     22.65714285714286,
+     22.9,
+     "WoW"
+    ],
+    [
+     22.9,
+     23.337142857142858,
+     "Forever"
+    ],
+    [
+     23.337142857142858,
+     23.919999999999998,
+     "deals."
+    ]
+   ]
+  }
+ ]
+}

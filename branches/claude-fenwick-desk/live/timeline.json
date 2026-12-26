@@ -1,0 +1,2443 @@
+{
+ "total": 80.25,
+ "title": 1.0,
+ "video": 81.25,
+ "fps": 30,
+ "anchor_fps": 15,
+ "seed": 791314566,
+ "anchors": [
+  "grix",
+  "fenwick",
+  "mags"
+ ],
+ "voice_engine": "kokoro:fenwick,kokoro:grix,kokoro:mags",
+ "side": null,
+ "frames_30": 2408,
+ "show": {
+  "kind": "show",
+  "host": "daily",
+  "length": "long",
+  "key": "2026-12-21",
+  "date": "DEC 21, 2026",
+  "period": "24H • ENDS 13:00 UTC",
+  "house": "US • PVP HORDE",
+  "snapshot": 1797858000,
+  "source": "https://data.kcaron.top/recap/113/daily-2026-12-21.json",
+  "type": "GOLDCANDLE LIVE",
+  "desks": [
+   "daily",
+   "raid"
+  ],
+  "anchors": [
+   "grix",
+   "mags",
+   "fenwick"
+  ],
+  "ticker": [
+   [
+    "RECORD HIGH ELEMENTAL EARTH 1g 19s 99c",
+    "up"
+   ],
+   [
+    "ANARCHIST'S WORKBENCH +76%",
+    "up"
+   ],
+   [
+    "ALCHEMY LABORATORY +43%",
+    "up"
+   ],
+   [
+    "FUSED WIRING +37%",
+    "up"
+   ],
+   [
+    "ELIXIR OF BRUTE FORCE +34%",
+    "up"
+   ],
+   [
+    "SAF-T CLEVER DYNAMITE −16%",
+    "down"
+   ],
+   [
+    "ELEMENTAL SHARPENING STONE −13%",
+    "down"
+   ],
+   [
+    "ELEMENTAL AIR −9.9%",
+    "down"
+   ],
+   [
+    "FLASK OF NATURAL PRECISION 31g 7s 68c",
+    "up"
+   ],
+   [
+    "MAJOR MANA POTION 1g 10s 6c",
+    "up"
+   ]
+  ],
+  "sources": {
+   "daily": "https://data.kcaron.top/recap/113/daily-2026-12-21.json",
+   "raid": "https://data.kcaron.top/recap/113/daily-2026-12-21.json"
+  },
+  "estimate": 77.7
+ },
+ "timeline": [
+  {
+   "speaker": "grix",
+   "voice": "Up 93 percent in a day: Masterwork Target Dummy.",
+   "shot": "single",
+   "role": "hook",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "TOP GAINER",
+    "title": "Masterwork Target Dummy",
+    "metric": "+93%",
+    "tone": "up",
+    "before": 29900,
+    "after": 57656,
+    "before_label": "2g 99s",
+    "after_label": "5g 76s 56c",
+    "voice": "Biggest gainer in 24 hours: Masterwork Target Dummy. It jumped 93 percent, to 5 gold, 77 silver.",
+    "note": "Estimated sales/day: 156",
+    "spark": [
+     29900,
+     29899,
+     29899,
+     29899,
+     29898,
+     29898,
+     29898,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     59398,
+     59398,
+     59398,
+     59398,
+     59065,
+     57656
+    ],
+    "item": 16023,
+    "price_line": {
+     "kind": "daily",
+     "end": 1797858000,
+     "span": [
+      499381,
+      499405
+     ],
+     "rows": [
+      [
+       499381,
+       31599
+      ],
+      [
+       499382,
+       29898
+      ],
+      [
+       499383,
+       29898
+      ],
+      [
+       499384,
+       36900
+      ],
+      [
+       499385,
+       29897
+      ],
+      [
+       499386,
+       29897
+      ],
+      [
+       499387,
+       29897
+      ],
+      [
+       499388,
+       29897
+      ],
+      [
+       499389,
+       29897
+      ],
+      [
+       499390,
+       29896
+      ],
+      [
+       499391,
+       29897
+      ],
+      [
+       499392,
+       29897
+      ],
+      [
+       499393,
+       29897
+      ],
+      [
+       499394,
+       29897
+      ],
+      [
+       499395,
+       29897
+      ],
+      [
+       499396,
+       29896
+      ],
+      [
+       499397,
+       59749
+      ],
+      [
+       499398,
+       59548
+      ],
+      [
+       499399,
+       59500
+      ],
+      [
+       499400,
+       59398
+      ],
+      [
+       499401,
+       59065
+      ],
+      [
+       499402,
+       57656
+      ],
+      [
+       499403,
+       57298
+      ],
+      [
+       499404,
+       55620
+      ],
+      [
+       499405,
+       52000
+      ]
+     ],
+     "spoken": 57656,
+     "end_hours": [
+      499399,
+      499405
+     ],
+     "end_name": "END OF DAY PRICE",
+     "start": 29900,
+     "start_name": "START OF DAY"
+    },
+    "icon": "132762",
+    "strap_title": "Masterwork Target Dummy, in a day"
+   },
+   "tone": "up",
+   "strap": "TOP STORY",
+   "emote": "point",
+   "delivery": {
+    "mood": "up",
+    "pause_at": 1
+   },
+   "vin": 0.04,
+   "vout": 3.4,
+   "said": "Up 93 percent in a day: Masterwork Target Dummy.",
+   "index": 0,
+   "start": 0.0,
+   "length": 3.7,
+   "vstart": 0.12,
+   "words": [
+    [
+     0.12,
+     0.21,
+     "Up"
+    ],
+    [
+     0.6599999999999999,
+     0.848,
+     "93"
+    ],
+    [
+     0.848,
+     1.271,
+     "percent"
+    ],
+    [
+     1.271,
+     1.459,
+     "in"
+    ],
+    [
+     1.459,
+     1.6,
+     "a"
+    ],
+    [
+     1.6,
+     1.976,
+     "day:"
+    ],
+    [
+     1.976,
+     2.54,
+     "Masterwork"
+    ],
+    [
+     2.54,
+     2.916,
+     "Target"
+    ],
+    [
+     2.916,
+     3.48,
+     "Dummy."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Somebody's purse got heavier. Grix here, with Mags and Fenwick, live.",
+   "shot": "quad",
+   "role": "open",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "TOP GAINER",
+    "title": "Masterwork Target Dummy",
+    "metric": "+93%",
+    "tone": "up",
+    "before": 29900,
+    "after": 57656,
+    "before_label": "2g 99s",
+    "after_label": "5g 76s 56c",
+    "voice": "Biggest gainer in 24 hours: Masterwork Target Dummy. It jumped 93 percent, to 5 gold, 77 silver.",
+    "note": "Estimated sales/day: 156",
+    "spark": [
+     29900,
+     29899,
+     29899,
+     29899,
+     29898,
+     29898,
+     29898,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     59398,
+     59398,
+     59398,
+     59398,
+     59065,
+     57656
+    ],
+    "item": 16023,
+    "price_line": {
+     "kind": "daily",
+     "end": 1797858000,
+     "span": [
+      499381,
+      499405
+     ],
+     "rows": [
+      [
+       499381,
+       31599
+      ],
+      [
+       499382,
+       29898
+      ],
+      [
+       499383,
+       29898
+      ],
+      [
+       499384,
+       36900
+      ],
+      [
+       499385,
+       29897
+      ],
+      [
+       499386,
+       29897
+      ],
+      [
+       499387,
+       29897
+      ],
+      [
+       499388,
+       29897
+      ],
+      [
+       499389,
+       29897
+      ],
+      [
+       499390,
+       29896
+      ],
+      [
+       499391,
+       29897
+      ],
+      [
+       499392,
+       29897
+      ],
+      [
+       499393,
+       29897
+      ],
+      [
+       499394,
+       29897
+      ],
+      [
+       499395,
+       29897
+      ],
+      [
+       499396,
+       29896
+      ],
+      [
+       499397,
+       59749
+      ],
+      [
+       499398,
+       59548
+      ],
+      [
+       499399,
+       59500
+      ],
+      [
+       499400,
+       59398
+      ],
+      [
+       499401,
+       59065
+      ],
+      [
+       499402,
+       57656
+      ],
+      [
+       499403,
+       57298
+      ],
+      [
+       499404,
+       55620
+      ],
+      [
+       499405,
+       52000
+      ]
+     ],
+     "spoken": 57656,
+     "end_hours": [
+      499399,
+      499405
+     ],
+     "end_name": "END OF DAY PRICE",
+     "start": 29900,
+     "start_name": "START OF DAY"
+    },
+    "icon": "132762"
+   },
+   "tone": "up",
+   "strap": null,
+   "emote": "wave",
+   "vin": 0.06,
+   "vout": 3.86,
+   "index": 1,
+   "start": 3.7,
+   "length": 4.22,
+   "vstart": 3.9,
+   "words": [
+    [
+     3.9000000000000004,
+     4.354347826086957,
+     "Somebody's"
+    ],
+    [
+     4.354347826086957,
+     4.643478260869566,
+     "purse"
+    ],
+    [
+     4.643478260869566,
+     4.8500000000000005,
+     "got"
+    ],
+    [
+     4.8500000000000005,
+     5.428260869565218,
+     "heavier."
+    ],
+    [
+     5.428260869565218,
+     5.67608695652174,
+     "Grix"
+    ],
+    [
+     5.67608695652174,
+     6.047826086956522,
+     "here,"
+    ],
+    [
+     6.047826086956522,
+     6.2956521739130435,
+     "with"
+    ],
+    [
+     6.2956521739130435,
+     6.543478260869565,
+     "Mags"
+    ],
+    [
+     6.543478260869565,
+     6.75,
+     "and"
+    ],
+    [
+     6.75,
+     7.245652173913044,
+     "Fenwick,"
+    ],
+    [
+     7.245652173913044,
+     7.699999999999999,
+     "live."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Biggest gainer in 24 hours: Masterwork Target Dummy. It jumped 93 percent, to 5 gold, 77 silver.",
+   "shot": "single",
+   "role": "story",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "TOP GAINER",
+    "title": "Masterwork Target Dummy",
+    "metric": "+93%",
+    "tone": "up",
+    "before": 29900,
+    "after": 57656,
+    "before_label": "2g 99s",
+    "after_label": "5g 76s 56c",
+    "voice": "Biggest gainer in 24 hours: Masterwork Target Dummy. It jumped 93 percent, to 5 gold, 77 silver.",
+    "note": "Estimated sales/day: 156",
+    "spark": [
+     29900,
+     29899,
+     29899,
+     29899,
+     29898,
+     29898,
+     29898,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     59398,
+     59398,
+     59398,
+     59398,
+     59065,
+     57656
+    ],
+    "item": 16023,
+    "price_line": {
+     "kind": "daily",
+     "end": 1797858000,
+     "span": [
+      499381,
+      499405
+     ],
+     "rows": [
+      [
+       499381,
+       31599
+      ],
+      [
+       499382,
+       29898
+      ],
+      [
+       499383,
+       29898
+      ],
+      [
+       499384,
+       36900
+      ],
+      [
+       499385,
+       29897
+      ],
+      [
+       499386,
+       29897
+      ],
+      [
+       499387,
+       29897
+      ],
+      [
+       499388,
+       29897
+      ],
+      [
+       499389,
+       29897
+      ],
+      [
+       499390,
+       29896
+      ],
+      [
+       499391,
+       29897
+      ],
+      [
+       499392,
+       29897
+      ],
+      [
+       499393,
+       29897
+      ],
+      [
+       499394,
+       29897
+      ],
+      [
+       499395,
+       29897
+      ],
+      [
+       499396,
+       29896
+      ],
+      [
+       499397,
+       59749
+      ],
+      [
+       499398,
+       59548
+      ],
+      [
+       499399,
+       59500
+      ],
+      [
+       499400,
+       59398
+      ],
+      [
+       499401,
+       59065
+      ],
+      [
+       499402,
+       57656
+      ],
+      [
+       499403,
+       57298
+      ],
+      [
+       499404,
+       55620
+      ],
+      [
+       499405,
+       52000
+      ]
+     ],
+     "spoken": 57656,
+     "end_hours": [
+      499399,
+      499405
+     ],
+     "end_name": "END OF DAY PRICE",
+     "start": 29900,
+     "start_name": "START OF DAY"
+    },
+    "icon": "132762"
+   },
+   "tone": "up",
+   "strap": "TOP STORY",
+   "delivery": {
+    "mood": "up",
+    "pause_at": 10
+   },
+   "vin": 0.02,
+   "vout": 7.98,
+   "said": "Biggest gainer in 24 hours: Masterwork Target Dummy. It jumped 93 percent, to 5 gold, 77 silver.",
+   "index": 2,
+   "start": 7.92,
+   "length": 8.58,
+   "vstart": 8.12,
+   "words": [
+    [
+     8.12,
+     8.616708860759493,
+     "Biggest"
+    ],
+    [
+     8.616708860759493,
+     9.058227848101264,
+     "gainer"
+    ],
+    [
+     9.058227848101264,
+     9.278987341772151,
+     "in"
+    ],
+    [
+     9.278987341772151,
+     9.499746835443037,
+     "24"
+    ],
+    [
+     9.499746835443037,
+     10.051645569620252,
+     "hours:"
+    ],
+    [
+     10.051645569620252,
+     10.713924050632912,
+     "Masterwork"
+    ],
+    [
+     10.713924050632912,
+     11.155443037974683,
+     "Target"
+    ],
+    [
+     11.155443037974683,
+     11.81772151898734,
+     "Dummy."
+    ],
+    [
+     11.81772151898734,
+     12.038481012658227,
+     "It"
+    ],
+    [
+     12.038481012658227,
+     12.48,
+     "jumped"
+    ],
+    [
+     12.93,
+     13.187142857142856,
+     "93"
+    ],
+    [
+     13.187142857142856,
+     13.958571428571428,
+     "percent,"
+    ],
+    [
+     13.958571428571428,
+     14.215714285714284,
+     "to"
+    ],
+    [
+     14.215714285714284,
+     14.408571428571427,
+     "5"
+    ],
+    [
+     14.408571428571427,
+     14.987142857142857,
+     "gold,"
+    ],
+    [
+     14.987142857142857,
+     15.244285714285713,
+     "77"
+    ],
+    [
+     15.244285714285713,
+     16.08,
+     "silver."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Grix's tip. Up big, with about 156 selling a day: sellers, list now.",
+   "shot": "single",
+   "role": "verdict",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "TOP GAINER",
+    "title": "Masterwork Target Dummy",
+    "metric": "+93%",
+    "tone": "up",
+    "before": 29900,
+    "after": 57656,
+    "before_label": "2g 99s",
+    "after_label": "5g 76s 56c",
+    "voice": "Biggest gainer in 24 hours: Masterwork Target Dummy. It jumped 93 percent, to 5 gold, 77 silver.",
+    "note": "Estimated sales/day: 156",
+    "spark": [
+     29900,
+     29899,
+     29899,
+     29899,
+     29898,
+     29898,
+     29898,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     29897,
+     59398,
+     59398,
+     59398,
+     59398,
+     59065,
+     57656
+    ],
+    "item": 16023,
+    "price_line": {
+     "kind": "daily",
+     "end": 1797858000,
+     "span": [
+      499381,
+      499405
+     ],
+     "rows": [
+      [
+       499381,
+       31599
+      ],
+      [
+       499382,
+       29898
+      ],
+      [
+       499383,
+       29898
+      ],
+      [
+       499384,
+       36900
+      ],
+      [
+       499385,
+       29897
+      ],
+      [
+       499386,
+       29897
+      ],
+      [
+       499387,
+       29897
+      ],
+      [
+       499388,
+       29897
+      ],
+      [
+       499389,
+       29897
+      ],
+      [
+       499390,
+       29896
+      ],
+      [
+       499391,
+       29897
+      ],
+      [
+       499392,
+       29897
+      ],
+      [
+       499393,
+       29897
+      ],
+      [
+       499394,
+       29897
+      ],
+      [
+       499395,
+       29897
+      ],
+      [
+       499396,
+       29896
+      ],
+      [
+       499397,
+       59749
+      ],
+      [
+       499398,
+       59548
+      ],
+      [
+       499399,
+       59500
+      ],
+      [
+       499400,
+       59398
+      ],
+      [
+       499401,
+       59065
+      ],
+      [
+       499402,
+       57656
+      ],
+      [
+       499403,
+       57298
+      ],
+      [
+       499404,
+       55620
+      ],
+      [
+       499405,
+       52000
+      ]
+     ],
+     "spoken": 57656,
+     "end_hours": [
+      499399,
+      499405
+     ],
+     "end_name": "END OF DAY PRICE",
+     "start": 29900,
+     "start_name": "START OF DAY"
+    },
+    "icon": "132762"
+   },
+   "tone": "up",
+   "strap": null,
+   "verdict": "sell",
+   "emote": "point",
+   "delivery": {
+    "sound": "Heh."
+   },
+   "vin": 0.02,
+   "vout": 5.12,
+   "said": "Heh. Grix's tip. Up big, with about 156 selling a day: sellers, list now.",
+   "index": 3,
+   "start": 16.5,
+   "length": 5.52,
+   "vstart": 16.7,
+   "words": [
+    [
+     17.21,
+     17.547473684210527,
+     "Grix's"
+    ],
+    [
+     17.547473684210527,
+     18.02957894736842,
+     "tip."
+    ],
+    [
+     18.02957894736842,
+     18.222421052631578,
+     "Up"
+    ],
+    [
+     18.222421052631578,
+     18.608105263157896,
+     "big,"
+    ],
+    [
+     18.608105263157896,
+     18.897368421052633,
+     "with"
+    ],
+    [
+     18.897368421052633,
+     19.23484210526316,
+     "about"
+    ],
+    [
+     19.23484210526316,
+     19.475894736842104,
+     "156"
+    ],
+    [
+     19.475894736842104,
+     19.90978947368421,
+     "selling"
+    ],
+    [
+     19.90978947368421,
+     20.05442105263158,
+     "a"
+    ],
+    [
+     20.05442105263158,
+     20.440105263157896,
+     "day:"
+    ],
+    [
+     20.440105263157896,
+     21.01863157894737,
+     "sellers,"
+    ],
+    [
+     21.01863157894737,
+     21.30789473684211,
+     "list"
+    ],
+    [
+     21.30789473684211,
+     21.790000000000003,
+     "now."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Fenwick, open the ledger.",
+   "shot": "two",
+   "role": "toss",
+   "kind": "daily",
+   "partner": "fenwick",
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "emote": "point",
+   "vin": 0.08,
+   "vout": 1.14,
+   "index": 4,
+   "start": 22.02,
+   "length": 1.48,
+   "vstart": 22.22,
+   "words": [
+    [
+     22.22,
+     22.57333333333333,
+     "Fenwick,"
+    ],
+    [
+     22.57333333333333,
+     22.75,
+     "open"
+    ],
+    [
+     22.75,
+     22.897222222222222,
+     "the"
+    ],
+    [
+     22.897222222222222,
+     23.279999999999998,
+     "ledger."
+    ]
+   ]
+  },
+  {
+   "speaker": "fenwick",
+   "voice": "The GoldCandle one hundred index rose 1.2 percent in 24 hours. Consumables moved most: up 5.6 percent.",
+   "shot": "single",
+   "role": "story",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "MARKET INDEX",
+    "title": "GoldCandle 100",
+    "metric": "+1.2%",
+    "tone": "up",
+    "before": 25.1,
+    "after": 25.4,
+    "before_label": "25.10 pts",
+    "after_label": "25.40 pts",
+    "voice": "The GoldCandle one hundred index rose 1.2 percent in 24 hours. Consumables moved most: up 5.6 percent.",
+    "note": "100 most-traded items • Consumables +5.6%",
+    "spark": null,
+    "index_id": "gl100",
+    "index_chart": {
+     "kind": "daily",
+     "start": 1797771600,
+     "end": 1797858000,
+     "rows": [
+      [
+       499381,
+       25.1
+      ],
+      [
+       499382,
+       25.06
+      ],
+      [
+       499383,
+       25.06
+      ],
+      [
+       499384,
+       25.05
+      ],
+      [
+       499385,
+       25.04
+      ],
+      [
+       499386,
+       25.06
+      ],
+      [
+       499387,
+       25.1
+      ],
+      [
+       499388,
+       25.13
+      ],
+      [
+       499389,
+       25.13
+      ],
+      [
+       499390,
+       25.1
+      ],
+      [
+       499391,
+       25.15
+      ],
+      [
+       499392,
+       25.23
+      ],
+      [
+       499393,
+       25.25
+      ],
+      [
+       499394,
+       25.53
+      ],
+      [
+       499395,
+       25.84
+      ],
+      [
+       499396,
+       25.8
+      ],
+      [
+       499397,
+       25.87
+      ],
+      [
+       499398,
+       25.83
+      ],
+      [
+       499399,
+       25.74
+      ],
+      [
+       499400,
+       25.76
+      ],
+      [
+       499401,
+       25.7
+      ],
+      [
+       499402,
+       25.58
+      ],
+      [
+       499403,
+       25.52
+      ],
+      [
+       499404,
+       25.49
+      ],
+      [
+       499405,
+       25.4
+      ]
+     ]
+    }
+   },
+   "tone": "up",
+   "strap": "FENWICK'S LEDGER",
+   "delivery": {
+    "pause_at": 6
+   },
+   "vin": 0.0,
+   "vout": 9.4,
+   "said": "The GoldCandle one hundred index rose 1.2 percent in 24 hours. Consumables moved most: up 5.6 percent.",
+   "index": 5,
+   "start": 23.5,
+   "length": 10.02,
+   "vstart": 23.7,
+   "words": [
+    [
+     23.7,
+     24.069318181818183,
+     "The"
+    ],
+    [
+     24.069318181818183,
+     24.955681818181816,
+     "GoldCandle"
+    ],
+    [
+     24.955681818181816,
+     25.325,
+     "one"
+    ],
+    [
+     25.325,
+     25.989772727272726,
+     "hundred"
+    ],
+    [
+     25.989772727272726,
+     26.506818181818183,
+     "index"
+    ],
+    [
+     26.506818181818183,
+     26.95,
+     "rose"
+    ],
+    [
+     27.4,
+     27.67142857142857,
+     "1.2"
+    ],
+    [
+     27.67142857142857,
+     28.28214285714286,
+     "percent"
+    ],
+    [
+     28.28214285714286,
+     28.553571428571427,
+     "in"
+    ],
+    [
+     28.553571428571427,
+     28.825,
+     "24"
+    ],
+    [
+     28.825,
+     29.639285714285712,
+     "hours."
+    ],
+    [
+     29.639285714285712,
+     30.521428571428572,
+     "Consumables"
+    ],
+    [
+     30.521428571428572,
+     30.99642857142857,
+     "moved"
+    ],
+    [
+     30.99642857142857,
+     31.607142857142854,
+     "most:"
+    ],
+    [
+     31.607142857142854,
+     31.878571428571426,
+     "up"
+    ],
+    [
+     31.878571428571426,
+     32.15,
+     "5.6"
+    ],
+    [
+     32.15,
+     33.1,
+     "percent."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Cheers, Fenwick. One item, four rulesets, Horde side. On PvP, Thorium Shield Spike costs 4 gold, 25 silver. On RP, 10 gold, 89 silver. That's 61 percent less on PvP.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "ALL RULESETS",
+    "title": "Thorium Shield Spike",
+    "metric": "61% LESS",
+    "tone": "gold",
+    "ruleset_item": "12645",
+    "rows": [
+     {
+      "key": "PvP",
+      "value": 42493,
+      "label": "4g 24s 93c",
+      "best": true
+     },
+     {
+      "key": "Normal",
+      "value": 62900,
+      "label": "6g 29s",
+      "best": false
+     },
+     {
+      "key": "RP",
+      "value": 108867,
+      "label": "10g 88s 67c",
+      "best": false
+     },
+     {
+      "key": "RP-PvP",
+      "value": 72089,
+      "label": "7g 20s 89c",
+      "best": false
+     }
+    ],
+    "strap_title": "Thorium Shield Spike, on every ruleset",
+    "note": "Horde market price, same hour • PvP is cheapest",
+    "voice": "One item, four rulesets, Horde side. On PvP, Thorium Shield Spike costs 4 gold, 25 silver. On RP, 10 gold, 89 silver. That's 61 percent less on PvP.",
+    "icon": "133614",
+    "about": "Item enhancement"
+   },
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.06,
+   "vout": 13.4,
+   "index": 6,
+   "start": 33.52,
+   "length": 14.06,
+   "vstart": 33.82,
+   "words": [
+    [
+     33.81999999999999,
+     34.460786026200864,
+     "Cheers,"
+    ],
+    [
+     34.460786026200864,
+     35.27633187772925,
+     "Fenwick."
+    ],
+    [
+     35.27633187772925,
+     35.5675982532751,
+     "One"
+    ],
+    [
+     35.5675982532751,
+     36.09187772925763,
+     "item,"
+    ],
+    [
+     36.09187772925763,
+     36.44139737991266,
+     "four"
+    ],
+    [
+     36.44139737991266,
+     37.19868995633187,
+     "rulesets,"
+    ],
+    [
+     37.19868995633187,
+     37.60646288209606,
+     "Horde"
+    ],
+    [
+     37.60646288209606,
+     38.24724890829694,
+     "side."
+    ],
+    [
+     38.24724890829694,
+     38.48026200873362,
+     "On"
+    ],
+    [
+     38.48026200873362,
+     38.946288209606976,
+     "PvP,"
+    ],
+    [
+     38.946288209606976,
+     39.470567685589515,
+     "Thorium"
+    ],
+    [
+     39.470567685589515,
+     39.93659388646287,
+     "Shield"
+    ],
+    [
+     39.93659388646287,
+     40.344366812227065,
+     "Spike"
+    ],
+    [
+     40.344366812227065,
+     40.75213973799126,
+     "costs"
+    ],
+    [
+     40.75213973799126,
+     40.92689956331877,
+     "4"
+    ],
+    [
+     40.92689956331877,
+     41.4511790393013,
+     "gold,"
+    ],
+    [
+     41.4511790393013,
+     41.68419213973798,
+     "25"
+    ],
+    [
+     41.68419213973798,
+     42.4414847161572,
+     "silver."
+    ],
+    [
+     42.4414847161572,
+     42.67449781659388,
+     "On"
+    ],
+    [
+     42.67449781659388,
+     43.08227074235807,
+     "RP,"
+    ],
+    [
+     43.08227074235807,
+     43.31528384279475,
+     "10"
+    ],
+    [
+     43.31528384279475,
+     43.83956331877728,
+     "gold,"
+    ],
+    [
+     43.83956331877728,
+     44.072576419213966,
+     "89"
+    ],
+    [
+     44.072576419213966,
+     44.82986899563318,
+     "silver."
+    ],
+    [
+     44.82986899563318,
+     45.23764192139737,
+     "That's"
+    ],
+    [
+     45.23764192139737,
+     45.47065502183405,
+     "61"
+    ],
+    [
+     45.47065502183405,
+     45.99493449781659,
+     "percent"
+    ],
+    [
+     45.99493449781659,
+     46.344454148471605,
+     "less"
+    ],
+    [
+     46.344454148471605,
+     46.57746724890829,
+     "on"
+    ],
+    [
+     46.57746724890829,
+     47.15999999999999,
+     "PvP."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Guild bank check. Go ahead, Mags.",
+   "shot": "two",
+   "role": "toss",
+   "kind": "raid",
+   "partner": "mags",
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "emote": "point",
+   "vin": 0.04,
+   "vout": 1.66,
+   "index": 7,
+   "start": 47.58,
+   "length": 2.04,
+   "vstart": 47.78,
+   "words": [
+    [
+     47.78,
+     48.0068,
+     "Guild"
+    ],
+    [
+     48.0068,
+     48.2012,
+     "bank"
+    ],
+    [
+     48.2012,
+     48.59,
+     "check."
+    ],
+    [
+     48.59,
+     48.7196,
+     "Go"
+    ],
+    [
+     48.7196,
+     49.0436,
+     "ahead,"
+    ],
+    [
+     49.0436,
+     49.4,
+     "Mags."
+    ]
+   ]
+  },
+  {
+   "speaker": "mags",
+   "voice": "Heavier bill tonight, Grix.",
+   "shot": "two",
+   "role": "reply",
+   "kind": "raid",
+   "partner": "grix",
+   "scene": {
+    "label": "RAID PREP INDEX",
+    "title": "Flasks, elixirs and potions",
+    "metric": "+6.4%",
+    "tone": "up",
+    "before": 40.09,
+    "after": 42.66,
+    "before_label": "40.09 pts",
+    "after_label": "42.66 pts",
+    "voice": "Raid night shopping check. Over 24 hours, raid prices rose 6.4 percent.",
+    "note": "GoldCandle raid prep index, 24 hours",
+    "spark": null,
+    "index_id": "raidprep",
+    "index_chart": {
+     "kind": "raid",
+     "start": 1797771600,
+     "end": 1797858000,
+     "rows": [
+      [
+       499381,
+       40.09
+      ],
+      [
+       499382,
+       39.95
+      ],
+      [
+       499383,
+       39.91
+      ],
+      [
+       499384,
+       39.78
+      ],
+      [
+       499385,
+       39.49
+      ],
+      [
+       499386,
+       39.34
+      ],
+      [
+       499387,
+       39.42
+      ],
+      [
+       499388,
+       39.26
+      ],
+      [
+       499389,
+       39.05
+      ],
+      [
+       499390,
+       39.27
+      ],
+      [
+       499391,
+       39.38
+      ],
+      [
+       499392,
+       39.66
+      ],
+      [
+       499393,
+       39.95
+      ],
+      [
+       499394,
+       42.21
+      ],
+      [
+       499395,
+       45.9
+      ],
+      [
+       499396,
+       46.94
+      ],
+      [
+       499397,
+       47.54
+      ],
+      [
+       499398,
+       46.88
+      ],
+      [
+       499399,
+       46.04
+      ],
+      [
+       499400,
+       44.98
+      ],
+      [
+       499401,
+       44.19
+      ],
+      [
+       499402,
+       43.5
+      ],
+      [
+       499403,
+       43.2
+      ],
+      [
+       499404,
+       42.88
+      ],
+      [
+       499405,
+       42.66
+      ]
+     ]
+    }
+   },
+   "tone": "up",
+   "strap": null,
+   "emote": "nod",
+   "delivery": {
+    "sound": "Hrm."
+   },
+   "vin": 0.02,
+   "vout": 2.42,
+   "said": "Hrm. Heavier bill tonight, Grix.",
+   "index": 8,
+   "start": 49.62,
+   "length": 2.74,
+   "vstart": 49.74,
+   "words": [
+    [
+     50.69,
+     51.035789473684204,
+     "Heavier"
+    ],
+    [
+     51.035789473684204,
+     51.26631578947368,
+     "bill"
+    ],
+    [
+     51.26631578947368,
+     51.727368421052624,
+     "tonight,"
+    ],
+    [
+     51.727368421052624,
+     52.14999999999999,
+     "Grix."
+    ]
+   ]
+  },
+  {
+   "speaker": "mags",
+   "voice": "Raid night shopping check. Over 24 hours, raid prices rose 6.4 percent.",
+   "shot": "single",
+   "role": "story",
+   "kind": "raid",
+   "partner": null,
+   "scene": {
+    "label": "RAID PREP INDEX",
+    "title": "Flasks, elixirs and potions",
+    "metric": "+6.4%",
+    "tone": "up",
+    "before": 40.09,
+    "after": 42.66,
+    "before_label": "40.09 pts",
+    "after_label": "42.66 pts",
+    "voice": "Raid night shopping check. Over 24 hours, raid prices rose 6.4 percent.",
+    "note": "GoldCandle raid prep index, 24 hours",
+    "spark": null,
+    "index_id": "raidprep",
+    "index_chart": {
+     "kind": "raid",
+     "start": 1797771600,
+     "end": 1797858000,
+     "rows": [
+      [
+       499381,
+       40.09
+      ],
+      [
+       499382,
+       39.95
+      ],
+      [
+       499383,
+       39.91
+      ],
+      [
+       499384,
+       39.78
+      ],
+      [
+       499385,
+       39.49
+      ],
+      [
+       499386,
+       39.34
+      ],
+      [
+       499387,
+       39.42
+      ],
+      [
+       499388,
+       39.26
+      ],
+      [
+       499389,
+       39.05
+      ],
+      [
+       499390,
+       39.27
+      ],
+      [
+       499391,
+       39.38
+      ],
+      [
+       499392,
+       39.66
+      ],
+      [
+       499393,
+       39.95
+      ],
+      [
+       499394,
+       42.21
+      ],
+      [
+       499395,
+       45.9
+      ],
+      [
+       499396,
+       46.94
+      ],
+      [
+       499397,
+       47.54
+      ],
+      [
+       499398,
+       46.88
+      ],
+      [
+       499399,
+       46.04
+      ],
+      [
+       499400,
+       44.98
+      ],
+      [
+       499401,
+       44.19
+      ],
+      [
+       499402,
+       43.5
+      ],
+      [
+       499403,
+       43.2
+      ],
+      [
+       499404,
+       42.88
+      ],
+      [
+       499405,
+       42.66
+      ]
+     ]
+    }
+   },
+   "tone": "up",
+   "strap": "RAID PREP",
+   "delivery": {
+    "pause_at": 10
+   },
+   "vin": 0.04,
+   "vout": 5.72,
+   "said": "Raid night shopping check. Over 24 hours, raid prices rose 6.4 percent.",
+   "index": 9,
+   "start": 52.36,
+   "length": 6.3,
+   "vstart": 52.56,
+   "words": [
+    [
+     52.56,
+     52.9376,
+     "Raid"
+    ],
+    [
+     52.9376,
+     53.37813333333334,
+     "night"
+    ],
+    [
+     53.37813333333334,
+     54.007466666666666,
+     "shopping"
+    ],
+    [
+     54.007466666666666,
+     54.76266666666667,
+     "check."
+    ],
+    [
+     54.76266666666667,
+     55.14026666666667,
+     "Over"
+    ],
+    [
+     55.14026666666667,
+     55.392,
+     "24"
+    ],
+    [
+     55.392,
+     56.02133333333334,
+     "hours,"
+    ],
+    [
+     56.02133333333334,
+     56.39893333333333,
+     "raid"
+    ],
+    [
+     56.39893333333333,
+     56.9024,
+     "prices"
+    ],
+    [
+     56.9024,
+     57.28,
+     "rose"
+    ],
+    [
+     57.730000000000004,
+     57.845555555555556,
+     "6.4"
+    ],
+    [
+     57.845555555555556,
+     58.25,
+     "percent."
+    ]
+   ]
+  },
+  {
+   "speaker": "mags",
+   "voice": "About 258 thousand flasks, elixirs and potions sold, up 9.8 percent on the day before.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "raid",
+   "partner": null,
+   "scene": {
+    "label": "RAID CONSUMABLES",
+    "title": "Sold in the last 24 hours",
+    "metric": "258K",
+    "tone": "up",
+    "note": "Flasks, elixirs and potions • +9.8% vs the day before",
+    "voice": "About 258 thousand flasks, elixirs and potions sold, up 9.8 percent on the day before.",
+    "before": 234873,
+    "after": 257903,
+    "before_label": "234,873/day",
+    "after_label": "257,903/day",
+    "before_key": "PREVIOUS PERIOD",
+    "after_key": "THIS PERIOD"
+   },
+   "tone": "up",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 7.08,
+   "index": 10,
+   "start": 58.66,
+   "length": 7.76,
+   "vstart": 58.96,
+   "words": [
+    [
+     58.959999999999994,
+     59.412110091743116,
+     "About"
+    ],
+    [
+     59.412110091743116,
+     59.73504587155963,
+     "258"
+    ],
+    [
+     59.73504587155963,
+     60.38091743119266,
+     "thousand"
+    ],
+    [
+     60.38091743119266,
+     61.09137614678899,
+     "flasks,"
+    ],
+    [
+     61.09137614678899,
+     61.67266055045871,
+     "elixirs"
+    ],
+    [
+     61.67266055045871,
+     61.99559633027523,
+     "and"
+    ],
+    [
+     61.99559633027523,
+     62.57688073394495,
+     "potions"
+    ],
+    [
+     62.57688073394495,
+     63.158165137614674,
+     "sold,"
+    ],
+    [
+     63.158165137614674,
+     63.41651376146788,
+     "up"
+    ],
+    [
+     63.41651376146788,
+     63.67486238532109,
+     "9.8"
+    ],
+    [
+     63.67486238532109,
+     64.25614678899082,
+     "percent"
+    ],
+    [
+     64.25614678899082,
+     64.51449541284403,
+     "on"
+    ],
+    [
+     64.51449541284403,
+     64.83743119266055,
+     "the"
+    ],
+    [
+     64.83743119266055,
+     65.16036697247705,
+     "day"
+    ],
+    [
+     65.16036697247705,
+     66.0,
+     "before."
+    ]
+   ]
+  },
+  {
+   "speaker": "mags",
+   "voice": "Flask of Supreme Power, up 4.1 percent: 17 gold, 70 silver.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "raid",
+   "partner": null,
+   "scene": {
+    "label": "SHOPPING LIST",
+    "title": "Flask of Supreme Power",
+    "metric": "17g 70s",
+    "price": 177010,
+    "tone": "up",
+    "icon_item": 13512,
+    "note": "1,038 sold/day • +4.1% in 24h",
+    "spark": [
+     170000,
+     170000,
+     169993,
+     167886,
+     167758,
+     167660,
+     167342,
+     165596,
+     165596,
+     165596,
+     165596,
+     169998,
+     190069,
+     198472,
+     198472,
+     198472,
+     191193,
+     191193,
+     189896,
+     189889,
+     179799,
+     179794,
+     178844,
+     178521
+    ],
+    "voice": "Flask of Supreme Power, up 4.1 percent: 17 gold, 70 silver.",
+    "icon": "134821",
+    "about": "Flask"
+   },
+   "tone": "up",
+   "strap": null,
+   "vin": 0.1,
+   "vout": 4.94,
+   "index": 11,
+   "start": 66.42,
+   "length": 5.56,
+   "vstart": 66.72,
+   "words": [
+    [
+     66.72,
+     67.1435,
+     "Flask"
+    ],
+    [
+     67.1435,
+     67.3855,
+     "of"
+    ],
+    [
+     67.3855,
+     67.92999999999999,
+     "Supreme"
+    ],
+    [
+     67.92999999999999,
+     68.535,
+     "Power,"
+    ],
+    [
+     68.535,
+     68.777,
+     "up"
+    ],
+    [
+     68.777,
+     69.019,
+     "4.1"
+    ],
+    [
+     69.019,
+     69.745,
+     "percent:"
+    ],
+    [
+     69.745,
+     69.987,
+     "17"
+    ],
+    [
+     69.987,
+     70.5315,
+     "gold,"
+    ],
+    [
+     70.5315,
+     70.7735,
+     "70"
+    ],
+    [
+     70.7735,
+     71.56,
+     "silver."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Ah. Count your copper, raiders. Thanks, Mags.",
+   "shot": "two",
+   "role": "react",
+   "kind": "raid",
+   "partner": "mags",
+   "scene": {
+    "label": "RAID PREP INDEX",
+    "title": "Flasks, elixirs and potions",
+    "metric": "+6.4%",
+    "tone": "up",
+    "before": 40.09,
+    "after": 42.66,
+    "before_label": "40.09 pts",
+    "after_label": "42.66 pts",
+    "voice": "Raid night shopping check. Over 24 hours, raid prices rose 6.4 percent.",
+    "note": "GoldCandle raid prep index, 24 hours",
+    "spark": null,
+    "index_id": "raidprep",
+    "index_chart": {
+     "kind": "raid",
+     "start": 1797771600,
+     "end": 1797858000,
+     "rows": [
+      [
+       499381,
+       40.09
+      ],
+      [
+       499382,
+       39.95
+      ],
+      [
+       499383,
+       39.91
+      ],
+      [
+       499384,
+       39.78
+      ],
+      [
+       499385,
+       39.49
+      ],
+      [
+       499386,
+       39.34
+      ],
+      [
+       499387,
+       39.42
+      ],
+      [
+       499388,
+       39.26
+      ],
+      [
+       499389,
+       39.05
+      ],
+      [
+       499390,
+       39.27
+      ],
+      [
+       499391,
+       39.38
+      ],
+      [
+       499392,
+       39.66
+      ],
+      [
+       499393,
+       39.95
+      ],
+      [
+       499394,
+       42.21
+      ],
+      [
+       499395,
+       45.9
+      ],
+      [
+       499396,
+       46.94
+      ],
+      [
+       499397,
+       47.54
+      ],
+      [
+       499398,
+       46.88
+      ],
+      [
+       499399,
+       46.04
+      ],
+      [
+       499400,
+       44.98
+      ],
+      [
+       499401,
+       44.19
+      ],
+      [
+       499402,
+       43.5
+      ],
+      [
+       499403,
+       43.2
+      ],
+      [
+       499404,
+       42.88
+      ],
+      [
+       499405,
+       42.66
+      ]
+     ]
+    }
+   },
+   "tone": "up",
+   "strap": null,
+   "emote": "shrug",
+   "vin": 0.04,
+   "vout": 2.3,
+   "index": 12,
+   "start": 71.98,
+   "length": 2.6,
+   "vstart": 72.1,
+   "words": [
+    [
+     72.10000000000001,
+     72.39478260869566,
+     "Ah."
+    ],
+    [
+     72.39478260869566,
+     72.6240579710145,
+     "Count"
+    ],
+    [
+     72.6240579710145,
+     72.82057971014494,
+     "your"
+    ],
+    [
+     72.82057971014494,
+     73.1808695652174,
+     "copper,"
+    ],
+    [
+     73.1808695652174,
+     73.63942028985508,
+     "raiders."
+    ],
+    [
+     73.63942028985508,
+     73.99971014492755,
+     "Thanks,"
+    ],
+    [
+     73.99971014492755,
+     74.36000000000001,
+     "Mags."
+    ]
+   ]
+  },
+  {
+   "speaker": "mags",
+   "voice": "Raiders, be ready. Bags packed.",
+   "shot": "two",
+   "role": "tag",
+   "kind": "raid",
+   "partner": "grix",
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "emote": "salute",
+   "vin": 0.04,
+   "vout": 1.64,
+   "index": 13,
+   "start": 74.58,
+   "length": 2.02,
+   "vstart": 74.78,
+   "words": [
+    [
+     74.78,
+     75.18851063829787,
+     "Raiders,"
+    ],
+    [
+     75.18851063829787,
+     75.32468085106383,
+     "be"
+    ],
+    [
+     75.32468085106383,
+     75.7331914893617,
+     "ready."
+    ],
+    [
+     75.7331914893617,
+     75.93744680851064,
+     "Bags"
+    ],
+    [
+     75.93744680851064,
+     76.38,
+     "packed."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Ledgers closed. Want WoW Forever deals? Subscribe.",
+   "shot": "quad",
+   "role": "sign",
+   "kind": "daily",
+   "partner": null,
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "emote": "wave",
+   "vin": 0.04,
+   "vout": 3.14,
+   "index": 14,
+   "start": 76.6,
+   "length": 3.65,
+   "vstart": 76.8,
+   "words": [
+    [
+     76.8,
+     77.19857142857143,
+     "Ledgers"
+    ],
+    [
+     77.19857142857143,
+     77.77428571428571,
+     "closed."
+    ],
+    [
+     77.77428571428571,
+     78.03999999999999,
+     "Want"
+    ],
+    [
+     78.03999999999999,
+     78.26142857142857,
+     "WoW"
+    ],
+    [
+     78.26142857142857,
+     78.66,
+     "Forever"
+    ],
+    [
+     78.66,
+     79.19142857142857,
+     "deals?"
+    ],
+    [
+     79.19142857142857,
+     79.89999999999999,
+     "Subscribe."
+    ]
+   ]
+  }
+ ]
+}

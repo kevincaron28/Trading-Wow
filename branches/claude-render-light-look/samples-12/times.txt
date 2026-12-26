@@ -1,0 +1,3 @@
+frame 8 CLOSE_grix: 20 samples 228 s, 12 samples 141 s (38% less)
+frame 67 ESTABLISH: 20 samples 143 s, 12 samples 90 s (37% less)
+frame 96 CLOSE_fenwick: 20 samples 252 s, 12 samples 157 s (38% less)

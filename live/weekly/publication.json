@@ -1,0 +1,51 @@
+{
+  "episode_id": "goldcandle-113-weekly-2026-12-22",
+  "source": "https://data.kcaron.top/recap/113/weekly-2026-12-22.json",
+  "data_timestamp_utc": "2026-12-22T15:00:00+00:00",
+  "proposed_publish_at": "2026-12-22T12:00:00-05:00",
+  "youtube": {
+    "title": "Week in Gold | Blue Sapphire jumps 81% this week | WoW Forever, Dec 22",
+    "description": "Week in Gold | Blue Sapphire jumps 81% this week.\nWeek in Gold is GoldCandle's weekly WoW Forever auction house recap, from one weekly reset to the next, on US PvP Horde.\n\nWeekly Market • US PvP Horde • DEC 22, 2026 (7D • RESET TO RESET 15:00 UTC).\nBlue Sapphire is up 81% this week, now 12 gold, 40 silver. Market wide, the GoldCandle one hundred fell 13% this week. Herbs moved most: down 44%. Refined Deeprock Salt lost more than half its value, down 56%, to 11 gold, 38 silver. That is its weekly low. 28 of 34 flips GoldCandle flagged this week hit their target. Best: Heavy Brown Bag, about 1 gold, 70 silver profit each. Players traded about 735 thousand gold a day this week, down 27% on last week.\nMarket values and sales estimates; prices vary by auction house.\n\nTrack prices, charts and alerts with GoldCandle on Android: https://play.google.com/store/apps/details?id=top.kcaron.goldline\nRecaps: https://kcaron.top/goldcandle/recaps/\nEvery GoldCandle show: https://www.youtube.com/@GrixGoldCandle\nSynthetic narration (AI voice). Independent fan project.\n\n#WoWForever #WeekInGold #WoWGold #AuctionHouse #WorldofWarcraft #GoldMaking #GoldCandle #Shorts",
+    "tags": [
+      "Week in Gold",
+      "Weekly Recap",
+      "WoW Weekly Reset",
+      "Weekly Market Report",
+      "Auction House Prices",
+      "Blue Sapphire",
+      "WoW Forever",
+      "World of Warcraft",
+      "WoW",
+      "WoW Gold",
+      "WoW Gold Making",
+      "Gold Making",
+      "Auction House",
+      "WoW Auction House",
+      "WoW Economy",
+      "GoldCandle",
+      "Grix"
+    ],
+    "language": "en",
+    "made_for_kids": false
+  },
+  "tiktok": {
+    "caption": "Weekly Market • US PvP Horde • DEC 22, 2026 (7D • RESET TO RESET 15:00 UTC). Blue Sapphire: +81%. Track your auction house — search GoldCandle on Google Play. Synthetic narration (AI voice). #WoWForever #AuctionHouse #GoldCandle",
+    "language": "en",
+    "own_brand": true,
+    "synthetic_narration": true,
+    "ai_generated_content_label": true
+  },
+  "thumbnail": {
+    "headline": "Blue Sapphire jumps 81% this week",
+    "kicker": "TOP GAINER THIS WEEK",
+    "big": "+81%",
+    "name": "Blue Sapphire",
+    "art": "weekly-up"
+  },
+  "alert_item": null,
+  "approval_required": true,
+  "publication_status": "awaiting_review",
+  "play_store": "https://play.google.com/store/apps/details?id=top.kcaron.goldline",
+  "sha256": "fd21daf67cbcaef2e6baeaa92fb5e57fa205f3cfebeacd232dfd5e704d0ac299",
+  "format": "3d-live"
+}

@@ -1,0 +1,10 @@
+  0.0  grix     quad   This is GoldCandle, live from the trading floor. I'm Grix, with Zip.
+  4.3  grix     two    Same goods, three prices. Zip, show me the gold.
+  7.2  zip      two    Got all three houses right here, Grix.
+  9.5  zip      single Pristine Scale: 1 gold, 41 silver on Alliance, 1 gold, 77 silver on Horde. That's 20 percent less on Alliance.
+ 18.0  zip      chart  And the other way. Runecloth Cuffs: 1 gold, 68 silver on Horde, 1 gold, 99 silver on Alliance. That's 15 percent less on Horde.
+ 27.4  zip      chart  Now Blackwater, the neutral house. Sewing Machine: 1 gold, 97 silver on Horde, 3 gold, 51 silver at Blackwater. After the 15 percent cut, that leaves 1 gold, 1 silver each, if it sells.
+ 40.5  zip      chart  Also at Blackwater. Vulture Gizzard: 1 gold, 13 silver on Alliance, 1 gold, 94 silver at Blackwater. After the cut, that leaves 52 silver each, if it sells.
+ 52.1  zip      chart  Out of 47 items that sell well on both sides, 29 are cheaper on Alliance and 18 on Horde.
+ 58.7  grix     two    Heh. And the neutral house takes its cut. Respect. Thanks, Zip.
+ 62.2  grix     quad   From Zip and me, that's the floor, live. Search GoldCandle, free on Google Play.

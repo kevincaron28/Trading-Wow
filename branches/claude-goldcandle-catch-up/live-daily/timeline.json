@@ -1,0 +1,762 @@
+{
+ "total": 37.67,
+ "fps": 30,
+ "anchor_fps": 15,
+ "seed": 2197352157,
+ "anchors": [
+  "grix"
+ ],
+ "voice_engine": "kokoro:grix",
+ "frames_30": 1131,
+ "show": {
+  "kind": "show",
+  "key": "2026-12-18",
+  "date": "DEC 18, 2026",
+  "period": "24H • ENDS 13:00 UTC",
+  "house": "US • PVP HORDE",
+  "snapshot": 1797598800,
+  "source": "https://data.kcaron.top/recap/113/daily-2026-12-18.json",
+  "type": "GOLDCANDLE LIVE",
+  "desks": [
+   "daily"
+  ],
+  "anchors": [
+   "grix"
+  ],
+  "ticker": [
+   [
+    "RECORD HIGH FLASK OF NATURAL AGGRESSION 59g 99c",
+    "up"
+   ],
+   [
+    "MOLTEN FOUNDRY +68%",
+    "up"
+   ],
+   [
+    "FEL HIDE +41%",
+    "up"
+   ],
+   [
+    "PRISTINE SCALE +41%",
+    "up"
+   ],
+   [
+    "GREATER SHADOW PROTECTION POTION +26%",
+    "up"
+   ],
+   [
+    "FLASK OF SUPREME POWER −44%",
+    "down"
+   ],
+   [
+    "MAJOR SPELLBLASTING POTION −43%",
+    "down"
+   ],
+   [
+    "FLASK OF THE TITANS −43%",
+    "down"
+   ]
+  ],
+  "sources": {
+   "daily": "https://data.kcaron.top/recap/113/daily-2026-12-18.json"
+  },
+  "estimate": 34.2
+ },
+ "timeline": [
+  {
+   "speaker": "grix",
+   "voice": "You're on the GoldCandle floor, live. I'm Grix.",
+   "shot": "quad",
+   "role": "open",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "TOP GAINER",
+    "title": "EZ-Thro Shell",
+    "metric": "+84%",
+    "tone": "up",
+    "before": 19089,
+    "after": 35085,
+    "before_label": "1g 90s 89c",
+    "after_label": "3g 50s 85c",
+    "voice": "Biggest gainer in 24 hours: EZ-Thro Shell. It jumped 84 percent, to 3 gold, 51 silver.",
+    "note": "Estimated sales/day: 149",
+    "spark": [
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     45089,
+     45089,
+     45089,
+     45089,
+     45087,
+     45085,
+     39822,
+     36752,
+     35918,
+     35085
+    ]
+   },
+   "tone": "up",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 2.22,
+   "index": 0,
+   "start": 0.0,
+   "length": 2.95,
+   "vstart": 0.55,
+   "words": [
+    [
+     0.55,
+     0.7884375000000001,
+     "You're"
+    ],
+    [
+     0.7884375000000001,
+     0.9246875000000001,
+     "on"
+    ],
+    [
+     0.9246875000000001,
+     1.0950000000000002,
+     "the"
+    ],
+    [
+     1.0950000000000002,
+     1.5037500000000001,
+     "GoldCandle"
+    ],
+    [
+     1.5037500000000001,
+     1.844375,
+     "floor,"
+    ],
+    [
+     1.844375,
+     2.2190625,
+     "live."
+    ],
+    [
+     2.2190625,
+     2.3553125,
+     "I'm"
+    ],
+    [
+     2.3553125,
+     2.7300000000000004,
+     "Grix."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Biggest gainer in 24 hours: EZ-Thro Shell. It jumped 84 percent, to 3 gold, 51 silver.",
+   "shot": "single",
+   "role": "story",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "TOP GAINER",
+    "title": "EZ-Thro Shell",
+    "metric": "+84%",
+    "tone": "up",
+    "before": 19089,
+    "after": 35085,
+    "before_label": "1g 90s 89c",
+    "after_label": "3g 50s 85c",
+    "voice": "Biggest gainer in 24 hours: EZ-Thro Shell. It jumped 84 percent, to 3 gold, 51 silver.",
+    "note": "Estimated sales/day: 149",
+    "spark": [
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     19089,
+     45089,
+     45089,
+     45089,
+     45089,
+     45087,
+     45085,
+     39822,
+     36752,
+     35918,
+     35085
+    ]
+   },
+   "tone": "up",
+   "strap": "TOP STORY",
+   "vin": 0.04,
+   "vout": 6.86,
+   "index": 1,
+   "start": 2.95,
+   "length": 7.44,
+   "vstart": 3.15,
+   "words": [
+    [
+     3.150000000000001,
+     3.6791379310344836,
+     "Biggest"
+    ],
+    [
+     3.6791379310344836,
+     4.149482758620691,
+     "gainer"
+    ],
+    [
+     4.149482758620691,
+     4.384655172413794,
+     "in"
+    ],
+    [
+     4.384655172413794,
+     4.619827586206897,
+     "24"
+    ],
+    [
+     4.619827586206897,
+     5.207758620689656,
+     "hours:"
+    ],
+    [
+     5.207758620689656,
+     5.678103448275863,
+     "EZ-Thro"
+    ],
+    [
+     5.678103448275863,
+     6.3836206896551735,
+     "Shell."
+    ],
+    [
+     6.3836206896551735,
+     6.618793103448277,
+     "It"
+    ],
+    [
+     6.618793103448277,
+     7.089137931034484,
+     "jumped"
+    ],
+    [
+     7.089137931034484,
+     7.3243103448275875,
+     "84"
+    ],
+    [
+     7.3243103448275875,
+     8.029827586206897,
+     "percent,"
+    ],
+    [
+     8.029827586206897,
+     8.265,
+     "to"
+    ],
+    [
+     8.265,
+     8.441379310344828,
+     "3"
+    ],
+    [
+     8.441379310344828,
+     8.970517241379312,
+     "gold,"
+    ],
+    [
+     8.970517241379312,
+     9.205689655172415,
+     "51"
+    ],
+    [
+     9.205689655172415,
+     9.97,
+     "silver."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "The GoldCandle one hundred index fell 9.3 percent in 24 hours. Herbs moved most: down 39 percent.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "MARKET INDEX",
+    "title": "GoldCandle 100",
+    "metric": "−9.3%",
+    "tone": "down",
+    "before": 27.6,
+    "after": 25.04,
+    "before_label": "27.60 pts",
+    "after_label": "25.04 pts",
+    "voice": "The GoldCandle one hundred index fell 9.3 percent in 24 hours. Herbs moved most: down 39 percent.",
+    "note": "100 most-traded items • Herbs −39%",
+    "spark": null
+   },
+   "tone": "down",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 7.82,
+   "index": 2,
+   "start": 10.39,
+   "length": 8.5,
+   "vstart": 10.69,
+   "words": [
+    [
+     10.690000000000001,
+     11.003709677419357,
+     "The"
+    ],
+    [
+     11.003709677419357,
+     11.756612903225808,
+     "GoldCandle"
+    ],
+    [
+     11.756612903225808,
+     12.070322580645163,
+     "one"
+    ],
+    [
+     12.070322580645163,
+     12.635000000000002,
+     "hundred"
+    ],
+    [
+     12.635000000000002,
+     13.074193548387099,
+     "index"
+    ],
+    [
+     13.074193548387099,
+     13.450645161290325,
+     "fell"
+    ],
+    [
+     13.450645161290325,
+     13.701612903225808,
+     "9.3"
+    ],
+    [
+     13.701612903225808,
+     14.266290322580646,
+     "percent"
+    ],
+    [
+     14.266290322580646,
+     14.517258064516131,
+     "in"
+    ],
+    [
+     14.517258064516131,
+     14.768225806451614,
+     "24"
+    ],
+    [
+     14.768225806451614,
+     15.521129032258067,
+     "hours."
+    ],
+    [
+     15.521129032258067,
+     15.960322580645162,
+     "Herbs"
+    ],
+    [
+     15.960322580645162,
+     16.39951612903226,
+     "moved"
+    ],
+    [
+     16.39951612903226,
+     16.964193548387097,
+     "most:"
+    ],
+    [
+     16.964193548387097,
+     17.340645161290325,
+     "down"
+    ],
+    [
+     17.340645161290325,
+     17.59161290322581,
+     "39"
+    ],
+    [
+     17.59161290322581,
+     18.47,
+     "percent."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Black Lotus dropped 46 percent, to 8 gold, 82 silver. That is its daily low.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "TOP FALLER",
+    "title": "Black Lotus",
+    "metric": "−46%",
+    "tone": "down",
+    "before": 163248,
+    "after": 88205,
+    "before_label": "16g 32s 48c",
+    "after_label": "8g 82s 5c",
+    "voice": "Black Lotus dropped 46 percent, to 8 gold, 82 silver. That is its daily low.",
+    "note": "Estimated sales/day: 1,686",
+    "spark": [
+     163248,
+     163259,
+     165073,
+     169999,
+     174598,
+     174598,
+     174617,
+     174929,
+     174929,
+     175807,
+     176586,
+     177945,
+     177945,
+     177945,
+     104993,
+     101493,
+     97925,
+     93812,
+     93448,
+     93174,
+     93057,
+     89624,
+     89103,
+     88205
+    ]
+   },
+   "tone": "down",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 5.2,
+   "index": 3,
+   "start": 18.89,
+   "length": 5.88,
+   "vstart": 19.19,
+   "words": [
+    [
+     19.19,
+     19.537307692307692,
+     "Black"
+    ],
+    [
+     19.537307692307692,
+     19.884615384615387,
+     "Lotus"
+    ],
+    [
+     19.884615384615387,
+     20.331153846153846,
+     "dropped"
+    ],
+    [
+     20.331153846153846,
+     20.529615384615386,
+     "46"
+    ],
+    [
+     20.529615384615386,
+     21.125,
+     "percent,"
+    ],
+    [
+     21.125,
+     21.32346153846154,
+     "to"
+    ],
+    [
+     21.32346153846154,
+     21.472307692307695,
+     "8"
+    ],
+    [
+     21.472307692307695,
+     21.918846153846154,
+     "gold,"
+    ],
+    [
+     21.918846153846154,
+     22.117307692307694,
+     "82"
+    ],
+    [
+     22.117307692307694,
+     22.762307692307694,
+     "silver."
+    ],
+    [
+     22.762307692307694,
+     23.060000000000002,
+     "That"
+    ],
+    [
+     23.060000000000002,
+     23.25846153846154,
+     "is"
+    ],
+    [
+     23.25846153846154,
+     23.50653846153846,
+     "its"
+    ],
+    [
+     23.50653846153846,
+     23.853846153846156,
+     "daily"
+    ],
+    [
+     23.853846153846156,
+     24.35,
+     "low."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Flip of the day: Elixir of Sages. Spotted at 1 gold, 11 silver, it hit its 1 gold, 87 silver target.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "FLIP OF THE DAY",
+    "title": "Elixir of Sages",
+    "metric": "+66s",
+    "tone": "up",
+    "before": 11108,
+    "after": 18667,
+    "before_label": "1g 11s 8c",
+    "after_label": "1g 86s 67c",
+    "before_key": "SPOTTED AT",
+    "after_key": "TARGET",
+    "note": "Profit each after the auction house cut • reached its target",
+    "voice": "Flip of the day: Elixir of Sages. Spotted at 1 gold, 11 silver, it hit its 1 gold, 87 silver target."
+   },
+   "tone": "up",
+   "strap": null,
+   "vin": 0.12,
+   "vout": 7.32,
+   "index": 4,
+   "start": 24.77,
+   "length": 7.92,
+   "vstart": 25.07,
+   "words": [
+    [
+     25.07,
+     25.38304347826087,
+     "Flip"
+    ],
+    [
+     25.38304347826087,
+     25.59173913043478,
+     "of"
+    ],
+    [
+     25.59173913043478,
+     25.852608695652176,
+     "the"
+    ],
+    [
+     25.852608695652176,
+     26.27,
+     "day:"
+    ],
+    [
+     26.27,
+     26.687391304347827,
+     "Elixir"
+    ],
+    [
+     26.687391304347827,
+     26.89608695652174,
+     "of"
+    ],
+    [
+     26.89608695652174,
+     27.522173913043478,
+     "Sages."
+    ],
+    [
+     27.522173913043478,
+     27.991739130434784,
+     "Spotted"
+    ],
+    [
+     27.991739130434784,
+     28.200434782608696,
+     "at"
+    ],
+    [
+     28.200434782608696,
+     28.356956521739132,
+     "1"
+    ],
+    [
+     28.356956521739132,
+     28.826521739130435,
+     "gold,"
+    ],
+    [
+     28.826521739130435,
+     29.03521739130435,
+     "11"
+    ],
+    [
+     29.03521739130435,
+     29.60913043478261,
+     "silver,"
+    ],
+    [
+     29.60913043478261,
+     29.817826086956522,
+     "it"
+    ],
+    [
+     29.817826086956522,
+     30.078695652173913,
+     "hit"
+    ],
+    [
+     30.078695652173913,
+     30.339565217391304,
+     "its"
+    ],
+    [
+     30.339565217391304,
+     30.49608695652174,
+     "1"
+    ],
+    [
+     30.49608695652174,
+     30.965652173913043,
+     "gold,"
+    ],
+    [
+     30.965652173913043,
+     31.174347826086958,
+     "87"
+    ],
+    [
+     31.174347826086958,
+     31.59173913043478,
+     "silver"
+    ],
+    [
+     31.59173913043478,
+     32.27,
+     "target."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "That's the floor, live. Grix out. Search GoldCandle, free on Google Play.",
+   "shot": "quad",
+   "role": "sign",
+   "kind": "daily",
+   "partner": null,
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.02,
+   "vout": 4.1,
+   "index": 5,
+   "start": 32.69,
+   "length": 4.98,
+   "vstart": 32.89,
+   "words": [
+    [
+     32.89,
+     33.17277227722772,
+     "That's"
+    ],
+    [
+     33.17277227722772,
+     33.374752475247526,
+     "the"
+    ],
+    [
+     33.374752475247526,
+     33.77871287128713,
+     "floor,"
+    ],
+    [
+     33.77871287128713,
+     34.2230693069307,
+     "live."
+    ],
+    [
+     34.2230693069307,
+     34.465445544554456,
+     "Grix"
+    ],
+    [
+     34.465445544554456,
+     34.869405940594056,
+     "out."
+    ],
+    [
+     34.869405940594056,
+     35.19257425742574,
+     "Search"
+    ],
+    [
+     35.19257425742574,
+     35.79851485148515,
+     "GoldCandle,"
+    ],
+    [
+     35.79851485148515,
+     36.04089108910891,
+     "free"
+    ],
+    [
+     36.04089108910891,
+     36.20247524752475,
+     "on"
+    ],
+    [
+     36.20247524752475,
+     36.525643564356436,
+     "Google"
+    ],
+    [
+     36.525643564356436,
+     36.97,
+     "Play."
+    ]
+   ]
+  }
+ ]
+}

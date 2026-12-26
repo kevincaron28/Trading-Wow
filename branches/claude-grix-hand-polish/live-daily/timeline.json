@@ -1,0 +1,777 @@
+{
+ "total": 40.25,
+ "fps": 30,
+ "anchor_fps": 15,
+ "seed": 2444909199,
+ "anchors": [
+  "grix"
+ ],
+ "voice_engine": "kokoro:grix",
+ "frames_30": 1208,
+ "show": {
+  "kind": "show",
+  "key": "2026-12-19",
+  "date": "DEC 19, 2026",
+  "period": "24H • ENDS 13:00 UTC",
+  "house": "US • PVP HORDE",
+  "snapshot": 1797685200,
+  "source": "https://data.kcaron.top/recap/113/daily-2026-12-19.json",
+  "type": "GOLDCANDLE LIVE",
+  "desks": [
+   "daily"
+  ],
+  "anchors": [
+   "grix"
+  ],
+  "ticker": [
+   [
+    "FEL CRYSTAL +23%",
+    "up"
+   ],
+   [
+    "THORIUM SHIELD SPIKE +22%",
+    "up"
+   ],
+   [
+    "WILD LEATHER ARMOR KIT +21%",
+    "up"
+   ],
+   [
+    "SMALL RADIANT SHARD +19%",
+    "up"
+   ],
+   [
+    "FEL HIDE −37%",
+    "down"
+   ],
+   [
+    "GREATER SHADOW PROTECTION POTION −34%",
+    "down"
+   ],
+   [
+    "ELIXIR OF BRUTE FORCE −34%",
+    "down"
+   ],
+   [
+    "ELIXIR OF FEROCITY −27%",
+    "down"
+   ]
+  ],
+  "sources": {
+   "daily": "https://data.kcaron.top/recap/113/daily-2026-12-19.json"
+  },
+  "estimate": 35.3
+ },
+ "timeline": [
+  {
+   "speaker": "grix",
+   "voice": "This is GoldCandle, live from the trading floor. I'm Grix.",
+   "shot": "quad",
+   "role": "open",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "TOP FALLER",
+    "title": "Death Lotus",
+    "metric": "−41%",
+    "tone": "down",
+    "before": 19367,
+    "after": 11468,
+    "before_label": "1g 93s 67c",
+    "after_label": "1g 14s 68c",
+    "voice": "Biggest faller in 24 hours: Death Lotus. It dropped 41 percent, to 1 gold, 15 silver. That is its daily low.",
+    "note": "Estimated sales/day: 1,409",
+    "spark": [
+     19367,
+     19367,
+     19949,
+     20903,
+     21417,
+     21417,
+     23104,
+     23104,
+     20540,
+     18904,
+     17780,
+     17295,
+     16815,
+     16412,
+     16148,
+     16126,
+     15250,
+     14581,
+     13886,
+     13116,
+     12104,
+     11754,
+     11481,
+     11468
+    ]
+   },
+   "tone": "down",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 3.08,
+   "index": 0,
+   "start": 0.0,
+   "length": 3.81,
+   "vstart": 0.55,
+   "words": [
+    [
+     0.55,
+     0.7838461538461539,
+     "This"
+    ],
+    [
+     0.7838461538461539,
+     0.9397435897435898,
+     "is"
+    ],
+    [
+     0.9397435897435898,
+     1.5243589743589745,
+     "GoldCandle,"
+    ],
+    [
+     1.5243589743589745,
+     1.7582051282051283,
+     "live"
+    ],
+    [
+     1.7582051282051283,
+     1.9920512820512821,
+     "from"
+    ],
+    [
+     1.9920512820512821,
+     2.186923076923077,
+     "the"
+    ],
+    [
+     2.186923076923077,
+     2.537692307692308,
+     "trading"
+    ],
+    [
+     2.537692307692308,
+     3.0053846153846155,
+     "floor."
+    ],
+    [
+     3.0053846153846155,
+     3.1612820512820514,
+     "I'm"
+    ],
+    [
+     3.1612820512820514,
+     3.59,
+     "Grix."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Biggest faller in 24 hours: Death Lotus. It dropped 41 percent, to 1 gold, 15 silver. That is its daily low.",
+   "shot": "single",
+   "role": "story",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "TOP FALLER",
+    "title": "Death Lotus",
+    "metric": "−41%",
+    "tone": "down",
+    "before": 19367,
+    "after": 11468,
+    "before_label": "1g 93s 67c",
+    "after_label": "1g 14s 68c",
+    "voice": "Biggest faller in 24 hours: Death Lotus. It dropped 41 percent, to 1 gold, 15 silver. That is its daily low.",
+    "note": "Estimated sales/day: 1,409",
+    "spark": [
+     19367,
+     19367,
+     19949,
+     20903,
+     21417,
+     21417,
+     23104,
+     23104,
+     20540,
+     18904,
+     17780,
+     17295,
+     16815,
+     16412,
+     16148,
+     16126,
+     15250,
+     14581,
+     13886,
+     13116,
+     12104,
+     11754,
+     11481,
+     11468
+    ]
+   },
+   "tone": "down",
+   "strap": "TOP STORY",
+   "vin": 0.06,
+   "vout": 7.68,
+   "index": 1,
+   "start": 3.81,
+   "length": 8.24,
+   "vstart": 4.01,
+   "words": [
+    [
+     4.01,
+     4.473378378378378,
+     "Biggest"
+    ],
+    [
+     4.473378378378378,
+     4.88527027027027,
+     "faller"
+    ],
+    [
+     4.88527027027027,
+     5.091216216216216,
+     "in"
+    ],
+    [
+     5.091216216216216,
+     5.297162162162162,
+     "24"
+    ],
+    [
+     5.297162162162162,
+     5.8120270270270264,
+     "hours:"
+    ],
+    [
+     5.8120270270270264,
+     6.172432432432432,
+     "Death"
+    ],
+    [
+     6.172432432432432,
+     6.79027027027027,
+     "Lotus."
+    ],
+    [
+     6.79027027027027,
+     6.996216216216216,
+     "It"
+    ],
+    [
+     6.996216216216216,
+     7.459594594594595,
+     "dropped"
+    ],
+    [
+     7.459594594594595,
+     7.66554054054054,
+     "41"
+    ],
+    [
+     7.66554054054054,
+     8.283378378378378,
+     "percent,"
+    ],
+    [
+     8.283378378378378,
+     8.489324324324325,
+     "to"
+    ],
+    [
+     8.489324324324325,
+     8.643783783783784,
+     "1"
+    ],
+    [
+     8.643783783783784,
+     9.107162162162162,
+     "gold,"
+    ],
+    [
+     9.107162162162162,
+     9.313108108108107,
+     "15"
+    ],
+    [
+     9.313108108108107,
+     9.982432432432432,
+     "silver."
+    ],
+    [
+     9.982432432432432,
+     10.291351351351352,
+     "That"
+    ],
+    [
+     10.291351351351352,
+     10.497297297297298,
+     "is"
+    ],
+    [
+     10.497297297297298,
+     10.75472972972973,
+     "its"
+    ],
+    [
+     10.75472972972973,
+     11.115135135135136,
+     "daily"
+    ],
+    [
+     11.115135135135136,
+     11.63,
+     "low."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "The GoldCandle one hundred index rose 0.3 percent in 24 hours. Consumables moved most: down 11 percent.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "MARKET INDEX",
+    "title": "GoldCandle 100",
+    "metric": "+0.3%",
+    "tone": "up",
+    "before": 25.04,
+    "after": 25.12,
+    "before_label": "25.04 pts",
+    "after_label": "25.12 pts",
+    "voice": "The GoldCandle one hundred index rose 0.3 percent in 24 hours. Consumables moved most: down 11 percent.",
+    "note": "100 most-traded items • Consumables −11%",
+    "spark": null
+   },
+   "tone": "up",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 8.08,
+   "index": 2,
+   "start": 12.05,
+   "length": 8.76,
+   "vstart": 12.35,
+   "words": [
+    [
+     12.350000000000001,
+     12.65923076923077,
+     "The"
+    ],
+    [
+     12.65923076923077,
+     13.401384615384616,
+     "GoldCandle"
+    ],
+    [
+     13.401384615384616,
+     13.710615384615386,
+     "one"
+    ],
+    [
+     13.710615384615386,
+     14.267230769230771,
+     "hundred"
+    ],
+    [
+     14.267230769230771,
+     14.700153846153848,
+     "index"
+    ],
+    [
+     14.700153846153848,
+     15.071230769230771,
+     "rose"
+    ],
+    [
+     15.071230769230771,
+     15.318615384615386,
+     "0.3"
+    ],
+    [
+     15.318615384615386,
+     15.875230769230772,
+     "percent"
+    ],
+    [
+     15.875230769230772,
+     16.122615384615386,
+     "in"
+    ],
+    [
+     16.122615384615386,
+     16.37,
+     "24"
+    ],
+    [
+     16.37,
+     17.11215384615385,
+     "hours."
+    ],
+    [
+     17.11215384615385,
+     17.916153846153847,
+     "Consumables"
+    ],
+    [
+     17.916153846153847,
+     18.349076923076925,
+     "moved"
+    ],
+    [
+     18.349076923076925,
+     18.90569230769231,
+     "most:"
+    ],
+    [
+     18.90569230769231,
+     19.276769230769233,
+     "down"
+    ],
+    [
+     19.276769230769233,
+     19.524153846153848,
+     "11"
+    ],
+    [
+     19.524153846153848,
+     20.39,
+     "percent."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Masterwork Target Dummy jumped 35 percent, to 3 gold, 96 silver.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "TOP GAINER",
+    "title": "Masterwork Target Dummy",
+    "metric": "+35%",
+    "tone": "up",
+    "before": 29343,
+    "after": 39589,
+    "before_label": "2g 93s 43c",
+    "after_label": "3g 95s 89c",
+    "voice": "Masterwork Target Dummy jumped 35 percent, to 3 gold, 96 silver.",
+    "note": "Estimated sales/day: 159",
+    "spark": [
+     29343,
+     29343,
+     29343,
+     29343,
+     29343,
+     29104,
+     28864,
+     28864,
+     28864,
+     28864,
+     32582,
+     38099,
+     39899,
+     39899,
+     39899,
+     39799,
+     39799,
+     39799,
+     39798,
+     39725,
+     39595,
+     39589,
+     39589,
+     39589
+    ]
+   },
+   "tone": "up",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 4.78,
+   "index": 3,
+   "start": 20.81,
+   "length": 5.46,
+   "vstart": 21.11,
+   "words": [
+    [
+     21.110000000000003,
+     21.78714285714286,
+     "Masterwork"
+    ],
+    [
+     21.78714285714286,
+     22.238571428571433,
+     "Target"
+    ],
+    [
+     22.238571428571433,
+     22.633571428571432,
+     "Dummy"
+    ],
+    [
+     22.633571428571432,
+     23.085000000000004,
+     "jumped"
+    ],
+    [
+     23.085000000000004,
+     23.31071428571429,
+     "35"
+    ],
+    [
+     23.31071428571429,
+     23.987857142857145,
+     "percent,"
+    ],
+    [
+     23.987857142857145,
+     24.21357142857143,
+     "to"
+    ],
+    [
+     24.21357142857143,
+     24.382857142857144,
+     "3"
+    ],
+    [
+     24.382857142857144,
+     24.89071428571429,
+     "gold,"
+    ],
+    [
+     24.89071428571429,
+     25.116428571428575,
+     "96"
+    ],
+    [
+     25.116428571428575,
+     25.85,
+     "silver."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Flip of the day: Ultrasafe Rechargeable Battery. Spotted at 5 gold, 91 silver, it hit its 6 gold, 91 silver target.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "FLIP OF THE DAY",
+    "title": "Ultrasafe Rechargeable Battery",
+    "metric": "+65s",
+    "tone": "up",
+    "before": 59095,
+    "after": 69096,
+    "before_label": "5g 90s 95c",
+    "after_label": "6g 90s 96c",
+    "before_key": "SPOTTED AT",
+    "after_key": "TARGET",
+    "note": "Profit each after the auction house cut • reached its target",
+    "voice": "Flip of the day: Ultrasafe Rechargeable Battery. Spotted at 5 gold, 91 silver, it hit its 6 gold, 91 silver target."
+   },
+   "tone": "up",
+   "strap": null,
+   "vin": 0.12,
+   "vout": 8.4,
+   "index": 4,
+   "start": 26.27,
+   "length": 9.0,
+   "vstart": 26.57,
+   "words": [
+    [
+     26.570000000000004,
+     26.894705882352945,
+     "Flip"
+    ],
+    [
+     26.894705882352945,
+     27.11117647058824,
+     "of"
+    ],
+    [
+     27.11117647058824,
+     27.381764705882357,
+     "the"
+    ],
+    [
+     27.381764705882357,
+     27.814705882352946,
+     "day:"
+    ],
+    [
+     27.814705882352946,
+     28.410000000000004,
+     "Ultrasafe"
+    ],
+    [
+     28.410000000000004,
+     29.167647058823533,
+     "Rechargeable"
+    ],
+    [
+     29.167647058823533,
+     29.925294117647063,
+     "Battery."
+    ],
+    [
+     29.925294117647063,
+     30.412352941176476,
+     "Spotted"
+    ],
+    [
+     30.412352941176476,
+     30.62882352941177,
+     "at"
+    ],
+    [
+     30.62882352941177,
+     30.79117647058824,
+     "5"
+    ],
+    [
+     30.79117647058824,
+     31.27823529411765,
+     "gold,"
+    ],
+    [
+     31.27823529411765,
+     31.494705882352946,
+     "91"
+    ],
+    [
+     31.494705882352946,
+     32.09,
+     "silver,"
+    ],
+    [
+     32.09,
+     32.3064705882353,
+     "it"
+    ],
+    [
+     32.3064705882353,
+     32.57705882352942,
+     "hit"
+    ],
+    [
+     32.57705882352942,
+     32.84764705882353,
+     "its"
+    ],
+    [
+     32.84764705882353,
+     33.010000000000005,
+     "6"
+    ],
+    [
+     33.010000000000005,
+     33.497058823529414,
+     "gold,"
+    ],
+    [
+     33.497058823529414,
+     33.71352941176471,
+     "91"
+    ],
+    [
+     33.71352941176471,
+     34.1464705882353,
+     "silver"
+    ],
+    [
+     34.1464705882353,
+     34.85000000000001,
+     "target."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "That's the floor, live. Grix out. Search GoldCandle, free on Google Play.",
+   "shot": "quad",
+   "role": "sign",
+   "kind": "daily",
+   "partner": null,
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.02,
+   "vout": 4.1,
+   "index": 5,
+   "start": 35.27,
+   "length": 4.98,
+   "vstart": 35.47,
+   "words": [
+    [
+     35.470000000000006,
+     35.75277227722773,
+     "That's"
+    ],
+    [
+     35.75277227722773,
+     35.95475247524753,
+     "the"
+    ],
+    [
+     35.95475247524753,
+     36.35871287128713,
+     "floor,"
+    ],
+    [
+     36.35871287128713,
+     36.8030693069307,
+     "live."
+    ],
+    [
+     36.8030693069307,
+     37.04544554455446,
+     "Grix"
+    ],
+    [
+     37.04544554455446,
+     37.44940594059406,
+     "out."
+    ],
+    [
+     37.44940594059406,
+     37.772574257425745,
+     "Search"
+    ],
+    [
+     37.772574257425745,
+     38.37851485148516,
+     "GoldCandle,"
+    ],
+    [
+     38.37851485148516,
+     38.620891089108916,
+     "free"
+    ],
+    [
+     38.620891089108916,
+     38.78247524752476,
+     "on"
+    ],
+    [
+     38.78247524752476,
+     39.10564356435644,
+     "Google"
+    ],
+    [
+     39.10564356435644,
+     39.550000000000004,
+     "Play."
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,223 @@
+{
+  "cameras": {
+    "CLOSE_grix": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    },
+    "ESTABLISH": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    },
+    "TIGHT_grix": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    },
+    "TWO_fenwick": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    },
+    "CLOSE_fenwick": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    },
+    "TWO_mags": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    },
+    "CLOSE_mags": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    },
+    "STAGE_WIDE": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    }
+  },
+  "anchors": {
+    "grix": [
+      {
+        "frame": 13,
+        "hands_gap": 0.018,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 124,
+        "hands_gap": 0.01,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 251,
+        "hands_gap": -0.001,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 508,
+        "hands_gap": 0.002,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 674,
+        "hands_gap": 0.196,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 718,
+        "hands_gap": 0.003,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 1432,
+        "hands_gap": 0.024,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 1571,
+        "hands_gap": 0.009,
+        "hands_through": 0,
+        "body_in_desk": 0
+      }
+    ],
+    "fenwick": [
+      {
+        "frame": 13,
+        "hands_gap": 0.083,
+        "hands_through": 0,
+        "body_in_desk": 22
+      },
+      {
+        "frame": 124,
+        "hands_gap": 0.126,
+        "hands_through": 0,
+        "body_in_desk": 25
+      },
+      {
+        "frame": 251,
+        "hands_gap": 0.005,
+        "hands_through": 0,
+        "body_in_desk": 23
+      },
+      {
+        "frame": 508,
+        "hands_gap": 0.124,
+        "hands_through": 0,
+        "body_in_desk": 24
+      },
+      {
+        "frame": 674,
+        "hands_gap": 0.041,
+        "hands_through": 0,
+        "body_in_desk": 22
+      },
+      {
+        "frame": 718,
+        "hands_gap": 0.149,
+        "hands_through": 0,
+        "body_in_desk": 23
+      },
+      {
+        "frame": 1432,
+        "hands_gap": 0.023,
+        "hands_through": 0,
+        "body_in_desk": 23
+      },
+      {
+        "frame": 1571,
+        "hands_gap": 0.027,
+        "hands_through": 0,
+        "body_in_desk": 25
+      }
+    ],
+    "mags": [
+      {
+        "frame": 13,
+        "hands_gap": 0.012,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 124,
+        "hands_gap": 0.001,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 251,
+        "hands_gap": 0.01,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 508,
+        "hands_gap": 0.008,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 674,
+        "hands_gap": 0.007,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 718,
+        "hands_gap": 0.005,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 1432,
+        "hands_gap": 0.01,
+        "hands_through": 0,
+        "body_in_desk": 0
+      },
+      {
+        "frame": 1571,
+        "hands_gap": 0.0,
+        "hands_through": 0,
+        "body_in_desk": 0
+      }
+    ]
+  },
+  "seat_moves": {
+    "fenwick": [
+      0.012,
+      -0.021,
+      0.04
+    ],
+    "mags": [
+      -0.004,
+      -0.007,
+      0.0
+    ]
+  },
+  "whole_show": {
+    "grix": {
+      "frames_checked": 40,
+      "hands_through": []
+    },
+    "fenwick": {
+      "frames_checked": 40,
+      "hands_through": []
+    },
+    "mags": {
+      "frames_checked": 40,
+      "hands_through": []
+    }
+  },
+  "anchors_touching": []
+}

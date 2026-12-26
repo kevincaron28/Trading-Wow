@@ -1,0 +1,33 @@
+{
+  "episode_id": "goldcandle-113-gap-2026-12-20",
+  "source": "https://data.kcaron.top/latest/113.json",
+  "data_timestamp_utc": "2026-12-19T23:00:00+00:00",
+  "proposed_publish_at": "2026-12-20T19:00:00-05:00",
+  "youtube": {
+    "title": "Pristine Scale costs 20% less on Alliance | WoW Forever Faction Gap, Dec 20",
+    "description": "Faction Gap • US PvP: Horde, Alliance and Blackwater • DEC 19, 2026 (SNAPSHOT 23:00 UTC).\nPristine Scale: 1 gold, 41 silver on Alliance, 1 gold, 77 silver on Horde. That's 20% less on Alliance. And the other way. Runecloth Cuffs: 1 gold, 68 silver on Horde, 1 gold, 99 silver on Alliance. That's 15% less on Horde. Now Blackwater, the neutral house. Sewing Machine: 1 gold, 97 silver on Horde, 3 gold, 51 silver at Blackwater. After the 15% cut, that leaves 1 gold, 1 silver each, if it sells. Also at Blackwater. Vulture Gizzard: 1 gold, 13 silver on Alliance, 1 gold, 94 silver at Blackwater. After the cut, that leaves 52 silver each, if it sells. Out of 47 items that sell well on both sides, 29 are cheaper on Alliance and 18 on Horde.\nMarket values and sales estimates; prices vary by auction house.\n\nTrack prices, charts and alerts with GoldCandle on Android: https://play.google.com/store/apps/details?id=top.kcaron.goldline\nRecaps: https://kcaron.top/goldcandle/recaps/\nSynthetic narration (AI voice). Independent fan project.\n#WoWForever #AuctionHouse #GoldCandle #WoWGold",
+    "language": "en",
+    "made_for_kids": false
+  },
+  "tiktok": {
+    "caption": "Faction Gap • US PvP: Horde, Alliance and Blackwater • DEC 19, 2026 (SNAPSHOT 23:00 UTC). Pristine Scale: 20% less on Alliance. Track your auction house — search GoldCandle on Google Play. Synthetic narration (AI voice). #WoWForever #AuctionHouse #GoldCandle",
+    "language": "en",
+    "own_brand": true,
+    "synthetic_narration": true,
+    "ai_generated_content_label": true
+  },
+  "thumbnail": {
+    "headline": "Pristine Scale costs 20% less on Alliance",
+    "kicker": "FACTION GAP",
+    "big": "20% LESS",
+    "name": "Pristine Scale",
+    "note": "ON ALLIANCE",
+    "art": "daily-up"
+  },
+  "alert_item": null,
+  "approval_required": true,
+  "publication_status": "awaiting_review",
+  "play_store": "https://play.google.com/store/apps/details?id=top.kcaron.goldline",
+  "sha256": "9452e39c0c6cca20740b84d2b787de23fa204867f408b087ea4483847c9476c1",
+  "format": "3d-live"
+}

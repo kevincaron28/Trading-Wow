@@ -1,0 +1,7 @@
+  0.0  grix     quad   This is GoldCandle, live from the trading floor. I'm Grix, with Zip.
+  4.3  grix     two    First, a price alert. Zip?
+  6.0  zip      two    Hot off the wire, Grix!
+  7.5  zip      single Market alert. Krol'dok Warplate Gauntlets is 337 percent above its seven day average, at 13 gold, 95 silver.
+ 16.8  zip      chart  Its seven day average is 3 gold, 19 silver. About 44 sold in the last twenty four hours, with 45 listed now. Check the auction house before you trade.
+ 27.8  grix     two    Heh. That one's running. Thanks, Zip.
+ 29.7  grix     quad   That's GoldCandle Live, from Zip and me. Search GoldCandle, free on Google Play.

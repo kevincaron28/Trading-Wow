@@ -1,0 +1,59 @@
+{
+  "episode_id": "goldcandle-113-weekly-2026-12-22-fr",
+  "lang": "fr",
+  "platforms": [
+    "youtube"
+  ],
+  "source": "https://data.kcaron.top/recap/113/weekly-2026-12-22.json",
+  "data_timestamp_utc": "2026-12-22T15:00:00+00:00",
+  "proposed_publish_at": "2026-12-23T07:00:00-05:00",
+  "youtube": {
+    "title": "Semaine en Or | Saphir bleu bondit de 81 % cette semaine | WoW Forever, 22 déc.",
+    "description": "Semaine en Or | Saphir bleu bondit de 81 % cette semaine.\nSemaine en Or est le récap hebdomadaire de GoldCandle pour l'hôtel des ventes de WoW Forever : les sept derniers jours sur É.-U. JcJ Horde, en français.\n\nSemaine en Or • É.-U. JcJ Horde • 22 DÉC. 2026 (7 J • D'UNE RÉINITIALISATION À L'AUTRE, 15 H UTC).\nSaphir bleu est en hausse de 81 % cette semaine, à 12 pièces d'or et 40 d'argent maintenant. Sur l'ensemble du marché, le GoldCandle 100 a baissé de 13 % cette semaine. Secteurs : herbes −44 %, consommables −41 %, cuir −19 %. Sel de Fonderoc raffiné a perdu plus de la moitié de sa valeur, en baisse de 56 %, à 11 pièces d'or et 38 d'argent. C'est son plus bas de la semaine. 28 des 34 reventes repérées par GoldCandle cette semaine ont atteint leur cible. La meilleure : Sac lourd marron, environ 1 pièce d'or et 70 d'argent de profit chacune. Les joueurs ont échangé environ 735 mille pièces d'or par jour cette semaine, en baisse de 27 % par rapport à la semaine dernière.\nValeurs du marché et ventes estimées ; les prix varient d'un hôtel des ventes à l'autre.\n\nSuivez les prix, les graphiques et les alertes avec GoldCandle sur Android : https://play.google.com/store/apps/details?id=top.kcaron.goldline\nRécaps : https://kcaron.top/goldcandle/recaps/\nToutes les émissions GoldCandle : https://www.youtube.com/@GrixGoldCandle\nAnimateur gobelin et narration générés par IA. Projet de fan indépendant.\n\n#WoWForever #SemaineEnOr #HotelDesVentes #WoWFrancais #OrWoW #GoldCandle #Shorts",
+    "tags": [
+      "Semaine en Or",
+      "WoW Forever en français",
+      "WoW en français",
+      "Hôtel des ventes",
+      "Récap hebdomadaire",
+      "Or WoW",
+      "Faire de l'or WoW",
+      "Réinitialisation hebdomadaire",
+      "Saphir bleu",
+      "WoW Forever",
+      "World of Warcraft",
+      "WoW",
+      "WoW Gold",
+      "WoW Gold Making",
+      "Gold Making",
+      "Auction House",
+      "WoW Auction House",
+      "WoW Economy",
+      "GoldCandle",
+      "Grix"
+    ],
+    "language": "fr",
+    "made_for_kids": false,
+    "playlist": "french"
+  },
+  "tiktok": {
+    "caption": "Semaine en Or : Saphir bleu +81 %. #WoWForever #GoldCandle",
+    "language": "fr",
+    "own_brand": true,
+    "synthetic_narration": true,
+    "ai_generated_content_label": true
+  },
+  "thumbnail": {
+    "headline": "Saphir bleu bondit de 81 % cette semaine",
+    "kicker": "CETTE SEMAINE",
+    "big": "+81 %",
+    "name": "Saphir bleu",
+    "art": "weekly-up"
+  },
+  "alert_item": null,
+  "approval_required": true,
+  "publication_status": "awaiting_review",
+  "play_store": "https://play.google.com/store/apps/details?id=top.kcaron.goldline",
+  "sha256": "675df5c21ea55b8b0277821e9593e80096dd16259f222504beef5c47605d83e4",
+  "format": "3d-live"
+}

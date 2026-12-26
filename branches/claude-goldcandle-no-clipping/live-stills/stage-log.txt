@@ -1,0 +1,28 @@
+STAGE desk curved: radius 4.00, back edge 6.52 m long, {'bend': 12, 'rigid': 27, 'prop': 29, 'monitor': 2}
+STAGE guest fenwick objects 16 head (-2.02, -0.59, 2.0)
+STAGE guest mags objects 20 head (2.1, -0.53, 2.27)
+STAGE guest zip objects 14 head (1.24, 1.64, 2.48)
+STAGE seat fit fenwick round 0: hands at r 4.078 (front 2.540, back 4.000), lowest -0.056 above the top in a quarter of frames, body from r 4.020, 0 of 40 frames over the counter
+STAGE seat fit fenwick round 1: hands at r 4.070 (front 2.540, back 4.000), lowest -0.056 above the top in a quarter of frames, body from r 4.012, 0 of 40 frames over the counter
+STAGE seat fit fenwick round 2: hands at r 4.070 (front 2.540, back 4.000), lowest 0.004 above the top in a quarter of frames, body from r 4.005, 0 of 40 frames over the counter
+STAGE seat fit fenwick: moved (0.004, -0.007, 0.06) (in 0.008 m, up 0.060 m)
+STAGE seat fit mags round 0: hands at r 3.808 (front 2.540, back 4.000), lowest -0.044 above the top in a quarter of frames, body from r 3.711, 38 of 40 frames over the counter
+STAGE seat fit mags round 1: hands at r 3.808 (front 2.540, back 4.000), lowest 0.006 above the top in a quarter of frames, body from r 4.020, 38 of 40 frames over the counter
+STAGE seat fit mags: moved (0.0, 0.0, 0.05) (in -0.000 m, up 0.050 m)
+STAGE check camera STAGE_WIDE: others in frame 0, faces blocked none
+STAGE check camera TWO_zip: others in frame 3290, faces blocked none, moved 2.71 m to clear it
+STAGE check camera CLOSE_zip: others in frame 7, faces blocked none, moved 1.00 m to clear it
+STAGE check camera CLOSE_grix: others in frame 0, faces blocked none
+STAGE check camera TWO_fenwick: others in frame 0, faces blocked none
+STAGE check camera CLOSE_fenwick: others in frame 0, faces blocked none
+STAGE check camera TWO_mags: others in frame 0, faces blocked none
+STAGE check camera CLOSE_mags: others in frame 0, faces blocked none
+STAGE check anchor grix: [{"frame": 13, "hands_gap": 0.014, "hands_through": 0, "body_in_desk": 0}, {"frame": 154, "hands_gap": 0.097, "hands_through": 0, "body_in_desk": 0}, {"frame": 270, "hands_gap": 0.023, "hands_through": 0, "body_in_desk": 0}, {"frame": 571, "hands_gap": 0.16, "hands_through": 0, "body_in_desk": 0}, {"frame": 644, "hands_gap": 0.308, "hands_through": 0, "body_in_desk": 0}, {"frame": 1156, "hands_gap": 0.007, "hands_through": 0, "body_in_desk": 0}, {"frame": 1297, "hands_gap": 0.003, "hands_through": 0, "body_in_desk": 0}, {"frame": 1763, "hands_gap": 0.001, "hands_through": 0, "body_in_desk": 0}]
+STAGE check anchor fenwick: [{"frame": 13, "hands_gap": null, "hands_through": 0, "body_in_desk": 0}, {"frame": 154, "hands_gap": null, "hands_through": 0, "body_in_desk": 0}, {"frame": 270, "hands_gap": null, "hands_through": 0, "body_in_desk": 0}, {"frame": 571, "hands_gap": null, "hands_through": 0, "body_in_desk": 0}, {"frame": 644, "hands_gap": null, "hands_through": 0, "body_in_desk": 0}, {"frame": 1156, "hands_gap": null, "hands_through": 0, "body_in_desk": 0}, {"frame": 1297, "hands_gap": null, "hands_through": 0, "body_in_desk": 0}, {"frame": 1763, "hands_gap": null, "hands_through": 0, "body_in_desk": 0}]
+STAGE check anchor mags: [{"frame": 13, "hands_gap": 0.009, "hands_through": 0, "body_in_desk": 0}, {"frame": 154, "hands_gap": 0.033, "hands_through": 0, "body_in_desk": 0}, {"frame": 270, "hands_gap": 0.026, "hands_through": 0, "body_in_desk": 0}, {"frame": 571, "hands_gap": 0.034, "hands_through": 0, "body_in_desk": 0}, {"frame": 644, "hands_gap": 0.01, "hands_through": 0, "body_in_desk": 0}, {"frame": 1156, "hands_gap": 0.03, "hands_through": 0, "body_in_desk": 0}, {"frame": 1297, "hands_gap": 0.025, "hands_through": 0, "body_in_desk": 0}, {"frame": 1763, "hands_gap": 0.004, "hands_through": 0, "body_in_desk": 0}]
+STAGE check anchor zip: [{"frame": 13, "feet": 0.013, "in_desk": 0}, {"frame": 154, "feet": 0.013, "in_desk": 0}, {"frame": 270, "feet": 0.013, "in_desk": 0}, {"frame": 571, "feet": 0.013, "in_desk": 0}, {"frame": 644, "feet": 0.013, "in_desk": 0}, {"frame": 1156, "feet": 0.013, "in_desk": 0}, {"frame": 1297, "feet": 0.013, "in_desk": 0}, {"frame": 1763, "feet": 0.013, "in_desk": 0}]
+STAGE check whole show grix: hands through the top on 7 of 40 frames [[361, 2, -0.013], [481, 9, -0.022], [1021, 2, -0.011], [1141, 2, -0.015], [1381, 4, -0.015], [1921, 4, -0.014]]
+STAGE check whole show fenwick: hands through the top on 0 of 40 frames []
+STAGE check whole show mags: hands through the top on 0 of 40 frames []
+STAGE check anchors passing through each other: none
+STAGE saved /home/runner/studio-work/out/performed.blend anchors ['grix', 'fenwick', 'mags', 'zip'] cuts 11

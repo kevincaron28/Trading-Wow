@@ -1,0 +1,581 @@
+{
+ "total": 31.63,
+ "fps": 30,
+ "anchor_fps": 15,
+ "seed": 2444909199,
+ "anchors": [
+  "grix",
+  "fenwick"
+ ],
+ "voice_engine": "kokoro:fenwick,kokoro:grix",
+ "frames_30": 949,
+ "show": {
+  "kind": "show",
+  "key": "2026-12-19",
+  "date": "DEC 19, 2026",
+  "period": "POSTED 01:26 UTC",
+  "house": "US • PVP HORDE",
+  "snapshot": 1797643585.028,
+  "source": "https://us.forums.blizzard.com/en/wow/t/2455660/1",
+  "type": "GOLDCANDLE LIVE",
+  "desks": [
+   "news"
+  ],
+  "anchors": [
+   "grix",
+   "fenwick"
+  ],
+  "ticker": [],
+  "sources": {
+   "news": "https://us.forums.blizzard.com/en/wow/t/2455660/1"
+  },
+  "estimate": 31.6
+ },
+ "timeline": [
+  {
+   "speaker": "grix",
+   "voice": "This is GoldCandle, live from the trading floor. I'm Grix, with Fenwick.",
+   "shot": "quad",
+   "role": "open",
+   "kind": "news",
+   "partner": null,
+   "scene": {
+    "label": "BLUE POST",
+    "title": "A Letter From the WoW Forever Team",
+    "metric": "NEW",
+    "tone": "gold",
+    "note": "Official Blizzard forum post • 01:26 UTC",
+    "voice": "Blizzard posted news for WoW Forever. A Letter From the WoW Forever Team. In their words: It’s our intention that the magnitude and frequency of changes over the past month will not be the norm going forward. The full post is on the Blizzard forums."
+   },
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 3.7,
+   "index": 0,
+   "start": 0.0,
+   "length": 4.43,
+   "vstart": 0.55,
+   "words": [
+    [
+     0.55,
+     0.77875,
+     "This"
+    ],
+    [
+     0.77875,
+     0.93125,
+     "is"
+    ],
+    [
+     0.93125,
+     1.503125,
+     "GoldCandle,"
+    ],
+    [
+     1.503125,
+     1.731875,
+     "live"
+    ],
+    [
+     1.731875,
+     1.960625,
+     "from"
+    ],
+    [
+     1.960625,
+     2.15125,
+     "the"
+    ],
+    [
+     2.15125,
+     2.494375,
+     "trading"
+    ],
+    [
+     2.494375,
+     2.9518750000000002,
+     "floor."
+    ],
+    [
+     2.9518750000000002,
+     3.104375,
+     "I'm"
+    ],
+    [
+     3.104375,
+     3.4475,
+     "Grix,"
+    ],
+    [
+     3.4475,
+     3.6762499999999996,
+     "with"
+    ],
+    [
+     3.6762499999999996,
+     4.21,
+     "Fenwick."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Fenwick, anything from Blizzard?",
+   "shot": "two",
+   "role": "toss",
+   "kind": "news",
+   "partner": "fenwick",
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.08,
+   "vout": 1.32,
+   "index": 1,
+   "start": 4.43,
+   "length": 1.66,
+   "vstart": 4.63,
+   "words": [
+    [
+     4.63,
+     4.9760465116279065,
+     "Fenwick,"
+    ],
+    [
+     4.9760465116279065,
+     5.264418604651163,
+     "anything"
+    ],
+    [
+     5.264418604651163,
+     5.437441860465116,
+     "from"
+    ],
+    [
+     5.437441860465116,
+     5.87,
+     "Blizzard?"
+    ]
+   ]
+  },
+  {
+   "speaker": "fenwick",
+   "voice": "Right here, Grix.",
+   "shot": "two",
+   "role": "reply",
+   "kind": "news",
+   "partner": "grix",
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.0,
+   "vout": 1.26,
+   "index": 2,
+   "start": 6.09,
+   "length": 1.6,
+   "vstart": 6.21,
+   "words": [
+    [
+     6.21,
+     6.536666666666667,
+     "Right"
+    ],
+    [
+     6.536666666666667,
+     6.956666666666667,
+     "here,"
+    ],
+    [
+     6.956666666666667,
+     7.47,
+     "Grix."
+    ]
+   ]
+  },
+  {
+   "speaker": "fenwick",
+   "voice": "Blizzard posted news for WoW Forever. A Letter From the WoW Forever Team. In their words: It’s our intention that the magnitude and frequency of changes over the past month will not be the norm going forward. The full post is on the Blizzard forums.",
+   "shot": "single",
+   "role": "story",
+   "kind": "news",
+   "partner": null,
+   "scene": {
+    "label": "BLUE POST",
+    "title": "A Letter From the WoW Forever Team",
+    "metric": "NEW",
+    "tone": "gold",
+    "note": "Official Blizzard forum post • 01:26 UTC",
+    "voice": "Blizzard posted news for WoW Forever. A Letter From the WoW Forever Team. In their words: It’s our intention that the magnitude and frequency of changes over the past month will not be the norm going forward. The full post is on the Blizzard forums."
+   },
+   "tone": "gold",
+   "strap": "BLIZZARD NEWS",
+   "vin": 0.0,
+   "vout": 15.98,
+   "index": 3,
+   "start": 7.69,
+   "length": 16.6,
+   "vstart": 7.89,
+   "words": [
+    [
+     7.89,
+     8.402179487179486,
+     "Blizzard"
+    ],
+    [
+     8.402179487179486,
+     8.811923076923076,
+     "posted"
+    ],
+    [
+     8.811923076923076,
+     9.11923076923077,
+     "news"
+    ],
+    [
+     9.11923076923077,
+     9.375320512820512,
+     "for"
+    ],
+    [
+     9.375320512820512,
+     9.631410256410255,
+     "WoW"
+    ],
+    [
+     9.631410256410255,
+     10.348461538461539,
+     "Forever."
+    ],
+    [
+     10.348461538461539,
+     10.502115384615385,
+     "A"
+    ],
+    [
+     10.502115384615385,
+     10.911858974358974,
+     "Letter"
+    ],
+    [
+     10.911858974358974,
+     11.219166666666666,
+     "From"
+    ],
+    [
+     11.219166666666666,
+     11.47525641025641,
+     "the"
+    ],
+    [
+     11.47525641025641,
+     11.731346153846154,
+     "WoW"
+    ],
+    [
+     11.731346153846154,
+     12.192307692307693,
+     "Forever"
+    ],
+    [
+     12.192307692307693,
+     12.755705128205129,
+     "Team."
+    ],
+    [
+     12.755705128205129,
+     12.960576923076923,
+     "In"
+    ],
+    [
+     12.960576923076923,
+     13.319102564102565,
+     "their"
+    ],
+    [
+     13.319102564102565,
+     13.831282051282052,
+     "words:"
+    ],
+    [
+     13.831282051282052,
+     14.087371794871796,
+     "It’s"
+    ],
+    [
+     14.087371794871796,
+     14.34346153846154,
+     "our"
+    ],
+    [
+     14.34346153846154,
+     14.906858974358975,
+     "intention"
+    ],
+    [
+     14.906858974358975,
+     15.214166666666667,
+     "that"
+    ],
+    [
+     15.214166666666667,
+     15.470256410256411,
+     "the"
+    ],
+    [
+     15.470256410256411,
+     16.033653846153847,
+     "magnitude"
+    ],
+    [
+     16.033653846153847,
+     16.28974358974359,
+     "and"
+    ],
+    [
+     16.28974358974359,
+     16.853141025641026,
+     "frequency"
+    ],
+    [
+     16.853141025641026,
+     17.058012820512822,
+     "of"
+    ],
+    [
+     17.058012820512822,
+     17.518974358974358,
+     "changes"
+    ],
+    [
+     17.518974358974358,
+     17.82628205128205,
+     "over"
+    ],
+    [
+     17.82628205128205,
+     18.082371794871793,
+     "the"
+    ],
+    [
+     18.082371794871793,
+     18.389679487179485,
+     "past"
+    ],
+    [
+     18.389679487179485,
+     18.74820512820513,
+     "month"
+    ],
+    [
+     18.74820512820513,
+     19.05551282051282,
+     "will"
+    ],
+    [
+     19.05551282051282,
+     19.311602564102564,
+     "not"
+    ],
+    [
+     19.311602564102564,
+     19.51647435897436,
+     "be"
+    ],
+    [
+     19.51647435897436,
+     19.772564102564104,
+     "the"
+    ],
+    [
+     19.772564102564104,
+     20.079871794871796,
+     "norm"
+    ],
+    [
+     20.079871794871796,
+     20.438397435897436,
+     "going"
+    ],
+    [
+     20.438397435897436,
+     21.15544871794872,
+     "forward."
+    ],
+    [
+     21.15544871794872,
+     21.411538461538463,
+     "The"
+    ],
+    [
+     21.411538461538463,
+     21.718846153846155,
+     "full"
+    ],
+    [
+     21.718846153846155,
+     22.026153846153846,
+     "post"
+    ],
+    [
+     22.026153846153846,
+     22.231025641025642,
+     "is"
+    ],
+    [
+     22.231025641025642,
+     22.435897435897438,
+     "on"
+    ],
+    [
+     22.435897435897438,
+     22.69198717948718,
+     "the"
+    ],
+    [
+     22.69198717948718,
+     23.20416666666667,
+     "Blizzard"
+    ],
+    [
+     23.20416666666667,
+     23.87,
+     "forums."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Good to know. Thanks, Fenwick.",
+   "shot": "two",
+   "role": "react",
+   "kind": "news",
+   "partner": "fenwick",
+   "scene": {
+    "label": "BLUE POST",
+    "title": "A Letter From the WoW Forever Team",
+    "metric": "NEW",
+    "tone": "gold",
+    "note": "Official Blizzard forum post • 01:26 UTC",
+    "voice": "Blizzard posted news for WoW Forever. A Letter From the WoW Forever Team. In their words: It’s our intention that the magnitude and frequency of changes over the past month will not be the norm going forward. The full post is on the Blizzard forums."
+   },
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 1.26,
+   "index": 4,
+   "start": 24.29,
+   "length": 1.56,
+   "vstart": 24.41,
+   "words": [
+    [
+     24.41,
+     24.569130434782608,
+     "Good"
+    ],
+    [
+     24.569130434782608,
+     24.675217391304347,
+     "to"
+    ],
+    [
+     24.675217391304347,
+     24.96695652173913,
+     "know."
+    ],
+    [
+     24.96695652173913,
+     25.258695652173913,
+     "Thanks,"
+    ],
+    [
+     25.258695652173913,
+     25.63,
+     "Fenwick."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "That's GoldCandle Live, from Fenwick and me. Search GoldCandle, free on Google Play.",
+   "shot": "quad",
+   "role": "sign",
+   "kind": "news",
+   "partner": null,
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 4.92,
+   "index": 5,
+   "start": 25.85,
+   "length": 5.78,
+   "vstart": 26.05,
+   "words": [
+    [
+     26.049999999999997,
+     26.36339449541284,
+     "That's"
+    ],
+    [
+     26.36339449541284,
+     26.90064220183486,
+     "GoldCandle"
+    ],
+    [
+     26.90064220183486,
+     27.303577981651372,
+     "Live,"
+    ],
+    [
+     27.303577981651372,
+     27.572201834862383,
+     "from"
+    ],
+    [
+     27.572201834862383,
+     27.975137614678896,
+     "Fenwick"
+    ],
+    [
+     27.975137614678896,
+     28.19899082568807,
+     "and"
+    ],
+    [
+     28.19899082568807,
+     28.601926605504584,
+     "me."
+    ],
+    [
+     28.601926605504584,
+     28.960091743119264,
+     "Search"
+    ],
+    [
+     28.960091743119264,
+     29.631651376146785,
+     "GoldCandle,"
+    ],
+    [
+     29.631651376146785,
+     29.900275229357796,
+     "free"
+    ],
+    [
+     29.900275229357796,
+     30.079357798165134,
+     "on"
+    ],
+    [
+     30.079357798165134,
+     30.437522935779814,
+     "Google"
+    ],
+    [
+     30.437522935779814,
+     30.93,
+     "Play."
+    ]
+   ]
+  }
+ ]
+}
