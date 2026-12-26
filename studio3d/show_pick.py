@@ -48,6 +48,23 @@ def wowhead_keys():
     return [k for k in keys if isinstance(k, str) and len(k) <= 22]
 
 
+def player_story(now, out):
+    """Player News (Kevin, Dec 26; media/player_news.py): asked only when nothing else is due, so it never takes a show's turn.
+    Plans the one story that may be made now in out/news-<key>; returns its key, or None. Any trouble means no story this hour."""
+    try:
+        r = subprocess.run([sys.executable, "media/player_news.py", "due"], capture_output=True, text=True, timeout=300)
+        print("player news due:", r.stdout.strip()[-200:], r.stderr.strip()[-800:])
+        keys = json.loads(r.stdout.strip().splitlines()[-1]) if r.returncode == 0 else []
+        key = next((k for k in keys if isinstance(k, str) and len(k) <= 22), None)
+        if not key or already_made("news", key): return None
+        folder = out / f"news-{key}"
+        r = subprocess.run([sys.executable, "media/produce.py", "--kind", "news", "--key", key, "--out", str(folder), "--plan-only"], capture_output=True, text=True, timeout=600)
+        print("player news", key, r.stdout[-800:], r.stderr[-800:])
+        return key if (folder / "episode.json").exists() and (folder / "publication.json").exists() else None
+    except (OSError, ValueError, IndexError, RuntimeError, subprocess.TimeoutExpired) as e:
+        print("::warning::Player News wasn't checked this hour:", type(e).__name__, str(e)[:200]); return None
+
+
 def weekly_start(key):
     """When the weekly of this day may start (aware datetime, UTC): 6:35 AM Toronto for a week made for the maintenance
     (from Dec 29), else 15:30 UTC, when the published recap is out."""
@@ -429,6 +446,11 @@ def main():
                     titles[fk] = title_of(out / "publication.json")
                 else:
                     print("no French weekly for", fk[1]); shutil.rmtree(out, ignore_errors=True)
+        if not due and not left and not a.only:
+            pk = player_story(now, a.out)
+            if pk:
+                pub = a.out / f"news-{pk}" / "publication.json"
+                due.append((2, post_by(pub, "news"), 1, len(ORDER), 0, "news", pk)); titles[("news", pk)] = title_of(pub)
         if due:
             # The one whose time runs out first renders first (shows render one at a time); ties keep ORDER.
             # Nothing is skipped for being late (Kevin, Dec 19).

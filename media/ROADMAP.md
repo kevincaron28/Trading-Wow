@@ -1011,8 +1011,13 @@ One pull request each, so Kevin can say yes to them one by one.
   turns it off. Who: Claude. Size: M. Status: merged Dec 26 (PR 447) on Kevin's word;
   a full private sample came out right ("Yesterday's call: sell Magic Dust. It's down 46 percent since. One for Grix.", 42.7 s).
   Idea for later: a running score ("7 for 9 this week") once there are two weeks of posted calls.
-- [ ] **G2. Player-made news on days Blizzard is quiet.** Status: being built. Kevin picked it Dec 26
-  ("Build player news") after seeing these rules and the sample:
+- [ ] **G2. Player-made news on days Blizzard is quiet.** Status: built Dec 26 (`media/player_news.py`), on Kevin's
+  "Build player news" after he saw these rules and the sample. Checked once an hour, only when no other show is due and outside
+  the shows' hours. Sources GitHub can read: Wowhead, Massively Overpowered and PC Gamer (feeds) and Warcraft Tavern (sitemap).
+  It will be rare: tried on every story in those feeds on Dec 26 it found none, and since launch only the Hyjal Summit world
+  first is known to pass. Left: [ ] Kevin's OK of the first three (each waits in a "Ready to post" issue and goes to YouTube
+  only), then add the file GOLDCANDLE_PLAYER_NEWS_AUTOPOST to main. [ ] The sample's "Numen led for part of the night" line:
+  runner-up lines aren't automatic, a session can add one by hand. Rules:
   1. Only on a day with no Blizzard post and no game change to report. At most one a day, its own video, never in the daily.
   2. Only big things players did: a world first, a server-wide event, a big auction house story.
   3. Two separate news sites must report it, within the last day. No story, no video.
@@ -1023,13 +1028,15 @@ One pull request each, so Kevin can say yes to them one by one.
   Sample (Dec 10, reported by Wowhead and Warcraft Tavern; the 28% is our own US PvP Horde raid supply sales, Dec 10 vs Dec 9):
   Grix: "World first! Vexillum cleared Hyjal Summit. Hello, goblins. Grix here, with Fenwick." Fenwick: "All 13 bosses are
   down, and the Wild King fell last. It was close: Numen led for part of the night." Grix: "And raid supplies on our auction
-  house? Sales rose 28 percent that same day." To build: `media/wowhead.py` leaves these stories out today
-  (NOT_NEWS), and the hook says "New from Blizzard".
+  house? Sales rose 28 percent that same day."
 - [ ] **G3. A question ending, tested for a week** against today's subscribe line (item 36, Kevin's words). Every other day
   Grix ends on his own call ("I'm selling. Are you? Tell me below."). Status: merged Dec 26 (PR 448) on
   Kevin's word; runs Dec 28 to Jan 3, then read the result in the results log and ask him which ending stays.
-- [ ] **G4. Watch time in the results:** where people stop watching. The watch time was never broken: YouTube counts it 2 to 3
-  days late. Status: merged Dec 26 (PR 445) on Kevin's word. Then: a line on the owner dashboard once there are readings.
+- [x] **G4. Watch time in the results:** where people stop watching. The watch time was never broken: YouTube counts it 2 to 3
+  days late. Status: merged Dec 26 (PR 445) on Kevin's word. First reading
+  Dec 26: YouTube gives the curve for 7 of the Dec 20 to 23 Shorts (32 to 105 views each, so rough). Biggest losses: the old
+  hello and hand-over lines (already gone since item 49) and the index line on two dailies. Next: [ ] once ten or more Shorts have
+  100 views, look again and bring Kevin one change; [ ] a line on the owner dashboard, its own yes.
 - [x] **G5. Own cover art for Price Alert and Faction Gap.** Status: merged Dec 26 (PR 446) on
   Kevin's word.
 - [ ] **G6. Two script tests never run on GitHub (found Dec 26).** In `studio3d/test_show_script.py`, every test written after

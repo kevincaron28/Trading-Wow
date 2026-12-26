@@ -73,6 +73,8 @@ def hook(ep):
                         kicker="RAID PREP PRICES", big=signed(p), name="Flasks, elixirs & potions", art="raid")
         return dict(headline="Raid night shopping list: today's flask and potion prices", kicker="RAID PREP", big="SHOPPING LIST",
                     name="Flasks, elixirs & potions", art="raid")
+    if ep.get("player_news"):   # media/player_news.py: its own hook, said the way the title card has it
+        return dict(headline=str(s.get("hook") or name).rstrip("."), kicker="PLAYER NEWS", big=metric, name=name, art="news")
     if kind == "news":
         n = int(metric) if metric.isdigit() and int(metric) >= 2 else None
         what = {"HOTFIXES": "hotfixes", "PATCH NOTES": "patch notes", "SERVER NEWS": "server news"}.get(label)
@@ -105,7 +107,7 @@ def title(ep):
     search for) and the day: "Gold News | Death Lotus plunges 41% in a day | WoW Forever, Dec 19"."""
     day = data_day(ep); head = hook(ep)["headline"]
     head = head[:1].upper() + head[1:]
-    show = shows.name(ep["kind"]) + " | "
+    show = shows.name(shows.kind_of(ep)) + " | "
     game = "" if "wow forever" in head.lower() else "WoW Forever"
     tails = ([f" | {game}, {day:%b} {day.day}", f" | {game}"] if game else [f" | {day:%b} {day.day}"]) + [""]
     for tail in tails:

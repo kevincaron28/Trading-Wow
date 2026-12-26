@@ -356,7 +356,8 @@ ASK = {"sell": ["I'm selling. Are you? Tell me below.", "Selling or keeping your
        "craft": ["I'd craft it. Would you?", "Crafting or skipping? Tell me below."],
        "skip": ["I'm skipping it. Are you?", "Would you skip it? Tell me below."],
        "raid": ["Stocking up tonight? Tell me below.", "Raiders, is your bag ready? Tell me."],
-       "news": ["Good change or bad? Tell me below.", "Happy with this one? Tell me below."]}
+       "news": ["Good change or bad? Tell me below.", "Happy with this one? Tell me below."],
+       "player": ["Is your guild next? Tell me below.", "Were you racing too? Tell me below."]}
 
 
 def ask(kind, key, beats):
@@ -486,6 +487,8 @@ def hook(ep):
     The figure is copied from the scene's metric, the name from its title; nothing is rounded or added."""
     s, kind = ep["scenes"][0], ep["kind"]; metric, label = str(s.get("metric", "")), str(s.get("label", ""))
     name = str(s.get("title", "")).rstrip("….").strip(); p = pct(metric); card = dict(s, strap_title=s.get("strap_title") or name)
+    if ep.get("player_news"):   # something players did (media/player_news.py): its own first line, "World first! ..."
+        return s["hook"], card
     if kind == "news":
         n = news_count(ep); what = {"HOTFIXES": "hotfixes", "PATCH NOTES": "patch notes"}.get(label)
         card.update(metric=(f"{n} CHANGE" + ("S" if n != 1 else "")) if n else "JUST POSTED", strap_title=f"Blizzard {what}" if what else name)
@@ -744,13 +747,14 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
 
     others = [p for p in present if p != "grix"]
     lead_kind = "alert" if "alert" in guests else meta_kind
+    player = "PLAYER NEWS" if host.get("player_news") else None   # what the news desk's straps say on those videos
     line, card = hook(episodes[lead_kind])
     yesterday = host.get("yesterday") if lead_kind == host_kind == "daily" else None
     if yesterday:
         beat("grix", callback(yesterday, pick), "single", "callback", kind=lead_kind, scene=yesterday, strap=yesterday["label"],
              emote={"right": "flex", "wrong": "shrug", "flat": "think"}[yesterday["how"]])
         line = after_callback(line, yesterday, card)
-    beat("grix", line, "single", "hook", kind=lead_kind, scene=card, strap=STRAP[lead_kind])
+    beat("grix", line, "single", "hook", kind=lead_kind, scene=card, strap=player or STRAP[lead_kind])
     hkey = host.get("day") or host.get("key", host.get("date", ""))   # day: a late show greets the day it is made
     m = lead_mood(card) if card else "gold"
     opens = LB.holiday(hkey) or (LB.merged(LB.opens("reset"), L.RESET_OPEN) if L.is_tuesday(hkey) else   # US weekly reset day
@@ -798,7 +802,9 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         for j, i in enumerate(idx):
             s = ep["scenes"][i]
             said = unlabel((after_hook(kind, s) if kind == lead_kind and i == 0 and flags.get("after_hook", True) else None) or s["voice"])
-            beat(a, said, "single" if j == 0 else "chart", "story", kind=kind, scene=s, strap=STRAP[kind] if j == 0 else None)
+            if s.get("label") == "YOUR GOLD": beat("grix", said, "chart", "story", kind=kind, scene=s, strap="YOUR GOLD"); beats[-1]["desk"] = DESK_LABEL["grix"]; continue   # Player News: Grix ends on our own number
+            beat(a, said, "single" if j == 0 else "chart", "story", kind=kind, scene=s, strap=(player or STRAP[kind]) if j == 0 else None)
+            if player: beats[-1]["desk"] = "NEWS DESK"
             verdict((kind, a), s, [ep["scenes"][x] for x in idx if x != i])
             aside(a, s, kind)
         chosen_items[kind] = items_named(ep, idx)
@@ -851,6 +857,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     team = team_phrase(others) if others else ""
     signs = LB.event_closes(hkey) or ((SIGN_ONE if len(others) == 1 else SIGN) if others else SIGN_SOLO)   # ROADMAP W1
     question = ask(meta_kind, hkey, beats)
+    if question and player: question = ASK["player"]
     beat("grix", pick("sign-ask", question) if question else pick("sign", signs).format(team=team), "quad", "sign", kind=meta_kind)
 
     if flags.get("tease") and tease_on() and not yesterday and beats and beats[0]["role"] == "hook" and lead_kind != "news":
@@ -884,7 +891,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     # -46% at the raid desk, both true but confusing side by side).
     spoken = {str((b["scene"] or {}).get("title", "")).upper() for b in beats if b["role"] == "story" and b["scene"]}
     ticker = [t for t in ticker if not any(n and str(t[0]).startswith(n + " ") for n in spoken)]
-    return dict(kind="show", host=meta_kind, length="short" if flags.get("reply", True) is False else "long", key=host.get("key"), date=host.get("date"), period=host.get("period"), house=host.get("house"),
+    return dict(kind="show", host=meta_kind, **({"player_news": True} if player else {}), length="short" if flags.get("reply", True) is False else "long", key=host.get("key"), date=host.get("date"), period=host.get("period"), house=host.get("house"),
                 snapshot=host.get("snapshot"), source=host.get("source"), type="GOLDCANDLE LIVE",
                 desks=[k for k in ["alert", host_kind] + later if k and (k == host_kind or k in guests)],
                 anchors=present, ticker=ticker[:12], beats=beats,
