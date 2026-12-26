@@ -229,7 +229,7 @@ export function LevelUpView() {
   return (
     <div class="levelup">
       <div class="hint">
-        <p>{x(guideOnly ? "gatherHint" : "hint")}</p>
+        <p>{x(guideOnly ? "gatherHint" : "hint")}{guideOnly && profession !== 393 ? ` ${x("worthHint")}` : ""}</p>
         {([["primary", PRIMARY_PROFESSIONS], ["secondary", SECONDARY_PROFESSIONS]] as const).map(([label, list]) => (<>
           <p class="sheet-label">{x(label)}</p>
           <div class="chips small wrap lv-profs" role="tablist" aria-label={x(label)}>

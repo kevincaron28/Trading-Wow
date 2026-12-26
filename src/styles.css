@@ -360,10 +360,10 @@ body.fresh-data .row-price, body.fresh-data .symbol-price .money { animation: fr
 /* Long settings labels (French "Achat immédiat le plus bas") wrap instead of running past the button. */
 .menu-section .seg button { white-space: normal; line-height: 1.25; }
 .craft-card { margin: 12px 0; padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
-.craft-card .reagents { list-style: none; margin: 4px 0 8px; padding: 0; }
-.craft-card .reagent { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; }
-.craft-card .reagent-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.craft-card .reagent-price { font-variant-numeric: tabular-nums; }
+:is(.craft-card, .lv-guide) .reagents { list-style: none; margin: 4px 0 8px; padding: 0; }
+:is(.craft-card, .lv-guide) .reagent { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; }
+:is(.craft-card, .lv-guide) .reagent-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.craft-card, .lv-guide) .reagent-price { font-variant-numeric: tabular-nums; }
 .craft-card .tag { margin-left: 6px; font-size: 11px; padding: 1px 6px; border-radius: 6px; background: var(--surface); color: var(--muted); }
 .material-tag { color: var(--ind-4); }
 .chips.small { margin-top: 6px; }

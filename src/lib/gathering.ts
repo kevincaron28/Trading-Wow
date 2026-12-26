@@ -38,11 +38,11 @@ export function gatherGuide(profession: number, from: number, to: number, side?:
   return (STEPS[profession] ?? []).filter((s) => s.from < end && s.to > from).map((s) => {
     const a = Math.max(s.from, from);
     const b = Math.min(s.to, end);
+    const zones = s.zones.filter(([, of]: Zone) => sided(side, of)).map(([name]) => name);
     return {
-      from: a, to: b,
-      zones: s.zones.filter(([, of]: Zone) => sided(side, of)).map(([name]) => name),
-      // Newest first: what asks for the most skill gives points for longest.
-      nodes: (NODES[profession] ?? []).filter((n) => n.min < b && n.grey > a).sort((x, y) => y.min - x.min),
+      from: a, to: b, zones,
+      // What gives points in those zones; what asks for the most skill first, since it gives them for longest.
+      nodes: (NODES[profession] ?? []).filter((n) => n.min < b && n.grey > a && n.zones.some((z) => zones.includes(z))).sort((x, y) => y.min - x.min),
       beasts: ((s as SkinStep).beasts ?? []).filter((x) => sided(side, x.side) && x.from < b && x.to > a),
       fish: "sure" in s ? (s as FishStep) : null,
     };

@@ -5,7 +5,7 @@ import { expand, levelRows, parseSources, plainName, readTeachItem, type LevelIn
 import { RECIPE_MERCHANTS } from "../src/data/recipeMerchants";
 import { LANGS } from "../src/lib/i18n";
 import { PROFESSIONS } from "../src/lib/crafting";
-import { FISH_STEPS, HERB_NODES, HERB_STEPS, MINING_NODES, MINING_STEPS, SKIN_STEPS } from "../src/data/gathering";
+import { FISH_STEPS, HERB_NODES, MINING_NODES, SKIN_STEPS } from "../src/data/gathering";
 import { ALL_PROFESSIONS, PRIMARY_PROFESSIONS, SECONDARY_PROFESSIONS, gatherGuide, isGathering, skinnableLevel } from "../src/lib/gathering";
 import { LEVEL_TEXTS, lt } from "../src/lib/lang/levelup";
 import { LEVEL_PROFESSIONS, addonList, houseBack, listByDay, parseLeveling, planLevels, ranksOf, shoppingList, skillChance, skillColor, trainStops, type LevelOptions, type LevelRecipe } from "../src/lib/leveling";
@@ -258,9 +258,9 @@ describe("every profession of WoW Forever", () => {
 
   it("names something that gives a point at every skill", () => {
     for (const nodes of [MINING_NODES, HERB_NODES]) for (let skill = 1; skill < 300; skill++) expect(nodes.some((n) => n.min <= skill && skill < n.grey), String(skill)).toBe(true);
-    // A step's zones hold at least one of its veins or herbs, by the nodes' own zone lists.
-    for (const [steps, nodes] of [[MINING_STEPS, MINING_NODES], [HERB_STEPS, HERB_NODES]] as const) {
-      for (const g of steps) expect(g.zones.some(([z]) => nodes.some((n) => n.min < g.to && n.grey > g.from && n.zones.includes(z))), `${g.from}`).toBe(true);
+    // Also with only the veins and herbs of the zones that the guide names, on either side.
+    for (const p of [186, 182]) for (const side of ["alliance", "horde"] as const) for (const g of gatherGuide(p, 1, 300, side)) {
+      for (let skill = g.from; skill < g.to; skill++) expect(g.nodes.some((n) => n.min <= skill && skill < n.grey), `${p} ${side} ${skill}`).toBe(true);
     }
     for (const g of SKIN_STEPS) for (const side of ["alliance", "horde"] as const) {
       for (let skill = g.from; skill < g.to; skill++) expect(g.beasts.some((b) => (!b.side || b.side === side) && b.from <= skill && skill < b.to), `${side} ${skill}`).toBe(true);
