@@ -81,6 +81,7 @@ has seen or heard a first private sample. The hard rules in `media/AI_HANDOFF.md
 
 - [ ] **28. Weekly GoldCandle podcast on Spotify.** An 8 to 12 minute audio version of the weekly reset: Grix hosts, Zip reacts, made from the same weekly recap file as the Tuesday Short, with no video render. Free tools and free hosting only. Who: Claude builds; Kevin answers the questions below and owns the Spotify account. Size: L. Status: planned (Kevin, Dec 20: "plan the podcast and add to roadmap for a future update"). Dec 22: step 1 built (Kevin: "start the weekly podcast in parallel"): `media/podcast.py` (Grix hosts, Zip reacts, Fenwick reads the market index, Mags the flips, crafts and raid supplies), `podcast_cover.py` (3000 px), `podcast_feed.py` (RSS for hosting B, not uploaded), `voice_compare.py` (Kevin: "refine voices before the podcast ... less robot") and two private workflows; a full week reads in about 5 minutes until the news and faction gap segments are added. Next: Kevin picks the voice and answers the questions below; the suggested defaults are 8 to 12 min, Grix and Zip with Fenwick on news weeks, hosting B, Tuesday noon, Spotify first, "GoldCandle Weekly", kcaronprojects@gmail.com Dec 23: a private episode passed every Apple and Spotify check and the feed fixes merged (PR 391); Kevin: "i love the podcast", "Start posting": posting on (switch file `GOLDCANDLE_PODCAST_AUTOPOST`, PR 395), first public episode Tuesday Dec 29 at noon Toronto. Spotify step: N5.
 - [ ] **29. Grix and the show inside the GoldCandle app.** The latest episode, Grix's weekly take and Grix as the app's guide, inside the app (this repo: `src/`, Android through Capacitor, version 1.7.0). Who: Claude builds; Kevin picks the pieces and approves screenshots. Size: M for the first app update, L for everything. Status: planned (Kevin, Dec 20: "a way to integrate grix and this project in the goldcandle app"). Dec 22: piece 1 is done another way (the app's Today's show card and episode list read `shows.json`, Dec 21). Next step: pieces 2 and 3 together in one app update (Grix's weekly take on the recap screen, Grix on the welcome tour and empty screens), English Grix lines, linking out to YouTube so the privacy policy stays as it is; screenshots for Kevin before any release
+- [ ] **51. Profession leveling calculator in the GoldCandle app.** Pick a profession, your skill and your goal, and get the cheapest crafts to level it at today's prices on your own auction house, with one shopping list (plan below). Who: Claude builds; Kevin approves screenshots before a release. Size: M for the first version, L for everything. Status: planned, not started (Kevin, Dec 25: "add to goldcandle application roadmap, a level up profession calculator like wowcraft.io"). Next step: add each recipe's skill levels to `src/data/recipes.json`.
 
 #### Plan for item 28: the weekly podcast
 **What it is.** An audio show each week, after the US reset recap is ready. Grix reads the week's verified figures and
@@ -188,6 +189,54 @@ common size; check Spotify's and Apple's current cover rules when building.
 3. Grix in every app language with translated text, or English-only Grix lines?
 4. Grix for everyone, or an extra for people who removed ads?
 5. Also on the web version of GoldCandle, or the Android app only?
+
+#### Plan for item 51: the profession leveling calculator in the app
+**What it is.** A Level up view in Explore > Markets, next to Crafts. WoWCraft (wowcraft.io, looked at Dec 25) is the example
+Kevin gave: skill range in, ordered crafts and total cost out. GoldCandle's is its own: our design, our hourly Blizzard
+prices and recipe data built from the game's tables. Copy no text, layout or data from WoWCraft.
+
+**What the player picks.** Profession (Alchemy, Blacksmithing, Cooking, Enchanting, Engineering, First Aid, Leatherworking,
+Tailoring), current skill and goal, up to 300. Region, realm, faction and price type (market or lowest buyout) come from the
+app's settings.
+
+**What they get back.** Steps in order (craft this, about how many, from skill X to Y, expected cost), a stop at 75, 150 and
+225 to train the next rank, the total, and one shopping list that says merchant or auction house for each material.
+
+**What GoldCandle already has.**
+- App: hourly prices for every house, merchant prices for trade supplies, material cost per craft with missing prices named
+  (`src/lib/crafting.ts`), 2,318 recipes that make an item, and what a merchant pays for an item (in the tooltip files).
+- Addon (Guilded repo): a working Level up route from the character's rank (`addon/GoldCandle/Learning.lua`, `ns.levelRoute`),
+  its skill-up estimate (`Crafting.lua`, `ns.skillChance`) and a disenchant table (`Disenchant.lua`). Reuse the method, so the
+  app and the addon agree. The app's version is for planning away from the game, for any profession or skill.
+
+**What is missing.**
+- The skill where each recipe turns yellow and grey. It is in SkillLineAbility (`TrivialSkillLineRankLow` and `High`), a table
+  `collector/build-recipes-wago.ts` already downloads, so the builder only has to keep it.
+- Enchants. The app's file leaves out recipes that make no item, and 180 of the addon's 261 Enchanting recipes are enchants.
+- The skill needed to learn a recipe, and where it comes from. The game's tables don't say. The addon learns it from trainers
+  and merchants as you play, and otherwise guesses 15 points under yellow.
+
+**First version.** Materials cost only.
+1. Add yellow, grey and the enchants to the recipe file, without putting enchants in the Crafts list.
+2. For each skill point, pick the recipe with the lowest material cost divided by its chance to give the point. Use the addon's
+   estimate: certain below yellow, then falling to zero at grey. Say on screen that the number of crafts is an estimate.
+3. Skip a recipe with an unpriced material. Mark steps whose recipe is sold as an item ("Pattern: ...", "Recipe: ...") with
+   its auction price when listed, and let the player untick any recipe they can't get; the route then recalculates.
+4. Shopping list for the whole route, saved as a watchlist in one tap.
+
+Done when: tests cover the skill-up estimate, the route and the shopping list; the same prices and the same allowed recipes
+give the same route as the addon's method with merchant resale left out; it works offline from saved prices and in every app language.
+
+**Later, in this order.** Cost after selling to a merchant, disenchanting or auctioning the results (after the house cut, and
+only as many as the house really sells per day); recipe and training costs in the total; making bolts, bars and leather
+yourself when that is cheaper; 7-day average prices for a steadier plan; what a full 1 to 300 costs, week by week.
+
+**Still unknown, check before building on it.**
+- Skill-up chances in WoW Forever: the yellow to grey curve is an estimate, in the addon and on WoWCraft alike. The
+  addon could count real skill-ups to test it.
+- WoWCraft lists a "Working Overtime" bonus that raises skill-up chances. Confirm it in game before adding it.
+- Which recipes need a placed camp station, and training costs per rank.
+- Big shopping lists push prices up: the total uses one price per item, so it is a low estimate when little is listed.
 
 ### Phase 6: Kevin's Dec 21 notes and an outside review
 Kevin watched the Dec 20 shows (Dec 21, about 3:40 UTC). An outside review by Gemini and ChatGPT of the two newest public
