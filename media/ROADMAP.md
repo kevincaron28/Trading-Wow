@@ -839,13 +839,15 @@ Labelled A1, A2 ... so they never clash with other numbers.
   faction gap no longer repeat the hook's percent either (the gap says each side's sales a day instead). Preview:
   `studio3d/alert_preview.py` and workflow `goldcandle-alert-preview.yml` (text only, never posts). Who: Claude. Size: M.
   Status: done, merged Dec 23 (PR 411). Left: read the first real alert made with it.
-- [ ] **A2. Related items.** Name the items that moved with the alert's item (the same tradeskill's mats, the recipe it goes
-  into). Not collected yet: the recipes list (`src/data/recipes.json`) links crafts to their mats, but no daily file says
-  which related items moved the same hour. Who: Claude (collector change + a scene). Size: M. Status: idea.
-- [ ] **A3. What drives demand, and whether it holds.** Only facts we can count: whether the item spiked before and how long
-  those spikes lasted (needs a longer alert history than `alert_history.py`'s 7 days of item ids: each past alert's price
-  over the next 24 h), and an in-game event or Blizzard change on the same day (`game_events.py`, `news.py`). No guessed
-  causes or forecasts (rule 1). Who: Claude. Size: M. Status: idea.
+- [ ] **A2. Related items.** Built Dec 26 with A3 (`media/alert_context.py`), PR waits for Kevin's yes. SAME RECIPES card: what the
+  alert's item is made of, or what is made with it, when that moved 10 percent or more the same way in the same 24 hours (real
+  case, Dec 24: Cerulean Dye up 53 percent, its Frilled Lichen up 29). From `src/data/recipes.json` and each item's hourly
+  rows; vendor items, copper prices and items that hardly sell are left out. No collector change was needed. Who: Claude. Size: M.
+- [ ] **A3. Whether it holds.** Built Dec 26, same PR. PAST JUMPS card: how often the item's daily price sat 50 percent or more from
+  the week before, and how fast half of that was gone (real cases: Scorpok Pincer, Dec 25: twice before in 38 days, half gone by
+  the next day both times; Elemental Earth: 3 times, within 2 days). Past facts only, no forecast. The alert keeps its length: when
+  time is short the PRICE TRAIL goes first. `GOLDCANDLE_ALERT_CONTEXT=off` turns both off. Left out on purpose: naming an in-game
+  event or Blizzard change of the same day, because next to a jump it reads as the cause. Who: Claude. Size: M.
 
 ### Phase 13: whole-show audit for a professional finish (Kevin, Dec 22)
 Kevin, Dec 22: "a total system audit with your recommendations after todays work, go over all animation, scripts, decore,

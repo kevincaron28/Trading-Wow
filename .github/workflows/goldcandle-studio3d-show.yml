@@ -117,6 +117,9 @@ env:
   # Grix's track record (media/ROADMAP.md G1, media/track_record.py): the daily opens on yesterday's call and what its price did
   # since. Any trouble leaves it out. Repository variable GOLDCANDLE_TRACK_RECORD=off turns it off.
   GOLDCANDLE_TRACK_RECORD: ${{ vars.GOLDCANDLE_TRACK_RECORD || 'on' }}
+  # Price alerts say whether the item jumped like this before and what moved with it (media/ROADMAP.md A2 and A3,
+  # media/alert_context.py). Repository variable GOLDCANDLE_ALERT_CONTEXT=off turns it off.
+  GOLDCANDLE_ALERT_CONTEXT: ${{ vars.GOLDCANDLE_ALERT_CONTEXT || 'on' }}
   # Free AI script polish (studio3d/script_polish.py, Kevin Dec 23 "Start both"): a small open model on the plan runner
   # rewords lines before they are voiced; a hard gate keeps every figure, name and up/down word, and any line that fails
   # (or any error) keeps its original. Off until repository variable GOLDCANDLE_AI_POLISH=on.
