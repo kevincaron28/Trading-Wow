@@ -191,6 +191,10 @@ def react_cuts(beats, side=None):
         else: continue
         if side and side[0] == k: continue
         fig = figure_time(b); end = b["start"] + b["length"]; cuts = []
+        # Dec 26 (Kevin: "alot of transitions"): a card that hands straight to the speaker's next card already changes the
+        # picture; a 1 s cut between them made the price alert's three cards flicker. Long-hold breaks still apply.
+        nxt = beats[k + 1] if k + 1 < len(beats) else None
+        if nxt is not None and nxt["shot"] == "chart" and nxt["speaker"] == b["speaker"]: fig = None
         if fig is not None:
             a = fig + REACT_AFTER; e = a + REACT_LEN
             if a - c0 >= REACT_MIN_BEFORE and end - e >= REACT_MIN_AFTER: cuts.append((a, e))
@@ -667,7 +671,7 @@ def strap(b, t, first, stamp=None) -> Image.Image:
             x0 = v2.SAFE_L + dx
             return kit.fade(kit.strap_full(W, x0, v2.SAFE_R + dx, 0, tag, who, s["metric"], name, tone, red, stamp), a)
         dx, a = kit.slide(tf - kit.OUT_S, 420)
-        return kit.fade(kit.strap_slim(W, v2.SAFE_L + dx, v2.SAFE_R + dx, tag, s["metric"], tone, red, stamp), a)
+        return kit.fade(kit.strap_slim(W, v2.SAFE_L + dx, v2.SAFE_R + dx, tag, s["metric"], tone, red, stamp, name), a)
     im = Image.new("RGBA", (W, 330), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     e = v2.ease(min(1, t / 0.35)) if first else 1.0; x0 = int(-W * (1 - e)) + v2.SAFE_L
     tone = v2.TONE.get(s.get("tone"), v2.GOLD); pill = v2.RED if kind == "alert" else v2.GOLD
@@ -761,6 +765,21 @@ def card_move(tc):
     if kit:
         dx, a = kit.slide(tc, 90, over=10); return -dx, a
     e = v2.ease(tc / 0.32); return int(90 * (1 - e)), e
+
+
+WIPE_GAP = 4.0   # seconds between two brass shutters at least
+
+
+def wipe_cuts(beats):
+    """Where the brass shutter plays. Dec 26 (Kevin on the Dec 25 price alert: "alot of transitions"): it played on every
+    change of shot, six times in 36 s, twice 0.6 s apart at the sign-off. Now only where another anchor takes over, at
+    most one every WIPE_GAP seconds; the other changes are straight cuts, as a news edit does it."""
+    out = []
+    for k, b in enumerate(beats):
+        if not k or b["speaker"] == beats[k - 1]["speaker"]: continue
+        if out and b["start"] - out[-1] < WIPE_GAP: continue
+        out.append(b["start"])
+    return out
 
 
 def wipe(im, t):
@@ -1031,10 +1050,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
     if side:
         b = beats[side[0]]; side_card = v2.card_static(episodes[b["kind"]], b["scene"], (SIDE_CARD[2] - SIDE_CARD[0], SIDE_CARD[3] - SIDE_CARD[1]))
     alert_start = next((b["start"] for b in beats if b["kind"] == "alert" and b["role"] == "story"), None)
-    cuts = [b["start"] for k, b in enumerate(beats) if k and (b["shot"] != beats[k - 1]["shot"] or b["role"] == "toss")]
-    cuts += [b["start"] + lead_split(b, first_story.get((b["kind"], b["speaker"])) == k) for k, b in enumerate(beats)
-             if lead_split(b, first_story.get((b["kind"], b["speaker"])) == k) is not None]
-    cuts += [b["start"] + sign_split(b) for b in beats if b["role"] == "sign"]
+    cuts = wipe_cuts(beats)
     end = total if end is None else min(total, end)
     # The title frame opens the video (frame 0, held meta["title"] seconds, then the hook). mix.wav runs on the video's
     # clock. A plan from before the title frame has no "title" and composes as it did. A part starting later has no title.

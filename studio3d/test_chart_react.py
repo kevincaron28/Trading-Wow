@@ -85,3 +85,23 @@ class LongHolds(unittest.TestCase):
 
     def test_a_short_card_keeps_one_cut_at_most(self):
         b = show(); cuts(b); self.assertEqual(len(b[2]["react"]), 2)
+
+
+class Transitions(unittest.TestCase):
+    # Dec 26, Kevin on the Dec 25 price alert: "alot of transitions"
+    def alert(self):
+        return [beat("hook", "single", 0, 6.5), beat("open", "quad", 6.5, 3.2), beat("story", "single", 9.7, 6.3, "zip", "alert"),
+                beat("story", "chart", 16.0, 6.4, "zip", "alert", fig=17.0), beat("story", "chart", 22.4, 6.0, "zip", "alert", fig=24.0),
+                beat("verdict", "single", 28.4, 4.0), beat("sign", "quad", 32.4, 4.2)]
+
+    def test_brass_shutter_only_when_another_anchor_takes_over(self):
+        self.assertEqual(S3.wipe_cuts(self.alert()), [9.7, 28.4])
+
+    def test_shutters_keep_their_distance(self):
+        b = self.alert(); b[5]["start"] = 12.0   # Grix back 2.3 s after Zip came in: a straight cut
+        self.assertEqual(S3.wipe_cuts(b), [9.7])
+
+    def test_no_reaction_cut_between_two_cards_of_the_same_anchor(self):
+        b = self.alert(); cuts(b)
+        self.assertNotIn("react", b[3])   # hands straight to the next card
+        self.assertIn("react", b[4])      # the last card keeps its cut on the figure

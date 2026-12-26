@@ -883,7 +883,11 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   card up more than 7 s gets a short cut back to the speaker at a pause near the middle (`show3d.hold_breaks`). (6) Guests'
   arms: Mags's elbow 13 degrees sideways and forearm -95, Zip's forearm 106: a fix pass after all arm keys
   (`joint_check.fix`) spins the forearm into the elbow's plane and turns forearms back inside the range (switch
-  GOLDCANDLE_JOINT_FIX=0). Stills: `goldcandle-polish-2026-12-26/`. Size: M.
+  GOLDCANDLE_JOINT_FIX=0). (7) Kevin on the newest price alert: "alot of transitions, and a missing label nesr the start": the brass shutter
+  played on every change of shot (six in 36 s, two 0.6 s apart at the sign-off); now only where another anchor takes over, at most one
+  every 4 s (`show3d.wipe_cuts`), and no 1 s reaction cut between two cards of the same anchor. Near the start the strap
+  folded to "BREAKING +65%" and dropped the item's name; the slim strap keeps it, and the wall's bar labels behind Grix
+  leave the close-up (1). Stills: `goldcandle-polish-2026-12-26/`. Size: M.
 
 What already holds up: every spoken figure is checked against its data; 1,680 bank lines name no later-expansion place or
 character; loudness is on target; captions, cards and the coin stay clear of faces (items 2 and 3); the studio set reads as a
