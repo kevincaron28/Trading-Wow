@@ -197,38 +197,80 @@ prices and recipe data built from the game's tables. Copy no text, layout or dat
 
 **What the player picks.** Profession (Alchemy, Blacksmithing, Cooking, Enchanting, Engineering, First Aid, Leatherworking,
 Tailoring), current skill and goal, up to 300. Region, realm, faction and price type (market or lowest buyout) come from the
-app's settings.
+app's settings. Where to buy recipes (Kevin, Dec 25: "option to buy vendor recepies or the recepies at ah for level up"):
+vendor, auction house, or whichever is cheaper (the default), for the whole route and changeable on any one recipe.
 
 **What they get back.** Steps in order (craft this, about how many, from skill X to Y, expected cost), a stop at 75, 150 and
-225 to train the next rank, the total, and one shopping list that says merchant or auction house for each material.
+225 to train the next rank, each recipe to buy with its source and price (counted once), the total with recipes included, and
+one shopping list that says merchant or auction house for each material and recipe. Kevin, Dec 25, on what else it needs:
+"with a couple options if one craft is not working? and a wuick way to buy everything that is needed at AH with the addon like
+the tsm sesrch string and buy the proper quantities". So:
+- **Backup crafts.** Each step shows the next two cheapest crafts that still give points there, with how much more each costs.
+  One tap swaps it in, and the rest of the route, the total and the list recalculate. Reasons to swap: materials not listed or
+  too dear, a recipe you can't get, or a craft that has stopped giving points.
+- **Buy it all with the addon.** A Copy for GoldCandle button puts the auction house part of the list in one line of text (item,
+  how many, the most to pay each). Paste it into the addon at the auction house. The copy has to be made on the computer that
+  runs WoW, so this works best from the web version of the app. See "Buying the list in game" below.
 
 **What GoldCandle already has.**
 - App: hourly prices for every house, merchant prices for trade supplies, material cost per craft with missing prices named
-  (`src/lib/crafting.ts`), 2,318 recipes that make an item, and what a merchant pays for an item (in the tooltip files).
+  (`src/lib/crafting.ts`), 2,318 recipes that make an item, what a merchant pays for an item (in the tooltip files), and
+  auction prices for the recipe items ("Pattern: ...", "Recipe: ...") seen on each house.
 - Addon (Guilded repo): a working Level up route from the character's rank (`addon/GoldCandle/Learning.lua`, `ns.levelRoute`),
   its skill-up estimate (`Crafting.lua`, `ns.skillChance`) and a disenchant table (`Disenchant.lua`). Reuse the method, so the
-  app and the addon agree. The app's version is for planning away from the game, for any profession or skill.
+  app and the addon agree. It already takes the cheapest of trainer, vendor and auction house for each recipe
+  (`ns.recipeSource`) and counts the price once, but has no switch to choose.
+  The app's version is for planning away from the game, for any profession or skill.
 
 **What is missing.**
 - The skill where each recipe turns yellow and grey. It is in SkillLineAbility (`TrivialSkillLineRankLow` and `High`), a table
   `collector/build-recipes-wago.ts` already downloads, so the builder only has to keep it.
 - Enchants. The app's file leaves out recipes that make no item, and 180 of the addon's 261 Enchanting recipes are enchants.
-- The skill needed to learn a recipe, and where it comes from. The game's tables don't say. The addon learns it from trainers
-  and merchants as you play, and otherwise guesses 15 points under yellow.
+- Which recipe item teaches which recipe. The game's tables should link them (ItemEffect, which the collector already reads
+  for tooltips); the addon matches by name. A recipe item's own requirement also gives the skill needed to learn it.
+- Which vendors sell a recipe. The tables and Blizzard's API don't say, and the purchase price Blizzard gives is no proof: it
+  exists even for items no vendor sells. The addon records vendors as you open them (price, who, zone, limited stock), but
+  that stays on the player's PC, so the app has none of it.
+- The skill and price of recipes taught by trainers, also only seen in game. The addon guesses 15 points under yellow when it
+  doesn't know.
 
-**First version.** Materials cost only.
+**First version.** Materials plus the recipes you buy, with nothing taken off for selling the crafts.
 1. Add yellow, grey and the enchants to the recipe file, without putting enchants in the Crafts list.
 2. For each skill point, pick the recipe with the lowest material cost divided by its chance to give the point. Use the addon's
    estimate: certain below yellow, then falling to zero at grey. Say on screen that the number of crafts is an estimate.
-3. Skip a recipe with an unpriced material. Mark steps whose recipe is sold as an item ("Pattern: ...", "Recipe: ...") with
-   its auction price when listed, and let the player untick any recipe they can't get; the route then recalculates.
-4. Shopping list for the whole route, saved as a watchlist in one tap.
+3. Vendor, auction house or cheapest for recipes. The auction price is live. The vendor option shows only for recipes on a
+   checked list (item, price, vendor, zone, faction, limited stock), kept in the repo like `collector/vendor-reagents.ts` and
+   started from what the addon has recorded. A recipe with no price from the chosen source is left out of the route, and the
+   screen says so and offers the other source. A recipe that no item teaches is taken as learned from a trainer: it stays in
+   the route, marked that way, with its price not counted yet. Spread the recipe's price over the points it can give, as the
+   addon does.
+4. Skip a recipe with an unpriced material, and let the player untick any recipe they can't get or tick one they already know
+   (then it costs nothing); the route recalculates.
+5. Two backup crafts per step, from the same ranking as step 2. A craft with an unpriced material is never offered.
+6. Shopping list for the whole route or only up to the next training stop (75, 150, 225), so a swap later wastes less. Saved as
+   a watchlist in one tap, and copied as text for the addon.
+
+**Buying the list in game (addon work, Guilded repo, GL1 to GL3 in its `ROADMAP.md`).**
+- Already there: Level up queues its own route, and Shopping > Buy at the house searches what the queue still needs, less what
+  your characters hold, at up to 10% over market. Named shopping lists (`/gc list`) hold an amount and a top price per item, but
+  items are added one at a time. The TSM import brings over groups and prices, not a pasted search.
+- To add: a paste box that turns the copied line into a shopping list; buying that stops at the amount wanted (today a recipe
+  or gear can show every listing under the top price); a warning when a list is over the addon's own spend limits (200 of an
+  item and 100g a scan unless changed); and the same backup crafts and recipe choice on the addon's Level up page.
+- **Clicks the player still makes.** WoW doesn't let an addon buy by itself: a purchase has to start from a click or key press.
+  So: Copy in the app, paste in the addon (an addon can't read the clipboard), one click to search the list, then for each
+  material two clicks on the same button (buy, then confirm the final price), and one click for each recipe or other item
+  sold as a single listing. Each material is bought in one go, across several sellers. Merchant goods stay a separate list.
+- The line is GoldCandle's own format. A second button for TSM's search box can come later, once its exact format is checked
+  in game.
 
 Done when: tests cover the skill-up estimate, the route and the shopping list; the same prices and the same allowed recipes
-give the same route as the addon's method with merchant resale left out; it works offline from saved prices and in every app language.
+give the same route as the addon's method with merchant resale left out; switching the recipe source or a craft changes the
+route, the total and the list; the addon reads back exactly what the app copied; it works offline from saved prices and in
+every app language.
 
 **Later, in this order.** Cost after selling to a merchant, disenchanting or auctioning the results (after the house cut, and
-only as many as the house really sells per day); recipe and training costs in the total; making bolts, bars and leather
+only as many as the house really sells per day); training costs in the total; making bolts, bars and leather
 yourself when that is cheaper; 7-day average prices for a steadier plan; what a full 1 to 300 costs, week by week.
 
 **Still unknown, check before building on it.**
@@ -934,25 +976,26 @@ real goblin room.
 ### Phase 14: Kevin's Dec 25 picks ("All five") and the prices the anchors say
 One pull request each, so Kevin can say yes to them one by one.
 
-- [ ] **G0. Rounding never hides a move (Kevin, Dec 25: "some times it moves a couple silver but anchors says twice a gold
+- [x] **G0. Rounding never hides a move (Kevin, Dec 25: "some times it moves a couple silver but anchors says twice a gold
   because of rounding").** The voice still rounds a price that stands alone. When two prices in a story would be said as the
   same amount, or the step between them would sound clearly bigger or smaller than it is, both are said to the silver
   (`media/spoken_money.py` `muddled`, across the lines of one story in `show_script._assemble`; the French podcast through
   `podcast_fr.dits`). An index that moved less than half a percent keeps its decimal instead of "rose about 0 percent". The
   English podcast and the French weekly already said every price to the silver. Real cases: the Dec 25 raid prep ("Flask of
   Supreme Power, about 14 gold; Flask of the Titans, about 14 gold", really 14g 35s and 13g 74s). Who: Claude. Size: S.
-  Status: built Dec 26 (branch `claude/goldcandle-spoken-prices`), merge on Kevin's word.
-- [ ] **G1. Grix's track record (script research idea 5).** The daily opens on yesterday's call and what the price did since:
+  Status: merged Dec 26 (PR 444) on Kevin's word.
+- [x] **G1. Grix's track record (script research idea 5).** The daily opens on yesterday's call and what the price did since:
   "Yesterday I said sell Molten Foundry. It's down 13 percent since. Good call.", then "And today, up 51 percent: ...". Right,
   wrong and flat (under 3 percent) calls are told by one rule. The call comes from yesterday's posted daily (its own artifact,
   only when it is up on YouTube), its price must match the item's hourly rows, and both prices are the same 7-hour middle
   price (`media/track_record.py`). Anything missing or slow: the usual daily goes out. About 5 seconds longer, same 48 s
   maximum; the hook's "Stay for my call." question is left out on those days. Cover and title still show today's story.
   Replayed on Dec 13 to 25: 13 of 13 calls right, because most calls are "sell" on a one-day spike. `GOLDCANDLE_TRACK_RECORD=off`
-  turns it off. Who: Claude. Size: M. Status: built Dec 26 (branch `claude/goldcandle-track-record`), merge on Kevin's word.
+  turns it off. Who: Claude. Size: M. Status: merged Dec 26 (PR 447) on Kevin's word;
+  a full private sample came out right ("Yesterday's call: sell Magic Dust. It's down 46 percent since. One for Grix.", 42.7 s).
   Idea for later: a running score ("7 for 9 this week") once there are two weeks of posted calls.
-- [ ] **G2. Player-made news on days Blizzard is quiet.** Status: rules and a sample script written Dec 26 for Kevin's OK;
-  nothing is built until he gives it. Proposed rules:
+- [ ] **G2. Player-made news on days Blizzard is quiet.** Status: being built. Kevin picked it Dec 26
+  ("Build player news") after seeing these rules and the sample:
   1. Only on a day with no Blizzard post and no game change to report. At most one a day, its own video, never in the daily.
   2. Only big things players did: a world first, a server-wide event, a big auction house story.
   3. Two separate news sites must report it, within the last day. No story, no video.
@@ -963,15 +1006,15 @@ One pull request each, so Kevin can say yes to them one by one.
   Sample (Dec 10, reported by Wowhead and Warcraft Tavern; the 28% is our own US PvP Horde raid supply sales, Dec 10 vs Dec 9):
   Grix: "World first! Vexillum cleared Hyjal Summit. Hello, goblins. Grix here, with Fenwick." Fenwick: "All 13 bosses are
   down, and the Wild King fell last. It was close: Numen led for part of the night." Grix: "And raid supplies on our auction
-  house? Sales rose 28 percent that same day." To build after his OK: `media/wowhead.py` leaves these stories out today
+  house? Sales rose 28 percent that same day." To build: `media/wowhead.py` leaves these stories out today
   (NOT_NEWS), and the hook says "New from Blizzard".
 - [ ] **G3. A question ending, tested for a week** against today's subscribe line (item 36, Kevin's words). Every other day
-  Grix ends on his own call ("I'm selling. Are you? Tell me below."). Status: built Dec 26 (branch
-  `claude/goldcandle-question-ending`, on top of G4's), merge on Kevin's word; move its dates if it merges after Dec 28.
+  Grix ends on his own call ("I'm selling. Are you? Tell me below."). Status: merged Dec 26 (PR 448) on
+  Kevin's word; runs Dec 28 to Jan 3, then read the result in the results log and ask him which ending stays.
 - [ ] **G4. Watch time in the results:** where people stop watching. The watch time was never broken: YouTube counts it 2 to 3
-  days late. Status: built Dec 26 (PR 445), merge on Kevin's word. Then: a line on the owner dashboard once there are readings.
-- [ ] **G5. Own cover art for Price Alert and Faction Gap.** Status: made Dec 26 (branch `claude/goldcandle-two-covers`), merge
-  on Kevin's word.
+  days late. Status: merged Dec 26 (PR 445) on Kevin's word. Then: a line on the owner dashboard once there are readings.
+- [x] **G5. Own cover art for Price Alert and Faction Gap.** Status: merged Dec 26 (PR 446) on
+  Kevin's word.
 - [ ] **G6. Two script tests never run on GitHub (found Dec 26).** In `studio3d/test_show_script.py`, every test written after
   the `if __name__` block is skipped when the file is run as a script, and two of them (`test_lead_figure_is_said_once`,
   `test_more_information_daily_weekly_and_raid`) fail on main. Move the block to the end and settle both. Who: Claude. Size: S.
@@ -1016,7 +1059,6 @@ Attach: the MP4 or the YouTube link. Compare its notes with the table above befo
 ## Waiting on Kevin
 - Answer the open questions for the podcast (item 28) and for Grix in the app (item 29), when those updates start.
 - Press Allow once on the captions sign-in link (item 7, merged): it asks for captions and watch time together.
-- Title cards for Price Alert and Faction Gap, which open on Grix's older portrait until they have their own (media/title-art/).
 
 ## Sources
 - YouTube monetization rules, "Generic or Repetitive Content": https://support.google.com/youtube/answer/1311392?hl=en . The same page bars AI hosts posing as human experts who give financial guidance. Game gold is not that, but keep the "AI anchors & AI voices" label and keep advice out of the script.
