@@ -413,7 +413,7 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
     anchors = [a for a in ("grix", "zip", "fenwick", "mags") if any(b["speaker"] == a for b in beats)]
     side = side_window(beats) if side_chart_on() else None
     reacts = react_cuts(beats, side)
-    if reacts: print(f"REACT cuts on charts: {reacts} ({', '.join('%.2f-%.2fs' % tuple(b['react']) for b in beats if b.get('react'))})", flush=True)
+    if reacts: print(f"REACT cuts on charts: {reacts} ({', '.join('%.2f-%.2fs' % (r[i], r[i + 1]) for b in beats for r in [b.get('react') or []] for i in range(0, len(r) - 1, 2))})", flush=True)
     if side:
         n, extra = side_cost(beats, side)
         print(f"SIDE chart: beat {side[0]} ({beats[side[0]]['speaker']}), {side[1]:.2f}-{side[2]:.2f}s, {n} frames full size instead of half, about +{extra} GitHub runner minutes", flush=True)
