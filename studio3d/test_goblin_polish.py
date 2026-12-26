@@ -62,3 +62,8 @@ def test_islands():
 def test_specs_and_switch():
     assert GP.spec_for("nobody") == GP.SPEC["grix"]
     assert "legs" in GP.SPEC["zip"] and "legs" not in GP.SPEC["grix"]
+
+
+if __name__ == "__main__":
+    for k, f in list(globals().items()):
+        if k.startswith("test_"): f(); print("ok", k)

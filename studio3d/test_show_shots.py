@@ -127,15 +127,15 @@ def test_news_pace():
     assert 'fr.stage.get("moves3d")' in (HERE / "show3d.py").read_text()
 
 
-if __name__ == "__main__":
-    for k, fn in list(globals().items()):
-        if k.startswith("test_"):
-            fn(); print("ok", k)
-
-
 def test_wall_words_and_bars_leave_close_shots():
     # Dec 26 (Kevin's polish pick): "-3.0%", "861 sold" and a flat green bar read behind Grix's head in close-ups
     from types import SimpleNamespace as N
     assert SH.quiet_on_close(N(type='FONT', name='Item metric.003'))
     assert SH.quiet_on_close(N(type='MESH', name='Bar.012')) and SH.quiet_on_close(N(type='MESH', name='Bar top'))
     assert not SH.quiet_on_close(N(type='MESH', name='Price line.002'))   # the soft chart line stays
+
+
+if __name__ == "__main__":
+    for k, fn in list(globals().items()):
+        if k.startswith("test_"):
+            fn(); print("ok", k)
