@@ -1,0 +1,113 @@
+"""Grix's track record: the daily opens on the last daily's call and what the price did since (Kevin, Dec 25: "All five";
+script research idea 5, media/ROADMAP.md G1). Right, wrong and flat calls are all told, by one rule, so it is a record and
+not a highlight reel.
+
+  "Yesterday I said sell Blue Sapphire. It's down 12 percent since. Good call."
+  "Yesterday I said buy Black Lotus. It's down 9 percent since. That one's on me."
+
+Where each part comes from (rule 1 of media/AI_HANDOFF.md, nothing is estimated or remembered):
+  * the call: the first sell, buy or hold call ("verdict" beat) in the timeline.json of yesterday's daily, from the show's own
+    artifact, only when a scheduled run on main made it and it is up on YouTube (publish.py's "posted" label). A sample or a
+    show nobody saw is never quoted;
+  * the price then: that story's own price, and only when the item's hourly rows still give exactly that price for that hour;
+  * the price now: the same measure (middle price of 7 hours, collector/weekly.ts smoothAt) at the end of today's 24 hours.
+
+It can never hold a show up: any trouble, a slow download, no call or a price that doesn't trace means `attach` leaves the
+episode as it was and the usual daily goes out. GOLDCANDLE_TRACK_RECORD=off turns it off.
+"""
+from __future__ import annotations
+import datetime as dt, json, math, os, pathlib, subprocess, tempfile
+
+import market_chart
+
+KIND = "daily"
+FLAT = 3             # percent: a smaller move is "barely moved"
+SCORED = {"sell": "down", "buy": "up", "wait": "up"}   # the direction that makes each call a good one (wait: hold what you have)
+SAID = {"sell": "sell", "buy": "buy", "wait": "hold"}
+# Prices read as the recap's middle price, so they compare like with like. Flips, crafts and side-by-side cards don't.
+LABELS = ("TOP GAINER", "TOP FALLER", "RECORD HIGH")
+WAIT_S = 90          # seconds for the download; slower than this and the daily goes out without it
+
+
+def on(env=None):
+    return (env if env is not None else os.environ).get("GOLDCANDLE_TRACK_RECORD", "on").strip().lower() not in ("off", "0", "no", "false")
+
+
+def gh(*args):
+    r = subprocess.run(["gh", *args], capture_output=True, text=True, timeout=WAIT_S)
+    if r.returncode: raise RuntimeError(r.stderr[-300:])
+    return r.stdout
+
+
+def last_show(key, ask=gh):
+    """The timeline (show plan) of the day before's daily as it was posted, or None."""
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    if not repo: return None
+    day = (dt.date.fromisoformat(key[:10]) - dt.timedelta(days=1)).isoformat(); name = f"goldcandle-live-{KIND}-{day}"
+    try: ask("api", f"repos/{repo}/labels/posted%20youtube%20goldcandle-113-{KIND}-{day}")
+    except RuntimeError: print("track record: yesterday's daily isn't on YouTube, so there is no call to follow up"); return None
+    runs = ask("api", f"/repos/{repo}/actions/artifacts?name={name}&per_page=100", "--jq",
+               '.artifacts[]|select(.expired==false and .workflow_run.head_branch=="main")|.workflow_run.id').split()
+    for run in runs:
+        if ask("api", f"/repos/{repo}/actions/runs/{run}", "--jq", ".event").strip() == "workflow_dispatch": continue
+        with tempfile.TemporaryDirectory() as tmp:
+            ask("run", "download", run, "-R", repo, "-n", name, "-D", tmp)
+            for f in pathlib.Path(tmp).rglob("timeline.json"): return json.loads(f.read_text(encoding="utf-8"))
+    return None
+
+
+def number(x): return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def call(timeline):
+    """dict(action, item, title, price, end) of the show's first call that can be scored, or None."""
+    end = ((timeline or {}).get("show") or {}).get("snapshot")
+    if not number(end): return None
+    for b in timeline.get("timeline") or []:
+        s = b.get("scene") or {}
+        if b.get("role") != "verdict" or b.get("verdict") not in SCORED or s.get("label") not in LABELS: continue
+        if s.get("item") is None or not number(s.get("after")) or s["after"] <= 0 or not s.get("title"): continue
+        return dict(action=b["verdict"], item=str(s["item"]), title=str(s["title"]), price=float(s["after"]), end=int(end))
+    return None
+
+
+def price_at(hours, end):
+    """The item's middle price over the 7 hours up to `end` (unix seconds), as the recaps say it, or None."""
+    H = end // 3600; pts = [(h, v) for h, v in market_chart.series(hours, end) if h > H - market_chart.SMOOTH]
+    return market_chart.middle([v for _, v in pts]) if len(pts) >= 3 and pts[-1][0] >= H - 2 else None
+
+
+def score(action, then, now):
+    """(whole percent since, "right" | "wrong" | "flat")."""
+    p = round((now / then - 1) * 100)
+    if abs(p) < FLAT: return p, "flat"
+    return p, "right" if ("up" if p > 0 else "down") == SCORED[action] else "wrong"
+
+
+def scene(last, hours, end, gold):
+    """The follow-up's scene (its strap and its facts; studio3d/show_script.py writes the line), or None with the reason."""
+    if not 12 * 3600 <= end - last["end"] <= 40 * 3600: return None, "yesterday's prices aren't about a day old"
+    then, now = price_at(hours, last["end"]), price_at(hours, end)
+    if then is None or now is None: return None, "no hourly prices for it"
+    if abs(then - last["price"]) > last["price"] * .001: return None, f"its rows say {gold(then)}, the show said {gold(last['price'])}"
+    p, how = score(last["action"], then, now)
+    metric = "FLAT" if how == "flat" else f"{'+' if p > 0 else '−'}{abs(p)}%"
+    return dict(label="YESTERDAY'S CALL", title=last["title"], metric=metric, tone="gold" if how == "flat" else "up" if p > 0 else "down",
+                before=then, after=now, before_label=gold(then), after_label=gold(now), strap_title=f"{last['title']}, {gold(then)} to {gold(now)}",
+                item=last["item"], call=last["action"], said=SAID[last["action"]], percent=abs(p), way="up" if p > 0 else "down", how=how,
+                voice="", note=f"Prices at {dt.datetime.fromtimestamp(last['end'], dt.timezone.utc):%Y-%m-%d %H:%MZ} and {dt.datetime.fromtimestamp(end, dt.timezone.utc):%Y-%m-%d %H:%MZ}"), ""
+
+
+def attach(ep, key, history, gold, last=None):
+    """Adds ep["yesterday"] (scene above) to a daily. history(item) -> its hourly rows; last() -> yesterday's timeline.
+    Never raises and never changes anything else: with no follow-up the usual daily goes out."""
+    if not ep or ep.get("kind") != KIND or not on(): return ep
+    try:
+        found = call((last or (lambda: last_show(key)))())
+        if not found: print("track record: no call to follow up"); return ep
+        s, why = scene(found, history(found["item"]), ep["snapshot"], gold)
+        if s: ep["yesterday"] = s; print("track record:", found["action"], found["title"], s["metric"], s["how"])
+        else: print("track record: left out,", found["title"] + ",", why)
+    except Exception as e:   # whatever it is, the daily goes out without it
+        print(f"track record: left out ({type(e).__name__}: {str(e)[:200]})")
+    return ep

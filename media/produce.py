@@ -795,6 +795,11 @@ def main():
                        after_patch=after_patch_card(get,now,(lambda f:json.loads((args.fixtures/("forum-"+f.replace("/","_"))).read_text())) if args.fixtures else None) if args.kind=="daily" else None,
                        gathering=gathering_card(get,now) if args.kind=="daily" else None,
                        event=event_card(get,catalog,key,args.kind,now) if args.kind in ("daily","weekly") else None)
+    if args.kind=="daily":   # Grix's track record (media/track_record.py): yesterday's call and its price since, or nothing
+        import track_record
+        saved=args.fixtures and args.fixtures/"last-show.json"
+        track_record.attach(ep,key,lambda item:(get(f"h64/{HOUSE}/{int(item)%64}.json").get("items",{}).get(str(item)) or {}).get("h",[]),short_gold,
+                            (lambda:json.loads(saved.read_text()) if saved.exists() else None) if args.fixtures else None)
     add_candles(ep,lambda shard:get(f"h64/{HOUSE}/{shard}.json"))
     if args.kind!="alert":add_index_charts(ep,lambda:get(f"index/{HOUSE}.json"))
     add_item_info(ep,catalog,get)
