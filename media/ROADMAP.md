@@ -527,7 +527,8 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
 - [ ] **F8. Safer mail in the addon.** Blizzard can put a "Temporary Economy Hold" on accounts that receive gold it suspects
   was bought (no trade, mail, guild bank or auction house, usually 72 hours), and players on the forums worry about being
   sent gold on purpose. The addon's Open all could pause on gold from a character that isn't yours, a guildmate or a known
-  buyer, and ask first. It never blocks; it asks. Size: S. Free.
+  buyer, and ask first. It never blocks; it asks. Size: S. Free. Status: built Dec 26 in Guilded PR 1971 (Open all asks before it
+  takes gold from someone you don't know), not merged and not seen in game yet; waits for Kevin's yes.
 - [x] **F9. Legacy talents and supply.** Bountiful Harvest gives gatherers more herbs, ore and leather; Reagent Economy removes
   reagent costs from class spells. A research note and one show segment on what our data shows for gathered materials and
   vendor reagents since launch, with no cause claimed. Size: S. Free. Done: merged Dec 23 (PR 374): note `docs/LEGACY_SUPPLY.md` (Blizzard's own words on both talents; Nov 18 to Dec 23 on the US PvP Horde house: herbs -24.8%, ores and bars +1.0%, leather -53.6%; reagents mixed and thin) and an optional GATHERED MATS card in the daily when herbs, ore and leather all moved the same way by 5% or more in seven days (`media/gathering.py`, about 6 of 29 days). No cause claimed. Switch `GOLDCANDLE_GATHERING=off`.
@@ -849,7 +850,12 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   Dec 21 has had Mags (A8), so his emotes, lights and close-up are untested. Severity: medium. Size: M. Status: open as A5 and A8. Done: guests' hands on the curved desk (PR 311) and Fenwick at the desk (PR 324), merged Dec 22; Mags checked in the Dec 22 raid test show (A8).
 - [ ] **P10. Skin and faces.** Grix's skin is one flat lime, his nose reads as a separate beige piece, and Fenwick's head is large
   for his shoulders in his close-up. The Grix friendly-look work (anchors thread, Dec 22) covers Grix; check Fenwick, Zip and Mags
-  against the same look once it lands. Severity: medium. Size: M. Status: note for the anchors work.
+  against the same look once it lands. Severity: medium. Size: M. Status: built Dec 26, branch
+  `claude/goldcandle-faces`, waits for Kevin's look at the stills and his yes: `studio3d/team_look.py` (stage pass, guests only) gives
+  Zip red-orange hair instead of salmon and a plain shirt front, Mags dark hair and a red suit at the shoulders instead of
+  grey and pink, all three one clean brow each instead of a row of beads, and a softer nose edge; Fenwick's head is a tenth
+  smaller on wider shoulders (`news_team.py`). `GOLDCANDLE_TEAM_LOOK=0` turns the stage pass off. After merge: look at the
+  first price alert, raid prep and Blizzard news show. Stills: `goldcandle-solo-2026-12-26/`.
 - [x] **P11. 15 pictures a second.** Goblins still move at 15 shown twice while graphics move at 30. Item 15 (RIFE) is merged
   behind a switch; Kevin compares 10 s both ways. Severity: medium. Size: S to decide. Status: on since Dec 23 (Kevin: "yees dadd the smoother motion"); about 25 more minutes per show; `GOLDCANDLE_RIFE=off` turns it off.
 - [x] **P12. Time words that don't fit the posting time.** Banks say "tonight", "Evening, goblins" and "Quite the morning", but
@@ -936,8 +942,9 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   same places. (c) Check: `joint_check.py` walks every frame of every show after all arm keys and reports each anchor's
   worst elbow (backward, sideways, over-folded), wrist and finger joint in the stage log ("STAGE joints"); tests in
   `test_joint_check.py`. On the Dec 22 saved scene it found, besides the elbows, a wrist folded 99 degrees (Grix, a two-shot)
-  and 86 (Mags, his close-up) and finger joints bent back 33 to 42 degrees. Still open: fix whatever the check reports
-  on a current show (the resting-hand passes in `hand_polish` and `stage_hands` still use the old solve); then turn on
+  and 86 (Mags, his close-up) and finger joints bent back 33 to 42 degrees. Dec 26: the check on the newest shows (daily, polish six and price alert of
+  Dec 25 and 26) is clean for Grix, and `joint_check.fix` brings Zip's forearm, the one thing over a limit, inside it (106 to 91
+  degrees, tried on the Dec 25 alert's own scene). Left: turn on
   `GOLDCANDLE_JOINT_STRICT=1` for test renders. Stills: `goldcandle-polish-2026-12-24b/`. Size: M.
 - [ ] **P26. Real movements vs ours (Kevin, Dec 24: "reseaech real movements and compwre eith our animationd i dtill have a
   feeling the rotations are the erong way").** Branch `claude/goldcandle-natural-arms`, PR waiting for Kevin's word.
