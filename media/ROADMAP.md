@@ -1032,8 +1032,11 @@ One pull request each, so Kevin can say yes to them one by one.
 - [ ] **G3. A question ending, tested for a week** against today's subscribe line (item 36, Kevin's words). Every other day
   Grix ends on his own call ("I'm selling. Are you? Tell me below."). Status: merged Dec 26 (PR 448) on
   Kevin's word; runs Dec 28 to Jan 3, then read the result in the results log and ask him which ending stays.
-- [ ] **G4. Watch time in the results:** where people stop watching. The watch time was never broken: YouTube counts it 2 to 3
-  days late. Status: merged Dec 26 (PR 445) on Kevin's word. Then: a line on the owner dashboard once there are readings.
+- [x] **G4. Watch time in the results:** where people stop watching. The watch time was never broken: YouTube counts it 2 to 3
+  days late. Status: merged Dec 26 (PR 445) on Kevin's word. First reading
+  Dec 26: YouTube gives the curve for 7 of the Dec 20 to 23 Shorts (32 to 105 views each, so rough). Biggest losses: the old
+  hello and hand-over lines (already gone since item 49) and the index line on two dailies. Next: [ ] once ten or more Shorts have
+  100 views, look again and bring Kevin one change; [ ] a line on the owner dashboard, its own yes.
 - [x] **G5. Own cover art for Price Alert and Faction Gap.** Status: merged Dec 26 (PR 446) on
   Kevin's word.
 - [ ] **G6. Two script tests never run on GitHub (found Dec 26).** In `studio3d/test_show_script.py`, every test written after
