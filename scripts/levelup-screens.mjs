@@ -7,6 +7,7 @@
  * Serves dist/ on 127.0.0.1 (prices come from the real data host) and, in English then French: 1 Explore > Markets >
  * Level up, 2 the route, 3 a step opened with its backup crafts, 4 the shopping list, 5 the recipes left out. It also
  * swaps a backup craft in, copies the list for the addon and checks both, and fails when a screen is wider than the phone.
+ * --log 1 also prints every picture as base64 lines in the run log.
  */
 import { createServer } from "node:http";
 import { mkdirSync, readFileSync, statSync } from "node:fs";
@@ -40,6 +41,7 @@ const url = `http://127.0.0.1:${o.port}/`;
 mkdirSync(o.out, { recursive: true });
 const browser = await chromium.launch();
 const problems = [];
+const shots = [];
 
 /** `profession`: the chip's place in the list (0 Alchemy ... 7 Tailoring). */
 async function run(lang, first, { width = 390, height = 844, profession = 7, from = "1", to = "300", theme = "dark" } = {}) {
@@ -54,7 +56,9 @@ async function run(lang, first, { width = 390, height = 844, profession = 7, fro
   const shot = async (name) => {
     if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) problems.push(`${who}: ${name} is wider than the screen`);
     await page.waitForTimeout(700);
-    await page.screenshot({ path: join(o.out, `${first + n++}-${name}-${lang}${width < 390 ? "-small" : ""}.jpg`), type: "jpeg", quality: 82 });
+    const path = join(o.out, `${first + n++}-${name}-${lang}${width < 390 ? "-small" : ""}.jpg`);
+    await page.screenshot({ path, type: "jpeg", quality: 82 });
+    shots.push(path);
   };
   await page.goto(url);
   await page.waitForSelector(".tabbar", { timeout: 60_000 });
@@ -117,6 +121,14 @@ await run("fr", 11, { profession: 3, from: "60", to: "225" });
 await run("fr", 21, { width: 320, height: 568, profession: 2, theme: "light" });
 await browser.close();
 server.close();
+if (o.log === "1") {
+  for (const path of shots) {
+    const b64 = readFileSync(path).toString("base64");
+    console.log(`SHOT-BEGIN ${path}`);
+    for (let i = 0; i < b64.length; i += 4000) console.log(`SHOT ${b64.slice(i, i + 4000)}`);
+    console.log(`SHOT-END ${path}`);
+  }
+}
 if (problems.length) {
   console.log("PROBLEMS:\n" + problems.join("\n"));
   process.exit(1);
