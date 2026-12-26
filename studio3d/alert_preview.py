@@ -20,7 +20,7 @@ os.environ["GOLDCANDLE_LENGTH"] = "short"
 import produce, show_script as S
 f = json.loads((fix / "fix.json").read_text())
 now = dt.datetime.fromtimestamp(f["now"], dt.timezone.utc)
-ep = produce.alert_episode(f["latest"], f["catalog"], f["key"], now, lambda _: f["shard"])
+ep = produce.alert_episode(f["latest"], f["catalog"], f["key"], now, lambda k: f["shards"].get(str(k), {}))
 if not ep: print(json.dumps(dict(error="no alert")))
 else:
     show = S.build({"alert": ep}, mode="short"); S.check(show, {"alert": ep})
@@ -44,8 +44,20 @@ def main(before, after, item_name, hour_iso, out):
     market, listed = rows[hour][2], rows[hour][3]
     avg = sum(r[2] for r in week) / len(week); sold = sum(rows[h][5] or 0 for h in range(hour - 23, hour + 1) if h in rows)
     latest = {"t": hour * 3600, "items": {str(item): [0, market, listed, 0, 0, avg, sold]}}
+    # what shares its recipes (media/alert_context.py), rebuilt the same way from each one's own hours, and its daily closes up to then
+    shards = {}; day = [r for r in (shard["items"][str(item)].get("d") or []) if r[0] < hour // 24]
+    def keep(i, h, d=()): shards.setdefault(int(i) % 64, {"items": {}})["items"][str(i)] = {"h": h, "d": list(d)}
+    keep(item, hours, day + [[hour // 24, market, market, market, market, listed, 0]])
+    import alert_context
+    near = {i for side in alert_context.neighbours(item, json.loads(alert_context.RECIPES.read_text())) for i in side}
+    for k in {int(i) % 64 for i in near}:
+        more = produce.fetch(f"h64/{produce.HOUSE}/{k}.json").get("items", {})
+        for i in (i for i in near if int(i) % 64 == k and i in more):
+            h = [r for r in more[i].get("h", []) if r[0] <= hour]; at = {r[0]: r for r in h}
+            if hour not in at or hour - 24 not in at: continue
+            keep(i, h); latest["items"][i] = [0, at[hour][2], at[hour][3], 0, at[hour - 24][2], at[hour][2], sum(at[x][5] or 0 for x in range(hour - 23, hour + 1) if x in at and len(at[x]) > 5)]
     fix = dict(now=hour * 3600 + 600, key=dt.datetime.fromtimestamp(hour * 3600, produce.ET).date().isoformat(), latest=latest,
-               catalog={str(item): catalog[str(item)]}, shard={"items": {str(item): {"h": hours}}})
+               catalog={i: catalog[i] for i in latest["items"] if i in catalog}, shards=shards)
     out.mkdir(parents=True, exist_ok=True); (out / "fix.json").write_text(json.dumps(fix))
     rep = dict(item=item_name, hour=hour_iso, rebuilt=dict(market=market, listed=listed, avg=round(avg), sold=sold))
     for side, tree in (("before", before), ("after", after)):
