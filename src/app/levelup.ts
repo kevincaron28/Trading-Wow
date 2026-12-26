@@ -1,4 +1,5 @@
-import { LEVEL_PROFESSIONS, MAX_SKILL, type RecipeChoice } from "../lib/leveling";
+import { ALL_PROFESSIONS } from "../lib/gathering";
+import { MAX_SKILL, type RecipeChoice } from "../lib/leveling";
 import { readJson, writeJson } from "../lib/storage";
 
 /** What the player told the Level up calculator about one profession. */
@@ -21,6 +22,8 @@ export interface LevelSettings {
   prices: "now" | "avg7";
   make: boolean;
   resale: boolean;
+  /** Mining: smelt bought ore where that gives points, and mine only the rest. */
+  smelt: boolean;
   by: Record<number, LevelChoices>;
 }
 
@@ -49,13 +52,14 @@ function readChoices(raw: Partial<LevelChoices> | undefined): LevelChoices {
 export function loadLevelSettings(): LevelSettings {
   const saved = readJson<Partial<LevelSettings> | null>(KEY, null);
   const by: Record<number, LevelChoices> = {};
-  for (const p of LEVEL_PROFESSIONS) if (saved?.by?.[p]) by[p] = readChoices(saved.by[p]);
+  for (const p of ALL_PROFESSIONS) if (saved?.by?.[p]) by[p] = readChoices(saved.by[p]);
   return {
-    profession: LEVEL_PROFESSIONS.includes(saved?.profession as never) ? saved!.profession! : LEVEL_PROFESSIONS[0],
+    profession: ALL_PROFESSIONS.includes(saved?.profession as never) ? saved!.profession! : ALL_PROFESSIONS[0]!,
     choice: CHOICES.includes(saved?.choice as RecipeChoice) ? saved!.choice! : "cheapest",
     prices: saved?.prices === "avg7" ? "avg7" : "now",
     make: saved?.make !== false,
     resale: saved?.resale === true,
+    smelt: saved?.smelt !== false,
     by,
   };
 }

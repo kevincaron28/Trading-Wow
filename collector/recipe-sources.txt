@@ -273,3 +273,20 @@ T245 Enchant Chest - Stats; Enchant Weapon - Greater Striking
 T250 Enchanted Leather; Enchanted Thorium; Enchant Gloves - Minor Haste
 V Minor Wizard Oil; Enchant 2H Weapon - Lesser Intellect; Enchant Boots - Minor Agility; Magic Mushroom; Polished Driftwood Icon; Tenets of the Silver Hand; Enchant Weapon - {Insight,Recovery,Revelation}; Glimmering Staff; Orb of Mystic Insight; Orb of Souls; Soulstaff; Enchant Bracer - Lesser Strength; Minor Mana Oil; Enchant Bracer - Lesser Deflection; Lesser Wizard Oil; Enchant Necklace - {Agility,Deflection,Healing Power,Spell Power,Strength}; Talons of Wrath; Totem of Ancestral Protection; Dreamstaff; Enchant Chest - Absorption; Radiant Staff; Truesilver Conduit; Twisting Essence Jar; Enchant Weapon - Dismantle; Enchant Chest - Retricutioner; Sigil of Innovation; Enchant Bracer - Deflection; Lesser Mana Oil; Enchant Shield - Greater Stamina; Conductive Shield Coating; Wizard Oil; Enchant Chest - Major Stamina; Brilliant Wand; Enchant Cloak - Superior Defense; Sigil of Flowing Waters; Enchant 2H Weapon - Agility; Enchant Bracer - Mana Regeneration; Enchant Weapon - Agility; Enchant Weapon - Strength; Runed Arcanite Rod; Enchant Gloves - Lotus Claw
 Q Enchanted Lute; Enchant Bracer - Lesser Agility; Enchant Bracer - Lesser Healing Power
+
+# Smelting, from "Forever mining techniques": the skill each bar asks for. The ones that give no point any more once learned
+# (steel, mithril, dark iron...) and the camp objects are listed with their skill so that the builder can leave them out.
+[Mining]
+A Copper Bar
+T20 Lodestone
+T65 Tin Bar; Bronze Bar
+T75 Silver Bar
+T125 Iron Bar
+T140 Rock Garden
+T155 Gold Bar
+T165 Steel Bar
+T175 Mithril Bar
+T230 Truesilver Bar; Dark Iron Bar
+T250 Thorium Bar
+T275 Azerothium Bar
+T300 Heavy Thorium Bar; Elementium Bar; Molten Foundry; Smelt Obsidian-Infused Thorium Bar

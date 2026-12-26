@@ -6,7 +6,9 @@ import { houseId, openChart, setState, useStore } from "../app/store";
 import { PROFESSIONS } from "../lib/crafting";
 import { itemLang, loc, localeOf, t } from "../lib/i18n";
 import { lt, type LevelText } from "../lib/lang/levelup";
-import { LEVEL_PROFESSIONS, RANKS, addonList, houseBack, listByDay, parseLeveling, planLevels, shoppingList, type BuyRow, type LevelBackup, type LevelFile, type LevelPlan, type LevelRecipe, type LevelStep, type RecipeBuy, type RecipeChoice } from "../lib/leveling";
+import { MINING, addonList, houseBack, listByDay, parseLeveling, planLevels, shoppingList, type BuyRow, type LevelBackup, type LevelFile, type LevelPlan, type LevelRecipe, type LevelStep, type RecipeBuy, type RecipeChoice, ranksOf, trainStops, type Rank } from "../lib/leveling";
+import { GATHER_TOOLS, type Habitat } from "../data/gathering";
+import { PRIMARY_PROFESSIONS, SECONDARY_PROFESSIONS, gatherGuide, isGathering, skinnableLevel, type GuideStep } from "../lib/gathering";
 import { formatMoney } from "../lib/money";
 import { houseCut, salesPerDay } from "../lib/quotes";
 import { useAsync, useCatalog, useHistories, useMeta, useQuotes, useRecipes } from "./data";
@@ -25,6 +27,8 @@ const without = (list: readonly number[], id: number): number[] => list.filter((
 /**
  * Level up calculator (26 Dec 2026, ROADMAP item 51): Explore > Markets > Level up. The route, the backup crafts and the
  * list come from src/lib/leveling.ts; this view keeps what the player picks and shows what is estimated or not known.
+ * Mining, Herbalism, Skinning and Fishing get a guide of what to gather and where (src/lib/gathering.ts); Mining can also
+ * smelt bought ore where that gives points.
  */
 export function LevelUpView() {
   const s = useStore();
@@ -39,6 +43,9 @@ export function LevelUpView() {
   const [settings, setSettingsState] = useState(loadLevelSettings);
   const setSettings = (patch: Partial<LevelSettings>) => setSettingsState((old) => { const next = { ...old, ...patch }; saveLevelSettings(next); return next; });
   const { profession } = settings;
+  const mining = profession === MINING;
+  // Only a guide: nothing to craft, or a miner who doesn't want to buy ore.
+  const guideOnly = isGathering(profession) && !(mining && settings.smelt);
   const mine = settings.by[profession] ?? NO_CHOICES;
   const setMine = (patch: Partial<LevelChoices>) => setSettingsState((old) => {
     const next = { ...old, by: { ...old.by, [old.profession]: { ...(old.by[old.profession] ?? NO_CHOICES), ...patch } } };
@@ -66,7 +73,8 @@ export function LevelUpView() {
       known: new Set(mine.known), skip: new Set(mine.skip), pins: mine.pins, choiceFor: new Map(mine.buy),
     };
   }, [quotes.data, book.data, s.priceField, s.faction, settings]);
-  const plan = useMemo(() => (options && recipes.data ? planLevels(recipes.data, options) : null), [options, recipes.data]);
+  const plan = useMemo(() => (!guideOnly && options && recipes.data ? planLevels(recipes.data, options) : null), [guideOnly, options, recipes.data]);
+  const side = s.faction === "blackwater" ? undefined : s.faction;
 
   // What the crafts nobody needs could bring on the house, and only when that beats a merchant.
   const atHouse = plan ? houseBack(plan.leftovers, (id) => {
@@ -164,44 +172,102 @@ export function LevelUpView() {
     );
   };
 
-  /** The route in order: crafts, a stop before each rank's cap, and the points nothing covers. */
-  const route = (p: LevelPlan) => {
-    const rows: { at: number; order: number; el: preact.JSX.Element }[] = p.steps.map((st) => ({ at: st.from, order: 1, el: step(st) }));
-    for (const g of p.gaps) rows.push({ at: g.from, order: 1, el: <li key={`gap${g.from}`} class="lv-note lv-gap">{x("gap", { from: g.from, to: g.to })}</li> });
-    for (const r of p.stops) {
-      // Shown before the step that crosses the cap.
-      const at = [...p.steps].reverse().find((st) => st.from <= r.cap)?.from ?? r.cap;
-      rows.push({ at, order: 0, el: <li key={`stop${r.cap}`} class="lv-note"><Icon name="star" size={16} /> <span>{x("stop", { cap: r.cap, skill: r.skill, level: r.level })} ({r.cost == null ? x("priceUnknown") : money(r.cost)})</span></li> });
-    }
-    return rows.sort((a, b) => a.at - b.at || a.order - b.order).map((r) => r.el);
+  /** "Shandrina (Ashenvale)": who has a rank's book or quest, on the player's side when that is known. */
+  const whoHas = (r: Rank) => (r.who ?? []).filter(([, , of]) => !side || !of || of === side).map(([who, zone]) => `${who} (${zone})`).join(", ");
+  const stopText = (r: Rank) => {
+    if (r.quest) return x("stopQuest", { cap: r.cap, quest: r.quest, who: whoHas(r), level: r.level });
+    const price = r.cost == null ? x("priceUnknown") : money(r.cost);
+    if (r.book) return `${x("stopBook", { cap: r.cap, item: itemName(r.book), who: whoHas(r), skill: r.skill })}${r.level ? `, ${x("charLevel", { level: r.level })}` : ""} (${price})`;
+    return `${r.level ? x("stop", { cap: r.cap, skill: r.skill, level: r.level }) : x("stopNoLevel", { cap: r.cap, skill: r.skill })} (${price})`;
   };
+
+  const HABITAT: Readonly<Record<Habitat, LevelText>> = { open: "hOpen", trees: "hTrees", hills: "hHills", water: "hWater", buildings: "hBuildings", graves: "hGraves", caves: "hCaves" };
+  const worth = (id: number) => { const q = quotes.data?.get(id); return q && q.auctions > 0 ? <Money copper={q[s.priceField]} lang={lang} short /> : null; };
+  const thing = (id: number, name: string, sub: string) => (
+    <li key={`${id}-${sub}`}>
+      <button type="button" class="reagent lv-node" onClick={() => openChart(id)}>
+        <ItemIcon item={catalog.data?.get(id)} meta={meta.data} size={20} />
+        <span class="reagent-name">{name}{sub && <span class="sub">{sub}</span>}</span>
+        <span class="reagent-price">{worth(id)}</span>
+      </button>
+    </li>
+  );
+  /** One stretch of skill of a gathering guide: where to go, then what gives points there. */
+  const guideStep = (g: GuideStep) => (
+    <li key={`guide${g.from}`} class="lv-guide">
+      <p class="lv-guide-head"><b class="lv-skill">{g.from} → {g.to}</b> <span>{g.zones.join(", ")}</span></p>
+      {g.nodes.length > 0 && <ul class="reagents">{g.nodes.map((n) => thing(n.item, itemName(n.item) + (n.vein ? ` (${x(n.vein === "small" ? "veinSmall" : "veinRich")})` : ""), [x("fromSkill", { n: n.min }), n.habitat ? x(HABITAT[n.habitat]) : ""].filter(Boolean).join(" · ")))}</ul>}
+      {g.beasts.length > 0 && <ul class="lv-beasts">{g.beasts.map((b) => (
+        <li key={`${b.zone}${b.from}`}><b>{b.names.join(", ")}</b><span class="muted">{b.zone} · {x("beastLevel", { from: b.levels[0], to: b.levels[1] })} · {b.from} → {b.to}</span></li>
+      ))}</ul>}
+      {g.fish && (<>
+        {g.fish.cast > 1 && <p class="muted small">{x("cast", { n: g.fish.cast })}</p>}
+        {g.fish.sure > 0 && <p class="muted small">{x("sure", { n: g.fish.sure })}</p>}
+        {g.fish.lure && <p class="muted small">{x("lure", { item: itemName(g.fish.lure.item), n: g.fish.lure.plus, price: money(g.fish.lure.copper) })}</p>}
+        <p class="sheet-label">{x("fishFor")}</p>
+        <ul class="reagents">{g.fish.fish.map((id) => thing(id, itemName(id), ""))}</ul>
+      </>)}
+    </li>
+  );
+  /** Rows in order of skill, each training stop before the row that crosses its cap. */
+  const inOrder = (rows: { at: number; el: preact.JSX.Element }[], stops: readonly Rank[]) => {
+    const all = rows.map((r) => ({ ...r, order: 1 }));
+    for (const r of stops) {
+      const at = Math.max(...rows.filter((x) => x.at <= r.cap).map((x) => x.at));
+      all.push({ at: Number.isFinite(at) ? at : r.cap, order: 0, el: <li key={`stop${r.cap}`} class="lv-note"><Icon name="star" size={16} /> <span>{stopText(r)}</span></li> });
+    }
+    return all.sort((a, b) => a.at - b.at || a.order - b.order).map((r) => r.el);
+  };
+  const guide = (from: number, to: number) => gatherGuide(profession, from, to, side).map((g) => ({ at: g.from, el: guideStep(g) }));
+  /** The route in order: crafts, a stop before each rank's cap, and the points nothing covers (a miner mines those). */
+  const route = (p: LevelPlan) => inOrder([
+    ...p.steps.map((st) => ({ at: st.from, el: step(st) })),
+    ...p.gaps.flatMap((g) => (mining ? guide(g.from, g.to) : [{ at: g.from, el: <li key={`gap${g.from}`} class="lv-note lv-gap">{x("gap", { from: g.from, to: g.to })}</li> }])),
+  ], p.stops);
+  const tool = GATHER_TOOLS[profession];
 
   return (
     <div class="levelup">
       <div class="hint">
-        <p>{x("hint")}</p>
-        <div class="chips small" role="tablist">
-          {LEVEL_PROFESSIONS.map((p) => (
-            <button type="button" role="tab" aria-selected={p === profession} class={p === profession ? "chip on" : "chip"} onClick={() => setSettings({ profession: p })}>{loc(PROFESSIONS[p]!, lang)}</button>
-          ))}
-        </div>
+        <p>{x(guideOnly ? "gatherHint" : "hint")}{guideOnly && profession !== 393 ? ` ${x("worthHint")}` : ""}</p>
+        {([["primary", PRIMARY_PROFESSIONS], ["secondary", SECONDARY_PROFESSIONS]] as const).map(([label, list]) => (<>
+          <p class="sheet-label">{x(label)}</p>
+          <div class="chips small wrap lv-profs" role="tablist" aria-label={x(label)}>
+            {list.map((p) => (
+              <button type="button" role="tab" data-profession={p} aria-selected={p === profession} class={p === profession ? "chip on" : "chip"} onClick={() => setSettings({ profession: p })}>{loc(PROFESSIONS[p]!, lang)}</button>
+            ))}
+          </div>
+        </>))}
         <div class="lv-range">
           <SkillField label={x("skill")} value={mine.from} lo={1} onChange={(from) => setMine({ from })} />
           <SkillField label={x("goal")} value={mine.to} lo={1} onChange={(to) => setMine({ to })} />
         </div>
-        {chips("recipesFrom", settings.choice, SOURCES, (choice) => setSettings({ choice }))}
-        {chips("prices", settings.prices, [["now", "now"], ["avg7", "avg7"]], (prices) => setSettings({ prices }))}
-        <label class="toggle lv-toggle"><input type="checkbox" checked={settings.make} onChange={(e) => setSettings({ make: e.currentTarget.checked })} /> {x("make")}</label>
-        <label class="toggle lv-toggle"><input type="checkbox" checked={settings.resale} onChange={(e) => setSettings({ resale: e.currentTarget.checked })} /> {x("resale")}</label>
+        {mining && <label class="toggle lv-toggle"><input type="checkbox" checked={settings.smelt} onChange={(e) => setSettings({ smelt: e.currentTarget.checked })} /> {x("smelt")}</label>}
+        {!guideOnly && (<>
+          {!mining && chips("recipesFrom", settings.choice, SOURCES, (choice) => setSettings({ choice }))}
+          {chips("prices", settings.prices, [["now", "now"], ["avg7", "avg7"]], (prices) => setSettings({ prices }))}
+          <label class="toggle lv-toggle"><input type="checkbox" checked={settings.make} onChange={(e) => setSettings({ make: e.currentTarget.checked })} /> {x("make")}</label>
+          <label class="toggle lv-toggle"><input type="checkbox" checked={settings.resale} onChange={(e) => setSettings({ resale: e.currentTarget.checked })} /> {x("resale")}</label>
+        </>)}
       </div>
-      {!plan || !catalog.data ? <Loading text={t(lang, "loading")} /> : plan.wanted === 0 ? <p class="state-msg">{x("none")}</p> : (<>
+      {isGathering(profession) && catalog.data && mine.from < mine.to && (
+        <div class="craft-card lv-need">
+          <p>{tool ? <><b>{x("need")}</b> {itemName(tool[0])} ({money(tool[1])})</> : x("noTool")}</p>
+          {profession === 393 && <p>{x("beastsNow", { n: mine.from, level: skinnableLevel(mine.from) })}</p>}
+        </div>
+      )}
+      {guideOnly ? (!catalog.data ? <Loading text={t(lang, "loading")} /> : mine.from >= mine.to ? <p class="state-msg">{x("none")}</p> : (<>
+        <ul class="rows">{inOrder(guide(mine.from, mine.to), trainStops(profession, mine.from, mine.to))}</ul>
+        <p class="hint">{x("gatherNote")}</p>
+        <p class="hint">{x("gatherSource")}</p>
+      </>)) : !plan || !catalog.data ? <Loading text={t(lang, "loading")} /> : plan.wanted === 0 ? <p class="state-msg">{x("none")}</p> : (<>
         <div class="craft-card lv-total" data-total={plan.total}>
           <p class="sheet-label">{x("spend")}</p>
           <p class="lv-sum"><Money copper={settings.resale ? Math.max(0, plan.total - plan.back) : plan.total} lang={lang} short /></p>
           <dl class="stats">
             <div><dt>{x("materials")}</dt><dd><Money copper={plan.materials} lang={lang} short /></dd></div>
             <div><dt>{x("recipes")}</dt><dd><Money copper={plan.recipes} lang={lang} short /></dd></div>
-            {plan.stops.length > 0 && <div><dt>{x("training")}</dt><dd>{plan.stops.some((r) => r.cost == null) ? x("priceUnknown") : <Money copper={plan.training} lang={lang} short />}</dd></div>}
+            {plan.stops.length > 0 && <div><dt>{x("training")}</dt><dd>{plan.stops.every((r) => r.cost == null) ? x("priceUnknown") : <Money copper={plan.training} lang={lang} short />}</dd></div>}
             {settings.resale && <div><dt>{x("merchant")}</dt><dd class="up"><Money copper={-plan.back} lang={lang} short /></dd></div>}
           </dl>
           <p class="muted small"><span class="lv-cap">{crafts(plan.crafts)}</span>. {!settings.resale && plan.back > 0 ? x("back", { price: money(plan.back) }) : ""}</p>
@@ -210,7 +276,7 @@ export function LevelUpView() {
           {plan.stops.some((r) => r.cost == null) && <p class="muted small">{x("trainingUnknown")}</p>}
         </div>
         <ul class="rows">{route(plan)}</ul>
-        <ShoppingCard plan={plan} title={loc(PROFESSIONS[profession]!, lang)} house={house} listed={(id) => quotes.data?.get(id)?.listed ?? 0} />
+        <ShoppingCard plan={plan} caps={ranksOf(profession).map((r) => r.cap)} title={loc(PROFESSIONS[profession]!, lang)} house={house} listed={(id) => quotes.data?.get(id)?.listed ?? 0} />
         {plan.leftOut.length > 0 && (
           <div class="craft-card">
             <button type="button" class="lv-fold" aria-expanded={showLeft} onClick={() => setShowLeft(!showLeft)}>
@@ -235,6 +301,7 @@ export function LevelUpView() {
         {changed && <button type="button" class="btn ghost lv-reset" onClick={() => setMine({ known: [], skip: [], pins: [], buy: [] })}>{x("reset")}</button>}
         <p class="hint">{x("notes")}</p>
         <p class="hint">{x("source")}</p>
+        {mining && <p class="hint">{x("gatherNote")} {x("gatherSource")}</p>}
       </>)}
     </div>
   );
@@ -254,7 +321,7 @@ function SkillField({ label, value, lo, onChange }: { label: string; value: numb
 }
 
 /** What to buy for the whole route or up to a training stop: auction house and merchants apart, with the copy for the addon. */
-function ShoppingCard({ plan, title, house, listed }: { plan: LevelPlan; title: string; house: number; listed: (id: number) => number }) {
+function ShoppingCard({ plan, caps, title, house, listed }: { plan: LevelPlan; caps: number[]; title: string; house: number; listed: (id: number) => number }) {
   const s = useStore();
   const lang = s.lang;
   const catalog = useCatalog();
@@ -265,8 +332,8 @@ function ShoppingCard({ plan, title, house, listed }: { plan: LevelPlan; title: 
   const x = (key: LevelText, values?: Record<string, string | number>) => lt(lang, key, values);
   const first = plan.steps[0]?.from ?? 1;
   const last = plan.steps[plan.steps.length - 1]?.to ?? 1;
-  const stops = RANKS.map((r) => r.cap).filter((cap) => cap > first && cap < last);
-  const upTo = until != null && stops.includes(until as never) ? until : null;
+  const stops = caps.filter((cap) => cap > first && cap < last);
+  const upTo = until != null && stops.includes(until) ? until : null;
   const rows = useMemo(() => shoppingList(plan, upTo ?? undefined), [plan, upTo]);
   useEffect(() => setNote(null), [rows]);
   if (!rows.length) return null;

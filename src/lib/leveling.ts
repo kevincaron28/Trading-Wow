@@ -57,21 +57,57 @@ export function parseLeveling(file: LevelFile): LevelRecipe[] {
   }));
 }
 
-/** Professions the calculator covers, in the app's usual order. */
+/** Professions raised with crafts alone. Mining's smelting gives points up to 140 and from 155 to 185 (see gathering.ts). */
 export const LEVEL_PROFESSIONS = [171, 164, 185, 333, 202, 129, 165, 197] as const;
+export const MINING = 186;
 export const MAX_SKILL = 300;
 
-/**
- * Training ranks: the skill a rank stops at, the skill and character level it asks for, and what the trainer charges
- * (copper). Ranks from Icy Veins' and wow-professions.com's WoW Forever guides, 26 Dec 2026. Cooking and First Aid learn
- * their later ranks another way in the original game (a book, a quest), so their price is not known here.
- */
-export const RANKS = [
+/** How the next rank is learned: from a trainer, from a book a merchant sells, or as a quest's reward. */
+export interface Rank {
+  /** The skill the rank before stops at. */
+  cap: number;
+  /** Skill and character level it asks for; level 0 when no source names one. */
+  skill: number;
+  level: number;
+  /** Copper, null when not known; a quest costs nothing. */
+  cost: number | null;
+  /** The book, its English name's quest, and who has it: [name, zone, side]. */
+  book?: number;
+  quest?: string;
+  who?: readonly (readonly [string, string, ("alliance" | "horde")?])[];
+}
+
+/** Ranks and prices from Icy Veins' and wow-professions.com's WoW Forever guides, 26 Dec 2026. */
+export const RANKS: readonly Rank[] = [
   { cap: 75, skill: 50, level: 10, cost: 500 },
   { cap: 150, skill: 125, level: 20, cost: 5_000 },
   { cap: 225, skill: 200, level: 35, cost: 50_000 },
-] as const;
-const RANK_PRICE_UNKNOWN = new Set([185, 129]);
+];
+/** Gathering asks for lower character levels (Icy Veins' overview); no source gives what the trainers charge. */
+const GATHER_RANKS: readonly Rank[] = [
+  { cap: 75, skill: 50, level: 0, cost: null },
+  { cap: 150, skill: 125, level: 10, cost: null },
+  { cap: 225, skill: 200, level: 25, cost: null },
+];
+/**
+ * Cooking, First Aid and Fishing: a trainer, then a book, then a quest (Warcraft Wiki's Forever pages). The books' price and
+ * the skill and level they ask for are the game's own (the items' tooltips).
+ */
+const secondary = (book: number, level: number, sellers: NonNullable<Rank["who"]>, quest: string, givers: NonNullable<Rank["who"]>): readonly Rank[] => [
+  { cap: 75, skill: 50, level: 0, cost: null },
+  { cap: 150, skill: 125, level, cost: 10_000, book, who: sellers },
+  { cap: 225, skill: 225, level: 35, cost: 0, quest, who: givers },
+];
+const OTHER_RANKS: Readonly<Record<number, readonly Rank[]>> = {
+  182: GATHER_RANKS, 186: GATHER_RANKS, 393: GATHER_RANKS,
+  185: secondary(16072, 0, [["Shandrina", "Ashenvale", "alliance"], ["Wulan", "Desolace", "horde"]], "Clamlette Surprise", [["Dirge Quikcleave", "Tanaris"]]),
+  129: secondary(16084, 0, [["Deneb Walker", "Arathi Highlands", "alliance"], ["Balai Lok'Wein", "Dustwallow Marsh", "horde"]], "Triage", [["Doctor Gustaf VanHowzen", "Dustwallow Marsh", "alliance"], ["Doctor Gregory Victor", "Arathi Highlands", "horde"]]),
+  356: secondary(16083, 20, [["Old Man Heming", "Stranglethorn Vale"]], "Nat Pagle, Angler Extreme", [["Nat Pagle", "Dustwallow Marsh"]]),
+};
+export const ranksOf = (profession: number): readonly Rank[] => OTHER_RANKS[profession] ?? RANKS;
+
+/** The ranks to train between two skills. */
+export const trainStops = (profession: number, from: number, to: number): Rank[] => ranksOf(profession).filter((r) => from <= r.cap && r.cap < to);
 
 /** Chance that a craft gives a point at `skill`: 1 below yellow, then down to 0 at grey (the addon's `ns.skillChance`). */
 export function skillChance(r: Pick<LevelRecipe, "yellow" | "grey">, skill: number): number {
@@ -193,14 +229,13 @@ export interface LevelStep {
   backups: LevelBackup[];
 }
 
-/** A stop to train the next rank before `cap`. */
-export interface TrainStop { cap: number; skill: number; level: number; cost: number | null }
 /** Skill points no usable craft gives. */
 export interface LevelGap { from: number; to: number }
 
 export interface LevelPlan {
   steps: LevelStep[];
-  stops: TrainStop[];
+  /** Where the next rank is due. */
+  stops: Rank[];
   gaps: LevelGap[];
   materials: number;
   recipes: number;
@@ -377,7 +412,7 @@ export function planLevels(recipes: readonly LevelRecipe[], options: LevelOption
   }));
   const settled = settle(steps);
   settled.costs.forEach((cost, i) => { steps[i]!.cost = cost; });
-  const stops = RANKS.filter((r) => from <= r.cap && r.cap < to).map((r): TrainStop => ({ cap: r.cap, skill: r.skill, level: r.level, cost: RANK_PRICE_UNKNOWN.has(o.profession) ? null : r.cost }));
+  const stops = trainStops(o.profession, from, to);
   const materials = settled.costs.reduce((n, c) => n + c, 0);
   const bought = steps.reduce((n, s) => n + (s.buy?.price ?? 0), 0);
   const training = stops.reduce((n, s) => n + (s.cost ?? 0), 0);
