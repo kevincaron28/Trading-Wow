@@ -12,13 +12,16 @@ on:
       runs:
         description: 'Show run ids, space separated (newest anchors first)'
         default: ''
+      to:
+        description: 'Branch to copy to (it is replaced); another name keeps the scenes already on studio3d-anchor-blends'
+        default: 'studio3d-anchor-blends'
 
 permissions:
   contents: write   # the studio3d-anchor-blends branch
   actions: read     # artifacts of earlier show runs
 
 concurrency:
-  group: anchor-blends
+  group: anchor-blends-${{ github.event.inputs.to || 'studio3d-anchor-blends' }}
   cancel-in-progress: true
 
 jobs:
@@ -49,10 +52,13 @@ jobs:
           find . -name '*.wav' -delete
           du -sh .
       - name: Push to the studio3d-anchor-blends branch (R&D, not social media)
+        env:
+          TO: ${{ github.event.inputs.to || 'studio3d-anchor-blends' }}
         run: |
           set -e
+          [[ "$TO" =~ ^studio3d-anchor-blends[a-z0-9-]*$ ]] || { echo "Only a studio3d-anchor-blends branch may be replaced, not $TO"; exit 1; }
           cd "$RUNNER_TEMP/out"
-          git init -q && git checkout -q -b studio3d-anchor-blends
+          git init -q && git checkout -q -b "$TO"
           echo "Copied by run ${GITHUB_RUN_NUMBER} from ${GITHUB_SHA}" > README.txt
           git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "Anchor scenes run ${GITHUB_RUN_NUMBER}"
-          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" studio3d-anchor-blends
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" "$TO"

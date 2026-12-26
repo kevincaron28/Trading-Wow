@@ -82,16 +82,18 @@ def find(episode, current, runs, artifacts_of, read_plan, now):
     return None
 
 
-def unfinished(runs, artifacts_of, read_plan, posted, now):
+def unfinished(runs, artifacts_of, read_plan, posted, now, mine=lambda episode: True):
     """The newest show a run started and never finished: {"episode", "files"} or None. It is finished first, whatever its
     own start window says (Dec 21: an alert that failed at 8 PM would otherwise never have been made, because alerts only
-    start before 8 PM). posted(episode) is True once YouTube has it."""
+    start before 8 PM). posted(episode) is True once YouTube has it; mine(episode): whether this line of shows makes it."""
     for r in candidates(runs, 1 << 62, now):
         live = {a["name"]: a for a in artifacts_of(r["id"]) if not a.get("expired")}
         if "show-plan" not in live:
             continue
         files = read_plan(r["id"], live["show-plan"])
         ep = json.loads(files.get("publication.json", b"{}")).get("episode_id")
+        if not mine(ep):
+            continue
         chain = json.loads(files["resume.json"]) if "resume.json" in files else {"frames_from": []}
         if stale(ep, chain.get("root"), r, runs, now):
             continue
@@ -177,7 +179,7 @@ def main():
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     if a.cmd == "find":
         try:
-            runs = api(f"repos/{repo}/actions/workflows/{WORKFLOW}/runs?branch=main&per_page=30")["workflow_runs"]
+            runs = api(f"repos/{repo}/actions/workflows/{WORKFLOW}/runs?branch=main&per_page=100")["workflow_runs"]
             r = find(a.episode, a.run, runs, artifacts_of(repo), read_plan(repo), dt.datetime.now(dt.timezone.utc))
         except (RuntimeError, KeyError, ValueError, zipfile.BadZipFile) as e:
             print(f"No resume ({e}); the show renders from the start."); r = None

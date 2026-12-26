@@ -79,6 +79,8 @@ class UnfinishedTests(unittest.TestCase):
         self.assertEqual(json.loads(got["files"]["publication.json"])["episode_id"], alert)
         got = rr.unfinished([run(30), run(20)], a.get, read, lambda ep: ep == alert, NOW)   # posted already: next one
         self.assertEqual(json.loads(got["files"]["publication.json"])["episode_id"], EP)
+        got = rr.unfinished([run(30), run(20)], a.get, read, lambda ep: False, NOW, mine=lambda ep: "-daily-" in ep)   # the scheduled line leaves the alert to the news line
+        self.assertEqual(json.loads(got["files"]["publication.json"])["episode_id"], EP)
         self.assertIsNone(rr.unfinished([run(30, "success")], a.get, read, lambda ep: False, NOW))
         self.assertIsNone(rr.unfinished([run(30)], {30: arts("show-plan")}.get, read, lambda ep: False, NOW))   # no scene yet
 
@@ -89,10 +91,10 @@ class PickTests(unittest.TestCase):
         files = {"publication.json": json.dumps({"episode_id": "goldcandle-113-alert-2026-12-21"}).encode()}
         with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": "x/y"}), \
                 mock.patch.object(rr, "api", lambda path: {"workflow_runs": []}), \
-                mock.patch.object(rr, "unfinished", lambda *a: {"episode": "goldcandle-113-alert-2026-12-21", "files": files}):
+                mock.patch.object(rr, "unfinished", lambda *a, **k: {"episode": "goldcandle-113-alert-2026-12-21", "files": files}):
             self.assertEqual(show_pick.finish_first(NOW, pathlib.Path(d)), ("alert", "2026-12-21"))
             self.assertTrue((pathlib.Path(d) / "alert" / "publication.json").exists())
-            with mock.patch.object(rr, "unfinished", lambda *a: None):
+            with mock.patch.object(rr, "unfinished", lambda *a, **k: None):
                 self.assertIsNone(show_pick.finish_first(NOW, pathlib.Path(d)))
 
 
@@ -125,7 +127,7 @@ class WatchTests(unittest.TestCase):
         def gh(*args, body=None):
             calls.append(args)
             path = args[-1] if not args[0].startswith("-") else args[2]
-            if path.endswith("/runs?branch=main&per_page=30"):
+            if path.endswith("/runs?branch=main&per_page=100"):
                 return {"workflow_runs": [failed] if rw.SHOW in path else []}
             if "/jobs" in path:
                 return jobs

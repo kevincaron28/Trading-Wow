@@ -59,10 +59,6 @@ class ReactCuts(unittest.TestCase):
         self.assertEqual(S3.shot_at(b, S3.first_stories(b), 14.8)[1], "chart")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class LongHolds(unittest.TestCase):
     # Dec 26 (Kevin's polish pick): the daily's index board held about 10 s, the raid prep shopping list about 9 s
     def long_show(self, fig=None):
@@ -105,3 +101,7 @@ class Transitions(unittest.TestCase):
         b = self.alert(); cuts(b)
         self.assertNotIn("react", b[3])   # hands straight to the next card
         self.assertIn("react", b[4])      # the last card keeps its cut on the figure
+
+
+if __name__ == "__main__":
+    unittest.main()

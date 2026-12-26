@@ -13,9 +13,10 @@ on:
     # Minute 29: after the collector (:00) and the 3D episode planner (:17).
     - cron: '29 * * * *'
   repository_dispatch:
-    # goldcandle-alert: sent by the 3D episode workflow when a breaking alert is due. It joins the one queue like any
-    # other check; show_pick.py then picks the alert or whatever else is more urgent.
-    types: [collector-check, goldcandle-alert]
+    # Two lines (media/show_queue_lines.py): collector-check and the schedule start the scheduled shows; goldcandle-alert
+    # (sent by the 3D episode workflow when a breaking alert is due) and goldcandle-news-check (goldcandle-news-start.yml,
+    # after every collector-check) start alerts and news. show_pick.py then picks the most urgent of its line.
+    types: [collector-check, goldcandle-alert, goldcandle-news-check]
   workflow_dispatch:
     inputs:
       key:
@@ -51,10 +52,11 @@ permissions:
   actions: read
 
 concurrency:
-  # Every posting show, alerts included, is in one queue: one at a time, so each gets all the free runners and Kevin's PC
-  # (Kevin, Dec 19). GitHub keeps only the newest waiting run; that loses nothing, because a run picks what to make when it
-  # starts (show_pick.py). Hand-started and push runs replace their older copy.
-  group: studio3d-show-${{ github.ref }}-${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 'auto' || (inputs.reuse_run && 'look' || 'review') }}
+  # Two lines of posting shows (media/ROADMAP.md F18): scheduled shows in one, alerts and news in the other, so neither waits
+  # for the other. One show at a time in each (Kevin, Dec 19). GitHub keeps only the newest waiting run of a line; that loses
+  # nothing, because a run picks what to make when it starts (show_pick.py). Repository variable GOLDCANDLE_TWO_LINES=off puts
+  # them back in one line. Hand-started and push runs replace their older copy.
+  group: studio3d-show-${{ github.ref }}-${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && (vars.GOLDCANDLE_TWO_LINES != 'off' && github.event_name == 'repository_dispatch' && github.event.action != 'collector-check' && 'auto-news' || 'auto') || (inputs.reuse_run && 'look' || 'review') }}
   cancel-in-progress: ${{ github.event_name != 'schedule' && github.event_name != 'repository_dispatch' }}
 
 env:
@@ -62,6 +64,9 @@ env:
   WORK: /home/runner/studio-work
   BLENDER_USER_RESOURCES: ${{ github.workspace }}/../studio-tools/blender-user
   AUTO: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && 'true' || '' }}
+  # The line this run is in: shows, news, or all when they share one line (and for hand-started runs).
+  LINE: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && vars.GOLDCANDLE_TWO_LINES != 'off' && (github.event_name == 'repository_dispatch' && github.event.action != 'collector-check' && 'news' || 'shows') || 'all' }}
+  GOLDCANDLE_TWO_LINES: ${{ vars.GOLDCANDLE_TWO_LINES }}
   SIZE: ${{ inputs.size || ((github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && '1080' || '720') }}
   # Push runs render a short sample (cold open, toss to Zip, breaking alert and its chart, back to Grix).
   SAMPLE: ${{ github.event_name == 'push' && '19.5' || inputs.seconds }}
@@ -186,7 +191,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           INPUT_KIND: ${{ inputs.kind }}
         run: |
-          if [[ "$AUTO" == true ]]; then python studio3d/show_pick.py --out eps; exit 0; fi
+          if [[ "$AUTO" == true ]]; then python studio3d/show_pick.py --out eps --line "$LINE"; exit 0; fi
           echo "go=true" >> "$GITHUB_OUTPUT"
           # A hand-started sample of one episode type: same plan as a posting run, but it never posts.
           # weekly-fr: the French weekly (media/french.py), planned in eps/weekly like the auto runs do (show_pick.py)
@@ -541,6 +546,7 @@ jobs:
       jobs: ${{ steps.split.outputs.jobs }}
       render: ${{ steps.split.outputs.render }}
       review_lanes: ${{ steps.lanes.outputs.review }}
+      machines: ${{ steps.lanes.outputs.machines }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -578,6 +584,10 @@ jobs:
             fi
           fi
           echo "review=$lanes" >> "$GITHUB_OUTPUT"
+          # A posting show renders on 30 machines; a news Short beside a scheduled show that is still rendering takes the 10 left.
+          machines=$(python3 media/show_queue_lines.py machines --line "$LINE" || true); [[ "$machines" =~ ^[0-9]+$ ]] || machines=30
+          echo "machines=$machines" >> "$GITHUB_OUTPUT"
+          [[ "$machines" == 30 ]] || echo "A scheduled show is rendering, so this one renders on $machines machines beside it." | tee -a "$GITHUB_STEP_SUMMARY"
       - id: pick
         env:
           BEAT: ${{ vars.GOLDCANDLE_PC_HEARTBEAT }}
@@ -604,6 +614,7 @@ jobs:
           # Dec 23 (GitHub Pro, Kevin: "make sure nothing gets stuck again"): posting shows render on GitHub only. The Dec 22
           # Dragonbreath Short took 6.5 hours when the PC stopped part-way (WoW opened) and its frames waited to come back;
           # 30 GitHub machines now do in one round what the PC added. The file GOLDCANDLE_SHOW_USE_PC on main brings the PC back.
+          elif [[ "$LINE" == news ]]; then pc=false; why="alerts and news render on GitHub, beside the scheduled shows"
           elif [[ "$AUTO" == true && ! -f GOLDCANDLE_SHOW_USE_PC ]]; then pc=false; why="posting shows render on GitHub only (GitHub Pro)"; fi
           echo "pc=$pc" >> "$GITHUB_OUTPUT"
           echo "Render on Kevin's PC: $pc ($why)" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -704,7 +715,7 @@ jobs:
       # (Dec 19: a show that held 17 queued CI, the render watch and a TikTok check behind it). With the PC on, pc-watch is the 30th.
       # Hand-started review runs and samples take at most 6 at once, so the scheduled shows, alerts and watchdogs
       # never queue behind them (Dec 19: a daily sample held 7 runners and queued the render watch for 20+ minutes).
-      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && (needs.where.outputs.pc == 'true' && 29 || 30) || fromJSON(needs.where.outputs.review_lanes || '6') }}
+      max-parallel: ${{ (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && (needs.where.outputs.pc == 'true' && 29 || fromJSON(needs.where.outputs.machines || '30')) || fromJSON(needs.where.outputs.review_lanes || '6') }}
       matrix:
         job: ${{ fromJSON(needs.where.outputs.jobs) }}
     steps:

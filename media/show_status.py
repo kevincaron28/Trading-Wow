@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse, datetime as dt, hashlib, json, os, pathlib, re, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import show_queue_lines as QL   # noqa: E402  the scheduled line and the news line of the live shows (ROADMAP F18)
 
 R2_KEY = "goldcandle-status.json"
 PLATFORMS = ("youtube", "tiktok", "instagram", "facebook")
@@ -117,36 +118,44 @@ PIPELINES = {
 AUTO_EVENTS = ("schedule", "repository_dispatch", "workflow_run")
 
 
-def pipeline_health(runs_by_file, now=None):
-    """[{name, file, state, last_ok, running_since, note}] for PIPELINES. state: "ok", "late" (no successful run within its
-    limit), "stuck" (a run going longer than its limit) or "unknown" (couldn't read it). runs_by_file: {file: runs or None}."""
-    now = now or dt.datetime.now(dt.timezone.utc)
+def _health(auto, late_h, stuck_h, now):
+    """{state, last_ok, running_since, note} of one line of automatic runs."""
     def at(x):
         try: return dt.datetime.fromisoformat(str(x).replace("Z", "+00:00"))
         except ValueError: return None
+    ok = [at(r.get("updated_at")) for r in auto if r.get("conclusion") == "success" and at(r.get("updated_at"))]
+    going = [at(r.get("run_started_at") or r.get("created_at")) for r in auto if r.get("status") != "completed"]
+    going = [g for g in going if g]
+    last_ok, since = max(ok, default=None), min(going, default=None)
+    row = {"state": "ok", "last_ok": last_ok.isoformat().replace("+00:00", "Z") if last_ok else "",
+           "running_since": since.isoformat().replace("+00:00", "Z") if since else "", "note": ""}
+    if since and (now - since).total_seconds() > stuck_h * 3600:
+        row["state"], row["note"] = "stuck", f"a run has been going for over {stuck_h:g} h"
+    # Dec 23: a run going within its limit is working, not late (a show that renders for hours leaves no
+    # successful run behind meanwhile, and a show whose one render part was redone ends as "failure" though
+    # it posted: the Dec 23 daily raised a false "late" while the weekly was rendering)
+    elif not since and (not last_ok or (now - last_ok).total_seconds() > late_h * 3600):
+        row["state"], row["note"] = "late", f"no successful run in the last {late_h:g} h"
+    return row
+
+
+def pipeline_health(runs_by_file, now=None):
+    """[{name, file, state, last_ok, running_since, note}] for PIPELINES. state: "ok", "late" (no successful run within its
+    limit), "stuck" (a run going longer than its limit) or "unknown" (couldn't read it). runs_by_file: {file: runs or None}.
+    The live shows run in two lines (show_queue_lines.py); each is judged by itself, and the row shows the one in trouble."""
+    now = now or dt.datetime.now(dt.timezone.utc)
     out = []
     for f, (name, late_h, stuck_h) in PIPELINES.items():
         runs = runs_by_file.get(f)
         row = {"name": name, "file": f, "state": "unknown", "last_ok": "", "running_since": "", "note": ""}
         if runs is not None:
             auto = [r for r in runs if r.get("event") in AUTO_EVENTS and r.get("head_branch") == "main"]
-            ok = [at(r.get("updated_at")) for r in auto if r.get("conclusion") == "success" and at(r.get("updated_at"))]
-            going = [at(r.get("run_started_at") or r.get("created_at")) for r in auto if r.get("status") != "completed"]
-            going = [g for g in going if g]
-            last_ok, since = max(ok, default=None), min(going, default=None)
-            row["last_ok"] = last_ok.isoformat().replace("+00:00", "Z") if last_ok else ""
-            row["running_since"] = since.isoformat().replace("+00:00", "Z") if since else ""
-            if since and (now - since).total_seconds() > stuck_h * 3600:
-                row["state"], row["note"] = "stuck", f"a run has been going for over {stuck_h:g} h"
-            elif since:
-                # Dec 23: a run going within its limit is working, not late (a show that renders for hours leaves no
-                # successful run behind meanwhile, and a show whose one render part was redone ends as "failure" though
-                # it posted: the Dec 23 daily raised a false "late" while the weekly was rendering)
-                row["state"] = "ok"
-            elif not last_ok or (now - last_ok).total_seconds() > late_h * 3600:
-                row["state"], row["note"] = "late", f"no successful run in the last {late_h:g} h"
-            else:
-                row["state"] = "ok"
+            if f == QL.WORKFLOW and any(QL.of(r) == "news" for r in auto):
+                lines = [("the scheduled shows", "shows"), ("news and alerts", "news")]
+                rows = [(who, _health([r for r in auto if QL.of(r) == line], late_h, stuck_h, now)) for who, line in lines]
+                who, h = next(((w, h) for state in ("stuck", "late") for w, h in rows if h["state"] == state), ("", rows[0][1]))
+                row.update(h, note=f"{who}: {h['note']}" if who else h["note"])
+            else: row.update(_health(auto, late_h, stuck_h, now))
         out.append(row)
     return out
 
@@ -203,30 +212,31 @@ def gh_json(path):
 
 
 def recent_shows(repo, limit=100):
-    """(queue, durations, known) from the newest scheduled show runs on main: the newest show-queue artifact, for each run
+    """(queue, durations, known) from the newest scheduled show runs on main: each line's newest show-queue artifact, for each run
     that made a show its kind and minutes from start to finished video, and the episode ids those runs made (from their
     goldcandle-live-<kind>-<key> artifacts; house 113, media/produce.py HOUSE), so records kept under a hashed name can be
     read back."""
     import io, zipfile
     runs = gh_json(f"repos/{repo}/actions/workflows/goldcandle-studio3d-show.yml/runs?branch=main&per_page={limit}")["workflow_runs"]
-    queue, durations, known = None, [], set()
+    queues, durations, known = {}, [], set()
     for r in runs:
         if r.get("event") not in ("schedule", "repository_dispatch") or r["status"] == "pending":
             continue
         long_ = r["status"] == "completed" and (dt.datetime.fromisoformat(r["updated_at"].replace("Z", "+00:00"))
                                                 - dt.datetime.fromisoformat(r["created_at"].replace("Z", "+00:00"))).total_seconds() > 15 * 60
-        if queue is not None and not long_:
+        line = QL.of(r)
+        if line in queues and not long_:
             continue
         arts = [a for a in gh_json(f"repos/{repo}/actions/runs/{r['id']}/artifacts?per_page=100").get("artifacts", []) if not a.get("expired")]
         for a in arts:
             m = re.match(r"^goldcandle-live-([a-z]+)-(\d{4}-\d{2}-\d{2}(?:-[\w-]+)?)$", a["name"])
             if m: known.add(f"goldcandle-113-{m.group(1)}-{m.group(2)}")
         q = next((a for a in arts if a["name"] == "show-queue"), None)
-        if queue is None and q:
+        if line not in queues and q:
             try:
                 z = subprocess.run(["gh", "api", f"repos/{repo}/actions/artifacts/{q['id']}/zip"], capture_output=True)
                 d = json.loads(zipfile.ZipFile(io.BytesIO(z.stdout)).read("show-queue.json"))
-                queue = {"at": str(d.get("at", ""))[:40], "run": r["id"], "queue": [
+                queues[line] = {"at": str(d.get("at", ""))[:40], "run": r["id"], "queue": [
                     {k: str(x.get(k, ""))[:120] for k in ("kind", "key", "story", "title", "make_by")} for x in d.get("queue", [])[:12]]}
             except (zipfile.BadZipFile, KeyError, ValueError):
                 pass
@@ -239,7 +249,15 @@ def recent_shows(repo, limit=100):
                 mins = (dt.datetime.fromisoformat(comp["completed_at"].replace("Z", "+00:00"))
                         - dt.datetime.fromisoformat(plan["started_at"].replace("Z", "+00:00"))).total_seconds() / 60
                 durations.append((made.split("-")[2], round(mins)))
-    return queue, durations, sorted(known)
+    return merge_queues(queues), durations, sorted(known)
+
+
+def merge_queues(queues):
+    """One list for the dashboard: the scheduled line's shows (the one being made first), then the news line's."""
+    have = [(line, queues[line]) for line in ("shows", "all", "news") if line in queues]
+    if not have: return None
+    return {"at": max(q["at"] for _, q in have), "run": have[0][1]["run"],
+            "queue": [{**x, "line": line} for line, q in have for x in q["queue"]][:12]}
 
 
 def r2_put(text, env=None):
@@ -268,7 +286,7 @@ def main(argv=None):
     except RuntimeError as e: print("could not read the ready-to-post notices:", e); ready = None
     runs_by_file = {}
     for f in PIPELINES:
-        try: runs_by_file[f] = gh_json(f"repos/{repo}/actions/workflows/{f}/runs?branch=main&per_page=30").get("workflow_runs", [])
+        try: runs_by_file[f] = gh_json(f"repos/{repo}/actions/workflows/{f}/runs?branch=main&per_page=60").get("workflow_runs", [])
         except (RuntimeError, ValueError, AttributeError) as e: print("could not read", f, e); runs_by_file[f] = None
     try:
         queue, durations, known = recent_shows(repo)

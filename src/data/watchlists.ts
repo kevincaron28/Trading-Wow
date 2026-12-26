@@ -1,5 +1,6 @@
 import type { Localized } from "../lib/i18n";
 import { term } from "../lib/lang/terms";
+import { COLLECTOR_LOOKS } from "./transmog";
 
 export interface WatchlistDef {
   id: string;
@@ -83,6 +84,13 @@ export const BUILT_IN_WATCHLISTS: readonly WatchlistDef[] = [
     id: "cooldowns",
     name: term("Cooldown crafts", "Créations à recharge"),
     items: [3577, 3575, 6037, 3860, 12360, 12359, 12363, 7078, 7082, 7080, 7076, 12803, 12808, 14342, 14256, 17967, 15410, 251290, 251291, 248819],
+  },
+  {
+    // Collector looks (26 Dec 2026, ROADMAP F12): gear that costs at least four times gear just as good, so most likely wanted
+    // for its look now that WoW Forever has a transmogrifier (collector/build-transmog.ts -> src/data/transmog.ts).
+    id: "looks",
+    name: term("Collector looks", "Apparences de collection"),
+    items: [...COLLECTOR_LOOKS],
   },
 ].map((list) => ({ ...list, builtIn: true }));
 

@@ -20,9 +20,10 @@ import { BrowseView } from "./BrowseView";
 import { lazyScreen } from "./lazy";
 
 const IndexesView = lazyScreen(() => import("./IndexesView").then((m) => m.IndexesView));
+const LevelUpView = lazyScreen(() => import("./LevelUpView").then((m) => m.LevelUpView));
 
-type View = "gainers" | "losers" | "topSellers" | "mostListed" | "deals" | "flips" | "crafts" | "cooldowns" | "camp" | "raids";
-const VIEWS: View[] = ["gainers", "losers", "topSellers", "mostListed", "deals", "flips", "crafts", "cooldowns", "camp", "raids"];
+type View = "gainers" | "losers" | "topSellers" | "mostListed" | "deals" | "flips" | "crafts" | "levelUp" | "cooldowns" | "camp" | "raids";
+const VIEWS: View[] = ["gainers", "losers", "topSellers", "mostListed", "deals", "flips", "crafts", "levelUp", "cooldowns", "camp", "raids"];
 /** The built-in Raid consumables list as shipped: every raid basket starts from it (ROADMAP F3). */
 const RAID_LIST = BUILT_IN_WATCHLISTS.find((w) => w.id === "raid")?.items ?? [];
 /** Professions offered as filters on Profitable crafts (the ones whose recipes make tradable items). */
@@ -210,6 +211,8 @@ export function ExploreScreen() {
         <ErrorMsg text={t(s.lang, "loadError")} retry={bumpRefresh} retryLabel={t(s.lang, "retry")} />
       ) : !quotes.data || !catalog.data ? (
         <Loading text={t(s.lang, "loading")} />
+      ) : view === "levelUp" ? (
+        <LevelUpView />
       ) : view === "crafts" ? (
         <ul class="rows">
           {crafts.map((c) => (

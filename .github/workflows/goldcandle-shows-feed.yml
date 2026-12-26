@@ -22,6 +22,7 @@ on:
       - 'media/test_shows_feed.py'
       - 'media/show_status.py'
       - 'media/test_show_status.py'
+      - 'media/show_queue_lines.py'
       - 'src/ui/ShowsScreen.tsx'
       - 'src/ui/OverviewScreen.tsx'
       - 'src/lib/shows.ts'
@@ -34,6 +35,9 @@ permissions:
 concurrency:
   group: shows-feed-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
   cancel-in-progress: true
+
+env:
+  GOLDCANDLE_TWO_LINES: ${{ vars.GOLDCANDLE_TWO_LINES }}   # media/show_queue_lines.py: which line of shows a run belongs to
 
 jobs:
   feed:

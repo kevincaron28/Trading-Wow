@@ -81,7 +81,7 @@ has seen or heard a first private sample. The hard rules in `media/AI_HANDOFF.md
 
 - [ ] **28. Weekly GoldCandle podcast on Spotify.** An 8 to 12 minute audio version of the weekly reset: Grix hosts, Zip reacts, made from the same weekly recap file as the Tuesday Short, with no video render. Free tools and free hosting only. Who: Claude builds; Kevin answers the questions below and owns the Spotify account. Size: L. Status: planned (Kevin, Dec 20: "plan the podcast and add to roadmap for a future update"). Dec 22: step 1 built (Kevin: "start the weekly podcast in parallel"): `media/podcast.py` (Grix hosts, Zip reacts, Fenwick reads the market index, Mags the flips, crafts and raid supplies), `podcast_cover.py` (3000 px), `podcast_feed.py` (RSS for hosting B, not uploaded), `voice_compare.py` (Kevin: "refine voices before the podcast ... less robot") and two private workflows; a full week reads in about 5 minutes until the news and faction gap segments are added. Next: Kevin picks the voice and answers the questions below; the suggested defaults are 8 to 12 min, Grix and Zip with Fenwick on news weeks, hosting B, Tuesday noon, Spotify first, "GoldCandle Weekly", kcaronprojects@gmail.com Dec 23: a private episode passed every Apple and Spotify check and the feed fixes merged (PR 391); Kevin: "i love the podcast", "Start posting": posting on (switch file `GOLDCANDLE_PODCAST_AUTOPOST`, PR 395), first public episode Tuesday Dec 29 at noon Toronto. Spotify step: N5.
 - [ ] **29. Grix and the show inside the GoldCandle app.** The latest episode, Grix's weekly take and Grix as the app's guide, inside the app (this repo: `src/`, Android through Capacitor, version 1.7.0). Who: Claude builds; Kevin picks the pieces and approves screenshots. Size: M for the first app update, L for everything. Status: planned (Kevin, Dec 20: "a way to integrate grix and this project in the goldcandle app"). Dec 22: piece 1 is done another way (the app's Today's show card and episode list read `shows.json`, Dec 21). Next step: pieces 2 and 3 together in one app update (Grix's weekly take on the recap screen, Grix on the welcome tour and empty screens), English Grix lines, linking out to YouTube so the privacy policy stays as it is; screenshots for Kevin before any release
-- [ ] **51. Profession leveling calculator in the GoldCandle app.** Pick a profession, your skill and your goal, and get the cheapest crafts to level it at today's prices on your own auction house, with one shopping list (plan below). Who: Claude builds; Kevin approves screenshots before a release. Size: M for the first version, L for everything. Status: planned, not started (Kevin, Dec 25: "add to goldcandle application roadmap, a level up profession calculator like wowcraft.io"). Next step: add each recipe's skill levels to `src/data/recipes.json`.
+- [ ] **51. Profession leveling calculator in the GoldCandle app.** Pick a profession, your skill and your goal, and get the cheapest crafts to level it at today's prices on your own auction house, with one shopping list (plan below). Who: Claude builds; Kevin approves screenshots before a release. Size: M for the first version, L for everything. Status: merged Dec 26 on Kevin's word (PR 450: eight crafting professions, recipe source choice, backup crafts, shopping list and the copied line for the addon). Mining with smelting, Herbalism, Skinning and Fishing are built on branch `claude/level-up-gathering`, so all twelve professions are in (Kevin, Dec 26: "make sure all professions are in the level up calculator we didnt foget any primary or secondary"), waiting for his yes to merge. The website copy and app 1.9.0 wait for the addon's paste box (GL1) and his yes (Kevin, Dec 25: "add to goldcandle application roadmap, a level up profession calculator like wowcraft.io"). Next step: merge on his yes, then the "Still to do" list in the plan.
 
 #### Plan for item 28: the weekly podcast
 **What it is.** An audio show each week, after the US reset recap is ready. Grix reads the week's verified figures and
@@ -194,6 +194,37 @@ common size; check Spotify's and Apple's current cover rules when building.
 **What it is.** A Level up view in Explore > Markets, next to Crafts. WoWCraft (wowcraft.io, looked at Dec 25) is the example
 Kevin gave: skill range in, ordered crafts and total cost out. GoldCandle's is its own: our design, our hourly Blizzard
 prices and recipe data built from the game's tables. Copy no text, layout or data from WoWCraft.
+
+**Built Dec 26, 2026 (PR 450, merged).** Explore > Markets > Level up, next to Crafts.
+- Data: `src/data/leveling.json`, written by `collector/build-leveling.ts` (2,398 recipes with yellow and grey skill, 176 of them
+  enchants; how to run it is in docs/DATA.md). `src/data/recipes.json` and the Crafts list are unchanged.
+- Where recipes are learned: `collector/recipe-sources.txt`, read Dec 26 from Warcraft Wiki's WoW Forever recipe pages (CC BY-SA 4.0,
+  credited in the app). It names 442 trainer or starter recipes with their skill, and which recipes merchants sell. 125 of those
+  have a known recipe item, so a price; the rest have no recipe item in the app's data.
+  Merchants' names and places are in for the 27 recipes that the cheapest routes bought on Dec 26 (`src/data/recipeMerchants.ts`).
+- Route: `src/lib/leveling.ts`, the addon's method plus a tidy pass that drops a recipe used for a few points only when that is
+  cheaper or costs at most 0.2% more. `tidy: false` gives the addon's own route (tested).
+- Also in: rank training in the total (5s, 50s, 5g, from players' WoW Forever guides; the books and quests of Cooking, First Aid and Fishing with who has them), making
+  bolts, leather and powder yourself when cheaper, using up what earlier steps made, what a merchant pays for the crafts,
+  7-day average prices, what the leftover crafts could bring on the auction house (at most one day of sales each, after the cut),
+  what the list's materials cost on each of the last 30 days, and "only N listed" where the house holds less than the list needs.
+- The copied line is `GC1;<name>;<item id>x<units>@<most copper each>;...;#<items>`, agreed with the addon side
+  (`docs/GOLDCANDLE_LIST_FORMAT.md` in the Guilded repo). The most to pay is today's price plus 10%.
+
+**Every profession, built Dec 26 (branch `claude/level-up-gathering`).** WoW Forever has nine primary and three secondary professions
+(Icy Veins and Warcraft Tavern list the same twelve; the game's recipe tables hold no other, only the rogue's Poisons, a class skill). Jewelcrafting, Inscription and Archaeology
+aren't in it.
+- Mining: smelts bought ore from 1 to 140 and 155 to 185, where a smelt gives points, and says what to mine for the rest; one tick
+  turns it into a mining guide only. Herbalism, Skinning and Fishing: what to gather, from which skill, where, for the player's side,
+  with today's price, the beast level a skill can skin, the skill that loses no fish, and the lure to buy.
+- Facts and sources: `src/data/gathering.ts`, `src/lib/gathering.ts`. How many nodes, beasts or catches a point takes is in no
+  source, so the app says so and gives no number. Zone and beast names are in English in every language.
+
+**Still to do.** Trainer prices (ranks of the gathering and secondary professions included) and the other merchants (seen in game: the addon records both, so they can come from its saved
+data); reagent counts of enchants after the Dec 16 hotfixes (8 of 56 Enchanting recipes that make an item had changed, all above skill
+225; five enchants the routes use, two of them above 225, match Wowhead's WoW Forever pages); disenchanting the results; French
+names of the enchants trainers teach (they show in English); backup crafts and the recipe
+choice on the addon's own Level up page (GL3).
 
 **What the player picks.** Profession (Alchemy, Blacksmithing, Cooking, Enchanting, Engineering, First Aid, Leatherworking,
 Tailoring), current skill and goal, up to 300. Region, realm, faction and price type (market or lowest buyout) come from the
@@ -527,7 +558,8 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
 - [ ] **F8. Safer mail in the addon.** Blizzard can put a "Temporary Economy Hold" on accounts that receive gold it suspects
   was bought (no trade, mail, guild bank or auction house, usually 72 hours), and players on the forums worry about being
   sent gold on purpose. The addon's Open all could pause on gold from a character that isn't yours, a guildmate or a known
-  buyer, and ask first. It never blocks; it asks. Size: S. Free.
+  buyer, and ask first. It never blocks; it asks. Size: S. Free. Status: built Dec 26 in Guilded PR 1971 (Open all asks before it
+  takes gold from someone you don't know), not merged and not seen in game yet; waits for Kevin's yes.
 - [x] **F9. Legacy talents and supply.** Bountiful Harvest gives gatherers more herbs, ore and leather; Reagent Economy removes
   reagent costs from class spells. A research note and one show segment on what our data shows for gathered materials and
   vendor reagents since launch, with no cause claimed. Size: S. Free. Done: merged Dec 23 (PR 374): note `docs/LEGACY_SUPPLY.md` (Blizzard's own words on both talents; Nov 18 to Dec 23 on the US PvP Horde house: herbs -24.8%, ores and bars +1.0%, leather -53.6%; reagents mixed and thin) and an optional GATHERED MATS card in the daily when herbs, ore and leather all moved the same way by 5% or more in seven days (`media/gathering.py`, about 6 of 29 days). No cause claimed. Switch `GOLDCANDLE_GATHERING=off`.
@@ -539,7 +571,12 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   they see and share it through Guilded. Size: L. Free, but depends on players opting in. Not buildable from here (Dec 23): Blizzard's API doesn't list the Black Market Auction House, so it needs players' addons to record and share what they see (the addon lives in the Guilded repo), and players opting in. Size L; waits for Kevin to want the addon side.
 - [ ] **F12. Transmog collectors.** Forever adds a transmogrifier, appearances from dungeon drops for the whole group, and some
   rare cosmetic-only items. A Transmog watchlist of bind-on-equip items whose price sits well above their stats' value, once
-  we can tell which those are. Size: M. Free. Checked Dec 23: tooltips mark bind-on-equip on 4,539 of 6,029 gear items, but nothing in the repo turns stats into gold, so "well above its stats' value" can't be computed yet. Needs a reference first (for example the median price of the same slot, armour type and item level), and random-suffix gear shares one item ID, which mixes prices.
+  we can tell which those are. Size: M. Free. Checked Dec 23: tooltips mark bind-on-equip on 4,539 of 6,029 gear items, but nothing in the repo turns stats into gold, so "well above its stats' value" can't be computed yet. Needs a reference first (for example the median price of the same slot, armour type and item level), and random-suffix gear shares one item ID, which mixes prices. Status: built Dec 26, branch
+  `claude/goldcandle-transmog`, waits for Kevin's yes: the reference is gear just as good (same slot and type, stats, armor and damage
+  within 5%, about the same level), and `collector/build-transmog.ts` writes the 57 pieces that cost four times that or more and sell
+  every day to `src/data/transmog.ts`, the app's new "Collector looks" list. Items with random suffixes, special effects or weapon
+  skill are left out. The list never says why a piece is dear: the look is our reading of it. Later: [ ] run it again now and then
+  (prices move), [ ] a show card on it.
 
 - [ ] **F13. A backup source for Blizzard's hotfix notes (later option; Kevin, Dec 23: "Hold off").** Kevin asked for a third
   news source. Checked Dec 23: Blizzard's own news page ("WoW: Forever Hotfixes", worldofwarcraft.blizzard.com/en-us/news/24315281)
@@ -581,10 +618,15 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   midnight), then its own day ended. Now a daily, weekly or raid prep counts as due two hours after its normal start at the
   latest and then goes before any news Short (`show_pick.latest_start`), the soonest deadline first among late shows. Posting shows render on GitHub only (30 machines on Pro):
   the Dec 22 Dragonbreath Short took 6.5 hours when the PC stopped part-way. The file GOLDCANDLE_SHOW_USE_PC brings the PC back.
-- [ ] **F18. Two queues: news and alerts in one, scheduled shows in the other (Dec 23, from Kevin's ask to run the late
-  weekly beside the daily).** With 40 machines on Pro, two posting shows could render at once (about 20 machines each), so a
-  news Short never waits behind a 45-minute show and the reverse. Needs a lane per run (concurrency group, show_pick
-  --lane, the resume and render watch logic) and care that both lanes never pick the same show. Size: M. Free.
+- [ ] **F18. Two lines: scheduled shows in one, price alerts and news in the other (Dec 23, from Kevin's ask to run the late
+  weekly beside the daily).** Built Dec 26, PR waits for Kevin's yes. A show takes about 85 minutes, only 36 of them on many
+  machines, and everything else due waited for all of it. Now each line has its own queue (`media/show_queue_lines.py`,
+  `show_pick.py --line`, one show at a time in each) and picks only its own kinds, so both can never make the same show. A news
+  Short that starts while a scheduled show is still rendering takes the 10 machines left over, so the scheduled show is never
+  slowed; otherwise each gets 30. Resuming, restarts, the four-tries limit and the health check look at each line by itself.
+  The collector's signal starts the scheduled line and `goldcandle-news-start.yml` passes it on to the news line. Repository
+  variable `GOLDCANDLE_TWO_LINES=off` goes back to one line. Check after the merge: a collector signal starts one run in each
+  line, and the first evening with a daily and a news Short together. Who: Claude. Size: M. Free.
 
 - [x] **F19. Instagram never skipped (Kevin, Dec 23: "fix the instagram").** The Dec 22 daily, held for its release time,
   went out on YouTube, TikTok and Facebook from the catch-up job at 17:19 UTC; Instagram was paced (two windows a day, six
@@ -665,8 +707,12 @@ are later and stay refused by `show_lines.vet()`; the goblin world is the Steamw
 - [x] **W5. Podcast by ear.** A harbour bed (waves, gulls, creaking dock) under the cold open only, one padded ship's bell
   per segment change and a lower bell for the sign-off, from `goblin_audio.py`'s own sounds. Size: S. Done: merged Dec 23 (PR 366): `goblin_audio` waves, gull, creak, harbour and ship_bell; 2.2 s of harbour alone before the cold open, then about 20 dB under it; one bell per later segment, a lower bell for the sign-off; loudness still -16 LUFS. Switch `GOLDCANDLE_PODCAST_EAR=off`. Sample: Kevin's project files `goldcandle-roadmap-2026-12-23/podcast/w5-sample.mp3` (and `-before`).
 - [ ] **W6. Zeppelin past the window.** An original low-poly goblin zeppelin crossing the harbour window behind Mags now and
-  then. Stills first. Size: M.
-- [ ] **W7. Shark-jaw arch.** An original giant shark jaw around the vault door, a Booty Bay nod. Stills first. Size: M.
+  then. Stills first. Size: M. Checked Dec 26 on two real stage scenes (price alert, raid prep): not worth building for the vertical
+  shows. The title strip hides the top fifth of the frame, which leaves a 7% tall band of the back window, behind the lamps and
+  pipes, in the two wide shots only (3 to 4 s a show); the side window behind Mags is an 8% sliver at the edge of his close-up.
+  Come back to it if a horizontal show gets the 3D room, or if a camera is framed on the window.
+- [ ] **W7. Shark-jaw arch.** An original giant shark jaw around the vault door, a Booty Bay nod. Stills first. Size: M. The room has had
+  no vault door since the Dec 23 set (P12), and the back window's arch, the next place for it, is under the title strip (see W6).
 - [x] **W8. A sound tag per desk.** Steam whistle for the Wire, a far zeppelin horn for Across the Counter, a cash ratchet
   for the Dockside Flip. Original synths, under 1 s. Size: S. Status: built Dec 22 (branch `claude/goldcandle-desk-sound-tags`, waits for Kevin's yes): `goblin_audio.whistle`, `zeppelin_horn` and `till` (each under 1 s), played once as the BREAKING, ACROSS THE COUNTER and DOCKSIDE FLIP straps come up (`show3d.beat_sounds`); Mags's flip segment now carries the DOCKSIDE FLIP strap (W2's leftover). `GOLDCANDLE_DESK_TAGS=off` leaves the tags out. Sample: `goldcandle-roadmap-2026-12-22/w8-desk-sound-tags.wav`. Done: merged Dec 22 (PR 332).
 - [ ] **W9. Sunday fishing.** If Forever keeps Booty Bay's Sunday fishing contest (check in game), a Sunday fish and cooking
@@ -851,7 +897,12 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   Dec 21 has had Mags (A8), so his emotes, lights and close-up are untested. Severity: medium. Size: M. Status: open as A5 and A8. Done: guests' hands on the curved desk (PR 311) and Fenwick at the desk (PR 324), merged Dec 22; Mags checked in the Dec 22 raid test show (A8).
 - [ ] **P10. Skin and faces.** Grix's skin is one flat lime, his nose reads as a separate beige piece, and Fenwick's head is large
   for his shoulders in his close-up. The Grix friendly-look work (anchors thread, Dec 22) covers Grix; check Fenwick, Zip and Mags
-  against the same look once it lands. Severity: medium. Size: M. Status: note for the anchors work.
+  against the same look once it lands. Severity: medium. Size: M. Status: built Dec 26, branch
+  `claude/goldcandle-faces`, waits for Kevin's look at the stills and his yes: `studio3d/team_look.py` (stage pass, guests only) gives
+  Zip red-orange hair instead of salmon and a plain shirt front, Mags dark hair and a red suit at the shoulders instead of
+  grey and pink, all three one clean brow each instead of a row of beads, and a softer nose edge; Fenwick's head is a tenth
+  smaller on wider shoulders (`news_team.py`). `GOLDCANDLE_TEAM_LOOK=0` turns the stage pass off. After merge: look at the
+  first price alert, raid prep and Blizzard news show. Stills: `goldcandle-solo-2026-12-26/`.
 - [x] **P11. 15 pictures a second.** Goblins still move at 15 shown twice while graphics move at 30. Item 15 (RIFE) is merged
   behind a switch; Kevin compares 10 s both ways. Severity: medium. Size: S to decide. Status: on since Dec 23 (Kevin: "yees dadd the smoother motion"); about 25 more minutes per show; `GOLDCANDLE_RIFE=off` turns it off.
 - [x] **P12. Time words that don't fit the posting time.** Banks say "tonight", "Evening, goblins" and "Quite the morning", but
@@ -938,8 +989,9 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   same places. (c) Check: `joint_check.py` walks every frame of every show after all arm keys and reports each anchor's
   worst elbow (backward, sideways, over-folded), wrist and finger joint in the stage log ("STAGE joints"); tests in
   `test_joint_check.py`. On the Dec 22 saved scene it found, besides the elbows, a wrist folded 99 degrees (Grix, a two-shot)
-  and 86 (Mags, his close-up) and finger joints bent back 33 to 42 degrees. Still open: fix whatever the check reports
-  on a current show (the resting-hand passes in `hand_polish` and `stage_hands` still use the old solve); then turn on
+  and 86 (Mags, his close-up) and finger joints bent back 33 to 42 degrees. Dec 26: the check on the newest shows (daily, polish six and price alert of
+  Dec 25 and 26) is clean for Grix, and `joint_check.fix` brings Zip's forearm, the one thing over a limit, inside it (106 to 91
+  degrees, tried on the Dec 25 alert's own scene). Left: turn on
   `GOLDCANDLE_JOINT_STRICT=1` for test renders. Stills: `goldcandle-polish-2026-12-24b/`. Size: M.
 - [ ] **P26. Real movements vs ours (Kevin, Dec 24: "reseaech real movements and compwre eith our animationd i dtill have a
   feeling the rotations are the erong way").** Branch `claude/goldcandle-natural-arms`, PR waiting for Kevin's word.
@@ -1041,9 +1093,13 @@ One pull request each, so Kevin can say yes to them one by one.
   100 views, look again and bring Kevin one change; [ ] a line on the owner dashboard, its own yes.
 - [x] **G5. Own cover art for Price Alert and Faction Gap.** Status: merged Dec 26 (PR 446) on
   Kevin's word.
-- [ ] **G6. Two script tests never run on GitHub (found Dec 26).** In `studio3d/test_show_script.py`, every test written after
-  the `if __name__` block is skipped when the file is run as a script, and two of them (`test_lead_figure_is_said_once`,
-  `test_more_information_daily_weekly_and_raid`) fail on main. Move the block to the end and settle both. Who: Claude. Size: S.
+- [ ] **G6. Script tests that never ran on GitHub (found Dec 26).** Twenty tests in seven files were skipped by goldcandle-checks:
+  written below the `if __name__` block (`test_show_script`, `test_chart_react`, `test_joint_check`, `test_line_bank`,
+  `test_show_shots`, `test_team_hands`), or in a file with no such block (`test_goblin_polish`). All run now, and
+  `studio3d/test_every_test_runs.py` fails when a test is left out again. Two had been failing: one described raid prep
+  before PR 411 (test corrected); the other was right, the weekly Short had lost its money tip (the flip scorecard) since
+  PR 407. The tip now drops its "Best: ..." sentence before the whole story goes (`show_script.brief`; the card still
+  shows the best flip). Who: Claude. Size: S. Status: built Dec 26, PR waits for Kevin's yes.
 
 ## Suggested order
 Items 2, 3 and 6 first (small and clearly wrong today), then 1, 4, 8 and 10 together as one sample for Kevin, then 7 so everything
