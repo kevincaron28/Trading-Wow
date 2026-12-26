@@ -569,10 +569,10 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
 - [ ] **F11. Black Market Auction House watch.** The BMAH sits at Powderfuse Port in the Riverglades and sells Dungeon Set 1
   gear, pets and tabards. Blizzard's API doesn't list it as far as we know, so it would need players' addons to record what
   they see and share it through Guilded. Size: L. Free, but depends on players opting in. Not buildable from here (Dec 23): Blizzard's API doesn't list the Black Market Auction House, so it needs players' addons to record and share what they see (the addon lives in the Guilded repo), and players opting in. Size L; waits for Kevin to want the addon side.
-- [ ] **F12. Transmog collectors.** Forever adds a transmogrifier, appearances from dungeon drops for the whole group, and some
+- [x] **F12. Transmog collectors.** Forever adds a transmogrifier, appearances from dungeon drops for the whole group, and some
   rare cosmetic-only items. A Transmog watchlist of bind-on-equip items whose price sits well above their stats' value, once
   we can tell which those are. Size: M. Free. Checked Dec 23: tooltips mark bind-on-equip on 4,539 of 6,029 gear items, but nothing in the repo turns stats into gold, so "well above its stats' value" can't be computed yet. Needs a reference first (for example the median price of the same slot, armour type and item level), and random-suffix gear shares one item ID, which mixes prices. Status: built Dec 26, branch
-  `claude/goldcandle-transmog`, waits for Kevin's yes: the reference is gear just as good (same slot and type, stats, armor and damage
+  merged Dec 26 (PR 457, Kevin: "Merge all six"); players see it with app 1.9.0 and its website copy: the reference is gear just as good (same slot and type, stats, armor and damage
   within 5%, about the same level), and `collector/build-transmog.ts` writes the 57 pieces that cost four times that or more and sell
   every day to `src/data/transmog.ts`, the app's new "Collector looks" list. Items with random suffixes, special effects or weapon
   skill are left out. The list never says why a piece is dear: the look is our reading of it. Later: [ ] run it again now and then
@@ -618,8 +618,8 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   midnight), then its own day ended. Now a daily, weekly or raid prep counts as due two hours after its normal start at the
   latest and then goes before any news Short (`show_pick.latest_start`), the soonest deadline first among late shows. Posting shows render on GitHub only (30 machines on Pro):
   the Dec 22 Dragonbreath Short took 6.5 hours when the PC stopped part-way. The file GOLDCANDLE_SHOW_USE_PC brings the PC back.
-- [ ] **F18. Two lines: scheduled shows in one, price alerts and news in the other (Dec 23, from Kevin's ask to run the late
-  weekly beside the daily).** Built Dec 26, PR waits for Kevin's yes. A show takes about 85 minutes, only 36 of them on many
+- [x] **F18. Two lines: scheduled shows in one, price alerts and news in the other (Dec 23, from Kevin's ask to run the late
+  weekly beside the daily).** Merged Dec 26 (PR 452, Kevin: "Merge all six"). A show takes about 85 minutes, only 36 of them on many
   machines, and everything else due waited for all of it. Now each line has its own queue (`media/show_queue_lines.py`,
   `show_pick.py --line`, one show at a time in each) and picks only its own kinds, so both can never make the same show. A news
   Short that starts while a scheduled show is still rendering takes the 10 machines left over, so the scheduled show is never
@@ -794,7 +794,7 @@ ideas to make this polished and professional? (free ai)", then "Start both" (Fre
   `goldcandle-long-weekly.yml` after the Tuesday podcast run). The 3D weekly Short stays the Short (TikTok, Instagram,
   Facebook, Shorts). Posting: YouTube only, once the switch file `GOLDCANDLE_LONG_WEEKLY` is on main (off). Who: Claude;
   Kevin watches the first one and says yes. Size: M. Status: PR 394. Samples: `goldcandle-roadmap-2026-12-23/long-weekly/`. Merged Dec 23 (PR 394), off until Kevin watches the first one.
-- [x] **N6. In-game events in the shows (Kevin, Dec 23: "we should also mention in game wow events? like winter veil etc in episodes when they start when they end important things to do in the event or things not to miss").** An IN-GAME EVENT card in the daily (first day, the two days before the last, last day) and the weekly Short, an event segment in the podcast (dates, highlights, what not to miss before it ends, the event basket's moves), and first and last-day hellos. Facts only from Blizzard's post via `src/data/events.json` highlights (Winter Veil from news 24315750, its WoW: Forever section); basket moves only from our prices, no causes, no advice. `media/game_events.py`. Switch `GOLDCANDLE_EVENTS=off`. Stills: `goldcandle-roadmap-2026-12-23/events/`. Who: Claude. Size: M. Done: merged Dec 23 (PR 400). Dec 26, branch `claude/goldcandle-events-fr`, waits for Kevin's yes: the French weekly says the event with its French name, Blizzard's dates and one thing to do (`french.event_scene`, `show_fr.py`), and the long weekly gives the podcast's event segment its own name and cards (`long_weekly.event_card`). After merge: look at the Tuesday Dec 29 French show (event ends Saturday, January 2).
+- [x] **N6. In-game events in the shows (Kevin, Dec 23: "we should also mention in game wow events? like winter veil etc in episodes when they start when they end important things to do in the event or things not to miss").** An IN-GAME EVENT card in the daily (first day, the two days before the last, last day) and the weekly Short, an event segment in the podcast (dates, highlights, what not to miss before it ends, the event basket's moves), and first and last-day hellos. Facts only from Blizzard's post via `src/data/events.json` highlights (Winter Veil from news 24315750, its WoW: Forever section); basket moves only from our prices, no causes, no advice. `media/game_events.py`. Switch `GOLDCANDLE_EVENTS=off`. Stills: `goldcandle-roadmap-2026-12-23/events/`. Who: Claude. Size: M. Done: merged Dec 23 (PR 400). Dec 26, merged (PR 454, Kevin: "Merge all six"): the French weekly says the event with its French name, Blizzard's dates and one thing to do (`french.event_scene`, `show_fr.py`), and the long weekly gives the podcast's event segment its own name and cards (`long_weekly.event_card`). After merge: look at the Tuesday Dec 29 French show (event ends Saturday, January 2).
 - [ ] **N5. Spotify for the podcast.** After the first public episode (Tuesday Dec 29), claim the show on Spotify for
   Creators with the feed `https://data.kcaron.top/podcast/feed.xml` and the code Spotify emails to kcaronprojects@gmail.com.
   Kevin, Dec 23: he'll connect that Gmail so a session can paste the feed and read the code; accepting Spotify's terms stays
@@ -839,11 +839,11 @@ Labelled A1, A2 ... so they never clash with other numbers.
   faction gap no longer repeat the hook's percent either (the gap says each side's sales a day instead). Preview:
   `studio3d/alert_preview.py` and workflow `goldcandle-alert-preview.yml` (text only, never posts). Who: Claude. Size: M.
   Status: done, merged Dec 23 (PR 411). Left: read the first real alert made with it.
-- [ ] **A2. Related items.** Built Dec 26 with A3 (`media/alert_context.py`), PR waits for Kevin's yes. SAME RECIPES card: what the
+- [x] **A2. Related items.** Merged Dec 26 with A3 (`media/alert_context.py`; PR 453, Kevin: "Merge all six"); look at the first alert that carries a card. SAME RECIPES card: what the
   alert's item is made of, or what is made with it, when that moved 10 percent or more the same way in the same 24 hours (real
   case, Dec 24: Cerulean Dye up 53 percent, its Frilled Lichen up 29). From `src/data/recipes.json` and each item's hourly
   rows; vendor items, copper prices and items that hardly sell are left out. No collector change was needed. Who: Claude. Size: M.
-- [ ] **A3. Whether it holds.** Built Dec 26, same PR. PAST JUMPS card: how often the item's daily price sat 50 percent or more from
+- [x] **A3. Whether it holds.** Merged Dec 26, same PR (453). PAST JUMPS card: how often the item's daily price sat 50 percent or more from
   the week before, and how fast half of that was gone (real cases: Scorpok Pincer, Dec 25: twice before in 38 days, half gone by
   the next day both times; Elemental Earth: 3 times, within 2 days). Past facts only, no forecast. The alert keeps its length: when
   time is short the PRICE TRAIL goes first. `GOLDCANDLE_ALERT_CONTEXT=off` turns both off. Left out on purpose: naming an in-game
@@ -895,10 +895,10 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   Size: S to M. Status: passed to the studio work (PR 294 owns the camera files). Done: wall dimmed behind heads (PR 294, Dec 22) and a clear screen wall (PR 345, Dec 23).
 - [x] **P9. Fenwick's hands and Mags.** Fenwick's resting hands float over the curved desk (A5, still 3), and no show since
   Dec 21 has had Mags (A8), so his emotes, lights and close-up are untested. Severity: medium. Size: M. Status: open as A5 and A8. Done: guests' hands on the curved desk (PR 311) and Fenwick at the desk (PR 324), merged Dec 22; Mags checked in the Dec 22 raid test show (A8).
-- [ ] **P10. Skin and faces.** Grix's skin is one flat lime, his nose reads as a separate beige piece, and Fenwick's head is large
+- [x] **P10. Skin and faces.** Grix's skin is one flat lime, his nose reads as a separate beige piece, and Fenwick's head is large
   for his shoulders in his close-up. The Grix friendly-look work (anchors thread, Dec 22) covers Grix; check Fenwick, Zip and Mags
   against the same look once it lands. Severity: medium. Size: M. Status: built Dec 26, branch
-  `claude/goldcandle-faces`, waits for Kevin's look at the stills and his yes: `studio3d/team_look.py` (stage pass, guests only) gives
+  `claude/goldcandle-faces`, merged Dec 26 (PR 456, Kevin: "Merge all six", after the stills): `studio3d/team_look.py` (stage pass, guests only) gives
   Zip red-orange hair instead of salmon and a plain shirt front, Mags dark hair and a red suit at the shoulders instead of
   grey and pink, all three one clean brow each instead of a row of beads, and a softer nose edge; Fenwick's head is a tenth
   smaller on wider shoulders (`news_team.py`). `GOLDCANDLE_TEAM_LOOK=0` turns the stage pass off. After merge: look at the
@@ -1093,13 +1093,13 @@ One pull request each, so Kevin can say yes to them one by one.
   100 views, look again and bring Kevin one change; [ ] a line on the owner dashboard, its own yes.
 - [x] **G5. Own cover art for Price Alert and Faction Gap.** Status: merged Dec 26 (PR 446) on
   Kevin's word.
-- [ ] **G6. Script tests that never ran on GitHub (found Dec 26).** Twenty tests in seven files were skipped by goldcandle-checks:
+- [x] **G6. Script tests that never ran on GitHub (found Dec 26).** Twenty tests in seven files were skipped by goldcandle-checks:
   written below the `if __name__` block (`test_show_script`, `test_chart_react`, `test_joint_check`, `test_line_bank`,
   `test_show_shots`, `test_team_hands`), or in a file with no such block (`test_goblin_polish`). All run now, and
   `studio3d/test_every_test_runs.py` fails when a test is left out again. Two had been failing: one described raid prep
   before PR 411 (test corrected); the other was right, the weekly Short had lost its money tip (the flip scorecard) since
   PR 407. The tip now drops its "Best: ..." sentence before the whole story goes (`show_script.brief`; the card still
-  shows the best flip). Who: Claude. Size: S. Status: built Dec 26, PR waits for Kevin's yes.
+  shows the best flip). Who: Claude. Size: S. Status: merged Dec 26 (PR 451, Kevin: "Merge all six").
 
 ## Suggested order
 Items 2, 3 and 6 first (small and clearly wrong today), then 1, 4, 8 and 10 together as one sample for Kevin, then 7 so everything
