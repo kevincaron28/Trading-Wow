@@ -71,6 +71,7 @@ class PlayerNews(unittest.TestCase):
         self.assertEqual(said[0], ("grix", "World first! Vexillum cleared Hyjal Summit.")); self.assertIn("Fenwick", said[1][1])
         self.assertEqual(said[2:4], [("fenwick", "All 13 bosses are down, and the Wild King fell last."), ("grix", "And raid supplies on our auction house? Sales rose 28 percent in a day.")])
         words = json.dumps([show["beats"], show3d.show_name(show), title_frame.facts(show, "DEC 10, 2026")])
+        self.assertEqual(title_frame.facts(show, "x")["realm"], [])                              # "Horde" on the cover would read as the guild's side
         self.assertNotIn("BLIZZARD", words.upper()); self.assertEqual(show3d.show_name(show), "PLAYER NEWS")
         self.assertEqual(shows.name("news"), "Blizzard News")                                     # Blizzard's own news keeps its name
         md = produce.metadata(ep); y = md["youtube"]
