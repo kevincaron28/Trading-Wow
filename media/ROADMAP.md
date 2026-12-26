@@ -581,10 +581,15 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   midnight), then its own day ended. Now a daily, weekly or raid prep counts as due two hours after its normal start at the
   latest and then goes before any news Short (`show_pick.latest_start`), the soonest deadline first among late shows. Posting shows render on GitHub only (30 machines on Pro):
   the Dec 22 Dragonbreath Short took 6.5 hours when the PC stopped part-way. The file GOLDCANDLE_SHOW_USE_PC brings the PC back.
-- [ ] **F18. Two queues: news and alerts in one, scheduled shows in the other (Dec 23, from Kevin's ask to run the late
-  weekly beside the daily).** With 40 machines on Pro, two posting shows could render at once (about 20 machines each), so a
-  news Short never waits behind a 45-minute show and the reverse. Needs a lane per run (concurrency group, show_pick
-  --lane, the resume and render watch logic) and care that both lanes never pick the same show. Size: M. Free.
+- [ ] **F18. Two lines: scheduled shows in one, price alerts and news in the other (Dec 23, from Kevin's ask to run the late
+  weekly beside the daily).** Built Dec 26, PR waits for Kevin's yes. A show takes about 85 minutes, only 36 of them on many
+  machines, and everything else due waited for all of it. Now each line has its own queue (`media/show_queue_lines.py`,
+  `show_pick.py --line`, one show at a time in each) and picks only its own kinds, so both can never make the same show. A news
+  Short that starts while a scheduled show is still rendering takes the 10 machines left over, so the scheduled show is never
+  slowed; otherwise each gets 30. Resuming, restarts, the four-tries limit and the health check look at each line by itself.
+  The collector's signal starts the scheduled line and `goldcandle-news-start.yml` passes it on to the news line. Repository
+  variable `GOLDCANDLE_TWO_LINES=off` goes back to one line. Check after the merge: a collector signal starts one run in each
+  line, and the first evening with a daily and a news Short together. Who: Claude. Size: M. Free.
 
 - [x] **F19. Instagram never skipped (Kevin, Dec 23: "fix the instagram").** The Dec 22 daily, held for its release time,
   went out on YouTube, TikTok and Facebook from the catch-up job at 17:19 UTC; Instagram was paced (two windows a day, six

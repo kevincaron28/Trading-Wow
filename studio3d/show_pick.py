@@ -3,17 +3,19 @@
 Same calendar and story rules as the 3D episode workflow: media/produce.py (without --manual) decides whether a
 daily, weekly, raid or news episode is due and has a verified story. The pause file GOLDCANDLE_EPISODES_PAUSED stops
 everything. An episode already made on main (artifact goldcandle-live-<kind>-<key>) is skipped, so each one is made
-once. Shows render one at a time (Kevin, Dec 19: space the releases out and use the render space better), alerts and
-news included: whatever is due waits for the running show, then the one whose time runs out first goes next.
+once. Two lines (media/show_queue_lines.py, --line): scheduled shows in one, alerts and news in the other, so neither waits for
+the other. In each line shows render one at a time (Kevin, Dec 19: space the releases out and use the render space better):
+whatever is due waits for the running show, then the one whose time runs out first goes next.
 Each regular show has its own earliest start (START), so they don't all come due at once.
 
 Writes eps/<kind>/episode.json + publication.json, and to $GITHUB_OUTPUT go=true|false and kind=..., and
 SHOW_KEY=<key> to $GITHUB_ENV.
-Usage: python studio3d/show_pick.py --out eps
+Usage: python studio3d/show_pick.py --out eps [--line shows|news]
 """
 import argparse, datetime as d, json, os, pathlib, re, shutil, subprocess, sys
 from zoneinfo import ZoneInfo
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "media"))
+import show_queue_lines as QL  # noqa: E402  the scheduled line and the news line (ROADMAP F18)
 import french  # noqa: E402  the French weekly (media/french.py): switch, key suffix, start window
 import live_day, release, weekly_early  # noqa: E402  the weeklies made for the Tuesday maintenance (Kevin, Dec 24)
 
@@ -325,7 +327,7 @@ def post_by(publication, kind):
     return publish.deadline(json.loads(pathlib.Path(publication).read_text()), kind)
 
 
-def finish_first(now, eps):
+def finish_first(now, eps, line="all"):
     """A show an earlier run planned and started but never finished goes first, whatever its own start window says: the
     plan job's resume step then picks it up from its finished parts (studio3d/render_resume.py). (kind, key) or None.
     Writes eps/<kind>/publication.json from that run's plan, which is all the resume step reads."""
@@ -336,8 +338,9 @@ def finish_first(now, eps):
         name = urllib.parse.quote(f"posted youtube {ep}", safe="")
         return subprocess.run(["gh", "api", f"repos/{repo}/labels/{name}"], capture_output=True).returncode == 0
     try:
-        runs = rr.api(f"repos/{repo}/actions/workflows/{rr.WORKFLOW}/runs?branch=main&per_page=30")["workflow_runs"]
-        left = rr.unfinished(runs, rr.artifacts_of(repo), rr.read_plan(repo), posted, now)
+        runs = rr.api(f"repos/{repo}/actions/workflows/{rr.WORKFLOW}/runs?branch=main&per_page=100")["workflow_runs"]
+        left = rr.unfinished(runs, rr.artifacts_of(repo), rr.read_plan(repo), posted, now,
+                             mine=lambda ep: QL.has(line, QL.kind_of(ep)))   # the other line finishes its own
     except (RuntimeError, KeyError, ValueError) as e:
         print("could not look for an unfinished show:", e); return None
     if not left: return None
@@ -356,29 +359,30 @@ def title_of(publication):
     except (OSError, ValueError, AttributeError): return ""
 
 
-def write_queue(out, now, items):
+def write_queue(out, now, items, line="all"):
     """show-queue.json (next to the episodes folder, never inside it: the plan step reads every folder there) for the owner
     dashboard: what was due when this run picked, the picked show first, each with its title and the time it should have
     started by. The plan job uploads it as the show-queue artifact."""
     rows = [{"kind": k, "key": key.split("-w")[0], "story": key, "title": t, "make_by": by.isoformat() if by else ""}
             for (k, key), t, by in items]
-    (out.parent / "show-queue.json").write_text(json.dumps({"v": 1, "at": now.isoformat(), "queue": rows[:12]}, ensure_ascii=False))
+    (out.parent / "show-queue.json").write_text(json.dumps({"v": 1, "at": now.isoformat(), "line": line, "queue": rows[:12]}, ensure_ascii=False))
 
 
 def main():
     p = argparse.ArgumentParser(); p.add_argument("--out", type=pathlib.Path, required=True)
-    p.add_argument("--only", choices=ORDER, help="pick only this kind"); a = p.parse_args()
+    p.add_argument("--only", choices=ORDER, help="pick only this kind")
+    p.add_argument("--line", choices=("all", "shows", "news"), default="all", help="pick only this line's kinds"); a = p.parse_args()
     out_file, env_file = os.environ.get("GITHUB_OUTPUT", "/dev/null"), os.environ.get("GITHUB_ENV", "/dev/null")
     pick = None
     if pathlib.Path("GOLDCANDLE_EPISODES_PAUSED").exists():
         print("Automatic episodes are paused (GOLDCANDLE_EPISODES_PAUSED on main); nothing scheduled.")
     else:
         due = []; rush = set(); titles = {}; now = d.datetime.now(d.timezone.utc)
-        left = None if a.only else finish_first(now, a.out)
+        left = None if a.only else finish_first(now, a.out, a.line)
         if left:
             kind, key = left
             pick = (kind, key); print("Finishing a show an earlier run started:", pick)
-        todo = [] if left else candidates(now, a.only)
+        todo = [] if left else [(k, key) for k, key in candidates(now, a.only) if QL.has(a.line, k)]
         if any(k == "news" for k, _ in todo): todo += [("news", k) for k in wowhead_keys()]
         # Dec 22: two Wowhead stories can come out as the same Short ("New Forever hotfixes" twice: hotfix write-ups are read
         # with one fixed line). A news story whose title a Short of the same day already has, made or picked, is skipped.
@@ -426,7 +430,7 @@ def main():
                 skip_alert(kind, key, skip_reason(r.stdout, r.stderr), now)
         # The French weekly (media/french.py): planned only when it may go (french_ready), and only then put in the queue,
         # so it can never take an English show's turn.
-        if not left and not a.only and french.on():
+        if not left and not a.only and QL.has(a.line, "weekly") and french.on():
             fk = french_key(now)
             # Until noon on its day it goes before a news Short that isn't urgent (tuesday_first); any other show due goes first.
             soon = release.early_weekly(fk[1]) and now < release.weekly_public(fk[1])
@@ -446,7 +450,7 @@ def main():
                     titles[fk] = title_of(out / "publication.json")
                 else:
                     print("no French weekly for", fk[1]); shutil.rmtree(out, ignore_errors=True)
-        if not due and not left and not a.only:
+        if not due and not left and not a.only and QL.has(a.line, "news"):
             pk = player_story(now, a.out)
             if pk:
                 pub = a.out / f"news-{pk}" / "publication.json"
@@ -468,7 +472,7 @@ def main():
                 else: shutil.rmtree(a.out / "weekly-fr")
             print("due, most urgent first:", [(x[-2], x[-1], x[1].isoformat()) for x in due])
         write_queue(a.out, now, ([(pick, titles.get(pick, ""), None)] if left else [])
-                    + [((x[-2], x[-1]), titles.get((x[-2], x[-1]), ""), x[1]) for x in due])
+                    + [((x[-2], x[-1]), titles.get((x[-2], x[-1]), ""), x[1]) for x in due], a.line)
     new = sorted((a.out.parent / "weekly-early" / "new").glob("weekly-*.json"))
     if new:   # the plan job keeps the week built now, so the other language and later runs tell the same figures
         with open(env_file, "a") as f: f.write(f"WEEKLY_RECAP_KEY={new[-1].stem[len('weekly-'):]}\n")
