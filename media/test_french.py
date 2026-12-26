@@ -98,7 +98,7 @@ class Episode(unittest.TestCase):
 
     def test_same_figures_as_english(self):
         self.assertEqual(F.figures(self.fr), F.figures(self.en))
-        self.assertEqual([s["key_label"] for s in self.fr["scenes"]], [s["label"] for s in self.en["scenes"]])
+        self.assertEqual([s["key_label"] for s in self.fr["scenes"] if s["key_label"] != "IN-GAME EVENT"], [s["label"] for s in self.en["scenes"]])
         self.assertEqual(self.fr["english"]["filename"], self.en["filename"])
 
     def test_identity(self):
@@ -118,6 +118,7 @@ class Episode(unittest.TestCase):
         import re
         en = {s["label"]: s["voice"] for s in self.en["scenes"]}
         for s in self.fr["scenes"]:
+            if s["key_label"] == "IN-GAME EVENT": continue   # Blizzard's dates: test_event_scene
             said = {n.replace(",", ".") for n in re.findall(r"\d+(?:,\d+)?", s["voice"])} - {"100"}
             english = {n.replace(",", "") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", en[s["key_label"]])}
             self.assertLessEqual(said, english, (s["voice"], en[s["key_label"]]))
@@ -126,6 +127,32 @@ class Episode(unittest.TestCase):
         for s in self.fr["scenes"]:
             for w in ("percent", " gold", "silver", "this week", "Biggest", "traded"):
                 self.assertNotIn(w, s["voice"])
+
+    def test_event_scene(self):
+        """The week's in-game event (ROADMAP N6), last, with the English card's event and Blizzard's own dates, in French."""
+        import game_events as GE
+        D = dt.date
+        self.assertEqual(self.fr["scenes"][-1]["key_label"], "IN-GAME EVENT")
+        self.assertEqual(self.fr["scenes"][-1]["voice"], "Dans le jeu, la Fête du Voile d'hiver dure toute la semaine, jusqu'au 2 janvier, "
+                         "d'après Blizzard. Le 25 décembre, le Grandpère Hiver laisse des cadeaux sous l'arbre.")
+        e = F.event_scene(D(2026, 12, 29)); en = GE.weekly_scene(D(2026, 12, 29))
+        self.assertEqual((e["event"], e["title"], e["metric"]), (en["event"], "Fête du Voile d'hiver", "FINIT SAMEDI"))
+        self.assertTrue(e["voice"].startswith("Dans le jeu, la Fête du Voile d'hiver finit samedi 2 janvier, d'après Blizzard. "))
+        self.assertNotIn("cadeaux", e["voice"])                       # Dec 25 is past by then
+        self.assertEqual(e["note"], "Dates de Blizzard : 15 déc. au 2 janv.")
+        self.assertIsNone(F.event_scene(D(2027, 1, 5)))               # over
+        ev = json.loads(json.dumps(next(x for x in GE.calendar() if x["id"] == "winter-veil")))
+        starts = F.event_scene(D(2026, 12, 8), [dict(ev, spans=[dict(ev["spans"][0], start="2026-12-11")])])
+        self.assertIn("commence vendredi 11 décembre", starts["voice"]); self.assertEqual(starts["metric"], "DÈS VENDREDI")
+        self.assertIsNone(F.event_scene(D(2026, 12, 22), [dict(ev, name={"en": "Feast of Winter Veil"})]))   # no French name: nothing
+        self.assertIsNone(F.event_scene(D(2026, 12, 22), [dict(ev, spans=[dict(ev["spans"][0], source="https://example.com")])]))
+        with mock.patch.dict(os.environ, {"GOLDCANDLE_EVENTS": "off"}): self.assertIsNone(F.event_scene(D(2026, 12, 22)))
+
+    def test_every_do_and_date_highlight_is_in_french(self):
+        """A highlight added to or reworded in events.json without its French here would go silent in the French shows."""
+        import game_events as GE
+        for ev in GE.calendar():
+            for h in GE.highlights(ev, None, ("do", "date")): self.assertIn(h["text"], F.FAITS)
 
     def test_stale_after_three_days(self):
         with self.assertRaises(ValueError):
