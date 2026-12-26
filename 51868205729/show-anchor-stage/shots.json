@@ -1,0 +1,163 @@
+{
+  "stage": true,
+  "moves3d": true,
+  "cameras": [
+    {
+      "start": 0.0,
+      "camera": "CLOSE_grix",
+      "speaker": "grix"
+    },
+    {
+      "start": 6.52,
+      "camera": "ESTABLISH",
+      "speaker": "grix"
+    },
+    {
+      "start": 9.72,
+      "camera": "CLOSE_zip",
+      "speaker": "zip"
+    },
+    {
+      "start": 28.42,
+      "camera": "TIGHT_grix",
+      "speaker": "grix"
+    },
+    {
+      "start": 32.38,
+      "camera": "CLOSE_grix",
+      "speaker": "grix"
+    }
+  ],
+  "head_uv": {
+    "STAGE_WIDE": {
+      "grix": [
+        0.5033,
+        0.466
+      ],
+      "zip": [
+        0.7175,
+        0.497
+      ]
+    },
+    "ESTABLISH": {
+      "grix": [
+        0.5443,
+        0.501
+      ],
+      "zip": [
+        0.6417,
+        0.548
+      ]
+    },
+    "CLOSE_grix": {
+      "grix": [
+        0.5,
+        0.6065
+      ],
+      "zip": [
+        1.0669,
+        0.6584
+      ]
+    },
+    "THREEQ_grix": {
+      "grix": [
+        0.5,
+        0.6697
+      ],
+      "zip": [
+        1.4345,
+        0.7148
+      ]
+    },
+    "CLOSE_zip": {
+      "grix": [
+        80.7286,
+        23.7824
+      ],
+      "zip": [
+        0.6504,
+        0.7168
+      ]
+    },
+    "THREEQ_zip": {
+      "grix": [
+        -2.0568,
+        0.5921
+      ],
+      "zip": [
+        0.6528,
+        0.7347
+      ]
+    },
+    "TWO_zip": {
+      "grix": [
+        0.2928,
+        0.5438
+      ],
+      "zip": [
+        0.651,
+        0.5877
+      ]
+    },
+    "TIGHT_grix": {
+      "grix": [
+        0.5,
+        0.5506
+      ],
+      "zip": [
+        1.317,
+        0.6252
+      ]
+    },
+    "TIGHT_zip": {
+      "grix": [
+        -1.2197,
+        0.0566
+      ],
+      "zip": [
+        0.5,
+        0.5505
+      ]
+    },
+    "OTS_zip": {
+      "grix": [
+        -1.613,
+        0.14
+      ],
+      "zip": [
+        0.5,
+        0.627
+      ]
+    },
+    "CAM_01 / Anchor wide": {
+      "grix": [
+        0.5058,
+        0.7054
+      ],
+      "zip": [
+        0.8755,
+        0.7406
+      ]
+    },
+    "CAM_02 / Presenter close": {
+      "grix": [
+        0.5125,
+        0.629
+      ],
+      "zip": [
+        1.1883,
+        0.6908
+      ]
+    },
+    "CAM_03 / Three-quarter": {
+      "grix": [
+        0.5119,
+        0.6708
+      ],
+      "zip": [
+        1.4479,
+        0.7159
+      ]
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+ "kind": "show",
+ "scenes": [
+  {
+   "metric": "+65%",
+   "tone": "up"
+  },
+  {
+   "metric": "+65%",
+   "tone": "up"
+  },
+  {
+   "metric": "+65%",
+   "tone": "up"
+  },
+  {
+   "metric": "+77%",
+   "tone": "up"
+  },
+  {
+   "metric": "861 sold",
+   "tone": "gold"
+  },
+  {
+   "metric": "861 sold",
+   "tone": "gold"
+  },
+  {
+   "metric": null,
+   "tone": "gold"
+  }
+ ]
+}

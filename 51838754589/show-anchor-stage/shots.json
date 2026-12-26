@@ -1,0 +1,153 @@
+{
+  "stage": true,
+  "moves3d": true,
+  "cameras": [
+    {
+      "start": 0.0,
+      "camera": "CLOSE_grix",
+      "speaker": "grix"
+    },
+    {
+      "start": 4.94,
+      "camera": "ESTABLISH",
+      "speaker": "grix"
+    },
+    {
+      "start": 8.48,
+      "camera": "CLOSE_mags",
+      "speaker": "mags"
+    },
+    {
+      "start": 22.4,
+      "camera": "TIGHT_grix",
+      "speaker": "grix"
+    },
+    {
+      "start": 25.68,
+      "camera": "CLOSE_grix",
+      "speaker": "grix"
+    }
+  ],
+  "head_uv": {
+    "STAGE_WIDE": {
+      "grix": [
+        0.4935,
+        0.4687
+      ],
+      "mags": [
+        0.9767,
+        0.4545
+      ]
+    },
+    "ESTABLISH": {
+      "grix": [
+        0.522,
+        0.5062
+      ],
+      "mags": [
+        0.8722,
+        0.5006
+      ]
+    },
+    "CLOSE_grix": {
+      "grix": [
+        0.5,
+        0.6072
+      ],
+      "mags": [
+        2.2528,
+        0.5698
+      ]
+    },
+    "THREEQ_grix": {
+      "grix": [
+        0.5,
+        0.6695
+      ],
+      "mags": [
+        1.6701,
+        0.6142
+      ]
+    },
+    "CLOSE_mags": {
+      "grix": [
+        -1.631,
+        0.6517
+      ],
+      "mags": [
+        0.5,
+        0.6276
+      ]
+    },
+    "THREEQ_mags": {
+      "grix": [
+        -0.5074,
+        0.694
+      ],
+      "mags": [
+        0.5,
+        0.6695
+      ]
+    },
+    "TWO_mags": {
+      "grix": [
+        0.138,
+        0.5707
+      ],
+      "mags": [
+        0.8581,
+        0.5595
+      ]
+    },
+    "TIGHT_grix": {
+      "grix": [
+        0.5,
+        0.5506
+      ],
+      "mags": [
+        3.1837,
+        0.4935
+      ]
+    },
+    "TIGHT_mags": {
+      "grix": [
+        -2.4525,
+        0.5838
+      ],
+      "mags": [
+        0.5,
+        0.5506
+      ]
+    },
+    "CAM_01 / Anchor wide": {
+      "grix": [
+        0.4882,
+        0.7046
+      ],
+      "mags": [
+        1.3767,
+        0.6853
+      ]
+    },
+    "CAM_02 / Presenter close": {
+      "grix": [
+        0.4743,
+        0.6274
+      ],
+      "mags": [
+        2.5478,
+        0.5835
+      ]
+    },
+    "CAM_03 / Three-quarter": {
+      "grix": [
+        0.4846,
+        0.6701
+      ],
+      "mags": [
+        1.6523,
+        0.6151
+      ]
+    }
+  }
+}

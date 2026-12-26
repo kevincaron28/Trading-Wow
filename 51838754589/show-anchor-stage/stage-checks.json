@@ -1,0 +1,198 @@
+{
+  "cameras": {
+    "CLOSE_grix": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    },
+    "ESTABLISH": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    },
+    "CLOSE_mags": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    },
+    "TIGHT_grix": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    }
+  },
+  "anchors": {
+    "grix": [
+      {
+        "frame": 13,
+        "hands_gap": 0.008,
+        "hands_through": 0,
+        "body_in_desk": 0,
+        "skin": {
+          "hand_gap": 0.018,
+          "forearm_gap": 0.01,
+          "through": 0
+        }
+      },
+      {
+        "frame": 161,
+        "hands_gap": 0.004,
+        "hands_through": 0,
+        "body_in_desk": 0,
+        "skin": {
+          "hand_gap": 0.014,
+          "forearm_gap": 0.007,
+          "through": 0
+        }
+      },
+      {
+        "frame": 267,
+        "hands_gap": 0.01,
+        "hands_through": 0,
+        "body_in_desk": 0,
+        "skin": {
+          "hand_gap": 0.014,
+          "forearm_gap": 0.007,
+          "through": 0
+        }
+      },
+      {
+        "frame": 685,
+        "hands_gap": -0.004,
+        "hands_through": 0,
+        "body_in_desk": 0,
+        "skin": {
+          "hand_gap": 0.005,
+          "forearm_gap": -0.001,
+          "through": 0
+        }
+      },
+      {
+        "frame": 783,
+        "hands_gap": 0.012,
+        "hands_through": 0,
+        "body_in_desk": 0,
+        "skin": {
+          "hand_gap": 0.019,
+          "forearm_gap": 0.014,
+          "through": 0
+        }
+      }
+    ],
+    "mags": [
+      {
+        "frame": 13,
+        "hands_gap": 0.005,
+        "hands_through": 0,
+        "body_in_desk": 0,
+        "skin": {
+          "hand_gap": 0.003,
+          "forearm_gap": 0.011,
+          "through": 0
+        }
+      },
+      {
+        "frame": 161,
+        "hands_gap": 0.011,
+        "hands_through": 0,
+        "body_in_desk": 0,
+        "skin": {
+          "hand_gap": 0.003,
+          "forearm_gap": 0.014,
+          "through": 0
+        }
+      },
+      {
+        "frame": 267,
+        "hands_gap": 0.01,
+        "hands_through": 0,
+        "body_in_desk": 0,
+        "skin": {
+          "hand_gap": 0.003,
+          "forearm_gap": 0.01,
+          "through": 0
+        }
+      },
+      {
+        "frame": 685,
+        "hands_gap": 0.012,
+        "hands_through": 0,
+        "body_in_desk": 0,
+        "skin": {
+          "hand_gap": 0.003,
+          "forearm_gap": 0.01,
+          "through": 0
+        }
+      },
+      {
+        "frame": 783,
+        "hands_gap": 0.012,
+        "hands_through": 0,
+        "body_in_desk": 0,
+        "skin": {
+          "hand_gap": 0.003,
+          "forearm_gap": 0.01,
+          "through": 0
+        }
+      }
+    ]
+  },
+  "seat_moves": {
+    "mags": [
+      -0.004,
+      -0.007,
+      0.007
+    ]
+  },
+  "guest_hands": {
+    "mags": {
+      "planted": {
+        "L": 320,
+        "R": 309
+      },
+      "lift": {
+        "L": 0.0,
+        "R": 0.0
+      },
+      "before": {
+        "L": {
+          "frames": 75,
+          "median": 0.023,
+          "lowest": 0.003,
+          "highest": 0.061
+        },
+        "R": {
+          "frames": 72,
+          "median": 0.023,
+          "lowest": 0.006,
+          "highest": 0.045
+        }
+      },
+      "after": {
+        "L": {
+          "frames": 80,
+          "median": 0.003,
+          "lowest": 0.003,
+          "highest": 0.003
+        },
+        "R": {
+          "frames": 78,
+          "median": 0.003,
+          "lowest": 0.003,
+          "highest": 0.003
+        }
+      }
+    }
+  },
+  "whole_show": {
+    "grix": {
+      "frames_checked": 30,
+      "hands_through": []
+    },
+    "mags": {
+      "frames_checked": 30,
+      "hands_through": []
+    }
+  },
+  "anchors_touching": []
+}

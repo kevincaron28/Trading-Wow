@@ -1,0 +1,62 @@
+{
+  "fps": 30,
+  "total": 29.690000000000005,
+  "cameras": [
+    {
+      "start": 0.0,
+      "camera": "CAM_02"
+    },
+    {
+      "start": 22.4,
+      "camera": "CAM_01"
+    },
+    {
+      "start": 23.384,
+      "camera": "CAM_02"
+    },
+    {
+      "start": 26.28,
+      "camera": "CAM_03"
+    }
+  ],
+  "pip_head_uv": [
+    0.4982,
+    0.6274
+  ],
+  "gestures": [
+    {
+      "start": 0.6200000000000001,
+      "gesture": "shrug",
+      "hold": 0.652
+    },
+    {
+      "start": 5.541,
+      "gesture": "shrug",
+      "hold": 1.062
+    },
+    {
+      "start": 22.34,
+      "gesture": "shrug",
+      "hold": 0.784
+    },
+    {
+      "start": 26.3,
+      "gesture": "flip",
+      "hold": 1.25
+    }
+  ],
+  "head_uv": {
+    "CAM_01": [
+      0.4992,
+      0.7047
+    ],
+    "CAM_02": [
+      0.4982,
+      0.6274
+    ],
+    "CAM_03": [
+      0.499,
+      0.6699
+    ]
+  }
+}

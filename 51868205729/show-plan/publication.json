@@ -1,0 +1,50 @@
+{
+  "episode_id": "goldcandle-113-alert-2026-12-25",
+  "source": "https://data.kcaron.top/latest/113.json",
+  "data_timestamp_utc": "2026-12-25T23:00:00+00:00",
+  "proposed_publish_at": "2026-12-25T17:00:00-05:00",
+  "youtube": {
+    "title": "Price Alert | Scorpok Pincer is 65% above its 7-day average | WoW Forever, Dec 25",
+    "description": "Price Alert | Scorpok Pincer is 65% above its 7-day average.\nPrice Alert is GoldCandle's breaking market alert: one WoW Forever item trading far from its 7-day average right now.\n\nPrice Watch • US PvP Horde • DEC 25, 2026 (SNAPSHOT 23:00 UTC).\nMarket alert. Scorpok Pincer trades at 1 gold, 66 silver. Its usual price this week is 1 gold. A day ago it was 93 silver, 80 copper. It's been at least 50% above its average for 4 hours straight. About 861 sold in the last 24 hours, with 320 listed now.\nMarket values and sales estimates; prices vary by auction house.\n\nTrack prices, charts and alerts with GoldCandle on Android: https://play.google.com/store/apps/details?id=top.kcaron.goldline\nRecaps: https://kcaron.top/goldcandle/recaps/\nEvery GoldCandle show: https://www.youtube.com/@GrixGoldCandle\nSynthetic narration (AI voice). Independent fan project.\n\n#WoWForever #PriceAlert #WoWGold #AuctionHouse #WorldofWarcraft #GoldMaking #GoldCandle #Shorts",
+    "tags": [
+      "Price Alert",
+      "Market Alert",
+      "WoW Price Spike",
+      "Auction House Flipping",
+      "Auction House Prices",
+      "Scorpok Pincer",
+      "WoW Forever",
+      "World of Warcraft",
+      "WoW",
+      "WoW Gold",
+      "WoW Gold Making",
+      "Gold Making",
+      "Auction House",
+      "WoW Auction House",
+      "WoW Economy",
+      "GoldCandle",
+      "Grix"
+    ],
+    "language": "en",
+    "made_for_kids": false
+  },
+  "tiktok": {
+    "caption": "Price Watch • US PvP Horde • DEC 25, 2026 (SNAPSHOT 23:00 UTC). Scorpok Pincer: +65%. Track your auction house — search GoldCandle on Google Play. Synthetic narration (AI voice). #WoWForever #AuctionHouse #GoldCandle",
+    "language": "en",
+    "own_brand": true,
+    "synthetic_narration": true,
+    "ai_generated_content_label": true
+  },
+  "thumbnail": {
+    "headline": "Scorpok Pincer is 65% above its 7-day average",
+    "kicker": "PRICE ALERT",
+    "big": "+65%",
+    "name": "Scorpok Pincer",
+    "note": "VS 7-DAY AVERAGE",
+    "art": "alert-up"
+  },
+  "alert_item": "8393",
+  "approval_required": true,
+  "publication_status": "awaiting_review",
+  "play_store": "https://play.google.com/store/apps/details?id=top.kcaron.goldline"
+}

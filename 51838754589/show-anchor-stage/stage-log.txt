@@ -1,0 +1,45 @@
+STAGE desk curved: radius 4.00, back edge 6.52 m long, {'bend': 12, 'rigid': 27, 'prop': 29, 'monitor': 2}
+STAGE guest mags objects 20 head (2.07, -0.52, 2.26)
+STAGE seat fit mags round 0: hands at r 4.145 (front 2.540, back 4.000), lowest -0.003 above the top in a quarter of frames, body from r 4.020, 0 of 30 frames over the counter
+STAGE seat fit mags round 1: hands at r 4.137 (front 2.540, back 4.000), lowest -0.003 above the top in a quarter of frames, body from r 4.012, 0 of 30 frames over the counter
+STAGE seat fit mags round 2: hands at r 4.137 (front 2.540, back 4.000), lowest 0.004 above the top in a quarter of frames, body from r 4.012, 0 of 30 frames over the counter
+STAGE seat fit mags: moved (-0.004, -0.007, 0.007) (in 0.008 m, up 0.007 m)
+STAGE SET SURFACES camera CLOSE_grix: floor behind the head on 0 of 16 rays
+STAGE SET SURFACES camera THREEQ_grix: floor behind the head on 0 of 16 rays
+STAGE SET SURFACES camera TIGHT_grix: floor behind the head on 0 of 16 rays
+STAGE SET SURFACES camera CLOSE_mags: floor behind the head on 0 of 16 rays
+STAGE SET SURFACES camera THREEQ_mags: floor behind the head on 0 of 16 rays
+STAGE SET SURFACES camera TIGHT_mags: floor behind the head on 0 of 16 rays
+STAGE gaze grix: {'on_speaker': 0.84, 'changes': 9, 'looks': 4, 'forward': 'eyes', 'bones': ['neck01', 'head', 'eye.L', 'eye.R'], 'angles': {'mags': [75.6, -1.6]}, 'max_head': 45.0, 'max_eye': 20.0}
+STAGE gaze mags: {'on_speaker': 0.83, 'changes': 12, 'looks': 6, 'forward': 'eyes', 'bones': ['neck01', 'head', 'eye.L', 'eye.R'], 'angles': {'grix': [-76.6, 1.6]}, 'max_head': 45.0, 'max_eye': 20.0}
+STAGE react grix: {'count': 2, 'kinds': {'smile': 1, 'nod': 1}, 'keys': 6, 'bones': ['neck01', 'head'], 'leans': [], 'first': [(9.858, 'smile'), (15.515, 'nod')]}
+STAGE react mags: {'count': 3, 'kinds': {'brow': 1, 'nod': 1, 'smile': 1}, 'keys': 9, 'bones': ['neck01', 'head'], 'leans': [], 'first': [(1.512, 'brow'), (24.017, 'nod'), (28.062, 'smile')]}
+STAGE habits: pick [{'anchor': 'grix', 'habit': 'flip', 'start': 26.28, 'end': 29.69, 'index': 5, 'why': 'sign-off'}]
+STAGE emotes: plan [('grix', 'shrug', 1.27, 'role hook'), ('grix', 'wave', 5.26, 'script'), ('mags', 'pound', 9.582, 'story'), ('grix', 'adjust', 23.16, 'story')]
+STAGE emote grix shrug at 1.27: {'side': 'LR', 'frames': (27, 79)}
+STAGE emote grix wave at 5.26: {'side': 'R', 'frames': (148, 239)}
+STAGE emote grix adjust at 23.16: {'side': 'R', 'frames': (680, 734)}
+STAGE emote mags pound at 9.58: {'side': 'R', 'frames': (276, 330)}
+STAGE emote lap grix L 9.8-21.6 s: {'side': 'L', 'frames': (295, 649)}
+STAGE guest hands mags: resting frames before {'L': {'frames': 75, 'median': 0.023, 'lowest': 0.003, 'highest': 0.061}, 'R': {'frames': 72, 'median': 0.023, 'lowest': 0.006, 'highest': 0.045}}, after {'L': {'frames': 80, 'median': 0.003, 'lowest': 0.003, 'highest': 0.003}, 'R': {'frames': 78, 'median': 0.003, 'lowest': 0.003, 'highest': 0.003}}, lift {'L': 0.0, 'R': 0.0}, keys {'L': (984, 0, 0), 'R': (907, 0, 96)}, planted {'L': 320, 'R': 309}
+STAGE guest hands mags poses: {'L': {'before': {'hand_gap': 0.016, 'forearm_gap': 0.02, 'through': 0, 'heel_r': 3.771}, 'reach_in': 0.0, 'after': {'hand_gap': 0.003, 'forearm_gap': 0.011, 'through': 0, 'heel_r': 3.773}, 'slope': 0.22, 'curl': {2: -0.16, 3: -0.08, 4: -0.04}}, 'R': {'before': {'hand_gap': 0.032, 'forearm_gap': 0.038, 'through': 0, 'heel_r': 3.743}, 'reach_in': 0.0, 'after': {'hand_gap': 0.003, 'forearm_gap': 0.016, 'through': 0, 'heel_r': 3.743}, 'slope': 0.22, 'curl': {2: -0.16, 3: -0.08, 4: -0.04}}}
+STAGE joints grix: ok, 892 checks, worst elbow sideways (4.7, 39), fold (140.1, 39), wrist (55.1, 49), finger back (6.7, 263), forearm turn (90.0, 55), wrist tip (35.0, 639), backward elbows 0
+STAGE joints mags: 14 over a limit, 892 checks, worst elbow sideways (12.9, 303), fold (107.1, 305), wrist (24.4, 291), finger back (16.2, 549), forearm turn (-95.2, 289), wrist tip (8.9, 25), backward elbows 0; first: [(285, 'R', 'elbow sideways 12'), (287, 'R', 'elbow sideways 13'), (289, 'R', 'elbow sideways 13, forearm turned -95'), (291, 'R', 'elbow sideways 12, forearm turned -95'), (293, 'R', 'elbow sideways 12'), (295, 'R', 'elbow sideways 12')]
+STAGE crane ESTABLISH 4.94-8.48 s: 2.47 m
+STAGE story screens: {'stories': 2, 'switches': 2, 'titles': ['Flasks, elixirs and potions', "Tonight's shopping list"]}
+STAGE wall dimmer: 33 materials keyed over 5 cuts
+STAGE check camera CLOSE_grix: others in frame 0, faces blocked none
+STAGE check camera ESTABLISH: others in frame 0, faces blocked none
+STAGE check camera CLOSE_mags: others in frame 0, faces blocked none
+STAGE check camera TIGHT_grix: others in frame 0, faces blocked none
+STAGE moves CLOSE_grix: single 0.0-4.9 s 1.00/0.99/0.92/0.90; pullback 25.7-29.7 s 1.00/1.45
+STAGE moves CLOSE_mags: single 8.5-22.4 s 1.00/0.98/0.92/0.90
+STAGE moves TIGHT_grix: tight 22.4-25.7 s 1.06/1.00
+STAGE check anchor grix: [{"frame": 13, "hands_gap": 0.008, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.018, "forearm_gap": 0.01, "through": 0}}, {"frame": 161, "hands_gap": 0.004, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.014, "forearm_gap": 0.007, "through": 0}}, {"frame": 267, "hands_gap": 0.01, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.014, "forearm_gap": 0.007, "through": 0}}, {"frame": 685, "hands_gap": -0.004, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.005, "forearm_gap": -0.001, "through": 0}}, {"frame": 783, "hands_gap": 0.012, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.019, "forearm_gap": 0.014, "through": 0}}]
+STAGE check anchor mags: [{"frame": 13, "hands_gap": 0.005, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.003, "forearm_gap": 0.011, "through": 0}}, {"frame": 161, "hands_gap": 0.011, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.003, "forearm_gap": 0.014, "through": 0}}, {"frame": 267, "hands_gap": 0.01, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.003, "forearm_gap": 0.01, "through": 0}}, {"frame": 685, "hands_gap": 0.012, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.003, "forearm_gap": 0.01, "through": 0}}, {"frame": 783, "hands_gap": 0.012, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.003, "forearm_gap": 0.01, "through": 0}}]
+STAGE check whole show grix: hands through the top on 0 of 30 frames []
+STAGE check whole show mags: hands through the top on 0 of 30 frames []
+STAGE check anchors passing through each other: none
+STAGE check faces in frame: {'CLOSE_grix': {'grix': [0.5, 0.6072]}, 'CLOSE_mags': {'mags': [0.5, 0.6276]}, 'TIGHT_grix': {'grix': [0.5, 0.5506]}}
+STAGE SET SURFACES floor on ['Studio floor'], desk top on ['Desk counter', 'Desk counter curved'] (desk grain along the arc)
+STAGE saved /home/runner/studio-work/out/performed.blend anchors ['grix', 'mags'] cuts 5

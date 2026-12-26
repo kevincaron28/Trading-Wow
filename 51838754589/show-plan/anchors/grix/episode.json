@@ -1,0 +1,29 @@
+{
+ "kind": "show",
+ "scenes": [
+  {
+   "metric": "\u22129.7%",
+   "tone": "down"
+  },
+  {
+   "metric": "\u22129.7%",
+   "tone": "down"
+  },
+  {
+   "metric": "\u22129.7%",
+   "tone": "down"
+  },
+  {
+   "metric": "TOP 3",
+   "tone": "down"
+  },
+  {
+   "metric": "TOP 3",
+   "tone": "down"
+  },
+  {
+   "metric": null,
+   "tone": "gold"
+  }
+ ]
+}
