@@ -834,9 +834,13 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
             if b.get("kind") == "raid": b["voice"] = not_tonight(b["voice"])
     # Script research idea 3: every line but the hook (whose figure is the card's from frame one) says prices the way
     # people talk; the card keeps them exact. b["written"] keeps the scene's own words.
-    for b in beats:
+    # Two prices of one story that rounding would make sound the same are said exactly, whichever lines they are in
+    # (Kevin, Dec 25: "some times it moves a couple silver but anchors says twice a gold because of rounding").
+    about = lambda b: str((b.get("scene") or {}).get("title") or "")
+    told = [(about(b), SM.prices(b["voice"])) for b in beats]
+    for k, b in enumerate(beats):
         if b["role"] != "hook":
-            said = SM.say(b["voice"])
+            said = SM.say(b["voice"], [p for j, (t, ps) in enumerate(told) if j != k and t and t == about(b) for p in ps])
             if said != b["voice"]: b["written"] = b["voice"]; b["voice"] = said
     for b in beats:   # every line names a WoW-style emote the animation can play (show_lines.EMOTES)
         if "emote" not in b:
@@ -876,14 +880,14 @@ def check(show, episodes):
     """Rule 1 guard: every number spoken in the show appears in its verified source scenes (the note counts: it is the card's
     own verified small print, where Grix's calls take a sales-a-day figure from)."""
     corpus = " ".join(f"{s.get('voice', '')} {s.get('metric', '')} {s.get('title', '')} {s.get('note', '')}" for ep in episodes.values() for s in ep["scenes"])
-    have = set(numbers(corpus)) | set(numbers(SM.say(corpus)))   # a rounded price traces to its exact one (idea 3)
+    have = set(numbers(corpus)) | set(numbers(SM.rounded(corpus)))   # a rounded price traces to its exact one (idea 3)
     bad = [(b["speaker"], n, b["voice"]) for b in show["beats"] for n in numbers(b["voice"]) if n not in have]
     if bad:
         raise ValueError(f"show says numbers its sources don't: {bad}")
     # Kevin, Dec 23: a news Short that lists changes says every one (media/news.py full_list); one that would drop a change
     # stops the run, so the render alert tells him, instead of posting a Short with changes missing.
     if full_list(episodes) or (set(episodes) == {"news"} and episodes["news"].get("full_list")):
-        said = " ".join(b["voice"] for b in show["beats"])
+        said = " ".join(b["voice"] + " " + b.get("written", "") for b in show["beats"])
         lost = [sc["voice"][:60] for sc in episodes["news"]["scenes"][1:] if sc.get("voice") and sc["voice"] not in said and SM.say(sc["voice"]) not in said]
         if lost:
             raise ValueError(f"news Short drops listed changes: {lost}")

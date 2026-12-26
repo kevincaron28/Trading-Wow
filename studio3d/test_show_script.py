@@ -519,6 +519,31 @@ def test_prices_are_said_the_way_people_talk():
         os.environ.pop("GOLDCANDLE_SPOKEN_ROUND", None)
 
 
+def test_rounding_never_hides_a_move():
+    # Kevin, Dec 25: "some times it moves a couple silver but anchors says twice a gold because of rounding"
+    import spoken_money as SM
+    # the Dec 25 raid prep said "about 14 gold" for both flasks; a price that sounds like no other stays rounded
+    assert SM.say("Raiders buy most: Elixir of Minor Force, 4 gold, 85 silver; Flask of Supreme Power, 14 gold, 35 silver; Flask of the Titans, 13 gold, 74 silver.") == \
+        "Raiders buy most: Elixir of Minor Force, almost 5 gold; Flask of Supreme Power, 14 gold, 35 silver; Flask of the Titans, 13 gold, 74 silver."
+    # "just over 3" and "almost 3" are the same amount to a listener; so are two prices a few copper apart
+    assert SM.say("from 2 gold, 74 silver to 3 gold, 20 silver") == "from 2 gold, 74 silver to 3 gold, 20 silver"
+    assert SM.say("73 silver, 98 copper, now 74 silver, 40 copper") == "73 silver, 98 copper, now 74 silver, 40 copper"
+    # the other way round: 6 silver would sound like a jump from "just over 2" to "2 and a half"
+    assert SM.say("from 2 gold, 27 silver to 2 gold, 33 silver") == "from 2 gold, 27 silver to 2 gold, 33 silver"
+    # a big step still sounds like itself, so it stays rounded, and the same price twice is no move
+    assert SM.say("from 16 gold, 8 silver to 7 gold, 50 silver") == "from about 16 gold to 7 and a half gold"
+    assert SM.say("8 gold, 57 silver, still 8 gold, 57 silver") == "8 and a half gold, still 8 and a half gold"
+    # an index that moved never "rose about 0 percent"
+    assert SM.say("rose 0.3 percent in 24 hours. Sectors: cloth up 5.9 percent") == "rose 0.3 percent in 24 hours. Sectors: cloth up about 6 percent"
+    # across the lines of one story (a real alert, Dec 21): usual price and the price a day ago both came out "4 and a half gold"
+    eps = load(["alert"]); title = eps["alert"]["scenes"][0]["title"]
+    def price_scene(label, voice, metric): return dict(label=label, title=title, metric=metric, tone="up", voice=voice, note="")
+    eps["alert"]["scenes"] = [price_scene("PRICE WATCH", f"{title} is at 7 gold; this week it usually sells for 4 gold, 31 silver.", "+62%"),
+                              price_scene("PRICE TRAIL", "A day ago it was 4 gold, 50 silver.", "+56%")]
+    show = S.build(eps); S.check(show, eps); said = " ".join(b["voice"] for b in show["beats"])
+    assert "4 gold, 31 silver" in said and "4 gold, 50 silver" in said and "4 and a half" not in said, said
+
+
 def test_hook_question_points_at_the_call():
     # script research idea 1 (Kevin, Dec 23): the figure stays first; a short question follows only when Grix calls that story
     for kind in KINDS:
