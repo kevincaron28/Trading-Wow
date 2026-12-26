@@ -10,6 +10,7 @@ published; each step waits for Kevin's yes.
   and guides for Mining, Herbalism, Skinning and Fishing (PR 450, PR 455).
 - Explore > Markets > Camp: every camp object with its cost, profit and Blueprint price (PR 364).
 - Explore > Markets > Raid night: a basket per raid and its cheapest hour before the reset (PR 367).
+- A ready-made watchlist, Collector looks: 57 pieces of gear that cost far more than gear just as good (PR 457).
 - Overview: in-game events with the prices of what they move (PR 373).
 - Ads (Android only): the banner fills the screen's width, comes back sooner and also shows on the episode list, hidden while an
   episode plays (PR 353, PR 356). Remove ads and the 24-hour video hide it as before.
@@ -41,6 +42,7 @@ No change: no new data, no new SDK. The ads use the same AdMob SDK and the same 
 • New Camp list: what each camp object costs to make and sells for
 • New Raid night list: a basket per raid and its cheapest hour of the week
 • In-game events on the overview, with the prices they move
+• New watchlist: Collector looks
 • Fixes and small improvements
 </en-US>
 <fr-CA>
@@ -48,15 +50,17 @@ No change: no new data, no new SDK. The ads use the same AdMob SDK and the same 
 • Minage, herboristerie, dépeçage et pêche : quoi récolter, dès quel niveau et où
 • Nouvelle liste Camp : le coût et le prix de vente de chaque objet de camp
 • Nouvelle liste Soir de raid : un panier par raid et son heure la moins chère
-• Les événements du jeu à l’accueil, avec les prix qu’ils font bouger
-• Corrections et petites améliorations
+• Événements du jeu à l’accueil, avec leurs prix
+• Nouvelle liste : Apparences de collection
+• Corrections et améliorations
 </fr-CA>
 <fr-FR>
 • Nouveau : Monter un métier, la façon la moins chère de monter chaque métier aux prix de votre hôtel des ventes, avec liste d’achats
 • Minage, herboristerie, dépeçage et pêche : quoi récolter, dès quel niveau et où
 • Nouvelle liste Camp : le coût et le prix de vente de chaque objet de camp
 • Nouvelle liste Soir de raid : un panier par raid et son heure la moins chère
-• Les événements du jeu à l’accueil, avec les prix qu’ils font bouger
-• Corrections et petites améliorations
+• Événements du jeu à l’accueil, avec leurs prix
+• Nouvelle liste : Apparences de collection
+• Corrections et améliorations
 </fr-FR>
 ```
