@@ -101,19 +101,19 @@ def screen():
 
 
 def swipe(up=True, dist=900):
-    y = 1500 if up else 700
-    adb("shell", "input", "swipe", "540", str(y), "540", str(y - dist if up else y + dist), "700"); time.sleep(1.5)
+    dist = min(dist, int(H * 0.42)); y = int(H * 0.72) if up else int(H * 0.3)
+    adb("shell", "input", "swipe", str(W // 2), str(y), str(W // 2), str(y - dist if up else y + dist), "700"); time.sleep(1.5)
 
 
 def to_top():
-    for _ in range(14): adb("shell", "input", "swipe", "540", "600", "540", "1700", "120")
+    for _ in range(14): adb("shell", "input", "swipe", str(W // 2), str(int(H * 0.3)), str(W // 2), str(int(H * 0.75)), "120")
     time.sleep(3)
 
 
 def seek(label, exact=True, swipes=14, margin=60, cls=None):
     for i in range(swipes + 1):
         r = screen(); ad = banner(r); high = (ad[1] if ad else bar_top(r)) - margin
-        b = find(r, label, exact, 330, high, cls)
+        b = find(r, label, exact, int(H * 0.14), high, cls)
         if b: return b
         if i < swipes: swipe(dist=700)
     raise RuntimeError(f"'{label}' not found; on screen: {' | '.join(all_text(tree_last[0]))[:900]}")
@@ -163,9 +163,14 @@ adb("install", "-r", "-g", apk)
 print(adb("shell", "dumpsys", "package", pkg, check=False)[:0] + "\n".join(l.strip() for l in adb("shell", "dumpsys", "package", pkg, check=False).splitlines() if "version" in l.lower()))
 adb("logcat", "-c")
 adb("shell", "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1"); time.sleep(30)
-picture("start")
-r = screen(); b = find(r, "Skip", True, 0)
-if b: tap_box(b, "Skip"); time.sleep(12)
+first = picture("start"); W, H = first.size
+print(adb("shell", "wm", "size"), adb("shell", "wm", "density"), "picture", first.size)
+for _ in range(8):
+    r = screen(); b = find(r, "Skip", True, 0)
+    print("skip at", b, "of", len(list(r.iter("node"))), "nodes")
+    if b: tap_box(b, "Skip"); time.sleep(12)
+    elif find(r, "Settings", True, int(H * 0.8)): break
+    else: time.sleep(5)
 r = screen()
 if find(r, "Retry"): note("the first price load failed; pressing Retry"); tap_box(find(r, "Retry"), "Retry"); time.sleep(12)
 screen(); say("market"); picture("market")
@@ -200,7 +205,7 @@ def p2():
     for i in range(12):
         r = screen(); cut += cut_off(r); seen += all_text(r)
         if i: picture(f"levelup-{i}")
-        if find(r, "Copy for the GoldCandle addon", True, 330, (banner(r) or (0, bar_top(r)))[1]): break
+        if find(r, "Copy for the GoldCandle addon", True, int(H * 0.14), (banner(r) or (0, bar_top(r)))[1]): break
         swipe(dist=1000)
     say("list"); text = " | ".join(seen)
     missing = [w for w in ("Materials", "Shopping list") if w.lower() not in text.lower()]
@@ -289,7 +294,7 @@ def p7():
     b = seek(r"^Play", exact=False, swipes=2); tap_box(b, "first episode"); time.sleep(15)
     r = screen(); say("player"); a = picture("episode-1"); ad = banner(r)
     time.sleep(6); c = picture("episode-2"); time.sleep(6); d = picture("episode-3")
-    area = (0, 250, W, 1900)
+    area = (0, int(H * 0.1), W, int(H * 0.8))
     moved = [sum(ImageChops.difference(x.crop(area), y.crop(area)).convert("L").point(lambda v: 255 if v > 40 else 0).histogram()[255:]) for x, y in ((a, c), (c, d))]
     note(f"changed pixels between pictures: {moved}; banner while open: {ad}")
     if ad: raise RuntimeError(f"a banner shows while the episode is open: {ad}")
