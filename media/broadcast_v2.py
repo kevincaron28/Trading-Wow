@@ -550,7 +550,7 @@ def card_cues(s, words):
             val = (lambda x: float(x.replace(",", ".")) if FR.ACTIVE else float(x.replace(",", "")))
             ok = (kind == "money" and c is not None and (abs(c - v) < 100 or (SM.round_copper(c) or (None,))[0] == v)) or \
                  (kind != "money" and m and ((m.group(2) == "%") == (kind == "percent") or (part in bare and kind == "number"))
-                  and val(m.group(1)) == v)
+                  and v in (val(m.group(1)), SM.round_pct(val(m.group(1))) if SM.on() and not FR.ACTIVE else val(m.group(1))))
             if ok:
                 cues.append((at, part))
                 if part.startswith("row"): lit.add(part)
