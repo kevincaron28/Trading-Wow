@@ -25,6 +25,34 @@ def drawn(s, t=6.0, kind="daily"):
     return texts, lines
 
 
+class NarrowCard(unittest.TestCase):
+    """Dec 26 on air, the card beside the goblin: "END OF DAY PRICE" printed over "START OF DAY", both over the line."""
+    def texts(self, s, size=None):
+        from PIL import ImageDraw
+        texts = []; real = ImageDraw.ImageDraw.text
+        def spy(d, xy, text, *a, **k): texts.append(str(text)); return real(d, xy, text, *a, **k)
+        lc._cache.clear()
+        with patch.object(ImageDraw.ImageDraw, "text", spy):
+            card, geo = v2.card_static({"kind": "daily"}, s, size); v2.draw_card_dynamic(card, geo, s, 6.0, False, [(5.9, "before"), (5.9, "after")])
+        return texts
+
+    def test_words_only_where_they_clear_the_line(self):
+        peak = [78000] * 6 + [257600] * 2 + [90000, 80000, 82000, 79000, 78500, 70000, 69000, 72000, 90000, 130000, 130000, 137000, 120000, 114100, 113900, 113000, 110000]
+        s = dict(scene(114100, before=78000, label="TOP GAINER"), metric="+46%", before_label="7g 80s", after_label="11g 41s")
+        self.assertTrue(mc.attach(s, "daily", rows(peak), H * 3600)); self.assertTrue(s["price_line"].get("end_hours"))
+        narrow = self.texts(s, (520, 700)); wide = self.texts(s)
+        self.assertNotIn("LATEST PRICE", narrow); self.assertIn("LATEST PRICE", wide); self.assertIn("24 HOURS AGO", wide)
+        self.assertNotIn("24 HOURS AGO", narrow); self.assertIn("11g 41s", narrow)
+        for t in narrow + wide: self.assertNotRegex(t, r"(START|END) OF DAY")
+
+    def test_no_room_no_name(self):
+        from PIL import Image, ImageDraw
+        d = ImageDraw.Draw(Image.new("RGBA", (8, 8))); f = v2.font(28); every = [(x, 40 + (x // 6 % 3) * 30, 40 + (x // 6 % 3) * 30) for x in range(0, 300, 6)]
+        self.assertIsNone(lc.clear_spot(d, "7-DAY AVG", f, 70, 0, 290, 0, 140, every, lc.CLEAR))
+        self.assertIsNotNone(lc.clear_spot(d, "7-DAY AVG", f, 70, 0, 290, 0, 140, every))      # the wide card keeps its nearest place
+        self.assertIsNotNone(lc.clear_spot(d, "7-DAY AVG", f, 70, 0, 290, 0, 140, [(5, 10, 10)], lc.CLEAR))
+
+
 class Line(unittest.TestCase):
     def test_plotted_points_are_exactly_the_source_series(self):
         prices = [10000 + 37 * i for i in range(40)]; src = rows(prices, skip={H - 9, H - 10, H - 11, H - 12, H - 30})
@@ -44,8 +72,8 @@ class Line(unittest.TestCase):
     def test_a_recap_price_is_marked_when_the_last_hour_differs(self):
         s = scene(11000); self.assertTrue(mc.attach(s, "daily", rows([20000] * 33 + [11000] * 5 + [9000] * 2), H * 3600))
         c = s["price_line"]
-        self.assertEqual((c["spoken"], c["end_name"], c["end_hours"], c["rows"][-1][1]), (11000, "END OF DAY PRICE", [H - 6, H], 9000))
-        texts = drawn(s)[0]; self.assertIn("1g 10s", texts); self.assertNotIn("90s", texts); self.assertIn("END OF DAY PRICE", texts)
+        self.assertEqual((c["spoken"], c["end_name"], c["end_hours"], c["rows"][-1][1]), (11000, "LATEST PRICE", [H - 6, H], 9000))
+        texts = drawn(s)[0]; self.assertIn("1g 10s", texts); self.assertNotIn("90s", texts); self.assertIn("LATEST PRICE", texts)
 
     def test_a_price_the_rows_do_not_give_gets_no_line(self):
         s = scene(15000); self.assertFalse(mc.attach(s, "daily", rows([10000] * 40), H * 3600)); self.assertNotIn("price_line", s)

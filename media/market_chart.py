@@ -19,6 +19,9 @@ HOURS = {"daily": 24, "raid": 24, "gap": 24, "weekly": 168, "alert": 168}   # th
 MIN_POINTS = {"daily": 12, "raid": 12, "gap": 12, "weekly": 48, "alert": 48}
 SMOOTH = 7                                                                  # hours in a recap's middle price
 START_NAME = {"weekly": "START OF WEEK", "alert": "7-DAY AVERAGE"}
+# Since Dec 25 the daily and raid prep show the 24 hours up to that moment (media/live_day.py): their line starts at 5 PM the day
+# before and ends at 5 PM, so "start of day" and "end of day price" were both untrue (Dec 27).
+DAY_START, DAY_END = "24 HOURS AGO", "LATEST PRICE"
 
 
 def number(x): return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
@@ -49,8 +52,8 @@ def attach(scene, kind, hours, end):
         end_hours = [max(first, H - SMOOTH + 1), H]
     else: return False
     c = dict(kind=kind, end=end, span=[first, H], rows=rows, spoken=spoken)
-    if end_hours: c.update(end_hours=end_hours, end_name=f"END OF {'WEEK' if kind == 'weekly' else 'DAY'} PRICE")
-    if number(scene.get("before")) and scene["before"] > 0: c.update(start=scene["before"], start_name=START_NAME.get(kind, "START OF DAY"))
+    if end_hours: c.update(end_hours=end_hours, end_name="END OF WEEK PRICE" if kind == "weekly" else DAY_END)
+    if number(scene.get("before")) and scene["before"] > 0: c.update(start=scene["before"], start_name=START_NAME.get(kind, DAY_START))
     scene["price_line"] = c
     scene.pop("candles", None)
     return True
@@ -118,7 +121,7 @@ def chart(scene):
     if scene.get("price_line"): return scene["price_line"]
     if scene.get("candles") and scene["candles"].get("rows"):
         c = from_candles(scene["candles"])
-        if "start" not in c and number(scene.get("before")) and scene["before"] > 0: c.update(start=scene["before"], start_name=START_NAME.get(c["kind"], "START OF DAY"))
+        if "start" not in c and number(scene.get("before")) and scene["before"] > 0: c.update(start=scene["before"], start_name=START_NAME.get(c["kind"], DAY_START))
         return c
     return None
 
