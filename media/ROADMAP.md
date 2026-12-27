@@ -1038,6 +1038,27 @@ What already holds up: every spoken figure is checked against its data; 1,680 ba
 character; loudness is on target; captions, cards and the coin stay clear of faces (items 2 and 3); the studio set reads as a
 real goblin room.
 
+- [ ] **P28. Polish round from the Dec 27 rewatch (Kevin, Dec 27: "analyse most resent goldcandle videos posted and polish
+  round").** Watched frame by frame: the daily and the price alert of Dec 26 (both made after the six Dec 26 changes) and the raid
+  prep of Dec 25. Sound levels measured (about -14 LUFS, peaks under -1 dB); the voices themselves were not listened to. Holding from
+  earlier rounds: no light oval, clean top band, coin above the ticker, one shutter per change of speaker, arms natural in every frame
+  seen. Status: built, one PR per letter, **all five wait for Kevin's yes**. Before and after stills:
+  `/mnt/project-files/goldcandle-polish-2026-12-27/`. Who: Claude. Size: M.
+  - [ ] **P28a (PR 461).** The daily said twice that a flask at 11 gold was at "its daily high" while its own card showed 25g 76s
+    earlier that day. A high or low is now said only when the card's line agrees. An alert also said half of each past jump was gone
+    "within 19 days both times" (it was 19 days, then 1): each jump gets its own figure. A move of 5% or more is never "steady".
+  - [ ] **P28b (PR 462).** The alert's folded bar lost the item name again ("BREAKING +72%"): it always names the item now, the hook's
+    question gets its caption, and "AI anchors & voices" no longer touches the gold line.
+  - [ ] **P28c (PR 463).** Chart words printed on top of each other and on the line ("END OF DAY PRICE" over "START OF DAY"): each word
+    is drawn only where it clears the line, and the words are true at any hour ("24 HOURS AGO", "LATEST PRICE").
+  - [ ] **P28d (PR 464).** The voice said "about 1" and "up 4" while the card read +1.3% and +3.5%: it says the card's figures, the row
+    it speaks of lights up, and the line is shorter.
+  - [ ] **P28e.** Zip's close-up: the flat green slab and the cut-off "MARKET NOW" behind him are gone, and the captions pass above his
+    eyes. Check on air: the first price alert after the merge.
+  Later, not built: [ ] move the index board later in the daily, or drop it on quiet days, if the retention curve still falls there
+  (Dec 21 lost the most viewers on it); [ ] the opening on yesterday's call holds today's story back about 7 seconds, look at its
+  retention before changing it (Kevin approved it Dec 26); [ ] the lower third of the frame is empty while a card is up; [ ] candles
+  still stand partly behind Grix's head; [ ] see Mags (raid prep, Dec 29), Fenwick and the French weekly (Dec 29) on air.
 - [ ] **P23. Views from every account (Kevin, Dec 23: "a clear history of all my social views").** `media/social_log.py` adds
   TikTok, Instagram and Facebook views per post to the daily results log (`social-log.csv` on the `results` branch), read from
   Buffer with the key that already posts; Shorts that left the feed's 15 newest keep their daily row too; and a failed read of

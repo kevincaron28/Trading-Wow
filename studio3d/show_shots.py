@@ -328,10 +328,12 @@ def wall_dimmer(scene, cuts, standing=(), wall_y=2.2, half_x=3.6, z_lo=1.3, z_hi
     for s, b in zip(socks, base): s.default_value = b
     # Dec 26 (Kevin's polish pick): dimmed, the wall's big words and bars still read behind a seated anchor's head
     # ("-3.0%", "861 sold", a flat green bar). On those shots they leave the frame; the soft chart lines stay.
+    # Dec 27: the same on the close shots of the anchor standing at the wall (wall_quiet): there the camera cropped the bars
+    # to one flat slab behind his arm and the words to "ARKET NOW". His wall stays at full light, the graphics carry the numbers.
     quiet = [o for o in wall if quiet_on_close(o)]
     for o in quiet:
         for f, cam in cuts:
-            o.hide_render = wall_level(cam, standing) < 1.0; o.keyframe_insert('hide_render', frame=f)
+            o.hide_render = wall_quiet(cam, standing); o.keyframe_insert('hide_render', frame=f)
         ad = o.animation_data
         if ad and ad.action:
             for fc in ad.action.fcurves:
@@ -340,7 +342,15 @@ def wall_dimmer(scene, cuts, standing=(), wall_y=2.2, half_x=3.6, z_lo=1.3, z_hi
     return len(mats)
 
 
+SINGLES = ("CLOSE_", "THREEQ_", "TIGHT_")
 QUIET_SHAPES = ("Bar", "Bar top")   # the chart builder's bar shapes (newsroom_trading_floor.bars)
+
+
+def wall_quiet(cam_name, standing=()):
+    """Whether the wall's words and bars leave the frame on this camera: on every shot with the wall dimmed, and on every
+    single of the anchor standing at it, where they only show in cropped pieces."""
+    if classic(): return False
+    return wall_level(cam_name, standing) < 1.0 or cam_name.startswith(SINGLES)
 
 
 def quiet_on_close(o):
@@ -359,14 +369,18 @@ def pair(aim, name, h1, h2, centre, lens=40, fill=.72, down=.35, up=.25):
     return aim(name, mid + to * d + Vector((0, 0, up)), mid - Vector((0, 0, down)), lens, 2.2)
 
 
+WALL_AIM = 0.26          # how far under the wall anchor's head his own shots look, in metres
+
+
 def wall_singles(aim, gid, h):
     """CLOSE_ and THREEQ_ for an anchor standing at the screen wall (Zip), Dec 22 roadmap item 46. The old close-up stood
     about 5 m out, so its line to the wall ran through the seated anchors: show_stage.py's check moved it 1.1 m (and the
     three-quarter 1.4 m) in every team show and still found someone's ear in frame. Both now stand inside the desk line,
     between the seated anchors and the wall, on short lenses: nothing between the camera and the wall anchor, the charts
-    behind. CLOSE is nearly frontal from screen left (he turns 24 degrees toward the lead chart there), THREEQ from right."""
-    aim(f'CLOSE_{gid}', h + Vector((-0.70, -1.70, 0.10)), h + Vector((-0.20, 0, -0.50)), 28, 3.5)
-    aim(f'THREEQ_{gid}', h + Vector((0.85, -1.35, 0.10)), h + Vector((-0.20, 0, -0.50)), 30, 3.2)
+    behind. CLOSE is nearly frontal from screen left (he turns 24 degrees toward the lead chart there), THREEQ from right.
+    Both look WALL_AIM under his head (Dec 27; it was .50, which put his forehead under the captions)."""
+    aim(f'CLOSE_{gid}', h + Vector((-0.70, -1.70, 0.10)), h + Vector((-0.20, 0, -WALL_AIM)), 28, 3.5)
+    aim(f'THREEQ_{gid}', h + Vector((0.85, -1.35, 0.10)), h + Vector((-0.20, 0, -WALL_AIM)), 30, 3.2)
 
 
 def tidy_cuts(plan, min_shot=None):
