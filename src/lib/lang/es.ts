@@ -374,7 +374,7 @@ export const es: Record<MessageKey, string> = {
   bestCrafts: "Fabricaciones con beneficio",
   bestCraftsHint: "Coste de materiales a precios de hoy frente al precio de venta, tras la comisión. Objetos que se venden al menos una vez al día.",
   investIdeas: "Abastécete antes de las bandas",
-  investIdeasHint: "Las primeras bandas abren el 9 de diciembre. Consumibles y materiales entre un 10 y un 40\u00a0% por debajo de su media de 7 días, estables en las últimas 24 horas y que aún venden 10+ al día.",
+  investIdeasHint: "Consumibles y materiales entre un 10 y un 40\u00a0% por debajo de su media de 7 días, estables en las últimas 24 horas y que aún venden 10+ al día.",
   avg7dShort: "media 7 d",
   perDayShort: "/día",
   thisWeek: "Esta semana",

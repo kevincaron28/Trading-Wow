@@ -374,7 +374,7 @@ export const zh: Record<MessageKey, string> = {
   bestCrafts: "有利潤的製作",
   bestCraftsHint: "以今日價格計算的材料成本對比扣除手續費後的售價。每天至少售出一次的物品。",
   investIdeas: "團隊副本前先囤貨",
-  investIdeasHint: "第一批團隊副本在 12 月 9 日開放。低於 7 日平均 10% 到 40%、最近 24 小時穩定、每天仍售出 10 個以上的消耗品和材料。",
+  investIdeasHint: "低於 7 日平均 10% 到 40%、最近 24 小時穩定、每天仍售出 10 個以上的消耗品和材料。",
   avg7dShort: "7 日平均",
   perDayShort: "/日",
   thisWeek: "本週",

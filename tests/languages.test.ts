@@ -25,6 +25,10 @@ describe("app languages", () => {
     }
   });
 
+  it("names no raid opening date under Stock up before the raids: it stays on the Market page for good", () => {
+    for (const lang of LANGS) expect(MESSAGES[lang].investIdeasHint, lang).not.toMatch(/dec|déc|dez|dic|декабр|12\s?月|12월/i);
+  });
+
   it("help has the same sections and questions in every language", () => {
     const shape = (lang: keyof typeof HELP) => HELP[lang].map((s) => `${s.id}:${s.items.length}`).join("|");
     for (const lang of LANGS) expect(shape(lang), lang).toBe(shape("en"));

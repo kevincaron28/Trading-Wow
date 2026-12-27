@@ -374,7 +374,7 @@ export const de: Record<MessageKey, string> = {
   bestCrafts: "Herstellung mit Gewinn",
   bestCraftsHint: "Materialkosten zu heutigen Preisen gegen den Verkaufspreis nach der Hausgebühr. Gegenstände, die mindestens einmal pro Tag verkauft werden.",
   investIdeas: "Vorräte vor den Schlachtzügen",
-  investIdeasHint: "Die ersten Schlachtzüge öffnen am 9. Dezember. Verbrauchsgüter und Materialien 10 bis 40\u00a0% unter ihrem 7-Tage-Schnitt, stabil in den letzten 24 Stunden, mit noch 10+ Verkäufen pro Tag.",
+  investIdeasHint: "Verbrauchsgüter und Materialien 10 bis 40\u00a0% unter ihrem 7-Tage-Schnitt, stabil in den letzten 24 Stunden, mit noch 10+ Verkäufen pro Tag.",
   avg7dShort: "7-Tage-Schnitt",
   perDayShort: "/Tag",
   thisWeek: "Diese Woche",

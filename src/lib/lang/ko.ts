@@ -374,7 +374,7 @@ export const ko: Record<MessageKey, string> = {
   bestCrafts: "수익이 나는 제작",
   bestCraftsHint: "오늘 가격 기준 재료비 대 수수료 후 판매가. 하루에 한 번 이상 팔리는 아이템.",
   investIdeas: "공격대 전에 비축하기",
-  investIdeasHint: "첫 공격대는 12월 9일에 열립니다. 7일 평균보다 10~40% 싸고, 최근 24시간 동안 안정적이며, 여전히 하루 10개 이상 팔리는 소비용품과 재료.",
+  investIdeasHint: "7일 평균보다 10~40% 싸고, 최근 24시간 동안 안정적이며, 여전히 하루 10개 이상 팔리는 소비용품과 재료.",
   avg7dShort: "7일 평균",
   perDayShort: "/일",
   thisWeek: "이번 주",

@@ -382,9 +382,9 @@ function ShoppingCard({ plan, caps, title, house, listed }: { plan: LevelPlan; c
       {group("ah")}
       {group("merchant")}
       {line && <button type="button" class="btn lv-copy" onClick={copy}>{x("copy")}</button>}
-      <button type="button" class="btn ghost" onClick={save}>{x("save")}</button>
       {note && <p class="muted small" role="status">{note.text}</p>}
       {note?.line && <textarea class="lv-line" readOnly rows={3} value={note.line} onFocus={(e) => e.currentTarget.select()} />}
+      <button type="button" class="btn ghost" onClick={save}>{x("save")}</button>
       <button type="button" class="lv-fold" aria-expanded={byDay} onClick={() => setByDay(!byDay)}>
         <span>{x("byDay")}</span><Icon name={byDay ? "chevron" : "chevronRight"} size={18} />
       </button>
