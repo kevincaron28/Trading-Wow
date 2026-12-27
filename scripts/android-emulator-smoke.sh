@@ -40,6 +40,6 @@ for s in window_animation_scale transition_animation_scale animator_duration_sca
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard || true
 status=0
-python3 "$here/android-smoke.py" "$apk" "$pkg" "$out" || status=$?
+python3 -u "$here/${WALK:-android-smoke.py}" "$apk" "$pkg" "$out" || status=$?
 adb emu kill || true
 exit $status
