@@ -90,4 +90,36 @@ class Line(unittest.TestCase):
         self.assertNotEqual(dark.crop(tuple(map(int, tag))).tobytes(), lit.crop(tuple(map(int, tag))).tobytes())
 
 
+class TrueExtreme(unittest.TestCase):
+    """Dec 26 on air: "now about 11 gold. That is its daily high", under a line that had been at 25 gold the night before."""
+    def go(self, prices, after, voice, kind="daily"):
+        s = dict(scene(after, before=78000, label="TOP GAINER"), metric="+46%", voice=voice)
+        self.assertTrue(mc.attach(s, kind, rows(prices), H * 3600)); return s, mc.true_extreme(s, kind, produce.speech_gold)
+
+    def test_a_peak_the_sparkline_missed_takes_the_claim_back(self):
+        s, changed = self.go([78000] * 20 + [257600] * 2 + [114100] * 8, 114100, "X rose, to 11 gold, 41 silver. That is its daily high.")
+        self.assertTrue(changed); self.assertEqual(s["voice"], "X rose, to 11 gold, 41 silver. It touched 25 gold, 76 silver in those 24 hours.")
+        import sys, pathlib; sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent / "studio3d"))
+        import show_script as S, show_verdicts as V
+        self.assertEqual(S.after_hook("daily", s), "The day's biggest gainer, now 11 gold, 41 silver. It touched 25 gold, 76 silver in those 24 hours.")
+        s["spark"] = [7, 8, 9, 114100]
+        self.assertIsNone(V.extreme("daily", s)); self.assertEqual(V.rule("daily", s)[0], "sell_thin")
+        self.assertEqual(V.extreme("daily", {k: v for k, v in s.items() if k != "price_line"}), ("daily", "high"))   # no line: as before
+
+    def test_a_small_step_past_it_only_drops_the_words(self):
+        s, changed = self.go([78000] * 20 + [120000] * 2 + [114100] * 8, 114100, "X rose. That is its daily high.")
+        self.assertTrue(changed); self.assertEqual(s["voice"], "X rose.")
+
+    def test_a_real_high_or_low_stays(self):
+        for prices, after, voice in (([78000] * 20 + [114500] + [114100] * 8, 114100, "X rose. That is its daily high."),
+                                     ([78000] * 20 + [50100] * 9, 50100, "X fell. That is its daily low."), ([78000] * 20 + [50100] * 9, 50100, "X fell.")):
+            s, changed = self.go(prices, after, voice); self.assertFalse(changed); self.assertEqual(s["voice"], voice)
+
+    def test_the_low_and_the_french_line(self):
+        s, _ = self.go([78000] * 20 + [30000] * 2 + [50100] * 8, 50100, "X fell. That is its daily low.")
+        self.assertEqual(s["voice"], "X fell. It dipped to 3 gold in those 24 hours.")
+        s, _ = self.go([78000] * 20 + [257600] * 2 + [114100] * 8, 114100, "X monte. C'est son plus haut de la semaine.")
+        self.assertEqual(s["voice"], "X monte.")
+
+
 if __name__ == "__main__": unittest.main()

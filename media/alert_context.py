@@ -51,9 +51,14 @@ def jumps_scene(title, past, move, change):
     jumps, n, up = past["jumps"], len(past["jumps"]), move > 0
     word = "jumped" if up else "dropped"
     lo, hi = min(j[2] for j in jumps), max(j[2] for j in jumps)
-    span = "by the next day" if hi == 1 else f"in {hi} days" if lo == hi else f"within {hi} days"
-    each = "" if n == 1 else " both times" if n == 2 else " every time"
-    voice = f"It {word} like this {_times(n)} before in {past['days']} days. Half {'the jump' if up else 'the drop'} was gone {span}{each}."
+    size = "the jump" if up else "the drop"
+    took = lambda x: "by the next day" if x == 1 else f"in {x} days"
+    # Each time gets its own count. Dec 26 the two had taken 19 days and 1 day, and the show said "gone within 19 days both
+    # times": true, but it hid the only figure a seller needed. With more than two, the newest one is named beside the slowest.
+    if lo == hi: gone = f"Half {size} was gone {took(hi)}" + ("" if n == 1 else " both times" if n == 2 else " every time"); span = took(hi)
+    elif n == 2: gone = f"Half {size} was gone {took(jumps[0][2])} the first time, {took(jumps[1][2])} the second"; span = f"{took(jumps[0][2])}, then {took(jumps[1][2])}"
+    else: gone = f"Last time, half {size} was gone {took(jumps[-1][2])}"; span = f"{took(jumps[-1][2])} last time"
+    voice = f"It {word} like this {_times(n)} before in {past['days']} days. {gone}."
     show = jumps[-MAX_JUMPS:]
     day = lambda i: (dt.date(1970, 1, 1) + dt.timedelta(days=i)).strftime("%b %-d").upper()
     sign = "+" if up else "−"

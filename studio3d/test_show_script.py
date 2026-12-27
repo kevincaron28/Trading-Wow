@@ -134,6 +134,7 @@ def test_verdict_follows_the_rule_table():
         (dict(label="TOP CRAFT", metric="+2g", note="Profit per craft at today's prices, after the AH cut • 45% margin", voice="x"), "craft_go"),
         (dict(label="SHOPPING LIST", metric="19g", note="708 sold/day • −46% in 24h", voice="X: 19 gold, down 46 percent."), "raid_down"),
         (dict(label="SHOPPING LIST", metric="19g", note="708 sold/day • +22% in 24h", voice="X: 19 gold, up 22 percent."), "raid_up"),
+        (dict(label="SHOPPING LIST", metric="TOP 3", note="Raid prep index −9.7% in 24h • busiest first", voice="Raiders buy most: X, 5 gold."), "raid_down"),   # Dec 25: "Steady price"
         (dict(label="SHOPPING LIST", metric="19g", note="708 sold/day • +3% in 24h", voice="X: 19 gold."), "raid_steady"),
         (dict(label="SHOPPING LIST", metric="19g", price=5, spark=[9, 8, 7, 6, 5], note="708 sold/day • −4% in 24h", voice="X: 19 gold."), "raid_low"),
     ]
