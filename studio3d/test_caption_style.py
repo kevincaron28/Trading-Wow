@@ -78,6 +78,14 @@ def test_room_moves_the_words_off_a_high_head():
     assert D.room_heads_y(F(), 1.0) == (0.55 * D.H,)   # Zip is out of the picture
 
 
+def test_the_hooks_question_is_captioned_and_only_that():
+    words = [(k * .3, k * .3 + .25, w) for k, w in enumerate("72 percent above its seven day average: X. Holding any? Here's my call.".split())]
+    b = dict(role="hook", words=words, tease="Holding any? Here's my call.")
+    assert [w[2] for w in D.tease_words(b)] == ["Holding", "any?", "Here's", "my", "call."]
+    assert D.tease_words(dict(b, tease=None)) == [] and D.tease_words(dict(b, tease="Something else entirely.")) == []
+    assert v2.chunks_styled(v2.display_words([]), v2.gold_marks([], None)) == [] and v2.chunks([]) == []   # a hook without one: no caption
+
+
 if __name__ == "__main__":
     fails = 0
     for name, fn in list(globals().items()):

@@ -671,7 +671,7 @@ def strap(b, t, first, stamp=None) -> Image.Image:
             x0 = v2.SAFE_L + dx
             return kit.fade(kit.strap_full(W, x0, v2.SAFE_R + dx, 0, tag, who, s["metric"], name, tone, red, stamp), a)
         dx, a = kit.slide(tf - kit.OUT_S, 420)
-        return kit.fade(kit.strap_slim(W, v2.SAFE_L + dx, v2.SAFE_R + dx, tag, s["metric"], tone, red, stamp, name), a)
+        return kit.fade(kit.strap_slim(W, v2.SAFE_L + dx, v2.SAFE_R + dx, tag, s["metric"], tone, red, stamp, name, s.get("title")), a)
     im = Image.new("RGBA", (W, 330), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     e = v2.ease(min(1, t / 0.35)) if first else 1.0; x0 = int(-W * (1 - e)) + v2.SAFE_L
     tone = v2.TONE.get(s.get("tone"), v2.GOLD); pill = v2.RED if kind == "alert" else v2.GOLD
@@ -1026,6 +1026,14 @@ def layout(im, fr, b, now, anchors):
                 im.paste(pic, (x0 + i * (bw + 28), TOP + r * (rh + 20)), pic)
 
 
+def tease_words(b):
+    """The timed words of the question at the end of the hook ("Holding any? Here's my call."), or [] without one. The strap
+    shows the hook's figure and item, so only these words get captions: most people watch with the sound off, and until Dec 27
+    the one line that asks them to stay was never on screen."""
+    said = str(b.get("tease") or "").split(); words = [tuple(w) for w in b.get("words") or []]
+    return words[-len(said):] if said and [w[2] for w in words[-len(said):]] == said else []
+
+
 def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None, start=0.0, end=None):
     meta = json.loads((plan_dir / "timeline.json").read_text()); episodes = json.loads((plan_dir / "episodes.json").read_text())
     beats, total, anchors, show = meta["timeline"], meta["total"], meta["anchors"], meta["show"]
@@ -1033,7 +1041,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
     fr = Frames(frames, stills); fr.set_cams(plan_dir)
     styled = v2.caption_style_on(); print("CAPTIONS:", "styled (V6)" if styled else "classic", flush=True)
     for b in beats:
-        words = [tuple(w) for w in b["words"]]; b["groups"] = v2.chunks(v2.display_words(words))
+        words = tease_words(b) if b["role"] == "hook" else [tuple(w) for w in b["words"]]; b["groups"] = v2.chunks(v2.display_words(words))
         if styled:
             dw = v2.display_words(words)
             b["sgroups"] = v2.chunks_styled(dw, v2.gold_marks(dw, b["scene"] if b["scene"] and b["kind"] != "news" else None))
@@ -1119,7 +1127,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
             im.paste(v2.ticker_strip(show.get("ticker") or [], now), (0, v2.TICKER[1]))
             group = next((g for g in b.get("sgroups" if styled else "groups", []) if g[0][0] - 0.05 <= now < g[-1][1] + 0.25), None)
             if styled:
-                if group and (shot == "chart" or b["role"] != "hook"):   # the hook's strap already shows what he says
+                if group:   # the hook's groups are only its question (tease_words): the strap already shows the rest
                     cw = "chart" if reacting else where
                     band = caption_band(cw, room_heads_y(fr, now) if cw == "room" else ())
                     v2.caption_styled(im, group, now, band, cw == "chart")

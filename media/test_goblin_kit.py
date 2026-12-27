@@ -56,7 +56,7 @@ class Kit(unittest.TestCase):
         h = s3.header(show); self.assertEqual(h.size, (s3.W, 420))
         box = h.getbbox(); self.assertGreaterEqual(box[1], s3.STRIP[0]); self.assertLessEqual(box[3], s3.STRIP[1] + 8)
         bug = s3.on_air_bug(0.3, "8:00 AM ET"); self.assertEqual(bug.size, (330, 110))
-        self.assertLessEqual(bug.getbbox()[3], s3.STRIP[1] - 246 + 4)               # ON AIR and the AI label stay on the strip
+        self.assertLessEqual(bug.getbbox()[3], s3.STRIP[1] - 246 - 3)               # clear of the gold rule (Dec 27): ON AIR and the AI label stay on the strip
         self.assertEqual(v2.ticker_strip([], 0).size, (v2.W, v2.TICKER[3] - v2.TICKER[1]))
         self.assertIsNotNone(s3.date_tag(show, 1.0)); self.assertIsNone(s3.date_tag(show, s3.DATE_TAG_S))
 
@@ -69,6 +69,20 @@ class Kit(unittest.TestCase):
             if t == 0.0: self.assertTrue(box is None or box[2] <= v2.SAFE_L, box); continue   # still off screen
             self.assertGreaterEqual(box[0], v2.SAFE_L); self.assertLessEqual(box[2], v2.SAFE_R + 1); self.assertLessEqual(box[3], 253)
 
+
+    def test_the_folded_strap_always_names_the_item(self):
+        # Kevin, Dec 26: "a missing label nesr the start"; that evening's alert lost it again, its name was too long to fit.
+        from PIL import ImageDraw
+        d = ImageDraw.Draw(Image.new("RGBA", (4, 4))); room = 484   # beside BREAKING and "+72%"
+        for item, lines in (("Mageweave Cloth", 1), ("Elixir of Wicked Regeneration", 1), ("Pattern: Gauntlets of the Whispering Moonstalker", 2)):
+            got, f = kit.slim_name(d, item + ", vs its 7-day average", item, room)
+            self.assertEqual((" ".join(got).split(",")[0], len(got)), (item, lines))
+            self.assertTrue(all(d.textlength(x, font=f) <= room for x in got)); self.assertGreaterEqual(f.size, 20)
+        import show3d as s3
+        sc = dict(SCENE, metric="+72%", title="Elixir of Wicked Regeneration", strap_title="Elixir of Wicked Regeneration, vs its 7-day average")
+        b = {"scene": sc, "kind": "alert", "speaker": "grix", "role": "hook", "strap": "BREAKING"}
+        named = s3.strap(b, 6.0, False); bare = s3.strap(dict(b, scene=dict(sc, title="", strap_title="")), 6.0, False)
+        self.assertNotEqual(named.tobytes(), bare.tobytes())
 
     def test_shutter_hides_only_the_cut(self):
         # Audit P4: the brass shutter shuts on the cut frame and leaves the picture alone outside its 0.2 s.
