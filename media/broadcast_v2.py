@@ -338,8 +338,10 @@ def item_head(im, s, w, size, two_lines):
         lines = [" ".join(lines)]
     elif len(lines) > 2 or (len(lines) == 2 and len(words) > 2): lines = balanced_two(d, words, tf)
     y = 104
+    # both lines of a name at one size, the longer line's (Dec 27: "Elixir of Wicked" stood smaller than "Regeneration" under it)
+    size_f = min([fit(d, line, size, w - 32 - tx, "ExtraBold", minsize=40).size for line in lines] or [size])
     for line in lines:
-        f = fit(d, line, size, w - 32 - tx, "ExtraBold", minsize=40)
+        f = font(size_f, "ExtraBold")
         # Dec 23: the narrow card with the item's icon still cut "Rejuvenation Potion" at 40 px; a name gets smaller before
         # it is ever cut (down to MIN_TEXT), and only a line that doesn't fit even then ends in an ellipsis.
         if d.textlength(line, font=f) > w - 32 - tx: f = fit(d, line, size, w - 32 - tx, "ExtraBold", minsize=MIN_TEXT)
@@ -399,7 +401,7 @@ def chart_card(im, d, s, w, h, right, c, unit="", ep=None):
     # the narrow card beside the anchor, and the line takes it: about half again as tall there, a quarter on the full card.
     size = 84 if w < 700 else 104; my = y + 2; ly = my + int(size * 1.02) + 4
     # A recap airs hours after its period ended, so only an alert says "now".
-    keys = ("a day ago", "now") if day_ago(s) else ("7-day avg", "now") if c["kind"] == "alert" else (FR.tr("start"), FR.tr("end"))
+    keys = ("a day ago", "now") if day_ago(s) else ("7-day avg", "now") if c["kind"] == "alert" else (FR.tr("start"), FR.tr("end")) if c["kind"] == "weekly" else ("24h ago", "latest")
     kf, vf, af = font(SMALL, "SemiBold"), font(38, "ExtraBold"), font(34, "Bold")
     parts = [(keys[0].capitalize() + " ", kf, MUTED), (with_unit(s["before_label"], unit), vf, MUTED), ("   →   ", af, MUTED),
              (keys[1].capitalize() + " ", kf, MUTED), (with_unit(s["after_label"], unit), vf, WHITE)]

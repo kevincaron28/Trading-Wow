@@ -28,6 +28,9 @@ AXIS, MUTE = (164, 176, 196), (128, 142, 164)
 UP, DOWN, LEVEL = (70, 226, 163), (255, 107, 112), (242, 198, 92)   # broadcast_v2's GREEN / RED: the chart is the number's colour
 INK = (8, 14, 24)
 SS = 2                                                      # supersampling of the line and area
+NARROW = 420      # a plot narrower than this (the card beside a goblin) has no room for words on the line
+CLEAR = 6         # px between a line's name and the line itself; closer than that it is left out on a narrow plot
+SHORT = {"7-DAY AVERAGE": "7-DAY AVG", "24 HOURS AGO": "24H AGO"}
 _cache: dict = {}
 
 
@@ -93,9 +96,10 @@ def _blend(im, draw_fn):
     layer = Image.new("RGBA", im.size, (0, 0, 0, 0)); draw_fn(ImageDraw.Draw(layer)); im.alpha_composite(layer)
 
 
-def clear_spot(d, text, f, y, x0, x1, top, bottom, marks):
+def clear_spot(d, text, f, y, x0, x1, top, bottom, marks, need=None):
     """Where a line's name reads best: at the left or right end of the line, above or below it, wherever the chart's own
-    marks ((x, top y, bottom y)) stay furthest from the words. Returns the text's top-left corner."""
+    marks ((x, top y, bottom y)) stay furthest from the words. Returns the text's top-left corner, or None when `need` is
+    given and no place keeps the marks that far away."""
     tw = d.textlength(text, font=f); best = None
     for x in (x0 + 12, x1 - 12 - tw):
         for ty in (y - f.size - 12, y + 10):
@@ -103,6 +107,7 @@ def clear_spot(d, text, f, y, x0, x1, top, bottom, marks):
             near = [max(a - (ty + f.size), ty - b, 0) for mx, a, b in marks if x - 8 <= mx <= x + tw + 8]
             score = min(near) if near else 999
             if best is None or score > best[0]: best = (score, x, ty)
+    if need is not None and (best is None or best[0] < need): return None
     return (best[1], best[2]) if best else (x0 + 12, max(top + 2, y - f.size - 12))
 
 
@@ -133,7 +138,7 @@ def draw(im, box, c, reveal, font, pulse=0.0):
         y = py0 + (py1 - py0) * k / 5
         for xx in range(int(px0), int(px1), 10): d.line((xx, y, xx + 3, y), fill=GRID, width=2)
     time_scale(d, g, c["kind"], font)
-    boxes = {}
+    boxes = {}; narrow = px1 - px0 < NARROW
     marks = [(g["x"](h), g["y"](v), g["y"](v)) for h, v in rows]
     if start is not None:   # the faint dashed start line
         ys = g["y"](start)
@@ -147,11 +152,15 @@ def draw(im, box, c, reveal, font, pulse=0.0):
     if cut > 0: im.alpha_composite(layer.crop((0, 0, cut, layer.height)), dest=(int(ox), int(oy)))
     d = ImageDraw.Draw(im)
     if start is not None:
-        nf = font(TEXT, "SemiBold"); name = FR.tr(c.get("start_name") or "START")
-        at = clear_spot(d, name, nf, ys, px0, px1, py0, py1, marks); tw = d.textlength(name, font=nf)
-        _blend(im, lambda ld: ld.rounded_rectangle((at[0] - 8, at[1] - 3, at[0] + tw + 8, at[1] + nf.size + 7), radius=8, fill=NAVY + (180,)))
-        d = ImageDraw.Draw(im); d.text(at, name, font=nf, fill=AXIS)
-        boxes["start"] = (at[0] - 10, at[1] - 6, at[0] + tw + 10, at[1] + nf.size + 10)
+        nf = font(TEXT, "SemiBold"); name = c.get("start_name") or "START"
+        # Dec 26 on air: on the card beside the goblin "START OF DAY" and "END OF DAY PRICE" sat on each other and on the line.
+        # There the name is short and goes only where the whole line leaves it room; the two prices above the chart say the rest.
+        name = SHORT.get(name, name) if narrow and not FR.ACTIVE else FR.tr(name)
+        at = clear_spot(d, name, nf, ys, px0, px1, py0, py1, marks, CLEAR if narrow else None); tw = d.textlength(name, font=nf)
+        if at:
+            _blend(im, lambda ld: ld.rounded_rectangle((at[0] - 8, at[1] - 3, at[0] + tw + 8, at[1] + nf.size + 7), radius=8, fill=NAVY + (180,)))
+            d = ImageDraw.Draw(im); d.text(at, name, font=nf, fill=AXIS)
+            boxes["start"] = (at[0] - 10, at[1] - 6, at[0] + tw + 10, at[1] + nf.size + 10)
     if reveal < .985: return boxes
     # The latest price: a dot on the last real point; the spoken figure on the scale.
     lh, lv = rows[-1]; ex, ey = g["x"](lh), g["y"](lv); ye = g["y"](end)
@@ -162,7 +171,9 @@ def draw(im, box, c, reveal, font, pulse=0.0):
     if c.get("end_hours"):   # a middle price: a bar over the hours it is the middle of, and its name
         a, b = (g["x"](hh) for hh in c["end_hours"])
         _blend(im, lambda ld: ld.rounded_rectangle((a - 4, ye - 6, b + 4, ye + 6), radius=6, fill=LEVEL + (70,)))
-        d = ImageDraw.Draw(im); d.line((a, ye, b, ye), fill=LEVEL, width=4)
+        d = ImageDraw.Draw(im); d.line((a, ye, b, ye), fill=LEVEL, width=4); from_x = b
+    else: from_x = ex
+    if c.get("end_hours") and not narrow:   # (a narrow plot: the tag beside the bar says the price, no words)
         nf = font(TEXT, "Bold"); name = FR.tr(c.get("end_name") or "END PRICE"); tw = d.textlength(name, font=nf)
         # Its name beside its bar: above or below it, or just left of it, wherever the line and the dot stay furthest away.
         spots = [(b - tw, ye - nf.size - 14), (b - tw, ye + 12), (a - 18 - tw, ye - nf.size / 2 - 2), (a - tw / 2, ye + 12),
@@ -176,8 +187,7 @@ def draw(im, box, c, reveal, font, pulse=0.0):
             return min(near + [dot, 24])   # clear by 24 px is enough: then the nearest spot to the bar (listed first) wins
         at = max(spots, key=lambda p: room(*p))
         _blend(im, lambda ld: ld.rounded_rectangle((at[0] - 8, at[1] - 3, at[0] + tw + 8, at[1] + nf.size + 7), radius=8, fill=NAVY + (180,)))
-        d = ImageDraw.Draw(im); d.text(at, name, font=nf, fill=LEVEL); from_x = b
-    else: from_x = ex
+        d = ImageDraw.Draw(im); d.text(at, name, font=nf, fill=LEVEL)
     for xx in range(int(from_x) + 14, int(px1), 10): d.line((xx, ye, xx + 4, ye), fill=col, width=2)   # dotted to the scale
     # The change: a bracket from the start line to the tag, with the headline beside it when there is room.
     if start is not None:
