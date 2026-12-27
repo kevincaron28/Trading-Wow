@@ -133,6 +133,7 @@ def note(text): print("NOTE " + text)
 
 def point(no, title):
     def deco(f):
+        if str(no) not in os.environ.get("POINTS", "1,2,3,3b,4,5,6,7").split(","): return
         print(f"=== POINT {no}: {title}")
         try: r = f(); results.append((no, title, "PASSED", r or ""))
         except Exception as e:
@@ -189,24 +190,27 @@ def p1():
 def p2():
     explore("Level up")
     b = seek("Tailoring", swipes=3); tap_box(b, "Tailoring"); time.sleep(4)
-    r = screen(); fields = [box(e) for e in r.iter("node") if "EditText" in e.get("class", "") and e.get("package") == pkg]
-    if len(fields) < 2: seek("Goal", swipes=3); fields = [box(e) for e in tree_last[0].iter("node") if "EditText" in e.get("class", "")]
+    edits = lambda r: [e for e in r.iter("node") if "EditText" in e.get("class", "") and e.get("package") == pkg]
+    for _ in range(4):
+        r = screen(); fields = [box(e) for e in edits(r)]
+        if len(fields) >= 2 and fields[1][3] < (banner(r) or (0, bar_top(r)))[1] - 40: break
+        swipe(dist=350)
     for i, v in enumerate(("25", "150")):
-        r = screen(); fields = [box(e) for e in r.iter("node") if "EditText" in e.get("class", "") and e.get("package") == pkg]
+        r = screen(); fields = [box(e) for e in edits(r)]
         tap_box(fields[i], f"field {i + 1}")
         adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
         for _ in range(4): adb("shell", "input", "keyevent", "KEYCODE_DEL")
         adb("shell", "input", "text", v)
         if i == 0: picture("typing")
         adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(4)
-    r = screen(); vals = [e.get("text") for e in r.iter("node") if "EditText" in e.get("class", "") and e.get("package") == pkg]
+    r = screen(); vals = [(e.get("text") or "").split(",")[0] for e in edits(r)]
     note(f"skill and goal read {vals}"); picture("levelup-choices")
     cut, seen = [], []
-    for i in range(12):
+    for i in range(24):
         r = screen(); cut += cut_off(r); seen += all_text(r)
         if i: picture(f"levelup-{i}")
         if find(r, "Copy for the GoldCandle addon", True, int(H * 0.14), (banner(r) or (0, bar_top(r)))[1]): break
-        swipe(dist=1000)
+        swipe(dist=700)
     say("list"); text = " | ".join(seen)
     missing = [w for w in ("Materials", "Shopping list") if w.lower() not in text.lower()]
     if vals[:2] != ["25", "150"]: raise RuntimeError(f"skill and goal are {vals}")
@@ -217,7 +221,7 @@ def p2():
 
 @point(3, "Copy for the GoldCandle addon")
 def p3():
-    b = seek("Copy for the GoldCandle addon", swipes=10); tap_box(b, "Copy for the GoldCandle addon")
+    b = seek("Copy for the GoldCandle addon", swipes=20); tap_box(b, "Copy for the GoldCandle addon")
     r = screen(); picture("copied"); said = [t for t in all_text(r) if t.startswith("Copied.")]
     if not said: raise RuntimeError("no Copied message")
     return said[0]
@@ -273,12 +277,14 @@ def p6():
             if ad: break
             time.sleep(8)
         if not ad: rows.append((t, None)); picture(f"ad-{t.lower()}"); continue
-        under = []
+        picture(f"ad-{t.lower()}")
+        for _ in range(12): adb("shell", "input", "swipe", str(W // 2), str(int(H * 0.7)), str(W // 2), str(int(H * 0.2)), "120")
+        time.sleep(3); r = screen(); ad = banner(r) or ad; under = []
         for e in r.iter("node"):
-            if e.get("package") != pkg or e.get("clickable") != "true" or not smoke.label_of(e): continue
+            if e.get("package") != pkg or e.get("clickable") != "true" or smoke.label_of(e) in ("", "Advertisement"): continue
             b = box(e); inside_ad = b[0] >= ad[0] and b[1] >= ad[1] and b[2] <= ad[2] and b[3] <= ad[3]
             if not inside_ad and b[1] < ad[3] and b[3] > ad[1] and b[3] - b[1] < H // 2: under.append((smoke.label_of(e)[:40], b))
-        rows.append((t, ad, bar_top(r) - ad[3], under)); picture(f"ad-{t.lower()}")
+        rows.append((t, ad, bar_top(r) - ad[3], under)); picture(f"ad-{t.lower()}-end")
     for row in rows: note(f"banner {row}")
     shown = [x for x in rows if x[1]]
     if not shown: raise RuntimeError("no ad loaded")
