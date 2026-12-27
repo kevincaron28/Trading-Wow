@@ -1053,7 +1053,7 @@ real goblin room.
     is drawn only where it clears the line, and the words are true at any hour ("24 HOURS AGO", "LATEST PRICE").
   - [ ] **P28d (PR 464).** The voice said "about 1" and "up 4" while the card read +1.3% and +3.5%: it says the card's figures, the row
     it speaks of lights up, and the line is shorter.
-  - [ ] **P28e.** Zip's close-up: the flat green slab and the cut-off "MARKET NOW" behind him are gone, and the captions pass above his
+  - [ ] **P28e (PR 465).** Zip's close-up: the flat green slab and the cut-off "MARKET NOW" behind him are gone, and the captions pass above his
     eyes. Check on air: the first price alert after the merge.
   Later, not built: [ ] move the index board later in the daily, or drop it on quiet days, if the retention curve still falls there
   (Dec 21 lost the most viewers on it); [ ] the opening on yesterday's call holds today's story back about 7 seconds, look at its
