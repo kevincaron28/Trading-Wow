@@ -9,8 +9,8 @@ card lights (broadcast_v2.card_cues) all round the same way:
                        "3 gold, 13 silver" -> "just over 3 gold"
   1 to 2 gold       -> kept exact ("1 gold, 11 silver"): small flips need the silver
   under 1 gold      -> silver, copper dropped: "73 silver, 98 copper" -> "about 74 silver"
-  a decimal percent -> the nearest whole one, "about" on the line's first only: "fell 9.3 percent" -> "fell about 9 percent",
-                       then "herbs up 3.1" -> "herbs up 3"
+  a decimal percent -> kept under 5 ("up 3.5"); from 5 the nearest whole one, "about" on the line's first only: "fell 9.3 percent" -> "fell about 9 percent",
+                       then "herbs up 9.1" -> "herbs up 9"
 
 A whole price ("25 gold") and a whole percent stay as they are. A word before the price that already hedges it ("near",
 "about", "around") is folded in, so it never says "near about". GOLDCANDLE_SPOKEN_ROUND=off turns it all off.
@@ -93,11 +93,21 @@ def _money(m, others=()):
     return words
 
 
+PCT_EXACT = 5   # under this a decimal percent is said as it is
+
+
+def round_pct(x) -> float:
+    """A decimal percent as the voice says it. Under PCT_EXACT it keeps its decimal: Dec 26 the index board showed +1.3% and
+    +3.5% while Grix said "about 1 percent" and "up 4", which is a quarter off and lit nothing on the card."""
+    x = float(x); return x if abs(x) < PCT_EXACT else float(int(abs(x) + 0.5)) * (1 if x >= 0 else -1)
+
+
 def _pcts(text):
     first = [True]
     def one(m):
-        x = int(float(m.group(2) if m.group(2) is not None else m.group(3)) + 0.5)
-        if not x: return m.group(0)   # "rose about 0 percent" says nothing: 0.3 stays 0.3
+        raw = float(m.group(2) if m.group(2) is not None else m.group(3))
+        if raw < PCT_EXACT: return m.group(0)
+        x = int(round_pct(raw))
         hedge = first[0] or m.group(1); first[0] = False
         return f"about {x}" if hedge else str(x)
     return PCT.sub(one, text)

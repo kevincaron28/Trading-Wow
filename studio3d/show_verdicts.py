@@ -16,7 +16,7 @@ never about real money, and it is a fixed rule table, not an opinion model:
     raid desk speaks from the raider's side, who buys.
 
 RULES (scene label -> rule -> action). THIN = 100 sold a day, BW_THIN = 50 a day, FLIP_THIN = 15% spotted-to-target,
-CRAFT_THIN = 10% margin, RAID_MOVE = 10%.
+CRAFT_THIN = 10% margin, RAID_MOVE = 5% (10% until Dec 27).
 
   TOP GAINER (up)        at its daily/weekly high and under THIN a day   sell_high_thin  sell
                          at its daily/weekly high                       sell_high       sell
@@ -50,7 +50,8 @@ from __future__ import annotations
 import re
 from collections import namedtuple
 
-THIN, BW_THIN, FLIP_THIN, CRAFT_THIN, RAID_MOVE = 100, 50, 0.15, 10.0, 10.0
+# RAID_MOVE was 10: on Dec 25 the show opened on "Down 9.7 percent in a day" and Grix's call was "Steady price".
+THIN, BW_THIN, FLIP_THIN, CRAFT_THIN, RAID_MOVE = 100, 50, 0.15, 10.0, 5.0
 MAX_WORDS = 14
 
 Verdict = namedtuple("Verdict", "action rule line scene")
@@ -188,7 +189,18 @@ def extreme(kind, scene):
     if len(vals) < 4 or not isinstance(now, (int, float)) or now <= 0 or vals[-1] != spark[-1] or abs(vals[-1] - now) > now * .001:
         return None
     span = "weekly" if kind == "weekly" else "daily"
-    return (span, "high") if vals[-1] >= max(vals) else (span, "low") if vals[-1] <= min(vals) else None
+    way = "high" if vals[-1] >= max(vals) else "low" if vals[-1] <= min(vals) else None
+    # The sparkline is made of 7-hour middle prices, so it misses a short peak: the card's own hourly line has the last word
+    # (media/market_chart.is_extreme; Dec 26, "at its daily high" under a line that had been twice that overnight).
+    return (span, way) if way and _line_agrees(scene, way) else None
+
+
+def _line_agrees(scene, way):
+    try: import market_chart
+    except ImportError:   # run from studio3d/ alone: media/ sits next to it
+        import pathlib, sys
+        sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent / "media")); import market_chart
+    return market_chart.is_extreme(scene, way)
 
 
 def rule(kind, scene, aired=()):

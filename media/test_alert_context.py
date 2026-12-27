@@ -49,7 +49,10 @@ class PastJumps(unittest.TestCase):
         say = lambda *gone: A.jumps_scene("X", dict(days=38, jumps=[(TODAY - 20 + i, 80, g) for i, g in enumerate(gone)]), 50, 63)["voice"]
         self.assertEqual(say(1), "It jumped like this once before in 38 days. Half the jump was gone by the next day.")
         self.assertEqual(say(1, 1), "It jumped like this twice before in 38 days. Half the jump was gone by the next day both times.")
-        self.assertEqual(say(1, 2, 1), "It jumped like this 3 times before in 38 days. Half the jump was gone within 2 days every time.")
+        self.assertEqual(say(2, 2, 2), "It jumped like this 3 times before in 38 days. Half the jump was gone in 2 days every time.")
+        # Dec 26 on air: 19 days, then 1 day, said as "within 19 days both times". Each time is said for what it was.
+        self.assertEqual(say(19, 1), "It jumped like this twice before in 38 days. Half the jump was gone in 19 days the first time, by the next day the second.")
+        self.assertEqual(say(1, 2, 1), "It jumped like this 3 times before in 38 days. Last time, half the jump was gone by the next day.")
         s = A.jumps_scene("X", dict(days=38, jumps=[(TODAY - 9, 80, 1)] * 5), 50, 63)
         self.assertEqual(len(s["rows"]), 4); self.assertEqual(s["rows"][-1], dict(key="NOW", label="+63%", value=63, best=True))
 

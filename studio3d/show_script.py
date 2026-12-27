@@ -545,7 +545,7 @@ def after_hook(kind, s):
     if kind in ("daily", "weekly") and label in ("TOP GAINER", "TOP FALLER"):
         m = PRICE.search(v)
         if not m: return None
-        tail = re.search(r"(That is its (?:daily|weekly) (?:high|low)\.)", v)
+        tail = re.search(r"(That is its (?:daily|weekly) (?:high|low)\.|It (?:touched|dipped to) [^.]+ (?:in those 24 hours|during the week)\.)", v)
         who = f"The {'week' if kind == 'weekly' else 'day'}'s biggest {'gainer' if label == 'TOP GAINER' else 'faller'}"
         return f"{who}, now {m.group(1)}." + (" " + tail.group(1) if tail else "")
     return None
@@ -879,7 +879,8 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         lead_title = str((beats[0].get("scene") or {}).get("title", ""))
         if any(b["role"] == "verdict" and str((b.get("scene") or {}).get("title", "")) == lead_title for b in beats):
             slot = "raid" if lead_kind == "raid" else "gap" if lead_kind == "gap" else ("down" if m.startswith("down") else "up")
-            beats[0]["voice"] = beats[0]["voice"] + " " + pick("tease-" + slot, TEASE[slot])
+            beats[0]["tease"] = pick("tease-" + slot, TEASE[slot])   # show3d.tease_words puts it on screen
+            beats[0]["voice"] = beats[0]["voice"] + " " + beats[0]["tease"]
     if (episodes.get("raid") or {}).get("raid_on"):
         for b in beats:
             if b.get("kind") == "raid": b["voice"] = not_tonight(b["voice"])

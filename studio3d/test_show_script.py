@@ -134,6 +134,7 @@ def test_verdict_follows_the_rule_table():
         (dict(label="TOP CRAFT", metric="+2g", note="Profit per craft at today's prices, after the AH cut • 45% margin", voice="x"), "craft_go"),
         (dict(label="SHOPPING LIST", metric="19g", note="708 sold/day • −46% in 24h", voice="X: 19 gold, down 46 percent."), "raid_down"),
         (dict(label="SHOPPING LIST", metric="19g", note="708 sold/day • +22% in 24h", voice="X: 19 gold, up 22 percent."), "raid_up"),
+        (dict(label="SHOPPING LIST", metric="TOP 3", note="Raid prep index −9.7% in 24h • busiest first", voice="Raiders buy most: X, 5 gold."), "raid_down"),   # Dec 25: "Steady price"
         (dict(label="SHOPPING LIST", metric="19g", note="708 sold/day • +3% in 24h", voice="X: 19 gold."), "raid_steady"),
         (dict(label="SHOPPING LIST", metric="19g", price=5, spark=[9, 8, 7, 6, 5], note="708 sold/day • −4% in 24h", voice="X: 19 gold."), "raid_low"),
     ]
@@ -507,7 +508,7 @@ def test_prices_are_said_the_way_people_talk():
     assert SM.say("trades near 8 gold, 57 silver") == "trades near 8 and a half gold"
     assert SM.say("old best of 73 silver, 98 copper") == "old best of about 74 silver"
     assert SM.say("fell 9.3 percent. Sectors: mats down 5.8 percent, herbs up 3.1, ore down 2.") == \
-        "fell about 9 percent. Sectors: mats down 6 percent, herbs up 3, ore down 2."
+        "fell about 9 percent. Sectors: mats down 6 percent, herbs up 3.1, ore down 2."
     assert SM.say("was 0.56, at 25 gold, 1,439 sold") == "was 0.56, at 25 gold, 1,439 sold"
     for kind in KINDS:
         eps = load([kind]); show = S.build(eps); S.check(show, eps)
