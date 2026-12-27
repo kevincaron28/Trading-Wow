@@ -10,6 +10,7 @@
  * - recipes.csv: yellow and grey skill (SkillLineAbility TrivialSkillLineRankLow/High) and the enchants, from the same
  *   game tables. It is data/recipes/recipes.csv of the Guilded repository (scripts/extract-recipes.mjs writes it), so the
  *   app and the GoldCandle addon count from the same numbers. Its reagents are used for enchants only.
+ * - collector/enchant-hotfixes.txt: enchants whose reagents Blizzard lowered since that file was made.
  * - The data branch's items.json and tip/: recipe items ("Pattern: ..."), the skill they ask for, their merchant price
  *   and whether they bind when picked up; what a merchant pays for a crafted item.
  * - collector/recipe-sources.txt: trainer, merchant or quest, and the skill trainers ask for (community data).
@@ -51,6 +52,8 @@ export interface LevelInputs {
   items: Record<string, [string, string, number, number, number, string]>;
   tips: ReadonlyMap<number, Tip>;
   sources: string;
+  /** enchant-hotfixes.txt. */
+  hotfixes?: string;
 }
 
 /** One line of recipe-sources.txt: a recipe name of a profession, how it is learned and the trainer's skill (0 unknown). */
@@ -82,6 +85,22 @@ export function parseSources(text: string): SourceLine[] {
     const how = (m[1] === "C" ? "T" : m[1]) as LearnHow;
     const skill = m[1] === "A" || m[1] === "C" ? 1 : Number(m[2] || 0);
     for (const part of m[3]!.split(";")) for (const name of expand(part.trim())) if (name) out.push({ profession, name, how, skill });
+  }
+  return out;
+}
+
+/** A line of enchant-hotfixes.txt: an enchant's name and its reagents' counts, [item, old, new]. */
+export interface HotfixLine { name: string; changes: [number, number, number][] }
+
+export function parseHotfixes(text: string): HotfixLine[] {
+  const out: HotfixLine[] = [];
+  for (const [i, raw] of text.split(/\r?\n/).entries()) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    const m = /^(Enchant [^:]+): (.+)$/.exec(line);
+    const changes = (m?.[2] ?? "").split(", ").map((c) => /^(\d+) (\d+)>(\d+) \(.+\)$/.exec(c));
+    if (!m || changes.some((c) => !c)) throw new Error(`enchant-hotfixes line ${i + 1}: cannot read "${line.slice(0, 40)}"`);
+    out.push({ name: m[1]!, changes: changes.map((c) => [Number(c![1]), Number(c![2]), Number(c![3])]) });
   }
   return out;
 }
@@ -125,6 +144,8 @@ export interface LevelReport {
   unmatchedSources: string[];
   unmatchedTeach: string[];
   skillClash: string[];
+  /** Lines of enchant-hotfixes.txt the table no longer needs, or that match nothing. */
+  oldHotfixes: string[];
   how: Record<string, number>;
 }
 
@@ -132,7 +153,7 @@ export interface LevelReport {
 export const MAX_SKILL = 300;
 
 export function levelRows(t: LevelInputs): { rows: LevelRow[]; report: LevelReport } {
-  const report: LevelReport = { noSkill: 0, cooldown: 0, tooHigh: 0, neverPoints: 0, unmatchedSources: [], unmatchedTeach: [], skillClash: [], how: {} };
+  const report: LevelReport = { noSkill: 0, cooldown: 0, tooHigh: 0, neverPoints: 0, unmatchedSources: [], unmatchedTeach: [], skillClash: [], oldHotfixes: [], how: {} };
   type Work = { id: number; profession: number; item: number; makes: number; yellow: number; grey: number; reagents: [number, number][]; name: string; fr: string; how: LearnHow; learn: number; teach: TeachRow[] };
   const professions = new Set(Object.values(LEVEL_PROFESSIONS));
   const nameOf = (id: number) => t.items[id]?.[0] ?? "";
@@ -160,6 +181,15 @@ export function levelRows(t: LevelInputs): { rows: LevelRow[]; report: LevelRepo
     const profession = LEVEL_PROFESSIONS[c.profession!];
     if (!profession || Number(c.key) >= 0) continue;
     add({ id: Number(c.key), profession, item: 0, makes: 1, yellow: Number(c.yellow), grey: Number(c.grey), reagents: listOf(c.reagents!), name: c.name!, fr: "" });
+  }
+
+  for (const { name, changes } of parseHotfixes(t.hotfixes ?? "")) {
+    const enchants = work.filter((w) => !w.item && w.name === name);
+    for (const [item, old, now] of changes) {
+      const reagent = enchants.length === 1 ? enchants[0]!.reagents.find(([id]) => id === item) : undefined;
+      if (reagent?.[1] === old) reagent[1] = now;
+      else report.oldHotfixes.push(`${name}: ${item} is ${reagent?.[1] ?? "not there"}, not ${old}`);
+    }
   }
 
   const byName = new Map<string, Work[]>();
@@ -241,11 +271,12 @@ function main(): void {
     items: json(join(data, "items.json")),
     tips,
     sources: readFileSync(new URL("./recipe-sources.txt", import.meta.url), "utf8"),
+    hotfixes: readFileSync(new URL("./enchant-hotfixes.txt", import.meta.url), "utf8"),
   });
   writeFileSync(new URL("../src/data/leveling.json", import.meta.url), JSON.stringify({ built: new Date().toISOString().slice(0, 10), recipes: rows }) + "\n");
   console.log(`${rows.length} recipes: ${Object.entries(report.how).map(([k, n]) => `${k} ${n}`).join(", ")}`);
   console.log(`left out: ${report.noSkill} without a yellow or grey skill, ${report.cooldown} with a cooldown, ${report.tooHigh} learned at ${MAX_SKILL}, ${report.neverPoints} smelts already grey when learned`);
-  for (const [title, list] of [["names in recipe-sources.txt that match no recipe", report.unmatchedSources], ["recipe items that match no recipe", report.unmatchedTeach], ["skills that contradict the game's tables", report.skillClash]] as const) {
+  for (const [title, list] of [["names in recipe-sources.txt that match no recipe", report.unmatchedSources], ["recipe items that match no recipe", report.unmatchedTeach], ["skills that contradict the game's tables", report.skillClash], ["changes in enchant-hotfixes.txt that no longer apply", report.oldHotfixes]] as const) {
     console.log(`${list.length} ${title}${list.length ? `:\n  ${list.join("\n  ")}` : ""}`);
   }
 }
