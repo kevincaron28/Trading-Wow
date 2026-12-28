@@ -444,7 +444,8 @@ def test_short_show_is_one_story_in_35_seconds():
             assert show["estimate"] <= S.hard_max("short", {kind: eps[kind]}), (key, kinds, show["estimate"])
             stories = [b for b in beats if b["role"] == "story"]
             assert 1 <= len(stories) <= S.short_keep(kind) and all(b["kind"] == kind for b in stories), (kinds, stories)
-            assert beats[0]["role"] == "hook" and beats[1]["role"] == "open" and beats[-1]["role"] == "sign", kinds
+            assert beats[0]["role"] == "hook" and beats[-1]["role"] == "sign", kinds
+            assert beats[1]["role"] == "open" or (S.price_first() and kind in ("daily", "weekly") and beats[1]["role"] == "story"), kinds
             assert not {b["role"] for b in beats} & {"link"} and not any(b["strap"] in S.SEGMENT_STRAP.values() for b in beats), kinds
             assert sum(b["role"] == "toss" for b in beats) <= 1 and sum(b["role"] == "react" for b in beats) <= 1, kinds
             items = {b["scene"].get("title") for b in stories if b["scene"].get("label") not in ("MARKET INDEX", "RAID PREP INDEX", "HOTFIXES", "INDEX BOARD", "SHOPPING LIST") + S.TIP}
@@ -583,6 +584,40 @@ def test_lead_figure_is_said_once():
     assert any(b["voice"] == sc["voice"] for sc in eps["daily"]["scenes"][1:] for b in beats if b["role"] == "story")
 
 
+def test_a_short_skips_the_hello_and_gets_to_the_price():
+    # ROADMAP P29h (Dec 28): 37 of 100 viewers had left by second 10, before most first prices. The room shot stays, with the
+    # question that was in the hook and the guest's name; Grix alone goes straight on when there is nothing to ask.
+    def sooner(kind, key, **more):
+        eps = load([kind]); eps[kind].update(key=key, date=key, **more); out = []
+        for hello in ("on", "off"):
+            os.environ["GOLDCANDLE_HELLO"] = hello
+            try: show = S.build(eps, mode="short")
+            finally: os.environ.pop("GOLDCANDLE_HELLO")
+            S.check(show, eps); out.append(show["beats"])
+        before = lambda beats: sum(S.seconds(b["voice"]) for b in beats[:next(i for i, b in enumerate(beats) if b["role"] == "story")])
+        return out[0], out[1], before(out[0]) - before(out[1])
+    plain = "2026-12-28"   # inside Winter Veil, not a day it starts or ends
+    for kind, who in (("alert", "Zip"), ("gap", "Zip"), ("raid", "Mags"), ("news", "Fenwick")):
+        old, new, saved = sooner(kind, plain)
+        room = new[1]
+        assert room["role"] == "open" and room["shot"] == "quad" and who in room["voice"] and "Grix" not in room["voice"], (kind, room)
+        assert new[2]["role"] == "story" and new[2]["speaker"] == S.DESK[kind], kind
+        assert "tease" not in new[0] and [b["voice"] for b in old[2:3]] == [b["voice"] for b in new[2:3]], kind
+        if kind in ("alert", "gap"): assert room["voice"].endswith(" Zip?") and saved > 1.5, (kind, saved)
+    old, new, saved = sooner("daily", plain)
+    assert "Grix" not in new[1]["voice"] and saved > 1, (new[1], saved)
+    y = dict(label="YESTERDAY'S CALL", title="Test Item", said="sell", how="right", way="down", percent=39, item=1, before=100, after=61, metric="\u221239%", tone="down")
+    old, new, saved = sooner("daily", plain, yesterday=y)
+    assert [b["role"] for b in new[:3]] == ["callback", "hook", "story"], [b["role"] for b in new]
+    # a hello that is news of its own stays: a holiday, the weekly reset, an event's first and last day
+    for day in ("2026-12-25", "2026-12-29", "2027-01-02"):
+        old, new, _ = sooner("daily", day)
+        assert S.hello_day(day) and [b["voice"] for b in old] == [b["voice"] for b in new], day
+    # the long show and the looser one keep theirs
+    eps = load(["daily", "alert"]); eps["daily"]["key"] = eps["alert"]["key"] = plain
+    assert "Grix" in S.build(eps, mode="long")["beats"][1]["voice"]
+
+
 def test_more_information_daily_weekly_and_raid():
     # Kevin, Dec 23 ("include more information"), all five picks: the other mover, the sector board, the full raid
     # shopping list, a money tip, and no aside with a shorter hello.
@@ -594,7 +629,7 @@ def test_more_information_daily_weekly_and_raid():
         stories = [b["scene"]["label"] for b in show["beats"] if b["role"] == "story"]
         assert stories == want, (kind, stories)
         assert "aside" not in {b["role"] for b in show["beats"]}, kind
-        hello = next(b for b in show["beats"] if b["role"] == "open")["voice"]
+        hello = next((b["voice"] for b in show["beats"] if b["role"] == "open"), "")   # none when Grix is alone and has no question
         assert len(S.re.sub(r", with \w+", "", hello).split()) <= 7, hello   # the hello names its guest, if any
         assert show["estimate"] <= S.MORE_LENGTH[kind][0] + 0.01, (kind, show["estimate"])
     said = " ".join(b["voice"] for b in S.build(load(["raid"]), mode="short")["beats"])
@@ -607,9 +642,9 @@ def test_the_weekly_keeps_its_money_tip_by_shortening_it():
     tip = lambda show: next(b["voice"] for b in show["beats"] if b["role"] == "story" and b["scene"]["label"] == "FLIP SCORECARD")
     eps = load(["weekly"]); full = next(s["voice"] for s in eps["weekly"]["scenes"] if s["label"] == "FLIP SCORECARD")
     assert "Best: " in full
-    short = tip(S.build(eps, mode="short")); roomy = tip(S.build(eps, mode="short", budget=60))
+    short = tip(S.build(eps, mode="short", budget=S.MORE_LENGTH["weekly"][0] - 2)); roomy = tip(S.build(eps, mode="short", budget=60))
     assert short == full.split(" Best: ")[0] and short.endswith("target."), short
-    assert "Best: " in roomy, roomy
+    assert "Best: " in roomy and "Best: " in tip(S.build(eps, mode="short")), roomy   # P29h: without the hello it fits on an ordinary day
 
 
 def _two_sides():

@@ -170,6 +170,19 @@ def shortest(options, most=5):
     return keep
 
 
+def price_first(value=None):
+    """Dec 28 (ROADMAP P29h): a Short skips the hello, so the story comes about 3 s sooner. Over the room shot Grix asks the
+    hook's question ("Holding some? Stick around.") and tosses to the guest by name ("Zip?"). GOLDCANDLE_HELLO=on: as before."""
+    v = str(value if value is not None else os.environ.get("GOLDCANDLE_HELLO", "off")).strip().lower()
+    return v in ("0", "off", "no", "false")
+
+
+def hello_day(key):
+    """Days whose hello is news of its own and stays (Kevin, Dec 23: "we should also mention in game wow events ... when they
+    start"): a holiday, the weekly reset, an in-game event's first and last day."""
+    return bool(LB.holiday(key) or L.is_tuesday(key) or LB.event_edge(key))
+
+
 def unlabel(voice):
     """A story line without its bare label sentence, when tight; the rest is the scene's own words."""
     return LABEL_LEAD.sub("", voice, count=1) if tight() else voice
@@ -669,7 +682,7 @@ def build(episodes: dict, budget: float | None = None, max_extra: int = 3, timin
         if set(keep) == {"news"}:   # item 50: the hook names the post and the hello names Fenwick, so he reads the changes
             flags.update(react=0, toss=False)   # straight away: no "Fenwick?", no "7 changes, Grix" again, no "Noted. Thanks"
         if tight():   # every Short goes the news Short's way: the hello names the guest, who reads the story straight away
-            flags.update(react=0, toss=False, quick=False)
+            flags.update(react=0, toss=False, quick=False, direct=True)
         if more_info():   # room for the facts: no tradeskill aside, and the shortest hellos of the bank
             flags.update(aside=False, short_open=True)
     elif tight():     # long: one short toss per desk, a reply only with the news count, one reaction, no bridge/link/tag/quip
@@ -781,7 +794,9 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
              LB.event_opens(hkey) or   # an in-game event's days (Feast of Winter Veil; ROADMAP W1)
              (COLD_OPEN if not m.startswith(("up", "down")) else LB.opens(m)))
     named = others if (not tight() or not flags.get("toss", True)) else []   # tight long: each toss names its goblin
-    beat("grix", pick("open", shortest(opens) if flags.get("short_open") else shorter(opens, "open")).format(**{"with": (", with " + team_phrase(named)) if named else ""}),
+    direct = bool(flags.get("short_open") or flags.get("direct")) and price_first() and not hello_day(hkey)   # no hello: see price_first
+    if direct: beat("grix", "", "quad", "open", kind=meta_kind, scene=host["scenes"][0], emote="nod")   # its words come last, below
+    else: beat("grix", pick("open", shortest(opens) if flags.get("short_open") else shorter(opens, "open")).format(**{"with": (", with " + team_phrase(named)) if named else ""}),
          "quad", "open", kind=meta_kind, scene=host["scenes"][0])
     chosen_items = {}; reacted = [0]; called = set()
 
@@ -881,12 +896,20 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     if question and player: question = ASK["player"]
     beat("grix", pick("sign-ask", question) if question else pick("sign", signs).format(team=team), "quad", "sign", kind=meta_kind)
 
+    tease = ""
     if flags.get("tease") and tease_on() and not yesterday and beats and beats[0]["role"] == "hook" and lead_kind != "news":
         lead_title = str((beats[0].get("scene") or {}).get("title", ""))
         if any(b["role"] == "verdict" and str((b.get("scene") or {}).get("title", "")) == lead_title or lead_title in b.get("covers", ()) for b in beats):
             slot = "raid" if lead_kind == "raid" else "gap" if lead_kind == "gap" else ("down" if m.startswith("down") else "up")
-            beats[0]["tease"] = pick("tease-" + slot, TEASE[slot])   # show3d.tease_words puts it on screen
-            beats[0]["voice"] = beats[0]["voice"] + " " + beats[0]["tease"]
+            tease = pick("tease-" + slot, TEASE[slot])
+            if not direct:
+                beats[0]["tease"] = tease   # show3d.tease_words puts it on screen
+                beats[0]["voice"] = beats[0]["voice"] + " " + tease
+    if direct:
+        room = next(b for b in beats if b["role"] == "open"); guest_name = NAMES[DESK[lead_kind]] if DESK[lead_kind] in others else ""
+        if tease: room["voice"] = tease + (f" {guest_name}?" if guest_name else "")
+        elif guest_name: room["voice"] = pick("toss-" + lead_kind, shorter(TOSS[lead_kind], "toss"))
+        else: beats.remove(room)   # Grix alone, his question already asked or none to ask: straight to the story
     if (episodes.get("raid") or {}).get("raid_on"):
         for b in beats:
             if b.get("kind") == "raid": b["voice"] = not_tonight(b["voice"])

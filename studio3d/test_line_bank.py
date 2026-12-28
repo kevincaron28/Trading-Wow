@@ -171,6 +171,10 @@ class WowFlavor(unittest.TestCase):
         ep = json.loads((HERE.parent / "media/ci/voice-samples/daily.json").read_text())
         hello = lambda day: next(b["voice"] for b in S.build({"daily": dict(ep, key=day, date=day)})["beats"] if b["role"] == "open")
         sign = lambda day: S.build({"daily": dict(ep, key=day, date=day)})["beats"][-1]["voice"]
+        # Dec 28 (P29h): a Short skips the hello inside a span; the event stays in the goodbye, and in the hello on its first and last day
+        self.assertFalse(any(hello("2026-12-23").startswith(p) for p in B.EVENT_GREET["winter-veil"]))
+        self.assertIn(hello("2027-01-02"), [t.format(**{"with": ""}) for t in B.event_opens("2027-01-02")])
+        self.addCleanup(__import__("os").environ.pop, "GOLDCANDLE_HELLO", None); __import__("os").environ["GOLDCANDLE_HELLO"] = "on"
         self.assertTrue(any(hello("2026-12-23").startswith(p) for p in B.EVENT_GREET["winter-veil"]))   # a Wednesday in the span
         self.assertTrue(any(sign("2026-12-23").startswith(p) for p in B.EVENT_CLOSE["winter-veil"]))
         self.assertTrue(any(hello("2026-12-29").startswith(p) for p in B.GREET["reset"] + list(L.RESET_OPEN)))   # Tuesday: reset
