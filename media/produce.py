@@ -213,15 +213,19 @@ def sector_board(r,window,market):
     """INDEX BOARD (Kevin, Dec 23: "we see the GoldCandle 100 but not other indexes that moved a lot"): the GoldCandle 100
     and the three sector indexes that moved most, one row each. None with fewer than two sectors that moved 1% or more.
     The sectors are said as plain numbers ("herbs up 3.1"), once "percent" has been heard. Short on purpose (Dec 27): this
-    card held 10 of the Dec 26 daily's 43 seconds, and an index line is where a daily lost most viewers (retention-log.csv)."""
+    card held 10 of the Dec 26 daily's 43 seconds, and an index line is where a daily lost most viewers (retention-log.csv).
+    Shorter again on Dec 28 (ROADMAP P29g; it still ran 8 s): the voice says two sectors, the biggest move and the biggest one
+    the other way; the card keeps every row, and the description the full line ("copy")."""
     rows=sector_rows(r)
     if len(rows)<2 or not market:return None
-    said=", ".join(f"{SECTORS[x[0]].lower()} {'up' if x[3]>0 else 'down'} {speech_pct(x[3]).replace(' percent','')}" for x in rows)
+    line=lambda xs:", ".join(f"{SECTORS[x[0]].lower()} {'up' if x[3]>0 else 'down'} {speech_pct(x[3]).replace(' percent','')}" for x in xs)
+    two=[rows[0],next((x for x in rows[1:] if (x[3]>0)!=(rows[0][3]>0)),rows[1])]
+    move=f"{direction(market[3])} {speech_pct(market[3])}"
     return dict(label="INDEX BOARD",title="GoldCandle indexes",metric=pct(market[3]),tone=tone(market[3]),
                 note=f"GoldCandle indexes, {'7 days' if window=='this week' else '24 hours'} • biggest sector moves",
                 rows=[dict(key="GoldCandle 100",label=pct(market[3]),value=abs(market[3]),tone=tone(market[3]),best=True)]+
                      [dict(key=SECTORS[x[0]],label=pct(x[3]),value=abs(x[3]),tone=tone(x[3]),bare=True) for x in rows],
-                voice=f"The GoldCandle one hundred {direction(market[3])} {speech_pct(market[3])}: {said}.")
+                voice=f"The market {move}: {line(two)}.",copy=f"The GoldCandle one hundred {move}: {line(rows)}.")
 def biggest_sector(r,exclude=()):
     rows=[x for x in r.get("indexes") or [] if isinstance(x,list) and len(x)>=4 and x[0] in SECTORS and x[0] not in exclude and consistent(x[1],x[2],x[3])]
     return max(rows,key=lambda x:abs(x[3]),default=None)
@@ -688,7 +692,7 @@ def metadata(ep):
     where="US PvP: Horde, Alliance and Blackwater" if kind=="gap" else "US PvP Horde"
     first=f"{ep['type'].title()} • {where} • {ep['date']} ({ep['period']})."
     board=any(s.get("label")=="INDEX BOARD" for s in ep["scenes"])   # it opens with the index's own line: not twice in the copy
-    detail=screen_text(" ".join(s["voice"] for s in ep["scenes"] if not (board and s.get("label")=="MARKET INDEX")))
+    detail=screen_text(" ".join(s.get("copy") or s["voice"] for s in ep["scenes"] if not (board and s.get("label")=="MARKET INDEX")))
     if kind=="news":
         wh=ep.get("wowhead") or []
         if ep.get("blizzard"):detail+=f"\nFull official post from Blizzard: {ep['blizzard']}"
