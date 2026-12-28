@@ -93,6 +93,17 @@ def test_wall_words_leave_every_single_and_the_wall_anchors_captions_miss_his_fa
         assert abs(at[2] + SH.WALL_AIM) < 1e-6 and .15 <= SH.WALL_AIM <= .35
 
 
+def test_nobody_else_is_in_front_of_the_wall_anchors_lens():
+    # Dec 27 on air: Grix's ear, 11 cm from the lens, swung over Zip's mouth in the price alert
+    for cam in ("CLOSE_zip", "THREEQ_zip", "TIGHT_zip"):
+        assert SH.off_camera(cam, "grix", STANDING) and SH.off_camera(cam, "mags", STANDING), cam
+        assert not SH.off_camera(cam, "zip", STANDING)
+    for cam in ("ESTABLISH", "STAGE_WIDE", "OTS_zip", "TWO_zip", "CLOSE_grix", "TIGHT_grix"):
+        assert not SH.off_camera(cam, "grix", STANDING) and not SH.off_camera(cam, "zip", STANDING), cam   # together, or at the desk
+    st = (HERE / "show_stage.py").read_text()
+    assert st.index("goblin_polish.painted_skin()") < st.index("SH.clear_singles(scene") < st.index("bpy.ops.file.pack_all()")
+
+
 def test_opening_crane_lands_on_the_host():
     # Dec 22 audit P6: the crane ended with Grix about 8 percent of the frame
     assert 3.5 <= SH.END_DIST <= 5.0 and SH.END_HEAD_V < 0.5
