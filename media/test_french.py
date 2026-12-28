@@ -116,7 +116,7 @@ class Episode(unittest.TestCase):
         """Same figures, same rounding: each number in a French line is in the English line of the same card (decimal comma
         read as a point), apart from the index's name (GoldCandle 100, said "one hundred" in English)."""
         import re
-        en = {s["label"]: s["voice"] for s in self.en["scenes"]}
+        en = {s["label"]: s.get("copy") or s["voice"] for s in self.en["scenes"]}   # copy: the index board's full line (P29g)
         for s in self.fr["scenes"]:
             if s["key_label"] == "IN-GAME EVENT": continue   # Blizzard's dates: test_event_scene
             said = {n.replace(",", ".") for n in re.findall(r"\d+(?:,\d+)?", s["voice"])} - {"100"}

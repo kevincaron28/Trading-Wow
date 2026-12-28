@@ -225,18 +225,21 @@ class MoreInfoTests(unittest.TestCase):
         r={"indexes":[["herbs",100,97,-3.0],["ores",100,108,8.0],["cloth",100,100.5,0.5],["elemental",100,95,-5.0],["raidprep",100,80,-20.0]]}
         b=sector_board(r,"in 24 hours",["gl100",100,99.4,-0.6])
         self.assertEqual([x["key"] for x in b["rows"]],["GoldCandle 100","Ore","Elemental mats","Herbs"])   # raid prep and small moves out
-        self.assertEqual(b["voice"],"The GoldCandle one hundred fell 0.6 percent: ore up 8, elemental mats down 5, herbs down 3.")
+        self.assertEqual(b["voice"],"The market fell 0.6 percent: ore up 8, elemental mats down 5.")   # Dec 28: two are said, one each way
+        self.assertEqual(b["copy"],"The GoldCandle one hundred fell 0.6 percent: ore up 8, elemental mats down 5, herbs down 3.")
         self.assertEqual([x["label"] for x in b["rows"]],["−0.6%","+8.0%","−5.0%","−3.0%"])
         self.assertTrue(all(x["bare"] for x in b["rows"][1:]))
         # Dec 26 on air: "up 4" for a +3.5% on the card, and no light on that row. Now the row lights when it is said.
         import broadcast_v2 as v2, spoken_money as SM
         b=sector_board({"indexes":[["ores",100,96,-4.0],["consumables",100,103.5,3.5],["elemental",100,101.9,1.9]]},"in 24 hours",["gl100",100,101.3,1.3])
-        said=SM.say(b["voice"]);self.assertEqual(said,"The GoldCandle one hundred rose 1.3 percent: ore down 4, consumables up 3.5, elemental mats up 1.9.")
+        said=SM.say(b["voice"]);self.assertEqual(said,"The market rose 1.3 percent: ore down 4, consumables up 3.5.")
         lit=[p for _,p in v2.card_cues(b,[(i*.3,i*.3+.2,w) for i,w in enumerate(said.split())])]
-        self.assertEqual([p for p in lit if p.startswith("row")],["row1","row2","row3"])
+        self.assertEqual([p for p in lit if p.startswith("row")],["row1","row2"])
+        same=sector_board({"indexes":[["ores",100,109,9.0],["herbs",100,105,5.0],["cloth",100,103,3.0]]},"in 24 hours",["gl100",100,101.3,1.3])
+        self.assertEqual(same["voice"],"The market rose 1.3 percent: ore up 9, herbs up 5.")   # nothing went the other way: the two biggest
 
     def test_the_description_says_the_index_once(self):
-        ep=dict(scenes=[dict(label="TOP GAINER",title="X",metric="+46%",voice="X jumped."),dict(label="MARKET INDEX",title="GoldCandle 100",metric="+1.3%",voice="Index line."),dict(label="INDEX BOARD",title="GoldCandle indexes",metric="+1.3%",voice="The GoldCandle one hundred rose 1.3 percent: ore down 4.")],
+        ep=dict(scenes=[dict(label="TOP GAINER",title="X",metric="+46%",voice="X jumped."),dict(label="MARKET INDEX",title="GoldCandle 100",metric="+1.3%",voice="Index line."),dict(label="INDEX BOARD",title="GoldCandle indexes",metric="+1.3%",voice="The market rose 1.3 percent: ore down 4.",copy="The GoldCandle one hundred rose 1.3 percent: ore down 4.")],
                 kind="daily",type="DAILY MARKET",date="DEC 26, 2026",period="24H",key="2026-12-26",filename="f",source="s",snapshot=1798322400)
         d=metadata(ep)["youtube"]["description"];self.assertNotIn("Index line.",d);self.assertIn("The GoldCandle 100 rose 1.3%: ore down 4.",d)
         self.assertIsNone(sector_board({"indexes":[["herbs",100,97,-3.0]]},"in 24 hours",["gl100",100,99.4,-0.6]))   # one sector: no board
