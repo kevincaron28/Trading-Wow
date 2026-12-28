@@ -383,6 +383,44 @@ def wall_singles(aim, gid, h):
     aim(f'THREEQ_{gid}', h + Vector((0.85, -1.35, 0.10)), h + Vector((-0.20, 0, -WALL_AIM)), 30, 3.2)
 
 
+def off_camera(cam_name, gid, standing=()):
+    """Whether anchor `gid` leaves the picture on this camera: on a single of the anchor standing at the wall, everyone else.
+    Those cameras stand between the seated anchors and the wall (wall_singles), as near as 11 cm to Grix's ear when he turns
+    to listen: on Dec 27 it swung through Zip's price-alert shot as a blurred yellow streak over his mouth."""
+    if classic() or not cam_name.startswith(SINGLES): return False
+    who = cam_name.split("_", 1)[-1]
+    return who in standing and gid != who
+
+
+def clear_singles(scene, cuts, standing, rigs):
+    """Keys off_camera() at every cut (constant keys) on all that hangs on each anchor's rig, except his lights. Only the camera stops seeing
+    him: his shadow and the light he bounces stay, so the shot is lit as before. cuts: [(frame, camera name)], rigs: {anchor:
+    rig object}. Runs last, when every brow, button and earring is in place. Returns {anchor: objects keyed}."""
+    done = {}
+    for gid, rig in rigs.items():
+        marks = [(f, off_camera(cam, gid, standing)) for f, cam in cuts]
+        if not any(off for _, off in marks): continue
+        for o in scene.objects:
+            if o.type not in ('MESH', 'CURVE', 'FONT') or not hangs_on(o, rig): continue
+            for f, off in marks:
+                o.visible_camera = not off; o.keyframe_insert('visible_camera', frame=f)
+            for fc in o.animation_data.action.fcurves:
+                if fc.data_path == 'visible_camera':
+                    for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
+            done[gid] = done.get(gid, 0) + 1
+    return done
+
+
+def hangs_on(o, rig):
+    """Whether an object belongs to a rig: its child at any depth, or bent by it (an armature modifier or constraint)."""
+    p = o
+    while p is not None:
+        if p == rig: return True
+        p = p.parent
+    return (any(m.type == 'ARMATURE' and m.object == rig for m in getattr(o, 'modifiers', ()))
+            or any(getattr(c, 'target', None) == rig for c in getattr(o, 'constraints', ())))
+
+
 def tidy_cuts(plan, min_shot=None):
     """[(second, camera, speaker)] sorted, with repeats merged and no shot shorter than MIN_SHOT: a cut that comes too
     soon after the one before replaces it (the later camera is the one the beat asked for)."""

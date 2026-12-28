@@ -1062,6 +1062,26 @@ real goblin room.
   (Dec 21 lost the most viewers on it); [ ] the opening on yesterday's call holds today's story back about 7 seconds, look at its
   retention before changing it (Kevin approved it Dec 26); [ ] the lower third of the frame is empty while a card is up; [ ] candles
   still stand partly behind Grix's head; [ ] see Mags (raid prep, Dec 29), Fenwick and the French weekly (Dec 29) on air.
+- [ ] **P29. First videos after P28, and a fuller look at the week (Kevin, Dec 27, 9:30 PM: "analyse latest videos and anything we
+  should polish or modify or change?").** Four frames a second through the Dec 27 faction show, daily and price alert, the Dec 25 raid
+  prep and the Dec 23 Rogue news; cuts, words per second, loudness and spoken prices checked against the data. P28's five fixes hold.
+  Three new mistakes, built, one PR per letter, **waiting for Kevin's yes**. Stills: `/mnt/project-files/goldcandle-polish-2026-12-28/`.
+  - [ ] **P29a (PR 468).** The alert said "It jumped like this once before in 40 days" right after a line with five jumps that week: the hours of
+    the week are counted first now ("It already jumped like this 5 times this week. Each jump was over within 4 hours.").
+  - [ ] **P29b (PR 469).** Grix's ear, 11 cm from the lens, swung over Zip's face twice: nobody else is in front of the camera on his close shots.
+  - [ ] **P29c (PR 470).** "That is its daily low" at 17g 74s, an hour after 17g 40s: only said when no hour on the card was lower.
+  Five bigger changes, built overnight on Dec 28 as stills, one PR per letter, **waiting for Kevin's yes** too. Raid prep's cut item names
+  ("Flask of S...") were on the first list by mistake: PR 441 had fixed them on Dec 26, after the raid prep that was watched.
+  - [ ] **P29d (PR 471).** Captions split "twenty four hours", so "four hours." stood alone: "24 hours" stays together.
+  - [ ] **P29e (PR 472).** The daily's top item got no price card when its line was short (Loom, Dec 27; the faller got one): the line opens
+    on the card.
+  - [ ] **P29f (PR 473).** The faction show aired one item while its bar promised Blackwater: the best deal on each side, one call for both,
+    and the bar names the houses shown.
+  - [ ] **P29g (PR 474).** The index line, where dailies lost 30, 40, 18 and 4 of 100 viewers, says two sectors (8 s to about 5).
+  - [ ] **P29h (PR 475).** No hello on ordinary days (3 to 5 s): seven Shorts' curves (39 to 105 views each) had lost 37 of 100 viewers by
+    second 10. The room shot stays with the hook's question; the hello stays on holidays, reset days and an event's first and last day.
+    After the merge: compare the curves of ten Shorts with these.
+  Watch numbers behind this: YouTube views, median: Blizzard news 251 (7 videos), raid prep 96 (3), daily 49 (9), price alert 48 (7).
 - [ ] **P23. Views from every account (Kevin, Dec 23: "a clear history of all my social views").** `media/social_log.py` adds
   TikTok, Instagram and Facebook views per post to the daily results log (`social-log.csv` on the `results` branch), read from
   Buffer with the key that already posts; Shorts that left the feed's 15 newest keep their daily row too; and a failed read of
