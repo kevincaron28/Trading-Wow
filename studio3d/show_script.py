@@ -81,12 +81,14 @@ SHORT_KEEP = {"daily": 2, "weekly": 2, "alert": 2, "raid": 2, "news": 3, "gap": 
 # card) and one money tip (flip of the day, flip scorecard or top craft);
 # raid prep says its index and one shopping list card with the top three items (produce.py raid_list). To make room, a Short
 # has no tradeskill aside and a shorter hello. These shows get their own length; GOLDCANDLE_MORE_INFO=off gives back the old.
-MORE_KEEP = {"daily": 4, "weekly": 4, "alert": 5, "raid": 3}
+# Dec 28 (ROADMAP P29f, Kevin: "analyse latest videos and anything we should polish"): the faction show says the best deal on each
+# side, not only one item; Grix's call comes once, after both.
+MORE_KEEP = {"daily": 4, "weekly": 4, "alert": 5, "raid": 3, "gap": 2}
 # (aim by word estimate, hard maximum of the real voiced show) in seconds; real voices run about a fifth over the estimate
 # Kevin, Dec 23 ("the script seems very basic, no analysis no stats"): a price alert says the price against its usual one,
 # how the move built up (produce.py PRICE TRAIL) and how busy the market is, so it gets the daily's length. Dec 26 (ROADMAP A2, A3):
 # also whether it jumped like this before and what moved with it, when there is something to say (media/alert_context.py).
-MORE_LENGTH = {"daily": (40.0, 48.0), "weekly": (40.0, 48.0), "raid": (30.0, 36.0), "alert": (40.0, 48.0)}
+MORE_LENGTH = {"daily": (40.0, 48.0), "weekly": (40.0, 48.0), "raid": (30.0, 36.0), "alert": (40.0, 48.0), "gap": (34.0, 42.0)}
 TIP = ("FLIP OF THE DAY", "FLIP SCORECARD", "TOP CRAFT")
 # Grix's track record (Kevin, Dec 25: "All five"; media/track_record.py): the daily opens on yesterday's call and what its
 # price did since, right or wrong. The words carry no figures; the percent comes from the scene. The daily gets a few seconds
@@ -595,6 +597,9 @@ def more_order(kind, ep, skip_lead=False):
     elif kind == "alert":   # the price, the market's sales (Grix's call rests on them), then what is newest to a trader
         rank = ("MARKET ACTIVITY", "PAST JUMPS", "PAST DROPS", "SAME RECIPES", "PRICE TRAIL")
         out = [0] + sorted([i for i in n if i], key=lambda i: rank.index(lab(i)) if lab(i) in rank else len(rank))
+    elif kind == "gap":   # the biggest gap, the best deal the other way, then Blackwater
+        side = lambda i: str(lab(i)).startswith("CHEAPER ON ")
+        out = [0] + [i for i in n if i and side(i)] + [i for i in n if i and not side(i)]
     else:
         tip = ([i for i in n if lab(i) in PAYDAY] or [i for i in n if lab(i) in TIP])[:1]   # a paying cooldown is the day's tip
         board = [i for i in n if lab(i) == "INDEX BOARD"]
@@ -790,6 +795,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         called.add(desk)
         beat("grix", (lead + " " + v.line).strip(), "single", "verdict", kind=desk[0], scene=scene)
         beats[-1]["verdict"] = v.action   # listeners react to the call (show_react.py, ROADMAP item 9)
+        if v.rule == "gap_both": beats[-1]["covers"] = [str(s.get("title", "")) for s in (scene, *aired)]   # one call for both items
         return True
 
     def guest(kind):
@@ -877,7 +883,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
 
     if flags.get("tease") and tease_on() and not yesterday and beats and beats[0]["role"] == "hook" and lead_kind != "news":
         lead_title = str((beats[0].get("scene") or {}).get("title", ""))
-        if any(b["role"] == "verdict" and str((b.get("scene") or {}).get("title", "")) == lead_title for b in beats):
+        if any(b["role"] == "verdict" and str((b.get("scene") or {}).get("title", "")) == lead_title or lead_title in b.get("covers", ()) for b in beats):
             slot = "raid" if lead_kind == "raid" else "gap" if lead_kind == "gap" else ("down" if m.startswith("down") else "up")
             beats[0]["tease"] = pick("tease-" + slot, TEASE[slot])   # show3d.tease_words puts it on screen
             beats[0]["voice"] = beats[0]["voice"] + " " + beats[0]["tease"]
@@ -907,7 +913,10 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     # -46% at the raid desk, both true but confusing side by side).
     spoken = {str((b["scene"] or {}).get("title", "")).upper() for b in beats if b["role"] == "story" and b["scene"]}
     ticker = [t for t in ticker if not any(n and str(t[0]).startswith(n + " ") for n in spoken)]
-    return dict(kind="show", host=meta_kind, **({"player_news": True} if player else {}), length="short" if flags.get("reply", True) is False else "long", key=host.get("key"), date=host.get("date"), period=host.get("period"), house=host.get("house"),
+    house = host.get("house")
+    if meta_kind == "gap" and not any((b["scene"] or {}).get("label") == "THROUGH BLACKWATER" for b in beats if b["role"] == "story"):
+        house = re.sub(r",\s*BLACKWATER\b", "", house or "")   # the bar names only the houses the show prices (P29f)
+    return dict(kind="show", host=meta_kind, **({"player_news": True} if player else {}), length="short" if flags.get("reply", True) is False else "long", key=host.get("key"), date=host.get("date"), period=host.get("period"), house=house,
                 snapshot=host.get("snapshot"), source=host.get("source"), type="GOLDCANDLE LIVE",
                 desks=[k for k in ["alert", host_kind] + later if k and (k == host_kind or k in guests)],
                 anchors=present, ticker=ticker[:12], beats=beats,

@@ -414,7 +414,7 @@ def test_one_change_is_singular():
 def test_short_is_the_default_and_one_switch_changes_it():
     was = os.environ.pop("GOLDCANDLE_LENGTH", None)
     try:
-        assert S.length() == "short" and S.target(["gap"]) == S.SHORT_BUDGET and S.hard_max() == S.SHORT_MAX
+        assert S.length() == "short" and S.target(["gap"]) == S.MORE_LENGTH["gap"][0] and S.SHORT_BUDGET < S.target(["gap"]) and S.hard_max() == S.SHORT_MAX
         # Dec 23 ("no analysis no stats"): the price alert says its price, trail and sales, so it gets the daily's length
         assert S.target(["alert"]) == S.MORE_LENGTH["alert"][0]
         # Dec 23: the daily, weekly and raid prep Shorts carry more information and get their own length (MORE_LENGTH)
@@ -554,7 +554,7 @@ def test_hook_question_points_at_the_call():
             teased = any(hook.endswith(" " + t) for ts in S.TEASE.values() for t in ts)
             if teased:
                 title = beats[0]["scene"]["title"]
-                assert any(b["role"] == "verdict" and b["scene"]["title"] == title for b in beats), (kind, mode, hook)
+                assert any(b["role"] == "verdict" and title in [b["scene"]["title"], *b.get("covers", ())] for b in beats), (kind, mode, hook)
             if kind == "news": assert not teased
     for ts in S.TEASE.values():
         for t in ts: assert not S.L.vet(t) and not re.search(r"\d", t), t
@@ -610,6 +610,33 @@ def test_the_weekly_keeps_its_money_tip_by_shortening_it():
     short = tip(S.build(eps, mode="short")); roomy = tip(S.build(eps, mode="short", budget=60))
     assert short == full.split(" Best: ")[0] and short.endswith("target."), short
     assert "Best: " in roomy, roomy
+
+
+def _two_sides():
+    gap = lambda side, far, title, lo, hi, opener="": dict(label=f"CHEAPER ON {side.upper()}", title=title, metric="27% LESS", tone="gold",
+        note=f"Estimated sales a day: 347 {side}, 357 {far}", voice=f"{opener}{title}: {lo} gold on {side}, {hi} gold on {far}. That's 27 percent less on {side}.")
+    bw = dict(label="THROUGH BLACKWATER", title="Sewing Machine", metric="+1g 34s", tone="up", note="about 53 a day",
+              voice="Now Blackwater, the neutral house. Sewing Machine: 2 gold on Horde, 4 gold at Blackwater. After the 15 percent cut, that leaves 1 gold, 34 silver each, if it sells.")
+    return [gap("Alliance", "Horde", "Fused Wiring", 22, 30), gap("Horde", "Alliance", "Test Scope", 51, 70, "And the other way. "), bw]
+
+
+def test_the_faction_show_says_a_deal_on_each_side():
+    # ROADMAP P29f (Dec 28): the Dec 27 show priced one item in 27 s, and its bar promised Blackwater, which it never named.
+    house = "US \u2022 PVP \u2022 HORDE, ALLIANCE, BLACKWATER"; calls = set()
+    for key in ("2026-12-27", "2027-01-03", "2027-01-10", "2027-01-17"):
+        ep = dict(load(["gap"])["gap"], key=key, date=key, house=house, scenes=_two_sides())
+        show = S.build({"gap": ep}, mode="short"); S.check(show, {"gap": ep}); beats = show["beats"]
+        assert [b["scene"]["title"] for b in beats if b["role"] == "story"] == ["Fused Wiring", "Test Scope"]
+        call = [b for b in beats if b["role"] == "verdict"]
+        assert len(call) == 1 and beats.index(call[0]) == max(i for i, b in enumerate(beats) if b["role"] == "story") + 1   # one, after both
+        assert "Alliance" in call[0]["voice"] and call[0]["voice"].index("Alliance") < call[0]["voice"].index("Horde"), call[0]["voice"]
+        assert any("Stay" in b["voice"] or "Stick" in b["voice"] or "Hear" in b["voice"] for b in beats[:2]), beats[0]["voice"]   # the question still points at it
+        assert show["house"] == house.replace(", BLACKWATER", "") and show["estimate"] <= S.MORE_LENGTH["gap"][0] + .01; calls.add(call[0]["voice"])
+    assert len(calls) >= 3, calls
+    # no deal the other way: Blackwater comes second, the bar keeps its name, and the call is about the first item again
+    ep = dict(ep, scenes=[_two_sides()[0], _two_sides()[2]]); show = S.build({"gap": ep}, mode="short"); beats = show["beats"]
+    assert show["house"] == house and [b["scene"]["title"] for b in beats if b["role"] == "story"] == ["Fused Wiring", "Sewing Machine"]
+    assert [b["scene"]["title"] for b in beats if b["role"] == "verdict"] == ["Fused Wiring"]
 
 
 def test_more_information_switch_gives_back_the_old_shorts():

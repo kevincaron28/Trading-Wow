@@ -31,6 +31,7 @@ CRAFT_THIN = 10% margin, RAID_MOVE = 5% (10% until Dec 27).
                          above                                          alert_sell      sell; buyers wait
                          below                                          alert_buy       buy
   CHEAPER ON <side>      always                                         gap_buy         buy on that side
+  CHEAPER ON, both ways  the second deal, for the pair                  gap_both        buy each on its side
   THROUGH BLACKWATER     under BW_THIN a day                            bw_skip         skip
                          otherwise                                      bw_flip         buy on the cheap side, sell at Blackwater
   FLIP OF THE DAY        target under FLIP_THIN above the spotted price flip_skip       skip
@@ -60,7 +61,7 @@ Verdict = namedtuple("Verdict", "action rule line scene")
 ACTION = {"sell_high_thin": "sell", "sell_high": "sell", "sell_thin": "sell", "sell_up": "sell", "sell_record": "sell",
           "buy_low": "buy", "buy_low_thin": "buy", "wait_down": "wait",
           "alert_scarce": "sell", "alert_sell": "sell", "alert_buy": "buy",
-          "gap_buy": "buy", "bw_flip": "flip", "bw_skip": "skip", "flip_go": "flip", "flip_skip": "skip",
+          "gap_buy": "buy", "gap_both": "buy", "bw_flip": "flip", "bw_skip": "skip", "flip_go": "flip", "flip_skip": "skip",
           "craft_go": "craft", "craft_skip": "skip",
           "raid_low": "buy", "raid_down": "buy", "raid_up": "wait", "raid_steady": "buy"}
 
@@ -110,6 +111,11 @@ PHRASES = {
                 "{side} is cheaper by {pct} percent: buy there.",
                 "Buy it on {side}: it's cheaper there.",
                 "Shop on {side} for this one."],
+    # Dec 28: the two deals of the faction show, one each way, get one call after the second.
+    "gap_both": ["Buy the first on {side}, the second on {other}.",
+                 "{side} for the first one, {other} for the second.",
+                 "Shop on {side} for the first, on {other} for the second.",
+                 "First one, buy on {side}. Second one, on {other}."],
     "bw_flip": ["Buy on {side}, sell at Blackwater: {gain} each after the cut.",
                 "Worth the trip: {gain} each after the cut, if it sells.",
                 "{side} to Blackwater pays {gain} each: worth a try."],
@@ -229,7 +235,9 @@ def rule(kind, scene, aired=()):
             if s_n is not None and l_n is not None and l_n < s_n: return "alert_scarce", dict(sold=s_txt, listed=l_txt)
         return "alert_sell", dict(pct=size)
     if label.startswith("CHEAPER ON "):
-        less = _size(scene.get("metric"))
+        less = _size(scene.get("metric")); two = next((s for s in aired if str(s.get("label")).startswith("CHEAPER ON ")), None)
+        if two and not str(scene.get("voice", "")).startswith("And the other way."): return None   # the call waits for the second deal
+        if two: return "gap_both", dict(side=two["label"][len("CHEAPER ON "):].title(), other=label[len("CHEAPER ON "):].title())
         return "gap_buy", dict(side=label[len("CHEAPER ON "):].title(), pct=less)
     if label == "THROUGH BLACKWATER":
         if n is not None and n < BW_THIN: return "bw_skip", dict(sold=sold)
