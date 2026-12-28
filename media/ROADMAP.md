@@ -1066,10 +1066,10 @@ real goblin room.
   should polish or modify or change?").** Four frames a second through the Dec 27 faction show, daily and price alert, the Dec 25 raid
   prep and the Dec 23 Rogue news; cuts, words per second, loudness and spoken prices checked against the data. P28's five fixes hold.
   Three new mistakes, built, one PR per letter, **waiting for Kevin's yes**. Stills: `/mnt/project-files/goldcandle-polish-2026-12-28/`.
-  - [ ] **P29a.** The alert said "It jumped like this once before in 40 days" right after a line with five jumps that week: the hours of
+  - [ ] **P29a (PR 468).** The alert said "It jumped like this once before in 40 days" right after a line with five jumps that week: the hours of
     the week are counted first now ("It already jumped like this 5 times this week. Each jump was over within 4 hours.").
-  - [ ] **P29b.** Grix's ear, 11 cm from the lens, swung over Zip's face twice: nobody else is in front of the camera on his close shots.
-  - [ ] **P29c.** "That is its daily low" at 17g 74s, an hour after 17g 40s: only said when no hour on the card was lower.
+  - [ ] **P29b (PR 469).** Grix's ear, 11 cm from the lens, swung over Zip's face twice: nobody else is in front of the camera on his close shots.
+  - [ ] **P29c (PR 470).** "That is its daily low" at 17g 74s, an hour after 17g 40s: only said when no hour on the card was lower.
   Proposed to Kevin, not built, best first: [ ] skip the hello (3 to 5 s) so the price comes sooner: seven Shorts' curves (39 to 105
   views each) had lost 37 of 100 viewers by second 10; [ ] raid prep's list cuts its item names to "Flask of S...", for 11 seconds;
   captions split "twenty four hours" so "four hours." stands alone; [ ] the daily's top item gets no price card when its line is short
