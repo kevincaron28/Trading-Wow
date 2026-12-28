@@ -1055,6 +1055,9 @@ real goblin room.
     it speaks of lights up, and the line is shorter.
   - [x] **P28e (PR 465).** Zip's close-up: the flat green slab and the cut-off "MARKET NOW" behind him are gone, and the captions pass above his
     eyes. Check on air: the first price alert after the merge.
+  - [x] **P28f.** The faction show's price card (Dec 27, Kevin: "Fix the price card"): on the narrow card the first bar covered HORDE and
+    the second one the sales line. The bars get their room now: a short name stays on one line, the headline shrinks if it must,
+    and the bars turn thinner last. A test holds every word clear of the bars. Check on air: the faction show of Sunday Jan 3.
   Later, not built: [ ] move the index board later in the daily, or drop it on quiet days, if the retention curve still falls there
   (Dec 21 lost the most viewers on it); [ ] the opening on yesterday's call holds today's story back about 7 seconds, look at its
   retention before changing it (Kevin approved it Dec 26); [ ] the lower third of the frame is empty while a card is up; [ ] candles
