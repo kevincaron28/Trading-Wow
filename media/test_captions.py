@@ -27,6 +27,10 @@ class Cues(unittest.TestCase):
         self.assertEqual(" ".join(t for _, _, t in cs[2:]).split(), ["word"] * 30)
         self.assertLessEqual(cs[-1][1], TIMELINE["video"])
 
+    def test_twenty_four_hours_reads_as_on_screen(self):
+        said = [(i, i + .9, w) for i, w in enumerate("sold in the last twenty four hours.".split())]
+        self.assertEqual([w for _, _, w in captions._display(said)][-2:], ["24", "hours."])
+
     def test_srt_and_vtt(self):
         s = captions.srt([(1.2, 3.456, "Hello there.")])
         self.assertEqual(s, "1\n00:00:01,200 --> 00:00:03,456\nHello there.\n\n")

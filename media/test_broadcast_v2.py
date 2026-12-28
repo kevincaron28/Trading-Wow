@@ -150,6 +150,15 @@ class CaptionTests(unittest.TestCase):
         groups = b.chunks(t)
         self.assertTrue(all(len(g) <= 4 for g in groups))
         self.assertEqual(" ".join(w for g in groups for _, _, w in g), "The GoldCandle 100 index rose 3.4%.")
+    def test_twenty_four_hours_is_never_cut_in_two(self):
+        # Dec 27: "in the last twenty | four hours." put "four hours." alone on the screen.
+        for said in ("1,448 listed now, after about 961 sold in the last twenty four hours.", "About 783 sold in the last twenty four hours; 515 listed now."):
+            t = b.display_words(b.word_times(said, 0, 5))
+            for groups in (b.chunks(t), [[x[:3] for x in g] for g in b.chunks_styled(t)]):
+                lines = [" ".join(w for _, _, w in g) for g in groups]
+                self.assertTrue(any("24 hours" in l for l in lines), lines)
+                self.assertNotIn("four", " ".join(lines))
+            self.assertAlmostEqual(t[-1][1], 5)   # the merged word keeps the time of both
     def test_caption_stays_in_safe_zone(self):
         im = Image.new("RGB", (b.W, b.H))
         g = b.chunks(b.display_words(b.word_times("Greater Fire Protection Potion jumped", 0, 2)))[0]

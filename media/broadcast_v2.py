@@ -97,6 +97,8 @@ def display_words(times):
             out[-1] = (out[-1][0], b, out[-1][2] + FR.NBSP + w); continue
         if bare == "hundred" and out and out[-1][2] == "one":
             out[-1] = (out[-1][0], b, "100" + tail); continue
+        if bare == "four" and out and out[-1][2] == "twenty":   # "in the last twenty | four hours." read as "four hours" (Dec 27)
+            out[-1] = (out[-1][0], b, "24" + tail); continue
         out.append((a, b, w))
     return out
 
