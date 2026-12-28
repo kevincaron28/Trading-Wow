@@ -654,7 +654,7 @@ def alert_episode(latest,catalog,key,now,history_loader=None,recent=()):
             if int(i)%64 not in shards:shards[int(i)%64]=history_loader(int(i)%64)
             return (shards[int(i)%64].get("items",{}).get(str(i)) or {}).get("h",[])
         daily=(shards[int(item)%64].get("items",{}).get(str(item)) or {}).get("d",[])
-        ep["scenes"]+=alert_context.scenes(item,title,c,ALERT_MOVE,latest,int(stamp)//3600,daily,rows_of,lambda i:name(catalog,i),lambda x:speech_pct(abs(x)))
+        ep["scenes"]+=alert_context.scenes(item,title,c,ALERT_MOVE,latest,int(stamp)//3600,daily,rows_of,lambda i:name(catalog,i),lambda x:speech_pct(abs(x)),average=avg)
     ep["scenes"][0]["before_key"]="7D AVERAGE";ep["scenes"][0]["after_key"]="MARKET NOW"
     ep["ticker"]=[(f"7D AVG {gold(avg)}","gold"),(f"NOW {gold(market)}",tone(c)),(f"SOLD 24H {sold:,.0f}","gold"),(f"LISTED {listed:,.0f}","gold")]
     ep["item"]=ep["scenes"][0]["item"]=item;return sign_off(ep)
