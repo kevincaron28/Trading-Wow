@@ -36,7 +36,8 @@ def _bare(w):
 def lead_split(b, first):
     """Same as show3d.lead_split (test_gesture_plan.py checks): the first story of each desk opens on the anchor, then
     its chart takes the screen. Kept here so Blender needs neither numpy nor PIL to plan a gesture."""
-    return min(2.6, 0.4 * b["length"]) if first and b.get("role") == "story" and b.get("shot") == "single" and b["length"] >= 4.5 else None
+    if not first or b.get("role") != "story" or b.get("shot") != "single" or b["length"] < 2.2: return None
+    return min(2.6, 0.4 * b["length"]) if b["length"] >= 3.5 else 0.0
 
 
 def visible(timeline, master=None):

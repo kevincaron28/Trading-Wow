@@ -112,7 +112,20 @@ def test_a_short_lead_story_still_gets_its_chart():
     b = dict(role="story", shot="single", length=4.2)
     ls = D.lead_split(b, True)
     assert ls is not None and 4.2 - ls >= 2.5, ls
-    assert D.lead_split(dict(b, length=3.0), True) is None
+    # Dec 28 (P29e): Loom, the daily's top item, ran 2.9 s and got no card. A short line opens straight on it.
+    assert D.lead_split(dict(b, length=2.9), True) == 0.0 and D.lead_split(dict(b, length=2.9), False) is None
+    beats = [dict(b, index=0, kind="daily", speaker="grix", role="hook", start=0.0, length=3.0, scene={}, tone="up"),
+             dict(b, index=1, kind="daily", speaker="grix", start=3.0, length=2.9, scene={"metric": "+45%"}, tone="up", words=[])]
+    assert D.side_window(beats) == (1, 3.0, 5.9) and D.shot_at(beats, D.first_stories(beats), 3.0)[1] == "chart"
+    assert sum(n == "turn" for n, _ in D.beat_sounds(beats[1], beats[0], 0.0)) <= 1
+
+
+def test_every_copy_of_the_rule_agrees():
+    import gesture_plan, show_habits
+    for n in (1.0, 2.2, 2.9, 3.49, 3.5, 4.2, 4.5, 9.0):
+        for first in (True, False):
+            b = dict(role="story", shot="single", length=n)
+            assert D.lead_split(b, first) == gesture_plan.lead_split(b, first) == show_habits.lead_split(b, first), n
 
 
 def test_narrow_card_shows_the_whole_item_name():
