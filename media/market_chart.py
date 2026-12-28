@@ -59,7 +59,8 @@ def attach(scene, kind, hours, end):
     return True
 
 
-BEYOND = .02      # a real hour this much past the spoken price means the period's high or low was somewhere else
+BEYOND = .005     # a real hour this much past the spoken price means the period's high or low was somewhere else (it was
+                  # .02: on Dec 27 Fel Crystal at 17g 74s was "its daily low" an hour after 17g 40s, a dip the line shows)
 TOLD = .10        # and past this much, the line says where it was
 EXTREME = re.compile(r" (?:That is its (?:daily|weekly) (high|low)|C'est son plus (haut|bas) de la semaine)\.")
 

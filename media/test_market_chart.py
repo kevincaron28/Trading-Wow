@@ -138,6 +138,11 @@ class TrueExtreme(unittest.TestCase):
         s, changed = self.go([78000] * 20 + [120000] * 2 + [114100] * 8, 114100, "X rose. That is its daily high.")
         self.assertTrue(changed); self.assertEqual(s["voice"], "X rose.")
 
+    def test_a_low_an_hour_ago_is_not_now(self):
+        """Dec 27 on air: Fel Crystal, "Now about 18 gold. That is its daily low.", an hour after 17g 40s."""
+        s, changed = self.go([206800] * 8 + [190000] * 18 + [177500, 177400, 174900, 174000, 177400], 177499, "Fel Crystal fell 17 percent. Now about 18 gold. That is its daily low.")
+        self.assertTrue(changed); self.assertEqual(s["voice"], "Fel Crystal fell 17 percent. Now about 18 gold.")
+
     def test_a_real_high_or_low_stays(self):
         for prices, after, voice in (([78000] * 20 + [114500] + [114100] * 8, 114100, "X rose. That is its daily high."),
                                      ([78000] * 20 + [50100] * 9, 50100, "X fell. That is its daily low."), ([78000] * 20 + [50100] * 9, 50100, "X fell.")):
