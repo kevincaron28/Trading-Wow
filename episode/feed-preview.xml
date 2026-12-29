@@ -4,16 +4,65 @@
     <title>GoldCandle Weekly</title>
     <link>https://kcaron.top/goldcandle/</link>
     <atom:link href="https://data.kcaron.top/podcast/feed.xml" rel="self" type="application/rss+xml"/>
-    <description>The week on the World of Warcraft Forever auction house in about ten minutes: the biggest risers and fallers, record highs, the best flips and crafts, and raid supplies, from GoldCandle's verified weekly market recap. Hosted by Grix with Zip, Fenwick and Mags, AI anchors with AI voices. Game gold prices, never advice.</description>
+    <description>The week on the World of Warcraft Forever auction house in under ten minutes: the biggest risers and fallers, record highs, the best flips and crafts, and raid supplies, from GoldCandle's verified weekly market recap. Hosted by Grix with Zip, Fenwick and Mags, AI anchors with AI voices. Game gold prices, never advice.</description>
     <language>en-us</language>
     <copyright>GoldCandle</copyright>
-    <lastBuildDate>Thu, 24 Dec 2026 12:20:33 +0000</lastBuildDate>
+    <lastBuildDate>Tue, 29 Dec 2026 17:59:43 +0000</lastBuildDate>
     <itunes:author>GoldCandle</itunes:author>
     <itunes:owner><itunes:name>GoldCandle</itunes:name><itunes:email>kcaronprojects@gmail.com</itunes:email></itunes:owner>
     <itunes:image href="https://data.kcaron.top/podcast/cover.jpg"/>
     <itunes:category text="Leisure"><itunes:category text="Video Games"/></itunes:category>
     <itunes:explicit>false</itunes:explicit>
     <itunes:type>episodic</itunes:type>
+    <item>
+      <title>The week of December 29, 2026</title>
+      <itunes:title>The week of December 29, 2026</itunes:title>
+      <description>GoldCandle Weekly: the week of December 29, 2026 on the World of Warcraft Forever auction house (US, PvP, Horde).
+
+This week's figures:
+- EZ-Thro Shell jumped 76 percent this week, to 4 gold, 74 silver.
+- The GoldCandle one hundred index fell 1.4 percent this week.
+- Players traded about 735 thousand gold a day this week, about the same as last week.
+- Back to EZ-Thro Shell: it jumped 76 percent, from 2 gold, 70 silver to 4 gold, 74 silver. About 115 sold a day.
+- Cerulean Dye jumped 55 percent this week, from 1 gold, 82 silver to 2 gold, 82 silver. About 1,355 sold a day.
+- Then Wizard Oil. It jumped 54 percent, and sits at 1 gold, 55 silver, from 1 gold. About 373 sold a day.
+- Then Inlaid Mithril Cylinder. It jumped 53 percent, and sits at 1 gold, 55 silver, from 1 gold, 2 silver. About 348 sold a day.
+- Elemental Earth: jumped 36 percent. It started the week at 1 gold, 40 silver and ends at 1 gold, 90 silver. About 3,671 sold a day.
+- Essence of Water: dropped 28 percent. It started the week at 4 gold, 15 silver and ends at 3 gold. About 1,750 sold a day.
+- Master Forge fell 24 percent this week, from 3 gold, 8 silver to 2 gold, 33 silver. About 329 sold a day.
+- Flask of Petrification: fell 23 percent. It started the week at 9 gold, 1 silver and ends at 6 gold, 98 silver. About 75 sold a day.
+- Then Flask of Chromatic Resistance. It fell 22 percent, and sits at 10 gold, 72 silver, from 13 gold, 66 silver. About 121 sold a day.
+- Fel Hide fell 18 percent this week, from 1 gold, 39 silver to 1 gold, 14 silver. About 969 sold a day.
+- Elemental Earth closed at 1 gold, 90 silver, the highest in 46 days of data. The old record was 1 gold, 27 silver.
+- Wild Leather Armor Kit closed at 15 gold, 6 silver, the highest in 12 days of data. The old record was 14 gold, 56 silver.
+- Cerulean Dye set a record, closing at 2 gold, 87 silver, past its old best of 2 gold, 43 silver.
+- Frilled Lichen closed at 1 gold, 33 silver, the highest in 47 days of data. The old record was 1 gold, 15 silver.
+- Sulfuric Acid set a record, closing at 1 gold, 9 silver, past its old best of 94 silver, 84 copper.
+- This week it's Elemental Earth, the busiest of this week's risers and fallers, with about 3,671 sold a day.
+- The game files it under Elemental.
+- The game marks it as a crafting reagent.
+- A vendor pays 4 silver for one.
+- GoldCandle flagged 35 flips this week, and 28 hit their target.
+- Best craft at the end of the week: Grovekeeper Spaulders, about 204 gold profit each, a 88 percent margin after the auction house cut.
+- Then Spiritcaller Treads, about 99 gold, 43 silver each.
+- Then Justice Greaves, about 92 gold, 1 silver each.
+- Raid consumable sales rose 11 percent from last week.
+- The Feast of Winter Veil is on in WoW Forever. Blizzard's dates run from Tuesday, December fifteenth to Saturday, January second. So it ends this week.
+- From Blizzard's post: Holiday quests start in Orgrimmar and Ironforge. Smokywood Pastures vendors are in Stormwind, Thunder Bluff and Undercity. Smokywood Pastures vendors offer the Winter Clothes and Winter Boots patterns, and the Gingerbread Cookie and Egg Nog recipes.
+- and 7 more figures in the episode.
+
+Data: GoldCandle weekly recap, US weekly reset to reset, ending 2026-12-29 15:00 UTC. Source: https://data.kcaron.top/recap/113/weekly-2026-12-29.json
+Item of the week: the game's own tooltip text (Blizzard's item data), https://data.kcaron.top/tip/27.json
+In-game event: dates and highlights from Blizzard's own post, https://worldofwarcraft.blizzard.com/news/24315750; its basket's prices: https://data.kcaron.top/latest/113.json and https://data.kcaron.top/h64/113/
+Prices are auction house estimates in game gold, not advice. Grix, Zip, Fenwick and Mags are AI anchors with AI voices.
+GoldCandle on Google Play: https://play.google.com/store/apps/details?id=top.kcaron.goldline</description>
+      <enclosure url="https://data.kcaron.top/podcast/goldcandle-weekly-2026-12-29-6bd6d5eb.mp3" length="5498777" type="audio/mpeg"/>
+      <guid isPermaLink="false">goldcandle-weekly-2026-12-29</guid>
+      <pubDate>Tue, 29 Dec 2026 17:59:43 +0000</pubDate>
+      <itunes:duration>00:05:44</itunes:duration>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+    </item>
     <item>
       <title>The week of December 22, 2026</title>
       <itunes:title>The week of December 22, 2026</itunes:title>
@@ -57,10 +106,10 @@ Item of the week: the game's own tooltip text (Blizzard's item data), https://da
 In-game event: dates and highlights from Blizzard's own post, https://worldofwarcraft.blizzard.com/news/24315750; its basket's prices: https://data.kcaron.top/latest/113.json and https://data.kcaron.top/h64/113/
 Prices are auction house estimates in game gold, not advice. Grix, Zip, Fenwick and Mags are AI anchors with AI voices.
 GoldCandle on Google Play: https://play.google.com/store/apps/details?id=top.kcaron.goldline</description>
-      <enclosure url="https://data.kcaron.top/podcast/goldcandle-weekly-2026-12-22-d3a17f2a.mp3" length="8377679" type="audio/mpeg"/>
+      <enclosure url="https://data.kcaron.top/podcast/goldcandle-weekly-2026-12-22-c876a6d9.mp3" length="7028458" type="audio/mpeg"/>
       <guid isPermaLink="false">goldcandle-weekly-2026-12-22</guid>
-      <pubDate>Thu, 24 Dec 2026 12:20:33 +0000</pubDate>
-      <itunes:duration>00:08:44</itunes:duration>
+      <pubDate>Thu, 24 Dec 2026 15:40:37 +0000</pubDate>
+      <itunes:duration>00:07:19</itunes:duration>
       <itunes:episodeType>full</itunes:episodeType>
       <itunes:explicit>false</itunes:explicit>
     </item>
