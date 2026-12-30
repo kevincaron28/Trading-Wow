@@ -6,9 +6,9 @@
   "sample_rate": 44100,
   "channels": 1,
   "kbps": 128,
-  "seconds": 409.1,
+  "seconds": 296.4,
   "lufs": -16.4,
-  "true_peak": -1.9
+  "true_peak": -1.8
  },
  "cover": {
   "format": "JPEG",
@@ -18,7 +18,7 @@
   ],
   "mode": "RGB"
  },
- "feed_episodes": 1,
- "remote_file": "goldcandle-semaine-en-or-2026-12-22-530f70cf.mp3",
- "title": "La semaine du 22 d\u00e9cembre 2026"
+ "feed_episodes": 2,
+ "remote_file": "goldcandle-semaine-en-or-2026-12-29-450180ac.mp3",
+ "title": "La semaine du 29 d\u00e9cembre 2026"
 }

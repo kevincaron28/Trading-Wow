@@ -7,13 +7,50 @@
     <description>Le tour de la semaine à l'hôtel des ventes de World of Warcraft Forever, en français du Québec : ce qui a monté, ce qui a baissé, les records, les meilleures reventes et les consommables de raid, d'après le récap hebdomadaire vérifié de GoldCandle. Avec Grix et Mags, des animateurs IA avec des voix IA. Des prix en or du jeu, jamais des conseils. Projet de fans indépendant.</description>
     <language>fr-ca</language>
     <copyright>GoldCandle</copyright>
-    <lastBuildDate>Thu, 24 Dec 2026 14:11:33 +0000</lastBuildDate>
+    <lastBuildDate>Wed, 30 Dec 2026 10:45:34 +0000</lastBuildDate>
     <itunes:author>GoldCandle</itunes:author>
     <itunes:owner><itunes:name>GoldCandle</itunes:name><itunes:email>kcaronprojects@gmail.com</itunes:email></itunes:owner>
     <itunes:image href="https://data.kcaron.top/podcast-fr/cover.jpg"/>
     <itunes:category text="Leisure"><itunes:category text="Video Games"/></itunes:category>
     <itunes:explicit>false</itunes:explicit>
     <itunes:type>episodic</itunes:type>
+    <item>
+      <title>La semaine du 29 décembre 2026</title>
+      <itunes:title>La semaine du 29 décembre 2026</itunes:title>
+      <description>La semaine du 29 décembre 2026 à l'hôtel des ventes de World of Warcraft Forever (US, JcJ, Horde), avec Grix et Mags.
+
+Les chiffres exacts de la semaine :
+- Indice GoldCandle 100 : −1,4 %
+- Obus Ev-Lan : +76 %, de 2g 70s à 4g 74s 46c
+- Teinture céruléenne : +55 %, de 1g 81s 94c à 2g 81s 75c
+- Huile de sorcier : +54 %, de 1g 41c à 1g 54s 71c
+- Cylindre damasquiné en mithril : +53 %, de 1g 1s 66c à 1g 55s 8c
+- Terre élémentaire : +36 %, de 1g 40s 12c à 1g 89s 87c
+- Essence d'eau : −28 %, de 4g 14s 78c à 2g 99s 98c
+- Forge magistrale : −24 %, de 3g 7s 87c à 2g 33s 30c
+- Flacon de pétrification : −23 %, de 9g 1s 3c à 6g 98s
+- Flacon de résistance chromatique : −22 %, de 13g 66s 30c à 10g 71s 77c
+- Gangrepeau : −18 %, de 1g 39s 49c à 1g 14s 36c
+- Terre élémentaire : record à 1g 89s 50c, ancien record 1g 27s 17c
+- Renfort d'armure en cuir fauve : record à 15g 5s 62c, ancien record 14g 55s 54c
+- Teinture céruléenne : record à 2g 87s 4c, ancien record 2g 43s 18c
+- Lichen à volants : record à 1g 33s 25c, ancien record 1g 14s 96c
+- Acide sulfurique : record à 1g 8s 87c, ancien record 94s 84c
+- Flacon de pouvoir suprême : −9,4 %, à 16g 33s 80c
+- Flacon de sagesse distillée : −7,3 %, à 17g 25s 53c
+- Flacon des Titans : −8,0 %, à 16g 9s 84c
+
+Données : récap hebdomadaire de GoldCandle, d'une réinitialisation à l'autre, jusqu'au 2026-12-29 15:00 UTC. Source : https://data.kcaron.top/recap/113/weekly-2026-12-29.json
+Au calendrier : dates et détails tirés du message de Blizzard, https://worldofwarcraft.blizzard.com/news/24315750
+Les prix sont des estimations en or du jeu, pas des conseils. Grix et Mags sont des animateurs IA avec des voix IA.
+Projet de fans indépendant. GoldCandle sur Google Play : https://play.google.com/store/apps/details?id=top.kcaron.goldline</description>
+      <enclosure url="https://data.kcaron.top/podcast-fr/goldcandle-semaine-en-or-2026-12-29-450180ac.mp3" length="4743520" type="audio/mpeg"/>
+      <guid isPermaLink="false">goldcandle-semaine-en-or-2026-12-29</guid>
+      <pubDate>Wed, 30 Dec 2026 10:45:34 +0000</pubDate>
+      <itunes:duration>00:04:56</itunes:duration>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+    </item>
     <item>
       <title>La semaine du 22 décembre 2026</title>
       <itunes:title>La semaine du 22 décembre 2026</itunes:title>
@@ -44,10 +81,10 @@ Données : récap hebdomadaire de GoldCandle, d'une réinitialisation à l'autre
 Au calendrier : dates et détails tirés du message de Blizzard, https://worldofwarcraft.blizzard.com/news/24315750
 Les prix sont des estimations en or du jeu, pas des conseils. Grix et Mags sont des animateurs IA avec des voix IA.
 Projet de fans indépendant. GoldCandle sur Google Play : https://play.google.com/store/apps/details?id=top.kcaron.goldline</description>
-      <enclosure url="https://data.kcaron.top/podcast-fr/goldcandle-semaine-en-or-2026-12-22-530f70cf.mp3" length="6545342" type="audio/mpeg"/>
+      <enclosure url="https://data.kcaron.top/podcast-fr/goldcandle-semaine-en-or-2026-12-22-3fb91d29.mp3" length="5550968" type="audio/mpeg"/>
       <guid isPermaLink="false">goldcandle-semaine-en-or-2026-12-22</guid>
-      <pubDate>Thu, 24 Dec 2026 14:11:33 +0000</pubDate>
-      <itunes:duration>00:06:49</itunes:duration>
+      <pubDate>Thu, 24 Dec 2026 15:40:10 +0000</pubDate>
+      <itunes:duration>00:05:46</itunes:duration>
       <itunes:episodeType>full</itunes:episodeType>
       <itunes:explicit>false</itunes:explicit>
     </item>

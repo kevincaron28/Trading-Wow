@@ -6,7 +6,7 @@
   "lines": [
    {
     "who": "grix",
-    "text": "81 pour cent de plus en une semaine! Le saphir bleu finit à 12 pièces d'or.",
+    "text": "76 pour cent de plus en une semaine! Obus Ev-Lan finit à un peu plus de 4 pièces d'or et demie.",
     "fact": true
    }
   ]
@@ -23,17 +23,17 @@
    },
    {
     "who": "grix",
-    "text": "C'est la Semaine en Or, on fait le tour de l'hôtel des ventes.",
+    "text": "Vous écoutez la Semaine en Or, le tour du marché de WoW Forever.",
     "fact": false
    },
    {
     "who": "grix",
-    "text": "Je suis avec Mags, comme d'habitude. En forme, Mags?",
+    "text": "Et Mags est avec moi. Ça va, mon Mags?",
     "fact": false
    },
    {
     "who": "mags",
-    "text": "Pas pire, pas pire. Mon calepin déborde.",
+    "text": "Ça va bien, mon Grix. J'ai sorti mon calepin.",
     "fact": false
    }
   ]
@@ -50,22 +50,17 @@
    },
    {
     "who": "grix",
-    "text": "L'indice GoldCandle 100, c'est les 100 objets les plus échangés. Cette semaine, il a baissé de 13 pour cent.",
+    "text": "L'indice GoldCandle 100, c'est les 100 objets les plus échangés. Cette semaine, il a baissé d'environ 1 pour cent.",
     "fact": true
    },
    {
     "who": "mags",
-    "text": "Ouch. C'est pas mal rouge, ça.",
+    "text": "Ayoye. Ça pince.",
     "fact": false
    },
    {
-    "who": "mags",
-    "text": "C'est du côté des herbes que ça a le plus bougé, avec 44 pour cent de moins. Du côté des consommables, c'est 41 pour cent de moins.",
-    "fact": true
-   },
-   {
     "who": "grix",
-    "text": "En tout, il s'est échangé environ 735 mille pièces d'or par jour. C'est 27 pour cent de moins que la semaine passée.",
+    "text": "En tout, il s'est échangé environ 735 mille pièces d'or par jour, à peu près comme la semaine passée.",
     "fact": true
    }
   ]
@@ -77,12 +72,12 @@
   "lines": [
    {
     "who": "grix",
-    "text": "Allez, sors-nous ce qui a monté, Mags.",
+    "text": "Bon, qu'est-ce qui a monté, Mags?",
     "fact": false
    },
    {
     "who": "mags",
-    "text": "Le saphir bleu a pris 81 pour cent. On est passé de presque 7 à 12 pièces d'or. Il s'en vend environ 210 par jour.",
+    "text": "Obus Ev-Lan a pris 76 pour cent. On est passé d'un peu plus de 2 pièces d'or et demie à un peu plus de 4 pièces d'or et demie. Il s'en vend environ 120 par jour.",
     "fact": true
    },
    {
@@ -92,22 +87,22 @@
    },
    {
     "who": "mags",
-    "text": "Ensuite, l'altérateur de vrai-argent, qui a pris 72 pour cent. C'est rendu à presque 5 pièces d'or.",
+    "text": "Ensuite, Teinture céruléenne, qui a pris 55 pour cent. C'est rendu à presque 3 pièces d'or.",
     "fact": true
    },
    {
     "who": "mags",
-    "text": "Le gangrecristal, de son côté, a pris 61 pour cent. Ça se vendait 11 pièces d'or, et là, on parle de 19 pièces d'or. Et ça roule : environ 170 par jour.",
+    "text": "L'huile de sorcier, de son côté, a pris 54 pour cent. Ça se vendait 1 pièce d'or, et là, on parle de 1 pièce d'or et 55 d'argent. Et ça roule : environ 370 par jour.",
     "fact": true
    },
    {
     "who": "mags",
-    "text": "Il y a l'élixir des clercs, aussi, qui a pris 42 pour cent, pour finir à 1 pièce d'or et 46 d'argent.",
+    "text": "Il y a Cylindre damasquiné en mithril, aussi, qui a pris 53 pour cent, pour finir à 1 pièce d'or et 55 d'argent.",
     "fact": true
    },
    {
     "who": "mags",
-    "text": "Et on complète avec le kit de feu de camp de spécialiste, qui a pris 41 pour cent. C'est rendu à 19 pièces d'or.",
+    "text": "Et on complète avec la terre élémentaire, qui a pris 36 pour cent. C'est rendu à 1 pièce d'or et 90 d'argent.",
     "fact": true
    }
   ]
@@ -119,37 +114,37 @@
   "lines": [
    {
     "who": "mags",
-    "text": "On regarde ce qui a baissé, maintenant.",
+    "text": "Bon, l'autre côté de la médaille. Qu'est-ce qui a descendu?",
     "fact": false
    },
    {
     "who": "grix",
-    "text": "Le sel de Fonderoc raffiné a mangé la plus grosse claque : 56 pour cent de moins. Ça se vendait 26 pièces d'or, et là, c'est tombé à 11 pièces d'or. Il s'en vend environ 200 par jour.",
+    "text": "L'essence d'eau a mangé la plus grosse claque : 28 pour cent de moins. Ça se vendait un peu plus de 4 pièces d'or, et là, c'est tombé à 3 pièces d'or. Il s'en vend environ 1 800 par jour.",
     "fact": true
    },
    {
     "who": "mags",
-    "text": "Méchante débarque!",
+    "text": "Aïe aïe aïe. Pauvre petit coffre.",
     "fact": false
    },
    {
     "who": "grix",
-    "text": "Juste derrière, la peau robuste traitée, avec 55 pour cent de moins. C'est rendu à un peu plus de 6 pièces d'or.",
+    "text": "Juste derrière, Forge magistrale, avec 24 pour cent de moins. C'est rendu à presque 2 pièces d'or et demie.",
     "fact": true
    },
    {
     "who": "grix",
-    "text": "Le lotus noir a fondu de 53 pour cent. On est passé de 16 à 7 pièces d'or et demie. Et ça roule : environ 1 400 par jour.",
+    "text": "Le flacon de pétrification a fondu de 23 pour cent. On est passé de 9 à 7 pièces d'or. Et ça roule : environ 75 par jour.",
     "fact": true
    },
    {
     "who": "grix",
-    "text": "L'élixir de la chouette, même histoire : 53 pour cent de moins, à 1 pièce d'or et 57 d'argent.",
+    "text": "Le flacon de résistance chromatique, même histoire : 22 pour cent de moins, à 11 pièces d'or.",
     "fact": true
    },
    {
     "who": "grix",
-    "text": "Et le flacon de pouvoir suprême ferme la marche, avec 53 pour cent de moins. Le prix est descendu de 38 à 18 pièces d'or.",
+    "text": "Et Gangrepeau ferme la marche, avec 18 pour cent de moins. Le prix est descendu de 1 pièce d'or et 39 d'argent à 1 pièce d'or et 14 d'argent.",
     "fact": true
    }
   ]
@@ -166,22 +161,22 @@
    },
    {
     "who": "grix",
-    "text": "La terre élémentaire a fermé une journée à 1 pièce d'or et 35 d'argent. Le vieux record était à 74 pièces d'argent.",
+    "text": "Renfort d'armure en cuir fauve a fermé une journée à 15 pièces d'or et 6 d'argent. Le vieux record était à 14 pièces d'or et 56 d'argent.",
     "fact": true
    },
    {
     "who": "grix",
-    "text": "L'air élémentaire aussi a battu le sien, à 1 pièce d'or et 37 d'argent.",
+    "text": "Lichen à volants aussi a battu le sien, à 1 pièce d'or et 33 d'argent.",
     "fact": true
    },
    {
     "who": "grix",
-    "text": "Même chose pour le robot réparateur 74A, à 12 pièces d'or.",
+    "text": "Même chose pour Acide sulfurique, à 1 pièce d'or et 9 d'argent.",
     "fact": true
    },
    {
     "who": "mags",
-    "text": "Le saphir bleu et l'altérateur de vrai-argent, on en a parlé tantôt, ont fait leur record eux autres aussi, à 13 pièces d'or et à presque 5 pièces d'or et demie.",
+    "text": "La terre élémentaire et Teinture céruléenne, on en a parlé tantôt, ont fait leur record eux autres aussi, à 1 pièce d'or et 90 d'argent et à presque 3 pièces d'or.",
     "fact": true
    }
   ]
@@ -190,7 +185,7 @@
   "name": "item of the week",
   "titre": "L'objet de la semaine",
   "sting": "turn",
-  "item": 250337,
+  "item": 249409,
   "lines": [
    {
     "who": "grix",
@@ -199,17 +194,12 @@
    },
    {
     "who": "mags",
-    "text": "Cette semaine, c'est l'élixir de la chouette. Il s'en vend environ 1 800 par jour, plus que tout ce qu'on a nommé jusqu'ici.",
+    "text": "Cette semaine, c'est Teinture céruléenne. Il s'en vend environ 1 400 par jour.",
     "fact": true
    },
    {
     "who": "mags",
-    "text": "Son infobulle dit : Vous buvez pour augmenter votre Intelligence de 25 et vos chances de coup critique de 2 %. Dure 1 heure.",
-    "fact": true
-   },
-   {
-    "who": "mags",
-    "text": "Il faut être niveau 55 pour s'en servir.",
+    "text": "Et le petit mot en bas : Concoctée par les alchimistes.",
     "fact": true
    }
   ]
@@ -221,27 +211,12 @@
   "lines": [
    {
     "who": "grix",
-    "text": "Et ton établi, Mags, ça roule?",
+    "text": "On fait un tour à l'atelier. Mags?",
     "fact": false
    },
    {
     "who": "mags",
-    "text": "GoldCandle a repéré 34 reventes cette semaine, et 28 ont atteint leur cible.",
-    "fact": true
-   },
-   {
-    "who": "mags",
-    "text": "La plus payante : le sac lourd marron, avec 1 pièce d'or et 70 d'argent de profit chaque fois.",
-    "fact": true
-   },
-   {
-    "who": "mags",
-    "text": "Côté artisanat, la carabine de précision hyper luxe Mod. XVII laissait 27 pièces d'or de profit à la fin de la semaine, une fois la commission de l'hôtel des ventes enlevée.",
-    "fact": true
-   },
-   {
-    "who": "mags",
-    "text": "On peut ajouter l'idole des ours jumeaux, avec 1 pièce d'or et 90 d'argent de profit.",
+    "text": "GoldCandle a repéré 35 reventes cette semaine, et 28 ont atteint leur cible.",
     "fact": true
    }
   ]
@@ -253,54 +228,27 @@
   "lines": [
    {
     "who": "grix",
-    "text": "Et du côté des raids, ça ressemble à quoi?",
+    "text": "Et pour les soirs de raid?",
     "fact": false
    },
    {
     "who": "mags",
-    "text": "Les ventes de consommables de raid ont baissé d'environ 4 pour cent par rapport à la semaine passée.",
+    "text": "Les ventes de consommables de raid ont monté de 11 pour cent par rapport à la semaine passée.",
     "fact": true
    },
    {
     "who": "mags",
-    "text": "Le flacon de sagesse distillée : 50 pour cent de moins, à 19 pièces d'or.",
+    "text": "Le flacon de pouvoir suprême : environ 9 pour cent de moins, à 16 pièces d'or.",
     "fact": true
    },
    {
     "who": "grix",
-    "text": "Le flacon des Titans, c'est 50 pour cent de moins. Ça se vend 17 pièces d'or.",
+    "text": "Le flacon de sagesse distillée, c'est environ 7 pour cent de moins. Ça se vend 17 pièces d'or.",
     "fact": true
    },
    {
     "who": "mags",
-    "text": "Et la potion de mana majeure se tient à 1 pièce d'or et 16 d'argent, soit 46 pour cent de moins.",
-    "fact": true
-   }
-  ]
- },
- {
-  "name": "newsroom",
-  "titre": "Du courrier de Blizzard",
-  "sting": "turn",
-  "lines": [
-   {
-    "who": "grix",
-    "text": "Du courrier de Blizzard, Mags?",
-    "fact": false
-   },
-   {
-    "who": "mags",
-    "text": "Vendredi, Blizzard a publié un message à la communauté.",
-    "fact": true
-   },
-   {
-    "who": "mags",
-    "text": "Samedi, un autre message.",
-    "fact": true
-   },
-   {
-    "who": "mags",
-    "text": "Lundi, c'était des ajustements pour les mages, avec 7 changements dans la liste. Les textes complets sont sur les forums de Blizzard, en anglais.",
+    "text": "Et le flacon des Titans se tient à 16 pièces d'or, soit 8 pour cent de moins.",
     "fact": true
    }
   ]
@@ -313,7 +261,7 @@
   "lines": [
    {
     "who": "grix",
-    "text": "Un mot sur le calendrier du jeu.",
+    "text": "On regarde le calendrier, Mags?",
     "fact": false
    },
    {
@@ -323,17 +271,17 @@
    },
    {
     "who": "mags",
-    "text": "Les quêtes de la fête commencent à Orgrimmar et à Forgefer. Le 25 décembre, le Grandpère Hiver laisse des cadeaux sous l'arbre.",
+    "text": "Les quêtes de la fête commencent à Orgrimmar et à Forgefer. Le Grandpère Hiver vous attend à Orgrimmar, dans la vallée de la Force, et à Forgefer, dans la salle commune.",
     "fact": true
    },
    {
     "who": "grix",
-    "text": "Dans les objets de la fête, l'eau de vie spéciale : le prix a plus que doublé en 7 jours. C'est rendu à 2 pièces d'argent.",
+    "text": "Dans les objets de la fête, la recette : Biscuit de pain d'épice : le prix a plus que doublé en 7 jours. C'est rendu à 4 pièces d'argent.",
     "fact": true
    },
    {
     "who": "grix",
-    "text": "Et de l'autre bord, Vêtements d'hiver vert : 26 pour cent de moins en 7 jours. C'est rendu à 1 pièce d'or et 92 d'argent.",
+    "text": "Et de l'autre bord, Bottes d'hiver : 61 pour cent de moins en 7 jours. C'est rendu à 1 pièce d'or et 40 d'argent.",
     "fact": true
    }
   ],
@@ -346,37 +294,37 @@
   "lines": [
    {
     "who": "grix",
-    "text": "Bon, on compare la Horde et l'Alliance.",
+    "text": "Horde contre Alliance : qui paie le moins cher?",
     "fact": false
    },
    {
     "who": "mags",
-    "text": "Même objet, pas le même prix. J'adore ça.",
+    "text": "Ça, ça m'étonne à chaque fois.",
     "fact": false
    },
    {
     "who": "grix",
-    "text": "Le gésier de vautour : 1 pièce d'or et 44 d'argent côté Alliance, presque 2 pièces d'or et demie côté Horde. C'est 41 pour cent de moins côté Alliance.",
+    "text": "Le gésier de vautour : 1 pièce d'or et 40 d'argent côté Alliance, 2 pièces d'or et 21 d'argent côté Horde. C'est 37 pour cent de moins côté Alliance.",
     "fact": true
    },
    {
     "who": "mags",
-    "text": "La potion de protection contre la Nature supérieure : 1 pièce d'or et 60 d'argent côté Horde, 2 pièces d'or côté Alliance. C'est 21 pour cent de moins côté Horde.",
+    "text": "L'essence de feu : 1 pièce d'or et 7 d'argent côté Horde, 1 pièce d'or et 32 d'argent côté Alliance. C'est 19 pour cent de moins côté Horde.",
     "fact": true
    },
    {
     "who": "grix",
-    "text": "Chez les Flots noirs, l'hôtel des ventes neutre, l'élixir de la chouette, au prix de 1 pièce d'or et 52 d'argent côté Horde, laisse 84 pièces d'argent de profit une fois la commission enlevée. Si ça se vend, bien sûr.",
+    "text": "Chez les Flots noirs, l'hôtel des ventes neutre, l'élixir des arcanes supérieur, au prix de 1 pièce d'or et 8 d'argent côté Horde, laisse 32 pièces d'argent de profit une fois la commission enlevée. Si ça se vend, bien sûr.",
     "fact": true
    },
    {
     "who": "mags",
-    "text": "La potion de purge d'élémentaires, même calcul : 55 pièces d'argent de profit.",
+    "text": "La barre de thorium enchanté, même calcul : 32 pièces d'argent de profit.",
     "fact": true
    },
    {
     "who": "grix",
-    "text": "Au total, sur 71 objets qui se vendent bien des deux bords, 41 coûtent moins cher côté Alliance, et 30 côté Horde.",
+    "text": "Au total, sur 68 objets qui se vendent bien des deux bords, 44 coûtent moins cher côté Alliance, et 24 côté Horde.",
     "fact": true
    }
   ]
@@ -388,12 +336,12 @@
   "lines": [
    {
     "who": "grix",
-    "text": "C'est tout pour cette semaine, la gang.",
+    "text": "Bon ben, c'est ce qui fait le tour.",
     "fact": false
    },
    {
     "who": "mags",
-    "text": "Bye tout le monde. Comptez bien vos pièces.",
+    "text": "À la revoyure! Je range mon calepin.",
     "fact": false
    },
    {

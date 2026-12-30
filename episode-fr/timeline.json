@@ -1,6 +1,6 @@
 {
- "key": "2026-12-22",
- "seconds": 409.0,
+ "key": "2026-12-29",
+ "seconds": 296.393,
  "segments": [
   {
    "name": "cold open",
@@ -8,524 +8,454 @@
    "lines": [
     {
      "who": "grix",
-     "text": "81 pour cent de plus en une semaine! Le saphir bleu finit \u00e0 12 pi\u00e8ces d'or.",
+     "text": "76 pour cent de plus en une semaine! Obus Ev-Lan finit \u00e0 un peu plus de 4 pi\u00e8ces d'or et demie.",
      "fact": true,
      "start": 2.2,
-     "end": 7.56
+     "end": 8.51
     }
    ],
-   "end": 8.68
+   "end": 8.79
   },
   {
    "name": "hello",
-   "start": 8.68,
+   "start": 8.79,
    "lines": [
     {
      "who": "grix",
      "text": "Bonjour la gang, ici Grix. Le march\u00e9 a eu la vie dure.",
      "fact": false,
-     "start": 11.53,
-     "end": 14.97
+     "start": 10.79,
+     "end": 14.09
     },
     {
      "who": "grix",
-     "text": "C'est la Semaine en Or, on fait le tour de l'h\u00f4tel des ventes.",
+     "text": "Vous \u00e9coutez la Semaine en Or, le tour du march\u00e9 de WoW Forever.",
      "fact": false,
-     "start": 15.29,
-     "end": 18.57
+     "start": 14.25,
+     "end": 17.511
     },
     {
      "who": "grix",
-     "text": "Je suis avec Mags, comme d'habitude. En forme, Mags?",
+     "text": "Et Mags est avec moi. \u00c7a va, mon Mags?",
      "fact": false,
-     "start": 18.89,
-     "end": 22.65
+     "start": 17.671,
+     "end": 19.942
     },
     {
      "who": "mags",
-     "text": "Pas pire, pas pire. Mon calepin d\u00e9borde.",
+     "text": "\u00c7a va bien, mon Grix. J'ai sorti mon calepin.",
      "fact": false,
-     "start": 22.97,
-     "end": 25.85
+     "start": 20.102,
+     "end": 22.762
     }
    ],
-   "end": 26.97
+   "end": 23.042
   },
   {
    "name": "market",
-   "start": 26.97,
+   "start": 23.042,
    "lines": [
     {
      "who": "grix",
      "text": "On commence par le portrait d'ensemble.",
      "fact": false,
-     "start": 29.02,
-     "end": 30.94
+     "start": 23.742,
+     "end": 25.562
     },
     {
      "who": "grix",
-     "text": "L'indice GoldCandle 100, c'est les 100 objets les plus \u00e9chang\u00e9s. Cette semaine, il a baiss\u00e9 de 13 pour cent.",
+     "text": "L'indice GoldCandle 100, c'est les 100 objets les plus \u00e9chang\u00e9s. Cette semaine, il a baiss\u00e9 d'environ 1 pour cent.",
      "fact": true,
-     "start": 31.26,
-     "end": 38.7
+     "start": 25.722,
+     "end": 31.926
     },
     {
      "who": "mags",
-     "text": "Ouch. C'est pas mal rouge, \u00e7a.",
+     "text": "Ayoye. \u00c7a pince.",
      "fact": false,
-     "start": 39.02,
-     "end": 40.7
-    },
-    {
-     "who": "mags",
-     "text": "C'est du c\u00f4t\u00e9 des herbes que \u00e7a a le plus boug\u00e9, avec 44 pour cent de moins. Du c\u00f4t\u00e9 des consommables, c'est 41 pour cent de moins.",
-     "fact": true,
-     "start": 41.02,
-     "end": 48.7
+     "start": 32.086,
+     "end": 33.433
     },
     {
      "who": "grix",
-     "text": "En tout, il s'est \u00e9chang\u00e9 environ 735 mille pi\u00e8ces d'or par jour. C'est 27 pour cent de moins que la semaine pass\u00e9e.",
+     "text": "En tout, il s'est \u00e9chang\u00e9 environ 735 mille pi\u00e8ces d'or par jour, \u00e0 peu pr\u00e8s comme la semaine pass\u00e9e.",
      "fact": true,
-     "start": 49.02,
-     "end": 56.3
+     "start": 33.593,
+     "end": 39.453
     }
    ],
-   "end": 57.42
+   "end": 39.733
   },
   {
    "name": "risers",
-   "start": 57.42,
+   "start": 39.733,
    "lines": [
     {
      "who": "grix",
-     "text": "Allez, sors-nous ce qui a mont\u00e9, Mags.",
+     "text": "Bon, qu'est-ce qui a mont\u00e9, Mags?",
      "fact": false,
-     "start": 59.47,
-     "end": 61.55
+     "start": 40.433,
+     "end": 41.973
     },
     {
      "who": "mags",
-     "text": "Le saphir bleu a pris 81 pour cent. On est pass\u00e9 de presque 7 \u00e0 12 pi\u00e8ces d'or. Il s'en vend environ 210 par jour.",
+     "text": "Obus Ev-Lan a pris 76 pour cent. On est pass\u00e9 d'un peu plus de 2 pi\u00e8ces d'or et demie \u00e0 un peu plus de 4 pi\u00e8ces d'or et demie. Il s'en vend environ 120 par jour.",
      "fact": true,
-     "start": 61.87,
-     "end": 70.03
+     "start": 42.133,
+     "end": 51.006
     },
     {
      "who": "grix",
      "text": "Wow. \u00c7a para\u00eet sur le tableau, \u00e7a.",
      "fact": false,
-     "start": 70.35,
-     "end": 72.75
+     "start": 51.166,
+     "end": 53.304
     },
     {
      "who": "mags",
-     "text": "Ensuite, l'alt\u00e9rateur de vrai-argent, qui a pris 72 pour cent. C'est rendu \u00e0 presque 5 pi\u00e8ces d'or.",
+     "text": "Ensuite, Teinture c\u00e9rul\u00e9enne, qui a pris 55 pour cent. C'est rendu \u00e0 presque 3 pi\u00e8ces d'or.",
      "fact": true,
-     "start": 73.07,
-     "end": 79.63
+     "start": 53.464,
+     "end": 58.91
     },
     {
      "who": "mags",
-     "text": "Le gangrecristal, de son c\u00f4t\u00e9, a pris 61 pour cent. \u00c7a se vendait 11 pi\u00e8ces d'or, et l\u00e0, on parle de 19 pi\u00e8ces d'or. Et \u00e7a roule : environ 170 par jour.",
+     "text": "L'huile de sorcier, de son c\u00f4t\u00e9, a pris 54 pour cent. \u00c7a se vendait 1 pi\u00e8ce d'or, et l\u00e0, on parle de 1 pi\u00e8ce d'or et 55 d'argent. Et \u00e7a roule : environ 370 par jour.",
      "fact": true,
-     "start": 79.95,
-     "end": 92.19
+     "start": 59.07,
+     "end": 69.768
     },
     {
      "who": "mags",
-     "text": "Il y a l'\u00e9lixir des clercs, aussi, qui a pris 42 pour cent, pour finir \u00e0 1 pi\u00e8ce d'or et 46 d'argent.",
+     "text": "Il y a Cylindre damasquin\u00e9 en mithril, aussi, qui a pris 53 pour cent, pour finir \u00e0 1 pi\u00e8ce d'or et 55 d'argent.",
      "fact": true,
-     "start": 92.51,
-     "end": 99.31
+     "start": 69.928,
+     "end": 77.084
     },
     {
      "who": "mags",
-     "text": "Et on compl\u00e8te avec le kit de feu de camp de sp\u00e9cialiste, qui a pris 41 pour cent. C'est rendu \u00e0 19 pi\u00e8ces d'or.",
+     "text": "Et on compl\u00e8te avec la terre \u00e9l\u00e9mentaire, qui a pris 36 pour cent. C'est rendu \u00e0 1 pi\u00e8ce d'or et 90 d'argent.",
      "fact": true,
-     "start": 99.63,
-     "end": 106.19
+     "start": 77.244,
+     "end": 83.684
     }
    ],
-   "end": 107.31
+   "end": 83.964
   },
   {
    "name": "fallers",
-   "start": 107.31,
+   "start": 83.964,
    "lines": [
     {
      "who": "mags",
-     "text": "On regarde ce qui a baiss\u00e9, maintenant.",
+     "text": "Bon, l'autre c\u00f4t\u00e9 de la m\u00e9daille. Qu'est-ce qui a descendu?",
      "fact": false,
-     "start": 109.36,
-     "end": 111.36
+     "start": 84.664,
+     "end": 87.788
     },
     {
      "who": "grix",
-     "text": "Le sel de Fonderoc raffin\u00e9 a mang\u00e9 la plus grosse claque : 56 pour cent de moins. \u00c7a se vendait 26 pi\u00e8ces d'or, et l\u00e0, c'est tomb\u00e9 \u00e0 11 pi\u00e8ces d'or. Il s'en vend environ 200 par jour.",
+     "text": "L'essence d'eau a mang\u00e9 la plus grosse claque : 28 pour cent de moins. \u00c7a se vendait un peu plus de 4 pi\u00e8ces d'or, et l\u00e0, c'est tomb\u00e9 \u00e0 3 pi\u00e8ces d'or. Il s'en vend environ 1\u00a0800 par jour.",
      "fact": true,
-     "start": 111.68,
-     "end": 124.08
+     "start": 87.948,
+     "end": 98.371
     },
     {
      "who": "mags",
-     "text": "M\u00e9chante d\u00e9barque!",
+     "text": "A\u00efe a\u00efe a\u00efe. Pauvre petit coffre.",
      "fact": false,
-     "start": 124.4,
-     "end": 125.68
+     "start": 98.531,
+     "end": 100.553
     },
     {
      "who": "grix",
-     "text": "Juste derri\u00e8re, la peau robuste trait\u00e9e, avec 55 pour cent de moins. C'est rendu \u00e0 un peu plus de 6 pi\u00e8ces d'or.",
+     "text": "Juste derri\u00e8re, Forge magistrale, avec 24 pour cent de moins. C'est rendu \u00e0 presque 2 pi\u00e8ces d'or et demie.",
      "fact": true,
-     "start": 126.0,
-     "end": 133.44
+     "start": 100.713,
+     "end": 107.015
     },
     {
      "who": "grix",
-     "text": "Le lotus noir a fondu de 53 pour cent. On est pass\u00e9 de 16 \u00e0 7 pi\u00e8ces d'or et demie. Et \u00e7a roule : environ 1\u00a0400 par jour.",
+     "text": "Le flacon de p\u00e9trification a fondu de 23 pour cent. On est pass\u00e9 de 9 \u00e0 7 pi\u00e8ces d'or. Et \u00e7a roule : environ 75 par jour.",
      "fact": true,
-     "start": 133.76,
-     "end": 143.44
+     "start": 107.175,
+     "end": 115.154
     },
     {
      "who": "grix",
-     "text": "L'\u00e9lixir de la chouette, m\u00eame histoire : 53 pour cent de moins, \u00e0 1 pi\u00e8ce d'or et 57 d'argent.",
+     "text": "Le flacon de r\u00e9sistance chromatique, m\u00eame histoire : 22 pour cent de moins, \u00e0 11 pi\u00e8ces d'or.",
      "fact": true,
-     "start": 143.76,
-     "end": 150.08
+     "start": 115.314,
+     "end": 120.987
     },
     {
      "who": "grix",
-     "text": "Et le flacon de pouvoir supr\u00eame ferme la marche, avec 53 pour cent de moins. Le prix est descendu de 38 \u00e0 18 pi\u00e8ces d'or.",
+     "text": "Et Gangrepeau ferme la marche, avec 18 pour cent de moins. Le prix est descendu de 1 pi\u00e8ce d'or et 39 d'argent \u00e0 1 pi\u00e8ce d'or et 14 d'argent.",
      "fact": true,
-     "start": 150.4,
-     "end": 158.8
+     "start": 121.147,
+     "end": 129.72
     }
    ],
-   "end": 159.92
+   "end": 130.0
   },
   {
    "name": "record highs",
-   "start": 159.92,
+   "start": 130.0,
    "lines": [
     {
      "who": "grix",
      "text": "Un petit tour du c\u00f4t\u00e9 des records.",
      "fact": false,
-     "start": 161.97,
-     "end": 163.73
+     "start": 130.701,
+     "end": 132.37
     },
     {
      "who": "grix",
-     "text": "La terre \u00e9l\u00e9mentaire a ferm\u00e9 une journ\u00e9e \u00e0 1 pi\u00e8ce d'or et 35 d'argent. Le vieux record \u00e9tait \u00e0 74 pi\u00e8ces d'argent.",
+     "text": "Renfort d'armure en cuir fauve a ferm\u00e9 une journ\u00e9e \u00e0 15 pi\u00e8ces d'or et 6 d'argent. Le vieux record \u00e9tait \u00e0 14 pi\u00e8ces d'or et 56 d'argent.",
      "fact": true,
-     "start": 164.05,
-     "end": 171.89
+     "start": 132.53,
+     "end": 141.208
     },
     {
      "who": "grix",
-     "text": "L'air \u00e9l\u00e9mentaire aussi a battu le sien, \u00e0 1 pi\u00e8ce d'or et 37 d'argent.",
+     "text": "Lichen \u00e0 volants aussi a battu le sien, \u00e0 1 pi\u00e8ce d'or et 33 d'argent.",
      "fact": true,
-     "start": 172.21,
-     "end": 176.77
+     "start": 141.369,
+     "end": 145.555
     },
     {
      "who": "grix",
-     "text": "M\u00eame chose pour le robot r\u00e9parateur 74A, \u00e0 12 pi\u00e8ces d'or.",
+     "text": "M\u00eame chose pour Acide sulfurique, \u00e0 1 pi\u00e8ce d'or et 9 d'argent.",
      "fact": true,
-     "start": 177.09,
-     "end": 182.05
+     "start": 145.715,
+     "end": 149.311
     },
     {
      "who": "mags",
-     "text": "Le saphir bleu et l'alt\u00e9rateur de vrai-argent, on en a parl\u00e9 tant\u00f4t, ont fait leur record eux autres aussi, \u00e0 13 pi\u00e8ces d'or et \u00e0 presque 5 pi\u00e8ces d'or et demie.",
+     "text": "La terre \u00e9l\u00e9mentaire et Teinture c\u00e9rul\u00e9enne, on en a parl\u00e9 tant\u00f4t, ont fait leur record eux autres aussi, \u00e0 1 pi\u00e8ce d'or et 90 d'argent et \u00e0 presque 3 pi\u00e8ces d'or.",
      "fact": true,
-     "start": 182.37,
-     "end": 191.49
+     "start": 149.471,
+     "end": 158.747
     }
    ],
-   "end": 192.61
+   "end": 159.027
   },
   {
    "name": "item of the week",
-   "start": 192.61,
+   "start": 159.027,
    "lines": [
     {
      "who": "grix",
      "text": "Dis-nous donc l'objet de la semaine, Mags.",
      "fact": false,
-     "start": 194.66,
-     "end": 196.82
+     "start": 159.727,
+     "end": 161.817
     },
     {
      "who": "mags",
-     "text": "Cette semaine, c'est l'\u00e9lixir de la chouette. Il s'en vend environ 1\u00a0800 par jour, plus que tout ce qu'on a nomm\u00e9 jusqu'ici.",
+     "text": "Cette semaine, c'est Teinture c\u00e9rul\u00e9enne. Il s'en vend environ 1\u00a0400 par jour.",
      "fact": true,
-     "start": 197.14,
-     "end": 204.18
+     "start": 161.977,
+     "end": 166.565
     },
     {
      "who": "mags",
-     "text": "Son infobulle dit : Vous buvez pour augmenter votre Intelligence de 25 et vos chances de coup critique de 2 %. Dure 1 heure.",
+     "text": "Et le petit mot en bas : Concoct\u00e9e par les alchimistes.",
      "fact": true,
-     "start": 204.5,
-     "end": 212.5
-    },
-    {
-     "who": "mags",
-     "text": "Il faut \u00eatre niveau 55 pour s'en servir.",
-     "fact": true,
-     "start": 212.82,
-     "end": 215.38
+     "start": 166.725,
+     "end": 169.599
     }
    ],
-   "end": 216.5
+   "end": 169.879
   },
   {
    "name": "workbench",
-   "start": 216.5,
+   "start": 169.879,
    "lines": [
     {
      "who": "grix",
-     "text": "Et ton \u00e9tabli, Mags, \u00e7a roule?",
+     "text": "On fait un tour \u00e0 l'atelier. Mags?",
      "fact": false,
-     "start": 218.55,
-     "end": 220.79
+     "start": 170.579,
+     "end": 172.429
     },
     {
      "who": "mags",
-     "text": "GoldCandle a rep\u00e9r\u00e9 34 reventes cette semaine, et 28 ont atteint leur cible.",
+     "text": "GoldCandle a rep\u00e9r\u00e9 35 reventes cette semaine, et 28 ont atteint leur cible.",
      "fact": true,
-     "start": 221.11,
-     "end": 226.39
-    },
-    {
-     "who": "mags",
-     "text": "La plus payante : le sac lourd marron, avec 1 pi\u00e8ce d'or et 70 d'argent de profit chaque fois.",
-     "fact": true,
-     "start": 226.71,
-     "end": 232.63
-    },
-    {
-     "who": "mags",
-     "text": "C\u00f4t\u00e9 artisanat, la carabine de pr\u00e9cision hyper luxe Mod. XVII laissait 27 pi\u00e8ces d'or de profit \u00e0 la fin de la semaine, une fois la commission de l'h\u00f4tel des ventes enlev\u00e9e.",
-     "fact": true,
-     "start": 232.95,
-     "end": 242.31
-    },
-    {
-     "who": "mags",
-     "text": "On peut ajouter l'idole des ours jumeaux, avec 1 pi\u00e8ce d'or et 90 d'argent de profit.",
-     "fact": true,
-     "start": 242.63,
-     "end": 247.75
+     "start": 172.589,
+     "end": 177.271
     }
    ],
-   "end": 248.87
+   "end": 177.551
   },
   {
    "name": "raid",
-   "start": 248.87,
+   "start": 177.551,
    "lines": [
     {
      "who": "grix",
-     "text": "Et du c\u00f4t\u00e9 des raids, \u00e7a ressemble \u00e0 quoi?",
+     "text": "Et pour les soirs de raid?",
      "fact": false,
-     "start": 250.92,
-     "end": 253.48
+     "start": 178.251,
+     "end": 179.381
     },
     {
      "who": "mags",
-     "text": "Les ventes de consommables de raid ont baiss\u00e9 d'environ 4 pour cent par rapport \u00e0 la semaine pass\u00e9e.",
+     "text": "Les ventes de consommables de raid ont mont\u00e9 de 11 pour cent par rapport \u00e0 la semaine pass\u00e9e.",
      "fact": true,
-     "start": 253.8,
-     "end": 258.68
+     "start": 179.541,
+     "end": 184.081
     },
     {
      "who": "mags",
-     "text": "Le flacon de sagesse distill\u00e9e : 50 pour cent de moins, \u00e0 19 pi\u00e8ces d'or.",
+     "text": "Le flacon de pouvoir supr\u00eame : environ 9 pour cent de moins, \u00e0 16 pi\u00e8ces d'or.",
      "fact": true,
-     "start": 259.0,
-     "end": 264.04
+     "start": 184.241,
+     "end": 189.151
     },
     {
      "who": "grix",
-     "text": "Le flacon des Titans, c'est 50 pour cent de moins. \u00c7a se vend 17 pi\u00e8ces d'or.",
+     "text": "Le flacon de sagesse distill\u00e9e, c'est environ 7 pour cent de moins. \u00c7a se vend 17 pi\u00e8ces d'or.",
      "fact": true,
-     "start": 264.36,
-     "end": 269.24
+     "start": 189.311,
+     "end": 195.03
     },
     {
      "who": "mags",
-     "text": "Et la potion de mana majeure se tient \u00e0 1 pi\u00e8ce d'or et 16 d'argent, soit 46 pour cent de moins.",
+     "text": "Et le flacon des Titans se tient \u00e0 16 pi\u00e8ces d'or, soit 8 pour cent de moins.",
      "fact": true,
-     "start": 269.56,
-     "end": 275.4
+     "start": 195.19,
+     "end": 199.27
     }
    ],
-   "end": 276.52
-  },
-  {
-   "name": "newsroom",
-   "start": 276.52,
-   "lines": [
-    {
-     "who": "grix",
-     "text": "Du courrier de Blizzard, Mags?",
-     "fact": false,
-     "start": 278.57,
-     "end": 280.33
-    },
-    {
-     "who": "mags",
-     "text": "Vendredi, Blizzard a publi\u00e9 un message \u00e0 la communaut\u00e9.",
-     "fact": true,
-     "start": 280.65,
-     "end": 283.85
-    },
-    {
-     "who": "mags",
-     "text": "Samedi, un autre message.",
-     "fact": true,
-     "start": 284.17,
-     "end": 286.09
-    },
-    {
-     "who": "mags",
-     "text": "Lundi, c'\u00e9tait des ajustements pour les mages, avec 7 changements dans la liste. Les textes complets sont sur les forums de Blizzard, en anglais.",
-     "fact": true,
-     "start": 286.41,
-     "end": 294.73
-    }
-   ],
-   "end": 295.85
+   "end": 199.55
   },
   {
    "name": "event calendar",
-   "start": 295.85,
+   "start": 199.55,
    "lines": [
     {
      "who": "grix",
-     "text": "Un mot sur le calendrier du jeu.",
+     "text": "On regarde le calendrier, Mags?",
      "fact": false,
-     "start": 297.9,
-     "end": 299.66
+     "start": 200.25,
+     "end": 202.01
     },
     {
      "who": "mags",
      "text": "La F\u00eate du Voile d'hiver est en cours dans WoW Forever. D'apr\u00e8s les dates de Blizzard, \u00e7a finit le 2 janvier.",
      "fact": true,
-     "start": 299.98,
-     "end": 306.14
+     "start": 202.17,
+     "end": 207.749
     },
     {
      "who": "mags",
-     "text": "Les qu\u00eates de la f\u00eate commencent \u00e0 Orgrimmar et \u00e0 Forgefer. Le 25 d\u00e9cembre, le Grandp\u00e8re Hiver laisse des cadeaux sous l'arbre.",
+     "text": "Les qu\u00eates de la f\u00eate commencent \u00e0 Orgrimmar et \u00e0 Forgefer. Le Grandp\u00e8re Hiver vous attend \u00e0 Orgrimmar, dans la vall\u00e9e de la Force, et \u00e0 Forgefer, dans la salle commune.",
      "fact": true,
-     "start": 306.46,
-     "end": 314.14
+     "start": 207.909,
+     "end": 217.232
     },
     {
      "who": "grix",
-     "text": "Dans les objets de la f\u00eate, l'eau de vie sp\u00e9ciale : le prix a plus que doubl\u00e9 en 7 jours. C'est rendu \u00e0 2 pi\u00e8ces d'argent.",
+     "text": "Dans les objets de la f\u00eate, la recette : Biscuit de pain d'\u00e9pice : le prix a plus que doubl\u00e9 en 7 jours. C'est rendu \u00e0 4 pi\u00e8ces d'argent.",
      "fact": true,
-     "start": 314.46,
-     "end": 321.26
+     "start": 217.392,
+     "end": 224.998
     },
     {
      "who": "grix",
-     "text": "Et de l'autre bord, V\u00eatements d'hiver vert : 26 pour cent de moins en 7 jours. C'est rendu \u00e0 1 pi\u00e8ce d'or et 92 d'argent.",
+     "text": "Et de l'autre bord, Bottes d'hiver : 61 pour cent de moins en 7 jours. C'est rendu \u00e0 1 pi\u00e8ce d'or et 40 d'argent.",
      "fact": true,
-     "start": 321.58,
-     "end": 329.98
+     "start": 225.158,
+     "end": 232.003
     }
    ],
-   "end": 331.1
+   "end": 232.283
   },
   {
    "name": "faction gap",
-   "start": 331.1,
+   "start": 232.283,
    "lines": [
     {
      "who": "grix",
-     "text": "Bon, on compare la Horde et l'Alliance.",
+     "text": "Horde contre Alliance : qui paie le moins cher?",
      "fact": false,
-     "start": 333.15,
-     "end": 335.63
+     "start": 232.983,
+     "end": 235.323
     },
     {
      "who": "mags",
-     "text": "M\u00eame objet, pas le m\u00eame prix. J'adore \u00e7a.",
+     "text": "\u00c7a, \u00e7a m'\u00e9tonne \u00e0 chaque fois.",
      "fact": false,
-     "start": 335.95,
-     "end": 338.99
+     "start": 235.483,
+     "end": 237.137
     },
     {
      "who": "grix",
-     "text": "Le g\u00e9sier de vautour : 1 pi\u00e8ce d'or et 44 d'argent c\u00f4t\u00e9 Alliance, presque 2 pi\u00e8ces d'or et demie c\u00f4t\u00e9 Horde. C'est 41 pour cent de moins c\u00f4t\u00e9 Alliance.",
+     "text": "Le g\u00e9sier de vautour : 1 pi\u00e8ce d'or et 40 d'argent c\u00f4t\u00e9 Alliance, 2 pi\u00e8ces d'or et 21 d'argent c\u00f4t\u00e9 Horde. C'est 37 pour cent de moins c\u00f4t\u00e9 Alliance.",
      "fact": true,
-     "start": 339.31,
-     "end": 350.03
+     "start": 237.297,
+     "end": 246.663
     },
     {
      "who": "mags",
-     "text": "La potion de protection contre la Nature sup\u00e9rieure : 1 pi\u00e8ce d'or et 60 d'argent c\u00f4t\u00e9 Horde, 2 pi\u00e8ces d'or c\u00f4t\u00e9 Alliance. C'est 21 pour cent de moins c\u00f4t\u00e9 Horde.",
+     "text": "L'essence de feu : 1 pi\u00e8ce d'or et 7 d'argent c\u00f4t\u00e9 Horde, 1 pi\u00e8ce d'or et 32 d'argent c\u00f4t\u00e9 Alliance. C'est 19 pour cent de moins c\u00f4t\u00e9 Horde.",
      "fact": true,
-     "start": 350.35,
-     "end": 360.51
+     "start": 246.823,
+     "end": 255.071
     },
     {
      "who": "grix",
-     "text": "Chez les Flots noirs, l'h\u00f4tel des ventes neutre, l'\u00e9lixir de la chouette, au prix de 1 pi\u00e8ce d'or et 52 d'argent c\u00f4t\u00e9 Horde, laisse 84 pi\u00e8ces d'argent de profit une fois la commission enlev\u00e9e. Si \u00e7a se vend, bien s\u00fbr.",
+     "text": "Chez les Flots noirs, l'h\u00f4tel des ventes neutre, l'\u00e9lixir des arcanes sup\u00e9rieur, au prix de 1 pi\u00e8ce d'or et 8 d'argent c\u00f4t\u00e9 Horde, laisse 32 pi\u00e8ces d'argent de profit une fois la commission enlev\u00e9e. Si \u00e7a se vend, bien s\u00fbr.",
      "fact": true,
-     "start": 360.83,
-     "end": 374.11
+     "start": 255.231,
+     "end": 267.644
     },
     {
      "who": "mags",
-     "text": "La potion de purge d'\u00e9l\u00e9mentaires, m\u00eame calcul : 55 pi\u00e8ces d'argent de profit.",
+     "text": "La barre de thorium enchant\u00e9, m\u00eame calcul : 32 pi\u00e8ces d'argent de profit.",
      "fact": true,
-     "start": 374.43,
-     "end": 379.87
+     "start": 267.804,
+     "end": 272.356
     },
     {
      "who": "grix",
-     "text": "Au total, sur 71 objets qui se vendent bien des deux bords, 41 co\u00fbtent moins cher c\u00f4t\u00e9 Alliance, et 30 c\u00f4t\u00e9 Horde.",
+     "text": "Au total, sur 68 objets qui se vendent bien des deux bords, 44 co\u00fbtent moins cher c\u00f4t\u00e9 Alliance, et 24 c\u00f4t\u00e9 Horde.",
      "fact": true,
-     "start": 380.19,
-     "end": 388.11
+     "start": 272.516,
+     "end": 280.289
     }
    ],
-   "end": 389.23
+   "end": 280.569
   },
   {
    "name": "sign-off",
-   "start": 389.23,
+   "start": 280.569,
    "lines": [
     {
      "who": "grix",
-     "text": "C'est tout pour cette semaine, la gang.",
+     "text": "Bon ben, c'est ce qui fait le tour.",
      "fact": false,
-     "start": 392.28,
-     "end": 394.04
+     "start": 281.519,
+     "end": 283.279
     },
     {
      "who": "mags",
-     "text": "Bye tout le monde. Comptez bien vos pi\u00e8ces.",
+     "text": "\u00c0 la revoyure! Je range mon calepin.",
      "fact": false,
-     "start": 394.36,
-     "end": 396.76
+     "start": 283.439,
+     "end": 285.897
     },
     {
      "who": "grix",
      "text": "Pour voir les prix en direct, cherchez GoldCandle sur Google Play, c'est gratuit. \u00c0 la semaine prochaine, les gobelins!",
      "fact": false,
-     "start": 397.08,
-     "end": 404.28
+     "start": 286.057,
+     "end": 292.513
     }
    ],
-   "end": 405.4
+   "end": 292.793
   }
  ]
 }
