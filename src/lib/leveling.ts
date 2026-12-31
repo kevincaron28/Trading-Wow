@@ -69,40 +69,46 @@ export interface Rank {
   /** Skill and character level it asks for; level 0 when no source names one. */
   skill: number;
   level: number;
-  /** Copper, null when not known; a quest costs nothing. */
-  cost: number | null;
+  /** Copper, before any reputation discount; a quest costs nothing. */
+  cost: number;
   /** The book, its English name's quest, and who has it: [name, zone, side]. */
   book?: number;
   quest?: string;
   who?: readonly (readonly [string, string, ("alliance" | "horde")?])[];
 }
 
-/** Ranks and prices from Icy Veins' and wow-professions.com's WoW Forever guides, 26 Dec 2026. */
+/**
+ * Ranks and prices from Icy Veins' and wow-professions.com's WoW Forever guides, 26 Dec 2026. Gathering trainers ask the same
+ * (27 Dec 2026): raiddex.com lists Expert and Artisan for all nine primary professions, before any reputation discount, and
+ * overgear.com and wow-boost.com all three. In the game gitm.gg paid 45 silver for Expert Skinning and saw Artisan at 4 gold
+ * 50: a tenth less, as a reputation discount would make it.
+ */
 export const RANKS: readonly Rank[] = [
   { cap: 75, skill: 50, level: 10, cost: 500 },
   { cap: 150, skill: 125, level: 20, cost: 5_000 },
   { cap: 225, skill: 200, level: 35, cost: 50_000 },
 ];
-/** Gathering asks for lower character levels (Icy Veins' overview); no source gives what the trainers charge. */
+/** Gathering asks for lower character levels (Icy Veins' overview). */
 const GATHER_RANKS: readonly Rank[] = [
-  { cap: 75, skill: 50, level: 0, cost: null },
-  { cap: 150, skill: 125, level: 10, cost: null },
-  { cap: 225, skill: 200, level: 25, cost: null },
+  { cap: 75, skill: 50, level: 0, cost: 500 },
+  { cap: 150, skill: 125, level: 10, cost: 5_000 },
+  { cap: 225, skill: 200, level: 25, cost: 50_000 },
 ];
 /**
  * Cooking, First Aid and Fishing: a trainer, then a book, then a quest (Warcraft Wiki's Forever pages). The books' price and
- * the skill and level they ask for are the game's own (the items' tooltips).
+ * the skill and level they ask for are the game's own (the items' tooltips). The trainer's 5 silver: rankedboost.com for Cooking
+ * and First Aid, space4games.com and howtovideogame.com for Fishing, which also asks for level 10.
  */
-const secondary = (book: number, level: number, sellers: NonNullable<Rank["who"]>, quest: string, givers: NonNullable<Rank["who"]>): readonly Rank[] => [
-  { cap: 75, skill: 50, level: 0, cost: null },
+const secondary = (book: number, trainerLevel: number, level: number, sellers: NonNullable<Rank["who"]>, quest: string, givers: NonNullable<Rank["who"]>): readonly Rank[] => [
+  { cap: 75, skill: 50, level: trainerLevel, cost: 500 },
   { cap: 150, skill: 125, level, cost: 10_000, book, who: sellers },
   { cap: 225, skill: 225, level: 35, cost: 0, quest, who: givers },
 ];
 const OTHER_RANKS: Readonly<Record<number, readonly Rank[]>> = {
   182: GATHER_RANKS, 186: GATHER_RANKS, 393: GATHER_RANKS,
-  185: secondary(16072, 0, [["Shandrina", "Ashenvale", "alliance"], ["Wulan", "Desolace", "horde"]], "Clamlette Surprise", [["Dirge Quikcleave", "Tanaris"]]),
-  129: secondary(16084, 0, [["Deneb Walker", "Arathi Highlands", "alliance"], ["Balai Lok'Wein", "Dustwallow Marsh", "horde"]], "Triage", [["Doctor Gustaf VanHowzen", "Dustwallow Marsh", "alliance"], ["Doctor Gregory Victor", "Arathi Highlands", "horde"]]),
-  356: secondary(16083, 20, [["Old Man Heming", "Stranglethorn Vale"]], "Nat Pagle, Angler Extreme", [["Nat Pagle", "Dustwallow Marsh"]]),
+  185: secondary(16072, 0, 0, [["Shandrina", "Ashenvale", "alliance"], ["Wulan", "Desolace", "horde"]], "Clamlette Surprise", [["Dirge Quikcleave", "Tanaris"]]),
+  129: secondary(16084, 0, 0, [["Deneb Walker", "Arathi Highlands", "alliance"], ["Balai Lok'Wein", "Dustwallow Marsh", "horde"]], "Triage", [["Doctor Gustaf VanHowzen", "Dustwallow Marsh", "alliance"], ["Doctor Gregory Victor", "Arathi Highlands", "horde"]]),
+  356: secondary(16083, 10, 20, [["Old Man Heming", "Stranglethorn Vale"]], "Nat Pagle, Angler Extreme", [["Nat Pagle", "Dustwallow Marsh"]]),
 };
 export const ranksOf = (profession: number): readonly Rank[] => OTHER_RANKS[profession] ?? RANKS;
 
@@ -415,7 +421,7 @@ export function planLevels(recipes: readonly LevelRecipe[], options: LevelOption
   const stops = trainStops(o.profession, from, to);
   const materials = settled.costs.reduce((n, c) => n + c, 0);
   const bought = steps.reduce((n, s) => n + (s.buy?.price ?? 0), 0);
-  const training = stops.reduce((n, s) => n + (s.cost ?? 0), 0);
+  const training = stops.reduce((n, s) => n + s.cost, 0);
   return {
     steps, stops, gaps: best.gaps, materials, recipes: bought, training,
     total: materials + bought + training,

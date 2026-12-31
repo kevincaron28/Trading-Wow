@@ -1,7 +1,7 @@
 /** Level up calculator (ROADMAP item 51): recipe data, skill-up estimate, route, backup crafts and the shopping list. */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { expand, levelRows, parseSources, plainName, readTeachItem, type LevelInputs } from "../collector/build-leveling";
+import { expand, levelRows, parseHotfixes, parseSources, plainName, readTeachItem, type LevelInputs } from "../collector/build-leveling";
 import { RECIPE_MERCHANTS } from "../src/data/recipeMerchants";
 import { LANGS } from "../src/lib/i18n";
 import { PROFESSIONS } from "../src/lib/crafting";
@@ -115,14 +115,14 @@ describe("route", () => {
     expect(shoppingList(swapped).map((r) => r.item)).toEqual([2]);
   });
 
-  it("stops for the next rank with its price, unknown for the trainer of a secondary profession", () => {
+  it("stops for the next rank with its price, the same at the trainer of a secondary profession", () => {
     const wide = recipe({ id: 1, yellow: 400, grey: 400 });
     const plan = planLevels([wide], options({ to: 300 }));
     expect(plan.stops.map((s) => [s.cap, s.skill, s.level, s.cost])).toEqual([[75, 50, 10, 500], [150, 125, 20, 5_000], [225, 200, 35, 50_000]]);
     expect(plan.training).toBe(55_500);
     const cooking = planLevels([{ ...wide, profession: 185 }], options({ profession: 185, to: 100 }));
-    expect(cooking.stops.map((s) => s.cost)).toEqual([null]);
-    expect(cooking.training).toBe(0);
+    expect(cooking.stops.map((s) => s.cost)).toEqual([500]);
+    expect(cooking.training).toBe(500);
   });
 
   it("makes a material itself when that is cheaper, from the skill its recipe asks for", () => {
@@ -293,12 +293,13 @@ describe("every profession of WoW Forever", () => {
   });
 
   it("tells how each rank is learned: a trainer, a book at the game's price, a quest", () => {
-    expect(trainStops(186, 1, 300).map((r) => [r.cap, r.skill, r.level, r.cost])).toEqual([[75, 50, 0, null], [150, 125, 10, null], [225, 200, 25, null]]);
+    expect(trainStops(186, 1, 300).map((r) => [r.cap, r.skill, r.level, r.cost])).toEqual([[75, 50, 0, 500], [150, 125, 10, 5_000], [225, 200, 25, 50_000]]);
     for (const p of SECONDARY_PROFESSIONS) {
       const [trainer, book, quest] = ranksOf(p);
-      expect([trainer!.cost, book!.cost, quest!.cost]).toEqual([null, 10_000, 0]);
+      expect([trainer!.cost, book!.cost, quest!.cost]).toEqual([500, 10_000, 0]);
       for (const side of ["alliance", "horde"]) for (const r of [book!, quest!]) expect(r.who!.some(([, , of]) => !of || of === side)).toBe(true);
     }
+    expect(SECONDARY_PROFESSIONS.map((p) => [p, ranksOf(p)[0]!.level])).toEqual(expect.arrayContaining([[185, 0], [129, 0], [356, 10]]));
     expect(trainStops(197, 1, 300)).toHaveLength(3);
   });
 });
@@ -393,6 +394,24 @@ describe("recipe data builder", () => {
       [-7, 333, 0, 1, 20, 40, 10, "?", [[5, 3]], [[201, 10, 0, 0]], 0, "Enchant Hat - Cheer", "Enchantement de chapeau"],
     ]);
     expect([report.noSkill, report.cooldown]).toEqual([1, 1]);
+    // A lowered reagent count replaces the old one; a table that already has the new one is left as it is, and said so.
+    const lowered = levelRows({ ...input, hotfixes: "# note\nEnchant Hat - Cheer: 5 3>1 (Cloth)" });
+    expect(lowered.rows[2]![8]).toEqual([[5, 1]]);
+    expect(lowered.report.oldHotfixes).toEqual([]);
+    const done = levelRows({ ...input, hotfixes: "Enchant Hat - Cheer: 5 4>3 (Cloth)\nEnchant Shoe - Speed: 5 2>1 (Cloth)" });
+    expect(done.rows).toEqual(rows);
+    expect(done.report.oldHotfixes).toHaveLength(2);
+    expect(() => parseHotfixes("Enchant Hat - Cheer: Cloth 3 to 1")).toThrow(/line 1/);
+  });
+
+  it("ships the enchants with the counts of the December 8 hotfix", () => {
+    const wanted = parseHotfixes(readFileSync(new URL("../collector/enchant-hotfixes.txt", import.meta.url), "utf8"));
+    expect(wanted).toHaveLength(10);
+    for (const { name, changes } of wanted) {
+      const enchant = shipped.filter((r) => r.item === 0 && r.name?.en === name);
+      expect(enchant, name).toHaveLength(1);
+      for (const [item, , now] of changes) expect(enchant[0]!.reagents.find((x) => x.id === item)?.qty, `${name} ${item}`).toBe(now);
+    }
   });
 });
 

@@ -1,0 +1,18 @@
+# Enchants whose reagents Blizzard lowered after the tables in recipes.csv (build 71346) were read. Enchants are the only recipes the
+# Level up calculator takes from that file: crafted items come from src/data/recipes.json, where the change is already in.
+# Hotfix of 8 December 2026: "The crafting cost of many recipes from reputations have been significantly reduced"
+# (Blizzard's hotfix post). Counts: the lists of all 191 changes on wowhandbook.com and wow.gg, which agree; method.gg and
+# rankedboost.com show the same new counts for the necklaces and Revelation. Read 27 Dec 2026.
+# Lines: enchant: item id old>new, ... (name). collector/build-leveling.ts changes a count only where the table still has
+# the old one, and prints the lines a newer table no longer needs.
+
+Enchant Weapon - Revelation: 249409 4>2 (Cerulean Dye)
+Enchant Necklace - Agility: 11178 8>2 (Large Radiant Shard), 249430 4>2 (Magenta Dye)
+Enchant Necklace - Deflection: 249409 4>2 (Cerulean Dye), 249430 4>2 (Magenta Dye)
+Enchant Necklace - Healing Power: 11178 5>2 (Large Radiant Shard)
+Enchant Necklace - Spell Power: 11178 3>2 (Large Radiant Shard), 249409 4>2 (Cerulean Dye), 249430 4>2 (Magenta Dye)
+Enchant Necklace - Strength: 11178 4>2 (Large Radiant Shard)
+Enchant 2H Weapon - Mighty Spell Power: 20725 4>2 (Nexus Crystal), 248819 4>2 (Fel Crystal)
+Enchant Gloves - Superior Strength: 7076 4>2 (Essence of Earth)
+Enchant Gloves - Holy Power: 13180 5>2 (Stratholme Holy Water), 12735 2>1 (Frayed Abomination Stitching)
+Enchant Gloves - Arcane Power: 12753 2>1 (Skin of Shadow)

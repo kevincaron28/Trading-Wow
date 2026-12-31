@@ -308,7 +308,9 @@ yourself when that is cheaper; 7-day average prices for a steadier plan; what a 
 - Skill-up chances in WoW Forever: the yellow to grey curve is an estimate, in the addon and on WoWCraft alike. The
   addon could count real skill-ups to test it.
 - WoWCraft lists a "Working Overtime" bonus that raises skill-up chances. Confirm it in game before adding it.
-- Which recipes need a placed camp station, and training costs per rank.
+- Which recipes need a placed camp station.
+- Training costs per rank: known since Dec 27 for all twelve professions (5 silver, 50 silver and 5 gold at trainers, 1 gold for
+  a book; sources in `src/lib/leveling.ts`). What a trainer asks for each recipe is still only in the addon's saved data.
 - Big shopping lists push prices up: the total uses one price per item, so it is a low estimate when little is listed.
 
 ### Phase 6: Kevin's Dec 21 notes and an outside review
