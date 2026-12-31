@@ -374,7 +374,7 @@ export const pt: Record<MessageKey, string> = {
   bestCrafts: "Criações com lucro",
   bestCraftsHint: "Custo dos materiais aos preços de hoje contra o preço de venda, após a taxa. Itens que vendem pelo menos uma vez por dia.",
   investIdeas: "Estoque antes das raides",
-  investIdeasHint: "As primeiras raides abrem em 9 de dezembro. Consumíveis e materiais de 10 a 40% abaixo da média de 7 dias, estáveis nas últimas 24 horas e ainda vendendo 10+ por dia.",
+  investIdeasHint: "Consumíveis e materiais de 10 a 40% abaixo da média de 7 dias, estáveis nas últimas 24 horas e ainda vendendo 10+ por dia.",
   avg7dShort: "média 7 d",
   perDayShort: "/dia",
   thisWeek: "Esta semana",

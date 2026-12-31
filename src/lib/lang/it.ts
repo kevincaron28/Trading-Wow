@@ -374,7 +374,7 @@ export const it: Record<MessageKey, string> = {
   bestCrafts: "Creazioni in profitto",
   bestCraftsHint: "Costo dei materiali ai prezzi di oggi contro il prezzo di vendita, dopo la commissione. Oggetti che si vendono almeno una volta al giorno.",
   investIdeas: "Fai scorta prima delle incursioni",
-  investIdeasHint: "Le prime incursioni aprono il 9 dicembre. Consumabili e materiali dal 10 al 40% sotto la media a 7 giorni, stabili nelle ultime 24 ore, che vendono ancora 10+ al giorno.",
+  investIdeasHint: "Consumabili e materiali dal 10 al 40% sotto la media a 7 giorni, stabili nelle ultime 24 ore, che vendono ancora 10+ al giorno.",
   avg7dShort: "media 7 g",
   perDayShort: "/g",
   thisWeek: "Questa settimana",
