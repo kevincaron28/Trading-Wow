@@ -97,6 +97,8 @@ def display_words(times):
             out[-1] = (out[-1][0], b, out[-1][2] + FR.NBSP + w); continue
         if bare == "hundred" and out and out[-1][2] == "one":
             out[-1] = (out[-1][0], b, "100" + tail); continue
+        if bare == "four" and out and out[-1][2] == "twenty":   # "in the last twenty | four hours." read as "four hours" (Dec 27)
+            out[-1] = (out[-1][0], b, "24" + tail); continue
         out.append((a, b, w))
     return out
 
@@ -440,6 +442,20 @@ def index_static(d, s, w, h, right, im=None, ep=None):
     geo = chart_card(im, d, s, w, h, right, s["index_chart"], " pts", ep=ep); geo["index"] = True
     return geo
 
+BAR_STEP = 88   # one before/after bar: its name and price (46 px), the bar (30) and air before the next name
+
+
+def bars_room(ep, s, w, h, metric_size, y, note_h):
+    """(headline size, top, step) for the two before/after bars under a headline that starts at y. The faction show of Dec 27
+    gave "Fused / Wiring" on the narrow card 61 px a bar: the first bar covered HORDE, the second one the sales line. A
+    headline the card's width already draws smaller only keeps the height it is drawn at, then it shrinks, to 84 at most."""
+    d = ImageDraw.Draw(Image.new("RGBA", (8, 8))); drawn = fit(d, s["metric"], metric_size, w - 64, "Black").size
+    for size in (metric_size, drawn, *(z for z in (110, 96, 84) if z < drawn)):
+        top = y + 2 + int(size * 1.1) + 14; step = min(124, (h - 24 - note_h - top) // 2)
+        if step >= BAR_STEP: break
+    return size, top, step
+
+
 def card_static(ep, s, size=None) -> tuple[Image.Image, dict]:
     """The scene's card without its animated parts. Returns the card image and geometry for animation.
     size: (w, h) for a card of another size, like the narrow card beside a goblin (show3d.py, ROADMAP item 13)."""
@@ -454,16 +470,21 @@ def card_static(ep, s, size=None) -> tuple[Image.Image, dict]:
     import market_chart
     if market_chart.chart(s): return im, price_line_static(d, s, w, h, right, im, ep)
     if s.get("index_chart"): return im, index_static(d, s, w, h, right, im, ep)
-    y, title_box, nlines = item_head(im, s, w, 66, True); d = ImageDraw.Draw(im)
-    boxes = {"title": title_box}
-    geo = {"metric_y": y + 2, "col": col, "metric_size": 176 if nlines == 1 else 140, "boxes": boxes}
-    if s.get("about"): geo["metric_size"] -= 30
-    if s.get("rows"): geo["metric_size"] = 112 if nlines == 1 else 96   # room for one line per ruleset
-    spark = [v for v in (s.get("spark") or []) if isinstance(v, (int, float)) and math.isfinite(v) and v > 0]
-    geo["chart"] = len(spark) >= 4 and max(spark) > min(spark)
-    cy = geo["metric_y"] + int(geo["metric_size"] * 1.1)
     note = lines_for(d, s.get("note"), SMALL, w - 80, "Medium", 2) + lines_for(d, prices_as_of(ep, s), SMALL, w - 80, "Medium")
     note_h = len(note) * (SMALL + 6) + 6
+    spark = [v for v in (s.get("spark") or []) if isinstance(v, (int, float)) and math.isfinite(v) and v > 0]
+    chart = len(spark) >= 4 and max(spark) > min(spark)
+    msize = lambda lines: (176 if lines == 1 else 140) - (30 if s.get("about") else 0)
+    two = True; bars = "before" in s and not chart and not s.get("rows")
+    if bars:   # a name that fits on one line gives its second line to the bars when they need it
+        y, _, nlines = item_head(im.copy(), s, w, 66, True)
+        two = nlines == 1 or bars_room(ep, s, w, h, msize(nlines), y, note_h)[2] >= BAR_STEP
+    y, title_box, nlines = item_head(im, s, w, 66, two); d = ImageDraw.Draw(im)
+    boxes = {"title": title_box}
+    geo = {"metric_y": y + 2, "col": col, "metric_size": msize(nlines), "boxes": boxes, "chart": chart}
+    if s.get("rows"): geo["metric_size"] = 112 if nlines == 1 else 96   # room for one line per ruleset
+    if bars: geo["metric_size"], top, step = bars_room(ep, s, w, h, geo["metric_size"], y, note_h)
+    cy = geo["metric_y"] + int(geo["metric_size"] * 1.1)
     if geo["chart"]:
         bottom = h - 24 - note_h - (62 if "before" in s else 0)
         geo["chart_box"] = (40, cy + 20, w - 40, bottom)
@@ -474,13 +495,13 @@ def card_static(ep, s, size=None) -> tuple[Image.Image, dict]:
         top = cy + 6; geo["rows"] = (40, top, w - 40, min(70, (h - 24 - note_h - top) // len(s["rows"])))
         x0, top, x1, step = geo["rows"]
         boxes.update({f"row{i}": (x0 - 14, top + i * step + 2, x1 + 14, top + (i + 1) * step - 6) for i in range(len(s["rows"]))})
-    elif "before" in s:
-        top = cy + 14; step = min(124, (h - 24 - note_h - top) // 2)
+    elif bars:
         geo["bars"] = (40, top, w - 40, step)
         if s["label"] in INDEX_LABELS and not s.get("before_key"):   # an index card without its line: points, from start to end
             span = "WEEK" if ep.get("kind") == "weekly" else "DAY"
             geo["bar_keys"], geo["unit"] = (FR.tr(f"START OF {span}"), FR.tr(f"END OF {span}")), " pts"
         boxes.update(before=(26, top - 10, w - 26, top + 84), after=(26, top + step - 10, w - 26, top + step + 84))
+        if step < BAR_STEP: boxes.update({k: (26, at - 6, w - 26, at + step - 8) for k, at in (("before", top), ("after", top + step))})
     else:
         d.line((40, cy + 30, w - 40, cy + 30), fill=LINE, width=2)
         big = lines_for(d, s.get("note"), 40, w - 80, "SemiBold", 3)
@@ -622,6 +643,7 @@ def draw_card_dynamic(card, geo, s, t, lead, cues=()):
             d.ellipse((ex - 9, ey - 9, ex + 9, ey + 9), fill=col)
     elif geo.get("bars"):
         x0, y, x1, step = geo["bars"]; vals = [s["before"], s["after"]]; m = max(vals) * 1.05
+        bar0, bar1 = (46, 76) if step >= BAR_STEP else (max(34, step - 30), step - 12)   # still tight: a thinner bar, clear of the next name
         for i, v in enumerate(vals):
             yy = y + i * step
             key = geo.get("bar_keys", (s.get("before_key", FR.tr("BEFORE")), s.get("after_key", FR.tr("NOW"))))[i]
@@ -633,10 +655,10 @@ def draw_card_dynamic(card, geo, s, t, lead, cues=()):
             kf = fit(d, key, SMALL, x1 - x0 - d.textlength(val, font=vf) - 24, "SemiBold", MIN_TEXT)
             while d.textlength(key, font=kf) > x1 - x0 - d.textlength(val, font=vf) - 24 and len(key) > 4: key = key[:-2].rstrip() + "…"
             d.text((x0, yy), key, font=kf, fill=MUTED)
-            d.rounded_rectangle((x0, yy + 46, x1, yy + 76), radius=14, fill=(41, 57, 75))
+            d.rounded_rectangle((x0, yy + bar0, x1, yy + bar1), radius=min(14, (bar1 - bar0) // 2), fill=(41, 57, 75))
             grow = 1 if i == 0 else ease((t - 0.3) / 0.9)
             ww = (x1 - x0) * v / m * grow
-            if ww > 6: d.rounded_rectangle((x0, yy + 46, x0 + ww, yy + 76), radius=14, fill=col if i else (104, 127, 152))
+            if ww > 6: d.rounded_rectangle((x0, yy + bar0, x0 + ww, yy + bar1), radius=min(14, (bar1 - bar0) // 2), fill=col if i else (104, 127, 152))
     elif geo.get("rows"):
         x0, y, x1, step = geo["rows"]; m = max(r["value"] for r in s["rows"]) * 1.05
         vs = 38 if step >= 60 else 32

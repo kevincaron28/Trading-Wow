@@ -136,7 +136,10 @@ def lead_split(b, first):
     """The first story of each desk opens on the anchor (with the strap), then its chart takes the screen."""
     # 3.5 s (was 4.5): since the lead story no longer repeats the hook's figure (audit P7) it runs about 4 s, and it still
     # needs its chart, which Grix beside the chart (item 13) also uses.
-    return min(2.6, 0.4 * b["length"]) if first and b["role"] == "story" and b["shot"] == "single" and b["length"] >= 3.5 else None
+    # Dec 28 (ROADMAP P29e): a line under 3.5 s got no chart at all (Loom, the Dec 27 daily's top item: 2.9 s), so there the
+    # card is up from its first word; the hook just showed the anchor with the strap.
+    if not first or b["role"] != "story" or b["shot"] != "single" or b["length"] < 2.2: return None
+    return min(2.6, 0.4 * b["length"]) if b["length"] >= 3.5 else 0.0
 
 
 def sign_split(b):
@@ -354,7 +357,7 @@ def beat_sounds(b, prev, ls):
     if prev and (prev["shot"] != b["shot"] or b["role"] == "toss"): out.append(("turn", b["start"] - 0.18))
     if b["shot"] == "chart" or ls is not None:
         out.append(({"up": "up", "down": "down"}.get(b["tone"], "flat"), b["start"] + (ls or 0.0) + 0.7))
-        if ls is not None: out.append(("turn", b["start"] + ls - 0.18))
+        if ls: out.append(("turn", b["start"] + ls - 0.18))
     if b["kind"] == "alert" and b["role"] == "story" and not (prev and prev["kind"] == "alert" and prev["role"] == "story"):
         out.append(("alarm", b["start"] + 0.05))
     # A desk's own sound tag as its strap comes up (ROADMAP W8; goblin_audio.DESK_TAGS), once per strap, not on the hook.

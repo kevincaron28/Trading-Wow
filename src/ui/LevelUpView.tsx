@@ -174,9 +174,10 @@ export function LevelUpView() {
 
   /** "Shandrina (Ashenvale)": who has a rank's book or quest, on the player's side when that is known. */
   const whoHas = (r: Rank) => (r.who ?? []).filter(([, , of]) => !side || !of || of === side).map(([who, zone]) => `${who} (${zone})`).join(", ");
+  const fromTrainer = (r: Rank) => !r.book && !r.quest;
   const stopText = (r: Rank) => {
     if (r.quest) return x("stopQuest", { cap: r.cap, quest: r.quest, who: whoHas(r), level: r.level });
-    const price = r.cost == null ? x("priceUnknown") : money(r.cost);
+    const price = money(r.cost);
     if (r.book) return `${x("stopBook", { cap: r.cap, item: itemName(r.book), who: whoHas(r), skill: r.skill })}${r.level ? `, ${x("charLevel", { level: r.level })}` : ""} (${price})`;
     return `${r.level ? x("stop", { cap: r.cap, skill: r.skill, level: r.level }) : x("stopNoLevel", { cap: r.cap, skill: r.skill })} (${price})`;
   };
@@ -259,6 +260,7 @@ export function LevelUpView() {
       {guideOnly ? (!catalog.data ? <Loading text={t(lang, "loading")} /> : mine.from >= mine.to ? <p class="state-msg">{x("none")}</p> : (<>
         <ul class="rows">{inOrder(guide(mine.from, mine.to), trainStops(profession, mine.from, mine.to))}</ul>
         <p class="hint">{x("gatherNote")}</p>
+        {trainStops(profession, mine.from, mine.to).some(fromTrainer) && <p class="hint">{x("trainingFull")}</p>}
         <p class="hint">{x("gatherSource")}</p>
       </>)) : !plan || !catalog.data ? <Loading text={t(lang, "loading")} /> : plan.wanted === 0 ? <p class="state-msg">{x("none")}</p> : (<>
         <div class="craft-card lv-total" data-total={plan.total}>
@@ -267,13 +269,13 @@ export function LevelUpView() {
           <dl class="stats">
             <div><dt>{x("materials")}</dt><dd><Money copper={plan.materials} lang={lang} short /></dd></div>
             <div><dt>{x("recipes")}</dt><dd><Money copper={plan.recipes} lang={lang} short /></dd></div>
-            {plan.stops.length > 0 && <div><dt>{x("training")}</dt><dd>{plan.stops.every((r) => r.cost == null) ? x("priceUnknown") : <Money copper={plan.training} lang={lang} short />}</dd></div>}
+            {plan.stops.length > 0 && <div><dt>{x("training")}</dt><dd><Money copper={plan.training} lang={lang} short /></dd></div>}
             {settings.resale && <div><dt>{x("merchant")}</dt><dd class="up"><Money copper={-plan.back} lang={lang} short /></dd></div>}
           </dl>
           <p class="muted small"><span class="lv-cap">{crafts(plan.crafts)}</span>. {!settings.resale && plan.back > 0 ? x("back", { price: money(plan.back) }) : ""}</p>
           {plan.back > 0 && atHouse > plan.back * 1.05 && <p class="muted small">{x("backHouse", { price: money(atHouse) })}</p>}
           {plan.trainerRecipes > 0 && <p class="muted small">{x("trainerNote", { n: plan.trainerRecipes })}</p>}
-          {plan.stops.some((r) => r.cost == null) && <p class="muted small">{x("trainingUnknown")}</p>}
+          {plan.stops.some(fromTrainer) && <p class="muted small">{x("trainingFull")}</p>}
         </div>
         <ul class="rows">{route(plan)}</ul>
         <ShoppingCard plan={plan} caps={ranksOf(profession).map((r) => r.cap)} title={loc(PROFESSIONS[profession]!, lang)} house={house} listed={(id) => quotes.data?.get(id)?.listed ?? 0} />

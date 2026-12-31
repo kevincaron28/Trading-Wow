@@ -83,7 +83,7 @@ function EventStrip({ lang, house }: { lang: Lang; house: number }) {
           : e.state === "soon" ? t(lang, "eventSoon").replace("{n}", String(e.days)) : t(lang, "eventEnded");
         return (
           <div key={key} class="ov-card ov-event">
-            <button type="button" class="row-main no-pill" aria-expanded={open === key} onClick={() => setOpen(open === key ? null : key)}>
+            <button type="button" class="row-main no-pill no-lead" aria-expanded={open === key} onClick={() => setOpen(open === key ? null : key)}>
               <span class="row-name">
                 <span class="name">{loc(e.event.name, lang)}</span>
                 <span class="sub">{date(spanStart(e.span))} – {date(spanEnd(e.span) - 86_400)} · {status}</span>

@@ -258,7 +258,7 @@ export function ExploreScreen() {
             const price = basketPrice(items, quotes.data!, s.priceField);
             return (
               <li key={r.id} class={`row${openRaid === r.id ? " cd-open" : ""}`}>
-                <button type="button" class="row-main no-pill" aria-expanded={openRaid === r.id} onClick={() => setOpenRaid(openRaid === r.id ? null : r.id)}>
+                <button type="button" class="row-main no-pill no-lead" aria-expanded={openRaid === r.id} onClick={() => setOpenRaid(openRaid === r.id ? null : r.id)}>
                   <span class="row-name">
                     <span class="name">{r.name}</span>
                     <span class="sub">{t(s.lang, "raidPlayers").replace("{n}", String(r.players))}{r.fire ? ` · ${t(s.lang, "raidFireAdded")}` : ""}</span>

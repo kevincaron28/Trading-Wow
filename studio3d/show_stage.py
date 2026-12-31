@@ -792,6 +792,12 @@ except Exception as e: print('GRIX WOW LOOK skipped:', e, flush=True)
 try:
     import goblin_polish; goblin_polish.painted_skin()
 except Exception as e: print('GOBLIN PAINTED skipped:', e, flush=True)
+# On Zip's close shots nobody else is in front of the lens (show_shots.clear_singles). After every finish above, so it
+# finds all of an anchor's parts.
+try:
+    print('STAGE off camera on the wall singles:', SH.clear_singles(scene, [(fr(t), c) for t, c, _ in merged], standing,
+          {g: r[0] for g, r in rigs.items()}) or 'nobody', flush=True)
+except Exception as e: print('STAGE wall singles not cleared: %r' % e, flush=True)
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=str(a.out.resolve()))
 print('STAGE saved', a.out, 'anchors', list(heads), 'cuts', len(merged), flush=True)

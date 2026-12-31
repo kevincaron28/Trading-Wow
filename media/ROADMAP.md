@@ -79,9 +79,9 @@ Size: **S** under half a day, **M** about a day, **L** several days, as rough gu
 Kevin asked for these on Dec 20 as plans for a future update. Nothing here is built, and nothing goes public until Kevin
 has seen or heard a first private sample. The hard rules in `media/AI_HANDOFF.md` apply as for every other item.
 
-- [ ] **28. Weekly GoldCandle podcast on Spotify.** An 8 to 12 minute audio version of the weekly reset: Grix hosts, Zip reacts, made from the same weekly recap file as the Tuesday Short, with no video render. Free tools and free hosting only. Who: Claude builds; Kevin answers the questions below and owns the Spotify account. Size: L. Status: planned (Kevin, Dec 20: "plan the podcast and add to roadmap for a future update"). Dec 22: step 1 built (Kevin: "start the weekly podcast in parallel"): `media/podcast.py` (Grix hosts, Zip reacts, Fenwick reads the market index, Mags the flips, crafts and raid supplies), `podcast_cover.py` (3000 px), `podcast_feed.py` (RSS for hosting B, not uploaded), `voice_compare.py` (Kevin: "refine voices before the podcast ... less robot") and two private workflows; a full week reads in about 5 minutes until the news and faction gap segments are added. Next: Kevin picks the voice and answers the questions below; the suggested defaults are 8 to 12 min, Grix and Zip with Fenwick on news weeks, hosting B, Tuesday noon, Spotify first, "GoldCandle Weekly", kcaronprojects@gmail.com Dec 23: a private episode passed every Apple and Spotify check and the feed fixes merged (PR 391); Kevin: "i love the podcast", "Start posting": posting on (switch file `GOLDCANDLE_PODCAST_AUTOPOST`, PR 395), first public episode Tuesday Dec 29 at noon Toronto. Spotify step: N5.
+- [x] **28. Weekly GoldCandle podcast on Spotify.** An 8 to 12 minute audio version of the weekly reset: Grix hosts, Zip reacts, made from the same weekly recap file as the Tuesday Short, with no video render. Free tools and free hosting only. Who: Claude builds; Kevin answers the questions below and owns the Spotify account. Size: L. Status: planned (Kevin, Dec 20: "plan the podcast and add to roadmap for a future update"). Dec 22: step 1 built (Kevin: "start the weekly podcast in parallel"): `media/podcast.py` (Grix hosts, Zip reacts, Fenwick reads the market index, Mags the flips, crafts and raid supplies), `podcast_cover.py` (3000 px), `podcast_feed.py` (RSS for hosting B, not uploaded), `voice_compare.py` (Kevin: "refine voices before the podcast ... less robot") and two private workflows; a full week reads in about 5 minutes until the news and faction gap segments are added. Next: Kevin picks the voice and answers the questions below; the suggested defaults are 8 to 12 min, Grix and Zip with Fenwick on news weeks, hosting B, Tuesday noon, Spotify first, "GoldCandle Weekly", kcaronprojects@gmail.com Dec 23: a private episode passed every Apple and Spotify check and the feed fixes merged (PR 391); Kevin: "i love the podcast", "Start posting": posting on (switch file `GOLDCANDLE_PODCAST_AUTOPOST`, PR 395), first public episode Tuesday Dec 29 at noon Toronto. Spotify step: N5. Done: live. First public episodes came out on time: English Dec 29, French Dec 30.
 - [ ] **29. Grix and the show inside the GoldCandle app.** The latest episode, Grix's weekly take and Grix as the app's guide, inside the app (this repo: `src/`, Android through Capacitor, version 1.7.0). Who: Claude builds; Kevin picks the pieces and approves screenshots. Size: M for the first app update, L for everything. Status: planned (Kevin, Dec 20: "a way to integrate grix and this project in the goldcandle app"). Dec 22: piece 1 is done another way (the app's Today's show card and episode list read `shows.json`, Dec 21). Next step: pieces 2 and 3 together in one app update (Grix's weekly take on the recap screen, Grix on the welcome tour and empty screens), English Grix lines, linking out to YouTube so the privacy policy stays as it is; screenshots for Kevin before any release
-- [ ] **51. Profession leveling calculator in the GoldCandle app.** Pick a profession, your skill and your goal, and get the cheapest crafts to level it at today's prices on your own auction house, with one shopping list (plan below). Who: Claude builds; Kevin approves screenshots before a release. Size: M for the first version, L for everything. Status: merged Dec 26 on Kevin's word (PR 450: eight crafting professions, recipe source choice, backup crafts, shopping list and the copied line for the addon). Mining with smelting, Herbalism, Skinning and Fishing are built on branch `claude/level-up-gathering`, so all twelve professions are in (Kevin, Dec 26: "make sure all professions are in the level up calculator we didnt foget any primary or secondary"), waiting for his yes to merge. The website copy and app 1.9.0 wait for the addon's paste box (GL1) and his yes (Kevin, Dec 25: "add to goldcandle application roadmap, a level up profession calculator like wowcraft.io"). Next step: merge on his yes, then the "Still to do" list in the plan.
+- [ ] **51. Profession leveling calculator in the GoldCandle app.** Pick a profession, your skill and your goal, and get the cheapest crafts to level it at today's prices on your own auction house, with one shopping list (plan below). Who: Claude builds; Kevin approves screenshots before a release. Size: M for the first version, L for everything. Status: merged Dec 26 on Kevin's word (PR 450: eight crafting professions, recipe source choice, backup crafts, shopping list and the copied line for the addon; PR 455: Mining with smelting, Herbalism, Skinning and Fishing, so all twelve professions, Kevin, Dec 26: "make sure all professions are in the level up calculator we didnt foget any primary or secondary"). Players don't have it yet: app 1.9.0 and the website copy are ready (`docs/play/release-1.9.0.md`) and wait for his yes, after the addon version with the paste box (GL1) is out (Kevin, Dec 25: "add to goldcandle application roadmap, a level up profession calculator like wowcraft.io"). Next step: merge on his yes, then the "Still to do" list in the plan.
 
 #### Plan for item 28: the weekly podcast
 **What it is.** An audio show each week, after the US reset recap is ready. Grix reads the week's verified figures and
@@ -211,7 +211,7 @@ prices and recipe data built from the game's tables. Copy no text, layout or dat
 - The copied line is `GC1;<name>;<item id>x<units>@<most copper each>;...;#<items>`, agreed with the addon side
   (`docs/GOLDCANDLE_LIST_FORMAT.md` in the Guilded repo). The most to pay is today's price plus 10%.
 
-**Every profession, built Dec 26 (branch `claude/level-up-gathering`).** WoW Forever has nine primary and three secondary professions
+**Every profession, built Dec 26 (PR 455, merged).** WoW Forever has nine primary and three secondary professions
 (Icy Veins and Warcraft Tavern list the same twelve; the game's recipe tables hold no other, only the rogue's Poisons, a class skill). Jewelcrafting, Inscription and Archaeology
 aren't in it.
 - Mining: smelts bought ore from 1 to 140 and 155 to 185, where a smelt gives points, and says what to mine for the rest; one tick
@@ -308,7 +308,9 @@ yourself when that is cheaper; 7-day average prices for a steadier plan; what a 
 - Skill-up chances in WoW Forever: the yellow to grey curve is an estimate, in the addon and on WoWCraft alike. The
   addon could count real skill-ups to test it.
 - WoWCraft lists a "Working Overtime" bonus that raises skill-up chances. Confirm it in game before adding it.
-- Which recipes need a placed camp station, and training costs per rank.
+- Which recipes need a placed camp station.
+- Training costs per rank: known since Dec 27 for all twelve professions (5 silver, 50 silver and 5 gold at trainers, 1 gold for
+  a book; sources in `src/lib/leveling.ts`). What a trainer asks for each recipe is still only in the addon's saved data.
 - Big shopping lists push prices up: the total uses one price per item, so it is a low estimate when little is listed.
 
 ### Phase 6: Kevin's Dec 21 notes and an outside review
@@ -337,12 +339,12 @@ owner-dashboard PR 11 (real show names, all four socials, no stale cards, no Tik
 
 - [x] **39. Watch the first real redo.** The redo path (`redo` and `render-again` jobs in `goldcandle-studio3d-show.yml`, `studio3d/render_redo.py`) has not met a real failed part yet; no part failed in the test show. When one does, check that the run lists it, renders it again, composes and posts, and that the render watch neither restarts nor reports it (`render_watch.decide` skips runs whose publish succeeded). Who: Claude. Size: S. Status: open. Done Dec 23: the first real redo came in private test run 51250960510 (branch claude/goldcandle-studio-test-combo, 26 parts): parts 20 and 22 were cancelled when their GitHub machines dropped, `redo` logged "24 of 26 parts delivered their frames; redoing 2", both `render-again` parts rendered, and compose made the show. Publish was skipped only because it was a branch test (publish runs for scheduled runs on main). The render watch never looks at branch or hand-started runs (`render_watch.watched`), and on main it skips runs whose publish succeeded.
 - [x] **40. Package cache is used.** The first render part on each new GitHub image downloads from Ubuntu's mirror and saves the files (`studio-tools/debs`, cache key `render-debs-v1-<image>`); later parts should log "System packages installed from the kept copies". Check one show's part logs; if they still download, see `studio3d/ci/setup.sh`. Who: Claude. Size: S. Status: open. Done Dec 23: in run 51275543594 every render part logged "Cache hit for: render-debs-v1-ubuntu24-20261129.29.1" and "System packages installed from the kept copies".
-- [ ] **41. Dashboard screen tests.** The Playwright UI tests in owner-dashboard (`tests/*-ui.cjs`, `tests/ui-smoke.cjs`) could not run in the cloud session (no browser). Run them on the PC once and fix anything the hidden TikTok card or the new social cards broke. Who: Claude (PC session). Size: S. Status: open.
+- [x] **41. Dashboard screen tests.** The Playwright UI tests in owner-dashboard (`tests/*-ui.cjs`, `tests/ui-smoke.cjs`) could not run in the cloud session (no browser). Run them on the PC once and fix anything the hidden TikTok card or the new social cards broke. Who: Claude (PC session). Size: S. Status: open. Done: they run on GitHub with every change to the dashboard (`.github/workflows/dashboard.yml` there) and pass.
 - [ ] **42. Check the dashboard shows the next show right.** On the next alert or daily, the "being made" card should show the real name and YouTube title (from the run's `Show:` job), and the posted list should show YouTube, TikTok, Instagram and Facebook. Who: Kevin looks, Claude fixes. Size: S. Status: open.
 - [x] **43. Release times and the show queue (Dec 22, live).** Kevin asked (Dec 22, about 02:59 UTC) to stagger the shows around raid nights and peak viewing, to see the shows waiting in line, and for the dashboard to list only real problems. Built: Trading-Wow PR 280 (`media/release.py`: shows render when their data is ready and go public at set Toronto times, raid prep 4:30 PM, daily 6 PM, weekly Tuesday 8 PM, faction show Sunday 7 PM, alerts and news at once; switch `GOLDCANDLE_RELEASE_TIMES=off`; the catch-up job posts at the time; `show-queue.json`; old render alerts close through the run's plan) and owner-dashboard PR 12 ("Waiting in line", start and public times, stopped shows only while their alert is open). Merged Dec 22 09:38 UTC on Kevin's "Merge both" (Trading-Wow 56d3751, dashboard 952dd01). Dashboard deployed 09:43 UTC by the PC session (Cloudflare version 40a90780, A1 files copied, old copies kept as `.before-952dd01`). The shows feed (dispatched 09:50 UTC because the :47 schedule lagged) wrote `schedule`, `release_times`, `queue` and `render_minutes` to goldcandle-status.json: daily starts 7:30 AM and goes public 6 PM, raid prep 12:30 PM and 4:30 PM, weekly Tuesday 10:30 AM and 8 PM, faction show Sunday 12:30 PM and 7 PM. Left: (a) check today's daily goes public at about 6:00 to 6:10 PM Toronto on YouTube, TikTok, Instagram and Facebook, and that the catch-up job posted it, not the show run; (b) `render_minutes` only had `alert` (32) on Dec 22, because recent runs of the other kinds failed or were re-runs, so the dashboard uses its 75 min default for them; check it fills in after a few good runs; (c) the first AUTO plan run writes `show-queue.json`, check the "Waiting in line" box then. Who: Claude. Size: S. Status: live, checks left. Dec 22 later: Kevin asked again for fresh figures ("some information will be out of date"), so PR 317 (merged on his "Merge 317") moved the times: daily 11 AM and raid prep noon (raid prep now starts 9:30 AM, after the daily), faction show starts 4:30 PM and airs 7 PM, weekly Tuesday 8 PM unchanged. Dashboard fallback in owner-dashboard PR 14. Check (a) now means today's or the next daily going public right when its render ends (11 AM had passed) and at 11 AM from Dec 23. Done: merged Dec 22 (PR 280, times moved in PR 317) after Kevin's yes. The checks listed above are left. Dec 23: Kevin asked for the weekly to go out a lot sooner (it finished about 2 AM and would have waited until 8 PM), so the set times are dropped: regular shows post when finished, held to 7 AM Toronto in the night (merged Dec 23, PR 346; owner-dashboard follow-up reads `release_rule`).
-- [ ] **Install steps can't hold a show (Dec 23).** The price alert's plan job sat 59 minutes in a plain `apt-get` step (run 388, alert 405), and the check before it 26 minutes (run 378), so every show behind them waited. `media/ci/apt_install.sh` gives each try a time limit and tries again; the live show and 3D episode jobs use it, tested in `media/test_apt_install.py`. Who: Claude. Size: S. Status: merged Dec 23 (PR 408) on Kevin's word. Seen Dec 24 and 25: it held run 453 (13 minutes, then installed) and ended run 484 after 15 minutes instead of an hour; the next item removes the download.
-- [ ] **Show jobs keep their Ubuntu packages (Kevin asked about alert 436, Dec 25).** Live show run 484 (5:06 AM Toronto) failed because Ubuntu's mirror stalled through all three tries of `media/ci/apt_install.sh`, about 15 minutes; run 453 the day before got through in 13. No show was due in run 484 and the render watch's restart worked a minute later. The render parts already install from kept copies (item 40), so the plan, prepare, stage, stills and compose jobs now do too (`.github/actions/kept-packages`), and the code checks as well. Who: Claude. Size: S. Status: built Dec 25 (branch `claude/goldcandle-kept-packages`), merge on Kevin's word. Left: check the first show after the merge logs "Installed from the kept copies" in its plan job.
-- [ ] **The app's episode list survives a YouTube outage (Kevin asked about a failed run, Dec 23 night).** "GoldCandle shows feed (app episode list)" fails whenever YouTube's public channel feed answers with an error (HTTP 503 in run 51539256820). On Dec 24 it failed 15 times between 01:56 and 07:48 UTC, with good runs in between, and every finished run from 08:07 to 10:07 UTC passed; the nights of Dec 22 and 23 had failures too. The posting of shows doesn't use this list. A fix is in PR 416 (branch `claude/shows-feed-youtube-outage`). Who: Claude. Size: S. Status: PR open, merge on Kevin's word.
+- [x] **Install steps can't hold a show (Dec 23).** The price alert's plan job sat 59 minutes in a plain `apt-get` step (run 388, alert 405), and the check before it 26 minutes (run 378), so every show behind them waited. `media/ci/apt_install.sh` gives each try a time limit and tries again; the live show and 3D episode jobs use it, tested in `media/test_apt_install.py`. Who: Claude. Size: S. Status: merged Dec 23 (PR 408) on Kevin's word. Seen Dec 24 and 25: it held run 453 (13 minutes, then installed) and ended run 484 after 15 minutes instead of an hour; the next item removes the download. Done: the item below removed the download itself.
+- [x] **Show jobs keep their Ubuntu packages (Kevin asked about alert 436, Dec 25).** Live show run 484 (5:06 AM Toronto) failed because Ubuntu's mirror stalled through all three tries of `media/ci/apt_install.sh`, about 15 minutes; run 453 the day before got through in 13. No show was due in run 484 and the render watch's restart worked a minute later. The render parts already install from kept copies (item 40), so the plan, prepare, stage, stills and compose jobs now do too (`.github/actions/kept-packages`), and the code checks as well. Who: Claude. Size: S. Status: built Dec 25 (branch `claude/goldcandle-kept-packages`), merge on Kevin's word. Left: check the first show after the merge logs "Installed from the kept copies" in its plan job. Done: merged Dec 25 (PR 437). Seen Dec 31 in a live show run's plan job: "Installed from the kept copies".
+- [x] **The app's episode list survives a YouTube outage (Kevin asked about a failed run, Dec 23 night).** "GoldCandle shows feed (app episode list)" fails whenever YouTube's public channel feed answers with an error (HTTP 503 in run 51539256820). On Dec 24 it failed 15 times between 01:56 and 07:48 UTC, with good runs in between, and every finished run from 08:07 to 10:07 UTC passed; the nights of Dec 22 and 23 had failures too. The posting of shows doesn't use this list. A fix is in PR 416 (branch `claude/shows-feed-youtube-outage`). Who: Claude. Size: S. Status: PR open, merge on Kevin's word. Done: merged Dec 24 (PR 416); no failed feed run from Dec 25 to 31.
 
 ### Phase 8: sound and set (Dec 22)
 - [x] **43. Softer goblin sound (Kevin, Dec 22: "the intro jiongle is a bit agressive", picked "A: Counting house").** Built in PR 276: the counting house opening (padded bell, lute over a squeezebox, coins) about 2.5 LU under the voice, gentler turns, coins, alarm, sign-off and bed in `media/goblin_audio.py`. Left: merge PR 276 on Kevin's word, then listen to the first real show with Grix's voice (the samples used a plain stand-in voice) and adjust `INTRO_GAIN` if the opening is too quiet or too loud. The two openings he didn't pick (`harbour_horn`, `tinker_box`) stay in the code (`GOLDCANDLE_INTRO`); `GOLDCANDLE_SOUND=classic` brings back the Dec 19 set. Samples: /mnt/project-files/goldcandle-audio-2026-12-21/. Who: Claude. Size: S. Done: merged Dec 22 (PR 276) after Kevin's yes.
@@ -555,11 +557,11 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   Tanning Rack and others) unlock at skill 20, and advanced ones come from Blueprints that dungeon bosses drop. Add a Camp
   index next to Cooldown Crafts, and show Blueprint prices when they are listed. Whether Blueprints can be sold is not
   confirmed, so check in game first. Size: S. Free. Done: merged Dec 23 (PR 364): a Camp list in the app next to Cooldowns (cost, sale after the house cut, profit per craft, Blueprint price) from 39 camp objects and 26 Blueprints found in the game's own tooltips (`collector/build-camp.ts`); Blueprints sell (all 26 listed on every US house on Dec 23); Camp & stations watchlist v4 adds the 31 missing items; method in `docs/INDEXES.md`. The app shows it from its next release.
-- [ ] **F8. Safer mail in the addon.** Blizzard can put a "Temporary Economy Hold" on accounts that receive gold it suspects
+- [x] **F8. Safer mail in the addon.** Blizzard can put a "Temporary Economy Hold" on accounts that receive gold it suspects
   was bought (no trade, mail, guild bank or auction house, usually 72 hours), and players on the forums worry about being
   sent gold on purpose. The addon's Open all could pause on gold from a character that isn't yours, a guildmate or a known
   buyer, and ask first. It never blocks; it asks. Size: S. Free. Status: built Dec 26 in Guilded PR 1971 (Open all asks before it
-  takes gold from someone you don't know), not merged and not seen in game yet; waits for Kevin's yes.
+  takes gold from someone you don't know), not merged and not seen in game yet; waits for Kevin's yes. Done: merged Dec 26 (Guilded PR 1971) and public in the addon's 0.8.0 beta, with a switch in Settings.
 - [x] **F9. Legacy talents and supply.** Bountiful Harvest gives gatherers more herbs, ore and leather; Reagent Economy removes
   reagent costs from class spells. A research note and one show segment on what our data shows for gathered materials and
   vendor reagents since launch, with no cause claimed. Size: S. Free. Done: merged Dec 23 (PR 374): note `docs/LEGACY_SUPPLY.md` (Blizzard's own words on both talents; Nov 18 to Dec 23 on the US PvP Horde house: herbs -24.8%, ores and bars +1.0%, leather -53.6%; reagents mixed and thin) and an optional GATHERED MATS card in the daily when herbs, ore and leather all moved the same way by 5% or more in seven days (`media/gathering.py`, about 6 of 29 days). No cause claimed. Switch `GOLDCANDLE_GATHERING=off`.
@@ -569,10 +571,10 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
 - [ ] **F11. Black Market Auction House watch.** The BMAH sits at Powderfuse Port in the Riverglades and sells Dungeon Set 1
   gear, pets and tabards. Blizzard's API doesn't list it as far as we know, so it would need players' addons to record what
   they see and share it through Guilded. Size: L. Free, but depends on players opting in. Not buildable from here (Dec 23): Blizzard's API doesn't list the Black Market Auction House, so it needs players' addons to record and share what they see (the addon lives in the Guilded repo), and players opting in. Size L; waits for Kevin to want the addon side.
-- [ ] **F12. Transmog collectors.** Forever adds a transmogrifier, appearances from dungeon drops for the whole group, and some
+- [x] **F12. Transmog collectors.** Forever adds a transmogrifier, appearances from dungeon drops for the whole group, and some
   rare cosmetic-only items. A Transmog watchlist of bind-on-equip items whose price sits well above their stats' value, once
   we can tell which those are. Size: M. Free. Checked Dec 23: tooltips mark bind-on-equip on 4,539 of 6,029 gear items, but nothing in the repo turns stats into gold, so "well above its stats' value" can't be computed yet. Needs a reference first (for example the median price of the same slot, armour type and item level), and random-suffix gear shares one item ID, which mixes prices. Status: built Dec 26, branch
-  `claude/goldcandle-transmog`, waits for Kevin's yes: the reference is gear just as good (same slot and type, stats, armor and damage
+  merged Dec 26 (PR 457, Kevin: "Merge all six"); players see it with app 1.9.0 and its website copy: the reference is gear just as good (same slot and type, stats, armor and damage
   within 5%, about the same level), and `collector/build-transmog.ts` writes the 57 pieces that cost four times that or more and sell
   every day to `src/data/transmog.ts`, the app's new "Collector looks" list. Items with random suffixes, special effects or weapon
   skill are left out. The list never says why a piece is dear: the look is our reading of it. Later: [ ] run it again now and then
@@ -618,8 +620,8 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   midnight), then its own day ended. Now a daily, weekly or raid prep counts as due two hours after its normal start at the
   latest and then goes before any news Short (`show_pick.latest_start`), the soonest deadline first among late shows. Posting shows render on GitHub only (30 machines on Pro):
   the Dec 22 Dragonbreath Short took 6.5 hours when the PC stopped part-way. The file GOLDCANDLE_SHOW_USE_PC brings the PC back.
-- [ ] **F18. Two lines: scheduled shows in one, price alerts and news in the other (Dec 23, from Kevin's ask to run the late
-  weekly beside the daily).** Built Dec 26, PR waits for Kevin's yes. A show takes about 85 minutes, only 36 of them on many
+- [x] **F18. Two lines: scheduled shows in one, price alerts and news in the other (Dec 23, from Kevin's ask to run the late
+  weekly beside the daily).** Merged Dec 26 (PR 452, Kevin: "Merge all six"). A show takes about 85 minutes, only 36 of them on many
   machines, and everything else due waited for all of it. Now each line has its own queue (`media/show_queue_lines.py`,
   `show_pick.py --line`, one show at a time in each) and picks only its own kinds, so both can never make the same show. A news
   Short that starts while a scheduled show is still rendering takes the 10 machines left over, so the scheduled show is never
@@ -634,7 +636,7 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   waited for days. Now a show's first release takes Instagram with it, missed videos go newest first three hours after the
   last Reel in four windows a day, and the catch-up report names every video still waiting (`media/catch_up.py`).
 
-- [ ] **F20. Week in Gold up for the Tuesday maintenance, Semaine en Or at noon (Kevin, Dec 24: "make weekly finish earlier on Tuesdays instead?
+- [x] **F20. Week in Gold up for the Tuesday maintenance, Semaine en Or at noon (Kevin, Dec 24: "make weekly finish earlier on Tuesdays instead?
   in best world we get them during patch server downtime").** The US servers go down Tuesday at 10 AM Toronto for an hour
   (noon on Dec 8). A weekly renders in 1 h 20 to 2 h 50. Week in Gold goes public at 9:50 AM, Semaine en Or at noon (Kevin, Dec 24:
   "semaine en or fix so it airs at an optimal time tuesday noonish"). Kevin, Dec 24: "Start weeklies later" (they had started at 12:30 AM
@@ -645,7 +647,7 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   if they dont start on time"); the render watch starts either one again 20 minutes after its time. Podcasts, the app and the economy page keep
   the full reset-to-reset week, so their figures can differ a little from the shows'. Left: check on Dec 29 that
   they were up by 10 AM and 12:05 PM with the same figures, then tick this. The owner dashboard lists one time for the weekly (the
-  English one); a row for the French one needs a small change there. Later idea, not asked: in a week with a big patch, open on what the patch does.
+  English one); a row for the French one needs a small change there. Later idea, not asked: in a week with a big patch, open on what the patch does. Done: both came out on time on Dec 29. Still open: a dashboard row for the French one.
 
 - [x] **F21. Daily, raid prep and faction show in the evening, with fresh prices (Kevin, Dec 24: "review our schedule for every show",
   then "move all three but make sure information doesnt start stalle to long if a show stayts a couple hours without posting after
@@ -727,7 +729,7 @@ Kevin, Dec 23: "Should we add shows for the other auction houses or a french sho
 ideas to make this polished and professional? (free ai)", then "Start both" (French weekly and the AI pass) and "Build both"
 (playlists and a long weekly). Labelled N1, N2 ... so they never clash with other numbers.
 
-- [ ] **N1. French weekly recap, "Semaine en Or".** The same verified week as Week in Gold, in standard French: French
+- [x] **N1. French weekly recap, "Semaine en Or".** The same verified week as Week in Gold, in standard French: French
   script and gated French line bank (`studio3d/show_fr.py`), Kokoro French voices, French captions and screen words,
   Blizzard's French item names, g/s/c kept. One render a week, only 2:00 to 8:30 UTC after the English weekly is made and
   when nothing else is due; public at 7 AM Toronto. YouTube only, into the French playlist; no new social accounts.
@@ -751,7 +753,7 @@ ideas to make this polished and professional? (free ai)", then "Start both" (Fre
   goblin line; "gobelins" heard as "goblins". The wall screen showed "US • PVP HORDE" in run 409 (fixed on the branch, not yet
   seen in a render). Left: [ ] merge on Kevin's yes, [ ] "Saphir" in the hook and "Gentepression" (more spoken spellings, or
   drop that goblin line), [ ] his OK of the first episode, then the switch file on main. Later ideas: [ ] a French look for the host's model (a different jacket or hat), [x]
-  the in-game event card (N6) in French (Dec 26, see N6). Samples: `goldcandle-french-weekly/`.
+  the in-game event card (N6) in French (Dec 26, see N6). Samples: `goldcandle-french-weekly/`. Done: on since Dec 24 on Kevin's yes, YouTube only; the first public episode came out on time on Dec 29. The French look for the host is only an idea.
 - [ ] **N2. Free AI wording pass.** `studio3d/script_polish.py` rewords each English show's lines once at plan time, before
   voicing, with a free open model on the plan runner (llama.cpp and Qwen2.5-1.5B-Instruct, Apache-2.0; GitHub Models closed
   July 30, 2026). Hard gate per line: figures unchanged and in order, names kept and none added, up/down and fact words kept,
@@ -794,7 +796,7 @@ ideas to make this polished and professional? (free ai)", then "Start both" (Fre
   `goldcandle-long-weekly.yml` after the Tuesday podcast run). The 3D weekly Short stays the Short (TikTok, Instagram,
   Facebook, Shorts). Posting: YouTube only, once the switch file `GOLDCANDLE_LONG_WEEKLY` is on main (off). Who: Claude;
   Kevin watches the first one and says yes. Size: M. Status: PR 394. Samples: `goldcandle-roadmap-2026-12-23/long-weekly/`. Merged Dec 23 (PR 394), off until Kevin watches the first one.
-- [x] **N6. In-game events in the shows (Kevin, Dec 23: "we should also mention in game wow events? like winter veil etc in episodes when they start when they end important things to do in the event or things not to miss").** An IN-GAME EVENT card in the daily (first day, the two days before the last, last day) and the weekly Short, an event segment in the podcast (dates, highlights, what not to miss before it ends, the event basket's moves), and first and last-day hellos. Facts only from Blizzard's post via `src/data/events.json` highlights (Winter Veil from news 24315750, its WoW: Forever section); basket moves only from our prices, no causes, no advice. `media/game_events.py`. Switch `GOLDCANDLE_EVENTS=off`. Stills: `goldcandle-roadmap-2026-12-23/events/`. Who: Claude. Size: M. Done: merged Dec 23 (PR 400). Dec 26, branch `claude/goldcandle-events-fr`, waits for Kevin's yes: the French weekly says the event with its French name, Blizzard's dates and one thing to do (`french.event_scene`, `show_fr.py`), and the long weekly gives the podcast's event segment its own name and cards (`long_weekly.event_card`). After merge: look at the Tuesday Dec 29 French show (event ends Saturday, January 2).
+- [x] **N6. In-game events in the shows (Kevin, Dec 23: "we should also mention in game wow events? like winter veil etc in episodes when they start when they end important things to do in the event or things not to miss").** An IN-GAME EVENT card in the daily (first day, the two days before the last, last day) and the weekly Short, an event segment in the podcast (dates, highlights, what not to miss before it ends, the event basket's moves), and first and last-day hellos. Facts only from Blizzard's post via `src/data/events.json` highlights (Winter Veil from news 24315750, its WoW: Forever section); basket moves only from our prices, no causes, no advice. `media/game_events.py`. Switch `GOLDCANDLE_EVENTS=off`. Stills: `goldcandle-roadmap-2026-12-23/events/`. Who: Claude. Size: M. Done: merged Dec 23 (PR 400). Dec 26, merged (PR 454, Kevin: "Merge all six"): the French weekly says the event with its French name, Blizzard's dates and one thing to do (`french.event_scene`, `show_fr.py`), and the long weekly gives the podcast's event segment its own name and cards (`long_weekly.event_card`). After merge: look at the Tuesday Dec 29 French show (event ends Saturday, January 2).
 - [ ] **N5. Spotify for the podcast.** After the first public episode (Tuesday Dec 29), claim the show on Spotify for
   Creators with the feed `https://data.kcaron.top/podcast/feed.xml` and the code Spotify emails to kcaronprojects@gmail.com.
   Kevin, Dec 23: he'll connect that Gmail so a session can paste the feed and read the code; accepting Spotify's terms stays
@@ -839,11 +841,11 @@ Labelled A1, A2 ... so they never clash with other numbers.
   faction gap no longer repeat the hook's percent either (the gap says each side's sales a day instead). Preview:
   `studio3d/alert_preview.py` and workflow `goldcandle-alert-preview.yml` (text only, never posts). Who: Claude. Size: M.
   Status: done, merged Dec 23 (PR 411). Left: read the first real alert made with it.
-- [ ] **A2. Related items.** Built Dec 26 with A3 (`media/alert_context.py`), PR waits for Kevin's yes. SAME RECIPES card: what the
+- [x] **A2. Related items.** Merged Dec 26 with A3 (`media/alert_context.py`; PR 453, Kevin: "Merge all six"); look at the first alert that carries a card. SAME RECIPES card: what the
   alert's item is made of, or what is made with it, when that moved 10 percent or more the same way in the same 24 hours (real
   case, Dec 24: Cerulean Dye up 53 percent, its Frilled Lichen up 29). From `src/data/recipes.json` and each item's hourly
   rows; vendor items, copper prices and items that hardly sell are left out. No collector change was needed. Who: Claude. Size: M.
-- [ ] **A3. Whether it holds.** Built Dec 26, same PR. PAST JUMPS card: how often the item's daily price sat 50 percent or more from
+- [x] **A3. Whether it holds.** Merged Dec 26, same PR (453). PAST JUMPS card: how often the item's daily price sat 50 percent or more from
   the week before, and how fast half of that was gone (real cases: Scorpok Pincer, Dec 25: twice before in 38 days, half gone by
   the next day both times; Elemental Earth: 3 times, within 2 days). Past facts only, no forecast. The alert keeps its length: when
   time is short the PRICE TRAIL goes first. `GOLDCANDLE_ALERT_CONTEXT=off` turns both off. Left out on purpose: naming an in-game
@@ -895,10 +897,10 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   Size: S to M. Status: passed to the studio work (PR 294 owns the camera files). Done: wall dimmed behind heads (PR 294, Dec 22) and a clear screen wall (PR 345, Dec 23).
 - [x] **P9. Fenwick's hands and Mags.** Fenwick's resting hands float over the curved desk (A5, still 3), and no show since
   Dec 21 has had Mags (A8), so his emotes, lights and close-up are untested. Severity: medium. Size: M. Status: open as A5 and A8. Done: guests' hands on the curved desk (PR 311) and Fenwick at the desk (PR 324), merged Dec 22; Mags checked in the Dec 22 raid test show (A8).
-- [ ] **P10. Skin and faces.** Grix's skin is one flat lime, his nose reads as a separate beige piece, and Fenwick's head is large
+- [x] **P10. Skin and faces.** Grix's skin is one flat lime, his nose reads as a separate beige piece, and Fenwick's head is large
   for his shoulders in his close-up. The Grix friendly-look work (anchors thread, Dec 22) covers Grix; check Fenwick, Zip and Mags
   against the same look once it lands. Severity: medium. Size: M. Status: built Dec 26, branch
-  `claude/goldcandle-faces`, waits for Kevin's look at the stills and his yes: `studio3d/team_look.py` (stage pass, guests only) gives
+  `claude/goldcandle-faces`, merged Dec 26 (PR 456, Kevin: "Merge all six", after the stills): `studio3d/team_look.py` (stage pass, guests only) gives
   Zip red-orange hair instead of salmon and a plain shirt front, Mags dark hair and a red suit at the shoulders instead of
   grey and pink, all three one clean brow each instead of a row of beads, and a softer nose edge; Fenwick's head is a tenth
   smaller on wider shoulders (`news_team.py`). `GOLDCANDLE_TEAM_LOOK=0` turns the stage pass off. After merge: look at the
@@ -1055,10 +1057,33 @@ real goblin room.
     it speaks of lights up, and the line is shorter.
   - [x] **P28e (PR 465).** Zip's close-up: the flat green slab and the cut-off "MARKET NOW" behind him are gone, and the captions pass above his
     eyes. Check on air: the first price alert after the merge.
+  - [x] **P28f.** The faction show's price card (Dec 27, Kevin: "Fix the price card"): on the narrow card the first bar covered HORDE and
+    the second one the sales line. The bars get their room now: a short name stays on one line, the headline shrinks if it must,
+    and the bars turn thinner last. A test holds every word clear of the bars. Check on air: the faction show of Sunday Jan 3.
   Later, not built: [ ] move the index board later in the daily, or drop it on quiet days, if the retention curve still falls there
   (Dec 21 lost the most viewers on it); [ ] the opening on yesterday's call holds today's story back about 7 seconds, look at its
   retention before changing it (Kevin approved it Dec 26); [ ] the lower third of the frame is empty while a card is up; [ ] candles
   still stand partly behind Grix's head; [ ] see Mags (raid prep, Dec 29), Fenwick and the French weekly (Dec 29) on air.
+- [ ] **P29. First videos after P28, and a fuller look at the week (Kevin, Dec 27, 9:30 PM: "analyse latest videos and anything we
+  should polish or modify or change?").** Four frames a second through the Dec 27 faction show, daily and price alert, the Dec 25 raid
+  prep and the Dec 23 Rogue news; cuts, words per second, loudness and spoken prices checked against the data. P28's five fixes hold.
+  Three new mistakes, built, one PR per letter, **waiting for Kevin's yes**. Stills: `/mnt/project-files/goldcandle-polish-2026-12-28/`.
+  - [ ] **P29a (PR 468).** The alert said "It jumped like this once before in 40 days" right after a line with five jumps that week: the hours of
+    the week are counted first now ("It already jumped like this 5 times this week. Each jump was over within 4 hours.").
+  - [ ] **P29b (PR 469).** Grix's ear, 11 cm from the lens, swung over Zip's face twice: nobody else is in front of the camera on his close shots.
+  - [ ] **P29c (PR 470).** "That is its daily low" at 17g 74s, an hour after 17g 40s: only said when no hour on the card was lower.
+  Five bigger changes, built overnight on Dec 28 as stills, one PR per letter, **waiting for Kevin's yes** too. Raid prep's cut item names
+  ("Flask of S...") were on the first list by mistake: PR 441 had fixed them on Dec 26, after the raid prep that was watched.
+  - [ ] **P29d (PR 471).** Captions split "twenty four hours", so "four hours." stood alone: "24 hours" stays together.
+  - [ ] **P29e (PR 472).** The daily's top item got no price card when its line was short (Loom, Dec 27; the faller got one): the line opens
+    on the card.
+  - [ ] **P29f (PR 473).** The faction show aired one item while its bar promised Blackwater: the best deal on each side, one call for both,
+    and the bar names the houses shown.
+  - [ ] **P29g (PR 474).** The index line, where dailies lost 30, 40, 18 and 4 of 100 viewers, says two sectors (8 s to about 5).
+  - [ ] **P29h (PR 475).** No hello on ordinary days (3 to 5 s): seven Shorts' curves (39 to 105 views each) had lost 37 of 100 viewers by
+    second 10. The room shot stays with the hook's question; the hello stays on holidays, reset days and an event's first and last day.
+    After the merge: compare the curves of ten Shorts with these.
+  Watch numbers behind this: YouTube views, median: Blizzard news 251 (7 videos), raid prep 96 (3), daily 49 (9), price alert 48 (7).
 - [ ] **P23. Views from every account (Kevin, Dec 23: "a clear history of all my social views").** `media/social_log.py` adds
   TikTok, Instagram and Facebook views per post to the daily results log (`social-log.csv` on the `results` branch), read from
   Buffer with the key that already posts; Shorts that left the feed's 15 newest keep their daily row too; and a failed read of
@@ -1114,13 +1139,13 @@ One pull request each, so Kevin can say yes to them one by one.
   100 views, look again and bring Kevin one change; [ ] a line on the owner dashboard, its own yes.
 - [x] **G5. Own cover art for Price Alert and Faction Gap.** Status: merged Dec 26 (PR 446) on
   Kevin's word.
-- [ ] **G6. Script tests that never ran on GitHub (found Dec 26).** Twenty tests in seven files were skipped by goldcandle-checks:
+- [x] **G6. Script tests that never ran on GitHub (found Dec 26).** Twenty tests in seven files were skipped by goldcandle-checks:
   written below the `if __name__` block (`test_show_script`, `test_chart_react`, `test_joint_check`, `test_line_bank`,
   `test_show_shots`, `test_team_hands`), or in a file with no such block (`test_goblin_polish`). All run now, and
   `studio3d/test_every_test_runs.py` fails when a test is left out again. Two had been failing: one described raid prep
   before PR 411 (test corrected); the other was right, the weekly Short had lost its money tip (the flip scorecard) since
   PR 407. The tip now drops its "Best: ..." sentence before the whole story goes (`show_script.brief`; the card still
-  shows the best flip). Who: Claude. Size: S. Status: built Dec 26, PR waits for Kevin's yes.
+  shows the best flip). Who: Claude. Size: S. Status: merged Dec 26 (PR 451, Kevin: "Merge all six").
 
 ## Suggested order
 Items 2, 3 and 6 first (small and clearly wrong today), then 1, 4, 8 and 10 together as one sample for Kevin, then 7 so everything

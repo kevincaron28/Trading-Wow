@@ -531,3 +531,6 @@ body.fresh-data .row-price, body.fresh-data .symbol-price .money { animation: fr
 .shows-offline { margin: 0; }
 .shows-channel { margin: 12px 16px 24px; text-align: center; }
 .shows-channel a { color: var(--accent); font-weight: 600; }
+/* Rows without a picture (raid baskets, in-game events): the name takes the picture's column too. */
+.row-main.no-pill.no-lead { grid-template-columns: 1fr auto; }
+.row-main.no-lead .sub { white-space: normal; }

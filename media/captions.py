@@ -27,6 +27,8 @@ def _display(words):
             out[-1] = (out[-1][0], b, out[-1][2] + "\u00a0" + w); continue
         if bare == "hundred" and out and out[-1][2] == "one":
             out[-1] = (out[-1][0], b, "100" + tail); continue
+        if bare == "four" and out and out[-1][2] == "twenty":
+            out[-1] = (out[-1][0], b, "24" + tail); continue
         out.append((a, b, w))
     return out
 
