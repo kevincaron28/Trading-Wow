@@ -16,7 +16,7 @@ never about real money, and it is a fixed rule table, not an opinion model:
     raid desk speaks from the raider's side, who buys.
 
 RULES (scene label -> rule -> action). THIN = 100 sold a day, BW_THIN = 50 a day, FLIP_THIN = 15% spotted-to-target,
-CRAFT_THIN = 10% margin, RAID_MOVE = 10%.
+CRAFT_THIN = 10% margin, RAID_MOVE = 5% (10% until Dec 27).
 
   TOP GAINER (up)        at its daily/weekly high and under THIN a day   sell_high_thin  sell
                          at its daily/weekly high                       sell_high       sell
@@ -31,6 +31,7 @@ CRAFT_THIN = 10% margin, RAID_MOVE = 10%.
                          above                                          alert_sell      sell; buyers wait
                          below                                          alert_buy       buy
   CHEAPER ON <side>      always                                         gap_buy         buy on that side
+  CHEAPER ON, both ways  the second deal, for the pair                  gap_both        buy each on its side
   THROUGH BLACKWATER     under BW_THIN a day                            bw_skip         skip
                          otherwise                                      bw_flip         buy on the cheap side, sell at Blackwater
   FLIP OF THE DAY        target under FLIP_THIN above the spotted price flip_skip       skip
@@ -50,7 +51,8 @@ from __future__ import annotations
 import re
 from collections import namedtuple
 
-THIN, BW_THIN, FLIP_THIN, CRAFT_THIN, RAID_MOVE = 100, 50, 0.15, 10.0, 10.0
+# RAID_MOVE was 10: on Dec 25 the show opened on "Down 9.7 percent in a day" and Grix's call was "Steady price".
+THIN, BW_THIN, FLIP_THIN, CRAFT_THIN, RAID_MOVE = 100, 50, 0.15, 10.0, 5.0
 MAX_WORDS = 14
 
 Verdict = namedtuple("Verdict", "action rule line scene")
@@ -59,7 +61,7 @@ Verdict = namedtuple("Verdict", "action rule line scene")
 ACTION = {"sell_high_thin": "sell", "sell_high": "sell", "sell_thin": "sell", "sell_up": "sell", "sell_record": "sell",
           "buy_low": "buy", "buy_low_thin": "buy", "wait_down": "wait",
           "alert_scarce": "sell", "alert_sell": "sell", "alert_buy": "buy",
-          "gap_buy": "buy", "bw_flip": "flip", "bw_skip": "skip", "flip_go": "flip", "flip_skip": "skip",
+          "gap_buy": "buy", "gap_both": "buy", "bw_flip": "flip", "bw_skip": "skip", "flip_go": "flip", "flip_skip": "skip",
           "craft_go": "craft", "craft_skip": "skip",
           "raid_low": "buy", "raid_down": "buy", "raid_up": "wait", "raid_steady": "buy"}
 
@@ -109,6 +111,11 @@ PHRASES = {
                 "{side} is cheaper by {pct} percent: buy there.",
                 "Buy it on {side}: it's cheaper there.",
                 "Shop on {side} for this one."],
+    # Dec 28: the two deals of the faction show, one each way, get one call after the second.
+    "gap_both": ["Buy the first on {side}, the second on {other}.",
+                 "{side} for the first one, {other} for the second.",
+                 "Shop on {side} for the first, on {other} for the second.",
+                 "First one, buy on {side}. Second one, on {other}."],
     "bw_flip": ["Buy on {side}, sell at Blackwater: {gain} each after the cut.",
                 "Worth the trip: {gain} each after the cut, if it sells.",
                 "{side} to Blackwater pays {gain} each: worth a try."],
@@ -188,7 +195,18 @@ def extreme(kind, scene):
     if len(vals) < 4 or not isinstance(now, (int, float)) or now <= 0 or vals[-1] != spark[-1] or abs(vals[-1] - now) > now * .001:
         return None
     span = "weekly" if kind == "weekly" else "daily"
-    return (span, "high") if vals[-1] >= max(vals) else (span, "low") if vals[-1] <= min(vals) else None
+    way = "high" if vals[-1] >= max(vals) else "low" if vals[-1] <= min(vals) else None
+    # The sparkline is made of 7-hour middle prices, so it misses a short peak: the card's own hourly line has the last word
+    # (media/market_chart.is_extreme; Dec 26, "at its daily high" under a line that had been twice that overnight).
+    return (span, way) if way and _line_agrees(scene, way) else None
+
+
+def _line_agrees(scene, way):
+    try: import market_chart
+    except ImportError:   # run from studio3d/ alone: media/ sits next to it
+        import pathlib, sys
+        sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent / "media")); import market_chart
+    return market_chart.is_extreme(scene, way)
 
 
 def rule(kind, scene, aired=()):
@@ -217,7 +235,9 @@ def rule(kind, scene, aired=()):
             if s_n is not None and l_n is not None and l_n < s_n: return "alert_scarce", dict(sold=s_txt, listed=l_txt)
         return "alert_sell", dict(pct=size)
     if label.startswith("CHEAPER ON "):
-        less = _size(scene.get("metric"))
+        less = _size(scene.get("metric")); two = next((s for s in aired if str(s.get("label")).startswith("CHEAPER ON ")), None)
+        if two and not str(scene.get("voice", "")).startswith("And the other way."): return None   # the call waits for the second deal
+        if two: return "gap_both", dict(side=two["label"][len("CHEAPER ON "):].title(), other=label[len("CHEAPER ON "):].title())
         return "gap_buy", dict(side=label[len("CHEAPER ON "):].title(), pct=less)
     if label == "THROUGH BLACKWATER":
         if n is not None and n < BW_THIN: return "bw_skip", dict(sold=sold)

@@ -49,9 +49,41 @@ class PastJumps(unittest.TestCase):
         say = lambda *gone: A.jumps_scene("X", dict(days=38, jumps=[(TODAY - 20 + i, 80, g) for i, g in enumerate(gone)]), 50, 63)["voice"]
         self.assertEqual(say(1), "It jumped like this once before in 38 days. Half the jump was gone by the next day.")
         self.assertEqual(say(1, 1), "It jumped like this twice before in 38 days. Half the jump was gone by the next day both times.")
-        self.assertEqual(say(1, 2, 1), "It jumped like this 3 times before in 38 days. Half the jump was gone within 2 days every time.")
+        self.assertEqual(say(2, 2, 2), "It jumped like this 3 times before in 38 days. Half the jump was gone in 2 days every time.")
+        # Dec 26 on air: 19 days, then 1 day, said as "within 19 days both times". Each time is said for what it was.
+        self.assertEqual(say(19, 1), "It jumped like this twice before in 38 days. Half the jump was gone in 19 days the first time, by the next day the second.")
+        self.assertEqual(say(1, 2, 1), "It jumped like this 3 times before in 38 days. Last time, half the jump was gone by the next day.")
         s = A.jumps_scene("X", dict(days=38, jumps=[(TODAY - 9, 80, 1)] * 5), 50, 63)
         self.assertEqual(len(s["rows"]), 4); self.assertEqual(s["rows"][-1], dict(key="NOW", label="+63%", value=63, best=True))
+
+
+class WeekJumps(unittest.TestCase):
+    """Dec 27 on air: "It jumped like this once before in 40 days", right after a line with five spikes in the last week."""
+    # Essence of Fire, US PvP Horde: hours of the week above 1g64s (50% over its 1g 9s average), as the collector had them
+    REAL = {151: 18000, 118: 26900, 71: 19900, 56: 24700, 55: 20900, 54: 18800, 53: 17200, 25: 33500, 24: 20100, 23: 18600, 3: 39500, 2: 20300, 1: 18900, 0: 18044}
+    def line(self, spikes): return [[HOUR - k, 1, spikes.get(k, 10900), 50, 5, 40] for k in range(200, -1, -1)]
+
+    def test_the_weeks_own_spikes_are_what_is_said(self):
+        j = A.week_jumps(self.line(self.REAL), HOUR, 50, 10935)
+        self.assertEqual([(HOUR - h, round(pc), n) for h, pc, n in j], [(151, 65, 1), (118, 146, 1), (71, 82, 1), (56, 126, 4), (25, 206, 3)])   # not the one going on now
+        s = A.week_scene("Essence of Fire", j, 50, 65)
+        self.assertEqual(s["voice"], "It already jumped like this 5 times this week. Each jump was over within 4 hours.")
+        self.assertEqual((s["label"], s["metric"], [r["label"] for r in s["rows"]]), ("PAST JUMPS", "5x this week", ["+82%", "+126%", "+206%", "+65%"]))
+
+    def test_one_a_drop_and_a_quiet_week(self):
+        one = A.week_scene("X", A.week_jumps(self.line({30: 18000, 0: 18000}), HOUR, 50, 10900), 50, 65)
+        self.assertEqual(one["voice"], "It already jumped like this once this week. That jump was over in 1 hour.")
+        two = A.week_jumps(self.line({30: 18000, 29: 10900, 28: 18000, 0: 18000}), HOUR, 50, 10900)
+        self.assertEqual([n for _, _, n in two], [3])      # one ordinary hour in the middle: still one jump
+        drop = A.week_scene("X", A.week_jumps(self.line({40: 4000, 39: 4100, 0: 4000}), HOUR, -50, 10900), -50, -63)
+        self.assertEqual(drop["voice"], "It already dropped like this once this week. That drop was over in 2 hours."); self.assertEqual(drop["label"], "PAST DROPS")
+        self.assertEqual(A.week_jumps(self.line({1: 18000, 0: 18000}), HOUR, 50, 10900), []); self.assertEqual(A.week_jumps([], HOUR, 50, None), [])
+        self.assertIsNone(A.week_scene("X", [], 50, 65))   # then the daily closes speak, as before
+
+    def test_the_alert_says_the_week_not_the_closes(self):
+        d = daily([10000] * 12 + [18000, 10000] + [10000] * 12 + [17000])
+        go = lambda h: A.scenes("1", "Elemental Earth", 60, 50, latest(i1=(17000, 10600, 900)), HOUR, d, lambda i: h, None, None, recipes={}, average=10600)[0]["metric"]
+        self.assertEqual(go(self.line({60: 21000, 0: 17000})), "1x this week"); self.assertEqual(go(self.line({0: 17000})), "1x before")
 
 
 class SameRecipes(unittest.TestCase):

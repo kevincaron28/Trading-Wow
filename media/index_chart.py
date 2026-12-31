@@ -56,5 +56,5 @@ def draw(im, box, c, reveal, font, pulse=0.0, change=None):
     import line_chart
     rows = c["rows"]
     return line_chart.draw(im, box, dict(kind=c["kind"], rows=rows, span=(rows[0][0], rows[-1][0]), start=rows[0][1],
-                                         start_name="START OF WEEK" if c["kind"] == "weekly" else "START OF DAY", end=rows[-1][1],
+                                         start_name="START OF WEEK" if c["kind"] == "weekly" else "24 HOURS AGO", end=rows[-1][1],
                                          end_text=pts(rows[-1][1]), change=change), reveal, font, pulse)

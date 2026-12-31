@@ -25,6 +25,34 @@ def drawn(s, t=6.0, kind="daily"):
     return texts, lines
 
 
+class NarrowCard(unittest.TestCase):
+    """Dec 26 on air, the card beside the goblin: "END OF DAY PRICE" printed over "START OF DAY", both over the line."""
+    def texts(self, s, size=None):
+        from PIL import ImageDraw
+        texts = []; real = ImageDraw.ImageDraw.text
+        def spy(d, xy, text, *a, **k): texts.append(str(text)); return real(d, xy, text, *a, **k)
+        lc._cache.clear()
+        with patch.object(ImageDraw.ImageDraw, "text", spy):
+            card, geo = v2.card_static({"kind": "daily"}, s, size); v2.draw_card_dynamic(card, geo, s, 6.0, False, [(5.9, "before"), (5.9, "after")])
+        return texts
+
+    def test_words_only_where_they_clear_the_line(self):
+        peak = [78000] * 6 + [257600] * 2 + [90000, 80000, 82000, 79000, 78500, 70000, 69000, 72000, 90000, 130000, 130000, 137000, 120000, 114100, 113900, 113000, 110000]
+        s = dict(scene(114100, before=78000, label="TOP GAINER"), metric="+46%", before_label="7g 80s", after_label="11g 41s")
+        self.assertTrue(mc.attach(s, "daily", rows(peak), H * 3600)); self.assertTrue(s["price_line"].get("end_hours"))
+        narrow = self.texts(s, (520, 700)); wide = self.texts(s)
+        self.assertNotIn("LATEST PRICE", narrow); self.assertIn("LATEST PRICE", wide); self.assertIn("24 HOURS AGO", wide)
+        self.assertNotIn("24 HOURS AGO", narrow); self.assertIn("11g 41s", narrow)
+        for t in narrow + wide: self.assertNotRegex(t, r"(START|END) OF DAY")
+
+    def test_no_room_no_name(self):
+        from PIL import Image, ImageDraw
+        d = ImageDraw.Draw(Image.new("RGBA", (8, 8))); f = v2.font(28); every = [(x, 40 + (x // 6 % 3) * 30, 40 + (x // 6 % 3) * 30) for x in range(0, 300, 6)]
+        self.assertIsNone(lc.clear_spot(d, "7-DAY AVG", f, 70, 0, 290, 0, 140, every, lc.CLEAR))
+        self.assertIsNotNone(lc.clear_spot(d, "7-DAY AVG", f, 70, 0, 290, 0, 140, every))      # the wide card keeps its nearest place
+        self.assertIsNotNone(lc.clear_spot(d, "7-DAY AVG", f, 70, 0, 290, 0, 140, [(5, 10, 10)], lc.CLEAR))
+
+
 class Line(unittest.TestCase):
     def test_plotted_points_are_exactly_the_source_series(self):
         prices = [10000 + 37 * i for i in range(40)]; src = rows(prices, skip={H - 9, H - 10, H - 11, H - 12, H - 30})
@@ -44,8 +72,8 @@ class Line(unittest.TestCase):
     def test_a_recap_price_is_marked_when_the_last_hour_differs(self):
         s = scene(11000); self.assertTrue(mc.attach(s, "daily", rows([20000] * 33 + [11000] * 5 + [9000] * 2), H * 3600))
         c = s["price_line"]
-        self.assertEqual((c["spoken"], c["end_name"], c["end_hours"], c["rows"][-1][1]), (11000, "END OF DAY PRICE", [H - 6, H], 9000))
-        texts = drawn(s)[0]; self.assertIn("1g 10s", texts); self.assertNotIn("90s", texts); self.assertIn("END OF DAY PRICE", texts)
+        self.assertEqual((c["spoken"], c["end_name"], c["end_hours"], c["rows"][-1][1]), (11000, "LATEST PRICE", [H - 6, H], 9000))
+        texts = drawn(s)[0]; self.assertIn("1g 10s", texts); self.assertNotIn("90s", texts); self.assertIn("LATEST PRICE", texts)
 
     def test_a_price_the_rows_do_not_give_gets_no_line(self):
         s = scene(15000); self.assertFalse(mc.attach(s, "daily", rows([10000] * 40), H * 3600)); self.assertNotIn("price_line", s)
@@ -88,6 +116,43 @@ class Line(unittest.TestCase):
         lit = v2.draw_card_dynamic(card, geo, s, 4.0, False, [(3.9, "after")])
         tag = mc.draw(dark.copy(), geo["line_box"], s["price_line"], 1.0, v2.font)["tag"]
         self.assertNotEqual(dark.crop(tuple(map(int, tag))).tobytes(), lit.crop(tuple(map(int, tag))).tobytes())
+
+
+class TrueExtreme(unittest.TestCase):
+    """Dec 26 on air: "now about 11 gold. That is its daily high", under a line that had been at 25 gold the night before."""
+    def go(self, prices, after, voice, kind="daily"):
+        s = dict(scene(after, before=78000, label="TOP GAINER"), metric="+46%", voice=voice)
+        self.assertTrue(mc.attach(s, kind, rows(prices), H * 3600)); return s, mc.true_extreme(s, kind, produce.speech_gold)
+
+    def test_a_peak_the_sparkline_missed_takes_the_claim_back(self):
+        s, changed = self.go([78000] * 20 + [257600] * 2 + [114100] * 8, 114100, "X rose, to 11 gold, 41 silver. That is its daily high.")
+        self.assertTrue(changed); self.assertEqual(s["voice"], "X rose, to 11 gold, 41 silver. It touched 25 gold, 76 silver in those 24 hours.")
+        import sys, pathlib; sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent / "studio3d"))
+        import show_script as S, show_verdicts as V
+        self.assertEqual(S.after_hook("daily", s), "The day's biggest gainer, now 11 gold, 41 silver. It touched 25 gold, 76 silver in those 24 hours.")
+        s["spark"] = [7, 8, 9, 114100]
+        self.assertIsNone(V.extreme("daily", s)); self.assertEqual(V.rule("daily", s)[0], "sell_thin")
+        self.assertEqual(V.extreme("daily", {k: v for k, v in s.items() if k != "price_line"}), ("daily", "high"))   # no line: as before
+
+    def test_a_small_step_past_it_only_drops_the_words(self):
+        s, changed = self.go([78000] * 20 + [120000] * 2 + [114100] * 8, 114100, "X rose. That is its daily high.")
+        self.assertTrue(changed); self.assertEqual(s["voice"], "X rose.")
+
+    def test_a_low_an_hour_ago_is_not_now(self):
+        """Dec 27 on air: Fel Crystal, "Now about 18 gold. That is its daily low.", an hour after 17g 40s."""
+        s, changed = self.go([206800] * 8 + [190000] * 18 + [177500, 177400, 174900, 174000, 177400], 177499, "Fel Crystal fell 17 percent. Now about 18 gold. That is its daily low.")
+        self.assertTrue(changed); self.assertEqual(s["voice"], "Fel Crystal fell 17 percent. Now about 18 gold.")
+
+    def test_a_real_high_or_low_stays(self):
+        for prices, after, voice in (([78000] * 20 + [114500] + [114100] * 8, 114100, "X rose. That is its daily high."),
+                                     ([78000] * 20 + [50100] * 9, 50100, "X fell. That is its daily low."), ([78000] * 20 + [50100] * 9, 50100, "X fell.")):
+            s, changed = self.go(prices, after, voice); self.assertFalse(changed); self.assertEqual(s["voice"], voice)
+
+    def test_the_low_and_the_french_line(self):
+        s, _ = self.go([78000] * 20 + [30000] * 2 + [50100] * 8, 50100, "X fell. That is its daily low.")
+        self.assertEqual(s["voice"], "X fell. It dipped to 3 gold in those 24 hours.")
+        s, _ = self.go([78000] * 20 + [257600] * 2 + [114100] * 8, 114100, "X monte. C'est son plus haut de la semaine.")
+        self.assertEqual(s["voice"], "X monte.")
 
 
 if __name__ == "__main__": unittest.main()

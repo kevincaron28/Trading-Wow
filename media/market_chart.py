@@ -13,12 +13,15 @@ price, or (recaps) the middle of the last 7 hours is, and the chart then marks t
 the price the way the voice says it (produce.py speech_gold), so the figure seen is the figure heard. The faint dashed
 line is the story's own start figure (an alert's: the 7-day average)."""
 from __future__ import annotations
-import math
+import math, re
 
 HOURS = {"daily": 24, "raid": 24, "gap": 24, "weekly": 168, "alert": 168}   # the period the line covers
 MIN_POINTS = {"daily": 12, "raid": 12, "gap": 12, "weekly": 48, "alert": 48}
 SMOOTH = 7                                                                  # hours in a recap's middle price
 START_NAME = {"weekly": "START OF WEEK", "alert": "7-DAY AVERAGE"}
+# Since Dec 25 the daily and raid prep show the 24 hours up to that moment (media/live_day.py): their line starts at 5 PM the day
+# before and ends at 5 PM, so "start of day" and "end of day price" were both untrue (Dec 27).
+DAY_START, DAY_END = "24 HOURS AGO", "LATEST PRICE"
 
 
 def number(x): return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
@@ -49,10 +52,47 @@ def attach(scene, kind, hours, end):
         end_hours = [max(first, H - SMOOTH + 1), H]
     else: return False
     c = dict(kind=kind, end=end, span=[first, H], rows=rows, spoken=spoken)
-    if end_hours: c.update(end_hours=end_hours, end_name=f"END OF {'WEEK' if kind == 'weekly' else 'DAY'} PRICE")
-    if number(scene.get("before")) and scene["before"] > 0: c.update(start=scene["before"], start_name=START_NAME.get(kind, "START OF DAY"))
+    if end_hours: c.update(end_hours=end_hours, end_name="END OF WEEK PRICE" if kind == "weekly" else DAY_END)
+    if number(scene.get("before")) and scene["before"] > 0: c.update(start=scene["before"], start_name=START_NAME.get(kind, DAY_START))
     scene["price_line"] = c
     scene.pop("candles", None)
+    return True
+
+
+BEYOND = .005     # a real hour this much past the spoken price means the period's high or low was somewhere else (it was
+                  # .02: on Dec 27 Fel Crystal at 17g 74s was "its daily low" an hour after 17g 40s, a dip the line shows)
+TOLD = .10        # and past this much, the line says where it was
+EXTREME = re.compile(r" (?:That is its (?:daily|weekly) (high|low)|C'est son plus (haut|bas) de la semaine)\.")
+
+
+def beyond(scene):
+    """{"high": x, "low": y}: the dearest and the cheapest real hour of the period on the card's line, or None without one."""
+    c = (scene or {}).get("price_line")
+    if not c or not c.get("rows"): return None
+    first = c["span"][0] if c.get("span") else c["rows"][0][0]
+    vals = [v for h, v in c["rows"] if h >= first]
+    return dict(high=max(vals), low=min(vals)) if vals else None
+
+
+def is_extreme(scene, way):
+    """Whether the spoken price really is the period's `way` ("high" or "low"), by the hours on the card's own line. A recap's
+    price is the middle of 7 hours and its sparkline is made of such middles, so a one or two hour peak never showed there
+    (Dec 26: Flask of Petrification, "11 gold, that is its daily high", under a line that had touched 25). True without a line."""
+    peak = beyond(scene); now = scene.get("after")
+    if peak is None or not number(now): return True
+    return peak["high"] <= now * (1 + BEYOND) if way == "high" else peak["low"] >= now * (1 - BEYOND)
+
+
+def true_extreme(scene, kind, say_gold):
+    """Checks the scene's "That is its daily high." against the line on its card. When the line went clearly past the spoken
+    price the sentence goes, and what the line shows is said instead ("It touched 15 gold, 4 silver in those 24 hours.")."""
+    m = EXTREME.search(str(scene.get("voice", "")))
+    if not m: return False
+    way = "high" if m.group(1) == "high" or m.group(2) == "haut" else "low"
+    if is_extreme(scene, way): return False
+    peak = beyond(scene)[way]; far = abs(peak / scene["after"] - 1) >= TOLD; told = ""
+    if far and m.group(1): told = f" It {'touched' if way == 'high' else 'dipped to'} {say_gold(peak)} {'during the week' if kind == 'weekly' else 'in those 24 hours'}."
+    scene["voice"] = scene["voice"].replace(m.group(0), told)
     return True
 
 
@@ -82,7 +122,7 @@ def chart(scene):
     if scene.get("price_line"): return scene["price_line"]
     if scene.get("candles") and scene["candles"].get("rows"):
         c = from_candles(scene["candles"])
-        if "start" not in c and number(scene.get("before")) and scene["before"] > 0: c.update(start=scene["before"], start_name=START_NAME.get(c["kind"], "START OF DAY"))
+        if "start" not in c and number(scene.get("before")) and scene["before"] > 0: c.update(start=scene["before"], start_name=START_NAME.get(c["kind"], DAY_START))
         return c
     return None
 

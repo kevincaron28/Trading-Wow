@@ -328,10 +328,12 @@ def wall_dimmer(scene, cuts, standing=(), wall_y=2.2, half_x=3.6, z_lo=1.3, z_hi
     for s, b in zip(socks, base): s.default_value = b
     # Dec 26 (Kevin's polish pick): dimmed, the wall's big words and bars still read behind a seated anchor's head
     # ("-3.0%", "861 sold", a flat green bar). On those shots they leave the frame; the soft chart lines stay.
+    # Dec 27: the same on the close shots of the anchor standing at the wall (wall_quiet): there the camera cropped the bars
+    # to one flat slab behind his arm and the words to "ARKET NOW". His wall stays at full light, the graphics carry the numbers.
     quiet = [o for o in wall if quiet_on_close(o)]
     for o in quiet:
         for f, cam in cuts:
-            o.hide_render = wall_level(cam, standing) < 1.0; o.keyframe_insert('hide_render', frame=f)
+            o.hide_render = wall_quiet(cam, standing); o.keyframe_insert('hide_render', frame=f)
         ad = o.animation_data
         if ad and ad.action:
             for fc in ad.action.fcurves:
@@ -340,7 +342,15 @@ def wall_dimmer(scene, cuts, standing=(), wall_y=2.2, half_x=3.6, z_lo=1.3, z_hi
     return len(mats)
 
 
+SINGLES = ("CLOSE_", "THREEQ_", "TIGHT_")
 QUIET_SHAPES = ("Bar", "Bar top")   # the chart builder's bar shapes (newsroom_trading_floor.bars)
+
+
+def wall_quiet(cam_name, standing=()):
+    """Whether the wall's words and bars leave the frame on this camera: on every shot with the wall dimmed, and on every
+    single of the anchor standing at it, where they only show in cropped pieces."""
+    if classic(): return False
+    return wall_level(cam_name, standing) < 1.0 or cam_name.startswith(SINGLES)
 
 
 def quiet_on_close(o):
@@ -359,14 +369,56 @@ def pair(aim, name, h1, h2, centre, lens=40, fill=.72, down=.35, up=.25):
     return aim(name, mid + to * d + Vector((0, 0, up)), mid - Vector((0, 0, down)), lens, 2.2)
 
 
+WALL_AIM = 0.26          # how far under the wall anchor's head his own shots look, in metres
+
+
 def wall_singles(aim, gid, h):
     """CLOSE_ and THREEQ_ for an anchor standing at the screen wall (Zip), Dec 22 roadmap item 46. The old close-up stood
     about 5 m out, so its line to the wall ran through the seated anchors: show_stage.py's check moved it 1.1 m (and the
     three-quarter 1.4 m) in every team show and still found someone's ear in frame. Both now stand inside the desk line,
     between the seated anchors and the wall, on short lenses: nothing between the camera and the wall anchor, the charts
-    behind. CLOSE is nearly frontal from screen left (he turns 24 degrees toward the lead chart there), THREEQ from right."""
-    aim(f'CLOSE_{gid}', h + Vector((-0.70, -1.70, 0.10)), h + Vector((-0.20, 0, -0.50)), 28, 3.5)
-    aim(f'THREEQ_{gid}', h + Vector((0.85, -1.35, 0.10)), h + Vector((-0.20, 0, -0.50)), 30, 3.2)
+    behind. CLOSE is nearly frontal from screen left (he turns 24 degrees toward the lead chart there), THREEQ from right.
+    Both look WALL_AIM under his head (Dec 27; it was .50, which put his forehead under the captions)."""
+    aim(f'CLOSE_{gid}', h + Vector((-0.70, -1.70, 0.10)), h + Vector((-0.20, 0, -WALL_AIM)), 28, 3.5)
+    aim(f'THREEQ_{gid}', h + Vector((0.85, -1.35, 0.10)), h + Vector((-0.20, 0, -WALL_AIM)), 30, 3.2)
+
+
+def off_camera(cam_name, gid, standing=()):
+    """Whether anchor `gid` leaves the picture on this camera: on a single of the anchor standing at the wall, everyone else.
+    Those cameras stand between the seated anchors and the wall (wall_singles), as near as 11 cm to Grix's ear when he turns
+    to listen: on Dec 27 it swung through Zip's price-alert shot as a blurred yellow streak over his mouth."""
+    if classic() or not cam_name.startswith(SINGLES): return False
+    who = cam_name.split("_", 1)[-1]
+    return who in standing and gid != who
+
+
+def clear_singles(scene, cuts, standing, rigs):
+    """Keys off_camera() at every cut (constant keys) on all that hangs on each anchor's rig, except his lights. Only the camera stops seeing
+    him: his shadow and the light he bounces stay, so the shot is lit as before. cuts: [(frame, camera name)], rigs: {anchor:
+    rig object}. Runs last, when every brow, button and earring is in place. Returns {anchor: objects keyed}."""
+    done = {}
+    for gid, rig in rigs.items():
+        marks = [(f, off_camera(cam, gid, standing)) for f, cam in cuts]
+        if not any(off for _, off in marks): continue
+        for o in scene.objects:
+            if o.type not in ('MESH', 'CURVE', 'FONT') or not hangs_on(o, rig): continue
+            for f, off in marks:
+                o.visible_camera = not off; o.keyframe_insert('visible_camera', frame=f)
+            for fc in o.animation_data.action.fcurves:
+                if fc.data_path == 'visible_camera':
+                    for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
+            done[gid] = done.get(gid, 0) + 1
+    return done
+
+
+def hangs_on(o, rig):
+    """Whether an object belongs to a rig: its child at any depth, or bent by it (an armature modifier or constraint)."""
+    p = o
+    while p is not None:
+        if p == rig: return True
+        p = p.parent
+    return (any(m.type == 'ARMATURE' and m.object == rig for m in getattr(o, 'modifiers', ()))
+            or any(getattr(c, 'target', None) == rig for c in getattr(o, 'constraints', ())))
 
 
 def tidy_cuts(plan, min_shot=None):

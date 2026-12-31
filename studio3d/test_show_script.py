@@ -134,6 +134,7 @@ def test_verdict_follows_the_rule_table():
         (dict(label="TOP CRAFT", metric="+2g", note="Profit per craft at today's prices, after the AH cut • 45% margin", voice="x"), "craft_go"),
         (dict(label="SHOPPING LIST", metric="19g", note="708 sold/day • −46% in 24h", voice="X: 19 gold, down 46 percent."), "raid_down"),
         (dict(label="SHOPPING LIST", metric="19g", note="708 sold/day • +22% in 24h", voice="X: 19 gold, up 22 percent."), "raid_up"),
+        (dict(label="SHOPPING LIST", metric="TOP 3", note="Raid prep index −9.7% in 24h • busiest first", voice="Raiders buy most: X, 5 gold."), "raid_down"),   # Dec 25: "Steady price"
         (dict(label="SHOPPING LIST", metric="19g", note="708 sold/day • +3% in 24h", voice="X: 19 gold."), "raid_steady"),
         (dict(label="SHOPPING LIST", metric="19g", price=5, spark=[9, 8, 7, 6, 5], note="708 sold/day • −4% in 24h", voice="X: 19 gold."), "raid_low"),
     ]
@@ -413,7 +414,7 @@ def test_one_change_is_singular():
 def test_short_is_the_default_and_one_switch_changes_it():
     was = os.environ.pop("GOLDCANDLE_LENGTH", None)
     try:
-        assert S.length() == "short" and S.target(["gap"]) == S.SHORT_BUDGET and S.hard_max() == S.SHORT_MAX
+        assert S.length() == "short" and S.target(["gap"]) == S.MORE_LENGTH["gap"][0] and S.SHORT_BUDGET < S.target(["gap"]) and S.hard_max() == S.SHORT_MAX
         # Dec 23 ("no analysis no stats"): the price alert says its price, trail and sales, so it gets the daily's length
         assert S.target(["alert"]) == S.MORE_LENGTH["alert"][0]
         # Dec 23: the daily, weekly and raid prep Shorts carry more information and get their own length (MORE_LENGTH)
@@ -443,7 +444,8 @@ def test_short_show_is_one_story_in_35_seconds():
             assert show["estimate"] <= S.hard_max("short", {kind: eps[kind]}), (key, kinds, show["estimate"])
             stories = [b for b in beats if b["role"] == "story"]
             assert 1 <= len(stories) <= S.short_keep(kind) and all(b["kind"] == kind for b in stories), (kinds, stories)
-            assert beats[0]["role"] == "hook" and beats[1]["role"] == "open" and beats[-1]["role"] == "sign", kinds
+            assert beats[0]["role"] == "hook" and beats[-1]["role"] == "sign", kinds
+            assert beats[1]["role"] == "open" or (S.price_first() and kind in ("daily", "weekly") and beats[1]["role"] == "story"), kinds
             assert not {b["role"] for b in beats} & {"link"} and not any(b["strap"] in S.SEGMENT_STRAP.values() for b in beats), kinds
             assert sum(b["role"] == "toss" for b in beats) <= 1 and sum(b["role"] == "react" for b in beats) <= 1, kinds
             items = {b["scene"].get("title") for b in stories if b["scene"].get("label") not in ("MARKET INDEX", "RAID PREP INDEX", "HOTFIXES", "INDEX BOARD", "SHOPPING LIST") + S.TIP}
@@ -507,7 +509,7 @@ def test_prices_are_said_the_way_people_talk():
     assert SM.say("trades near 8 gold, 57 silver") == "trades near 8 and a half gold"
     assert SM.say("old best of 73 silver, 98 copper") == "old best of about 74 silver"
     assert SM.say("fell 9.3 percent. Sectors: mats down 5.8 percent, herbs up 3.1, ore down 2.") == \
-        "fell about 9 percent. Sectors: mats down 6 percent, herbs up 3, ore down 2."
+        "fell about 9 percent. Sectors: mats down 6 percent, herbs up 3.1, ore down 2."
     assert SM.say("was 0.56, at 25 gold, 1,439 sold") == "was 0.56, at 25 gold, 1,439 sold"
     for kind in KINDS:
         eps = load([kind]); show = S.build(eps); S.check(show, eps)
@@ -553,7 +555,7 @@ def test_hook_question_points_at_the_call():
             teased = any(hook.endswith(" " + t) for ts in S.TEASE.values() for t in ts)
             if teased:
                 title = beats[0]["scene"]["title"]
-                assert any(b["role"] == "verdict" and b["scene"]["title"] == title for b in beats), (kind, mode, hook)
+                assert any(b["role"] == "verdict" and title in [b["scene"]["title"], *b.get("covers", ())] for b in beats), (kind, mode, hook)
             if kind == "news": assert not teased
     for ts in S.TEASE.values():
         for t in ts: assert not S.L.vet(t) and not re.search(r"\d", t), t
@@ -582,6 +584,40 @@ def test_lead_figure_is_said_once():
     assert any(b["voice"] == sc["voice"] for sc in eps["daily"]["scenes"][1:] for b in beats if b["role"] == "story")
 
 
+def test_a_short_skips_the_hello_and_gets_to_the_price():
+    # ROADMAP P29h (Dec 28): 37 of 100 viewers had left by second 10, before most first prices. The room shot stays, with the
+    # question that was in the hook and the guest's name; Grix alone goes straight on when there is nothing to ask.
+    def sooner(kind, key, **more):
+        eps = load([kind]); eps[kind].update(key=key, date=key, **more); out = []
+        for hello in ("on", "off"):
+            os.environ["GOLDCANDLE_HELLO"] = hello
+            try: show = S.build(eps, mode="short")
+            finally: os.environ.pop("GOLDCANDLE_HELLO")
+            S.check(show, eps); out.append(show["beats"])
+        before = lambda beats: sum(S.seconds(b["voice"]) for b in beats[:next(i for i, b in enumerate(beats) if b["role"] == "story")])
+        return out[0], out[1], before(out[0]) - before(out[1])
+    plain = "2026-12-28"   # inside Winter Veil, not a day it starts or ends
+    for kind, who in (("alert", "Zip"), ("gap", "Zip"), ("raid", "Mags"), ("news", "Fenwick")):
+        old, new, saved = sooner(kind, plain)
+        room = new[1]
+        assert room["role"] == "open" and room["shot"] == "quad" and who in room["voice"] and "Grix" not in room["voice"], (kind, room)
+        assert new[2]["role"] == "story" and new[2]["speaker"] == S.DESK[kind], kind
+        assert "tease" not in new[0] and [b["voice"] for b in old[2:3]] == [b["voice"] for b in new[2:3]], kind
+        if kind in ("alert", "gap"): assert room["voice"].endswith(" Zip?") and saved > 1.5, (kind, saved)
+    old, new, saved = sooner("daily", plain)
+    assert "Grix" not in new[1]["voice"] and saved > 1, (new[1], saved)
+    y = dict(label="YESTERDAY'S CALL", title="Test Item", said="sell", how="right", way="down", percent=39, item=1, before=100, after=61, metric="\u221239%", tone="down")
+    old, new, saved = sooner("daily", plain, yesterday=y)
+    assert [b["role"] for b in new[:3]] == ["callback", "hook", "story"], [b["role"] for b in new]
+    # a hello that is news of its own stays: a holiday, the weekly reset, an event's first and last day
+    for day in ("2026-12-25", "2026-12-29", "2027-01-02"):
+        old, new, _ = sooner("daily", day)
+        assert S.hello_day(day) and [b["voice"] for b in old] == [b["voice"] for b in new], day
+    # the long show and the looser one keep theirs
+    eps = load(["daily", "alert"]); eps["daily"]["key"] = eps["alert"]["key"] = plain
+    assert "Grix" in S.build(eps, mode="long")["beats"][1]["voice"]
+
+
 def test_more_information_daily_weekly_and_raid():
     # Kevin, Dec 23 ("include more information"), all five picks: the other mover, the sector board, the full raid
     # shopping list, a money tip, and no aside with a shorter hello.
@@ -593,7 +629,7 @@ def test_more_information_daily_weekly_and_raid():
         stories = [b["scene"]["label"] for b in show["beats"] if b["role"] == "story"]
         assert stories == want, (kind, stories)
         assert "aside" not in {b["role"] for b in show["beats"]}, kind
-        hello = next(b for b in show["beats"] if b["role"] == "open")["voice"]
+        hello = next((b["voice"] for b in show["beats"] if b["role"] == "open"), "")   # none when Grix is alone and has no question
         assert len(S.re.sub(r", with \w+", "", hello).split()) <= 7, hello   # the hello names its guest, if any
         assert show["estimate"] <= S.MORE_LENGTH[kind][0] + 0.01, (kind, show["estimate"])
     said = " ".join(b["voice"] for b in S.build(load(["raid"]), mode="short")["beats"])
@@ -606,9 +642,36 @@ def test_the_weekly_keeps_its_money_tip_by_shortening_it():
     tip = lambda show: next(b["voice"] for b in show["beats"] if b["role"] == "story" and b["scene"]["label"] == "FLIP SCORECARD")
     eps = load(["weekly"]); full = next(s["voice"] for s in eps["weekly"]["scenes"] if s["label"] == "FLIP SCORECARD")
     assert "Best: " in full
-    short = tip(S.build(eps, mode="short")); roomy = tip(S.build(eps, mode="short", budget=60))
+    short = tip(S.build(eps, mode="short", budget=S.MORE_LENGTH["weekly"][0] - 2)); roomy = tip(S.build(eps, mode="short", budget=60))
     assert short == full.split(" Best: ")[0] and short.endswith("target."), short
-    assert "Best: " in roomy, roomy
+    assert "Best: " in roomy and "Best: " in tip(S.build(eps, mode="short")), roomy   # P29h: without the hello it fits on an ordinary day
+
+
+def _two_sides():
+    gap = lambda side, far, title, lo, hi, opener="": dict(label=f"CHEAPER ON {side.upper()}", title=title, metric="27% LESS", tone="gold",
+        note=f"Estimated sales a day: 347 {side}, 357 {far}", voice=f"{opener}{title}: {lo} gold on {side}, {hi} gold on {far}. That's 27 percent less on {side}.")
+    bw = dict(label="THROUGH BLACKWATER", title="Sewing Machine", metric="+1g 34s", tone="up", note="about 53 a day",
+              voice="Now Blackwater, the neutral house. Sewing Machine: 2 gold on Horde, 4 gold at Blackwater. After the 15 percent cut, that leaves 1 gold, 34 silver each, if it sells.")
+    return [gap("Alliance", "Horde", "Fused Wiring", 22, 30), gap("Horde", "Alliance", "Test Scope", 51, 70, "And the other way. "), bw]
+
+
+def test_the_faction_show_says_a_deal_on_each_side():
+    # ROADMAP P29f (Dec 28): the Dec 27 show priced one item in 27 s, and its bar promised Blackwater, which it never named.
+    house = "US \u2022 PVP \u2022 HORDE, ALLIANCE, BLACKWATER"; calls = set()
+    for key in ("2026-12-27", "2027-01-03", "2027-01-10", "2027-01-17"):
+        ep = dict(load(["gap"])["gap"], key=key, date=key, house=house, scenes=_two_sides())
+        show = S.build({"gap": ep}, mode="short"); S.check(show, {"gap": ep}); beats = show["beats"]
+        assert [b["scene"]["title"] for b in beats if b["role"] == "story"] == ["Fused Wiring", "Test Scope"]
+        call = [b for b in beats if b["role"] == "verdict"]
+        assert len(call) == 1 and beats.index(call[0]) == max(i for i, b in enumerate(beats) if b["role"] == "story") + 1   # one, after both
+        assert "Alliance" in call[0]["voice"] and call[0]["voice"].index("Alliance") < call[0]["voice"].index("Horde"), call[0]["voice"]
+        assert any("Stay" in b["voice"] or "Stick" in b["voice"] or "Hear" in b["voice"] for b in beats[:2]), beats[0]["voice"]   # the question still points at it
+        assert show["house"] == house.replace(", BLACKWATER", "") and show["estimate"] <= S.MORE_LENGTH["gap"][0] + .01; calls.add(call[0]["voice"])
+    assert len(calls) >= 3, calls
+    # no deal the other way: Blackwater comes second, the bar keeps its name, and the call is about the first item again
+    ep = dict(ep, scenes=[_two_sides()[0], _two_sides()[2]]); show = S.build({"gap": ep}, mode="short"); beats = show["beats"]
+    assert show["house"] == house and [b["scene"]["title"] for b in beats if b["role"] == "story"] == ["Fused Wiring", "Sewing Machine"]
+    assert [b["scene"]["title"] for b in beats if b["role"] == "verdict"] == ["Fused Wiring"]
 
 
 def test_more_information_switch_gives_back_the_old_shorts():

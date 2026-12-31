@@ -220,11 +220,11 @@ def on_air(now: float, label: str) -> Image.Image:
     """ON AIR on a red enamel plate in a brass bezel with a pulsing lamp, and the AI label under it (YouTube's rules)."""
     im = Image.new("RGBA", (330, 110), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     f = v2.font(28, "Black"); onair = v2.FR.tr("ON AIR"); tw = d.textlength(onair, font=f); x1 = 326; x0 = int(x1 - tw - 76)
-    im.alpha_composite(plate(x1 - x0, 46, 4, 8, False, "red", 255), (x0, 0)); d = ImageDraw.Draw(im)
+    im.alpha_composite(plate(x1 - x0, 42, 4, 8, False, "red", 255), (x0, 0)); d = ImageDraw.Draw(im)
     a = 0.55 + 0.45 * (0.5 + 0.5 * math.sin(now * 2 * math.pi / 1.1))
-    d.ellipse((x0 + 14, 11, x0 + 38, 35), fill=BRASS_DK); d.ellipse((x0 + 17, 14, x0 + 35, 32), fill=(255, 250, 235, int(255 * a)))
-    d.text((x0 + 48, 23), onair, font=f, fill=v2.WHITE, anchor="lm", stroke_width=2, stroke_fill=(90, 10, 14))
-    f2 = v2.font(19, "SemiBold"); d.text((x1, 52), label, font=f2, fill=v2.WHITE, anchor="ra", stroke_width=2, stroke_fill=EDGE)
+    d.ellipse((x0 + 14, 9, x0 + 38, 33), fill=BRASS_DK); d.ellipse((x0 + 17, 12, x0 + 35, 30), fill=(255, 250, 235, int(255 * a)))
+    d.text((x0 + 48, 21), onair, font=f, fill=v2.WHITE, anchor="lm", stroke_width=2, stroke_fill=(90, 10, 14))
+    f2 = v2.font(19, "SemiBold"); d.text((x1, 43), label, font=f2, fill=v2.WHITE, anchor="ra", stroke_width=2, stroke_fill=EDGE)
     return im
 
 
@@ -319,9 +319,26 @@ def strap_full(w, x0, right, dy, tag, who, metric, title, tone, red, stamp=None)
     return im
 
 
-def strap_slim(w, x0, right, tag, metric, tone, red, stamp=None, name=None) -> Image.Image:
-    """The strap folded to a slim riveted bar over the ticker: the desk tab, the figure and, room allowing, the item's name
-    (Dec 26, Kevin on the price alert: a label went missing near the start when the strap folded to "BREAKING +65%")."""
+SLIM_SIZE = 26   # the folded strap's name is read on a phone: below this the item's name alone goes there, bigger
+
+
+def slim_name(d, name, item, room):
+    """(lines, font) of the folded strap's label. The whole label when it reads well, else the item's name alone, else the
+    item's name on two lines, else the same smaller still: never nothing (Dec 26: "Elixir of Wicked Regeneration, vs its
+    7-day average" was too long, so the bar said "BREAKING +72%" and no item, the fault Kevin had pointed out that morning)."""
+    for text in dict.fromkeys(x for x in (name, item) if x):
+        f = v2.fit(d, text, 32, room, "Bold", minsize=SLIM_SIZE)
+        if d.textlength(text, font=f) <= room: return [text], f
+    text = item or name; words = text.split()
+    cuts = [[" ".join(words[:k]), " ".join(words[k:])] for k in range(1, len(words))] or [[text]]
+    lines = min(cuts, key=lambda c: max(d.textlength(x, font=v2.font(24, "Bold")) for x in c))
+    size = next((z for z in range(26, 15, -2) if max(d.textlength(x, font=v2.font(z, "Bold")) for x in lines) <= room), 16)
+    return lines, v2.font(size, "Bold")
+
+
+def strap_slim(w, x0, right, tag, metric, tone, red, stamp=None, name=None, item=None) -> Image.Image:
+    """The strap folded to a slim riveted bar over the ticker: the desk tab, the figure and what it is about (slim_name).
+    item: the item's own name, for when the full label ("..., vs its 7-day average") doesn't fit."""
     im = Image.new("RGBA", (w, 330), (0, 0, 0, 0)); y0 = 184
     im.alpha_composite(plate(right - x0, 252 - y0, 6, 12, True, "navy", 240), (x0, y0)); d = ImageDraw.Draw(im)
     t = tab(tag, 25, 46, red, 14); im.alpha_composite(t, (x0 + 10, y0 + 11)); d = ImageDraw.Draw(im)
@@ -330,10 +347,10 @@ def strap_slim(w, x0, right, tag, metric, tone, red, stamp=None, name=None) -> I
     if not _figure(im, (mx, y0 + 34), "lm", metric, f_m, tone, stamp, right - mx - 20, 2):
         d.text((mx, y0 + 34), metric, font=f_m, fill=tone, anchor="lm", stroke_width=2, stroke_fill=EDGE)
     if name:
-        nx = mx + d.textlength(metric, font=f_m) + 18; room = right - nx - 20
-        f_n = v2.fit(d, name, 32, room, "Bold") if room > 60 else None
-        if f_n is not None and d.textlength(name, font=f_n) <= room and f_n.size >= 22:
-            d.text((nx, y0 + 34), name, font=f_n, fill=v2.WHITE, anchor="lm", stroke_width=2, stroke_fill=EDGE)
+        nx = mx + d.textlength(metric, font=f_m) + 18
+        lines, f_n = slim_name(d, name, item, right - nx - 20)
+        for k, line in enumerate(lines):
+            d.text((nx, y0 + 34 + (0 if len(lines) == 1 else (k * 2 - 1) * 14)), line, font=f_n, fill=v2.WHITE, anchor="lm", stroke_width=2, stroke_fill=EDGE)
     return im
 
 
