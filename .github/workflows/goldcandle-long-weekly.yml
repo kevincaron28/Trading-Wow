@@ -84,7 +84,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p "$IN/short"
-          git fetch -q --depth 1 origin studio3d-episodes && git archive FETCH_HEAD live/weekly/title-frame.jpg live/weekly/commit.txt | tar -x -C "$IN/short" --strip-components=2
+          git fetch -q --depth 1 origin studio3d-episodes && git archive FETCH_HEAD live/weekly/title-frame.jpg live/weekly/commit.txt live/weekly/publication.json | tar -x -C "$IN/short" --strip-components=2
       - name: Build the video (media/long_weekly.py)
         run: |
           python media/long_weekly.py build --episode "$EP" --out "$OUT" --cards "$IN/plan/episode.json" \
