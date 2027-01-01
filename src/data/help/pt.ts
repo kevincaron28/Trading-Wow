@@ -8,7 +8,7 @@ export const helpPt: HelpSection[] = [
     items: [
       {
         q: "De onde vêm os preços?",
-        a: ["Dos dados da casa de leilões do World of Warcraft Forever publicados pela Blizzard para as Américas (US), a Europa, a Coreia e Taiwan. As Américas e a Europa têm 12 casas cada (PvP, Normal, RP e RP-PvP; Aliança, Horda e Blackwater neutra); a Coreia e Taiwan têm as de PvP e Normal. Índices e resumos cobrem as Américas por enquanto."],
+        a: ["Dos dados da casa de leilões do World of Warcraft Forever publicados pela Blizzard para as Américas (US), a Europa, a Coreia e Taiwan. As Américas e a Europa têm 12 casas cada (PvP, Normal, RP e RP-PvP; Aliança, Horda e Blackwater neutra); a Coreia e Taiwan têm as de PvP e Normal. Os índices de preços cobrem as Américas por enquanto."],
       },
       {
         q: "Estão atualizados?",

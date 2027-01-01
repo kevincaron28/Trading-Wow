@@ -97,8 +97,9 @@ describe("what the app says about ads", () => {
   });
 
   it("keeps the store descriptions free of a no-ads claim", () => {
-    const descriptions = [...read("docs/PLAY_STORE.md").matchAll(/\*\*Full description[^\n]*\n\n```text\n([\s\S]*?)\n```/g)].map((m) => m[1]);
-    expect(descriptions).toHaveLength(2);
+    // The texts moved from docs/PLAY_STORE.md to one file with every language (1 January 2027).
+    const descriptions = Object.values(JSON.parse(read("docs/play/listing-translations.json")) as Record<string, { full: string }>).map((x) => x.full);
+    expect(descriptions).toHaveLength(9);
     for (const text of descriptions) expect(text).not.toMatch(/no ads|no tracking|aucune publicité|aucun pistage/i);
   });
 });

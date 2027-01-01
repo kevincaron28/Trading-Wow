@@ -8,7 +8,7 @@ export const helpIt: HelpSection[] = [
     items: [
       {
         q: "Da dove vengono i prezzi?",
-        a: ["Dai dati della casa d'aste di World of Warcraft Forever pubblicati da Blizzard per le Americhe (US), l'Europa, la Corea e Taiwan. Americhe ed Europa hanno 12 case ciascuna (PvP, Normale, GdR e GdR-PvP; Alleanza, Orda e Blackwater neutrale); Corea e Taiwan hanno quelle PvP e Normali. Indici e riepiloghi coprono le Americhe per ora."],
+        a: ["Dai dati della casa d'aste di World of Warcraft Forever pubblicati da Blizzard per le Americhe (US), l'Europa, la Corea e Taiwan. Americhe ed Europa hanno 12 case ciascuna (PvP, Normale, GdR e GdR-PvP; Alleanza, Orda e Blackwater neutrale); Corea e Taiwan hanno quelle PvP e Normali. Gli indici dei prezzi coprono le Americhe per ora."],
       },
       {
         q: "Quanto sono aggiornati?",

@@ -4,7 +4,7 @@
 #   collector/publish-region.sh <region> <data-dir>
 #
 # Each region has its own data directory (no git: R2 is its only copy, so the GitHub data branch does not grow) and
-# its own private state/. Prices and their history only: indexes and recaps are US only for now.
+# its own private state/. Prices, their history and recaps (since 9 Dec 2026): indexes are US only for now.
 # Started by deploy/collector/run.sh after the US run, for each region in GOBLIN_REGIONS, with what is left of the
 # service's time. Never a reason to fail the US run.
 set -euo pipefail

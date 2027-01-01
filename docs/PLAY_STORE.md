@@ -36,135 +36,13 @@ describes the app from 1.1.2 plus `main`: send it for review together with the 1
 1 December 2026: the "no ads, no tracking" lines were replaced for 1.3.0, which adds a banner ad. Change the Play
 listing and the App content answers only when 1.3.0 is released: [play/ads-release.md](play/ads-release.md).
 
-**App name (Play title, ≤30, English and French):** GoldCandle: Forever AH Tracker
+**The texts, all ten languages, are in [play/listing-translations.json](play/listing-translations.json)** (title up to 30 characters, short description up to 80, full description up to 4,000; `tests/store-listing.test.ts` checks the lengths and the facts that change with the app). `fr-CA / fr-FR` and `es-ES / es-419` are one text for two Play languages each.
 
-The app, the website and the text below use the brand name, GoldCandle (renamed from Goblin Ledger on 6 December 2026: another Play app is named Goblin Ledger). Mascot: an original kobold miner with a gold candle on his helmet (assets/brand/); never Blizzard art, names or quotes. The package stays `top.kcaron.goldline`.
+Seen on the store on 1 January 2027: English, German, Spanish and Traditional Chinese carry the 17 December texts (the "In beta" section is off), and the French page still had the older US-only text that names two languages. The texts in the file were brought up to app 1.9.0 the same day: Level up, Raid night, Cooldowns, Camp, percent alerts, fourteen watchlists, the shows, the 24-hour video, and recaps in every region (indexes are still for the Americas only). **Not on the store until they are pasted in Play Console, on Kevin's yes.**
 
-**Short description (EN, ≤80):** Track WoW auction house prices: US Forever charts, alerts, flips and crafts.
+The app, the website and the texts use the brand name, GoldCandle (renamed from Goblin Ledger on 6 December 2026: another Play app is named Goblin Ledger). Mascot: an original kobold miner with a gold candle on his helmet (assets/brand/); never Blizzard art, names or quotes. The package stays `top.kcaron.goldline`.
 
-**Short description (FR-CA and FR-FR, ≤80):** Prix de l’hôtel des ventes WoW Forever (US) : graphiques, alertes, reventes.
-
-**Full description (EN, 3531 characters):**
-
-```text
-Check WoW auction house prices from your phone and know what to buy, craft or resell before you log in. GoldCandle is a price tracker for the World of Warcraft Forever auction house on US (Americas) realms, refreshed about every hour from Blizzard's official auction data. Prices read the way they do in game, in gold, silver and copper (g/s/c).
-
-■ Know the market in a minute
-• See a price index, how many items are rising or falling, sales compared with a usual day and the gold traded
-• Spot the biggest movers over 24 hours or 7 days
-• Find consumables and materials selling below their 7-day average, to stock up on before raid night
-
-■ Catch up with recaps
-• Daily, weekly and monthly recaps of your auction house, with earlier ones kept
-• Index performance, top risers and fallers, most traded items, raid consumables, flips and crafting margins
-• A weekly view with new price highs and lows
-
-■ Spend your gold where it pays
-• Flips: items listed well under their usual price, with the profit after the auction house cut
-• Flip finder between your faction and the neutral Blackwater auction house
-• Gainers, losers, top sellers, most listed and below-average deals
-• A sales-per-day filter keeps deals and flips to items that actually move
-
-■ Craft only what makes money
-• Material cost and profit per item, using the cheapest recipe
-• Profitable crafts by profession, from alchemy to tailoring
-• A material cost line on the chart shows when crafting beats buying
-
-■ Read the price history
-• Candles, bars, line, area and Heikin Ashi charts, from 1-hour to 1-week candles
-• Listed quantity, moving averages, Bollinger bands, RSI and MACD
-• Compare two items, draw price lines, switch to a log scale and share a chart as an image
-• Market price, lowest buyout, 24-hour change, 7-day average, estimated sales per day and days of supply
-• The same item in other auction houses, after the cut
-
-■ Get told when the price is right
-• Price alerts when an item rises above or falls below your target
-• Deal alerts when something on a watchlist is listed 20, 30 or 50% under its 7-day average
-• On Android, alerts are also checked in the background about every 30 minutes; your phone decides the exact time
-
-■ Follow what you trade
-• Twelve ready-made watchlists: flipping, professions, elementals, raid consumables, crates and writs, camp and stations
-• Build your own lists, reorder them and sort by name, price, sales or change
-• Search over 7,000 items by English or French name, item ID, category or several words in any order
-
-■ Follow whole markets
-• Price indexes for the most traded items, herbs, ores and bars, cloth, leather, enchanting materials, elementals, consumables and raid prep
-• See what is in each basket, its weight and how it moved the index
-
-■ Made for your realm
-• WoW auction house prices for all 12 US Forever houses: PvP, Normal, RP and RP-PvP, for Alliance, Horde and neutral Blackwater
-• English or French, dark or light theme, your choice of time zone
-• Offline, the app shows the last prices saved on your phone
-
-■ Honest numbers
-• The auction house shows listings, not sales: sales figures are estimates from auctions that disappear before expiring
-• Profit figures leave out deposits
-• No account: your lists and alerts stay on your phone
-• Free, with a small banner ad; an optional one-time purchase, Remove ads, turns it off
-
-GoldCandle is an independent fan project and is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment, Inc.
-```
-
-**Full description (FR-CA and FR-FR, 3741 characters):**
-
-```text
-Consultez les prix de l’hôtel des ventes WoW sur votre téléphone et sachez quoi acheter, fabriquer ou revendre avant de vous connecter. GoldCandle suit les prix de l’HV de World of Warcraft Forever pour les royaumes des États-Unis (Amériques), mis à jour environ chaque heure à partir des données officielles de Blizzard. Les prix s’affichent comme en jeu, en or, argent et cuivre (g/s/c).
-
-■ Le marché en une minute
-• Indice des prix, objets en hausse et en baisse, ventes comparées à une journée habituelle, or échangé
-• Les plus fortes variations sur 24 heures ou 7 jours
-• Consommables et matériaux sous leur moyenne de 7 jours, à accumuler avant le raid
-
-■ Les récaps
-• Récaps quotidiens, hebdomadaires et mensuels de votre hôtel des ventes, avec les précédents
-• Indices, meilleures hausses et baisses, objets les plus échangés, consommables de raid, reventes et marges d’artisanat
-• Une vue de la semaine avec les nouveaux sommets et creux
-
-■ Placez votre or là où il rapporte
-• Reventes : objets bien sous leur prix habituel, avec le profit après la commission
-• Chercheur de reventes entre votre faction et l’hôtel neutre de Bourbe-Noire
-• Hausses, baisses, plus vendus, plus en vente et aubaines sous la moyenne
-• Un filtre de ventes par jour limite les aubaines et reventes aux objets qui partent vraiment
-
-■ Fabriquez ce qui paie
-• Coût des matériaux et profit par objet, avec la recette la moins chère
-• Fabrications rentables par métier, de l’alchimie à la couture
-• Une ligne de coût sur le graphique montre quand fabriquer bat l’achat
-
-■ L’historique des prix
-• Chandeliers, barres, ligne, aire et Heikin Ashi, en chandelles d’une heure à une semaine
-• Quantité en vente, moyennes mobiles, bandes de Bollinger, RSI et MACD
-• Comparez deux objets, tracez des lignes de prix, passez en échelle log et partagez un graphique en image
-• Prix du marché, achat immédiat le plus bas, variation sur 24 heures, moyenne sur 7 jours, ventes estimées par jour et jours de stock
-• Le même objet dans les autres hôtels des ventes, après commission
-
-■ Des alertes au bon prix
-• Alertes quand un objet monte au-dessus ou descend sous votre cible
-• Alertes d’aubaines quand un objet d’une liste est affiché 20, 30 ou 50 % sous sa moyenne de 7 jours
-• Sur Android, les alertes sont aussi vérifiées en arrière-plan environ toutes les 30 minutes; le téléphone choisit le moment
-
-■ Vos listes de suivi
-• Douze listes prêtes : revente, métiers, éléments, consommables de raid, caisses et ordres, camp et ateliers
-• Créez vos listes, réorganisez-les et triez par nom, prix, ventes ou variation
-• Plus de 7 000 objets à chercher par nom français ou anglais, ID, catégorie ou plusieurs mots
-
-■ Des marchés entiers
-• Indices de prix : objets les plus échangés, herbes, minerais et lingots, tissus, cuirs, enchantement, éléments, consommables et préparation de raid
-• Le contenu de chaque panier, les poids et l’effet de chaque objet
-
-■ Pour votre royaume
-• Les prix des 12 hôtels des ventes américains de Forever : JcJ, Normal, JdR et JdR-JcJ; Alliance, Horde et Bourbe-Noire neutre
-• Français ou anglais, thème sombre ou clair, fuseau horaire au choix
-• Hors ligne, l’application montre les derniers prix enregistrés
-
-■ Chiffres honnêtes
-• L’hôtel des ventes montre des annonces, pas des ventes : les ventes sont estimées à partir des enchères disparues avant d’expirer
-• Les profits excluent les dépôts
-• Aucun compte : vos listes et alertes restent sur votre téléphone
-• Gratuite, avec une petite bannière publicitaire; un achat unique facultatif, Retirer les publicités, l’enlève
-
-GoldCandle est un projet de fan indépendant, sans affiliation avec Blizzard Entertainment. World of Warcraft est une marque de commerce de Blizzard Entertainment, Inc.
-```
+The ad line leaves out Remove ads until `remove_ads` is live in production.
 
 **Category:** Tools. **Tags:** finance-free. **Contact:** the developer account's email; website <https://kcaron.top>.
 
