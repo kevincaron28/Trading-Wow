@@ -225,6 +225,24 @@ class SwitchTests(unittest.TestCase):
     def test_switch(self):
         self.assertTrue(m.on({})); self.assertFalse(m.on({"GOLDCANDLE_MORE_NEWS": "OFF"}))
 
+    def test_the_hourly_check_survives_a_broken_feed(self):
+        import runpy
+        out, err = io.StringIO(), io.StringIO()
+        def read(req, timeout=0):
+            url = req.full_url
+            if "wowhead.com" in url: raise OSError("HTTP Error 503")
+            body = {"posts": [row(31387334)]} if "blizzard-tracker" in url else REAL[31387334]
+            return contextlib.closing(io.BytesIO(json.dumps(body).encode()))
+        class Now(dt.datetime):
+            @classmethod
+            def now(cls, tz=None): return at(19, 2)
+        with mock.patch("urllib.request.urlopen", read), mock.patch("time.sleep"), mock.patch.object(dt, "datetime", Now), \
+                mock.patch.object(m, "_kept", lambda name, get: get()), mock.patch.object(produce, "fetch", lambda f: {}), \
+                mock.patch.dict("os.environ", {"GOLDCANDLE_MORE_NEWS": "on"}), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            runpy.run_path(str(HERE / "wowhead.py"), run_name="__main__")
+        self.assertEqual(json.loads(out.getvalue().splitlines()[-1]), ["2026-12-19-w831387334"])
+        self.assertIn("SOURCE DOWN: wowhead HTTP Error 503", err.getvalue())
+
     def test_quiet_day_reads_nothing(self):
         def never(*a): raise AssertionError("read for nothing")
         self.assertEqual(m.due_stories({"posts": [row(31387334)]}, never, [], never, at(25, 12), never), [])
@@ -245,6 +263,8 @@ class SwitchTests(unittest.TestCase):
             self.assertEqual(make("2026-12-19-w831387334", "on")["post_ids"], [31387334])
             self.assertEqual(make("2026-12-19-w831387426", "on")["post_ids"], [31387426])
             self.assertIsNone(make("2026-12-19", "on"))
+            (fx / "wowhead-forever.xml").write_text("<html>down")   # Wowhead's feed is broken: Blizzard's own posts still get theirs
+            self.assertEqual(make("2026-12-19-w831387334", "on")["post_ids"], [31387334])
             self.assertEqual(make("2026-12-19", "off")["post_ids"], [31387426])   # the newest topic, one a day
 
 

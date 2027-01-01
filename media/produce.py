@@ -822,14 +822,15 @@ def main():
             # Kevin, Jan 1 2027: "More news" (media/more_news.py): one Short per Blizzard post, keyed like Wowhead's stories, so
             # the day's own key has nothing left to make. GOLDCANDLE_MORE_NEWS=off: the rules below.
             if not wh_key:print("Each Blizzard post has its own Short (media/more_news.py)");return finish(None,args)
-            feed=(args.fixtures/"wowhead-forever.xml").read_bytes() if args.fixtures else wowhead.fetch()
+            try:items=wowhead.parse((args.fixtures/"wowhead-forever.xml").read_bytes() if args.fixtures else wowhead.fetch())
+            except (OSError,ValueError,SyntaxError) as e:items=[];print("SOURCE DOWN: wowhead",e)   # Blizzard's own posts still get theirs (a broken feed is a SyntaxError)
             try:tracker=forum(news.TRACKER)
             except (OSError,ValueError) as e:tracker=None;print("SOURCE DOWN: blizzard-forum",e)
             load_post=(lambda pid:news.load_post(pid,forum)) if args.fixtures else more_news.live_post
             def saved(s):
                 page=args.fixtures/f"wowhead-article-{wowhead.key(s)}.html";return wowhead.article_parts(page.read_text()) if page.exists() else None
             # looked up again, by the same rules, right before it is made
-            story=next((s for s in more_news.due_stories(tracker,load_post,wowhead.parse(feed),saved if args.fixtures else more_news.live_article,now,news.catalog_names(catalog)) if s["key"]==key),None)
+            story=next((s for s in more_news.due_stories(tracker,load_post,items,saved if args.fixtures else more_news.live_article,now,news.catalog_names(catalog)) if s["key"]==key),None)
             ep=story and more_news.episode(story,catalog,prices,base_episode,speech_gold,tracker,load_post,shape)
         elif wh_key:
             # One Short for one WoW Forever announcement Wowhead reported (Kevin, Dec 21; media/wowhead.py). The forum is

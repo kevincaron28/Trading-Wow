@@ -355,10 +355,13 @@ if __name__ == "__main__":
     import json, sys
     import news
     now = dt.datetime.now(UTC)
-    items = parse(fetch())
+    import more_news
+    try: items = parse(fetch())
+    except (OSError, ValueError, ET.ParseError) as e:
+        if not more_news.on(): raise
+        items = []; print("SOURCE DOWN: wowhead", e, file=sys.stderr)   # Blizzard's own posts still get theirs
     try: tracker = news.fetch(news.TRACKER)
     except (OSError, ValueError) as e: tracker = None; print("SOURCE DOWN: blizzard-forum", e, file=sys.stderr)
-    import more_news
     if more_news.on():   # Kevin, Jan 1 2027: "More news" (media/more_news.py); GOLDCANDLE_MORE_NEWS=off keeps the rules below
         def names():
             import produce
