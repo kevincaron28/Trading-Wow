@@ -59,7 +59,7 @@ Size: **S** under half a day, **M** about a day, **L** several days, as rough gu
 - [x] **14. Camera life.** Slow push-ins on big figures and a slight drift in team shots. Who: Claude. Size: S as a 2D move, M in 3D. Status: done, merged Dec 22 (PR 243).
 
 ### Phase 3: look and sound
-- [ ] **15. Smoother movement.** Test making the in-between pictures with [RIFE](https://github.com/hzwer/Practical-RIFE) (free, MIT licence) instead of showing each twice. Risks: smeared fingers and lips; speed on GitHub's runners or the GTX 1060 is unknown. Who: Claude. Size: M. Done when: Kevin has compared 10 s both ways. Status: open Dec 23 check: built and merged Dec 22 behind a switch that is off (PR 245); waits for Kevin's 10 s comparison.
+- [x] **15. Smoother movement.** Test making the in-between pictures with [RIFE](https://github.com/hzwer/Practical-RIFE) (free, MIT licence) instead of showing each twice. Risks: smeared fingers and lips; speed on GitHub's runners or the GTX 1060 is unknown. Who: Claude. Size: M. Done when: Kevin has compared 10 s both ways. Status: open Dec 23 check: built and merged Dec 22 behind a switch that is off (PR 245); waits for Kevin's 10 s comparison. Done another way Dec 23: smoother motion is on by default (PR 377, P11), so the in-between test isn't needed.
 - [x] **16. Use the empty bottom.** Light the desk front and add quiet, text-free life there: coins, candle glow, a tool in use. Who: ChatGPT for ideas (brief B), Claude builds. Size: M. Status: done, merged Dec 22 (PR 256) after Kevin's yes.
 - [x] **17. Skin, cloth and light.** Zip's face is washed out by the wall screens in wide shots; suits are stiff; skin is smooth up close. Who: Claude; ChatGPT paints reference close-ups (brief A). Size: L. Status: open. Zip's face part merged Dec 21 (PR 223); suits and skin up close in progress Dec 21. Done: merged Dec 22 (PR 257) after Kevin's yes.
 - [x] **18. More varied talk.** At least 12 openings, tosses, reactions and sign-offs per goblin, so shows stop repeating. No numbers, prices, causes or advice in them. Who: Gemini or ChatGPT writes (brief C), Claude checks and adds tests. Size: S. Status: done, merged Dec 21 (PR 227) after Kevin's yes.
@@ -72,8 +72,7 @@ Size: **S** under half a day, **M** about a day, **L** several days, as rough gu
 - [ ] **23. Lean into what gets watched.** If Blizzard news keeps leading after about 10 more Shorts, give Fenwick's news more slots. Who: Kevin decides. Status: waiting for data. Dec 22: the results log names a kind as ahead only once it has 10 Shorts and twice the others' median views (`results_log.by_kind`); the 3 Dec 21 news Shorts are the first of the ten
 - [x] **24. Captions file on YouTube.** Upload the spoken text with each Short, for accessibility and search. The live show does not write a captions file yet. Who: Claude. Size: S. Status: done, merged Dec 22 (PR 251, captions for posted Shorts in PR 287) after Kevin's yes.
 - [ ] **25. Other realm types** for the faction show: Normal, RP and RP-PvP. Each is another full render. Who: Claude. Size: M. Status: open. Dec 21: the daily gained an ALL RULESETS card (one item on all four US rulesets, `media/rulesets.py`), which covers the other rulesets with no extra render. Dec 22 suggestion: keep it that way until the results log shows the faction show is watched; a full Normal, RP or RP-PvP faction show is about 35 more render minutes each on GitHub's free runners
-- [ ] **26. Faster renders.** First measure the half-size chart frames on GitHub (merged Dec 20). Then render the still room once and only the goblins per frame, if shadows and lantern light still match. Who: Claude. Size: L. Status: first measured show Dec 22: the Dec 21 daily (run 51043062794) took 34 min from plan to posted video on GitHub's free runners, 8 render parts of about 9 min each (11 at most). That is well inside the 7:30 AM start for a 6 PM release, so the still-room idea waits until a show kind runs past about 2 hours
-- [ ] **27. Render machine.** Before Kevin buys used PCs, time `render_bench.py` on a candidate graphics card, so the choice rests on seconds per frame. Who: Kevin and Claude. Status: open. Dec 22 suggestion: no purchase needed now, since a daily renders in about 34 min free on GitHub (item 26); revisit if shows get longer or more kinds a day
+- [ ] **26. Faster renders.** First measure the half-size chart frames on GitHub (merged Dec 20). Then render the still room once and only the goblins per frame, if shadows and lantern light still match. Who: Claude. Size: L. Status: first measured show Dec 22: the Dec 21 daily (run 51043062794) took 34 min from plan to posted video on GitHub's free runners, 8 render parts of about 9 min each (11 at most). That is well inside the 7:30 AM start for a 6 PM release, so the still-room idea waits until a show kind runs past about 2 hours (Item 27, a computer bought for rendering, was taken off on January 1, 2027: Kevin, "Yes, all six". Shows render free on GitHub.)
 
 ### Phase 5: future updates (planned, not started)
 Kevin asked for these on Dec 20 as plans for a future update. Nothing here is built, and nothing goes public until Kevin
@@ -81,7 +80,7 @@ has seen or heard a first private sample. The hard rules in `media/AI_HANDOFF.md
 
 - [x] **28. Weekly GoldCandle podcast on Spotify.** An 8 to 12 minute audio version of the weekly reset: Grix hosts, Zip reacts, made from the same weekly recap file as the Tuesday Short, with no video render. Free tools and free hosting only. Who: Claude builds; Kevin answers the questions below and owns the Spotify account. Size: L. Status: planned (Kevin, Dec 20: "plan the podcast and add to roadmap for a future update"). Dec 22: step 1 built (Kevin: "start the weekly podcast in parallel"): `media/podcast.py` (Grix hosts, Zip reacts, Fenwick reads the market index, Mags the flips, crafts and raid supplies), `podcast_cover.py` (3000 px), `podcast_feed.py` (RSS for hosting B, not uploaded), `voice_compare.py` (Kevin: "refine voices before the podcast ... less robot") and two private workflows; a full week reads in about 5 minutes until the news and faction gap segments are added. Next: Kevin picks the voice and answers the questions below; the suggested defaults are 8 to 12 min, Grix and Zip with Fenwick on news weeks, hosting B, Tuesday noon, Spotify first, "GoldCandle Weekly", kcaronprojects@gmail.com Dec 23: a private episode passed every Apple and Spotify check and the feed fixes merged (PR 391); Kevin: "i love the podcast", "Start posting": posting on (switch file `GOLDCANDLE_PODCAST_AUTOPOST`, PR 395), first public episode Tuesday Dec 29 at noon Toronto. Spotify step: N5. Done: live. First public episodes came out on time: English Dec 29, French Dec 30.
 - [ ] **29. Grix and the show inside the GoldCandle app.** The latest episode, Grix's weekly take and Grix as the app's guide, inside the app (this repo: `src/`, Android through Capacitor, version 1.7.0). Who: Claude builds; Kevin picks the pieces and approves screenshots. Size: M for the first app update, L for everything. Status: planned (Kevin, Dec 20: "a way to integrate grix and this project in the goldcandle app"). Dec 22: piece 1 is done another way (the app's Today's show card and episode list read `shows.json`, Dec 21). Next step: pieces 2 and 3 together in one app update (Grix's weekly take on the recap screen, Grix on the welcome tour and empty screens), English Grix lines, linking out to YouTube so the privacy policy stays as it is; screenshots for Kevin before any release
-- [ ] **51. Profession leveling calculator in the GoldCandle app.** Pick a profession, your skill and your goal, and get the cheapest crafts to level it at today's prices on your own auction house, with one shopping list (plan below). Who: Claude builds; Kevin approves screenshots before a release. Size: M for the first version, L for everything. Status: merged Dec 26 on Kevin's word (PR 450: eight crafting professions, recipe source choice, backup crafts, shopping list and the copied line for the addon; PR 455: Mining with smelting, Herbalism, Skinning and Fishing, so all twelve professions, Kevin, Dec 26: "make sure all professions are in the level up calculator we didnt foget any primary or secondary"). Players have it since Dec 31, 2026: app 1.9.0 is on Google Play, as a direct download and on the website. PRs 460 (rank prices, ten enchants' new reagents) and 466 are merged for the version after 1.9.0, on its own yes (Kevin, Dec 25: "add to goldcandle application roadmap, a level up profession calculator like wowcraft.io"). Next step: the "Still to do" list in the plan; trainer prices need the game on Kevin's PC.
+- [x] **51. Profession leveling calculator in the GoldCandle app.** Pick a profession, your skill and your goal, and get the cheapest crafts to level it at today's prices on your own auction house, with one shopping list (plan below). Who: Claude builds; Kevin approves screenshots before a release. Size: M for the first version, L for everything. Status: merged Dec 26 on Kevin's word (PR 450: eight crafting professions, recipe source choice, backup crafts, shopping list and the copied line for the addon; PR 455: Mining with smelting, Herbalism, Skinning and Fishing, so all twelve professions, Kevin, Dec 26: "make sure all professions are in the level up calculator we didnt foget any primary or secondary"). Players have it since Dec 31, 2026: app 1.9.0 is on Google Play, as a direct download and on the website. PRs 460 (rank prices, ten enchants' new reagents) and 466 are merged for the version after 1.9.0, on its own yes (Kevin, Dec 25: "add to goldcandle application roadmap, a level up profession calculator like wowcraft.io"). Next step: the "Still to do" list in the plan; trainer prices need the game on Kevin's PC. Done: what is left is the next app version with PRs 460 and 466, on Kevin's yes.
 
 #### Plan for item 28: the weekly podcast
 **What it is.** An audio show each week, after the US reset recap is ready. Grix reads the week's verified figures and
@@ -501,8 +500,8 @@ Ranked by look change for the effort.
   show_stage's own checks move one, only if that keeps the shot clean. No new lights, no displacement, no image textures.
   Switch: `GOLDCANDLE_SET_SURFACES=off` keeps today's painted floor, desk top and aims. Status: test render, waits for
   Kevin's look; touches item 16 (desk front) and item 46 (Zip's shots, not changed here). Done: merged Dec 22 (PR 297) after Kevin's yes.
-- [ ] **V8. Smoother goblin motion.** Same as item 15 (RIFE in-betweens), plus light motion blur on the goblins. Listed here
-  for the ranking only. Status: see item 15.
+- [x] **V8. Smoother goblin motion.** Same as item 15 (RIFE in-betweens), plus light motion blur on the goblins. Listed here
+  for the ranking only. Status: see item 15. Done Dec 23 (PR 377).
 - [x] **V9. One cover per show on YouTube too (Kevin, Dec 23).** Kevin: "why is YouTube the only one without different
   thumbnail for the different shows?" TikTok, Instagram and Facebook pick their cover at 0.5 s, which is the 1 s title
   card (item 21, Kevin's art for each show). YouTube now takes a custom thumbnail on our Shorts (the Dec 22 runs say
@@ -807,7 +806,7 @@ ideas to make this polished and professional? (free ai)", then "Start both" (Fre
   a French recogniser and read again when it blurs. Who: Claude. Size: L. Status: built and merged Dec 24
   (PR 423), off. Samples: Kevin's project files, `goldcandle-podcast-fr/`. Left:
   - [x] Mags's French voice: Kevin, Dec 24: "Voice 1", the deep one of the first episode (`media/assets/voices/fr/mags.mp3`).
-  - [ ] Going public, first on Wednesday Dec 30: the switch file `GOLDCANDLE_PODCAST_FR_AUTOPOST` on main (Kevin's yes).
+  - [x] Going public, first on Wednesday Dec 30: the switch file `GOLDCANDLE_PODCAST_FR_AUTOPOST` on main (Kevin's yes). On since Dec 24 (PR 430).
   - [ ] After its first public episode: submit the feed to Spotify as a second show (as N5; terms and code are his).
   - [ ] Blizzard's posts are in English, so the French show names only their kind and day. Later: a checked French summary.
   - [ ] Zip and Fenwick in French (two more Québécois goblin voices), if Kevin wants the whole crew.
@@ -914,12 +913,12 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   chart scenes. One fixed band (V6). Severity: low-medium. Size: S. Status: open as V6, with the captions work. Done: one caption band, merged Dec 22 (V6, PR 299).
 - [x] **P14. Ears cut by the frame.** In most Grix close-ups both ear tips leave the frame. The ears are the goblin silhouette;
   frame the close a little wider, or keep one ear inside. Severity: low. Size: S. Status: proposal. Done: merged Dec 22 (PR 314, beside the chart) and Dec 23 (PR 355, close-up).
-- [ ] **P15. Check the first real shows of Dec 22.** Raid prep (4:30 PM) and the daily (6 PM) are the first shows with the
+- [x] **P15. Check the first real shows of Dec 22.** Raid prep (4:30 PM) and the daily (6 PM) are the first shows with the
   studio, emotes, line bank and new sound together. Check each for clipping, hands, the verdict cut, decor per camera, the
   intro level under Grix's real voice (item 43, `INTRO_GAIN`) and loudness (-14 LUFS, peak under -1 dB; the test daily
   measured -14.0 and -1.1). Severity: needed before calling it done. Size: S. Status: open. The real renders sit in run files
   this session can't open, so private copies of the Dec 22 daily and raid prep render on branches `claude/today-check-*`; paused
-  Dec 22 evening so live shows get GitHub's machines first.
+  Dec 22 evening so live shows get GitHub's machines first. Overtaken: real shows were watched frame by frame on Dec 25, 27 and 28 (P27, P28, P29).
 - [x] **P16. Grix's first words lost under the opening (Kevin, Dec 22: "grix voice starts of un audible with the intro sound").**
   The opening was still ringing at half level and the title whoosh peaked on the first word. Status: merged Dec 22 (PR 337): the
   opening fades out just before the first word and the whoosh is gone by then. First heard in a full show: the Dec 23 daily.
@@ -930,19 +929,19 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   variable `GOLDCANDLE_QWEN=1` is set. Left: find why (likely memory) before turning Qwen back on.
 - [x] **P19. Python check depends on the clock.** `test_render_guard.test_nerfs_render_first_newest_first` failed after 18:18 UTC
   Dec 22. Status: fixed on main by PR 325 (clock pinned).
-- [ ] **P20. Price moves never hold a post (Kevin, Dec 23).** WoW Forever prices move fast, so P1's hold for a call that no
+- [x] **P20. Price moves never hold a post (Kevin, Dec 23).** WoW Forever prices move fast, so P1's hold for a call that no
   longer fits made shows wait. Now: every price card and every description and caption say "Prices as of 7:00 AM ET"; a call
   whose price moved posts anyway with "Price has moved since this show: <item> is now <price>" in the description, caption and
   a comment from the channel (YouTube can't pin it by app: one tap in Studio); a show waits only when the price data can't be
   read or is over 6 hours old. Status: merged Dec 23 (PR 389). Before that (PR 385, Dec 23) the check never ran.
-- [ ] **P21. More information in each show (Kevin, Dec 23: "a couple items, or see more indexes ... analyse if we can improve
+- [x] **P21. More information in each show (Kevin, Dec 23: "a couple items, or see more indexes ... analyse if we can improve
   usefulness of shows"; he picked all five).** Before: every Short named one item and the GoldCandle 100; a sector only when
   it moved 5% or more; raid prep one flask of three. Now: the daily and weekly Short say the lead mover, the biggest mover the
   other way, an index board (GoldCandle 100 plus the three sector indexes that moved most) and one money tip (cooldown pick,
   flip of the day, flip scorecard or top craft); raid prep says its index and one card with the top three items and prices;
   no tradeskill aside and the shortest hellos. Length: daily and weekly aim 40 s by estimate (about 45 s voiced), raid 30 s;
   each extra second posts about 3 to 4 minutes later. `GOLDCANDLE_MORE_INFO=off` gives back the old Shorts. The long
-  horizontal weekly (roadmap thread) reads the same index board, second mover and flip scorecard. Status: PR open.
+  horizontal weekly (roadmap thread) reads the same index board, second mover and flip scorecard. Status: merged Dec 23 (PR 397).
 
 - [x] **P22. Polish round (Kevin, Dec 23: "another polish round of the video rendering and models").** Looked at: the
   Dec 23 private raid test (the newest code, PR 383) frame by frame, today's daily check copy, and Grix's close-ups in a
@@ -960,7 +959,7 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   so it needs a look change, such as shorter arms that end at the hair line, for Kevin to pick); Grix's skin is still one
   yellow-lime next to Mags's grass green (P10). Size: M.
 
-- [ ] **P24. Polish round 3, overnight (Kevin, Dec 23 night: "keep working throught the night"; the three items P22 left).**
+- [x] **P24. Polish round 3, overnight (Kevin, Dec 23 night: "keep working throught the night"; the three items P22 left).**
   Parts a, b and c merged Dec 24 (PR 414, Kevin: "merge eveything you did lsst night"), each checked first in a local
   Blender 4.5 render of a saved stage scene: (a) in team shows the opening crane lands on the middle of the seated heads
   with a metre to spare each side, lower, so Grix and Mags are each about a quarter of the frame and the desk fills the
@@ -976,8 +975,8 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   `goldcandle-polish-2026-12-24/`. Still open: a hard-edged lighter patch on the lower half of Grix's nose and a round one
   on his left cheek in the Dec 23 renders, not seen in the older saved scene, so likely a reflection of one of the new
   set's lights; needs a look at which light. Dec 24: the nose patch was the vignette's small bright oval (P25 a). Still
-  open: the glasses arms look choice (b) and the cheek patch, if it is still there after P25. Size: M.
-- [ ] **P25. Light oval and arm bends (Kevin, Dec 24: "a lighter oval near the centrr of the video especially when on grix
+  open: the glasses arms look choice (b) and the cheek patch, if it is still there after P25. Size: M. Status: merged Dec 24 (PR 414). Left: only the glasses arms choice (b).
+- [x] **P25. Light oval and arm bends (Kevin, Dec 24: "a lighter oval near the centrr of the video especially when on grix
   face" and "the coin flip animation has grix arms bend in the wrong way, make sure animations dont revers hand or arm
   bends in un natural ways").** Merged Dec 24 (PR 433, Kevin: "Merge the video fix"). (a) The oval: the
   grade's vignette (`show_grade.py`, Dec 22) set its size and blur on settings Blender 4.5 no longer reads (an Ellipse
@@ -994,9 +993,9 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   and 86 (Mags, his close-up) and finger joints bent back 33 to 42 degrees. Dec 26: the check on the newest shows (daily, polish six and price alert of
   Dec 25 and 26) is clean for Grix, and `joint_check.fix` brings Zip's forearm, the one thing over a limit, inside it (106 to 91
   degrees, tried on the Dec 25 alert's own scene). Left: turn on
-  `GOLDCANDLE_JOINT_STRICT=1` for test renders. Stills: `goldcandle-polish-2026-12-24b/`. Size: M.
-- [ ] **P26. Real movements vs ours (Kevin, Dec 24: "reseaech real movements and compwre eith our animationd i dtill have a
-  feeling the rotations are the erong way").** Branch `claude/goldcandle-natural-arms`, PR waiting for Kevin's word.
+  `GOLDCANDLE_JOINT_STRICT=1` for test renders. Stills: `goldcandle-polish-2026-12-24b/`. Size: M. Status: merged Dec 24 (PR 433).
+- [x] **P26. Real movements vs ours (Kevin, Dec 24: "reseaech real movements and compwre eith our animationd i dtill have a
+  feeling the rotations are the erong way").** Branch `claude/goldcandle-natural-arms`, merged Dec 24 (PR 434).
   Every Grix gesture and emote measured joint by joint, both arms, against normal ranges (Luttgens & Hamilton via WikEM:
   elbow 0-140, forearm 80 each way from thumb-up, wrist 60 forward and back, 20 toward the thumb, 30 toward the little
   finger) and against how a thumb coin flip is done (wikiHow: a loose fist, thumb up and tucked under the index finger,
@@ -1018,8 +1017,8 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   elbows at most 4 degrees sideways). Still open: the same table for Mags, Fenwick and Zip (they share these solvers, so the limits already
   apply); a check of the order of the moves over each gesture (shoulder leads, hand follows). Stills:
   `goldcandle-polish-2026-12-24b/natural-arms/`. Size: M.
-- [ ] **P27. Six polish fixes from the Dec 25 rewatch (Kevin, Dec 26: "rewatch the videos and what can we polish?", then
-  "Build all six").** Branch `claude/goldcandle-polish-six`, PR waiting for Kevin's word. (1) The screen wall read through
+- [x] **P27. Six polish fixes from the Dec 25 rewatch (Kevin, Dec 26: "rewatch the videos and what can we polish?", then
+  "Build all six").** Branch `claude/goldcandle-polish-six`, merged Dec 26 (PR 441). (1) The screen wall read through
   above the top strip and behind seated heads: the band above the strip is now near-solid dark (`show3d.TOP_DARK`), and on
   close shots the wall's words and bars leave the frame (`show_shots.quiet_on_close`), the soft chart lines stay. (2) The
   sign-off card covered Grix's chin: it is now one row under the ticker (`show3d.SUB_BOX`); the coin-flip fist sat half
@@ -1064,23 +1063,23 @@ real goblin room.
   (Dec 21 lost the most viewers on it); [ ] the opening on yesterday's call holds today's story back about 7 seconds, look at its
   retention before changing it (Kevin approved it Dec 26); [ ] the lower third of the frame is empty while a card is up; [ ] candles
   still stand partly behind Grix's head; [ ] see Mags (raid prep, Dec 29), Fenwick and the French weekly (Dec 29) on air.
-- [ ] **P29. First videos after P28, and a fuller look at the week (Kevin, Dec 27, 9:30 PM: "analyse latest videos and anything we
+- [x] **P29. First videos after P28, and a fuller look at the week (Kevin, Dec 27, 9:30 PM: "analyse latest videos and anything we
   should polish or modify or change?").** Four frames a second through the Dec 27 faction show, daily and price alert, the Dec 25 raid
   prep and the Dec 23 Rogue news; cuts, words per second, loudness and spoken prices checked against the data. P28's five fixes hold.
-  Three new mistakes, built, one PR per letter, **waiting for Kevin's yes**. Stills: `/mnt/project-files/goldcandle-polish-2026-12-28/`.
-  - [ ] **P29a (PR 468).** The alert said "It jumped like this once before in 40 days" right after a line with five jumps that week: the hours of
+  Three new mistakes, built, one PR per letter, all merged Dec 28. Stills: `/mnt/project-files/goldcandle-polish-2026-12-28/`.
+  - [x] **P29a (PR 468).** The alert said "It jumped like this once before in 40 days" right after a line with five jumps that week: the hours of
     the week are counted first now ("It already jumped like this 5 times this week. Each jump was over within 4 hours.").
-  - [ ] **P29b (PR 469).** Grix's ear, 11 cm from the lens, swung over Zip's face twice: nobody else is in front of the camera on his close shots.
-  - [ ] **P29c (PR 470).** "That is its daily low" at 17g 74s, an hour after 17g 40s: only said when no hour on the card was lower.
-  Five bigger changes, built overnight on Dec 28 as stills, one PR per letter, **waiting for Kevin's yes** too. Raid prep's cut item names
+  - [x] **P29b (PR 469).** Grix's ear, 11 cm from the lens, swung over Zip's face twice: nobody else is in front of the camera on his close shots.
+  - [x] **P29c (PR 470).** "That is its daily low" at 17g 74s, an hour after 17g 40s: only said when no hour on the card was lower.
+  Five bigger changes, built overnight on Dec 28 as stills, one PR per letter, all merged Dec 28 too. Raid prep's cut item names
   ("Flask of S...") were on the first list by mistake: PR 441 had fixed them on Dec 26, after the raid prep that was watched.
-  - [ ] **P29d (PR 471).** Captions split "twenty four hours", so "four hours." stood alone: "24 hours" stays together.
-  - [ ] **P29e (PR 472).** The daily's top item got no price card when its line was short (Loom, Dec 27; the faller got one): the line opens
+  - [x] **P29d (PR 471).** Captions split "twenty four hours", so "four hours." stood alone: "24 hours" stays together.
+  - [x] **P29e (PR 472).** The daily's top item got no price card when its line was short (Loom, Dec 27; the faller got one): the line opens
     on the card.
-  - [ ] **P29f (PR 473).** The faction show aired one item while its bar promised Blackwater: the best deal on each side, one call for both,
+  - [x] **P29f (PR 473).** The faction show aired one item while its bar promised Blackwater: the best deal on each side, one call for both,
     and the bar names the houses shown.
-  - [ ] **P29g (PR 474).** The index line, where dailies lost 30, 40, 18 and 4 of 100 viewers, says two sectors (8 s to about 5).
-  - [ ] **P29h (PR 475).** No hello on ordinary days (3 to 5 s): seven Shorts' curves (39 to 105 views each) had lost 37 of 100 viewers by
+  - [x] **P29g (PR 474).** The index line, where dailies lost 30, 40, 18 and 4 of 100 viewers, says two sectors (8 s to about 5).
+  - [x] **P29h (PR 475).** No hello on ordinary days (3 to 5 s): seven Shorts' curves (39 to 105 views each) had lost 37 of 100 viewers by
     second 10. The room shot stays with the hook's question; the hello stays on holidays, reset days and an event's first and last day.
     After the merge: compare the curves of ten Shorts with these.
   Watch numbers behind this: YouTube views, median: Blizzard news 251 (7 videos), raid prep 96 (3), daily 49 (9), price alert 48 (7).
@@ -1188,8 +1187,10 @@ Used by item 18.
 Attach: the MP4 or the YouTube link. Compare its notes with the table above before adding items: an AI reviewer can describe things that are not there.
 
 ## Waiting on Kevin
-- Answer the open questions for the podcast (item 28) and for Grix in the app (item 29), when those updates start.
-- Press Allow once on the captions sign-in link (item 7, merged): it asks for captions and watch time together.
+- Pick for Grix's glasses arms (P24 b), and his OK of the first three player news videos (G2).
+- After January 3: which ending stays (G3).
+- Spotify for both podcasts: his account and terms (N5, N7).
+- The five questions for Grix in the app (item 29), when that update starts.
 
 ## Sources
 - YouTube monetization rules, "Generic or Repetitive Content": https://support.google.com/youtube/answer/1311392?hl=en . The same page bars AI hosts posing as human experts who give financial guidance. Game gold is not that, but keep the "AI anchors & AI voices" label and keep advice out of the script.
