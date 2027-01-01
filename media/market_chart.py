@@ -113,7 +113,7 @@ def add_week(scene, hours, end, say_gold, show_gold, step=0, say=True):
     """Widens a daily mover's line (attach came first) to seven days and says its usual price. Returns whether it did.
     say: only the day's lead says it, so the show gets no longer; the other mover's card shows it."""
     c = scene.get("price_line")
-    if not week_on() or not c or c["kind"] != "daily" or scene.get("label") not in ("TOP GAINER", "TOP FALLER"): return False
+    if not week_on() or not c or c["kind"] != "daily" or scene.get("label") not in ("TOP GAINER", "TOP FALLER", "BIG MONEY"): return False
     H = end // 3600; rows = [p for p in series(hours, end) if p[0] >= H - WEEK]
     if len(rows) < WEEK_MIN or rows[0][0] > H - WEEK + 12: return False
     week = [v for h, v in rows if h > H - WEEK]; usual = round(sum(week) / len(week)); now = scene["after"]; off = now / usual - 1; up = scene.get("tone") == "up"

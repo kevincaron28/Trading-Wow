@@ -154,6 +154,22 @@ def consistent(before,after,change):
 def valid_movers(rows,catalog,sign):
     return sorted([x for x in rows or [] if isinstance(x,list) and len(x)>=5 and name(catalog,x[0]) and
                    consistent(x[1],x[2],x[3]) and x[3]*sign>0 and positive(x[4]) and x[4]>=10 and min(x[1:3])>=10000 and x[4]*x[2]>=5_000_000],key=lambda x:-abs(x[3]))
+BIG_MONEY_MOVE=8      # percent in 24 hours: a smaller move on a much-traded item is no story
+def big_money_on():
+    return os.environ.get("GOLDCANDLE_BIG_MONEY","on").strip().lower() not in ("0","off","no","false")
+def big_money(r,catalog,top):
+    """The day's big money story (media/ROADMAP.md P30d, Kevin Jan 1: "continue with all the work"): of the items most gold was
+    spent on, the busiest one that moved 8% or more, when more gold went into it than into the day's biggest mover. Those movers are
+    often things few people own (Dec 29: EZ-Thro Shell +89% on 560 gold of trade). None on a day no big item moved.
+    Returns [item, price a day ago, price now, change %, sold a day, gold traded a day (copper)]."""
+    if not big_money_on() or r.get("salesKnown") is False:return None
+    other=max((x[4]*x[2] for x in top),default=0)
+    for x in sorted((x for x in r.get("traded") or [] if isinstance(x,list) and len(x)>=5 and all(positive(v) for v in x[1:4])),key=lambda x:-x[1]):
+        item,traded,sold,price,c=x[:5]
+        if not number(c) or abs(c)<BIG_MONEY_MOVE or c<=-100 or sold<10 or not name(catalog,item) or traded<=other:continue
+        if any(item==t[0] for t in top):continue   # already on air as a mover
+        return [item,round(price/(1+c/100)),price,c,sold,traded]
+    return None
 def format_date(ts):return dt.datetime.fromtimestamp(ts,UTC).strftime("%b %d, %Y").upper()
 def weekly_period(end):
     """On-screen period of a weekly: reset to reset ("7D • RESET TO RESET 15:00 UTC"), or an older Monday week's."""
@@ -325,7 +341,15 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None,hardcore=Non
     if not market or not (risers or fallers):return None
     # 1. Hook: the single biggest verified move, payoff first.
     top=sorted(risers[:1]+fallers[:1],key=lambda x:-abs(x[3]))
-    ep["scenes"].append(mover(top[0],"TOP GAINER" if top[0][3]>0 else "TOP FALLER",lead=True))
+    big=None if weekly else big_money(r,catalog,top[:1])
+    if big:
+        sc=mover(big[:5],"BIG MONEY",lead=True);title,g=sc["title"],big[5]/10000
+        sc["voice"]=[f"{title} {move_phrase(big[3])} {window}, to {speech_gold(big[2])}.",
+                     f"{title} is {'up' if big[3]>0 else 'down'} {speech_pct(big[3])} {window}, now {speech_gold(big[2])}."][shape(key,"lead",2)]+f" {speech_amount(g)[:1].upper()+speech_amount(g)[1:]} gold of it traded in a day."
+        sc.update(gold_traded=g,note=f"{round(g,-2):,.0f} gold traded • {big[4]:,.0f} sold/day")
+        ep["scenes"].append(sc)
+        top=[None,top[0]]   # the biggest move is the day's second story; the other side of it goes on the ticker
+    else:ep["scenes"].append(mover(top[0],"TOP GAINER" if top[0][3]>0 else "TOP FALLER",lead=True))
     # 2. The whole market: GoldCandle 100, plus the sector index that moved most.
     voice=[f"The GoldCandle one hundred index {moved(market[3])} {window}.",
            f"Market wide, the GoldCandle one hundred {moved(market[3])} {window}.",
@@ -484,7 +508,10 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None,hardcore=Non
     rank=["FLIP SCORECARD","GOLD TRADED","RECORD HIGH","TOP CRAFT","RAID MARKET","IN-GAME EVENT"] if weekly else ["HARDCORE WEEK","ALL RULESETS","COOLDOWN PICK","EUROPE","NEW THIS WEEK","DARKMOON CARDS","AFTER THE PATCH","GATHERED MATS","FLIP OF THE DAY","TOP CRAFT","GOLD TRADED","RAID MARKET","IN-GAME EVENT"]
     order=[s for label in reversed(rank) for s in optional if s["label"]==label]
     trim(ep,kind,order)
-    ticker=ticker_rows(risers[1:],catalog,4)+ticker_rows(fallers[1:],catalog,4)
+    if big:   # the other side's first mover isn't a story of its own that day
+        aired={s.get("item") for s in ep["scenes"]};left=lambda rows:[x for x in rows if x[0] not in aired]
+    else:left=lambda rows:rows[1:]
+    ticker=ticker_rows(left(risers),catalog,4)+ticker_rows(left(fallers),catalog,4)
     if cooldown:ticker.insert(0,(f"COOLDOWN {name(catalog,cooldown[1]).upper()} +{short_gold(cooldown[4])}","up"))
     if not weekly and highs:ticker.insert(0,(f"RECORD HIGH {name(catalog,highs[0][0]).upper()} {gold(highs[0][1])}","up"))
     ep["ticker"]=ticker[:8]

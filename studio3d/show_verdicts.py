@@ -222,7 +222,7 @@ def rule(kind, scene, aired=()):
     """(rule name, fields) for one scene, or None. aired: the other scenes of the same story on air (the alert's pair)."""
     label, p = scene.get("label", ""), _pct(scene.get("metric"))
     pct = _size(scene.get("metric")); sold, n = sold_a_day(scene)
-    if label in ("TOP GAINER", "TOP FALLER"):
+    if label in ("TOP GAINER", "TOP FALLER", "BIG MONEY"):
         if p is None: return None
         ext = extreme(kind, scene); span = ext[0] if ext else ""
         how = (scene.get("week") or {}).get("how")   # ROADMAP P30a: against its usual price this week, a jump can be a return
