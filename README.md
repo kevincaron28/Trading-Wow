@@ -1,5 +1,7 @@
 # GoldCandle
 
+> **Working on this project?** What is open and the next step: [media/ROADMAP.md](media/ROADMAP.md), "Clean stop" (January 1, 2027). How the shows are made, and their rules: [media/AI_HANDOFF.md](media/AI_HANDOFF.md). App releases: [docs/PLAY_STORE.md](docs/PLAY_STORE.md). The WoW addon lives in the [Guilded repository](https://github.com/kevincaron28/Guilded), `addon/GoldCandle`.
+
 [Install GoldCandle on Google Play](https://play.google.com/store/apps/details?id=top.kcaron.goldline) · [Open the web app](https://kcaron.top/goldcandle/app/)
 
 Follow World of Warcraft Forever auction-house prices in English, French, German, Spanish, Brazilian Portuguese, Italian, Russian, Korean or Traditional Chinese (item names in English or French). Choose your region, realm group, and faction to see item price history, build watchlists, and set price alerts.
