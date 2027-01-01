@@ -33,9 +33,18 @@ class ReleaseTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {"GOLDCANDLE_RELEASE_TIMES": "off"}):
             self.assertIsNone(r.release_at("daily", dt.datetime(2026, 12, 22, 13, 45, tzinfo=UTC)))
 
+    def test_schedule_has_a_line_for_the_french_weekly(self):
+        for now, start, out in ((dt.datetime(2027, 1, 1, 13, 0, tzinfo=UTC), "2027-01-05T13:35:00Z", "2027-01-05T17:00:00Z"),     # winter: 8:35 AM and noon in Toronto
+                                (dt.datetime(2027, 6, 1, 3, 0, tzinfo=UTC), "2027-06-01T12:35:00Z", "2027-06-01T16:00:00Z")):   # summer
+            s = r.schedule(now, {"weekly": 120})
+            self.assertEqual([x for x in s if x["kind"] == "weekly-fr"], [{"kind": "weekly-fr", "start": start, "release": out}])
+            self.assertEqual(s, sorted(s, key=lambda x: x["start"]))
+        before = r.schedule(dt.datetime(2026, 12, 20, 3, 0, tzinfo=UTC))
+        self.assertNotIn("weekly-fr", [x["kind"] for x in before if x["start"] < "2026-12-29"])
+
     def test_schedule_staggers_the_starts(self):
         s = r.schedule(dt.datetime(2026, 12, 22, 3, 0, tzinfo=UTC), {"daily": 120})   # Monday night, Toronto
-        self.assertEqual([(x["kind"], x["start"][11:16], x["release"][11:16]) for x in s if x["kind"] != "weekly"],
+        self.assertEqual([(x["kind"], x["start"][11:16], x["release"][11:16]) for x in s if not x["kind"].startswith("weekly")],
                          [("daily", "12:30", "14:30"), ("raid", "14:30", "17:00"), ("gap", "20:35", "23:05")])   # the Sunday after Dec 25: media/live_day.py
         self.assertEqual(len({x["start"] for x in s[:3]}), 3)
         # Kevin, Dec 24: the weekly starts at 6:35 AM Toronto and is up at 9:50, ten minutes before the servers go down

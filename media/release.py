@@ -144,6 +144,13 @@ def schedule(now=None, minutes=None):
                 done = start + dt.timedelta(minutes=minutes[kind])
                 out.append({"kind": kind, "start": iso(start), "release": iso(release_at(kind, done, key=day.isoformat()) or done)})
                 break
+    # Semaine en Or, the French weekly, has its own line: two hours after the English one starts. An older dashboard skips a kind it doesn't know.
+    for i in range(9):
+        key = (now.date() + dt.timedelta(days=i)).isoformat() + "-fr"
+        if early_weekly(key) and weekly_start(key) > now:
+            done = weekly_start(key) + dt.timedelta(minutes=minutes["weekly"])
+            out.append({"kind": "weekly-fr", "start": iso(weekly_start(key)), "release": iso(release_at("weekly", done, key=key) or done)})
+            break
     return sorted(out, key=lambda x: x["start"])
 
 
