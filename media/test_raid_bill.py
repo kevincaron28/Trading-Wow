@@ -55,6 +55,9 @@ class RaidBill(unittest.TestCase):
         self.assertEqual(S.raid_price_mood(ep), "up"); self.assertEqual(T.hook(ep)["headline"], "Raid night bill: 60g for one of each, up 20% since Friday")
         ep = episode(raid_on=True); bill(ep); self.assertEqual(ep["scenes"][0]["after_key"], "THIS RAID")
 
+    def test_the_title_rounds_like_grix(self):
+        for p in (4.5, 5.5, 6.5, 8.5, 12.5): self.assertEqual(T.whole(-p), f"{int(p + 0.5)}%")
+
 
     def test_every_size_of_move_passes_the_shows_own_check(self):
         # Jan 1: a bill 7.6 percent down stopped raid prep, because Grix's "about 8 percent" was not traced to the note's "−7.6%"

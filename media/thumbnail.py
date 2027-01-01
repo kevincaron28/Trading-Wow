@@ -44,7 +44,8 @@ def verb(p):
 
 
 def whole(p):
-    return f"{abs(p):.0f}%" if abs(p) >= 1 else f"{abs(p):.1f}%"
+    # A half goes up, as Grix says it (spoken_money.round_pct): on Jan 1 the title said "down 8%" and he said "about 9 percent" for 8.5.
+    return f"{int(abs(p) + 0.5)}%" if abs(p) >= 1 else f"{abs(p):.1f}%"
 
 
 def signed(p):
