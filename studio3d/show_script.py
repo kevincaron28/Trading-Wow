@@ -560,9 +560,10 @@ def after_hook(kind, s):
     if kind in ("daily", "weekly") and label in ("TOP GAINER", "TOP FALLER"):
         m = PRICE.search(v)
         if not m: return None
+        usual = next((x for x in re.split(r"(?<=\.)\s+", v) if "usual" in x), "") if s.get("week") else ""   # the week behind it (P30a)
         tail = re.search(r"(That is its (?:daily|weekly) (?:high|low)\.|It (?:touched|dipped to) [^.]+ (?:in those 24 hours|during the week)\.)", v)
         who = f"The {'week' if kind == 'weekly' else 'day'}'s biggest {'gainer' if label == 'TOP GAINER' else 'faller'}"
-        return f"{who}, now {m.group(1)}." + (" " + tail.group(1) if tail else "")
+        return f"{who}, now {m.group(1)}." + (" " + tail.group(1) if tail else "") + (" " + usual if usual else "")
     return None
 
 

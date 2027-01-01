@@ -18,12 +18,15 @@ never about real money, and it is a fixed rule table, not an opinion model:
 RULES (scene label -> rule -> action). THIN = 100 sold a day, BW_THIN = 50 a day, FLIP_THIN = 15% spotted-to-target,
 CRAFT_THIN = 10% margin, RAID_MOVE = 5% (10% until Dec 27).
 
-  TOP GAINER (up)        at its daily/weekly high and under THIN a day   sell_high_thin  sell
+  TOP GAINER (up)        only back to its usual price this week, or
+                         still under it (market_chart.add_week)         up_usual        wait: no rush to sell
+                         at its daily/weekly high and under THIN a day   sell_high_thin  sell
                          at its daily/weekly high                       sell_high       sell
                          under THIN a day                               sell_thin       sell, a few at a time
                          otherwise                                      sell_up         sell; buyers wait
   RECORD HIGH            always                                         sell_record     sell
-  TOP FALLER (down)      at its daily/weekly low, THIN a day or more    buy_low         buy
+  TOP FALLER (down)      only back to its usual price, or still over it down_usual      wait: no bargain yet
+                         at its daily/weekly low, THIN a day or more    buy_low         buy
                          at its daily/weekly low                        buy_low_thin    buy only what you need
                          otherwise                                      wait_down       wait: hold, don't sell into the drop
   PRICE WATCH (alert, vs its 7-day average; with MARKET ACTIVITY on air the call waits for that scene)
@@ -58,7 +61,7 @@ MAX_WORDS = 14
 Verdict = namedtuple("Verdict", "action rule line scene")
 
 # What each rule tells the viewer to do (the tests check the direction against the data).
-ACTION = {"sell_high_thin": "sell", "sell_high": "sell", "sell_thin": "sell", "sell_up": "sell", "sell_record": "sell",
+ACTION = {"up_usual": "wait", "down_usual": "wait", "sell_high_thin": "sell", "sell_high": "sell", "sell_thin": "sell", "sell_up": "sell", "sell_record": "sell",
           "buy_low": "buy", "buy_low_thin": "buy", "wait_down": "wait",
           "alert_scarce": "sell", "alert_sell": "sell", "alert_buy": "buy",
           "gap_buy": "buy", "gap_both": "buy", "bw_flip": "flip", "bw_skip": "skip", "flip_go": "flip", "flip_skip": "skip",
@@ -67,6 +70,12 @@ ACTION = {"sell_high_thin": "sell", "sell_high": "sell", "sell_thin": "sell", "s
 
 # Phrasings: words only, the figures come in through the {fields} (copied from the scene). {span} is "daily" or "weekly".
 PHRASES = {
+    "up_usual": ["That's a normal price, not a peak: no rush to sell.",
+                 "Back to normal, no more: hold yours, no rush to sell.",
+                 "A normal price again: sellers, no rush. Buyers, wait."],
+    "down_usual": ["That's a normal price, not a bargain: buyers, wait.",
+                   "Back to normal, no more: hold yours. Buyers, no rush.",
+                   "A normal price again, no bargain yet: buyers, wait."],
     "sell_high_thin": ["At its {span} high, only about {sold} sell a day: list now.",
                        "It's at its {span} high and only about {sold} sell a day. List now.",
                        "Top of its {span} range, about {sold} sold a day: sell yours now."],
@@ -216,6 +225,8 @@ def rule(kind, scene, aired=()):
     if label in ("TOP GAINER", "TOP FALLER"):
         if p is None: return None
         ext = extreme(kind, scene); span = ext[0] if ext else ""
+        how = (scene.get("week") or {}).get("how")   # ROADMAP P30a: against its usual price this week, a jump can be a return
+        if how == "usual" or how == ("under" if p > 0 else "over"): return ("up_usual" if p > 0 else "down_usual"), {}
         if p > 0:
             if ext and ext[1] == "high": return ("sell_high_thin" if n is not None and n < THIN else "sell_high"), dict(span=span, sold=sold)
             if n is not None and n < THIN: return "sell_thin", dict(sold=sold)
