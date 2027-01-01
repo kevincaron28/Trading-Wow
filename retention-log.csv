@@ -1,0 +1,149 @@
+id,kind,key,date,views,line,role,start,end,at_start,at_end,lost,text
+VdPATXpvA44,alert,2026-12-20,2026-12-30,64,0,open,0.0,4.3,105,105,0.0,"This is GoldCandle, live from the trading floor. I'm Grix, with Zip."
+VdPATXpvA44,alert,2026-12-20,2026-12-30,64,1,toss,4.3,6.6,105,65,40.0,"Breaking news first. Zip, what's moving?"
+VdPATXpvA44,alert,2026-12-20,2026-12-30,64,2,reply,6.6,7.7,65,60,5.0,"On it, Grix!"
+VdPATXpvA44,alert,2026-12-20,2026-12-30,64,3,story,7.7,16.1,60,43,17.1,"Market alert. Seven of Portals is 468 percent above its seven day average, at 17 gold, 51 silver."
+VdPATXpvA44,alert,2026-12-20,2026-12-30,64,4,story,16.1,26.8,43,20,22.9,"Its seven day average is 3 gold, 8 silver. About 33 sold in the last twenty four hours, with 23 listed now. Check the auction house before you trade."
+VdPATXpvA44,alert,2026-12-20,2026-12-30,64,5,react,26.8,28.6,20,20,0.0,"Now that's a jump. Thanks, Zip."
+VdPATXpvA44,alert,2026-12-20,2026-12-30,64,6,sign,28.6,33.9,20,5,15.0,"From Zip and me, that's the floor, live. Search GoldCandle, free on Google Play."
+SpsBfvS7P-I,daily,2026-12-20,2026-12-30,109,0,open,0.0,5.2,128,114,13.8,"This is GoldCandle, live from the trading floor. I'm Grix, with Fenwick and Mags."
+SpsBfvS7P-I,daily,2026-12-20,2026-12-30,109,1,story,5.2,13.6,114,83,30.6,"Truesilver Transformer is up 99 percent in 24 hours, now 7 gold, 78 silver. That is its daily high."
+SpsBfvS7P-I,daily,2026-12-20,2026-12-30,109,2,toss,13.6,15.2,83,79,4.4,"How's the whole market, Fenwick?"
+SpsBfvS7P-I,daily,2026-12-20,2026-12-30,109,3,story,15.2,24.6,79,44,34.5,The GoldCandle one hundred index fell 0.1 percent in 24 hours. Elemental mats moved most: up 8 percent.
+SpsBfvS7P-I,daily,2026-12-20,2026-12-30,109,4,story,24.6,31.1,44,44,0.0,"Thanks, Fenwick. Righteous Orb dropped 29 percent, to 3 gold, 1 silver. That is its daily low."
+SpsBfvS7P-I,daily,2026-12-20,2026-12-30,109,5,toss,31.1,33.1,44,42,2.8,Over to the workbench. Mags?
+SpsBfvS7P-I,daily,2026-12-20,2026-12-30,109,6,story,33.1,39.0,42,39,2.8,"Flip of the day: Fractured Insignia. Spotted at 12 gold, it hit its 16 gold target."
+SpsBfvS7P-I,daily,2026-12-20,2026-12-30,109,7,sign,39.0,45.2,39,31,8.3,"That's the floor, live. For Fenwick and Mags, I'm Grix. Search GoldCandle, free on Google Play."
+y60JEB-9uA0,gap,2026-12-20,2026-12-30,52,0,open,0.0,4.3,108,100,7.7,"This is GoldCandle, live from the trading floor. I'm Grix, with Zip."
+y60JEB-9uA0,gap,2026-12-20,2026-12-30,52,1,toss,4.3,7.2,100,77,23.1,"Same goods, three prices. Zip, show me the gold."
+y60JEB-9uA0,gap,2026-12-20,2026-12-30,52,2,reply,7.2,9.5,77,77,0.0,"Got all three houses right here, Grix."
+y60JEB-9uA0,gap,2026-12-20,2026-12-30,52,3,story,9.5,18.0,77,62,15.4,"Pristine Scale: 1 gold, 41 silver on Alliance, 1 gold, 77 silver on Horde. That's 20 percent less on Alliance."
+y60JEB-9uA0,gap,2026-12-20,2026-12-30,52,4,story,18.0,27.5,62,62,0.0,"And the other way. Runecloth Cuffs: 1 gold, 68 silver on Horde, 1 gold, 99 silver on Alliance. That's 15 percent less on Horde."
+y60JEB-9uA0,gap,2026-12-20,2026-12-30,52,5,story,27.4,40.5,62,38,23.1,"Now Blackwater, the neutral house. Sewing Machine: 1 gold, 97 silver on Horde, 3 gold, 51 silver at Blackwater. After the 15 percent cut, that leaves 1 gold, 1 silver each, if it sells."
+y60JEB-9uA0,gap,2026-12-20,2026-12-30,52,6,story,40.5,52.1,38,23,15.4,"Also at Blackwater. Vulture Gizzard: 1 gold, 13 silver on Alliance, 1 gold, 94 silver at Blackwater. After the cut, that leaves 52 silver each, if it sells."
+y60JEB-9uA0,gap,2026-12-20,2026-12-30,52,7,story,52.1,58.7,23,15,7.7,"Out of 47 items that sell well on both sides, 29 are cheaper on Alliance and 18 on Horde."
+y60JEB-9uA0,gap,2026-12-20,2026-12-30,52,8,react,58.7,62.2,15,15,0.0,"Heh. And the neutral house takes its cut. Respect. Thanks, Zip."
+y60JEB-9uA0,gap,2026-12-20,2026-12-30,52,9,sign,62.2,67.5,15,15,0.0,"From Zip and me, that's the floor, live. Search GoldCandle, free on Google Play."
+FAVGdfoif5k,daily,2026-12-21,2026-12-31,52,0,title,0.0,1.0,133,125,8.3,Title card
+FAVGdfoif5k,daily,2026-12-21,2026-12-31,52,1,hook,1.0,4.4,125,104,20.8,Up 93 percent in a day: Masterwork Target Dummy.
+FAVGdfoif5k,daily,2026-12-21,2026-12-31,52,2,open,4.4,6.9,104,100,4.2,Welcome back to GoldCandle. Grix here.
+FAVGdfoif5k,daily,2026-12-21,2026-12-31,52,3,story,6.9,15.3,100,94,6.5,"Biggest gainer in 24 hours: Masterwork Target Dummy. It jumped 93 percent, to 5 gold, 77 silver."
+FAVGdfoif5k,daily,2026-12-21,2026-12-31,52,4,verdict,15.3,20.3,94,83,10.2,"Grix's tip. Up big, with about 156 selling a day: sellers, list now."
+FAVGdfoif5k,daily,2026-12-21,2026-12-31,52,5,story,20.3,29.2,83,42,41.7,The GoldCandle one hundred index rose 1.2 percent in 24 hours. Consumables moved most: up 5.6 percent.
+FAVGdfoif5k,daily,2026-12-21,2026-12-31,52,6,sign,29.2,32.8,42,42,0.0,"Subscribe, goblins: daily WoW Forever deals."
+rhzAx8yn5MI,raid,2026-12-22,2027-01-01,105,0,title,0.0,1.0,127,127,0.0,Title card
+rhzAx8yn5MI,raid,2026-12-22,2027-01-01,105,1,hook,1.0,5.7,127,87,40.0,"Up 0.7 percent in a day: Flasks, elixirs and potions."
+rhzAx8yn5MI,raid,2026-12-22,2027-01-01,105,2,open,5.7,9.9,87,67,20.0,"The weekly bell just rang. This is GoldCandle. I'm Grix, with Mags."
+rhzAx8yn5MI,raid,2026-12-22,2027-01-01,105,3,toss,9.9,12.1,67,47,20.0,"Shopping list time. Mags, take it."
+rhzAx8yn5MI,raid,2026-12-22,2027-01-01,105,4,reply,12.1,13.5,47,47,0.0,"A pricey list, Grix."
+rhzAx8yn5MI,raid,2026-12-22,2027-01-01,105,5,story,13.5,15.7,47,47,0.0,Raid night shopping check.
+rhzAx8yn5MI,raid,2026-12-22,2027-01-01,105,6,story,15.7,18.4,47,40,6.7,Flask of Supreme Power: 18 gold.
+rhzAx8yn5MI,raid,2026-12-22,2027-01-01,105,7,verdict,18.4,22.0,40,40,0.0,"Grix's call. Steady price: buy what you need, no rush."
+rhzAx8yn5MI,raid,2026-12-22,2027-01-01,105,8,aside,22.0,23.8,40,40,0.0,"Psst, lab goblins, corks out."
+rhzAx8yn5MI,raid,2026-12-22,2027-01-01,105,9,react,23.8,26.7,40,33,6.7,"Oof. A bit pricier for raiders. Thanks, Mags."
+rhzAx8yn5MI,raid,2026-12-22,2027-01-01,105,10,sign,26.7,30.1,33,27,6.7,Bell's ringing. Want WoW Forever deals? Subscribe.
+UO7KRpIVtm4,weekly,2026-12-22,2027-01-01,66,0,title,0.0,1.0,117,117,0.0,Title card
+UO7KRpIVtm4,weekly,2026-12-22,2027-01-01,66,1,hook,1.0,4.7,117,117,0.0,Up 81 percent this week: Blue Sapphire.
+UO7KRpIVtm4,weekly,2026-12-22,2027-01-01,66,2,open,4.7,9.1,117,78,38.9,"Reset day, traders. GoldCandle, live. I'm Grix."
+UO7KRpIVtm4,weekly,2026-12-22,2027-01-01,66,3,story,9.1,13.0,78,61,16.7,"The week's biggest gainer, now 12 gold, 40 silver."
+UO7KRpIVtm4,weekly,2026-12-22,2027-01-01,66,4,verdict,13.0,17.9,61,50,11.1,"Up big, with about 212 selling a day: sellers, list now."
+UO7KRpIVtm4,weekly,2026-12-22,2027-01-01,66,5,story,17.9,24.5,50,33,16.7,"Market wide, the GoldCandle one hundred fell 13 percent this week. Herbs moved most: down 44 percent."
+UO7KRpIVtm4,weekly,2026-12-22,2027-01-01,66,6,aside,24.5,27.2,33,39,-5.6,"Psst, herbalists, this one's yours."
+UO7KRpIVtm4,weekly,2026-12-22,2027-01-01,66,7,sign,27.2,30.1,39,17,22.2,Gifts wrapped. Subscribe for WoW Forever deals.
+JXf9sLQ2Ago,daily,2026-12-23,2027-01-01,52,0,title,0.0,1.0,120,125,-4.8,Title card
+JXf9sLQ2Ago,daily,2026-12-23,2027-01-01,52,1,hook,1.0,5.7,125,81,43.3,Up 101 percent in a day: Major Rejuvenation Potion.
+JXf9sLQ2Ago,daily,2026-12-23,2027-01-01,52,2,open,5.7,9.4,81,75,6.5,"Gifts wrapped, ledgers open. Grix here, live."
+JXf9sLQ2Ago,daily,2026-12-23,2027-01-01,52,3,story,9.4,13.5,75,55,20.0,"The day's biggest gainer, now 2 gold, 70 silver."
+JXf9sLQ2Ago,daily,2026-12-23,2027-01-01,52,4,verdict,13.5,18.8,55,43,12.1,"About 212 sell a day at this price: sell yours now. Buyers, wait."
+JXf9sLQ2Ago,daily,2026-12-23,2027-01-01,52,5,aside,18.8,20.9,43,35,7.9,"Alchemists, keep the fires steady."
+JXf9sLQ2Ago,daily,2026-12-23,2027-01-01,52,6,story,20.9,29.7,35,27,8.5,"In 24 hours, the GoldCandle one hundred index fell 0.6 percent. Elemental mats moved most: down 5.8 percent."
+JXf9sLQ2Ago,daily,2026-12-23,2027-01-01,52,7,sign,29.7,33.9,27,20,6.5,Snowy coins. Subscribe: daily WoW Forever deals.
+x8--5ZqFxk4,alert,2026-12-24,2027-01-01,61,0,title,0.0,1.0,100,100,0.0,Title card
+x8--5ZqFxk4,alert,2026-12-24,2027-01-01,61,1,hook,1.0,7.5,100,81,18.8,53 percent above its seven day average: Cerulean Dye. Got some? Stay for my call.
+x8--5ZqFxk4,alert,2026-12-24,2027-01-01,61,2,open,7.5,11.1,81,44,37.5,"Winter Veil eve, goblins. Grix here, with Zip."
+x8--5ZqFxk4,alert,2026-12-24,2027-01-01,61,3,story,11.1,17.6,44,25,18.8,"Cerulean Dye is at almost 3 gold; this week it usually sells for 1 gold, 84 silver."
+x8--5ZqFxk4,alert,2026-12-24,2027-01-01,61,4,story,17.6,23.9,25,25,0.0,A day ago it was just over 2 gold. It's been at least 50 percent above its average for 4 hours straight.
+x8--5ZqFxk4,alert,2026-12-24,2027-01-01,61,5,story,23.9,31.3,25,25,0.0,"873 listed now, after about 1,622 sold in the last twenty four hours."
+x8--5ZqFxk4,alert,2026-12-24,2027-01-01,61,6,verdict,31.3,35.5,25,25,0.0,"Fewer listed than sold in a day: if you have some, sell now."
+x8--5ZqFxk4,alert,2026-12-24,2027-01-01,61,7,sign,35.5,39.2,25,12,12.5,Gifts wrapped. WoW Forever deals? Hit subscribe.
+SL_xAWEx-rA,alert,2026-12-25,2027-01-01,52,0,title,0.0,1.0,111,106,5.5,Title card
+SL_xAWEx-rA,alert,2026-12-25,2027-01-01,52,1,hook,1.0,7.5,106,72,33.3,65 percent above its seven day average: Scorpok Pincer. Got a stack? Stay for my call.
+SL_xAWEx-rA,alert,2026-12-25,2027-01-01,52,2,open,7.5,10.7,72,48,23.9,"Happy Winter Veil, goblins. Grix here, with Zip."
+SL_xAWEx-rA,alert,2026-12-25,2027-01-01,52,3,story,10.7,17.0,48,39,9.5,"Scorpok Pincer trades at 1 gold, 66 silver. Its usual price this week is 1 gold."
+SL_xAWEx-rA,alert,2026-12-25,2027-01-01,52,4,story,17.0,23.4,39,39,0.0,A day ago it was about 94 silver. It's been at least 50 percent above its average for 4 hours straight.
+SL_xAWEx-rA,alert,2026-12-25,2027-01-01,52,5,story,23.4,29.4,39,33,5.6,"About 861 sold in the last twenty four hours, with 320 listed now."
+SL_xAWEx-rA,alert,2026-12-25,2027-01-01,52,6,verdict,29.4,33.4,33,28,5.6,"Listings can't keep up with sales: sellers, list now."
+SL_xAWEx-rA,alert,2026-12-25,2027-01-01,52,7,sign,33.4,36.6,28,28,0.0,Stay warm. Subscribe for WoW Forever deals.
+xlR4cixoe5A,daily,2026-12-25,2027-01-01,107,0,title,0.0,1.0,121,119,1.9,Title card
+xlR4cixoe5A,daily,2026-12-25,2027-01-01,107,1,hook,1.0,7.3,119,91,28.7,Up 41 percent in a day: Fractured Insignia. Got some? Stay for my call.
+xlR4cixoe5A,daily,2026-12-25,2027-01-01,107,2,open,7.3,10.4,91,64,27.0,"Happy Winter Veil, goblins. I'm Grix."
+xlR4cixoe5A,daily,2026-12-25,2027-01-01,107,3,story,10.4,13.9,64,52,12.1,"The day's biggest gainer, now 24 gold."
+xlR4cixoe5A,daily,2026-12-25,2027-01-01,107,4,verdict,13.9,18.2,52,52,0.0,"Thin market, about 23 a day: sell a few, not a stack."
+xlR4cixoe5A,daily,2026-12-25,2027-01-01,107,5,story,18.2,24.2,52,52,0.0,"Alchemy Laboratory dropped 34 percent, to 1 gold, 31 silver. That is its daily low."
+xlR4cixoe5A,daily,2026-12-25,2027-01-01,107,6,story,24.2,34.6,52,42,9.1,"The GoldCandle one hundred fell 3 percent in 24 hours. Sectors: herbs down 10 percent, consumables down about 9, elemental mats up 5."
+xlR4cixoe5A,daily,2026-12-25,2027-01-01,107,7,sign,34.6,38.3,42,24,18.2,Merry feasting. WoW Forever deals? Hit subscribe.
+3JniG08X7z8,raid,2026-12-25,2027-01-01,109,0,title,0.0,1.0,125,123,2.2,Title card
+3JniG08X7z8,raid,2026-12-25,2027-01-01,109,1,hook,1.0,5.9,123,78,45.2,"Down 9.7 percent in a day: Flasks, elixirs and potions."
+3JniG08X7z8,raid,2026-12-25,2027-01-01,109,2,open,5.9,9.5,78,58,19.4,"Happy Winter Veil, goblins. I'm Grix, with Mags."
+3JniG08X7z8,raid,2026-12-25,2027-01-01,109,3,story,9.5,12.4,58,38,20.8,"Before raid night, here's your shopping list."
+3JniG08X7z8,raid,2026-12-25,2027-01-01,109,4,story,12.4,23.4,38,29,8.3,"Raiders buy most: Elixir of Minor Force, almost 5 gold; Flask of Supreme Power, about 14 gold; Flask of the Titans, about 14 gold."
+3JniG08X7z8,raid,2026-12-25,2027-01-01,109,5,verdict,23.4,26.7,29,29,0.0,"Steady price: buy what you need, no rush."
+3JniG08X7z8,raid,2026-12-25,2027-01-01,109,6,sign,26.7,30.7,29,25,4.2,Stay warm. Subscribe: daily WoW Forever deals.
+zy3j7alxXmQ,alert,2026-12-26,2027-01-01,37,0,title,0.0,1.0,109,109,0.0,Title card
+zy3j7alxXmQ,alert,2026-12-26,2027-01-01,37,1,hook,1.0,7.4,109,73,36.4,72 percent above its seven day average: Elixir of Wicked Regeneration. Holding any? Here's my call.
+zy3j7alxXmQ,alert,2026-12-26,2027-01-01,37,2,open,7.4,10.9,73,55,18.2,"Ribbons on every crate today. I'm Grix, with Zip."
+zy3j7alxXmQ,alert,2026-12-26,2027-01-01,37,3,story,10.9,18.2,55,36,18.2,"Elixir of Wicked Regeneration is at 1 gold, 90 silver, against a usual 1 gold, 10 silver this week."
+zy3j7alxXmQ,alert,2026-12-26,2027-01-01,37,4,story,18.2,24.9,36,27,9.1,It jumped like this twice before in 39 days. Half the jump was gone within 19 days both times.
+zy3j7alxXmQ,alert,2026-12-26,2027-01-01,37,5,story,24.9,30.9,27,18,9.1,About 783 sold in the last twenty four hours; 515 listed now.
+zy3j7alxXmQ,alert,2026-12-26,2027-01-01,37,6,verdict,30.9,33.6,18,18,0.0,More sold than listed: list yours now.
+zy3j7alxXmQ,alert,2026-12-26,2027-01-01,37,7,sign,33.6,37.4,18,9,9.1,Ribbons on. More WoW Forever deals? Subscribe.
+oRg4ElTfkPQ,gap,2026-12-27,2027-01-01,137,0,title,0.0,1.0,114,112,2.0,Title card
+oRg4ElTfkPQ,gap,2026-12-27,2027-01-01,137,1,hook,1.0,6.6,112,73,39.2,27 percent less on Alliance: Fused Wiring. Shopping for it? Stick around.
+oRg4ElTfkPQ,gap,2026-12-27,2027-01-01,137,2,open,6.6,11.3,73,41,31.4,"Happy Winter Veil, goblins. Grix here, with Zip, live."
+oRg4ElTfkPQ,gap,2026-12-27,2027-01-01,137,3,story,11.3,21.6,41,25,15.7,"Fused Wiring: 2 gold, 19 silver on Alliance, 3 gold on Horde. About 347 sell a day on Alliance, 357 on Horde."
+oRg4ElTfkPQ,gap,2026-12-27,2027-01-01,137,4,verdict,21.6,24.1,25,22,3.9,Shop on Alliance for this one.
+oRg4ElTfkPQ,gap,2026-12-27,2027-01-01,137,5,sign,24.1,27.5,22,20,2.0,Snowy coins. More WoW Forever deals? Subscribe.
+fbNOrOkkpUg,daily,2026-12-28,2027-01-01,44,0,title,0.0,1.0,112,110,2.5,Title card
+fbNOrOkkpUg,daily,2026-12-28,2027-01-01,44,1,callback,1.0,5.8,110,88,22.1,Yesterday I said sell Loom. It's down 27 percent since. Called it.
+fbNOrOkkpUg,daily,2026-12-28,2027-01-01,44,2,hook,5.8,9.7,88,81,6.7,"And today, up 45 percent: Essence of Fire."
+fbNOrOkkpUg,daily,2026-12-28,2027-01-01,44,3,story,9.7,14.6,81,75,6.2,"The day's biggest gainer, now 1 gold, 74 silver."
+fbNOrOkkpUg,daily,2026-12-28,2027-01-01,44,4,verdict,14.6,20.5,75,69,6.2,"A good day to sell: about 967 go a day. Buyers, wait."
+fbNOrOkkpUg,daily,2026-12-28,2027-01-01,44,5,story,20.5,27.0,69,56,12.5,"Loom dropped 27 percent, to 1 gold, 80 silver. That is its daily low."
+fbNOrOkkpUg,daily,2026-12-28,2027-01-01,44,6,story,27.0,33.4,56,50,6.2,"The market rose 1 percent: enchanting mats up 4.3, consumables up 3.7."
+fbNOrOkkpUg,daily,2026-12-28,2027-01-01,44,7,story,33.4,39.0,50,44,6.2,"Best craft now: Mantle of Conviction, about 248 gold profit each."
+fbNOrOkkpUg,daily,2026-12-28,2027-01-01,44,8,sign,39.0,41.6,44,44,0.0,I'm selling. Are you? Tell me below.
+95W-Cmhtn4U,alert,2026-12-29,2027-01-01,68,0,title,0.0,1.0,126,124,2.2,Title card
+95W-Cmhtn4U,alert,2026-12-29,2027-01-01,68,1,hook,1.0,5.9,124,96,27.7,109 percent above its seven day average: Pristine Black Diamond.
+95W-Cmhtn4U,alert,2026-12-29,2027-01-01,68,2,open,5.9,8.7,96,74,21.8,"Reset day, goblins. Grix here, with Zip."
+95W-Cmhtn4U,alert,2026-12-29,2027-01-01,68,3,story,8.7,15.1,74,61,13.6,"Pristine Black Diamond is at about 23 gold, against a usual about 11 gold this week."
+95W-Cmhtn4U,alert,2026-12-29,2027-01-01,68,4,story,15.1,21.8,61,57,4.4,A day ago it was about 19 gold. It's been at least 50 percent above its average for 4 hours straight.
+95W-Cmhtn4U,alert,2026-12-29,2027-01-01,68,5,story,21.8,27.3,57,48,8.7,It already jumped like this 3 times this week. Each jump was over within 3 hours.
+95W-Cmhtn4U,alert,2026-12-29,2027-01-01,68,6,story,27.3,33.2,48,39,8.7,About 155 sold in the last twenty four hours; 121 listed now.
+95W-Cmhtn4U,alert,2026-12-29,2027-01-01,68,7,verdict,33.2,36.4,39,30,8.7,More sold than listed: list yours now.
+95W-Cmhtn4U,alert,2026-12-29,2027-01-01,68,8,sign,36.4,40.0,30,30,0.0,Stay cozy. Want WoW Forever deals? Subscribe.
+5F8f4JKZyZw,weekly,2026-12-29,2027-01-01,34,0,title,0.0,1.0,108,108,0.0,Title card
+5F8f4JKZyZw,weekly,2026-12-29,2027-01-01,34,1,hook,1.0,7.3,108,92,16.7,Up 113 percent this week: Unsanctified Grenade. Holding some? Stick around.
+5F8f4JKZyZw,weekly,2026-12-29,2027-01-01,34,2,open,7.3,9.8,92,42,50.0,"Weekly reset, goblins. I'm Grix."
+5F8f4JKZyZw,weekly,2026-12-29,2027-01-01,34,3,story,9.8,13.3,42,25,16.7,"The week's biggest gainer, now 3 and a half gold."
+5F8f4JKZyZw,weekly,2026-12-29,2027-01-01,34,4,verdict,13.3,17.2,25,25,0.0,"A good day to sell: about 144 go a day. Buyers, wait."
+5F8f4JKZyZw,weekly,2026-12-29,2027-01-01,34,5,story,17.2,21.8,25,25,0.0,"Fel Hide: dropped 25 percent, now 1 gold, 13 silver."
+5F8f4JKZyZw,weekly,2026-12-29,2027-01-01,34,6,story,21.8,28.6,25,17,8.3,"The market fell 0.7 percent: herbs down 3.3, enchanting mats up 2.5."
+5F8f4JKZyZw,weekly,2026-12-29,2027-01-01,34,7,story,28.6,37.1,17,8,8.3,"GoldCandle flagged 25 flips this week, and 23 hit their target. Best: Blood of the Mountain, about 87 silver profit each."
+5F8f4JKZyZw,weekly,2026-12-29,2027-01-01,34,8,sign,37.1,40.8,8,8,0.0,Gifts wrapped. More WoW Forever deals? Subscribe.
+T0JB2P0c3rM,weekly,2026-12-29-fr,2027-01-01,44,0,title,0.0,1.0,127,127,0.0,Title card
+T0JB2P0c3rM,weekly,2026-12-29-fr,2027-01-01,44,1,hook,1.0,6.0,127,94,32.9,Hausse de 113 pour cent cette semaine : Grenade non sanctifiée.
+T0JB2P0c3rM,weekly,2026-12-29-fr,2027-01-01,44,2,open,6.0,11.3,94,50,43.3,"Le parquet est en feu, les gobelins. C'est Grix, en direct de GoldCandle."
+T0JB2P0c3rM,weekly,2026-12-29-fr,2027-01-01,44,3,story,11.3,16.6,50,33,17.1,"La plus forte hausse de la semaine, maintenant à 3 pièces d'or et 56 d'argent."
+T0JB2P0c3rM,weekly,2026-12-29-fr,2027-01-01,44,4,story,16.6,21.9,33,33,0.0,"Cette semaine, l'indice GoldCandle 100 a baissé de 0,7 pour cent."
+T0JB2P0c3rM,weekly,2026-12-29-fr,2027-01-01,44,5,story,21.9,31.1,33,33,0.0,"Dans le jeu, la Fête du Voile d'hiver finit samedi 2 janvier, d'après Blizzard. Les quêtes de la fête commencent à Orgrimmar et à Forgefer."
+T0JB2P0c3rM,weekly,2026-12-29-fr,2027-01-01,44,6,aside,31.1,33.9,33,27,6.7,"Le parquet ne dort jamais, les gobelins non plus."
+T0JB2P0c3rM,weekly,2026-12-29-fr,2027-01-01,44,7,sign,33.9,37.8,27,27,0.0,Pièces comptées. Abonnez-vous pour l'or de WoW Forever.
+JVYFFfmNCO4,daily,2026-12-30,2027-01-01,68,0,title,0.0,1.0,117,108,8.3,Title card
+JVYFFfmNCO4,daily,2026-12-30,2027-01-01,68,1,callback,1.0,6.2,108,92,16.7,Yesterday I said sell EZ-Thro Shell. It's down 28 percent since. Good call.
+JVYFFfmNCO4,daily,2026-12-30,2027-01-01,68,2,hook,6.2,10.2,92,71,20.6,"And today, up 50 percent: EZ-Thro Thorium Grenade."
+JVYFFfmNCO4,daily,2026-12-30,2027-01-01,68,3,story,10.2,13.4,71,50,21.1,"The day's biggest gainer, now 6 gold."
+JVYFFfmNCO4,daily,2026-12-30,2027-01-01,68,4,verdict,13.4,17.0,50,50,0.0,"Only about 95 sell a day: list a few, don't flood it."
+JVYFFfmNCO4,daily,2026-12-30,2027-01-01,68,5,story,17.0,21.4,50,33,16.7,Nexus Crystal fell 17 percent. Now about 43 gold.
+JVYFFfmNCO4,daily,2026-12-30,2027-01-01,68,6,story,21.4,28.2,33,42,-8.3,"The market rose 0 percent: ore down 4, enchanting mats up 2.9."
+JVYFFfmNCO4,daily,2026-12-30,2027-01-01,68,7,story,28.2,37.0,42,25,16.7,"Best cooldown today: Mooncloth. Materials cost 1 gold, 49 silver, it sells for about 35 gold after the cut."
+JVYFFfmNCO4,daily,2026-12-30,2027-01-01,68,8,sign,37.0,39.9,25,17,8.3,Selling or keeping yours? Tell me below.
