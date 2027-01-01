@@ -358,4 +358,11 @@ if __name__ == "__main__":
     items = parse(fetch())
     try: tracker = news.fetch(news.TRACKER)
     except (OSError, ValueError) as e: tracker = None; print("SOURCE DOWN: blizzard-forum", e, file=sys.stderr)
-    print(json.dumps(due(items, now, lambda d: news.forum_has_post(tracker, d))))
+    import more_news
+    if more_news.on():   # Kevin, Jan 1 2027: "More news" (media/more_news.py); GOLDCANDLE_MORE_NEWS=off keeps the rules below
+        def names():
+            import produce
+            try: return news.catalog_names(produce.fetch("items.json"))
+            except (OSError, ValueError) as e: print("item list not read:", e, file=sys.stderr); return {}
+        print(json.dumps(more_news.due(now, items, tracker, names)))
+    else: print(json.dumps(due(items, now, lambda d: news.forum_has_post(tracker, d))))
