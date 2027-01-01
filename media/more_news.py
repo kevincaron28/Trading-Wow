@@ -43,6 +43,9 @@ OTHER_GAMES = {171, 335, 353}
 NEWSY = re.compile(r"\b(will|won['’]t|going forward|plan(s|ned)?|intend(ed)?|intention|coming (soon|to|in|on|with|next)|tomorrow|next (week|month|patch)|"
                    r"launch(es|ed|ing)?|releas(es|ed|ing)|now live|no longer|now (available|open|enabled)|(opened|enabled|disabled|removed|added|changed|"
                    r"increased|reduced|lowered|raised|fixed|adjusted)|hotfix(es|ed)?|goes live|go live|begins?|starts on|opens)\b", re.I)
+# ... but not one about what Blizzard will say, watch or think about.
+TALK = re.compile(r"\b(share|talk|say|hear|read|learn|tell you|know) (you )?more\b|\bthoughts\b|\bfeedback\b|\bkeep (an eye|you)\b|\bcontinue to (monitor|watch|listen|look)\b|"
+                  r"\bstay tuned\b|\b(more|further) (information|details|updates?)\b", re.I)
 NOT_NEWS = re.compile(r"\bnew (video|trailer)\b|\bhighlight(s|ing)\b|\b(did|does|do|is|are|was|were)(n['’]t| not)\b|\bnever\b|\binterview\b", re.I)
 HOTFIXED = re.compile(r"\bhotfixed\b", re.I)
 VAGUE = re.compile(r"^(almost|every|all|over|more|some|several|many|most|various|another|new|\d)", re.I)   # "Almost Every ... nerfed" names nothing
@@ -93,9 +96,18 @@ def _lines(post): return news.lines(post.get("cooked", ""))
 def _cut(text) -> bool:
     """Can't be said whole: news.change_scenes reads a change's first sentence, up to 30 words, and takes a name like "Eureka!" for
     its end."""
-    if re.search(r"[.!?]\s+[a-z]", text): return True
     first = re.split(r"(?<=[.!?])\s+", text.strip())[0]
+    if re.search(r"[.!?]\s+[a-z]", text) or first.count("(") > first.count(")"): return True
     return len(first.split()) > 30
+
+
+ABILITY = r"['’s]{0,2}\s+(?:\w+\s+){0,2}(?:damage|spell|cast|aura|duration|radius|cooldown|debuff|ticks?|pulses?)\b"
+
+
+def spells(lines, names) -> set:
+    """Items whose name in this list is a spell's ("Ruinous Blight initial damage reduced by 10%"): they get no price line here."""
+    text = "\n".join(t for _, t in lines).lower()
+    return {i for i, n in names.items() if len(n) >= 6 and n.lower() in text and re.search(re.escape(n.lower()) + ABILITY, text)}
 
 
 def _seconds(entry, heads) -> float:
@@ -133,18 +145,21 @@ def _said(changes, lines):
 def key_of(post_id: int, at: dt.datetime) -> str: return f"{at:%Y-%m-%d}-w8{post_id % 10**8:08d}"
 
 
-def _reply(row) -> bool:
-    """Staff answering in a topic a player opened: the topic's title is a player's words, never read out."""
-    return (row.get("post_number") or 1) > 1 and news.label_for(str(row.get("topic_title") or "")) == "BLUE POST"
+def _reply(row, ours=()) -> bool:
+    """Staff answering in a topic a player opened: the topic's title is a player's words, never read out. ours: the topics
+    Blizzard opened itself (the tracker has their first post); a title that names hotfixes, notes or tuning is Blizzard's too."""
+    return (row.get("post_number") or 1) > 1 and row["topic_id"] not in ours and news.label_for(str(row.get("topic_title") or "")) == "BLUE POST"
 
 
 def gist(post) -> str | None:
-    """The first whole sentence of a post that is news (NEWSY), in Blizzard's words, cut by the same rules as news.summary."""
+    """The whole sentence of a post that says the news, in Blizzard's words, cleaned by the same rules as news.summary: the first
+    one that is NEWSY and not only about talking (TALK), up to 30 words, or up to 42 when there is no shorter one."""
     pr = news._Prose(); pr.feed(post.get("cooked", "") or "")
-    for para in pr.paras:
-        for sent in re.split(r"(?<=[.!?])\s+", para):
-            s = news.summary([dict(cooked=f"<p>{sent}</p>")])
-            if s and NEWSY.search(s): return s
+    for most in (30, 42):
+        for para in pr.paras:
+            for sent in re.split(r"(?<=[.!?])\s+", para):
+                s = news.summary([dict(cooked=f"<p>{sent}</p>")], words=most)
+                if s and NEWSY.search(s) and not TALK.search(s): return s
     return None
 
 
@@ -171,7 +186,10 @@ def _heads(said, lines) -> list[str]:
     return out
 
 
-def _say(row, post, said, lines):
+def _bare(title): return re.sub(r"^(world of warcraft:?\s*|wow:?\s*)?forever\s*[:\-–]?\s*", "", title, flags=re.I).strip()
+
+
+def _say(row, post, said, lines, ours=()):
     """What the episode calls this post: its label, title and first sentence. Names come from Blizzard's own headings and lines."""
     title = str(row.get("topic_title") or ""); label = news.label_for(title)
     ptr = re.search(r"\bptr\b|public test realm", title, re.I)
@@ -180,14 +198,21 @@ def _say(row, post, said, lines):
         # never told as if it were in the live game
         say = dict(label="TEST REALM", intro=["News for the WoW Forever test realm, from Blizzard", "Blizzard posted about the WoW Forever test realm",
                                               "From Blizzard, for the WoW Forever test realm"])
-    elif _reply(row):
-        say = dict(label="BLUE POST", untitled=True, title=_clause(said[0] if said else gist(post)),
+    elif _reply(row, ours):
+        name = _clause(said[0] if said else gist(post))
+        say = dict(label="BLUE POST", untitled=True, title="Blizzard answers players" if re.match(r"(this|that|these|those|it|we|they|yes|no)\b", name, re.I) else name,
                    intro=["Blizzard answered players on the WoW Forever forums", "An answer from Blizzard on the WoW Forever forums",
                           "Blizzard replied to players about WoW Forever"])
     elif label == "HOTFIXES" and said:
         # one thread holds every hotfix list and Blizzard renames it each time; what is in this list tells two of them apart
         heads = _heads(said, lines)[:2]
         if heads: say = dict(title="Hotfixes: " + " and ".join(heads))
+    elif label == "CLASS TUNING" and said:
+        # Dec 12: two posts a minute apart, both "Class Tuning Incoming - December 15", one for healers and one for warriors
+        heads = [h for h in _heads(said, lines) if news.is_class(h)][:2]
+        if heads and not any(h.lower() in title.lower() for h in heads): say = dict(title=f"{_bare(title)}: {' and '.join(heads)}")
+    elif label == "BLUE POST" and (row.get("post_number") or 1) > 1:
+        say = dict(title=f"{_bare(title)}: update")
     if not said: say["gist"] = gist(post)
     return say
 
@@ -195,7 +220,7 @@ def _say(row, post, said, lines):
 # ---------------------------------------------------------------- Wowhead
 def topic(story: dict) -> dict | None:
     """wowhead.topic with the wider rules: the story in our own words, or None."""
-    title = re.sub(r"\s+in\s+(wow:?\s*)?forever\b", "", story["title"], flags=re.I).strip()
+    title = re.sub(r"\s+in\s+(wow:?\s*)?forever\b(\s+hotfix(es)?\b)?", "", story["title"], flags=re.I).strip()
     m = DATED.match(re.sub(r"^(world of warcraft|wow)\s*:\s*forever\s*[-–—:]?\s*", "", title, flags=re.I))
     if m:
         # the date has to be in the report itself too, and still ahead
@@ -245,7 +270,7 @@ def stories(tracker, load_post, items, article, now, names=None, start=None, why
     found = reports(items or [], first, now, why)
     if not any(r["_at"] >= now - WINDOW for r in rows) and not any(s["at"] >= now - WINDOW for s in found) and not start: return []
     names = (names() if callable(names) else names) or {}   # a function: the item list is only read when there is something to tell
-    posts = {}
+    posts = {}; ours = {p["topic_id"] for p in tracker["posts"] if p.get("post_number") == 1 and news.is_staff(p)} if rows else set()
     for r in rows:
         p = load_post(r["id"])
         if not isinstance(p, dict) or not news.is_staff(p): why[key_of(r["id"], r["_at"])] = "can't be read, or isn't by Blizzard"; continue
@@ -267,8 +292,9 @@ def stories(tracker, load_post, items, article, now, names=None, start=None, why
             if g and is_told(g): why[k] = "already in a Short"; continue
             # a change too long to say whole is left to the full post, unless the list has nothing else
             skip = (lambda t, is_told=is_told: is_told(t) or _cut(t)) if any(not _cut(t) for t in fresh) else is_told
-            said = _said(fit(post, names, lambda head, t: not skip(t)), lines)
-            entry = dict(key=k, at=at, source="forum", row=x, post=post, told=lambda t, said=frozenset(said): t not in said, say=_say(x, post, said, lines), urgent=bool(said))
+            off = spells(lines, names); items_here = {i: n for i, n in names.items() if i not in off}
+            said = _said(fit(post, items_here, lambda head, t: not skip(t)), lines)
+            entry = dict(key=k, at=at, source="forum", row=x, post=post, off=off, told=lambda t, said=frozenset(said): t not in said, say=_say(x, post, said, lines, ours), urgent=bool(said))
             saying = said or [g]
         else:
             k = wowhead.key(x); page = None; lines = []; skip = is_told; again = False
@@ -316,6 +342,7 @@ def episode(story, catalog, prices, base_episode, speech_gold, tracker, load_pos
             ep["scenes"].pop(); ep["scenes"][0]["note"] = ep["scenes"][0]["note"].replace("every change from the write-up", "the main changes from the write-up")
             for s in ep["scenes"][1:]: s["note"] = s["note"].replace("Every change, from", "The main changes, from")
         return ep
+    catalog = {i: v for i, v in catalog.items() if i not in story["off"]}
     row, post = story["row"], dict(story["post"], _at=story["at"])
     pick = (lambda slot, options: options[shape(k, slot, len(options))]) if shape else (lambda slot, options: options[0])
     ep = news.post_episode([post], {"id": row["topic_id"], "title": row.get("topic_title") or ""}, catalog, prices, k, base_episode, speech_gold, pick,
@@ -389,7 +416,10 @@ def replay(start: dt.date, end: dt.date, tracker, load_post, items, article, nam
             # before: a change story needed a list too (Blizzard's post, or the article)
             if s["kind"] in news.DETAIL_KINDS and not news.blizzard_post(s, tracker, load_post) and not news.wowhead_lines(article(s)): continue
             old.add(wowhead.key(s))
-    return [dict(r, before=r["key"] in old, after=r["key"] in new, story=new.get(r["key"]), why=why.get(r["key"], "")) for r in sorted(rows, key=lambda r: r["at"])]
+    # ... and from Dec 23 the show kept four changes of a list and its own check then refused it (show_script.segment_scenes)
+    ids = {r["key"]: r["id"] for r in rows if r["source"] == "forum"}
+    refused = {k for k in old if k in ids and len(news.entries([load_post(ids[k])], names or {}, limit=6)[0]) > 4}
+    return [dict(r, before=r["key"] in old - refused, refused=r["key"] in refused, after=r["key"] in new, story=new.get(r["key"]), why=why.get(r["key"], "")) for r in sorted(rows, key=lambda r: r["at"])]
 
 
 def _older(tracker, since):
@@ -410,7 +440,7 @@ def report(rows, catalog, prices, tracker, load_post) -> str:
     out = [f"{len(rows)} posts and reports; Shorts before: {sum(r['before'] for r in rows)}, now: {sum(r['after'] for r in rows)}", "",
            "| UTC | From | Headline | Before | Now | Why not |", "|---|---|---|---|---|---|"]
     for r in rows:
-        out.append(f"| {r['at']:%b %d %H:%M} | {'Blizzard' if r['source'] == 'forum' else 'Wowhead'} | {r['title'].replace('|', '/')} | {'yes' if r['before'] else ''} | "
+        out.append(f"| {r['at']:%b %d %H:%M} | {'Blizzard' if r['source'] == 'forum' else 'Wowhead'} | {r['title'].replace('|', '/')} | {'yes' if r['before'] else 'refused by the show' if r['refused'] else ''} | "
                    f"{'yes' if r['after'] else ''} | {r['why'] if not r['after'] else ''} |")
     out += ["", "What each one would say:", ""]
     for r in rows:

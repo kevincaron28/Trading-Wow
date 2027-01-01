@@ -23,7 +23,8 @@ LOCKOUT = {"id": 31359721, "topic_id": 2452040, "post_number": 9, "username": "K
 
 def row(pid, title=None, cat=347, post=None):
     p = post or REAL[pid]; title, cat = (title, cat) if title else TITLES[pid]
-    return {"id": pid, "topic_id": p["topic_id"], "post_number": p.get("post_number", 1), "topic_title": title, "category_id": cat, "created_at": p["created_at"]}
+    return {"id": pid, "topic_id": p["topic_id"], "post_number": p.get("post_number", 1), "topic_title": title, "category_id": cat, "created_at": p["created_at"],
+            "username": p["username"]}
 
 
 def report(title, text, at, n, cats=("Forever",)):
@@ -94,6 +95,34 @@ class ForumTests(unittest.TestCase):
     def test_the_test_realm_is_never_told_as_the_live_game(self):
         ep = told(run([row(31357638)], at(16, 22))[0])
         self.assertEqual(ep["scenes"][0]["label"], "TEST REALM"); self.assertIn("test realm", ep["scenes"][0]["voice"])
+
+    def test_two_posts_with_one_title_are_told_apart(self):
+        # Dec 12, 05:55 and 05:56 UTC: both "WoW Forever Class Tuning Incoming - December 15" (show_pick.py drops a second Short of one title)
+        def post(pid, mi, *lists):
+            return {"id": pid, "topic_id": 77, "post_number": pid - 800, "username": "Kaivax", "created_at": f"2026-12-12T05:{mi}:00Z",
+                    "cooked": "<ul>" + "".join(f"<li><strong>{c}</strong><ul><li>{t}</li></ul></li>" for c, t in lists) + "</ul>"}
+        posts = {801: post(801, 55, ("Paladin", "Light’s Vigil (all ranks) mana cost reduced by 20%."), ("Priest", "Soul Warding mana discount raised to 30%.")),
+                 802: post(802, 56, ("Warrior", "Mortal Strike now deals 150% Weapon damage (Was 100%)."))}
+        got = run([row(k, "WoW Forever Class Tuning Incoming - December 15", 347, p) for k, p in posts.items()], at(12, 7), posts=posts)
+        self.assertEqual([told(s)["scenes"][0]["title"] for s in got], ["Class Tuning Incoming - December 15: Paladin and Priest", "Class Tuning Incoming - December 15: Warrior"])
+
+    def test_follow_up_and_answer_titles(self):
+        live = {"id": 820, "topic_id": 78, "post_number": 40, "username": "Kaivax", "created_at": "2026-12-14T21:12:00Z",
+                "cooked": "<p>This change is now live, and all raid drops that we intended to update have now been updated.</p>"}
+        first = {"id": 810, "topic_id": 78, "post_number": 1, "username": "Kaivax", "created_at": "2026-12-10T01:35:00Z", "cooked": ""}
+        name = "WoW Forever Raid Items Update Incoming"
+        ours = run([row(820, name, 347, live), row(810, name, 347, first)], at(14, 22), posts={820: live, 810: first})
+        self.assertEqual(told(ours[0])["scenes"][0]["title"], "Raid Items Update Incoming: update")
+        theirs = run([row(820, "when will raid items be fixed", 347, live)], at(14, 22), posts={820: live})
+        self.assertEqual(told(theirs[0])["scenes"][0]["title"], "Blizzard answers players")
+
+    def test_the_sentence_with_the_news(self):
+        p = {"cooked": "<p>We plan to share more on our process and our plans for future content.</p><p>Almost every encounter will have its health and damage reduced.</p>"}
+        self.assertEqual(m.gist(p), "Almost every encounter will have its health and damage reduced.")
+
+    def test_a_spell_named_like_an_item_gets_no_price(self):
+        lines = [("Boss", "Ruinous Blight initial damage reduced by 10%."), ("Items", "Savory Turtle Stew now sells for 5 silver.")]
+        self.assertEqual(m.spells(lines, {"1": "Ruinous Blight", "2": "Savory Turtle Stew"}), {"1"})
 
     def test_at_most_six_a_day(self):
         posts = {900 + i: {"id": 900 + i, "topic_id": i, "username": "Kaivax", "created_at": f"2026-12-20T{i:02d}:00:00Z",
@@ -172,6 +201,10 @@ class WowheadTests(unittest.TestCase):
         for title, text in (("Hardcore Ruleset Goes Live February 4th", "Players can't wait."),                 # the report doesn't confirm the date
                             ("Hardcore Ruleset Goes Live December 4th", "It went live on December 4th.")):     # not ahead
             self.assertIsNone(m.topic(report(title, text, at(16, 18), 1)), title)
+
+    def test_what_was_buffed_is_named_cleanly(self):
+        d = m.topic(report("Arcanum of Rapidity Enchant Buffed for Casters in WoW: Forever Hotfix", "A hotfix.", at(22, 19), 1))
+        self.assertTrue(d["voice"].startswith("In a Forever hotfix, Blizzard buffed Arcanum of Rapidity Enchant for casters."), d["voice"])
 
     def test_no_change_told_as_one(self):
         for title, text in (("Elder Minderel in Hyjal Summit Didn't Get Nerfed in WoW: Forever", "Blizzard posted massive nerfs for Hyjal Summit."),
