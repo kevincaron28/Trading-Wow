@@ -200,6 +200,8 @@ def react_cuts(beats, side=None):
         if nxt is not None and nxt["shot"] == "chart" and nxt["speaker"] == b["speaker"]: fig = None
         if fig is not None:
             a = fig + REACT_AFTER; e = a + REACT_LEN
+            if b.get("words"):   # after the figure, once nothing the card shows is being said (quiet_gaps below)
+                a, e = next(((x, min(y, x + REACT_LEN)) for x, y in quiet_gaps(b, c0, end) if fig <= x <= fig + REACT_WAIT), (end, end))
             if a - c0 >= REACT_MIN_BEFORE and end - e >= REACT_MIN_AFTER: cuts.append((a, e))
         cuts = hold_breaks(b, c0, end, cuts)
         if cuts: b["react"] = [round(x, 3) for c in cuts for x in c]; n += 1
@@ -218,24 +220,53 @@ def in_react(b, now):
     return any(r[i] <= now < r[i + 1] for i in range(0, len(r) - 1, 2))
 
 
+# Jan 1 (ROADMAP P30-2): both kinds of cut landed on whatever was being said, so the card left as its own number or item was
+# read (daily Dec 29 0:38, Dec 30 0:31, Dec 31 0:27, raid prep and weekly Dec 29). The cuts stay; they go where Grix says nothing
+# the card shows. A card with no such moment keeps the screen.
+QUIET_MIN, REACT_WAIT = .85, 3.0      # the shortest cut worth making; how long after its figure a reaction may still come
+UNITS = {"percent", "gold", "silver", "copper", "pour", "cent", "or", "argent", "cuivre"}
+
+
+def on_card(scene, word):
+    """Whether a spoken word is something the card shows: a figure, its unit, or a word of the item's or a row's name."""
+    w = re.sub(r"[^\w']", "", str(word)).lower()
+    if not w: return False
+    names = " ".join([str((scene or {}).get("title", ""))] + [str(r.get("key", "")) for r in (scene or {}).get("rows") or []]).lower()
+    return bool(re.search(r"\d", w)) or w in UNITS or (len(w) > 2 and w not in ("the", "and", "for", "les", "des") and w in re.findall(r"[\w']+", names))
+
+
+def quiet_gaps(b, c0, end):
+    """[(from, to)] inside the card's time when nothing it shows is being said, each at least QUIET_MIN long and clear of the
+    card's first REACT_MIN_BEFORE and last REACT_MIN_AFTER seconds."""
+    lo, hi = c0 + REACT_MIN_BEFORE, end - REACT_MIN_AFTER; out = []; at = lo
+    for w0, w1, w in sorted(tuple(w) for w in b.get("words") or []):
+        if not on_card(b.get("scene"), w): continue
+        if w0 - .05 - at >= QUIET_MIN: out.append((at, w0 - .05))
+        at = max(at, w1 + .05)
+    if hi - at >= QUIET_MIN: out.append((at, hi))
+    return [(x, y) for x, y in ((max(x, lo), min(y, hi)) for x, y in out) if y - x >= QUIET_MIN]
+
+
 def hold_breaks(b, c0, end, cuts):
-    """The cuts plus breaks in any card stretch over LONG_HOLD, each at the end of a word with a pause after it (a
-    sentence end first) near the stretch's middle. Returns the cuts sorted."""
-    words = [tuple(w) for w in b.get("words") or []]
-    cuts = sorted(cuts)
+    """The cuts plus breaks in any card stretch over LONG_HOLD, each where nothing the card shows is being said (quiet_gaps),
+    nearest the stretch's middle. Returns the cuts sorted."""
+    cuts = sorted(cuts); gaps = quiet_gaps(b, c0, end)
     for _ in range(BREAK_MAX):
         edges = [c0] + [x for c in cuts for x in c] + [end]
         spans = [(edges[i], edges[i + 1]) for i in range(0, len(edges) - 1, 2)]
         s0, s1 = max(spans, key=lambda p: p[1] - p[0])
         if s1 - s0 <= LONG_HOLD: break
-        mid = (s0 + s1) / 2; best = None
-        for i, (w0, w1, w) in enumerate(words):
-            a = w1 + 0.15; e = a + BREAK_LEN
-            if a - s0 < REACT_MIN_BEFORE or s1 - e < REACT_MIN_AFTER: continue
-            gap = (words[i + 1][0] - w1) if i + 1 < len(words) else 1.0
-            score = abs(a - mid) - (1.5 if str(w).rstrip().endswith((".", "!", "?")) else 0) - min(gap, .5)
-            if best is None or score < best[0]: best = (score, a, e)
-        if best is None:   # no words to time it by: the middle
+        mid = (s0 + s1) / 2
+        if b.get("words"):
+            fits = []
+            for x, y in gaps:
+                x, y = max(x, s0 + REACT_MIN_BEFORE), min(y, s1 - REACT_MIN_AFTER)
+                if y - x < QUIET_MIN: continue
+                n = min(BREAK_LEN, y - x); a = min(max(x, mid - n / 2), y - n)   # as near the middle as the quiet allows
+                fits.append((abs(a + n / 2 - mid) - min(n, BREAK_LEN), a, a + n))
+            if not fits: break
+            best = min(fits)
+        else:   # no words to time it by: the middle
             a = mid - BREAK_LEN / 2; best = (0, a, a + BREAK_LEN)
             if a - s0 < REACT_MIN_BEFORE: break
         cuts = sorted(cuts + [(best[1], best[2])])
