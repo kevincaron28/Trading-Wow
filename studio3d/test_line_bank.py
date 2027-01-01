@@ -224,6 +224,15 @@ class WowFlavor(unittest.TestCase):
                 B.EVENTS[:] = old
         self.assertEqual(B._calendar_spans("darkmoon-faire", pathlib.Path("/nonexistent/events.json")), [])
 
+    def test_an_events_goodbyes_take_turns(self):
+        # ROADMAP P30-6: "Gifts wrapped." closed 5 of the 14 shows of Dec 22 to 31
+        for event, first, days in (("winter-veil", "2026-12-15", 18), ("hardcore", "2027-02-05", 7)):
+            import datetime as dt
+            dates = [(dt.date.fromisoformat(first) + dt.timedelta(days=i)).isoformat() for i in range(days)]
+            said = [S.Picker(d, k)("sign", B.event_closes(d)).split(". ")[0] for d in dates for k in S.KIND_ORDER]
+            for i, line in enumerate(said): self.assertNotIn(line, said[i + 1:i + 11], (event, i, line))   # not in the next ten shows
+            for p in B.EVENT_CLOSE[event]: self.assertTrue(any(l.startswith(p) for l in B.event_closes(first)), p)
+
     def test_raid_names_pass_but_the_dragon_alone_does_not(self):
         self.assertEqual(L.vet("Onyxia's Lair raiders, listen up."), [])
         self.assertEqual(L.vet("Barrow Deeps first, then Hyjal Summit."), [])

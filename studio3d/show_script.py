@@ -446,6 +446,9 @@ class Picker:
             h = int(hashlib.sha256(f"{self.key}/{slot}".encode()).hexdigest()[:8], 16)
             return options[h % len(options)]
         if isinstance(options, LB.Walk):
+            if getattr(options, "spread", False):   # every show of every day takes the next line
+                k = KIND_ORDER.index(self.kind) if self.kind in KIND_ORDER else 0
+                return options[(self.day * len(KIND_ORDER) + k) % len(options)]
             return options[self._walk_place(len(options), getattr(options, "per", 1))]
         order = sorted(options, key=lambda o: hashlib.sha256(f"{slot}/{o}".encode()).hexdigest())
         return order[self._place(self.kind, len(order))]

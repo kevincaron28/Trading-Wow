@@ -148,11 +148,16 @@ EVENT_GREET = {"winter-veil": [
 # Two words at most: the whole sign-off stays 5 to 7 words with the call to subscribe (MAX and _ok's close rule).
 EVENT_CLOSE = {"winter-veil": [
     "Feast well.", "Warm feasting.", "Stay cozy.", "Snowy coins.", "Gifts wrapped.", "Merry feasting.", "Happy feasting.",
-    "Stay warm.", "Ribbons on."],
+    "Stay warm.", "Ribbons on.", "Mugs up.", "Snow's falling.", "Hearth's lit.", "Scarves on.",
+    "Cocoa's ready.", "Sing loudly.", "Lanterns bright.", "Mittens on.",
+    "Warm wishes.", "Snowball ready.", "Bundle up."],
     "hardcore": ["Stay alive.", "Play safe.", "Tread carefully.", "Live long.", "Stay healthy.", "Don't die.",
-                 "Survive, goblins.", "Careful now.", "Stay sharp."],
+                 "Survive, goblins.", "Careful now.", "Stay sharp.", "One life.", "Eyes open.", "Bandages ready.", "Shields up.",
+                 "Keep breathing.", "Steady now.", "Potions handy.", "No heroics.",
+                 "Breathe, goblins.", "Armor on."],
     "darkmoon-faire": ["Shuffle well.", "Lucky draws.", "Cards ready.", "Card luck.", "Deal well.", "Happy collecting.",
-                       "Draw well.", "Fortune favors.", "Good fortune."]}
+                       "Draw well.", "Fortune favors.", "Good fortune.", "Tickets ready.", "Tents glowing.", "Decks stacked.",
+                       "Cards close.", "Fair winds.", "Luck's calling.", "Music's playing.", "Step lightly.", "Keep shuffling.", "Full houses.", "Wild cards."]}
 
 # ---------------------------------------------------------------------------------------------- sign-offs (Grix, short)
 # 5 to 7 words, "subscribe" and "WoW Forever deals" (ROADMAP item 36), about 2 s.
@@ -413,8 +418,9 @@ MAX = {"open": 12, "close": 7, "toss": 10, "reply": 9, "react": 8, "aside": 9, "
 
 class Walk(list):
     """A slot's lines in walking order: two lines in a row never share a part. show_script.Picker walks it as it is
-    instead of shuffling it. per: days between two uses (7 for the reset-day hello, 365 for a holiday)."""
-    per = 1
+    instead of shuffling it. per: days between two uses (7 for the reset-day hello, 365 for a holiday). spread: every show
+    of every day takes the next line, so all the shows of a few days in a row say different ones (an event's goodbyes)."""
+    per = 1; spread = False
 
 
 STOPWORDS = {"this", "that", "your", "with", "from", "goblins", "traders", "grix", "it's"}
@@ -523,7 +529,9 @@ def closes():
 def event_closes(key):
     """The event's sign-offs for a dated key in its span (its own short line, then the usual call to subscribe), else None."""
     e = event(key)
-    return walk("close", EVENT_CLOSE[e], CLOSE_CTA) if e else None
+    if not e: return None
+    w = walk("close", EVENT_CLOSE[e], CLOSE_CTA); w.spread = True   # Jan 1 (ROADMAP P30-6): "Gifts wrapped." closed 5 of 14 shows
+    return w
 
 
 def tosses(desk):

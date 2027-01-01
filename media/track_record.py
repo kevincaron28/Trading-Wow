@@ -71,6 +71,12 @@ def call(timeline):
     return None
 
 
+def cooldowns(timeline):
+    """Items the show picked as a cooldown, so the next day's daily picks another (produce.cooldown_pick, ROADMAP P30-6)."""
+    scenes = [b.get("scene") or {} for b in (timeline or {}).get("timeline") or []]
+    return {str(s["icon_item"]) for s in scenes if s.get("icon_item") is not None and (s.get("label") == "COOLDOWN PICK" or "cooldown" in str(s.get("voice", "")).lower())}
+
+
 def price_at(hours, end):
     """The item's middle price over the 7 hours up to `end` (unix seconds), as the recaps say it, or None."""
     H = end // 3600; pts = [(h, v) for h, v in market_chart.series(hours, end) if h > H - market_chart.SMOOTH]

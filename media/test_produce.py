@@ -187,6 +187,23 @@ class PipelineTests(unittest.TestCase):
         self.assertTrue(c3['voice'].endswith("It is also today's best cooldown."))
         self.assertEqual((c3['before_key'],c3['after']),('MATERIALS',2850000))
         self.assertNotIn('COOLDOWN PICK',[s['label'] for s in e3['scenes']])
+    def test_yesterdays_cooldown_gives_way_to_the_next_best(self):
+        # Mooncloth was the pick on Dec 29 and 30: who took it on the 29th has days to wait (ROADMAP P30-6)
+        import track_record
+        first=[10487,3,342000,0,850000,2000000,3000000,12,1,[[2,2,1000000]]];second=[9840,2,169200,310,124284,105732,242122,682,1,[[1,1,100000]]];poor=[9949,1,82800,310,3719,27929,33314,1159,0]
+        cd=dict(best=10487,rows=[first,poor,second])
+        self.assertEqual(cooldown_pick(cd,CAT)[1],3);self.assertEqual(cooldown_pick(cd,CAT,{"1"})[1],3)
+        self.assertEqual(cooldown_pick(cd,CAT,{"3"})[1],2);self.assertIsNone(cooldown_pick(cd,CAT,{"3","2"}))
+        def pick(yesterday):
+            r=recap();r['cooldowns']=cd;ep=recap_episode(r,CAT,'daily',KEY,NOW,manual=True,yesterday=yesterday)
+            return next((s for s in ep['scenes'] if s['label']=='COOLDOWN PICK'),None)
+        shown=lambda item,label='COOLDOWN PICK':dict(timeline=[dict(role='story',scene=dict(label=label,icon_item=item,voice='Cooldown pick.')),dict(role='sign',scene=None)])
+        self.assertEqual(track_record.cooldowns(shown(3)),{"3"});self.assertEqual(track_record.cooldowns(None),set())
+        self.assertEqual(track_record.cooldowns(dict(timeline=[dict(scene=dict(label='TOP CRAFT',icon_item=3,voice="Best craft. It is also today's best cooldown."))])),{"3"})
+        self.assertEqual(pick(None)['icon_item'],3);self.assertEqual(pick(lambda:track_record.cooldowns(shown(1)))['icon_item'],3)
+        other=pick(lambda:track_record.cooldowns(shown(3)));self.assertEqual(other['icon_item'],2);self.assertNotIn('Best cooldown',other['voice'])
+        def down():raise OSError("no artifact")
+        self.assertEqual(pick(down)['icon_item'],3)   # a slow or failed download never changes the show
     def test_cooldown_card_survives_a_busy_day(self):
         # Dec 21 dry run on the real daily: a flip and a top craft filled the word budget and dropped the card the live
         # show is meant to air. On a paying day the cooldown pick outranks them.
