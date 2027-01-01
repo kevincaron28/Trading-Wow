@@ -64,14 +64,14 @@ class LongHolds(unittest.TestCase):
     def long_show(self, fig=None):
         b = show(); b[2].update(length=10.0, fig=fig); b[3]["start"] = 21; return b
 
-    def test_a_long_card_gets_a_break_at_a_sentence_end_near_the_middle(self):
+    def test_a_long_card_gets_a_break_near_the_middle(self):
         b = self.long_show()
         b[2]["words"] = [[11.2, 11.6, "The"], [11.6, 12.4, "index"], [12.4, 13.0, "fell."], [13.3, 14.0, "Bars"],
                          [14.0, 15.6, "lead"], [15.6, 16.1, "it."], [16.5, 17.0, "Ore"], [17.0, 18.5, "held"], [18.5, 20.5, "steady"]]
         cuts(b); r = b[2]["react"]
-        self.assertEqual(len(r), 2); self.assertAlmostEqual(r[0], 16.25)   # after "it."
+        self.assertEqual(len(r), 2); self.assertAlmostEqual(sum(r) / 2, 16.0); self.assertAlmostEqual(r[1] - r[0], S3.BREAK_LEN)
         firsts = S3.first_stories(b)
-        self.assertEqual(S3.shot_at(b, firsts, 16.8)[1], "single"); self.assertEqual(S3.shot_at(b, firsts, 18.0)[1], "chart")
+        self.assertEqual(S3.shot_at(b, firsts, 16.2)[1], "single"); self.assertEqual(S3.shot_at(b, firsts, 18.0)[1], "chart")
 
     def test_no_stretch_of_a_long_card_holds_past_the_limit(self):
         for fig in (None, 12.0, 19.0):
@@ -81,6 +81,36 @@ class LongHolds(unittest.TestCase):
 
     def test_a_short_card_keeps_one_cut_at_most(self):
         b = show(); cuts(b); self.assertEqual(len(b[2]["react"]), 2)
+
+
+class NothingSaidOffScreen(unittest.TestCase):
+    """Jan 1 (ROADMAP P30-2): on Dec 31 the card left at "1 gold, 18 silver", the price it was showing."""
+    def card(self, text, scene, step=.38, length=None):
+        b = show(); ws = text.split(); b[2].update(length=length or len(ws) * step + .6, scene=scene, words=[[11.2 + i * step, 11.2 + (i + 1) * step - .02, w] for i, w in enumerate(ws)])
+        b[2]["fig"] = next((w[0] for w in b[2]["words"] if "percent" in w[2]), None); b[3]["start"] = 11 + b[2]["length"]; cuts(b); return b[2]
+
+    HIDE = dict(title="Fel Hide", metric="−33%", before_label="1g 75s", after_label="1g 18s")
+    BOARD = dict(title="GoldCandle indexes", metric="−0.6%", rows=[dict(key="GoldCandle 100", label="−0.6%"), dict(key="Elemental mats", label="+3.7%"), dict(key="Consumables", label="−2.1%")])
+
+    def test_no_cut_ever_covers_a_figure_or_a_name_on_the_card(self):
+        for text, scene in (("Fel Hide dropped 33 percent, to 1 gold, 18 silver. It dipped to 1 gold, 6 silver in those 24 hours.", self.HIDE),
+                            ("Fel Hide dropped 33 percent, to 1 gold, 18 silver. This week it usually sells for 1 gold, 31 silver.", self.HIDE),
+                            ("The market fell 0.6 percent over the last day, and here is who moved it: elemental mats up 3.7, consumables down 2.1.", self.BOARD),
+                            ("Busiest on the list: Elemental mats 3 gold; Consumables 5 gold, 12 silver; GoldCandle 100, 14 gold.", self.BOARD)):
+            for step in (.3, .38, .46):
+                b = self.card(text, scene, step); r = b.get("react") or []
+                for x, y in zip(r[::2], r[1::2]):
+                    self.assertGreaterEqual(y - x, S3.QUIET_MIN - .002)
+                    said = [w for a, e, w in b["words"] if a < y and e > x and S3.on_card(scene, w)]
+                    self.assertFalse(said, (text, step, said))
+
+    def test_it_still_cuts_when_there_is_a_quiet_moment(self):
+        b = self.card("Fel Hide dropped 33 percent, to 1 gold, 18 silver. This week it usually sells for 1 gold, 31 silver.", self.HIDE)
+        at = {w: a for a, _, w in b["words"]}; self.assertEqual(len(b["react"]), 2); self.assertTrue(at["This"] - .1 <= b["react"][0] < at["for"])
+
+    def test_a_card_read_from_end_to_end_keeps_the_screen(self):
+        b = self.card("Elemental mats 3 gold, 12 silver; Consumables 5 gold, 12 silver; GoldCandle 100, 14 gold, 2 silver; Elemental 3 gold; Consumables 5 gold.", self.BOARD, .42)
+        self.assertNotIn("react", b)
 
 
 class Transitions(unittest.TestCase):
