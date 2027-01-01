@@ -97,6 +97,7 @@ def facts(show, date):
     s = b["scene"] or {}; kind = show.get("host") or b["kind"]
     title = str(s.get("title", "")).rstrip("….").strip(); strap = str(s.get("strap_title") or title).strip()
     story, span = (title, strap[len(title) + 2:]) if title and strap.startswith(title + ", ") else (strap, "")
+    span = s.get("span") or span   # "in a day, sales tripled" (media/reason.py), when the strap only has room for the second half
     way = "down" if s.get("tone") == "down" else "up"
     look = {"raid": "raid", "news": "news", "gap": "daily-up"}.get(kind, f"{kind}-{way}")
     french = show.get("lang") == "fr"   # the French weekly (media/french.py): its own show name and the French ruleset names
