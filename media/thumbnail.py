@@ -55,13 +55,14 @@ def hook(ep):
     s, kind = ep["scenes"][0], ep["kind"]
     name, metric, label, p = str(s.get("title", "")), str(s.get("metric", "")), str(s.get("label", "")), pct(s.get("metric"))
     way = "down" if s.get("tone") == "down" else "up"
+    why = f" {s['why']['clause']}" if s.get("why") else ""   # what else moved with it, only when shown (media/reason.py)
     if kind in ("daily", "weekly") and p:
         when = "this week" if kind == "weekly" else "in a day"
-        move = f"{name} {verb(p)}" + ("" if p > HUGE else f" {whole(p)}") + f" {when}"
+        move = f"{name} {verb(p)}" + ("" if p > HUGE else f" {whole(p)}") + f" {when}" + why
         return dict(headline=move, kicker=label + (" THIS WEEK" if kind == "weekly" else " TODAY"), big=signed(p), name=name, art=f"{kind}-{way}")
     if kind == "alert" and p:
         side = "above" if p > 0 else "below"
-        return dict(headline=f"{name} is {whole(p)} {side} its 7-day average", kicker="PRICE ALERT", big=signed(p), name=name,
+        return dict(headline=f"{name} is {whole(p)} {side} its 7-day average{why}", kicker="PRICE ALERT", big=signed(p), name=name,
                     note="VS 7-DAY AVERAGE", art=f"alert-{way}")
     if kind == "gap" and label.startswith("CHEAPER ON ") and p:
         side = label[len("CHEAPER ON "):]

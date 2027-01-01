@@ -832,6 +832,11 @@ def main():
         track_record.attach(ep,key,lambda item:(get(f"h64/{HOUSE}/{int(item)%64}.json").get("items",{}).get(str(item)) or {}).get("h",[]),short_gold,
                             (lambda:json.loads(saved.read_text()) if saved.exists() else None) if args.fixtures else None)
     add_candles(ep,lambda shard:get(f"h64/{HOUSE}/{shard}.json"))
+    if args.kind in ("daily","alert"):   # what else moved with the jump, for the headline, or nothing (media/reason.py, ROADMAP P30c)
+        import reason,news
+        forum=(lambda f:json.loads((args.fixtures/("forum-"+f.replace("/","_"))).read_text())) if args.fixtures else news.fetch
+        reason.attach(ep,lambda item:(get(f"h64/{HOUSE}/{int(item)%64}.json").get("items",{}).get(str(item)) or {}).get("h",[]),
+                      lambda:reason.recent_posts(now,forum,news.TRACKER,news))
     if args.kind!="alert":add_index_charts(ep,lambda:get(f"index/{HOUSE}.json"))
     add_item_info(ep,catalog,get)
     return finish(ep,args)

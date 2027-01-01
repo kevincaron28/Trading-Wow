@@ -109,10 +109,10 @@ def callback(s, pick):
 
 def after_callback(line, s, card):
     """Today's hook after the follow-up: "And today, up 41 percent: Fractured Insignia." The figure and name are the hook's own."""
-    m = re.fullmatch(r"(Up|Down) ([\d.,]+) percent in a day: (.+)\.", line)
+    m = re.fullmatch(r"(Up|Down) ([\d.,]+) percent(?: in a day)((?: as| after)[^:]+)?: (.+)\.", line)
     if not m: return line
     if str(card.get("item")) == str(s.get("item")): return "And that's today's biggest move on the board."   # the strap shows today's figure
-    return f"And today, {m.group(1).lower()} {m.group(2)} percent: {m.group(3)}."
+    return f"And today, {m.group(1).lower()} {m.group(2)} percent{m.group(3) or ''}: {m.group(4)}."
 
 
 def more_info(value=None):
@@ -526,7 +526,9 @@ def hook(ep):
             return f"{size} percent less on {label[len('CHEAPER ON '):].title()}: {name}.", card
         if kind in ("daily", "weekly") or label == "RAID PREP INDEX":
             span = "this week" if kind == "weekly" else "in a day"; card["strap_title"] = f"{name}, {span}"
-            return f"{way} {size} percent {span}: {name}.", card
+            why = s.get("why") or {}   # what else moved with it, only when the data or Blizzard's post shows it (media/reason.py, P30c)
+            if why: card["strap_title"] = f"{name}, {why['short']}"; card["span"] = f"{span}, {why['short']}"
+            return f"{way} {size} percent {span}{' ' + why['clause'] if why else ''}: {name}.", card
     if kind == "raid":
         return "Raid night prices are in.", card
     return f"{name}: {metric}.", card
