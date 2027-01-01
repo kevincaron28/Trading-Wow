@@ -1064,26 +1064,54 @@ real goblin room.
   (Dec 21 lost the most viewers on it); [ ] the opening on yesterday's call holds today's story back about 7 seconds, look at its
   retention before changing it (Kevin approved it Dec 26); [ ] the lower third of the frame is empty while a card is up; [ ] candles
   still stand partly behind Grix's head; [ ] see Mags (raid prep, Dec 29), Fenwick and the French weekly (Dec 29) on air.
-- [ ] **P29. First videos after P28, and a fuller look at the week (Kevin, Dec 27, 9:30 PM: "analyse latest videos and anything we
+- [x] **P29. First videos after P28, and a fuller look at the week (Kevin, Dec 27, 9:30 PM: "analyse latest videos and anything we
   should polish or modify or change?").** Four frames a second through the Dec 27 faction show, daily and price alert, the Dec 25 raid
   prep and the Dec 23 Rogue news; cuts, words per second, loudness and spoken prices checked against the data. P28's five fixes hold.
-  Three new mistakes, built, one PR per letter, **waiting for Kevin's yes**. Stills: `/mnt/project-files/goldcandle-polish-2026-12-28/`.
-  - [ ] **P29a (PR 468).** The alert said "It jumped like this once before in 40 days" right after a line with five jumps that week: the hours of
+  Three new mistakes, built, one PR per letter, all merged Dec 28. Stills: `/mnt/project-files/goldcandle-polish-2026-12-28/`.
+  - [x] **P29a (PR 468).** The alert said "It jumped like this once before in 40 days" right after a line with five jumps that week: the hours of
     the week are counted first now ("It already jumped like this 5 times this week. Each jump was over within 4 hours.").
-  - [ ] **P29b (PR 469).** Grix's ear, 11 cm from the lens, swung over Zip's face twice: nobody else is in front of the camera on his close shots.
-  - [ ] **P29c (PR 470).** "That is its daily low" at 17g 74s, an hour after 17g 40s: only said when no hour on the card was lower.
-  Five bigger changes, built overnight on Dec 28 as stills, one PR per letter, **waiting for Kevin's yes** too. Raid prep's cut item names
+  - [x] **P29b (PR 469).** Grix's ear, 11 cm from the lens, swung over Zip's face twice: nobody else is in front of the camera on his close shots.
+  - [x] **P29c (PR 470).** "That is its daily low" at 17g 74s, an hour after 17g 40s: only said when no hour on the card was lower.
+  Five bigger changes, built overnight on Dec 28 as stills, one PR per letter, all merged Dec 28 too. Raid prep's cut item names
   ("Flask of S...") were on the first list by mistake: PR 441 had fixed them on Dec 26, after the raid prep that was watched.
-  - [ ] **P29d (PR 471).** Captions split "twenty four hours", so "four hours." stood alone: "24 hours" stays together.
-  - [ ] **P29e (PR 472).** The daily's top item got no price card when its line was short (Loom, Dec 27; the faller got one): the line opens
+  - [x] **P29d (PR 471).** Captions split "twenty four hours", so "four hours." stood alone: "24 hours" stays together.
+  - [x] **P29e (PR 472).** The daily's top item got no price card when its line was short (Loom, Dec 27; the faller got one): the line opens
     on the card.
-  - [ ] **P29f (PR 473).** The faction show aired one item while its bar promised Blackwater: the best deal on each side, one call for both,
+  - [x] **P29f (PR 473).** The faction show aired one item while its bar promised Blackwater: the best deal on each side, one call for both,
     and the bar names the houses shown.
-  - [ ] **P29g (PR 474).** The index line, where dailies lost 30, 40, 18 and 4 of 100 viewers, says two sectors (8 s to about 5).
-  - [ ] **P29h (PR 475).** No hello on ordinary days (3 to 5 s): seven Shorts' curves (39 to 105 views each) had lost 37 of 100 viewers by
+  - [x] **P29g (PR 474).** The index line, where dailies lost 30, 40, 18 and 4 of 100 viewers, says two sectors (8 s to about 5).
+  - [x] **P29h (PR 475).** No hello on ordinary days (3 to 5 s): seven Shorts' curves (39 to 105 views each) had lost 37 of 100 viewers by
     second 10. The room shot stays with the hook's question; the hello stays on holidays, reset days and an event's first and last day.
     After the merge: compare the curves of ten Shorts with these.
   Watch numbers behind this: YouTube views, median: Blizzard news 251 (7 videos), raid prep 96 (3), daily 49 (9), price alert 48 (7).
+- [ ] **P30. Review against real news broadcasts (Kevin, Dec 31: "start reviewing latest videos, for a polish round, and comparer with
+  bloomberg or other news broadcast and recommend upgarades"). Kevin, Jan 1, 12:10 AM: "Build both" (a, b, c and the six mistakes):
+  built as drafts 481 to 487, **waiting for his yes to merge**; d to j stay proposed. Looked at: 14 videos (Dec 22 to 31),
+  the watch curves, hourly prices, and the Internet Archive's TV pages of Bloomberg Surveillance (Nov 30), CNBC Closing Bell (Jul 14) and
+  Fox Business (Jun 9): one picture a minute and the words, no sound or cuts. Stills: `/mnt/project-files/goldcandle-review-2027-01-01/`.
+  Mistakes, worst first:
+  - [ ] **P30-1.** Dec 31's "biggest gainer" (Felblood Soul Bag, +55%) was only back at its usual price (17g, 7-day average 16g 60s) and 15% down
+    over seven days. One of the last five daily top items. Files: `media/produce.py`. Fixed by P30a (PR 481).
+  - [ ] **P30-2.** The card leaves while its number or item is read (daily Dec 29, 30, 31, raid prep and weekly Dec 29). Kevin picked these
+    breaks on Dec 26, so keep them and move them into a pause. File: `studio3d/show3d.py` (`react_cuts`, `hold_breaks`). PR 484.
+  - [ ] **P30-3.** The hello still sits between headline and price on holidays, reset days and event days. File: `studio3d/show_script.py` (`hello_day`). Fixed by P30b (PR 482).
+  - [ ] **P30-4.** Raid prep's title said "pricier" (+3.9%) and its call "Little change". Files: `media/thumbnail.py`, `studio3d/show_verdicts.py`. PR 485.
+  - [ ] **P30-5.** Semaine en Or has no buy or sell call, and a filler line. File: `media/french.py`. PR 486.
+  - [ ] **P30-6.** "Gifts wrapped" closed 5 of the 14 videos; Mooncloth was the cooldown pick two days running (Dec 29, 30). File: `studio3d/line_bank.py`. PR 487.
+  Upgrades, best first (size, risk; the broadcast behind it):
+  - [ ] **P30a (PR 481).** The week behind the jump: seven-day line and usual price (M, low; Bloomberg's one-year chart beside the day's).
+  - [ ] **P30b (PR 482).** No hello on any Short; the holiday or reset goes to the date line and the goodbye (S, low; Fox: market first, name after).
+    Ten curves lost 4 to 40 of 100 viewers during the hello; Dec 28, the first daily without it, kept about 75 at 15 s (43 views).
+  - [ ] **P30c (PR 483).** The reason in the headline, only when sales are 2x the usual, listings half of it, or a hotfix names the item: 18 of 80
+    jumps of Dec 27 to 31, 25 of 201 quiet days. "Listings ran dry" on its own proves nothing: 61% of flat items lose three quarters of their listings in some hour of
+    the day too (M, medium; CNBC "IBM craters after Q2 warning").
+  - [ ] **P30d.** The big money story: most gold traded with a move of 8% or more (M, low; CNBC opens on names viewers own).
+  - [ ] **P30e.** Yesterday's card beside Grix from the first second (M, low; CNBC's guest and chart side by side).
+  - [ ] **P30f.** Grix's running score of calls, misses too (S, low).
+  - [ ] **P30g.** Raid prep: tonight's bill in gold against last raid night, in place of index points (M, low; Fox's board of plain numbers).
+  - [ ] **P30h.** A "Next:" tease that adds no time (S, low; Bloomberg's "Coming up").
+  - [ ] **P30i.** A corner countdown to the reset or an event's end (S, low; CNBC's and Fox's clock to the closing bell).
+  - [ ] **P30j.** Semaine en Or with the English show's faller, sectors and call (M, low).
 - [ ] **P23. Views from every account (Kevin, Dec 23: "a clear history of all my social views").** `media/social_log.py` adds
   TikTok, Instagram and Facebook views per post to the daily results log (`social-log.csv` on the `results` branch), read from
   Buffer with the key that already posts; Shorts that left the feed's 15 newest keep their daily row too; and a failed read of
