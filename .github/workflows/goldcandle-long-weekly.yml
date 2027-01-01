@@ -5,8 +5,9 @@ name: GoldCandle Weekly long video (YouTube)
 # concurrency group: it never joins or waits in the show queue
 # (goldcandle-studio3d-show.yml), so it can't delay any show. The 3D weekly Short keeps posting as before (TikTok,
 # Instagram, Facebook, YouTube Shorts); this video is YouTube only.
-# Posting: off until the empty switch file GOLDCANDLE_LONG_WEEKLY is on main (Kevin's yes after he has watched the first
-# one). Until then each video is a private artifact plus review stills on the podcast-previews branch (long-weekly/).
+# Posting: on since Jan 1, 2027 (Kevin: "merge all 4", item 3 "it posts publicly by itself each week, from Tuesday, January 5"):
+# the empty switch file GOLDCANDLE_LONG_WEEKLY is on main. Weeks before FIRST_WEEK are never posted. Delete the file to stop
+# posting: each video is then a private artifact plus review stills on the podcast-previews branch (long-weekly/).
 # Repo variable GOLDCANDLE_LONG_WEEKLY=off stops building it.
 on:
   workflow_dispatch:
@@ -142,9 +143,15 @@ jobs:
           ref: main
       - name: Switch (GOLDCANDLE_LONG_WEEKLY on main)
         id: switch
+        env:
+          KEY: ${{ needs.build.outputs.key }}
+          FIRST_WEEK: '2027-01-05'   # the first public week; an older one built again by hand stays private
         run: |
-          if [[ -f GOLDCANDLE_LONG_WEEKLY ]]; then echo "on=true" >> "$GITHUB_OUTPUT"
-          else echo "on=false" >> "$GITHUB_OUTPUT"; echo "Posting is off (no GOLDCANDLE_LONG_WEEKLY on main): the video stays a private artifact." | tee -a "$GITHUB_STEP_SUMMARY"; fi
+          if [[ ! -f GOLDCANDLE_LONG_WEEKLY ]]; then why="no GOLDCANDLE_LONG_WEEKLY on main"
+          elif [[ ! "$KEY" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ || "$KEY" < "$FIRST_WEEK" ]]; then why="the week $KEY is before $FIRST_WEEK"
+          else why=""; fi
+          if [[ -z "$why" ]]; then echo "on=true" >> "$GITHUB_OUTPUT"
+          else echo "on=false" >> "$GITHUB_OUTPUT"; echo "Posting is off ($why): the video stays a private artifact." | tee -a "$GITHUB_STEP_SUMMARY"; fi
       - uses: actions/download-artifact@v4
         if: steps.switch.outputs.on == 'true'
         id: get
