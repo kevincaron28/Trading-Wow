@@ -1,7 +1,7 @@
 """Generate English GoldCandle video episodes from its public, versioned JSON feed."""
 from __future__ import annotations
 import alert_context
-import argparse, datetime as dt, hashlib, json, os, re, math, pathlib, time, urllib.request
+import argparse, datetime as dt, functools, hashlib, json, os, re, math, pathlib, time, urllib.request
 from zoneinfo import ZoneInfo
 from render import render
 import live_day, release
@@ -248,13 +248,17 @@ def best_craft(crafts,catalog):
     """The craft with the biggest profit per craft at today's prices (after the auction house cut)."""
     rows=[x for x in (crafts or {}).get("rows") or [] if isinstance(x,list) and len(x)>=6 and name(catalog,x[0]) and positive(x[4]) and number(x[5]) and x[5]>0]
     return max(rows,key=lambda x:x[4],default=None)
-def cooldown_pick(cooldowns,catalog):
+def cooldown_pick(cooldowns,catalog,skip=()):
     """The craft most worth a cooldown today (the collector's Cooldown Crafts rows, src/lib/cooldowns.ts WORTH), or None:
-    [recipe, item, seconds, group, profit, cost, sell, sold/day, worth]. Only a row the collector itself marked worth it."""
+    [recipe, item, seconds, group, profit, cost, sell, sold/day, worth]. Only a row the collector itself marked worth it.
+    skip: items yesterday's daily picked (Jan 1, ROADMAP P30-6): who took that advice has a cooldown of days running, so the
+    next best craft that is worth it goes on air instead (the collector lists them best first), or none."""
     cd=cooldowns or {}
     best=cd.get("best")
     if not number(best):return None
-    return next((x for x in cd.get("rows") or [] if isinstance(x,list) and len(x)>=9 and x[0]==best and x[8]==1 and
+    rows=[x for x in cd.get("rows") or [] if isinstance(x,list) and len(x)>=9]
+    if any(x[0]==best and str(x[1]) in skip for x in rows):best=None
+    return next((x for x in rows if (x[0]==best if best is not None else str(x[1]) not in skip) and x[8]==1 and
                  name(catalog,x[1]) and positive(x[4]) and positive(x[5]) and positive(x[6]) and x[6]>x[4]),None)
 def per_day(profit,secs):
     """Gold a day (Kevin, Dec 21): profit per cooldown spread over the cooldown, as src/lib/cooldowns.ts computes it."""
@@ -282,8 +286,9 @@ def sign_off(ep):
     ep["anchor"]=voices.anchor_for(ep["kind"]);ep["cta"]=voices.SIGN_OFF[ep["anchor"]]
     return ep
 
-def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None,hardcore=None,europe=None,fresh=None,after_patch=None,darkmoon=None,gathering=None,event=None):
-    """rulesets(skip) -> the daily's ALL RULESETS scene or None (media/rulesets.py); skip: item ids already on air.
+def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None,hardcore=None,europe=None,fresh=None,after_patch=None,darkmoon=None,gathering=None,event=None,yesterday=None):
+    """yesterday() -> the items yesterday's daily picked as its cooldown (asked only on a day one pays).
+    rulesets(skip) -> the daily's ALL RULESETS scene or None (media/rulesets.py); skip: item ids already on air.
     hardcore(skip) -> the daily's HARDCORE WEEK scene or None (media/hardcore.py), only in Hardcore's launch week.
     europe(skip) -> the daily's EUROPE scene or None (media/europe.py).
     fresh(skip) -> the daily's NEW THIS WEEK scene or None (media/new_items.py).
@@ -370,6 +375,12 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None,hardcore=Non
     # their prices, the sale after the cut as two bars and the output's price line (Kevin: "more details ... graph with mats
     # prices and sell price"), plus one ticker line. When today's top craft is that same item, its card carries it instead.
     cooldown=None if weekly else cooldown_pick(r.get("cooldowns"),catalog)
+    again=False
+    if cooldown and yesterday:
+        try:skip={str(x) for x in yesterday()}
+        except Exception as e:print("yesterday's cooldown pick: not known,",type(e).__name__);skip=set()   # whatever it is, today's best goes out
+        again=str(cooldown[1]) in skip
+        if again:print("cooldown pick: yesterday's again,",name(catalog,cooldown[1]));cooldown=cooldown_pick(r.get("cooldowns"),catalog,skip)
     if cooldown:
         _,cd_item,secs,_,profit,cost,sell,_,_=cooldown[:9]
         cd_title=name(catalog,cd_item);hours=math.ceil(secs/3600-1e-9);after=cost+profit
@@ -377,11 +388,11 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None,hardcore=Non
                      spark=sparks.get(str(cd_item)),note=cooldown_note(cooldown,catalog,hours))
         craft_scene=next((s for s in ep["scenes"] if s.get("label")=="TOP CRAFT"),None)
         if craft_scene and craft and craft[0]==cd_item:
-            craft_scene.update(details);craft_scene["voice"]+=" It is also today's best cooldown."
+            craft_scene.update(details);craft_scene["voice"]+=" It is also worth a cooldown." if again else " It is also today's best cooldown."
         else:
             sc=dict(label="COOLDOWN PICK",title=cd_title,metric=f"+{short_gold(profit)}",tone="up",icon_item=cd_item,**details,
                     voice=[f"Cooldown pick: {cd_title}, about {speech_gold(profit)} per cooldown, or {speech_gold(per_day(profit,secs))} a day.",
-                           f"Best cooldown today: {cd_title}. Materials cost {speech_gold(cost)}, it sells for {speech_gold(after)} after the cut."][shape(key,"cooldown",2)])
+                           f"{'Cooldown pick' if again else 'Best cooldown today'}: {cd_title}. Materials cost {speech_gold(cost)}, it sells for {speech_gold(after)} after the cut."][shape(key,"cooldown",2)])
             ep["scenes"].append(sc);optional.append(sc)
     # 5b. Daily only: one item on every US ruleset, Horde side (Kevin, Dec 21: yes to the cross-ruleset card).
     if not weekly and rulesets:
@@ -824,15 +835,18 @@ def main():
         recent=alert_history.items(key,ALERT_REPEAT_DAYS)
         if recent is None:print("Could not check the last alerts; trying again next time");return
     data=early or get(source); catalog=get("items.json")
+    last=picked=None
+    if args.kind=="daily":   # yesterday's daily, downloaded once, and only when something asks for it
+        import track_record
+        saved=args.fixtures and args.fixtures/"last-show.json"
+        last=functools.cache((lambda:json.loads(saved.read_text()) if saved.exists() else None) if args.fixtures else lambda:track_record.last_show(key))
+        picked=lambda:track_record.cooldowns(last())
     ep=alert_episode(data,catalog,key,now,lambda shard:get(f"h64/{HOUSE}/{shard}.json"),recent) if args.kind=="alert" else recap_episode(data,catalog,args.kind,key,now,args.manual,rulesets=ruleset_card(get,catalog,now) if args.kind=="daily" else None,hardcore=hardcore_card(get,catalog,now) if args.kind=="daily" else None,europe=europe_card(get,now) if args.kind=="daily" else None,fresh=new_card(get,catalog,now) if args.kind=="daily" else None,darkmoon=darkmoon_card(get,catalog,now) if args.kind=="daily" else None,
                        after_patch=after_patch_card(get,now,(lambda f:json.loads((args.fixtures/("forum-"+f.replace("/","_"))).read_text())) if args.fixtures else None) if args.kind=="daily" else None,
                        gathering=gathering_card(get,now) if args.kind=="daily" else None,
-                       event=event_card(get,catalog,key,args.kind,now) if args.kind in ("daily","weekly") else None)
+                       event=event_card(get,catalog,key,args.kind,now) if args.kind in ("daily","weekly") else None,yesterday=picked)
     if args.kind=="daily":   # Grix's track record (media/track_record.py): yesterday's call and its price since, or nothing
-        import track_record
-        saved=args.fixtures and args.fixtures/"last-show.json"
-        track_record.attach(ep,key,lambda item:(get(f"h64/{HOUSE}/{int(item)%64}.json").get("items",{}).get(str(item)) or {}).get("h",[]),short_gold,
-                            (lambda:json.loads(saved.read_text()) if saved.exists() else None) if args.fixtures else None)
+        track_record.attach(ep,key,lambda item:(get(f"h64/{HOUSE}/{int(item)%64}.json").get("items",{}).get(str(item)) or {}).get("h",[]),short_gold,last)
     add_candles(ep,lambda shard:get(f"h64/{HOUSE}/{shard}.json"))
     if args.kind in ("daily","alert"):   # what else moved with the jump, for the headline, or nothing (media/reason.py, ROADMAP P30c)
         import reason,news
