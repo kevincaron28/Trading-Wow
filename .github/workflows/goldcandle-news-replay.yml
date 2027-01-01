@@ -30,6 +30,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: pip install -q Pillow numpy   # media/produce.py imports them
       - name: Try the rules on past days
         env:
           START: ${{ inputs.start }}
