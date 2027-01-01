@@ -585,7 +585,7 @@ def date_tag(show, now) -> Image.Image | None:
         return None
     kit = v2.kit()
     if kit:   # slides in with the kit's move and slides out at the end, instead of fading
-        t = "  •  ".join(x for x in (header_date(show), data_clock(show), house_line(show)) if x)
+        t = "  •  ".join(x for x in (header_date(show), show.get("day_tag"), data_clock(show), house_line(show)) if x)
         tag = kit.small_tag(t, v2.SAFE_R - v2.SAFE_L)
         dx, a = kit.slide(now, tag.width + v2.SAFE_L)
         if now > DATE_TAG_S - kit.OUT_S: dx, a = kit.slide_out(DATE_TAG_S - now, tag.width + v2.SAFE_L)
@@ -595,7 +595,7 @@ def date_tag(show, now) -> Image.Image | None:
         return im
     a = 1.0 if now < DATE_TAG_S - 0.4 else max(0.0, (DATE_TAG_S - now) / 0.4)
     clock = data_clock(show)
-    t = "  •  ".join(x for x in (header_date(show), clock, house_line(show)) if x)
+    t = "  •  ".join(x for x in (header_date(show), show.get("day_tag"), clock, house_line(show)) if x)
     im = Image.new("RGBA", (W, 56), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     f = v2.fit(d, t, 24, v2.SAFE_R - v2.SAFE_L - 28, "SemiBold"); w = d.textlength(t, font=f)
     d.rounded_rectangle((v2.SAFE_L, 6, v2.SAFE_L + w + 28, 46), 9, fill=(*v2.INK, int(220 * a)))

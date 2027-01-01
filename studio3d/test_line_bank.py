@@ -86,6 +86,8 @@ class Bank(unittest.TestCase):
             self.assertEqual(len(said), len(set(said)), name)
 
     def test_holiday_and_reset_hellos(self):
+        # Jan 1 (P30b): no Short says them any more; the banks stay for GOLDCANDLE_HELLO=on and the long show
+        self.addCleanup(__import__("os").environ.pop, "GOLDCANDLE_HELLO", None); __import__("os").environ["GOLDCANDLE_HELLO"] = "on"
         eps = {"daily": dict(__import__("json").loads((HERE.parent / "media/ci/voice-samples/daily.json").read_text()), key="2026-12-25")}
         hello = next(b for b in S.build(eps, mode="short")["beats"] if b["role"] == "open")["voice"]
         self.assertIn(hello, [t.format(**{"with": ""}) for t in B.holiday("2026-12-25")])
@@ -171,15 +173,27 @@ class WowFlavor(unittest.TestCase):
         ep = json.loads((HERE.parent / "media/ci/voice-samples/daily.json").read_text())
         hello = lambda day: next(b["voice"] for b in S.build({"daily": dict(ep, key=day, date=day)})["beats"] if b["role"] == "open")
         sign = lambda day: S.build({"daily": dict(ep, key=day, date=day)})["beats"][-1]["voice"]
-        # Dec 28 (P29h): a Short skips the hello inside a span; the event stays in the goodbye, and in the hello on its first and last day
+        # Dec 28 (P29h) and Jan 1 (P30b): a Short skips the hello on every day; the event stays in the goodbye and, on its edges, the date line
         self.assertFalse(any(hello("2026-12-23").startswith(p) for p in B.EVENT_GREET["winter-veil"]))
-        self.assertIn(hello("2027-01-02"), [t.format(**{"with": ""}) for t in B.event_opens("2027-01-02")])
+        self.assertNotIn(hello("2027-01-02"), [t.format(**{"with": ""}) for t in B.event_opens("2027-01-02")])
+        self.assertTrue(sign("2027-01-02").startswith("So long, Winter Veil.") or S.ask("daily", "2027-01-02", []))
         self.addCleanup(__import__("os").environ.pop, "GOLDCANDLE_HELLO", None); __import__("os").environ["GOLDCANDLE_HELLO"] = "on"
+        self.assertIn(hello("2027-01-02"), [t.format(**{"with": ""}) for t in B.event_opens("2027-01-02")])
         self.assertTrue(any(hello("2026-12-23").startswith(p) for p in B.EVENT_GREET["winter-veil"]))   # a Wednesday in the span
         self.assertTrue(any(sign("2026-12-23").startswith(p) for p in B.EVENT_CLOSE["winter-veil"]))
         self.assertTrue(any(hello("2026-12-29").startswith(p) for p in B.GREET["reset"] + list(L.RESET_OPEN)))   # Tuesday: reset
         self.assertFalse(any(hello("2027-01-06").startswith(p) for p in B.EVENT_GREET["winter-veil"]))     # after the span
         self.assertFalse(any(sign("2027-01-06").startswith(p) for p in B.EVENT_CLOSE["winter-veil"]))
+
+    def test_days_of_their_own_have_a_tag_and_a_goodbye(self):
+        # Jan 1 (ROADMAP P30b): what the hello said on these days is on the date line and in the goodbye
+        days = [("2026-" + k, False) for k in B.HOLIDAY] + [("2026-12-15", False), ("2027-01-02", False), ("2027-01-05", True)]
+        for day, tuesday in days:
+            tag, closes = B.day_tag(day, tuesday), B.day_closes(day, tuesday)
+            self.assertTrue(tag and tag == tag.upper() and len(tag) <= 20, day); self.assertGreaterEqual(len(closes), 5, day)
+            for l in closes: self.assertTrue(len(l.split()) <= 9 and "WoW Forever deals" in l and "ubscribe" in l, l); self.assertFalse(L.vet(l), l)
+        self.assertEqual(B.day_tag("2027-01-06"), ""); self.assertIsNone(B.day_closes("2027-01-06"))
+        self.assertEqual(set(B.DAY_TAG), set(B.HOLIDAY)); self.assertEqual(set(B.DAY_CLOSE), set(B.HOLIDAY))
 
     def test_hardcore_week_once_only(self):
         """ROADMAP W10: Hardcore's launch week (doors open Feb 4, 2027, after that day's shows)."""

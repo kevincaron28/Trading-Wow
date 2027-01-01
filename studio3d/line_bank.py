@@ -90,6 +90,19 @@ HOLIDAY = {"12-24": ["Winter Veil eve, goblins.", "Winter Veil eve on the floor.
            "02-14": ["Happy Valentine's Day, traders.", "A floor full of love today.", "Roses are red, gold is gold."],
            "10-31": ["Happy Halloween, goblins.", "Spooky day on the floor.", "Mind the ghosts in the vault."]}
 
+# What such a day is called on the show's date line, and its goodbye (Jan 1, ROADMAP P30b: no hello on any Short, so the day
+# is said where it costs no second of the price). At most three words, before the usual call to subscribe.
+DAY_TAG = {"12-24": "WINTER VEIL EVE", "12-25": "WINTER VEIL", "12-31": "YEAR'S LAST DAY", "01-01": "NEW YEAR'S DAY",
+           "02-14": "VALENTINE'S DAY", "10-31": "HALLOWEEN"}
+DAY_CLOSE = {"12-24": ["Winter Veil eve.", "Hang the stockings."], "12-25": ["Happy Winter Veil.", "Feast well, goblins."],
+             "12-31": ["See you next year.", "Goodbye, old ledger."], "01-01": ["Happy New Year.", "New year, goblins."],
+             "02-14": ["Happy Valentine's Day.", "Hearts and coin."], "10-31": ["Happy Halloween.", "Mind the ghosts."]}
+RESET_TAG, RESET_CLOSE = "RESET DAY", ["Happy reset day.", "Fresh week, goblins.", "Good luck this week."]
+EDGE_TAG = {("winter-veil", "first"): "WINTER VEIL STARTS", ("winter-veil", "last"): "WINTER VEIL ENDS",
+            ("darkmoon-faire", "first"): "FAIRE OPENS", ("darkmoon-faire", "last"): "FAIRE'S LAST DAY"}
+EDGE_CLOSE = {("winter-veil", "first"): ["Winter Veil begins."], ("winter-veil", "last"): ["So long, Winter Veil."],
+              ("darkmoon-faire", "first"): ["The Faire's open."], ("darkmoon-faire", "last"): ["Faire's last day."]}
+
 # In-game events (Kevin, Dec 22: "Build the top four", ROADMAP W1): for the event's days the hello and the sign-off come
 # from its own lists, after a holiday and the Tuesday reset hello. Feast of Winter Veil in WoW: Forever runs Dec 15 to
 # Jan 2 (reported by Warcraft Tavern, Dec 15 2026; Blizzard's own Winter Veil post gives Dec 15 to Jan 2 for the main
@@ -408,7 +421,7 @@ TAG_EMOTE = {"zip": "wave", "mags": "nod", "fenwick": "bow"}
 
 # The rules the old bank tests apply to every banter line (test_show_script.py), kept here for the generator too.
 ADVICE = re.compile(r"\b(buy|sell|sold|invest|should|predict|tomorrow|guarantee|profit|because|due to)\b", re.I)
-MAX = {"open": 12, "close": 7, "toss": 10, "reply": 9, "react": 8, "aside": 9, "tag": 9}
+MAX = {"open": 12, "close": 7, "close-day": 9, "toss": 10, "reply": 9, "react": 8, "aside": 9, "tag": 9}
 
 
 class Walk(list):
@@ -434,7 +447,7 @@ def _echo(text, parts=None):
 def _ok(slot, text, ph=(), parts=None):
     if _echo(text.replace("{with}", ""), [x.replace("{with}", "") for x in parts] if parts else None): return False
     words = len(text.split())
-    if slot == "close" and not (5 <= words <= 7 and re.search(r"[Ss]ubscribe", text) and "WoW Forever deals" in text): return False
+    if slot in ("close", "close-day") and not (5 <= words <= MAX[slot] and re.search(r"[Ss]ubscribe", text) and "WoW Forever deals" in text): return False
     return words <= MAX[slot] and not ADVICE.search(text) and not L.vet(text, ph)
 
 
@@ -514,6 +527,19 @@ def event_opens(key):
     if edge: return walk("open", EVENT_EDGE[edge[0]][edge[1]], IDENT, ("with",))
     e = event(key)
     return walk("open", EVENT_GREET[e], IDENT, ("with",)) if e else None
+
+
+def day_tag(key, tuesday=False):
+    """What a dated key's day is on the date line: a holiday, an event's first or last day, the weekly reset, or ""."""
+    return DAY_TAG.get(str(key)[5:10]) or EDGE_TAG.get(event_edge(key)) or (RESET_TAG if tuesday else "")
+
+
+def day_closes(key, tuesday=False):
+    """The goodbyes of such a day, in the same order, or None on any other day."""
+    pre = DAY_CLOSE.get(str(key)[5:10]) or EDGE_CLOSE.get(event_edge(key)) or (RESET_CLOSE if tuesday else None)
+    if not pre: return None
+    w = walk("close-day", pre, CLOSE_CTA); w.per = 7 if pre is RESET_CLOSE else 365
+    return w
 
 
 def closes():

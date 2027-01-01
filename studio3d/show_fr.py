@@ -203,7 +203,8 @@ def _assemble(ep, flags):
     line, card = hook(ep)
     beat(line, "single", "hook", scene=card, strap=F.STRAP, emote="point")
     lead = ep["scenes"][0]
-    beat(pick(key, "open-" + mood(lead), bank("open", mood(lead))), "quad", "open", scene=lead, emote="wave")
+    if not S.price_first():   # Jan 1 (ROADMAP P30b): no hello, as in the English shows; GOLDCANDLE_HELLO=on brings it back
+        beat(pick(key, "open-" + mood(lead), bank("open", mood(lead))), "quad", "open", scene=lead, emote="wave")
     beat(after_hook(lead) or lead["voice"], "single", "story", scene=lead, strap=F.STRAP)
     if flags["index"]:
         idx = next((s for s in ep["scenes"][1:] if s.get("key_label") == "MARKET INDEX"), ep["scenes"][1])

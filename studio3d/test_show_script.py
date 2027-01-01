@@ -609,10 +609,18 @@ def test_a_short_skips_the_hello_and_gets_to_the_price():
     y = dict(label="YESTERDAY'S CALL", title="Test Item", said="sell", how="right", way="down", percent=39, item=1, before=100, after=61, metric="\u221239%", tone="down")
     old, new, saved = sooner("daily", plain, yesterday=y)
     assert [b["role"] for b in new[:3]] == ["callback", "hook", "story"], [b["role"] for b in new]
-    # a hello that is news of its own stays: a holiday, the weekly reset, an event's first and last day
-    for day in ("2026-12-25", "2026-12-29", "2027-01-02"):
-        old, new, _ = sooner("daily", day)
-        assert S.hello_day(day) and [b["voice"] for b in old] == [b["voice"] for b in new], day
+    # Jan 1 (P30b): the same on a holiday, a reset day and an event's last day, which go to the date line and the goodbye
+    for day, tag, bye in (("2026-12-25", "WINTER VEIL", "Veil|Feast"), ("2026-12-29", "RESET DAY", "reset|week"), ("2027-01-02", "WINTER VEIL ENDS", "Winter Veil"),
+                          ("2027-01-01", "NEW YEAR'S DAY", "[Nn]ew [Yy]ear")):
+        for kind in ("daily", "alert", "raid"):
+            old, new, _ = sooner(kind, day)
+            first = next(i for i, b in enumerate(new) if b["role"] == "story")
+            assert first <= 2 and not any("Grix" in b["voice"] for b in new[1:first]), (day, kind, new[1])
+            eps = load([kind]); eps[kind].update(key=day, date=day); show = S.build(eps, mode="short")
+            assert show["day_tag"] == tag, (day, show.get("day_tag"))
+            asked = S.ask(kind, day, show["beats"])   # the question ending's days (its test runs to Jan 3) keep the question
+            assert asked or S.re.search(bye, show["beats"][-1]["voice"]), (day, show["beats"][-1]["voice"])
+    eps = load(["daily"]); eps["daily"].update(key=plain, date=plain); assert "day_tag" not in S.build(eps, mode="short")
     # the long show and the looser one keep theirs
     eps = load(["daily", "alert"]); eps["daily"]["key"] = eps["alert"]["key"] = plain
     assert "Grix" in S.build(eps, mode="long")["beats"][1]["voice"]
