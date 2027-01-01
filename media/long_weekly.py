@@ -970,6 +970,11 @@ def thumbnail(fr: Frames, path):
         q -= 8
 
 
+def same_top(short_pub, name) -> bool:
+    """True when the Short's own title names this episode's top item."""
+    return bool(name) and str(name).lower() in str(((short_pub or {}).get("youtube") or {}).get("title") or "").lower()
+
+
 def load_inputs(a):
     ep = pathlib.Path(a.episode); mp3 = mp3_of(ep); key = key_of(ep)
     segs = load_script(ep); timed = timed_segments(ep, segs, mp3)
@@ -983,7 +988,9 @@ def load_inputs(a):
     if a.short:
         sd = pathlib.Path(a.short); tf = sd / "title-frame.jpg"
         same = (sd / "commit.txt").is_file() and key in (sd / "commit.txt").read_text()
-        if tf.is_file() and same: short_frame = Image.open(tf)
+        # The Short closes its week at 6 AM, hours before the reset this episode ends on, so its top item can be another one (Dec 29:
+        # Unsanctified Grenade +113% there, EZ-Thro Shell +76% here). Two "biggest moves" on one screen read as a mistake.
+        if tf.is_file() and same and same_top(read(sd / "publication.json"), p["head"]["name"]): short_frame = Image.open(tf)
     notes = (ep / "notes.txt").read_text() if (ep / "notes.txt").is_file() else None
     return ep, mp3, key, timed, p, short_frame, notes
 

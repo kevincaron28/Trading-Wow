@@ -1,17 +1,14 @@
 name: GoldCandle Weekly long video (YouTube)
 # Kevin, Dec 23 ("Build both"): the weekly recap as a 5 to 8 minute horizontal YouTube video. media/long_weekly.py draws it
 # in 2D over the week's podcast episode (no Blender, no 3D render), so it costs about 10 to 20 minutes of one GitHub machine
-# a week. It runs after the Tuesday podcast run, in its own concurrency group: it never joins or waits in the show queue
+# a week. The Tuesday podcast run starts it when its episode is ready (goldcandle-podcast.yml, last step). It has its own
+# concurrency group: it never joins or waits in the show queue
 # (goldcandle-studio3d-show.yml), so it can't delay any show. The 3D weekly Short keeps posting as before (TikTok,
 # Instagram, Facebook, YouTube Shorts); this video is YouTube only.
 # Posting: off until the empty switch file GOLDCANDLE_LONG_WEEKLY is on main (Kevin's yes after he has watched the first
 # one). Until then each video is a private artifact plus review stills on the podcast-previews branch (long-weekly/).
 # Repo variable GOLDCANDLE_LONG_WEEKLY=off stops building it.
 on:
-  workflow_run:
-    workflows: ['GoldCandle Weekly podcast (private episode)']
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
     inputs:
       key:
@@ -28,7 +25,7 @@ concurrency:
 
 jobs:
   build:
-    if: ${{ (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') && vars.GOLDCANDLE_LONG_WEEKLY != 'off' }}
+    if: ${{ vars.GOLDCANDLE_LONG_WEEKLY != 'off' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     outputs:
@@ -57,16 +54,11 @@ jobs:
         id: ep
         env:
           WANT_KEY: ${{ github.event.inputs.key }}
-          WANT_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
           mkdir -p "$EP" "$OUT" "$IN"
           git fetch -q --depth 1 origin podcast-previews
           git archive FETCH_HEAD episode | tar -x -C "$EP" --strip-components=1
-          # The run that just finished must be the one that left this episode (a test run on another branch can't slip in).
-          if [[ -n "$WANT_SHA" ]] && ! grep -q "^$WANT_SHA " "$EP/commit.txt"; then
-            echo "::error::podcast-previews holds another run's episode ($(cat "$EP/commit.txt")); nothing built"; exit 1
-          fi
           key=$(python -c "import json;print(json.load(open('$EP/episode.json'))['key'])")
           [[ "$key" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "::error::bad week key"; exit 1; }
           if [[ -n "$WANT_KEY" && "$WANT_KEY" != "$key" ]]; then echo "::error::the episode there is $key, not $WANT_KEY"; exit 1; fi
@@ -92,7 +84,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p "$IN/short"
-          git fetch -q --depth 1 origin studio3d-episodes && git archive FETCH_HEAD live/weekly/title-frame.jpg live/weekly/commit.txt | tar -x -C "$IN/short" --strip-components=2
+          git fetch -q --depth 1 origin studio3d-episodes && git archive FETCH_HEAD live/weekly/title-frame.jpg live/weekly/commit.txt live/weekly/publication.json | tar -x -C "$IN/short" --strip-components=2
       - name: Build the video (media/long_weekly.py)
         run: |
           python media/long_weekly.py build --episode "$EP" --out "$OUT" --cards "$IN/plan/episode.json" \

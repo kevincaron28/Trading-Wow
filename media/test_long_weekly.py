@@ -105,6 +105,12 @@ class Figures(unittest.TestCase):
         self.assertEqual(cards[0]["metric"], "UNTIL JAN 2")
         self.assertTrue(all(c["title"] == "Feast of Winter Veil" for c in cards), cards)
 
+    def test_the_short_shows_only_with_the_same_top_item(self):
+        pub = {"youtube": {"title": "Week in Gold | Unsanctified Grenade more than doubles this week"}}
+        self.assertTrue(L.same_top(pub, "Unsanctified Grenade"))
+        self.assertFalse(L.same_top(pub, "EZ-Thro Shell"))
+        self.assertFalse(L.same_top(None, "EZ-Thro Shell")); self.assertFalse(L.same_top(pub, None))
+
     def test_short_card_and_sparks(self):
         cards = {"key": TP.KEY, "scenes": [dict(label="TOP GAINER", title="Blue Sapphire", metric="+81%"), dict(label="MARKET INDEX", title="GoldCandle 100")]}
         self.assertEqual(L.short_card("risers", LINES[0][1], cards)["metric"], "+81%")

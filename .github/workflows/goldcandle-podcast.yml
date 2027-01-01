@@ -22,6 +22,7 @@ on:
         default: 'yes'
 permissions:
   contents: write
+  actions: write   # start the long weekly video (last step)
 concurrency:
   group: goldcandle-podcast-${{ github.ref }}   # a private branch run never cuts the public one short
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}   # never cut a public episode's upload short
@@ -97,3 +98,13 @@ jobs:
           echo "${GITHUB_SHA} run ${GITHUB_RUN_NUMBER}" > episode/commit.txt
           git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "episode preview run ${GITHUB_RUN_NUMBER}" || true
           git push -q "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" podcast-previews
+      # A run started with the workflow's own token never fires another workflow's `workflow_run`, so the long video is started
+      # by name, with this episode's week (Jan 1, 2027: it had never run). Posting is that workflow's own switch.
+      - name: Start the long weekly video for this episode
+        if: success() && github.ref == 'refs/heads/main'
+        continue-on-error: true   # the podcast is out; a video that doesn't start never fails it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          key=$(python -c "import json;print(json.load(open('podcast-out/episode.json'))['key'])")
+          gh workflow run goldcandle-long-weekly.yml --ref main -f key="$key"
