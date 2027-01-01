@@ -485,7 +485,7 @@ def article_scenes(changes: list[dict], subject: str = "") -> list[dict]:
 
 
 def wowhead_episode(story: dict, catalog: dict, prices: dict, key: str, base_episode, speech_gold, tracker=None, post_loader=None,
-                    article=None):
+                    article=None, told=None):
     """One Short for one WoW Forever announcement Wowhead reported (Kevin, Dec 21), told in our words (media/wowhead.py).
     key is YYYY-MM-DD-w<Wowhead news id>; the video description credits and links Wowhead (produce.metadata).
 
@@ -493,7 +493,9 @@ def wowhead_episode(story: dict, catalog: dict, prices: dict, key: str, base_epi
     For a class or raid story, Blizzard's own staff post on the forum (tracker, post_loader) gives the
     changes: the one posted from a day and a half before Wowhead's story to two hours after it that names the same class
     or raid. Its changes are read like the forum show's (every figure, Blizzard's words), the story's first line before them.
-    With no such post, the show says so in one line instead of guessing."""
+    With no such post, the show says so in one line instead of guessing.
+    told(text): a change another Short already said (media/more_news.py), left out of this one."""
+    told = told or (lambda text: False)
     ep = base_episode("news", key, story["at"].timestamp())
     ep["source"] = story["link"]; ep["post_ids"] = []; ep["wowhead"] = [story["link"]]
     if story.get("urgent"): ep["urgent"] = True   # a nerf, buff or hotfix renders first (studio3d/show_pick.py)
@@ -506,7 +508,7 @@ def wowhead_episode(story: dict, catalog: dict, prices: dict, key: str, base_epi
         found = blizzard_post(story, tracker, post_loader)
         if found:
             post, url, only = found
-            changes, total = entries([post], names, limit=8, only=only)
+            changes, total = entries([post], names, limit=8, only=lambda head, text: only(head, text) and not told(text))
             if changes:
                 first = re.split(r"(?<=[.!?])\s+", story["voice"].strip())
                 scene["voice"] = first[0]
@@ -518,7 +520,7 @@ def wowhead_episode(story: dict, catalog: dict, prices: dict, key: str, base_epi
     # Kevin, Dec 23: "the rogue hotfix video still doesnt have details on what the hotfixes are". Wowhead's own article lists
     # them (article: wowhead.article_parts of its page); every listed change is read, and a story about a change with none
     # listed anywhere makes no Short (produce.py names it in the day's news alert).
-    listed = wowhead_lines(article)
+    listed = [c for c in wowhead_lines(article) if not told(c["text"])]
     if listed and not ep.get("blizzard"):
         first = re.split(r"(?<=[.!?])\s+", scene["voice"].strip())
         scene["voice"] = first[0]
@@ -634,21 +636,31 @@ def blizzard_episode(tracker: dict, post_loader, catalog: dict, prices: dict, ke
             if t and start <= t <= now and p.get("topic_id", tid) == tid: posts.append(dict(p, _at=t))
         if posts: topic = {"id": tid, "title": title}; break
     if not posts: return None
+    return post_episode(posts, topic, catalog, prices, key, base_episode, speech_gold, pick)
+
+
+def post_episode(posts: list[dict], topic: dict, catalog: dict, prices: dict, key: str, base_episode, speech_gold, pick, told=None, say=None):
+    """The episode that reads these staff posts of one topic ({"id", "title"}).
+    media/more_news.py makes one per post, with told(text): a change another Short already said, left out of this one; and say:
+    its own "label", "title" (from the changes), "intro" (the sentence shapes), "gist" (the sentence a post with no list is read by)
+    and "untitled" (the title is only on the card: the line says the same right after)."""
+    say = say or {}
     posts.sort(key=lambda p: p["_at"])
     newest = posts[-1]["_at"]
     title = re.sub(r"^(world of warcraft:?\s*|wow:?\s*)?forever\s*[:\-–]?\s*", "", str(topic.get("title") or ""), flags=re.I).strip() or "WoW Forever news"
-    label = label_for(str(topic.get("title") or ""))
+    title = say.get("title") or title
+    label = say.get("label") or label_for(str(topic.get("title") or ""))
     names = catalog_names(catalog)
     # Kevin, Dec 22-23: patch notes and hotfix episodes list the changes. Up to six are said (a long post's market changes
     # first); the card says how many the post has in all.
-    changes, total = entries(posts, names, limit=6)
+    changes, total = entries(posts, names, limit=6, only=(lambda head, text: not told(text)) if told else None)
     url = f"{FORUM}t/{topic['id']}/{posts[-1].get('post_number', 1)}"
     ep = base_episode("news", key, newest.timestamp())
     stamp = newest.strftime("%H:%M UTC")
     count = f"{total}" if total >= 2 else "NEW"
     # Sentence shapes (media/ROADMAP.md item 38): one per day, never more words than the first. "{total} changes are listed"
     # stays word for word in every shape: studio3d/show_script.news_count reads the count from it.
-    intro = pick("news-intro", {"HOTFIXES": ["Blizzard just posted new hotfixes for WoW Forever", "New WoW Forever hotfixes from Blizzard",
+    intro = pick("news-intro", say.get("intro") or {"HOTFIXES": ["Blizzard just posted new hotfixes for WoW Forever", "New WoW Forever hotfixes from Blizzard",
                                              "Fresh hotfixes for WoW Forever, from Blizzard"],
                                 "PATCH NOTES": ["Blizzard just posted patch notes for WoW Forever", "New WoW Forever patch notes from Blizzard",
                                                 "Fresh patch notes for WoW Forever, from Blizzard"],
@@ -662,13 +674,13 @@ def blizzard_episode(tracker: dict, post_loader, catalog: dict, prices: dict, ke
     after = pick("news-after", ["Here is what matters for your gold.", "Here's what touches your gold.", "These matter for your gold."]
                  if market_hit else ["Here they all are.", "Here they are.", "All of them follow."] if said_count(changes) >= total else
                  ["Here are the main ones.", "The main ones follow.", "Here are the big ones."])
-    voice = f"{intro}. {short(title, 14).rstrip('…')}." + (f" {total} changes are listed. {after}" if total >= 2 else "")
+    voice = f"{intro}." + ("" if say.get("untitled") else f" {short(title, 14).rstrip('…')}.") + (f" {total} changes are listed. {after}" if total >= 2 else "")
     ep["scenes"] = [dict(label=label, title=short(title, 10), metric=count, tone="gold",
                          note=f"Official Blizzard forum post • {stamp}", voice=voice)]
     ep["scenes"] += change_scenes(changes, total, prices, speech_gold, pick)
     if changes: ep["full_list"] = True
     if not changes:
-        gist = summary(posts)
+        gist = say.get("gist") or summary(posts)
         ep["scenes"][0]["voice"] += (" " + pick("news-gist", [f"In their words: {gist} The full post is on the Blizzard forums.",
                                                                f"In their words: {gist} Full post on the Blizzard forums.",
                                                                f"Their words: {gist} The full post is on the Blizzard forums."]) if gist else

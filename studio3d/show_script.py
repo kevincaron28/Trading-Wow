@@ -649,7 +649,9 @@ def segment_scenes(kind, ep, keep, skip_lead=False):
             air = sorted(picked, key=lambda i: (lab(i) not in RAID_LEAD, lab(i) != "RAID CONSUMABLES", picked.index(i)))
             return air
         return picked
-    order = [i for i in PRIORITY.get(kind, range(len(ep["scenes"]))) if i < len(ep["scenes"]) and not (skip_lead and i == 0)]
+    # A full list keeps every change (Jan 1, 2027: PRIORITY stops at four, so check() stopped every Short with five or more).
+    everything = range(len(ep["scenes"]))
+    order = [i for i in (everything if kind == "news" and ep.get("full_list") else PRIORITY.get(kind, everything)) if i < len(ep["scenes"]) and not (skip_lead and i == 0)]
     if kind in ("daily", "weekly"):
         early = [i for i, s in enumerate(ep["scenes"]) if s.get("label") in EARLY and not (skip_lead and i == 0)]
         pay = [i for i, s in enumerate(ep["scenes"]) if s.get("label") in PAYDAY and not (skip_lead and i == 0)]

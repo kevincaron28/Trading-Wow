@@ -114,6 +114,9 @@ env:
   # Gathered materials (media/ROADMAP.md F9, media/gathering.py): the daily's GATHERED MATS card, on a day herbs, ore and leather
   # all moved the same way by 5% or more in seven days. Repository variable GOLDCANDLE_GATHERING=off turns it off.
   GOLDCANDLE_GATHERING: ${{ vars.GOLDCANDLE_GATHERING || 'on' }}
+  # More Blizzard news (media/ROADMAP.md item 23, media/more_news.py): a Short for every WoW Forever post with something new in it,
+  # not one a day. Repository variable GOLDCANDLE_MORE_NEWS=off goes back to one a day.
+  GOLDCANDLE_MORE_NEWS: ${{ vars.GOLDCANDLE_MORE_NEWS || 'on' }}
   # Grix's track record (media/ROADMAP.md G1, media/track_record.py): the daily opens on yesterday's call and what its price did
   # since. Any trouble leaves it out. Repository variable GOLDCANDLE_TRACK_RECORD=off turns it off.
   GOLDCANDLE_TRACK_RECORD: ${{ vars.GOLDCANDLE_TRACK_RECORD || 'on' }}

@@ -1,0 +1,46 @@
+name: GoldCandle news rules on past weeks (read only)
+# media/more_news.py replay (media/ROADMAP.md item 23): reads Blizzard's WoW Forever posts and Wowhead's reports of a range of
+# days and lists which ones the old rules and the new rules make a Short of, what each would say, and why the others get none.
+# Renders nothing, posts nothing, changes nothing. The report is on the run's own page (Summary) and in its log.
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: First day (YYYY-MM-DD, UTC); default three weeks ago
+        type: string
+      end:
+        description: Last day (YYYY-MM-DD, UTC); default today
+        type: string
+  pull_request:
+    paths: ['media/more_news.py', 'media/news.py', 'media/wowhead.py', '.github/workflows/goldcandle-news-replay.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: goldcandle-news-replay-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q Pillow numpy   # media/produce.py imports them
+      - name: Try the rules on past days
+        env:
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
+        run: |
+          START="${START:-$(date -u -d '21 days ago' +%F)}"; END="${END:-$(date -u +%F)}"
+          # Wowhead's feed holds its newest 40 stories; the copy kept on branch script-previews reaches further back.
+          git fetch -q --depth 1 origin script-previews && git show FETCH_HEAD:sources/wowhead-forever.xml > "$RUNNER_TEMP/older.xml" || rm -f "$RUNNER_TEMP/older.xml"
+          OLDER=""; if [ -s "$RUNNER_TEMP/older.xml" ]; then OLDER="$RUNNER_TEMP/older.xml"; fi
+          python media/more_news.py replay "$START" "$END" ${OLDER:+"$OLDER"} > "$RUNNER_TEMP/report.md" || {
+            echo "::warning::The past weeks couldn't be read (Blizzard's forum, Wowhead or the item list); the rules themselves are checked by media/test_more_news.py"; exit 0; }
+          cat "$RUNNER_TEMP/report.md"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
