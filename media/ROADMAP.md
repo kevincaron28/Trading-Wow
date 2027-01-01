@@ -881,10 +881,10 @@ from today's `main` with the studio, emotes and line bank together; the first ar
 - [x] **P4. Graphics that match the goblin world.** Covered by V1 (top band, in progress Dec 22) and V3 (graphics kit, open).
   Add to V3: the yellow diagonal wipe between shots is a flat app-style swipe; replace it with one kit transition (a brass
   shutter or a coin spin) used by every cut that needs one. Severity: high. Size: M with V3. Status: proposal. Done: brass shutter on cuts merged Dec 23 (PR 352), with V1 (PR 303) and V3 (PR 300).
-- [ ] **P5. Two different Grixes in one Short.** The first-second title card (Kevin's cards in `media/title-art/`) shows a painted
+- [x] **P5. Two different Grixes in one Short.** The first-second title card (Kevin's cards in `media/title-art/`) shows a painted
   Grix; the rest of the show is the 3D model, with a different face, nose and colours (still 5). Offer Kevin a version of each
   card with Grix rendered from the 3D model in the studio light, same lettering, to compare; his cards stay unless he picks the
-  new ones. Severity: medium-high. Size: S. Status: proposal, Kevin's choice.
+  new ones. Severity: medium-high. Size: S. Status: closed Jan 1, 2027: Kevin's painted cards stay as they are (his go on that day's list).
 - [x] **P6. The opening wide shot makes Grix tiny.** In the studio clip Grix is about 8% of the frame height and the bottom 40%
   is empty floor, while he says "Welcome back to GoldCandle, Grix here" (still 2). End the crane closer (Grix about a quarter of the
   frame height), or open on Grix and use the room as a 1 s cutaway. Severity: medium. Size: S. Status: passed to the studio work (PR 294 owns the camera files). Done: merged Dec 22 (PR 294, crane_end).
@@ -977,7 +977,7 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   `goldcandle-polish-2026-12-24/`. Still open: a hard-edged lighter patch on the lower half of Grix's nose and a round one
   on his left cheek in the Dec 23 renders, not seen in the older saved scene, so likely a reflection of one of the new
   set's lights; needs a look at which light. Dec 24: the nose patch was the vignette's small bright oval (P25 a). Still
-  open: the glasses arms look choice (b) and the cheek patch, if it is still there after P25. Size: M. Status: merged Dec 24 (PR 414). Left: only the glasses arms choice (b).
+  open: the glasses arms look choice (b) and the cheek patch, if it is still there after P25. Size: M. Status: merged Dec 24 (PR 414). Closed Jan 1, 2027: the glasses arms (b) stay as they are (his go on that day's list).
 - [x] **P25. Light oval and arm bends (Kevin, Dec 24: "a lighter oval near the centrr of the video especially when on grix
   face" and "the coin flip animation has grix arms bend in the wrong way, make sure animations dont revers hand or arm
   bends in un natural ways").** Merged Dec 24 (PR 433, Kevin: "Merge the video fix"). (a) The oval: the

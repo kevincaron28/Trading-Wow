@@ -1,4 +1,7 @@
-# Goldline monetization plan (only the ad banner is built; Pro is paused)
+# Goldline monetization plan (only the ad banner is built; Pro is dropped)
+
+**1 January 2027: Goldline Pro is dropped** (owner, on that day's list). Sections 1, 2, 3 and 7 are history. What is free stays
+free, and the price history is kept as it is.
 
 **3 December 2026: Goblin Pro is paused** (owner, decision 21 of the 3 December audit). Blizzard's API terms may forbid
 a paid premium built on its data and ask that data be kept at most 30 days; that question goes to Blizzard or a
