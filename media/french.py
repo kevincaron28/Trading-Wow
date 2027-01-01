@@ -18,8 +18,8 @@ French voices, posted on YouTube only, to a French playlist on the GoldCandle ch
   * Playlist: the YouTube playlist id comes from GOLDCANDLE_YT_FR_PLAYLIST (repository variable), else the file of that
     name at the repository root. Without one the video still posts, just outside a playlist (publish.py says so).
 
-Rule 1 of AI_HANDOFF.md holds: no number here that the recap doesn't publish, no cause, no prediction, no buy or sell call.
-The French show has no trader verdicts (studio3d/show_fr.py).
+Rule 1 of AI_HANDOFF.md holds: no number here that the recap doesn't publish, no cause, no prediction. Grix's one call on the
+week's lead item is the English show's rule in French words (studio3d/verdicts_fr.py, since Jan 1).
 """
 from __future__ import annotations
 import datetime as dt, math, os, pathlib, re, sys

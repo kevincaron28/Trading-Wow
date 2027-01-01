@@ -757,7 +757,9 @@ def main():
         get=lambda f:json.loads((args.fixtures/f).read_text()) if args.fixtures else fetch(f)
         catalog=get("items.json")
         ep=french.weekly_episode(early or get(f"recap/{HOUSE}/weekly-{key}.json"),catalog,key,now,args.manual)
-        if ep:add_index_charts(ep,lambda:get(f"index/{HOUSE}.json"))
+        if ep:
+            add_candles(ep,lambda shard:get(f"h64/{HOUSE}/{shard}.json"))   # its real hours, so "son plus haut de la semaine" and the call are checked like the English ones
+            add_index_charts(ep,lambda:get(f"index/{HOUSE}.json"))
         return finish(ep,args,french.metadata)
     if args.kind=="gap":
         import faction_gap as fg
