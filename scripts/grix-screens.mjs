@@ -7,6 +7,7 @@
  * Serves dist/ on 127.0.0.1 (prices come from the real data host) and, in English then French: 1 the welcome, 2 the
  * weekly recap with Grix's take, 3 the alerts screen with no alert. Fails on a page error, a missing picture of Grix or a
  * screen wider than the phone. A 320 px phone in French checks the tightest case.
+ * --log 1 also prints every picture as base64 lines in the run log, as levelup-screens.mjs does.
  */
 import { createServer } from "node:http";
 import { mkdirSync, readFileSync, statSync } from "node:fs";
@@ -35,6 +36,7 @@ await new Promise((ok) => server.listen(Number(o.port), "127.0.0.1", ok));
 mkdirSync(o.out, { recursive: true });
 const browser = await chromium.launch();
 const problems = [];
+const shots = [];
 
 async function run(lang, width, height) {
   const who = `${lang}-${width}`;
@@ -49,7 +51,9 @@ async function run(lang, width, height) {
       await page.waitForTimeout(900);
       if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) problems.push(`${who}: ${name} is wider than the screen`);
       if (!(await page.evaluate(() => [...document.querySelectorAll("img.grix")].some((i) => i.complete && i.naturalWidth > 0)))) problems.push(`${who}: ${name} has no Grix`);
-      await page.screenshot({ path: join(o.out, `${name}-${who}.jpg`), type: "jpeg", quality: 82 });
+      const path = join(o.out, `${name}-${who}.jpg`);
+      await page.screenshot({ path, type: "jpeg", quality: 82 });
+      shots.push(path);
     };
     await page.goto(`http://127.0.0.1:${o.port}/`);
     if (!onboarded) {
@@ -79,5 +83,13 @@ await run("fr", 390, 844);
 await run("fr", 320, 568);
 await browser.close();
 server.close();
+if (o.log === "1") {
+  for (const path of shots) {
+    const b64 = readFileSync(path).toString("base64");
+    console.log(`SHOT-BEGIN ${path}`);
+    for (let i = 0; i < b64.length; i += 4000) console.log(`SHOT ${b64.slice(i, i + 4000)}`);
+    console.log(`SHOT-END ${path}`);
+  }
+}
 if (problems.length) { console.error(problems.join("\n")); process.exit(1); }
 console.log("grix screens: all good");
