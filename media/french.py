@@ -101,8 +101,14 @@ def _pct_digits(x):
     return f"{abs(x):.0f}" if abs(x) >= 10 else f"{abs(x):.1f}"
 
 
+def flat(x):
+    """A move that shows as 0,0 % (like produce.flat): said "stable", with no sign, color or arrow."""
+    return _pct_digits(x) == "0.0"
+
+
 def pct(x, signed=True):
-    """On screen: '+81 %', '−13 %', '4,5 %' (French puts a no-break space before the sign)."""
+    """On screen: '+81 %', '−13 %', '4,5 %' (French puts a no-break space before the sign); a flat move is '0 %'."""
+    if flat(x): return "0" + NBSP + "%"
     n = _pct_digits(x)
     return ("+" if x > 0 and signed else "−" if x < 0 and signed else "") + dec(n) + NBSP + "%"
 
@@ -227,17 +233,17 @@ def name(catalog, item):
 # ---------------------------------------------------------------- the episode
 def move_phrase(c):
     """What a percentage did, with avoir so it agrees with any item (no causes): 'a bondi de 81 pour cent'."""
+    if flat(c): return "n'a presque pas bougé"
     if c > 200: return "a plus que triplé"
     if c > 100: return "a plus que doublé"
     if c == 100: return "a doublé"
     if c < -50: return f"a perdu plus de la moitié de sa valeur, en baisse de {speech_pct(c)}"
-    if c == 0: return "n'a pas bougé"
     return f"{'a bondi' if c >= 25 else 'a monté' if c > 0 else 'a chuté' if c <= -25 else 'a baissé'} de {speech_pct(c)}"
 
 
 def direction(c):
     """The index's move: 'a monté de 4,5 pour cent', 'est resté stable'."""
-    return "est resté stable" if c == 0 else f"{'a monté' if c > 0 else 'a baissé'} de {speech_pct(c)}"
+    return "est resté stable" if flat(c) else f"{'a monté' if c > 0 else 'a baissé'} de {speech_pct(c)}"
 
 
 # Blizzard's highlights (src/data/events.json) in French, by their exact English text: a highlight that changes there, or
@@ -389,7 +395,7 @@ def weekly_episode(r, catalog, key, now, manual=False):
     raid = r.get("raid") or {}
     if "RAID MARKET" in kept:
         c = raid["change"]
-        way = "sont restées stables" if c == 0 else f"{'ont monté' if c > 0 else 'ont baissé'} de {speech_pct(c)}"
+        way = "sont restées stables" if flat(c) else f"{'ont monté' if c > 0 else 'ont baissé'} de {speech_pct(c)}"
         sc = dict(label=LABELS["RAID MARKET"], key_label="RAID MARKET", title="Consommables de raid vendus", metric=pct(c), tone=P.tone(c),
                   note="Flacons, élixirs et potions par rapport à la semaine dernière",
                   voice=f"Les ventes de consommables de raid {way} par rapport à la semaine dernière.")

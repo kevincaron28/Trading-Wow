@@ -254,17 +254,17 @@ def pct_text(text):
     """(the card's big figure, tone) from the sentence's move words: "+81%" up, "−56%" down."""
     for words in ("more than tripled", "more than doubled", "doubled"):   # said without a figure: the card says the same words
         if re.search(rf"\b{words}\b", text): return words.upper(), "up"
-    m = re.search(r"\b(jumped|rose|up|dropped|fell|down|held at) (\d+(?:\.\d+)?) percent", text)
+    if re.search(r"\bbarely moved\b", text): return "0%", "gold"   # produce.moved: a move that shows as 0%
+    m = re.search(r"\b(jumped|rose|up|dropped|fell|down) (\d+(?:\.\d+)?) percent", text)
     if not m: return None, "gold"
     down = m.group(1) in ("dropped", "fell", "down")
-    if m.group(1) == "held at": return "0%", "gold"
     return ("−" if down else "+") + m.group(2) + "%", "down" if down else "up"
 
 
 def mover_name(text):
     for rx in (r"^Back to (?P<n>.+?): it ", r"^Then (?P<n>.+?)\. It ", r"^The biggest move of the week: (?P<n>.+?)\. It ",
-               r"^(?P<n>.+?): (?:jumped|rose|dropped|fell|lost|held|more than|doubled)",
-               r"^(?P<n>.+?) (?:jumped|rose|dropped|fell|lost more|held at|more than|doubled)"):
+               r"^(?P<n>.+?): (?:jumped|rose|dropped|fell|lost|barely moved|more than|doubled)",
+               r"^(?P<n>.+?) (?:jumped|rose|dropped|fell|lost more|barely moved|more than|doubled)"):
         m = re.search(rx, text)
         if m: return m.group("n").strip()
     return None

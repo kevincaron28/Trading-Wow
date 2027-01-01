@@ -392,7 +392,7 @@ def period_words(kind, s=None):
 def chart_card(im, d, s, w, h, right, c, unit="", ep=None):
     """Shared layout of the item price-line and index cards: the item, the big number with an arrow, the two figures it is made of
     in one line under it, the chart, and one line of small print. The chart needs no key: its colours are the number's."""
-    up = s["after"] >= s["before"]; col = TONE[s["tone"]]
+    arrow = 0 if s["tone"] == "gold" else 1 if s["after"] >= s["before"] else -1; col = TONE[s["tone"]]   # a flat move (0%) has no arrow
     pw, room = period_words(c["kind"], s), w - 34 - right - 16
     if d.textlength(pw, font=font(SMALL, "Bold")) > room: pw = SHORT_PERIOD.get(pw, pw)   # a narrow card
     # Dec 26: on the narrow card the short words still ran into the label ("PRICE WATCHVS 7-DAY AVG"): smaller, then left out
@@ -426,7 +426,7 @@ def chart_card(im, d, s, w, h, right, c, unit="", ep=None):
     stamp = lines_for(d, prices_as_of(ep, s), SMALL, w - 80, "Medium")
     lift = (SMALL + 6) * max(0, len(note) + len(stamp) - 1)
     b = draw_lines(d, 40, h - 50 - lift, note + stamp, MUTED); boxes["note"] = (26, b[1] - 8, w - 26, h - 10)
-    return {"metric_y": my, "col": col, "metric_size": size, "metric_w": w - 64 - int(36 + size * .5 + 14), "arrow": 1 if up else -1,
+    return {"metric_y": my, "col": col, "metric_size": size, "metric_w": w - 64 - int(36 + size * .5 + 14), "arrow": arrow,
             "chart": False, "line_box": (44, ly + 62, w - 44, h - 60 - lift), "boxes": boxes}
 
 def price_line_static(d, s, w, h, right, im=None, ep=None):
