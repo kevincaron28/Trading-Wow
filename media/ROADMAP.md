@@ -19,7 +19,7 @@ post themselves from GitHub, without an assistant.
 | **First: the store page** | Nine texts sent to Google's review Jan 1, 11:33 AM | Google, usually within 7 days | Read the French page on Google Play: it must name Europe, Korea and Taiwan, and nine languages. If refused: Play Console, Publishing overview |
 | **First: the recap link in Discord** (PR 497) | Merged Jan 1 on Kevin's yes | The recap of Jan 2, after 7 AM Toronto time | One look: the post links the recap page on kcaron.top. If not, read the Post recap run |
 | The big money story (P30d, PR 491) and the raid bill in gold (P30g, PR 492) | Merged Jan 1 on Kevin's yes | Their first shows: raid prep Jan 1, 4 to 5 PM; daily 7 to 8 PM | One look. To go back: set `GOLDCANDLE_BIG_MONEY` or `GOLDCANDLE_RAID_BILL` to `off` in the show's workflow |
-| The long weekly on YouTube (N4) | Works; the Dec 29 video is made for him to watch | Kevin's yes, for Tuesday Jan 5 | Add an empty file `GOLDCANDLE_LONG_WEEKLY` on main |
+| The long weekly on YouTube (N4) | On since Jan 1 (Kevin: "merge all 4"); the file `GOLDCANDLE_LONG_WEEKLY` is on main | The first one: Tuesday Jan 5, starts about 1 PM Toronto, on YouTube about 1:30 PM | One look at it that afternoon. To stop it: delete the file `GOLDCANDLE_LONG_WEEKLY` |
 | The question ending (G3) | The test stops by itself after Jan 3 | Jan 3 | Read it in `results-log.csv` (branch `results`). To keep it, Kevin picks; otherwise nothing to do |
 | The faction show at its new hour, and its price card (P28f) | Live | Sunday Jan 3 | One look at the video |
 | More Blizzard news (item 23, PR 500) | Live since Jan 1, 4:14 PM on Kevin's yes ("Yes, all three"): up to six news Shorts a day, posted by themselves | Blizzard's next WoW Forever post (none since Dec 21) | Look at the first hotfix video. To go back: repository variable `GOLDCANDLE_MORE_NEWS` = `off` |
@@ -821,7 +821,7 @@ ideas to make this polished and professional? (free ai)", then "Start both" (Fre
   (`show3d.subscribe_card`). Google Play is named in plain words; its badge and logo are not drawn. The podcasts say the app
   once, at the end: `podcast.CTA` already does, and the French podcast's own `CTA` too. The 2D long weekly's end card already
   names it. Who: Claude. Size: S. Status: done, merged Dec 24 (PR 426) after Kevin's yes. Pictures: `goldcandle-end-card-2026-12-24/`.
-- [ ] **N4. Long weekly on YouTube.** The weekly recap as an 8-minute 1920x1080 video drawn in 2D over the week's podcast
+- [x] **N4. Long weekly on YouTube.** The weekly recap as an 8-minute 1920x1080 video drawn in 2D over the week's podcast
   episode (no 3D render, about 12 to 22 minutes of one GitHub machine a week, outside the show queue): the speaker's framed
   portrait and the crew, the weekly Short's own verified cards or cards built only from the spoken words, captions, W2
   segment names, chapters, the title-card thumbnail and an end card with that week's Short (`media/long_weekly.py`; workflow
@@ -829,7 +829,8 @@ ideas to make this polished and professional? (free ai)", then "Start both" (Fre
   Facebook, Shorts). Posting: YouTube only, once the switch file `GOLDCANDLE_LONG_WEEKLY` is on main (off). Who: Claude;
   Kevin watches the first one and says yes. Size: M. Status: PR 394. Samples: `goldcandle-roadmap-2026-12-23/long-weekly/`. Merged Dec 23 (PR 394), off until Kevin watches the first one. Jan 1, 2027: it had never run, not even after the Dec 29 episode (a run
   started with GitHub's own token doesn't wake another one), so there was no first one to watch. Now the podcast run starts it by
-  name; the Dec 29 video was drawn by hand for Kevin: `goldcandle-long-weekly-2027-01-01/` in his project files.
+  name; the Dec 29 video was drawn by hand for Kevin: `goldcandle-long-weekly-2027-01-01/` in his project files. Switched on Jan 1
+  (Kevin: "merge all 4", item 3 "it posts publicly by itself each week, from Tuesday, January 5"); weeks before Jan 5 never post (`FIRST_WEEK`).
 - [x] **N6. In-game events in the shows (Kevin, Dec 23: "we should also mention in game wow events? like winter veil etc in episodes when they start when they end important things to do in the event or things not to miss").** An IN-GAME EVENT card in the daily (first day, the two days before the last, last day) and the weekly Short, an event segment in the podcast (dates, highlights, what not to miss before it ends, the event basket's moves), and first and last-day hellos. Facts only from Blizzard's post via `src/data/events.json` highlights (Winter Veil from news 24315750, its WoW: Forever section); basket moves only from our prices, no causes, no advice. `media/game_events.py`. Switch `GOLDCANDLE_EVENTS=off`. Stills: `goldcandle-roadmap-2026-12-23/events/`. Who: Claude. Size: M. Done: merged Dec 23 (PR 400). Dec 26, merged (PR 454, Kevin: "Merge all six"): the French weekly says the event with its French name, Blizzard's dates and one thing to do (`french.event_scene`, `show_fr.py`), and the long weekly gives the podcast's event segment its own name and cards (`long_weekly.event_card`). After merge: look at the Tuesday Dec 29 French show (event ends Saturday, January 2).
 - [x] **N5. Spotify for the podcast.** After the first public episode (Tuesday Dec 29), claim the show on Spotify for
   Creators with the feed `https://data.kcaron.top/podcast/feed.xml` and the code Spotify emails to kcaronprojects@gmail.com.

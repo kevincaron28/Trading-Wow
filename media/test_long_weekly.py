@@ -1,6 +1,6 @@
 """The long YouTube weekly (media/long_weekly.py): figures only from the spoken words, timing from the podcast, chapters
-YouTube accepts, posting off without the switch file, frames the right size."""
-import json, os, pathlib, re, tempfile, unittest
+YouTube accepts, posting only with the switch file and from the first public week, frames the right size."""
+import json, os, pathlib, re, subprocess, tempfile, unittest
 import long_weekly as L
 import podcast as PC
 import publish, captions
@@ -191,9 +191,21 @@ class Publishing(unittest.TestCase):
         self.assertEqual(publish.youtube_request(md)["body"]["snippet"]["title"], y["title"][:100])
         self.assertTrue(captions.cues(L.captions_timeline(self.plan())))
 
-    def test_posting_off_until_the_switch_file(self):
-        self.assertFalse(L.SWITCH.exists())        # merged off: the first video waits for Kevin's look and yes
-        self.assertFalse(L.posting_on())
+    def test_posting_is_on_from_the_first_public_week(self):
+        self.assertTrue(L.SWITCH.exists())         # Kevin, Jan 1: "it posts publicly by itself each week, from Tuesday, January 5"
+        self.assertTrue(L.posting_on())
+        wf = (L.ROOT / ".github" / "workflows" / "goldcandle-long-weekly.yml").read_text()
+        step = wf.split("id: switch\n")[1].split("        run: |\n")[1].split("      - uses:")[0]
+        first = re.search(r"FIRST_WEEK: '([0-9-]+)'", wf).group(1)
+        self.assertEqual(first, "2027-01-05")
+        for key, here, want in (("2026-12-29", True, "false"), ("2027-01-05", True, "true"), ("2027-01-12", True, "true"),
+                                ("", True, "false"), ("2027-01-05", False, "false")):
+            with self.subTest(key=key, here=here), tempfile.TemporaryDirectory() as d:
+                if here: (pathlib.Path(d) / "GOLDCANDLE_LONG_WEEKLY").touch()
+                out = pathlib.Path(d) / "out"
+                subprocess.run(["bash", "-e", "-c", step], cwd=d, check=True, capture_output=True,
+                               env={**os.environ, "KEY": key, "FIRST_WEEK": first, "GITHUB_OUTPUT": str(out), "GITHUB_STEP_SUMMARY": str(pathlib.Path(d) / "sum")})
+                self.assertEqual(out.read_text().strip(), f"on={want}")
         os.environ["GOLDCANDLE_LONG_WEEKLY"] = "off"
         try: self.assertFalse(L.on())
         finally: del os.environ["GOLDCANDLE_LONG_WEEKLY"]

@@ -21,8 +21,8 @@ the show queue for a day. This video renders no 3D at all:
 The Short: the 3D weekly Short already is the vertical cut of this week (made from the same recap), and it keeps posting
 to TikTok, Instagram, Facebook and YouTube Shorts exactly as before. This video is YouTube only and changes no show.
 
-Publishing: off until the empty switch file GOLDCANDLE_LONG_WEEKLY exists at the repository root (Kevin's yes after he
-has watched the first one); the workflow then posts it on YouTube with media/publish.py. Repo variable
+Publishing: on since Jan 1, 2027 (Kevin's yes) while the empty switch file GOLDCANDLE_LONG_WEEKLY is at the repository root,
+for weeks from 2027-01-05; the workflow posts it on YouTube with media/publish.py. Delete the file to stop posting. Repo variable
 GOLDCANDLE_LONG_WEEKLY=off stops building it.
 
   python media/long_weekly.py build --episode EP_DIR --out OUT [--cards weekly-episode.json] [--recap recap.json --items
