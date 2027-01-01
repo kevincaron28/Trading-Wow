@@ -985,7 +985,9 @@ def check(show, episodes):
     corpus = " ".join(f"{s.get('voice', '')} {s.get('metric', '')} {s.get('title', '')} {s.get('note', '')}" for ep in episodes.values() for s in ep["scenes"])
     y = (episodes.get("daily") or {}).get("yesterday")   # the track record's percent, from the two traced prices (track_record.py)
     if y: corpus += f" {y['title']} {round(abs(y['after'] / y['before'] - 1) * 100)}"
-    have = set(numbers(corpus)) | set(numbers(SM.rounded(corpus)))   # a rounded price traces to its exact one (idea 3)
+    # A rounded price traces to its exact one (idea 3), and so does a percent the card only writes with its sign: the raid
+    # bill's note says "−7.6%" and Grix says "about 8 percent" (Jan 1: raid prep stopped on this all afternoon).
+    have = set(numbers(corpus)) | set(numbers(SM.rounded(corpus))) | set(numbers(SM.rounded(corpus.replace("%", " percent"))))
     bad = [(b["speaker"], n, b["voice"]) for b in show["beats"] for n in numbers(b["voice"]) if n not in have]
     if bad:
         raise ValueError(f"show says numbers its sources don't: {bad}")

@@ -56,5 +56,22 @@ class RaidBill(unittest.TestCase):
         ep = episode(raid_on=True); bill(ep); self.assertEqual(ep["scenes"][0]["after_key"], "THIS RAID")
 
 
+    def test_every_size_of_move_passes_the_shows_own_check(self):
+        # Jan 1: a bill 7.6 percent down stopped raid prep, because Grix's "about 8 percent" was not traced to the note's "−7.6%"
+        seen = set()
+        for key, day in ((KEY, "2026-12-25"), ("2027-01-01", "2026-12-29"), ("2027-01-05", "2027-01-01")):
+            for over in (False, True):
+                for then in range(500, 760, 3):
+                    ep = episode(key=key, date="JAN 01, 2027", **({"raid_on": True} if over else {}))
+                    self.assertTrue(bill(ep, then=(then / 60, then / 30, then / 20), day=day))
+                    show = S.build({"raid": ep}); S.check(show, {"raid": ep}); seen.add(V.rule("raid", ep["scenes"][1])[0])
+        self.assertEqual(seen, {"raid_up", "raid_down", "raid_steady"})
+
+    def test_a_percent_nobody_measured_still_stops_it(self):
+        ep = episode(date="JAN 01, 2027"); bill(ep, then=(10.8, 21.7, 32.5)); show = S.build({"raid": ep})
+        show["beats"][-1]["voice"] = "Down about 9 percent."
+        with self.assertRaises(ValueError): S.check(show, {"raid": ep})
+
+
 if __name__ == "__main__":
     unittest.main()
