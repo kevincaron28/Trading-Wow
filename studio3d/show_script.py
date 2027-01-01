@@ -172,15 +172,12 @@ def shortest(options, most=5):
 
 def price_first(value=None):
     """Dec 28 (ROADMAP P29h): a Short skips the hello, so the story comes about 3 s sooner. Over the room shot Grix asks the
-    hook's question ("Holding some? Stick around.") and tosses to the guest by name ("Zip?"). GOLDCANDLE_HELLO=on: as before."""
+    hook's question ("Holding some? Stick around.") and tosses to the guest by name ("Zip?"). GOLDCANDLE_HELLO=on: as before.
+    Jan 1 (ROADMAP P30b, Kevin: "Build both"): on every day. A holiday, the reset and an event's first and last day kept a hello
+    until then; ten watch curves lost 4 to 40 of 100 viewers in it. Those days are on the date line and in the goodbye now
+    (line_bank.day_tag, day_closes)."""
     v = str(value if value is not None else os.environ.get("GOLDCANDLE_HELLO", "off")).strip().lower()
     return v in ("0", "off", "no", "false")
-
-
-def hello_day(key):
-    """Days whose hello is news of its own and stays (Kevin, Dec 23: "we should also mention in game wow events ... when they
-    start"): a holiday, the weekly reset, an in-game event's first and last day."""
-    return bool(LB.holiday(key) or L.is_tuesday(key) or LB.event_edge(key))
 
 
 def unlabel(voice):
@@ -795,7 +792,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
              LB.event_opens(hkey) or   # an in-game event's days (Feast of Winter Veil; ROADMAP W1)
              (COLD_OPEN if not m.startswith(("up", "down")) else LB.opens(m)))
     named = others if (not tight() or not flags.get("toss", True)) else []   # tight long: each toss names its goblin
-    direct = bool(flags.get("short_open") or flags.get("direct")) and price_first() and not hello_day(hkey)   # no hello: see price_first
+    direct = bool(flags.get("short_open") or flags.get("direct")) and price_first()   # no hello: see price_first
     if direct: beat("grix", "", "quad", "open", kind=meta_kind, scene=host["scenes"][0], emote="nod")   # its words come last, below
     else: beat("grix", pick("open", shortest(opens) if flags.get("short_open") else shorter(opens, "open")).format(**{"with": (", with " + team_phrase(named)) if named else ""}),
          "quad", "open", kind=meta_kind, scene=host["scenes"][0])
@@ -892,7 +889,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     if flags.get("quip") and not asided[0]:   # long show with no item of a known kind: one goblin line before the close
         q = pick("quip", L.texts(L.GOBLIN)); beat("grix", q, "single", "aside", kind=meta_kind, emote=L.emote_of(L.GOBLIN, q))
     team = team_phrase(others) if others else ""
-    signs = LB.event_closes(hkey) or ((SIGN_ONE if len(others) == 1 else SIGN) if others else SIGN_SOLO)   # ROADMAP W1
+    signs = (LB.day_closes(hkey, L.is_tuesday(hkey)) if direct else None) or LB.event_closes(hkey) or ((SIGN_ONE if len(others) == 1 else SIGN) if others else SIGN_SOLO)   # ROADMAP W1
     question = ask(meta_kind, hkey, beats)
     if question and player: question = ASK["player"]
     beat("grix", pick("sign-ask", question) if question else pick("sign", signs).format(team=team), "quad", "sign", kind=meta_kind)
@@ -941,6 +938,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
     if meta_kind == "gap" and not any((b["scene"] or {}).get("label") == "THROUGH BLACKWATER" for b in beats if b["role"] == "story"):
         house = re.sub(r",\s*BLACKWATER\b", "", house or "")   # the bar names only the houses the show prices (P29f)
     return dict(kind="show", host=meta_kind, **({"player_news": True} if player else {}), length="short" if flags.get("reply", True) is False else "long", key=host.get("key"), date=host.get("date"), period=host.get("period"), house=house,
+                **({"day_tag": LB.day_tag(hkey, L.is_tuesday(hkey))} if direct and LB.day_tag(hkey, L.is_tuesday(hkey)) else {}),
                 snapshot=host.get("snapshot"), source=host.get("source"), type="GOLDCANDLE LIVE",
                 desks=[k for k in ["alert", host_kind] + later if k and (k == host_kind or k in guests)],
                 anchors=present, ticker=ticker[:12], beats=beats,

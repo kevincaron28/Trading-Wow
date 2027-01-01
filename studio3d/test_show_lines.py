@@ -96,8 +96,9 @@ class Shows(unittest.TestCase):
 
     def test_reset_day_hello(self):
         eps = load(["daily"]); eps["daily"] = dict(eps["daily"], key="2026-12-22", date="2026-12-22")
+        import os, line_bank as LB   # (since Jan 1, P30b, only with the switch: the day is on the date line instead)
+        self.addCleanup(os.environ.pop, "GOLDCANDLE_HELLO", None); os.environ["GOLDCANDLE_HELLO"] = "on"
         show = S.build(eps, mode="short"); hello = next(b for b in show["beats"] if b["role"] == "open")
-        import line_bank as LB
         self.assertIn(hello["voice"], [t.format(**{"with": ""}) for t in LB.merged(LB.opens("reset"), L.RESET_OPEN)])
 
 

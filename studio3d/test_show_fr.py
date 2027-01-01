@@ -66,11 +66,15 @@ class Show(unittest.TestCase):
     def test_shape_and_check(self):
         s = SF.build(self.eps); SF.check(s, self.eps)
         roles = [b["role"] for b in s["beats"]]
-        self.assertEqual(roles[:3], ["hook", "open", "story"]); self.assertEqual(roles[-1], "sign")
+        self.assertEqual(roles[:2], ["hook", "story"]); self.assertNotIn("open", roles); self.assertEqual(roles[-1], "sign")   # no hello (P30b)
         self.assertEqual(s["lang"], "fr"); self.assertEqual(s["host"], "weekly"); self.assertEqual(s["key"], "2026-12-22-fr")
         self.assertTrue(all(b["speaker"] == "grix" and b["desk"] == "CHEF D'ANTENNE" for b in s["beats"]))
         self.assertEqual(s["beats"][0]["voice"], "Hausse de 81 pour cent cette semaine : Saphir bleu.")
-        self.assertEqual(s["beats"][2]["voice"], "La plus forte hausse de la semaine, maintenant à 12 pièces d'or et 40 d'argent.")
+        self.assertEqual(s["beats"][1]["voice"], "La plus forte hausse de la semaine, maintenant à 12 pièces d'or et 40 d'argent.")
+        import os
+        self.addCleanup(os.environ.pop, "GOLDCANDLE_HELLO", None); os.environ["GOLDCANDLE_HELLO"] = "on"   # the switch brings the hello back
+        old = SF.build(self.eps); SF.check(old, self.eps)
+        self.assertEqual([b["role"] for b in old["beats"]][:3], ["hook", "open", "story"])
 
     def test_after_hook_is_cut_from_the_scene(self):
         line = SF.after_hook(self.ep["scenes"][0])
@@ -80,12 +84,12 @@ class Show(unittest.TestCase):
     def test_fits_a_short_and_keeps_news_before_the_goblin_line(self):
         s = SF.build(self.eps)
         self.assertLessEqual(s["estimate"], 40.0)   # the weekly's own aim (show_script.MORE_LENGTH), with the event line
-        tight = SF.build(self.eps, budget=22.0)   # too tight for the event too
+        tight = SF.build(self.eps, budget=18.0)   # too tight for the event too
         self.assertNotIn("aside", [b["role"] for b in tight["beats"]])
-        self.assertLessEqual(tight["estimate"], 22.0)
+        self.assertLessEqual(tight["estimate"], 18.0)
 
     def test_check_catches_a_number_from_nowhere(self):
-        s = SF.build(self.eps); s["beats"][1]["voice"] = "Bonjour, les 7 gobelins."
+        s = SF.build(self.eps); s["beats"][1]["voice"] += " Bonjour, les 9999 gobelins."
         with self.assertRaises(ValueError): SF.check(s, self.eps)
 
     def test_check_catches_a_banter_line_the_gate_refuses(self):
