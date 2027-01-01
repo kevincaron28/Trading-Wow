@@ -529,6 +529,9 @@ def hook(ep):
             why = s.get("why") or {}   # what else moved with it, only when the data or Blizzard's post shows it (media/reason.py, P30c)
             if why: card["strap_title"] = f"{name}, {why['short']}"; card["span"] = f"{span}, {why['short']}"
             return f"{way} {size} percent {span}{' ' + why['clause'] if why else ''}: {name}.", card
+    if kind == "raid" and label == "RAID BILL":   # its gold, as a price is said (media/raid_bill.py, ROADMAP P30g)
+        m = re.search(r"(?:costs|each:) ((?:[\d,]+ gold(?:, \d+ silver)?)|(?:\d+ silver(?:, \d+ copper)?))", s["voice"])
+        if m: return f"{name}: {m.group(1)}.", card
     if kind == "raid":
         return "Raid night prices are in.", card
     return f"{name}: {metric}.", card
@@ -552,6 +555,9 @@ def after_hook(kind, s):
         size = PCT.search(str(s.get("metric"))).group(1).lstrip("+-−")
         rest = " ".join(x for x in re.split(r"(?<=\.)\s+", v) if x and not re.search(r"\b" + re.escape(size) + r" percent\b", x))
         return rest or None
+    if kind == "raid" and label == "RAID BILL" and s.get("told"):   # the hook said the gold: what it was last time, and for what
+        lead = v.split(". ")[0].rstrip(".") + "."
+        return f"{lead} That's {s['told']}, for one of each on the list."
     if kind == "gap" and label.startswith("CHEAPER ON "):
         size = PCT.search(str(s.get("metric", ""))) and PCT.search(str(s.get("metric"))).group(1).lstrip("+-−")
         if not size: return None
@@ -576,10 +582,14 @@ def brief(s):
     return re.split(r"\s+(?=Best: )", v, maxsplit=1)[0] if s.get("label") == "FLIP SCORECARD" else v
 
 
+RAID_LEAD = ("RAID BILL", "RAID PREP INDEX")   # raid prep opens on its bill in gold, or on the index without one
+
+
 def raid_price_mood(ep):
     """Direction of raid consumable prices, from the raid prep index scene only. The units-sold scene's tone is about
     sales (more bought is "up"), which said nothing about prices, so without the index the mood stays neutral."""
-    idx = next((s for s in ep.get("scenes", []) if s.get("label") == "RAID PREP INDEX"), None)
+    idx = next((s for s in ep.get("scenes", []) if s.get("label") in RAID_LEAD), None)
+    if idx and idx["label"] == "RAID BILL": idx = dict(idx, metric=f"{idx['change']:+}%".replace("-", "−"))   # its move, not its gold
     return lead_mood(idx) if idx else "gold"
 
 
@@ -608,7 +618,7 @@ def more_order(kind, ep, skip_lead=False):
     index, the shopping list card, then the rest."""
     sc = ep["scenes"]; n = range(len(sc)); lab = lambda i: sc[i].get("label")
     if kind == "raid":
-        first = [i for i in n if lab(i) == "RAID PREP INDEX"] + [i for i in n if lab(i) == "SHOPPING LIST" and sc[i].get("rows")]
+        first = [i for i in n if lab(i) in RAID_LEAD] + [i for i in n if lab(i) == "SHOPPING LIST" and sc[i].get("rows")]
         out = first + [i for i in n if i not in first]
     elif kind == "alert":   # the price, the market's sales (Grix's call rests on them), then what is newest to a trader
         rank = ("MARKET ACTIVITY", "PAST JUMPS", "PAST DROPS", "SAME RECIPES", "PRICE TRAIL")
@@ -633,7 +643,7 @@ def segment_scenes(kind, ep, keep, skip_lead=False):
             return sorted(picked, key=lambda i: (i != 0, air.index(ep["scenes"][i].get("label")) if ep["scenes"][i].get("label") in air else -1, i))
         if kind == "raid":   # kept by importance (index, list, then sales), aired as index, what raiders bought, the list
             lab = lambda i: ep["scenes"][i].get("label")
-            air = sorted(picked, key=lambda i: (lab(i) != "RAID PREP INDEX", lab(i) != "RAID CONSUMABLES", picked.index(i)))
+            air = sorted(picked, key=lambda i: (lab(i) not in RAID_LEAD, lab(i) != "RAID CONSUMABLES", picked.index(i)))
             return air
         return picked
     order = [i for i in PRIORITY.get(kind, range(len(ep["scenes"]))) if i < len(ep["scenes"]) and not (skip_lead and i == 0)]

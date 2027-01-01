@@ -1110,6 +1110,8 @@ real goblin room.
   - [ ] **P30e.** Yesterday's card beside Grix from the first second (M, low; CNBC's guest and chart side by side).
   - [ ] **P30f.** Grix's running score of calls, misses too (S, low).
   - [ ] **P30g.** Raid prep: tonight's bill in gold against last raid night, in place of index points (M, low; Fox's board of plain numbers).
+    Built Jan 1 as a draft (Kevin: "continue with all the work"): one of each on the night's list, against the same three that raid evening;
+    without those hours the index stays. `media/raid_bill.py`, off with `GOLDCANDLE_RAID_BILL=off`. Picture: `goldcandle-built-2027-01-01b/2`. Merging waits for his yes.
   - [ ] **P30h.** A "Next:" tease that adds no time (S, low; Bloomberg's "Coming up").
   - [ ] **P30i.** A corner countdown to the reset or an event's end (S, low; CNBC's and Fox's clock to the closing bell).
   - [ ] **P30j.** Semaine en Or with the English show's faller, sectors and call (M, low).
