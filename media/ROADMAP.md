@@ -8,6 +8,26 @@ first: its hard rules apply to every item here (verified numbers only, original 
 off in the same pull request. One item per pull request. Any change to how a public show looks or sounds needs a sample that
 Kevin has approved before it merges, because merging to `main` reaches the next public show.
 
+## Clean stop, January 1, 2027
+
+Kevin asked for everything to be finished and then closed. This is the whole list of what is still open; an open box further down that isn't
+named here is an idea nobody started. Nothing here is a permission: merges and public posts are Kevin's own decision. The shows make and
+post themselves from GitHub, without an assistant.
+
+| Open | State | Waits for | Next step |
+|---|---|---|---|
+| The big money story (P30d, PR 491) and tonight's raid bill in gold (P30g, PR 492) | Built, drafts, tests pass | Kevin's yes | Merge; each has its own off switch |
+| The long weekly on YouTube (N4) | Works; the Dec 29 video is made for him to watch | Kevin's yes, for Tuesday Jan 5 | Add an empty file `GOLDCANDLE_LONG_WEEKLY` on main |
+| The question ending (G3) | The test stops by itself after Jan 3 | Jan 3 | Read it in `results-log.csv` (branch `results`). To keep it, Kevin picks; otherwise nothing to do |
+| The faction show at its new hour, and its price card (P28f) | Live | Sunday Jan 3 | One look at the video |
+| Blizzard news gets about five times a daily's views (item 23) | 7 videos; median 251 against 52 | 10 videos | Give Fenwick more slots, if Kevin wants |
+| Player-made news (G2) | On; no story has passed its rules yet | The first three, for Kevin's OK | Each waits in a "Ready to post" issue |
+| Spotify for both podcasts (N5, N7), then a line for them in the videos' descriptions | Feeds are public since Dec 24 | Kevin: Spotify's terms and its emailed code | Claim `podcast/feed.xml` and `podcast-fr/feed.xml` on data.kcaron.top |
+| New Facebook reels into their playlists (N3b) | By hand only | Now and then | Meta Business Suite, Content, Playlists |
+| Darkmoon Faire (W11), Sunday fishing (W9) | Built and waiting; not built | A Blizzard date; a look in the game | Put the date in `src/data/events.json` |
+
+Ideas kept, not started: P30e, P30f, P30h, P30i, P30j, Grix in the app (29), more gestures (49), the "later, not built" list of P28, more French voices (N7).
+
 ## What was reviewed
 - The first faction show (Dec 20, 67.5 s) and the Dec 19 daily sample (49.6 s, 720 wide, older chart card): a frame every 3 seconds and short motion strips.
 - The Dec 20 price alert, earlier the same day.
@@ -824,10 +844,10 @@ ideas to make this polished and professional? (free ai)", then "Start both" (Fre
   shortened, the silence around each line is cut, and the voices read a touch faster at the same pitch (English 7%, French 4%,
   as those voices are already quicker). The Dec 22 week: English 8:44 to 7:19, French 6:49 to 5:46, not a word less. Who: Claude.
   Size: S. Status: done, merged Dec 24 (PR 431); Kevin: "yes keep faster pace for every episode".
-- [ ] **N10. This week's episodes today.** Kevin, Dec 24: "love the new shows, should we post these today?", then "Yes, post both
+- [x] **N10. This week's episodes today.** Kevin, Dec 24: "love the new shows, should we post these today?", then "Yes, post both
   today". `goldcandle-podcast-post.yml` posts the two reviewed files (week of Dec 22, faster pace) from a podcast-previews commit
   to their feeds with the weekly checks; nothing is rebuilt. The Dec 29 and 30 runs look only for their own week, so they still
-  come out. Then both feeds go to Spotify (account, terms and code are Kevin's step). Who: Claude. Size: S.
+  come out. Then both feeds go to Spotify (account, terms and code are Kevin's step). Who: Claude. Size: S. Done Dec 24 (both runs green); Spotify is N5.
 
 ### Phase 15: alerts with real analysis (Kevin, Dec 23)
 Kevin, Dec 23: "review the latest alert video that went live the script seems very basic, no analysis no stats othrr that
@@ -881,10 +901,10 @@ from today's `main` with the studio, emotes and line bank together; the first ar
 - [x] **P4. Graphics that match the goblin world.** Covered by V1 (top band, in progress Dec 22) and V3 (graphics kit, open).
   Add to V3: the yellow diagonal wipe between shots is a flat app-style swipe; replace it with one kit transition (a brass
   shutter or a coin spin) used by every cut that needs one. Severity: high. Size: M with V3. Status: proposal. Done: brass shutter on cuts merged Dec 23 (PR 352), with V1 (PR 303) and V3 (PR 300).
-- [ ] **P5. Two different Grixes in one Short.** The first-second title card (Kevin's cards in `media/title-art/`) shows a painted
+- [x] **P5. Two different Grixes in one Short.** The first-second title card (Kevin's cards in `media/title-art/`) shows a painted
   Grix; the rest of the show is the 3D model, with a different face, nose and colours (still 5). Offer Kevin a version of each
   card with Grix rendered from the 3D model in the studio light, same lettering, to compare; his cards stay unless he picks the
-  new ones. Severity: medium-high. Size: S. Status: proposal, Kevin's choice.
+  new ones. Severity: medium-high. Size: S. Status: closed Jan 1, 2027: Kevin's painted cards stay as they are (his go on that day's list).
 - [x] **P6. The opening wide shot makes Grix tiny.** In the studio clip Grix is about 8% of the frame height and the bottom 40%
   is empty floor, while he says "Welcome back to GoldCandle, Grix here" (still 2). End the crane closer (Grix about a quarter of the
   frame height), or open on Grix and use the room as a 1 s cutaway. Severity: medium. Size: S. Status: passed to the studio work (PR 294 owns the camera files). Done: merged Dec 22 (PR 294, crane_end).
@@ -977,7 +997,7 @@ from today's `main` with the studio, emotes and line bank together; the first ar
   `goldcandle-polish-2026-12-24/`. Still open: a hard-edged lighter patch on the lower half of Grix's nose and a round one
   on his left cheek in the Dec 23 renders, not seen in the older saved scene, so likely a reflection of one of the new
   set's lights; needs a look at which light. Dec 24: the nose patch was the vignette's small bright oval (P25 a). Still
-  open: the glasses arms look choice (b) and the cheek patch, if it is still there after P25. Size: M. Status: merged Dec 24 (PR 414). Left: only the glasses arms choice (b).
+  open: the glasses arms look choice (b) and the cheek patch, if it is still there after P25. Size: M. Status: merged Dec 24 (PR 414). Closed Jan 1, 2027: the glasses arms (b) stay as they are (his go on that day's list).
 - [x] **P25. Light oval and arm bends (Kevin, Dec 24: "a lighter oval near the centrr of the video especially when on grix
   face" and "the coin flip animation has grix arms bend in the wrong way, make sure animations dont revers hand or arm
   bends in un natural ways").** Merged Dec 24 (PR 433, Kevin: "Merge the video fix"). (a) The oval: the
@@ -1117,11 +1137,12 @@ real goblin room.
   - [ ] **P30h.** A "Next:" tease that adds no time (S, low; Bloomberg's "Coming up").
   - [ ] **P30i.** A corner countdown to the reset or an event's end (S, low; CNBC's and Fox's clock to the closing bell).
   - [ ] **P30j.** Semaine en Or with the English show's faller, sectors and call (M, low).
-- [ ] **P23. Views from every account (Kevin, Dec 23: "a clear history of all my social views").** `media/social_log.py` adds
+- [x] **P23. Views from every account (Kevin, Dec 23: "a clear history of all my social views").** `media/social_log.py` adds
   TikTok, Instagram and Facebook views per post to the daily results log (`social-log.csv` on the `results` branch), read from
   Buffer with the key that already posts; Shorts that left the feed's 15 newest keep their daily row too; and a failed read of
   the branch can no longer start the history over. The owner dashboard's Stats and Videos tabs read both files. Left: check the
-  first real run (which networks give Buffer views); followers on these three need each network's own sign-in.
+  first real run (which networks give Buffer views); followers on these three need each network's own sign-in. Checked Jan 1: all
+  three give views, kept every day since Dec 24.
 
 ### Phase 14: Kevin's Dec 25 picks ("All five") and the prices the anchors say
 One pull request each, so Kevin can say yes to them one by one.
