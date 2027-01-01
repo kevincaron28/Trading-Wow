@@ -44,8 +44,13 @@ def fetch(path):
 
 def number(x): return isinstance(x,(float,int)) and not isinstance(x,bool) and math.isfinite(x)
 def positive(x): return number(x) and x>0
+def flat(c):
+    """A move so small that it shows as 0.0 percent. Dec 30 the daily said "The market rose 0 percent" under a green "+0.0%":
+    a flat move has no direction, no sign and no colour, and the anchors say it "barely moved"."""
+    return number(c) and f"{abs(c):.1f}"=="0.0"
 def pct(x,signed=True):
     if not number(x): raise ValueError("nonfinite percent")
+    if flat(x):return "0%"
     n=f"{abs(x):.0f}" if abs(x)>=10 else f"{abs(x):.1f}"
     return ("+" if x>0 and signed else "−" if x<0 and signed else "")+n+"%"
 def speech_pct(x): return pct(x,False).replace(".0%","%").replace("%"," percent")
@@ -65,11 +70,12 @@ def speech_gold(copper):
     return f"{g} gold, {s} silver" if s else f"{g} gold"
 def move_phrase(c):
     """Factual, spoken description of a percentage move (no causes)."""
+    if flat(c):return "barely moved"
     if c>200:return "more than tripled"
     if c>100:return "more than doubled"
     if c==100:return "doubled"
     if c<-50:return f"lost more than half its value, down {speech_pct(c)}"
-    return f"{'jumped' if c>=25 else 'rose' if c>0 else 'dropped' if c<=-25 else 'fell' if c<0 else 'held at'} {speech_pct(c)}"
+    return f"{'jumped' if c>=25 else 'rose' if c>0 else 'dropped' if c<=-25 else 'fell'} {speech_pct(c)}"
 def spark_extreme(spark,after):
     """'high'/'low' when the period's last chart point is the period's highest/lowest known price."""
     vals=[v for v in spark or [] if positive(v)]
@@ -134,8 +140,10 @@ def check_recap(r,kind,key,now,manual=False):
         raise ValueError("recap period mismatch")
     if end>now.timestamp() or (not manual and now.timestamp()-end> (30 if kind=="daily" else WEEKLY_MAX_AGE_H)*3600):
         raise ValueError("future or stale recap")
-def tone(c):return "up" if c>0 else "down" if c<0 else "gold"
-def direction(c):return "rose" if c>0 else "fell" if c<0 else "was unchanged"
+def tone(c):return "gold" if flat(c) else "up" if c>0 else "down"
+def moved(c):
+    """What an index or a total did: "rose 1.3 percent", "fell 4 percent", "barely moved"."""
+    return "barely moved" if flat(c) else f"{'rose' if c>0 else 'fell'} {speech_pct(c)}"
 def compare(label,title,before,after,change,voice,price=False,spark=None,note="End of period comparison"):
     return dict(label=label,title=title,metric=pct(change),tone=tone(change),before=before,after=after,
                 # Index cards say "pts" so 27.60 -> 25.04 never reads as gold (Dec 19 accuracy review).
@@ -218,9 +226,10 @@ def sector_board(r,window,market):
     the other way; the card keeps every row, and the description the full line ("copy")."""
     rows=sector_rows(r)
     if len(rows)<2 or not market:return None
-    line=lambda xs:", ".join(f"{SECTORS[x[0]].lower()} {'up' if x[3]>0 else 'down'} {speech_pct(x[3]).replace(' percent','')}" for x in xs)
+    # A flat market says no figure ("The market barely moved"), so the first sector says "percent" in its place.
+    line=lambda xs:", ".join(f"{SECTORS[x[0]].lower()} {'up' if x[3]>0 else 'down'} {speech_pct(x[3]) if flat(market[3]) and not i else speech_pct(x[3]).replace(' percent','')}" for i,x in enumerate(xs))
     two=[rows[0],next((x for x in rows[1:] if (x[3]>0)!=(rows[0][3]>0)),rows[1])]
-    move=f"{direction(market[3])} {speech_pct(market[3])}"
+    move=moved(market[3])
     return dict(label="INDEX BOARD",title="GoldCandle indexes",metric=pct(market[3]),tone=tone(market[3]),
                 note=f"GoldCandle indexes, {'7 days' if window=='this week' else '24 hours'} • biggest sector moves",
                 rows=[dict(key="GoldCandle 100",label=pct(market[3]),value=abs(market[3]),tone=tone(market[3]),best=True)]+
@@ -313,9 +322,9 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None,hardcore=Non
     top=sorted(risers[:1]+fallers[:1],key=lambda x:-abs(x[3]))
     ep["scenes"].append(mover(top[0],"TOP GAINER" if top[0][3]>0 else "TOP FALLER",lead=True))
     # 2. The whole market: GoldCandle 100, plus the sector index that moved most.
-    voice=[f"The GoldCandle one hundred index {direction(market[3])} {speech_pct(market[3])} {window}.",
-           f"Market wide, the GoldCandle one hundred {direction(market[3])} {speech_pct(market[3])} {window}.",
-           f"{window[0].upper()+window[1:]}, the GoldCandle one hundred index {direction(market[3])} {speech_pct(market[3])}."][shape(key,"index",3)]
+    voice=[f"The GoldCandle one hundred index {moved(market[3])} {window}.",
+           f"Market wide, the GoldCandle one hundred {moved(market[3])} {window}.",
+           f"{window[0].upper()+window[1:]}, the GoldCandle one hundred index {moved(market[3])}."][shape(key,"index",3)]
     sector=biggest_sector(r,exclude=("raidprep",))
     board=sector_board(r,window,market) if more_info() else None
     if board:sector=None   # the board says every sector that moved; the index line keeps to the GoldCandle 100
@@ -454,8 +463,8 @@ def recap_episode(r,catalog,kind,key,now,manual=False,rulesets=None,hardcore=Non
     if sales and number(raid.get("change")):
         c=raid["change"]
         sc=dict(label="RAID MARKET",title="Raid consumables sold",metric=pct(c),tone=tone(c),note=f"Flasks, elixirs and potions vs {before}",
-                voice=[f"Raid consumable sales {direction(c)} {speech_pct(c)} from {before}.",
-                       f"Raid consumable sales {direction(c)} {speech_pct(c)} on {before}."][shape(key,"raidsales",2)],**raid_bars(raid))
+                voice=[f"Raid consumable sales {moved(c)} from {before}.",
+                       f"Raid consumable sales {moved(c)} {'from' if flat(c) else 'on'} {before}."][shape(key,"raidsales",2)],**raid_bars(raid))
         ep["scenes"].append(sc);optional.append(sc)
     # Priority when the narration runs long (highest first): the daily favours today's cooldown pick (it exists only on a
     # day one pays, and the live show airs it: Kevin, Dec 21), then the flip and craft; the weekly
@@ -483,11 +492,11 @@ def raid_episode(r,catalog,key,ep,sparks):
     if over:ep["raid_on"]=True
     idx=index_row(r,"raidprep")
     if idx:
-        d,p=direction(idx[3]),speech_pct(idx[3])
+        m=moved(idx[3])
         ep["scenes"].append(dict(compare("RAID PREP INDEX","Flasks, elixirs and potions",*idx[1:4],
-            f"{lead} "+[f"Raid consumable prices {d} {p} in 24 hours.",
-                        f"In 24 hours, raid consumable prices {d} {p}.",
-                        f"Over 24 hours, raid prices {d} {p}."][shape(key,"raidindex",3)],note="GoldCandle raid prep index, 24 hours"),index_id="raidprep"))
+            f"{lead} "+[f"Raid consumable prices {m} in 24 hours.",
+                        f"In 24 hours, raid consumable prices {m}.",
+                        f"Over 24 hours, raid prices {m}."][shape(key,"raidindex",3)],note="GoldCandle raid prep index, 24 hours"),index_id="raidprep"))
     units=raid["soldPerDay"]
     amt=speech_amount(units); Amt=amt[:1].upper()+amt[1:]
     if abs(change)>=1:
@@ -522,9 +531,9 @@ def raid_episode(r,catalog,key,ep,sparks):
             voice=said))
     herbs=index_row(r,"herbs")
     if herbs and abs(herbs[3])>=3:
-        d,p=direction(herbs[3]),speech_pct(herbs[3])
-        sc=dict(compare("ALCHEMY MATS","Herb index",*herbs[1:4],[f"Herbs, the mats behind them, {d} {p}.",
-            f"The herbs behind them {d} {p}.",f"Herb prices {d} {p}."][shape(key,"herbs",3)],note="GoldCandle herb index, 24 hours"),index_id="herbs")
+        m=moved(herbs[3])
+        sc=dict(compare("ALCHEMY MATS","Herb index",*herbs[1:4],[f"Herbs, the mats behind them, {m}.",
+            f"The herbs behind them {m}.",f"Herb prices {m}."][shape(key,"herbs",3)],note="GoldCandle herb index, 24 hours"),index_id="herbs")
         ep["scenes"].append(sc)
     trim(ep,"raid",[s for s in ep["scenes"] if s["label"]=="ALCHEMY MATS"]+[s for s in ep["scenes"][::-1] if s["label"]=="SHOPPING LIST" and not s.get("rows")][:1])
     ep["ticker"]=[(f"{name(catalog,x[0]).upper()} {gold(x[2])}",tone(x[3]) if number(x[3]) else "gold") for x in rows[3:9]]

@@ -1146,6 +1146,9 @@ One pull request each, so Kevin can say yes to them one by one.
   before PR 411 (test corrected); the other was right, the weekly Short had lost its money tip (the flip scorecard) since
   PR 407. The tip now drops its "Best: ..." sentence before the whole story goes (`show_script.brief`; the card still
   shows the best flip). Who: Claude. Size: S. Status: merged Dec 26 (PR 451, Kevin: "Merge all six").
+- [x] **G7. A market that barely moved (Dec 31).** The Dec 30 daily said "The market rose 0 percent" under a green "+0.0%". A move that
+  shows as zero now "barely moved" ("est resté stable" in French), with a gold "0%", no sign and no arrow, in the daily, raid prep, both
+  weeklies and both podcasts. Merged Jan 1 (PR 477, Kevin: "Yes, do 1 and 2"). Check on air: the next flat day. Tests: `media/test_flat_move.py`.
 
 ## Suggested order
 Items 2, 3 and 6 first (small and clearly wrong today), then 1, 4, 8 and 10 together as one sample for Kevin, then 7 so everything

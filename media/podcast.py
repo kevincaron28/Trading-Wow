@@ -149,7 +149,7 @@ def build(r, catalog, key, now, manual=False, news=None, gap=None, tips=None, ev
         line("grix", pick(key, "crew", CREW, used))] + warm("zip", "zip-hello", ZIP_HELLO, key, used)))
 
     # 3. The whole market (Fenwick's ledger).
-    voice = f"The GoldCandle one hundred index {P.direction(market[3])} {P.speech_pct(market[3])} this week."
+    voice = f"The GoldCandle one hundred index {P.moved(market[3])} this week."
     lines = [line("grix", pick(key, "to-index", TO_INDEX, used))] + warm("fenwick", "fenwick-in", FENWICK_IN, key, used) + [
              line("fenwick", voice, True)]
     sector = P.biggest_sector(r, exclude=("raidprep",))
@@ -204,7 +204,7 @@ def build(r, catalog, key, now, manual=False, news=None, gap=None, tips=None, ev
     raid = r.get("raid") or {}
     if sales and P.number(raid.get("change")):
         lines += [line("grix", pick(key, "to-raid", TO_RAID, used)),
-                  line("mags", f"Raid consumable sales {P.direction(raid['change'])} {P.speech_pct(raid['change'])} from last week.", True)]
+                  line("mags", f"Raid consumable sales {P.moved(raid['change'])} from last week.", True)]
     if lines:
         segs.append(dict(name="workbench", sting="turn", lines=[line("grix", pick(key, "to-mags", TO_MAGS, used))]
                          + warm("mags", "mags-in", MAGS_IN, key, used) + lines))
