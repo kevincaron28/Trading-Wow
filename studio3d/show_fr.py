@@ -11,7 +11,8 @@ Rule 1 of media/AI_HANDOFF.md holds as in English:
     no money words, no buy or sell call, no cause, no prediction, no later-expansion places or famous characters, only the
     names in VOCAB;
   * check() traces every number the show says back to its scenes, as show_script.check does.
-There are no trader verdicts in the French show: the brief for it was "no buy/sell advice".
+Since Jan 1 (ROADMAP P30-5) Grix makes his call on the week's biggest move here too, by the English show's rule (verdicts_fr.py),
+in place of the goblin line; the line is only said in a week whose lead has no call.
 
   build(episodes, budget=None, timing=None, mode=None) -> show dict (same keys as show_script.build), lang "fr".
 """
@@ -24,6 +25,7 @@ sys.path.insert(0, str(HERE.parent / "media")); sys.path.insert(0, str(HERE))
 import french as F  # noqa: E402
 import show_lines as L  # noqa: E402
 import show_script as S  # noqa: E402
+import verdicts_fr as VF  # noqa: E402
 
 LANG = "fr"
 WPS = 3.0            # spoken words a second before the real clips are measured (Kokoro French measured 3.4 on Dec 23)
@@ -182,7 +184,8 @@ def build(episodes, budget=None, max_extra=3, timing=None, mode=None, extras=Tru
     # first sentence alone, then no index; at each, the goblin line if it still fits. In a week with an in-game event
     # (french.event_scene) its line comes before the goblin line and the index's sector, first with the thing to do, then
     # its dates alone.
-    quips = (True, False) if extras else (False,); more = len(ep["scenes"]) > 1
+    called = VF.call(ep["scenes"][0], lambda o: o[0]) is not None
+    quips = (True, False) if extras and not called else (False,); more = len(ep["scenes"]) > 1
     event = next((s for s in ep["scenes"][1:] if s.get("key_label") == "IN-GAME EVENT"), None)
     tries = [(i, q, e) for i in (("full", "short") if more else ()) for q in quips for e in ("full", "short")] if event else []
     tries += [(i, q, None) for i in (("full", "short", None) if more else (None,)) for q in quips]
@@ -206,6 +209,8 @@ def _assemble(ep, flags):
     if not S.price_first():   # Jan 1 (ROADMAP P30b): no hello, as in the English shows; GOLDCANDLE_HELLO=on brings it back
         beat(pick(key, "open-" + mood(lead), bank("open", mood(lead))), "quad", "open", scene=lead, emote="wave")
     beat(after_hook(lead) or lead["voice"], "single", "story", scene=lead, strap=F.STRAP)
+    v = VF.call(lead, lambda options: pick(key, "verdict", options))
+    if v: beat(v.line, "single", "verdict", scene=lead); beats[-1]["verdict"] = v.action
     if flags["index"]:
         idx = next((s for s in ep["scenes"][1:] if s.get("key_label") == "MARKET INDEX"), ep["scenes"][1])
         v = idx["voice"] if flags["index"] == "full" else re.split(r"(?<=\.)\s+", idx["voice"])[0]   # its own first sentence
@@ -237,6 +242,7 @@ def check(show, episodes):
         if b["role"] in ("open", "aside", "sign"):
             why = vet(b["voice"])
             if why: raise ValueError(f"French {b['role']} line refused: {b['voice']!r} {why}")
+        if b["role"] == "verdict" and not VF.known(b["voice"], b["scene"]): raise ValueError(f"French call not from its rule: {b['voice']!r}")
     return True
 
 

@@ -56,8 +56,8 @@ class Show(unittest.TestCase):
         ev = next(b for b in s["beats"] if (b["scene"] or {}).get("key_label") == "IN-GAME EVENT")
         self.assertIn("cadeaux", ev["voice"]); self.assertEqual((ev["speaker"], ev["strap"]), ("grix", "CALENDRIER DU JEU"))
         roles = [b["role"] for b in s["beats"]]
-        self.assertLess(s["beats"].index(ev), roles.index("aside")); self.assertLessEqual(s["estimate"], 40)
-        tight = SF.build(self.eps, budget=s["estimate"] - 6); SF.check(tight, self.eps)
+        self.assertNotIn("aside", roles); self.assertLessEqual(s["estimate"], 40)
+        tight = SF.build(self.eps, budget=s["estimate"] - 2); SF.check(tight, self.eps)
         said = [b["voice"] for b in tight["beats"] if (b["scene"] or {}).get("key_label") == "IN-GAME EVENT"]
         self.assertEqual(said, ["Dans le jeu, la Fête du Voile d'hiver dure toute la semaine, jusqu'au 2 janvier, d'après Blizzard."])
         none = {"weekly": dict(self.ep, scenes=self.ep["scenes"][:-1])}
@@ -75,6 +75,34 @@ class Show(unittest.TestCase):
         self.addCleanup(os.environ.pop, "GOLDCANDLE_HELLO", None); os.environ["GOLDCANDLE_HELLO"] = "on"   # the switch brings the hello back
         old = SF.build(self.eps); SF.check(old, self.eps)
         self.assertEqual([b["role"] for b in old["beats"]][:3], ["hook", "open", "story"])
+
+    def test_grix_makes_the_english_shows_call_in_french(self):
+        # ROADMAP P30-5: no call, and a goblin line in its place, until Jan 1
+        import verdicts_fr as VF, show_verdicts as V
+        s = SF.build(self.eps); SF.check(s, self.eps); roles = [b["role"] for b in s["beats"]]
+        v = s["beats"][roles.index("verdict")]; lead = self.ep["scenes"][0]
+        self.assertEqual(s["beats"][roles.index("verdict") - 1]["scene"]["title"], lead["title"]); self.assertEqual(v["verdict"], "sell"); self.assertNotIn("aside", roles)
+        self.assertTrue(set(VF.PHRASES) <= set(V.ACTION))
+        for action, words in (("sell", r"vend|allez-y"), ("buy", r"achet|achat|prenez"), ("wait", r"gardez")):
+            for rule, lines in VF.PHRASES.items():
+                self.assertGreaterEqual(len(lines), 2)
+                for l in lines:
+                    self.assertLessEqual(len(l.split()), VF.MAX_WORDS + 1, l); self.assertNotRegex(l.replace("{sold}", ""), r"\d", l); self.assertRegex(l, r"[.]$")
+                    if V.ACTION[rule] == action: self.assertRegex(l.lower(), words, (rule, l))
+        made = lambda key, metric, spark, sold: dict(key_label=key, title="Objet", metric=metric, after=spark[-1], spark=spark, voice="", note=f"Ventes estimées par jour : {F.group(sold)}")
+        for sc, want in ((made("TOP GAINER", "+81" + F.NBSP + "%", [1, 2, 3, 4], 40), "sell_high_thin"), (made("TOP GAINER", "+4,5" + F.NBSP + "%", [1, 5, 3, 4], 1234), "sell_up"),
+                         (made("TOP FALLER", "−40" + F.NBSP + "%", [4, 3, 2, 1], 1234), "buy_low"), (made("TOP FALLER", "−40" + F.NBSP + "%", [4, 1, 2, 2], 1234), "wait_down")):
+            for k in (0, 1):
+                c = VF.call(sc, lambda o: o[k % len(o)]); self.assertEqual((c.rule, c.action), (want, V.ACTION[want])); self.assertTrue(VF.known(c.line, sc))
+        self.assertIsNone(VF.call(dict(key_label="MARKET INDEX", metric="+1 %", note=""), lambda o: o[0]))
+
+    def test_a_week_without_a_call_keeps_the_goblin_line(self):
+        from unittest import mock
+        with mock.patch.object(SF.VF, "call", lambda *a: None): self.assertIn("aside", [b["role"] for b in SF.build(self.eps)["beats"]])
+
+    def test_check_catches_a_call_the_rule_does_not_make(self):
+        s = SF.build(self.eps); v = next(b for b in s["beats"] if b["role"] == "verdict"); v["voice"] = "C'est son creux de la semaine : acheteurs, allez-y."
+        with self.assertRaises(ValueError): SF.check(s, self.eps)
 
     def test_after_hook_is_cut_from_the_scene(self):
         line = SF.after_hook(self.ep["scenes"][0])
