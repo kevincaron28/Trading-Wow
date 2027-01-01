@@ -3,7 +3,7 @@ import { LANGS, LANG_NAMES, t, type Lang, type MessageKey } from "../lib/i18n";
 import { setState, useStore } from "../app/store";
 import { HousePicker } from "./HousePicker";
 import { onBack } from "../app/back";
-import { Icon, WelcomeArt } from "./parts";
+import { Grix, Icon } from "./parts";
 
 export const TOUR_STEPS = 4;
 
@@ -30,8 +30,9 @@ export function Onboarding() {
         {!last && <button type="button" class="link-btn onboarding-skip" onClick={done}>{t(s.lang, "skip")}</button>}
         {step === 0 && (
           <>
-            <WelcomeArt />
+            <Grix mood="hello" size={148} />
             <h1 id="welcome-title">{t(s.lang, "welcomeTitle")}</h1>
+            <p>{t(s.lang, "grixHello")}</p>
             <p>{t(s.lang, "welcomeText")}</p>
             <label class="field">
               <select aria-label={t(s.lang, "language")} value={s.lang} onChange={(e) => setState({ lang: (e.target as HTMLSelectElement).value as Lang })}>

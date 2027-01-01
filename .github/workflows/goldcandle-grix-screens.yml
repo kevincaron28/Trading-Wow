@@ -1,0 +1,41 @@
+name: GoldCandle Grix screenshots
+# Phone screenshots of Grix in the app for pull request review (scripts/grix-screens.mjs), in English and French:
+# artifact grix-screens. Reads public prices only; posts and publishes nothing.
+on:
+  pull_request:
+    paths:
+      - 'public/grix/**'
+      - 'src/ui/WeeklyRecap.tsx'
+      - 'src/ui/Onboarding.tsx'
+      - 'src/ui/AlertsScreen.tsx'
+      - 'scripts/grix-screens.mjs'
+      - '.github/workflows/goldcandle-grix-screens.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: grix-screens-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screens:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vite build
+      - name: Chromium
+        run: npx playwright install --with-deps chromium
+      - run: node scripts/grix-screens.mjs --out grix-screens
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grix-screens
+          path: grix-screens
+          if-no-files-found: warn

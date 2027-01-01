@@ -3,7 +3,7 @@ import { DealAlerts, QuickAlerts } from "./DealAlerts";
 import { isPctAlert } from "../lib/alerts";
 import { REALM_GROUPS, houseSetting, openChart, setState, useStore } from "../app/store";
 import { useCatalog, useMeta } from "./data";
-import { Icon, ItemIcon, Money, EmptyState } from "./parts";
+import { Icon, ItemIcon, Money, GrixSays } from "./parts";
 
 export function houseLabel(house: number, lang: Lang): string {
   const where = houseSetting(house);
@@ -24,7 +24,7 @@ export function AlertsScreen() {
       <QuickAlerts />
       {alerts.length > 0 && <p class="section-label">{t(s.lang, "itemAlerts")}</p>}
       {alerts.length === 0 ? (
-        s.dealWatches.length === 0 && <EmptyState art="bell" text={t(s.lang, "alertsEmpty")} />
+        s.dealWatches.length === 0 && <GrixSays text={t(s.lang, "alertsEmpty")} />
       ) : (
         <ul class="rows">
           {alerts.map((a) => {

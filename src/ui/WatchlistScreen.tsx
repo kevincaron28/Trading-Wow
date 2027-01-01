@@ -11,7 +11,7 @@ import { t, loc, localeOf } from "../lib/i18n";
 import { changeOver } from "../lib/quotes";
 import { REALM_GROUPS, activeWatchlist, copyToList, houseId, openChart, reorderInList, setState, toggleInList, useStore } from "../app/store";
 import { bumpRefresh, useCatalog, useMeta, useQuotes } from "./data";
-import { ChangePill, ErrorMsg, Icon, ItemIcon, Loading, Money, Sheet, relativeTime, EmptyState, WindowToggle } from "./parts";
+import { ChangePill, ErrorMsg, Icon, ItemIcon, Loading, Money, Sheet, relativeTime, GrixSays, WindowToggle } from "./parts";
 
 type Sort = "list" | "name" | "price" | "sold" | "change";
 
@@ -110,7 +110,7 @@ export function WatchlistScreen({ onSearch }: { onSearch: () => void }) {
       ) : !quotes.data || !catalog.data ? (
         <Loading text={t(s.lang, "loading")} />
       ) : rows.length === 0 ? (
-        <EmptyState art="list" text={t(s.lang, "emptyList")} />
+        <GrixSays text={t(s.lang, "emptyList")} />
       ) : (
         <PullToRefresh onRefresh={async () => { clearCache(); bumpRefresh(); await new Promise((r) => setTimeout(r, 700)); }}>
         <ul class="rows">
