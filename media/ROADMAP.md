@@ -16,19 +16,21 @@ post themselves from GitHub, without an assistant.
 
 | Open | State | Waits for | Next step |
 |---|---|---|---|
+| **First: the store page** | Nine texts sent to Google's review Jan 1, 11:33 AM | Google, usually within 7 days | Read the French page on Google Play: it must name Europe, Korea and Taiwan, and nine languages. If refused: Play Console, Publishing overview |
+| **First: the recap link in Discord** (PR 497) | Merged Jan 1 on Kevin's yes | The recap of Jan 2, after 7 AM Toronto time | One look: the post links the recap page on kcaron.top. If not, read the Post recap run |
 | The big money story (P30d, PR 491) and the raid bill in gold (P30g, PR 492) | Merged Jan 1 on Kevin's yes | Their first shows: raid prep Jan 1, 4 to 5 PM; daily 7 to 8 PM | One look. To go back: set `GOLDCANDLE_BIG_MONEY` or `GOLDCANDLE_RAID_BILL` to `off` in the show's workflow |
 | The long weekly on YouTube (N4) | Works; the Dec 29 video is made for him to watch | Kevin's yes, for Tuesday Jan 5 | Add an empty file `GOLDCANDLE_LONG_WEEKLY` on main |
 | The question ending (G3) | The test stops by itself after Jan 3 | Jan 3 | Read it in `results-log.csv` (branch `results`). To keep it, Kevin picks; otherwise nothing to do |
 | The faction show at its new hour, and its price card (P28f) | Live | Sunday Jan 3 | One look at the video |
 | Blizzard news gets about five times a daily's views (item 23) | 7 videos; median 251 against 52 | 10 videos | Give Fenwick more slots, if Kevin wants |
 | Player-made news (G2) | On; no story has passed its rules yet | The first three, for Kevin's OK | Each waits in a "Ready to post" issue |
-| A line for the podcasts in every video's description (N5, N7) | Both podcasts are on Spotify since Dec 25. The line is built | Kevin's yes to merge | Merge its pull request; the next show has the line |
+| A line for the podcasts in every video's description (N5, N7) | Merged Jan 1 (PR 497) | The next show | One look at its description |
 | New Facebook reels into their playlists (N3b) | By hand only | Now and then | Meta Business Suite, Content, Playlists |
 | Darkmoon Faire (W11), Sunday fishing (W9) | Built and waiting; not built | A Blizzard date; a look in the game | Put the date in `src/data/events.json` |
 
-**The recap pages on kcaron.top** (plan of December 14, 2026). Live since December 14: the hub, Today's market, and a page per weekly and monthly recap for US PvP Horde, English and French, rebuilt by the Post recap workflow. Built January 1, 2027, waiting for Kevin's yes: the pages say their real hours (reset to reset), and the Discord recap and the app link to them. Left: the other auction houses, once Search Console shows the first pages are indexed; a picture per recap for shared links (the workflow has the images, they would go to R2); item pages, after that.
+**The recap pages on kcaron.top** (plan of December 14, 2026). Live since December 14: the hub, Today's market, and a page per weekly and monthly recap for US PvP Horde, English and French, rebuilt by the Post recap workflow. Merged January 1, 2027: the pages say their real hours (reset to reset, live), the Discord recap links to them, and the app does from its next update. Left: the other auction houses, once Search Console shows the first pages are indexed; a picture per recap for shared links (the workflow has the images, they would go to R2); item pages, after that.
 
-Ideas kept, not started: P30e, P30f, P30h, P30i, P30j, Grix in the app (29), more gestures (49), the "later, not built" list of P28, more French voices (N7).
+Ideas kept, not started: P30e, P30f, P30h, P30i, P30j, more gestures (49), the "later, not built" list of P28, more French voices (N7). Grix in the app (29) is merged (PR 498) and reaches people with the next app update.
 
 ## What was reviewed
 - The first faction show (Dec 20, 67.5 s) and the Dec 19 daily sample (49.6 s, 720 wide, older chart card): a frame every 3 seconds and short motion strips.

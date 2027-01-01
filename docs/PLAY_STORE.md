@@ -36,7 +36,9 @@ describes the app from 1.1.2 plus `main`: send it for review together with the 1
 1 December 2026: the "no ads, no tracking" lines were replaced for 1.3.0, which adds a banner ad. Change the Play
 listing and the App content answers only when 1.3.0 is released: [play/ads-release.md](play/ads-release.md).
 
-**The texts, all ten languages, are in [play/listing-translations.json](play/listing-translations.json)** (title up to 30 characters, short description up to 80, full description up to 4,000; `tests/store-listing.test.ts` checks the lengths and the facts that change with the app). `fr-CA / fr-FR` and `es-ES / es-419` are one text for two Play languages each.
+**The texts, nine languages in eleven Play slots, are in [play/listing-translations.json](play/listing-translations.json)** (title up to 30 characters, short description up to 80, full description up to 4,000; `tests/store-listing.test.ts` checks the lengths and the facts that change with the app). `fr-CA / fr-FR` and `es-ES / es-419` are one text for two Play languages each.
+
+**1 January 2027, 11:33 AM (Kevin: "Yes, both groups"):** the nine texts are saved in all eleven Play languages and sent to Google for review (13 changes, nothing else in them). Managed publishing is off, so they go live by themselves once approved. Left: read the French page on the store afterwards.
 
 Seen on the store on 1 January 2027: English, German, Spanish and Traditional Chinese carry the 17 December texts (the "In beta" section is off), and the French page still had the older US-only text that names two languages. The texts in the file were brought up to app 1.9.0 the same day: Level up, Raid night, Cooldowns, Camp, percent alerts, fourteen watchlists, the shows, the 24-hour video, and recaps in every region (indexes are still for the Americas only). **Not on the store until they are pasted in Play Console, on Kevin's yes.**
 
