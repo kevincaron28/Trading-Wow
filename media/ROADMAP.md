@@ -1107,6 +1107,8 @@ real goblin room.
     jumps of Dec 27 to 31, 25 of 201 quiet days. "Listings ran dry" on its own proves nothing: 61% of flat items lose three quarters of their listings in some hour of
     the day too (M, medium; CNBC "IBM craters after Q2 warning").
   - [ ] **P30d.** The big money story: most gold traded with a move of 8% or more (M, low; CNBC opens on names viewers own).
+    Built Jan 1 as a draft (Kevin: "continue with all the work"): it leads the daily and the biggest mover comes second; no such item, no change.
+    `produce.big_money`, off with `GOLDCANDLE_BIG_MONEY=off`. Picture: `goldcandle-built-2027-01-01b/1`. Merging waits for his yes.
   - [ ] **P30e.** Yesterday's card beside Grix from the first second (M, low; CNBC's guest and chart side by side).
   - [ ] **P30f.** Grix's running score of calls, misses too (S, low).
   - [ ] **P30g.** Raid prep: tonight's bill in gold against last raid night, in place of index points (M, low; Fox's board of plain numbers).

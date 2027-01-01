@@ -559,12 +559,15 @@ def after_hook(kind, s):
         m = re.search(r"sales a day: ([\d,]+) (Alliance|Horde), ([\d,]+) (Alliance|Horde)", str(s.get("note", "")))
         if m: rest += f" About {m.group(1)} sell a day on {m.group(2)}, {m.group(3)} on {m.group(4)}."
         return rest if rest != v else None
-    if kind in ("daily", "weekly") and label in ("TOP GAINER", "TOP FALLER"):
+    if kind in ("daily", "weekly") and label in ("TOP GAINER", "TOP FALLER", "BIG MONEY"):
         m = PRICE.search(v)
         if not m: return None
         usual = next((x for x in re.split(r"(?<=\.)\s+", v) if "usual" in x), "") if s.get("week") else ""   # the week behind it (P30a)
         tail = re.search(r"(That is its (?:daily|weekly) (?:high|low)\.|It (?:touched|dipped to) [^.]+ (?:in those 24 hours|during the week)\.)", v)
         who = f"The {'week' if kind == 'weekly' else 'day'}'s biggest {'gainer' if label == 'TOP GAINER' else 'faller'}"
+        if label == "BIG MONEY":   # the gold spent on it is the story (P30d): "About 28 thousand gold of it traded in a day, now 61 gold."
+            gold = re.search(r"(\w[^.]* gold of it traded in a day)\.", v)
+            return (f"{gold.group(1)}. Now {m.group(1)}." if gold else f"Now {m.group(1)}.") + (" " + tail.group(1) if tail else "") + (" " + usual if usual else "")
         return f"{who}, now {m.group(1)}." + (" " + tail.group(1) if tail else "") + (" " + usual if usual else "")
     return None
 

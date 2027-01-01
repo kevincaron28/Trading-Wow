@@ -20,7 +20,7 @@ HOTFIX_H, SMOOTH, DAY, WEEK = 48, 7, 24, 168
 MOVE = 20            # percent: a smaller move needs no reason
 MIN_DAYS, MIN_SOLD, MIN_LISTED = 5, 10, 10   # of the week's days, sold in the day, usually listed: too few to compare otherwise
 TIMES = {2: "double", 3: "triple", 4: "quadruple"}
-LABELS = ("TOP GAINER", "TOP FALLER", "PRICE WATCH")
+LABELS = ("TOP GAINER", "TOP FALLER", "BIG MONEY", "PRICE WATCH")
 
 
 def on(env=None):

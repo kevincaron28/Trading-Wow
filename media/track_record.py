@@ -25,7 +25,7 @@ FLAT = 3             # percent: a smaller move is "barely moved"
 SCORED = {"sell": "down", "buy": "up", "wait": "up"}   # the direction that makes each call a good one (wait: hold what you have)
 SAID = {"sell": "sell", "buy": "buy", "wait": "hold"}
 # Prices read as the recap's middle price, so they compare like with like. Flips, crafts and side-by-side cards don't.
-LABELS = ("TOP GAINER", "TOP FALLER", "RECORD HIGH")
+LABELS = ("TOP GAINER", "TOP FALLER", "BIG MONEY", "RECORD HIGH")
 WAIT_S = 90          # seconds for the download; slower than this and the daily goes out without it
 
 
