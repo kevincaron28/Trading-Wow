@@ -979,7 +979,7 @@ const fr: Record<MessageKey, string> = {
   welcomeTitle: "Bienvenue dans GoldCandle",
   grixHello: "Moi, c’est Grix, votre gobelin de l’hôtel des ventes. Je vous montre ce qui bouge.",
   grixTake: "Le mot de Grix",
-  grixFlip: "Meilleure revente",
+  grixFlip: "Meilleure revente\u00a0",
   welcomeText: "Les prix de l’hôtel des ventes de WoW Forever en direct, mis à jour chaque heure à partir des données de Blizzard.",
   usOnly: "Hôtels des ventes des États-Unis (Amériques) seulement.",
   region: "Région",
