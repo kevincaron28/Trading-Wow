@@ -16,7 +16,7 @@ post themselves from GitHub, without an assistant.
 
 | Open | State | Waits for | Next step |
 |---|---|---|---|
-| The big money story (P30d, PR 491) and tonight's raid bill in gold (P30g, PR 492) | Built, drafts, tests pass | Kevin's yes | Merge; each has its own off switch |
+| The big money story (P30d, PR 491) and the raid bill in gold (P30g, PR 492) | Merged Jan 1 on Kevin's yes | Their first shows: raid prep Jan 1, 4 to 5 PM; daily 7 to 8 PM | One look. To go back: set `GOLDCANDLE_BIG_MONEY` or `GOLDCANDLE_RAID_BILL` to `off` in the show's workflow |
 | The long weekly on YouTube (N4) | Works; the Dec 29 video is made for him to watch | Kevin's yes, for Tuesday Jan 5 | Add an empty file `GOLDCANDLE_LONG_WEEKLY` on main |
 | The question ending (G3) | The test stops by itself after Jan 3 | Jan 3 | Read it in `results-log.csv` (branch `results`). To keep it, Kevin picks; otherwise nothing to do |
 | The faction show at its new hour, and its price card (P28f) | Live | Sunday Jan 3 | One look at the video |
@@ -1126,14 +1126,14 @@ real goblin room.
   - [x] **P30c (PR 483).** The reason in the headline, only when sales are 2x the usual, listings half of it, or a hotfix names the item: 18 of 80
     jumps of Dec 27 to 31, 25 of 201 quiet days. "Listings ran dry" on its own proves nothing: 61% of flat items lose three quarters of their listings in some hour of
     the day too (M, medium; CNBC "IBM craters after Q2 warning").
-  - [ ] **P30d.** The big money story: most gold traded with a move of 8% or more (M, low; CNBC opens on names viewers own).
+  - [x] **P30d.** The big money story: most gold traded with a move of 8% or more (M, low; CNBC opens on names viewers own).
     Built Jan 1 as a draft (Kevin: "continue with all the work"): it leads the daily and the biggest mover comes second; no such item, no change.
-    `produce.big_money`, off with `GOLDCANDLE_BIG_MONEY=off`. Picture: `goldcandle-built-2027-01-01b/1`. Merging waits for his yes.
+    `produce.big_money`, off with `GOLDCANDLE_BIG_MONEY=off`. Picture: `goldcandle-built-2027-01-01b/1`. Merged Jan 1 (Kevin: "Yes, do both").
   - [ ] **P30e.** Yesterday's card beside Grix from the first second (M, low; CNBC's guest and chart side by side).
   - [ ] **P30f.** Grix's running score of calls, misses too (S, low).
-  - [ ] **P30g.** Raid prep: tonight's bill in gold against last raid night, in place of index points (M, low; Fox's board of plain numbers).
+  - [x] **P30g.** Raid prep: tonight's bill in gold against last raid night, in place of index points (M, low; Fox's board of plain numbers).
     Built Jan 1 as a draft (Kevin: "continue with all the work"): one of each on the night's list, against the same three that raid evening;
-    without those hours the index stays. `media/raid_bill.py`, off with `GOLDCANDLE_RAID_BILL=off`. Picture: `goldcandle-built-2027-01-01b/2`. Merging waits for his yes.
+    without those hours the index stays. `media/raid_bill.py`, off with `GOLDCANDLE_RAID_BILL=off`. Picture: `goldcandle-built-2027-01-01b/2`. Merged Jan 1 (Kevin: "Yes, do both").
   - [ ] **P30h.** A "Next:" tease that adds no time (S, low; Bloomberg's "Coming up").
   - [ ] **P30i.** A corner countdown to the reset or an event's end (S, low; CNBC's and Fox's clock to the closing bell).
   - [ ] **P30j.** Semaine en Or with the English show's faller, sectors and call (M, low).
