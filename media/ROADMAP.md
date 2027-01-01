@@ -646,7 +646,7 @@ Blizzard change; no list of items new to the auction house; nothing on the Black
   if they dont start on time"); the render watch starts either one again 20 minutes after its time. Podcasts, the app and the economy page keep
   the full reset-to-reset week, so their figures can differ a little from the shows'. Left: check on Dec 29 that
   they were up by 10 AM and 12:05 PM with the same figures, then tick this. The owner dashboard lists one time for the weekly (the
-  English one); a row for the French one needs a small change there. Later idea, not asked: in a week with a big patch, open on what the patch does. Done: both came out on time on Dec 29. Still open: a dashboard row for the French one.
+  English one); a row for the French one needs a small change there. Later idea, not asked: in a week with a big patch, open on what the patch does. Done: both came out on time on Dec 29. The dashboard row for the French one is built (Jan 1, drafts here and in owner-dashboard, wait for Kevin's yes).
 
 - [x] **F21. Daily, raid prep and faction show in the evening, with fresh prices (Kevin, Dec 24: "review our schedule for every show",
   then "move all three but make sure information doesnt start stalle to long if a show stayts a couple hours without posting after
