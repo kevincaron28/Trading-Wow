@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildRecap, type WeeklyInput } from "../collector/weekly";
 import { INDEXES, basketChanges, chooseBasket, isQuarterly, lastRebalance, nextRebalance, type Period, type MapSeries as Series } from "../collector/indexes";
-import { GUILDED_PLAY_URL, KCARON_WEB_URL, MAX_TRIES, PLAY_URL, appLink, linksFromEnv, buildMessage, due, linkItems, parseEvent, pendingStep, periodLabel, runName, validWebhook, webLink, type RunInfo } from "../collector/discord-recap";
+import { GUILDED_PLAY_URL, KCARON_WEB_URL, MAX_TRIES, PLAY_URL, appLink, linksFromEnv, buildMessage, due, linkItems, parseEvent, pendingStep, periodLabel, recapPage, runName, validWebhook, webLink, type RunInfo } from "../collector/discord-recap";
 import { recapSummary, type RecapFile } from "../src/lib/weekly";
 import type { HourRow } from "../collector/store";
 
@@ -185,6 +185,9 @@ describe("Discord recap post", () => {
     expect(embed.fields!.map((f) => f.name).filter((n) => n !== "\u200b")).toEqual(["GoldCandle 100", "Biggest sector move", "Raid consumables"]);
     expect(embed.description).toContain("[GoldCandle on Google Play](https://play.google.com/store/apps/details?id=top.kcaron.goldline)");
     expect(embed.description).toContain("[Open the market](https://example.com/ledger/?house=113&tab=overview)");
+    expect(embed.description).toContain("[Read the full recap](https://kcaron.top/goldcandle/recaps/)");
+    expect(recapPage(113, "daily", "fr")).toBe("https://kcaron.top/fr/goldcandle/recaps/pvp-horde/today/");
+    expect(recapPage(110, "daily", "fr")).toBeNull();
     // Guilded is named once, as the owner's other app on Google Play (Kevin, 7 Dec 2026: mention both apps).
     expect(embed.description).toContain(`[Guilded, the guild app](${GUILDED_PLAY_URL})`);
     expect(msg.username).not.toMatch(/guilded/i);

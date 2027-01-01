@@ -165,6 +165,7 @@ class Episode(unittest.TestCase):
         self.assertTrue(md["youtube"]["title"].startswith("Semaine en Or | Saphir bleu bondit de 81"))
         self.assertLessEqual(len(md["youtube"]["title"]), 100)
         self.assertIn("générés par IA", md["youtube"]["description"])
+        self.assertIn("Semaine en Or en balado, sur Spotify : https://open.spotify.com/show/1Eq1JEzRGodhXVpNFBb3Wf", md["youtube"]["description"])
         self.assertNotIn("pour cent", md["youtube"]["description"])
         self.assertEqual(md["platforms"], ["youtube"]); self.assertTrue(F.is_french(md))
         self.assertEqual(publish.kind_of(md), "weekly")

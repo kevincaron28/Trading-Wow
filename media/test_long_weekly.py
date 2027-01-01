@@ -186,6 +186,7 @@ class Publishing(unittest.TestCase):
         self.assertLessEqual(len(y["description"]), 5000); self.assertNotRegex(y["description"], "[<>]")
         self.assertIn("0:00 The biggest move of the week", y["description"])
         self.assertIn("AI anchors with AI voices", y["description"])
+        self.assertIn("https://open.spotify.com/show/6ikgHcuFjhaEnn03KXzGXa", y["description"])
         self.assertEqual(publish.kind_of(md), "weekly")                    # a weekly's freshness rules in publish.py
         self.assertEqual(publish.youtube_request(md)["body"]["snippet"]["title"], y["title"][:100])
         self.assertTrue(captions.cues(L.captions_timeline(self.plan())))

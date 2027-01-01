@@ -22,9 +22,11 @@ post themselves from GitHub, without an assistant.
 | The faction show at its new hour, and its price card (P28f) | Live | Sunday Jan 3 | One look at the video |
 | Blizzard news gets about five times a daily's views (item 23) | 7 videos; median 251 against 52 | 10 videos | Give Fenwick more slots, if Kevin wants |
 | Player-made news (G2) | On; no story has passed its rules yet | The first three, for Kevin's OK | Each waits in a "Ready to post" issue |
-| Spotify for both podcasts (N5, N7), then a line for them in the videos' descriptions | Feeds are public since Dec 24 | Kevin: Spotify's terms and its emailed code | Claim `podcast/feed.xml` and `podcast-fr/feed.xml` on data.kcaron.top |
+| A line for the podcasts in every video's description (N5, N7) | Both podcasts are on Spotify since Dec 25. The line is built | Kevin's yes to merge | Merge its pull request; the next show has the line |
 | New Facebook reels into their playlists (N3b) | By hand only | Now and then | Meta Business Suite, Content, Playlists |
 | Darkmoon Faire (W11), Sunday fishing (W9) | Built and waiting; not built | A Blizzard date; a look in the game | Put the date in `src/data/events.json` |
+
+**The recap pages on kcaron.top** (plan of December 14, 2026). Live since December 14: the hub, Today's market, and a page per weekly and monthly recap for US PvP Horde, English and French, rebuilt by the Post recap workflow. Built January 1, 2027, waiting for Kevin's yes: the pages say their real hours (reset to reset), and the Discord recap and the app link to them. Left: the other auction houses, once Search Console shows the first pages are indexed; a picture per recap for shared links (the workflow has the images, they would go to R2); item pages, after that.
 
 Ideas kept, not started: P30e, P30f, P30h, P30i, P30j, Grix in the app (29), more gestures (49), the "later, not built" list of P28, more French voices (N7).
 
@@ -818,10 +820,10 @@ ideas to make this polished and professional? (free ai)", then "Start both" (Fre
   started with GitHub's own token doesn't wake another one), so there was no first one to watch. Now the podcast run starts it by
   name; the Dec 29 video was drawn by hand for Kevin: `goldcandle-long-weekly-2027-01-01/` in his project files.
 - [x] **N6. In-game events in the shows (Kevin, Dec 23: "we should also mention in game wow events? like winter veil etc in episodes when they start when they end important things to do in the event or things not to miss").** An IN-GAME EVENT card in the daily (first day, the two days before the last, last day) and the weekly Short, an event segment in the podcast (dates, highlights, what not to miss before it ends, the event basket's moves), and first and last-day hellos. Facts only from Blizzard's post via `src/data/events.json` highlights (Winter Veil from news 24315750, its WoW: Forever section); basket moves only from our prices, no causes, no advice. `media/game_events.py`. Switch `GOLDCANDLE_EVENTS=off`. Stills: `goldcandle-roadmap-2026-12-23/events/`. Who: Claude. Size: M. Done: merged Dec 23 (PR 400). Dec 26, merged (PR 454, Kevin: "Merge all six"): the French weekly says the event with its French name, Blizzard's dates and one thing to do (`french.event_scene`, `show_fr.py`), and the long weekly gives the podcast's event segment its own name and cards (`long_weekly.event_card`). After merge: look at the Tuesday Dec 29 French show (event ends Saturday, January 2).
-- [ ] **N5. Spotify for the podcast.** After the first public episode (Tuesday Dec 29), claim the show on Spotify for
+- [x] **N5. Spotify for the podcast.** After the first public episode (Tuesday Dec 29), claim the show on Spotify for
   Creators with the feed `https://data.kcaron.top/podcast/feed.xml` and the code Spotify emails to kcaronprojects@gmail.com.
   Kevin, Dec 23: he'll connect that Gmail so a session can paste the feed and read the code; accepting Spotify's terms stays
-  his tap. Then Apple Podcasts (optional, free). Who: Claude, with Kevin's one tap. Size: S. Status: waits for Dec 29.
+  his tap. Then Apple Podcasts (optional, free). Who: Claude, with Kevin's one tap. Size: S. Done: both shows are live on Spotify since Dec 25 (GoldCandle Weekly and Semaine en Or; the links are in `media/shows.py`).
 - [ ] **N7. Semaine en Or, the French podcast.** Kevin, Dec 24: "we create podcast in frnech and I nglish two shows". Its own
   show beside GoldCandle Weekly: Grix and Mags in Québécois (`media/podcast_fr.py`), written in French from the same verified
   recap, own feed (`podcast-fr/feed.xml`), title and night-blue cover, Wednesday from 5 AM Toronto. Every line is heard back by

@@ -515,7 +515,7 @@ def metadata(ep):
     detail = description_detail(ep)
     desc = (f"{SHOW_NAME} | {hook}\n{ABOUT}\n\n{first}\n{detail}\nValeurs du marché et ventes estimées ; les prix varient d'un hôtel "
             f"des ventes à l'autre.\n\nSuivez les prix, les graphiques et les alertes avec GoldCandle sur Android : {P.PLAY}\n"
-            f"Récaps : {P.RECAP}\nToutes les émissions GoldCandle : {shows.CHANNEL}\nAnimateur gobelin et narration générés par IA. "
+            f"Récaps : {P.RECAP}\nToutes les émissions GoldCandle : {shows.CHANNEL}\nSemaine en Or en balado, sur Spotify : {shows.PODCAST_FR}\nAnimateur gobelin et narration générés par IA. "
             f"Projet de fan indépendant.\n\n{' '.join(HASHTAGS)}")
     story = ep["scenes"][0]
     local = dt.datetime.combine(dt.date.fromisoformat(ep["key"][:10]) + dt.timedelta(days=1), dt.time(7), P.ET)
