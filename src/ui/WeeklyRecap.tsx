@@ -5,10 +5,10 @@ import { recapPageUrl } from "../lib/links";
 import { t, type Lang, localeOf, keepPercent } from "../lib/i18n";
 import { formatPoints } from "../lib/money";
 import { activeZone, formatDate } from "../lib/time";
-import { pctText, recapSummary, weeklyEmpty, weeklySummary, type RecapFile, type RecapKind, type WeeklyRecap } from "../lib/weekly";
+import { bestFlip, grixMood, pctText, recapSummary, weeklyEmpty, weeklySummary, type RecapFile, type RecapKind, type WeeklyRecap } from "../lib/weekly";
 import { houseId } from "../app/store";
 import { useCatalog, useIndexMeta, useMeta, useRecap, useRecapList } from "./data";
-import { Icon, ItemIcon, Money } from "./parts";
+import { Grix, Icon, ItemIcon, Money } from "./parts";
 
 const WEEK = 7 * 86_400;
 
@@ -160,12 +160,20 @@ export function RecapBody({ recap, kind, rolling = false }: { recap: (WeeklyReca
     rows == null ? notEnough : rows.length === 0 ? none : <ul class="rows">{rows.map(render)}</ul>;
   const w = recap;
   if (weeklyEmpty(w)) return notEnough;
+  const flip = bestFlip(w!);
   const L = rolling
     ? { idx: "weekIndexes", up: "weekRisers", down: "weekFallers", flips: "weekFlips", crafts: "weekCrafts", ago: "weekAgo" } as const
     : { idx: "periodIndexes", up: "periodRisers", down: "periodFallers", flips: "periodFlips", crafts: "periodCrafts", ago: "atStart" } as const;
   return (<>
-    <div class="ov-card ov-week static">
+    <div class="ov-card ov-week static grix-take">
+      <div class="grix-take-head"><Grix mood={grixMood(w!)} size={64} /><b>{t(lang, "grixTake")}</b></div>
       {recapSummary(w!, kind, lang, names.item, names.index).map((l) => <span class="ov-week-line">{keepPercent(l)}</span>)}
+      {flip && (
+        <button type="button" class="grix-flip" onClick={() => openChart(flip.item)}>
+          <span>{t(lang, "grixFlip")}: <b>{names.item(flip.item)}</b>, <Money copper={flip.buy} lang={lang} short /> → <Money copper={flip.now} lang={lang} short /></span>
+          <Pill value={flip.pct} lang={lang} />
+        </button>
+      )}
     </div>
 
     {/* Indexes are built for the US houses only (collector/publish-region.sh): no empty section elsewhere. */}

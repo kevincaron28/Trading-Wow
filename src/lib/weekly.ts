@@ -200,6 +200,20 @@ function otherSummary(
 }
 
 /** True when the file has nothing to show yet (every section needs more history). */
+/** The flip that pays best at the period's end prices, among those that sell at least 5 a day. Null when none pays. */
+export function bestFlip(w: Pick<WeeklyRecap, "flips">): { item: number; buy: number; now: number; pct: number } | null {
+  const row = (w.flips?.rows ?? [])
+    .filter((r) => r[6] != null && r[6] > 0 && r[5] > 0 && (r[8] == null || r[8] >= 5))
+    .sort((a, b) => b[6]! - a[6]!)[0];
+  return row ? { item: row[0], buy: row[2], now: row[5], pct: row[6]! } : null;
+}
+
+/** Grix's face for a recap: pleased unless the GoldCandle 100, or without indexes the gold traded, went down. */
+export function grixMood(w: Pick<WeeklyRecap, "indexes"> & { volume?: { change?: number | null } | null }): "up" | "down" {
+  const change = w.indexes?.find(([id]) => id === "gl100")?.[3] ?? w.volume?.change ?? 0;
+  return change < -0.5 ? "down" : "up";
+}
+
 export function weeklyEmpty(w: WeeklyRecap | null | undefined): boolean {
   return !w || (!w.indexes && !w.risers && !w.fallers && !w.highs && !w.lows && !w.flips && !w.crafts && !w.traded && !w.raid);
 }

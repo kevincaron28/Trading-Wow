@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { WEEK_HOURS, buildRecap, buildWeekly, dailyCloses, quoteAt, salesHours, smoothAt, type WeeklyInput } from "../collector/weekly";
 import type { HourRow, ItemHistory } from "../collector/store";
 import { parseRecipes } from "../src/lib/crafting";
-import { pageHasContent, pctText, weeklyEmpty, weeklySummary, type WeeklyRecap } from "../src/lib/weekly";
+import { bestFlip, grixMood, pageHasContent, pctText, weeklyEmpty, weeklySummary, type WeeklyRecap } from "../src/lib/weekly";
 
 const END = 500_000; // hour index of the latest snapshot
 const DAY_H = 24;
@@ -229,5 +229,22 @@ describe("weekly summary (app)", () => {
     expect(weeklyEmpty(null)).toBe(true);
     expect(weeklyEmpty({ ...recap, indexes: null, risers: null, highs: null, lows: null, flips: null })).toBe(true);
     expect(weeklyEmpty(recap)).toBe(false);
+  });
+});
+
+describe("Grix's take on a recap", () => {
+  const flips = (rows: NonNullable<WeeklyRecap["flips"]>["rows"]) => ({ flips: { found: rows.length, paid: 1, reached: 0, rows } });
+  it("names the flip that pays best now, among those that sell", () => {
+    expect(bestFlip(flips([[1, 0, 100, 200, 0, 150, 42, 0, 30], [2, 0, 100, 300, 0, 240, 128, 0, 2], [3, 0, 50, 90, 0, 90, 71, 1, 9]]))).toEqual({ item: 3, buy: 50, now: 90, pct: 71 });
+  });
+  it("names none when nothing pays or the item is not listed any more", () => {
+    expect(bestFlip(flips([[1, 0, 100, 200, 0, 80, -24, 0, 30], [2, 0, 100, 200, 0, 0, null, 0, 30]]))).toBeNull();
+    expect(bestFlip({ flips: null })).toBeNull();
+  });
+  it("frowns only when the market went down", () => {
+    expect(grixMood({ indexes: [["gl100", 30, 28, -6.7]] })).toBe("down");
+    expect(grixMood({ indexes: [["gl100", 30, 30, 0]] })).toBe("up");
+    expect(grixMood({ indexes: null, volume: { change: -4.4 } })).toBe("down");
+    expect(grixMood({ indexes: null })).toBe("up");
   });
 });

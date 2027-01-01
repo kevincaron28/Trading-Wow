@@ -262,7 +262,6 @@ table.status { width: 100%; margin: 8px 0; }
 .onboarding-body h1 { margin: 4px 0 0; font-size: 24px; }
 .onboarding-body p { margin: 0; }
 .onboarding-body .sheet-label { margin: 14px 0 0; }
-.welcome-art { width: 200px; height: auto; max-width: 70%; align-self: center; margin-bottom: 6px; }
 .onboarding-notes { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; display: flex; flex-direction: column; gap: 6px; }
 .offline-bar { margin: 0; padding: 6px 16px; background: var(--surface-2); color: var(--muted); font-size: 12.5px; border-bottom: 1px solid var(--border); }
 .install-tip { display: flex; align-items: center; gap: 8px; }
@@ -400,6 +399,9 @@ body.fresh-data .row-price, body.fresh-data .symbol-price .money { animation: fr
 .rebalance-change:last-child { border-bottom: 0; }
 .ov-week-range { font-size: 13px; font-weight: 600; color: var(--accent); }
 .ov-week-line { line-height: 1.4; }
+.grix { border-radius: 50%; border: 2px solid var(--accent); background: var(--surface-2); object-fit: cover; align-self: center; flex: none; }
+.grix-take-head { display: flex; align-items: center; gap: 12px; font-size: 16px; }
+.grix-flip { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin-top: 4px; padding: 10px 0 2px; border: 0; border-top: 1px solid var(--border); background: none; color: inherit; font: inherit; line-height: 1.4; text-align: left; cursor: pointer; }
 .ov-week .link-btn { align-self: flex-start; padding-top: 2px; }
 .weekly { padding-bottom: 8px; }
 .weekly .index-head { padding: 12px 16px 4px; }
