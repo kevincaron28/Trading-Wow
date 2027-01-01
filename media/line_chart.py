@@ -30,7 +30,8 @@ INK = (8, 14, 24)
 SS = 2                                                      # supersampling of the line and area
 NARROW = 420      # a plot narrower than this (the card beside a goblin) has no room for words on the line
 CLEAR = 6         # px between a line's name and the line itself; closer than that it is left out on a narrow plot
-SHORT = {"7-DAY AVERAGE": "7-DAY AVG", "24 HOURS AGO": "24H AGO"}
+SHORT = {"7-DAY AVERAGE": "7-DAY AVG", "24 HOURS AGO": "24H AGO", "USUAL THIS WEEK": "USUAL"}
+PAST = (124, 140, 166)   # the days before, on a daily's week line (market_chart.add_week)
 _cache: dict = {}
 
 
@@ -114,7 +115,7 @@ def clear_spot(d, text, f, y, x0, x1, top, bottom, marks, need=None):
 def time_scale(d, g, kind, font):
     """Eastern time: a faint line at each midnight with the date; on a one-day chart 6 AM, noon and 6 PM as well."""
     et = ZoneInfo("America/New_York"); px0, py0, px1, py1 = g["plot"]; f = font(TEXT, "SemiBold"); lastx = -999
-    every = 24 if kind in ("weekly", "alert") else 6
+    every = 24 if kind in ("weekly", "alert", "week") else 6
     for h in range(int(g["first"]) + 1, int(g["last"]) + 1):
         t = dt.datetime.fromtimestamp(h * 3600, et)
         if t.minute or t.hour % every: continue
@@ -132,6 +133,8 @@ def draw(im, box, c, reveal, font, pulse=0.0):
     from PIL import ImageDraw
     rows = c["rows"]; x0, y0, x1, y1 = box; d = ImageDraw.Draw(im)
     end = c["end"]; start = c.get("start"); col = UP if start is None or end >= start else DOWN
+    day = c.get("day")   # a daily's week (market_chart.add_week): the last 24 hours in the headline's colour, the days before in grey
+    if day: col = DOWN if c.get("tone") == "down" else UP
     g = layout(box, rows, (start, end), c.get("span") or (rows[0][0], rows[-1][0])); px0, py0, px1, py1 = g["plot"]
     d.rounded_rectangle((x0 - 14, y0 - 14, x1 + 14, y1 + 10), radius=18, fill=NAVY, outline=RIM, width=2)
     for k in range(1, 5):   # four faint level lines, no numbers: the tag carries the figure that is spoken
@@ -143,10 +146,16 @@ def draw(im, box, c, reveal, font, pulse=0.0):
     if start is not None:   # the faint dashed start line
         ys = g["y"](start)
         for xx in range(int(px0), int(px1), 20): d.line((xx, ys, min(xx + 10, px1), ys), fill=MUTE, width=2)
+    if day:   # a soft band over the headline's 24 hours
+        a, b = g["x"](day), g["x"](g["last"])
+        _blend(im, lambda ld: ld.rectangle((a, py0, b, py1), fill=col + (26,)))
     key = (tuple(box), c["kind"], tuple(map(tuple, rows)), start, end, col)
     if key not in _cache:
+        from PIL import Image
         if len(_cache) > 24: _cache.clear()
-        _cache[key] = _line_layer(g, rows, col)
+        made = _line_layer(g, rows if not day else [p for p in rows if p[0] <= day] or rows[:1], PAST if day else col)
+        if day: made = (Image.alpha_composite(made[0], _line_layer(g, [p for p in rows if p[0] >= day], col)[0]), made[1])
+        _cache[key] = made
     layer, (ox, oy) = _cache[key]
     cut = int(min(layer.width, max(0, (px0 + (px1 - px0) * reveal) - ox)))
     if cut > 0: im.alpha_composite(layer.crop((0, 0, cut, layer.height)), dest=(int(ox), int(oy)))
@@ -156,7 +165,9 @@ def draw(im, box, c, reveal, font, pulse=0.0):
         # Dec 26 on air: on the card beside the goblin "START OF DAY" and "END OF DAY PRICE" sat on each other and on the line.
         # There the name is short and goes only where the whole line leaves it room; the two prices above the chart say the rest.
         name = SHORT.get(name, name) if narrow and not FR.ACTIVE else FR.tr(name)
-        at = clear_spot(d, name, nf, ys, px0, px1, py0, py1, marks, CLEAR if narrow else None); tw = d.textlength(name, font=nf)
+        at = clear_spot(d, name, nf, ys, px0, px1, py0, py1, marks, CLEAR if narrow or day else None)
+        if day and not at and not narrow: name = SHORT.get(name, name); at = clear_spot(d, name, nf, ys, px0, px1, py0, py1, marks, CLEAR)
+        tw = d.textlength(name, font=nf)
         if at:
             _blend(im, lambda ld: ld.rounded_rectangle((at[0] - 8, at[1] - 3, at[0] + tw + 8, at[1] + nf.size + 7), radius=8, fill=NAVY + (180,)))
             d = ImageDraw.Draw(im); d.text(at, name, font=nf, fill=AXIS)
@@ -173,7 +184,7 @@ def draw(im, box, c, reveal, font, pulse=0.0):
         _blend(im, lambda ld: ld.rounded_rectangle((a - 4, ye - 6, b + 4, ye + 6), radius=6, fill=LEVEL + (70,)))
         d = ImageDraw.Draw(im); d.line((a, ye, b, ye), fill=LEVEL, width=4); from_x = b
     else: from_x = ex
-    if c.get("end_hours") and not narrow:   # (a narrow plot: the tag beside the bar says the price, no words)
+    if c.get("end_hours") and not narrow and not day:   # (a narrow plot: the tag beside the bar says the price, no words)
         nf = font(TEXT, "Bold"); name = FR.tr(c.get("end_name") or "END PRICE"); tw = d.textlength(name, font=nf)
         # Its name beside its bar: above or below it, or just left of it, wherever the line and the dot stay furthest away.
         spots = [(b - tw, ye - nf.size - 14), (b - tw, ye + 12), (a - 18 - tw, ye - nf.size / 2 - 2), (a - tw / 2, ye + 12),
@@ -190,7 +201,7 @@ def draw(im, box, c, reveal, font, pulse=0.0):
         d = ImageDraw.Draw(im); d.text(at, name, font=nf, fill=LEVEL)
     for xx in range(int(from_x) + 14, int(px1), 10): d.line((xx, ye, xx + 4, ye), fill=col, width=2)   # dotted to the scale
     # The change: a bracket from the start line to the tag, with the headline beside it when there is room.
-    if start is not None:
+    if start is not None and not day:   # (on a week line the dashes are the usual price, not where the change began)
         bx = px1 + 16; top, bot = sorted((ys, ye))
         if bot - top > 30:
             _blend(im, lambda ld: ld.line((bx, top, bx, bot), fill=col + (170,), width=3))

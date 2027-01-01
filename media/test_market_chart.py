@@ -53,6 +53,58 @@ class NarrowCard(unittest.TestCase):
         self.assertIsNotNone(lc.clear_spot(d, "7-DAY AVG", f, 70, 0, 290, 0, 140, [(5, 10, 10)], lc.CLEAR))
 
 
+class WeekBehind(unittest.TestCase):
+    """Jan 1 (ROADMAP P30a): Dec 31's "biggest gainer", +55% to 17 gold, had averaged 16g 60s all week."""
+    def made(self, week, day, before, **more):
+        prices = week + day; up = day[-1] > before
+        s = dict(scene(day[-1], before=before, label="TOP GAINER" if up else "TOP FALLER"), metric="+55%" if up else "−33%", tone="up" if up else "down",
+                 voice=f"Test rose, to {produce.speech_gold(day[-1])}.", **more)
+        self.assertTrue(mc.attach(s, "daily", rows(prices), H * 3600)); mc.true_extreme(s, "daily", produce.speech_gold)
+        return s, mc.add_week(s, rows(prices), H * 3600, produce.speech_gold, produce.gold)
+
+    def test_a_jump_back_to_normal_says_so(self):
+        s, did = self.made([180000] * 130 + [110000] * 20, [110000] * 10 + [240000] + [115000] * 6 + [170000] * 8, 110000)
+        usual = s["week"]["usual"]; self.assertTrue(did); self.assertEqual(s["week"]["how"], "usual")
+        self.assertIn(produce.speech_gold(usual), s["voice"]); self.assertIn("usual", s["voice"]); self.assertNotIn("those 24 hours", s["voice"])
+        self.assertIn(produce.gold(usual), s["note"]); self.assertIn("10 sold/day", s["note"])
+        c = s["price_line"]; self.assertEqual(c["span"][1] - c["span"][0], 168); self.assertEqual(c["start"], usual); self.assertEqual(c["day"], H - 24)
+        self.assertEqual(mc.beyond(s)["high"], 240000)   # "the day's high" still means the day
+        import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "studio3d"))
+        import show_script as S, show_verdicts as V
+        self.assertIn(produce.speech_gold(usual), S.after_hook("daily", s)); v = V.verdict("daily", s)
+        self.assertEqual((v.rule, v.action), ("up_usual", "wait"))
+
+    def test_a_real_peak_keeps_the_sell_call(self):
+        s, did = self.made([30000] * 150, [30000] * 15 + [47000] * 10, 30000)
+        self.assertTrue(did); self.assertEqual(s["week"]["how"], "over"); self.assertIn("usual", s["voice"])
+        import show_verdicts as V; self.assertEqual(V.verdict("daily", s).action, "sell")
+
+    def test_a_drop_back_to_normal_is_no_bargain(self):
+        s, did = self.made([20000] * 145, [30000] * 15 + [20000] * 10, 30000)
+        import show_verdicts as V; self.assertTrue(did); self.assertEqual(V.verdict("daily", s).rule, "down_usual")
+
+    def test_a_young_item_keeps_its_day(self):
+        s, did = self.made([30000] * 40, [30000] * 15 + [47000] * 10, 30000)
+        self.assertFalse(did); self.assertEqual(s["price_line"]["kind"], "daily"); self.assertNotIn("week", s)
+
+    def test_the_other_mover_only_shows_it(self):
+        prices = [30000] * 165 + [47000] * 10; s = dict(scene(47000, before=30000, label="TOP GAINER"), tone="up", voice="Test rose, to 4 gold, 70 silver. It dipped to 2 gold in those 24 hours.")
+        self.assertTrue(mc.attach(s, "daily", rows(prices), H * 3600)); self.assertTrue(mc.add_week(s, rows(prices), H * 3600, produce.speech_gold, produce.gold, say=False))
+        self.assertEqual(s["voice"], "Test rose, to 4 gold, 70 silver."); self.assertIn("Usual price this week", s["note"])
+
+    def test_switch_and_other_shows(self):
+        import os
+        with patch.dict(os.environ, GOLDCANDLE_WEEK_LINE="off"): self.assertFalse(self.made([30000] * 150, [30000] * 15 + [47000] * 10, 30000)[1])
+        s = scene(47000, before=30000, label="PRICE WATCH"); self.assertTrue(mc.attach(s, "alert", rows([30000] * 150 + [47000] * 20), H * 3600))
+        self.assertFalse(mc.add_week(s, rows([30000] * 150 + [47000] * 20), H * 3600, produce.speech_gold, produce.gold))
+
+    def test_the_card_draws_the_week_in_grey_and_the_day_in_colour(self):
+        s, _ = self.made([180000] * 130 + [110000] * 20, [110000] * 17 + [170000] * 8, 110000)
+        texts, lines = drawn(s); self.assertEqual(len(lines), 2)
+        self.assertLess(lines[0][-1][0], lines[1][-1][0]); self.assertEqual(lines[1][0][0], H - 24)
+        self.assertNotIn("LATEST PRICE", texts); self.assertIn("17g", texts)
+
+
 class Line(unittest.TestCase):
     def test_plotted_points_are_exactly_the_source_series(self):
         prices = [10000 + 37 * i for i in range(40)]; src = rows(prices, skip={H - 9, H - 10, H - 11, H - 12, H - 30})

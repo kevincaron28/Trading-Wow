@@ -13,7 +13,7 @@ price, or (recaps) the middle of the last 7 hours is, and the chart then marks t
 the price the way the voice says it (produce.py speech_gold), so the figure seen is the figure heard. The faint dashed
 line is the story's own start figure (an alert's: the 7-day average)."""
 from __future__ import annotations
-import math, re
+import math, os, re
 
 HOURS = {"daily": 24, "raid": 24, "gap": 24, "weekly": 168, "alert": 168}   # the period the line covers
 MIN_POINTS = {"daily": 12, "raid": 12, "gap": 12, "weekly": 48, "alert": 48}
@@ -66,10 +66,11 @@ EXTREME = re.compile(r" (?:That is its (?:daily|weekly) (high|low)|C'est son plu
 
 
 def beyond(scene):
-    """{"high": x, "low": y}: the dearest and the cheapest real hour of the period on the card's line, or None without one."""
+    """{"high": x, "low": y}: the dearest and the cheapest real hour of the period on the card's line, or None without one.
+    (A daily's card that draws the week, add_week below, still answers for its own 24 hours: c["day"].)"""
     c = (scene or {}).get("price_line")
     if not c or not c.get("rows"): return None
-    first = c["span"][0] if c.get("span") else c["rows"][0][0]
+    first = c["day"] if c.get("day") else c["span"][0] if c.get("span") else c["rows"][0][0]
     vals = [v for h, v in c["rows"] if h >= first]
     return dict(high=max(vals), low=min(vals)) if vals else None
 
@@ -94,6 +95,40 @@ def true_extreme(scene, kind, say_gold):
     if far and m.group(1): told = f" It {'touched' if way == 'high' else 'dipped to'} {say_gold(peak)} {'during the week' if kind == 'weekly' else 'in those 24 hours'}."
     scene["voice"] = scene["voice"].replace(m.group(0), told)
     return True
+
+
+# The week behind a daily's jump (Jan 1, ROADMAP P30a, Kevin: "Build both"). On Dec 31 the day's "biggest gainer" was a bag up
+# 55 percent, to 17 gold, that had averaged 16g 60s all week: true, and a wrong picture. A daily's mover draws the whole
+# week now, its last 24 hours in the card's colour, with the week's usual price as the dashed line (the 7-day average, the
+# same "usual price" a price alert and the app say), and Grix says how the price sits against it. Real hours only; a young item keeps its day. GOLDCANDLE_WEEK_LINE=off.
+WEEK, WEEK_MIN = 168, 120      # hours shown, and the fewest real ones among them
+USUAL = .08                    # this close to the usual price is "about its usual price"
+
+
+def week_on():
+    return os.environ.get("GOLDCANDLE_WEEK_LINE", "on").strip().lower() not in ("0", "off", "no", "false")
+
+
+def add_week(scene, hours, end, say_gold, show_gold, step=0, say=True):
+    """Widens a daily mover's line (attach came first) to seven days and says its usual price. Returns whether it did.
+    say: only the day's lead says it, so the show gets no longer; the other mover's card shows it."""
+    c = scene.get("price_line")
+    if not week_on() or not c or c["kind"] != "daily" or scene.get("label") not in ("TOP GAINER", "TOP FALLER"): return False
+    H = end // 3600; rows = [p for p in series(hours, end) if p[0] >= H - WEEK]
+    if len(rows) < WEEK_MIN or rows[0][0] > H - WEEK + 12: return False
+    week = [v for h, v in rows if h > H - WEEK]; usual = round(sum(week) / len(week)); now = scene["after"]; off = now / usual - 1; up = scene.get("tone") == "up"
+    how = "usual" if abs(off) <= USUAL else "over" if off > 0 else "under"
+    if how == "usual": said = [f"That's about its usual price this week, {say_gold(usual)}.", f"Close to its usual {say_gold(usual)} this week."]
+    elif (how == "over") == up: said = [f"Its usual price this week is {say_gold(usual)}.", f"This week it usually sells for {say_gold(usual)}."]
+    else: said = [f"That's still {how} its usual {say_gold(usual)} this week.", f"Still {how} its usual {say_gold(usual)} this week."]
+    c.update(kind="week", day=c["span"][0], span=[H - WEEK, H], rows=rows, start=usual, start_name="USUAL THIS WEEK")
+    scene["voice"] = TOUCHED.sub("", scene["voice"]) + (" " + said[step % len(said)] if say else "")
+    scene["note"] = f"Usual price this week {show_gold(usual)} • " + re.sub(r"^Estimated sales/day: ([\d,]+)$", r"\1 sold/day", str(scene.get("note", "")))
+    scene["week"] = dict(usual=usual, how=how)
+    return True
+
+
+TOUCHED = re.compile(r" It (?:touched|dipped to) [^.]+ in those 24 hours\.")   # the line shows it; the usual price says more
 
 
 def spoken_price(copper):
@@ -132,4 +167,5 @@ def draw(im, box, c, reveal, font, pulse=0.0, change=None):
     import line_chart
     return line_chart.draw(im, box, dict(kind=c["kind"], rows=c["rows"], span=c.get("span"), start=c.get("start"), start_name=c.get("start_name"),
                                          end=c["spoken"], end_text=spoken_price(c["spoken"]), end_hours=c.get("end_hours"), end_name=c.get("end_name"),
-                                         change=change), reveal, font, pulse)
+                                         day=c.get("day"), tone=c.get("day") and change and ("down" if str(change)[:1] in "−-" else "up"),
+                                         change=None if c.get("day") else change), reveal, font, pulse)

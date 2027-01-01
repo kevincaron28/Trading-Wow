@@ -938,10 +938,14 @@ def add_candles(ep,load):
     import market_chart
     for s in (ep or {}).get("scenes",[]):
         if not s.get("item"):continue
-        try:print("price line",s["title"],market_chart.attach(s,ep["kind"],(load(int(s["item"])%64).get("items",{}).get(str(s["item"])) or {}).get("h",[]),ep["snapshot"]))
+        try:
+            hours=(load(int(s["item"])%64).get("items",{}).get(str(s["item"])) or {}).get("h",[])
+            print("price line",s["title"],market_chart.attach(s,ep["kind"],hours,ep["snapshot"]))
         except (OSError,ValueError,TypeError,KeyError,IndexError) as e:print("no price line for",s["title"],e);continue
         # a "daily high" the card's own line shows is not one never goes on air (market_chart.true_extreme)
         if market_chart.true_extreme(s,ep["kind"],speech_gold):print("not the period's extreme:",s["title"],"->",s["voice"])
+        # the week behind a daily's jump (market_chart.add_week, ROADMAP P30a)
+        if market_chart.add_week(s,hours,ep["snapshot"],speech_gold,gold,shape(ep["key"],"usual",2),say=s is ep["scenes"][0]):print("week line",s["title"],s["week"],"->",s["voice"])
 def add_index_charts(ep,load):
     """The index's hourly line over the recap's period for each index card (index_chart.py), read once from the same file
     the recap took its two figures from. Any trouble, or a series that no longer gives those figures, leaves the card as it was."""
