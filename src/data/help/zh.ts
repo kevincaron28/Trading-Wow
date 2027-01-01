@@ -8,7 +8,7 @@ export const helpZh: HelpSection[] = [
     items: [
       {
         q: "價格從哪裡來？",
-        a: ["來自暴雪的 World of Warcraft Forever 拍賣場資料，涵蓋美洲（US）、歐洲、韓國和台灣。美洲和歐洲各有 12 個拍賣場（PvP、Normal、RP 和 RP-PvP；聯盟、部落和中立的 Blackwater）；韓國和台灣有 PvP 和 Normal 拍賣場。指數和回顧目前只提供美洲。"],
+        a: ["來自暴雪的 World of Warcraft Forever 拍賣場資料，涵蓋美洲（US）、歐洲、韓國和台灣。美洲和歐洲各有 12 個拍賣場（PvP、Normal、RP 和 RP-PvP；聯盟、部落和中立的 Blackwater）；韓國和台灣有 PvP 和 Normal 拍賣場。價格指數目前只提供美洲。"],
       },
       {
         q: "多久更新一次？",

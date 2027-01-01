@@ -25,7 +25,7 @@ const en: HelpSection[] = [
     items: [
       {
         q: "Where do the prices come from?",
-        a: ["From Blizzard's auction house data for World of Warcraft Forever, for the Americas (US), Europe, Korea and Taiwan. The Americas and Europe have 12 houses each (PvP, Normal, RP and RP-PvP; Alliance, Horde and neutral Blackwater); Korea and Taiwan have the PvP and Normal ones. Indexes and recaps cover the Americas for now."],
+        a: ["From Blizzard's auction house data for World of Warcraft Forever, for the Americas (US), Europe, Korea and Taiwan. The Americas and Europe have 12 houses each (PvP, Normal, RP and RP-PvP; Alliance, Horde and neutral Blackwater); Korea and Taiwan have the PvP and Normal ones. Price indexes cover the Americas for now."],
       },
       {
         q: "How fresh are they?",
@@ -149,7 +149,7 @@ const fr: HelpSection[] = [
     items: [
       {
         q: "D’où viennent les prix?",
-        a: ["Des données de l’hôtel des ventes de World of Warcraft Forever publiées par Blizzard pour les Amériques (US), l’Europe, la Corée et Taïwan. Les Amériques et l’Europe ont 12 hôtels chacune (JcJ, Normal, JdR et JdR-JcJ; Alliance, Horde et Bourbe-Noire neutre); la Corée et Taïwan ont ceux des royaumes JcJ et Normal. Les indices et les récaps couvrent les Amériques pour l’instant."],
+        a: ["Des données de l’hôtel des ventes de World of Warcraft Forever publiées par Blizzard pour les Amériques (US), l’Europe, la Corée et Taïwan. Les Amériques et l’Europe ont 12 hôtels chacune (JcJ, Normal, JdR et JdR-JcJ; Alliance, Horde et Bourbe-Noire neutre); la Corée et Taïwan ont ceux des royaumes JcJ et Normal. Les indices de prix couvrent les Amériques pour l’instant."],
       },
       {
         q: "Sont-ils à jour?",

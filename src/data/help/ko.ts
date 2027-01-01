@@ -8,7 +8,7 @@ export const helpKo: HelpSection[] = [
     items: [
       {
         q: "가격은 어디에서 오나요?",
-        a: ["World of Warcraft Forever의 블리자드 경매장 데이터에서 가져옵니다. 대상 지역은 미주(US), 유럽, 한국, 대만입니다. 미주와 유럽은 각각 12개 경매장(PvP, Normal, RP, RP-PvP; 얼라이언스, 호드, 중립 Blackwater)이 있고, 한국과 대만은 PvP와 Normal 경매장이 있습니다. 지수와 요약은 당분간 미주에서만 제공됩니다."],
+        a: ["World of Warcraft Forever의 블리자드 경매장 데이터에서 가져옵니다. 대상 지역은 미주(US), 유럽, 한국, 대만입니다. 미주와 유럽은 각각 12개 경매장(PvP, Normal, RP, RP-PvP; 얼라이언스, 호드, 중립 Blackwater)이 있고, 한국과 대만은 PvP와 Normal 경매장이 있습니다. 가격 지수는 당분간 미주에서만 제공됩니다."],
       },
       {
         q: "얼마나 최신인가요?",

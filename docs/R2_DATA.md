@@ -41,7 +41,7 @@ through Cloudflare's cache on the custom domain, so cached hits are not R2 reads
 
 Each other Forever region is collected by `collector/publish-region.sh` into its own data directory and goes to R2 only,
 under its folder: `eu/meta.json`, `eu/items.json`, `eu/latest/{house}.json`, `eu/h64/{house}/{k}.json`. House IDs are
-the same as in the US (110–125). Indexes and recaps are US only for now. The app shows a region once its `meta.json`
+the same as in the US (110–125). Recaps exist for every region since 9 Dec 2026; indexes are US only for now. The app shows a region once its `meta.json`
 exists, and keys its houses as the ID plus 1000 (EU), 2000 (KR) or 3000 (TW), so `latest/1113.json` in the app is
 `eu/latest/113.json` on R2 (`src/data/live.ts` `regionPath`).
 

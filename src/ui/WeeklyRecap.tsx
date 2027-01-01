@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { openChart, useStore } from "../app/store";
+import { recapPageUrl } from "../lib/links";
 import { t, type Lang, localeOf, keepPercent } from "../lib/i18n";
 import { formatPoints } from "../lib/money";
 import { activeZone, formatDate } from "../lib/time";
@@ -95,6 +96,7 @@ export function RecapsView({ initial, onClose }: { initial: RecapKind; onClose: 
   const entries = list.data?.[kind] ?? [];
   const chosen = key && entries.some(([k]) => k === key) ? key : entries[0]?.[0] ?? null;
   const recap = useRecap(house, kind, chosen);
+  const page = chosen && recap.data ? recapPageUrl(house, kind, chosen, chosen === entries[0]?.[0], lang) : null;
   useEffect(() => { document.querySelector(".content")?.scrollTo({ top: 0 }); }, [kind, chosen]);
   return (
     <div class="weekly recaps">
@@ -117,6 +119,7 @@ export function RecapsView({ initial, onClose }: { initial: RecapKind; onClose: 
         : !entries.length ? <p class="ov-empty">{t(lang, "noRecapsYet")}</p>
         : recap.loading && !recap.data ? <p class="ov-empty muted small">{t(lang, "loading")}</p>
         : <RecapBody recap={recap.data} kind={kind} />}
+      {page && <p class="small"><a href={page} target="_blank" rel="noopener">{t(lang, "recapOnWeb")}</a></p>}
       {entries.length > 1 && (<>
         <h3 class="section-label">{t(lang, "recapHistory")}</h3>
         <div class="recap-history">

@@ -8,7 +8,7 @@ export const helpDe: HelpSection[] = [
     items: [
       {
         q: "Woher kommen die Preise?",
-        a: ["Aus Blizzards Auktionshausdaten für World of Warcraft Forever, für Amerika (US), Europa, Korea und Taiwan. Amerika und Europa haben je 12 Häuser (PvP, Normal, RP und RP-PvP; Allianz, Horde und das neutrale Blackwater); Korea und Taiwan haben die PvP- und Normal-Häuser. Indizes und Rückblicke gibt es vorerst nur für Amerika."],
+        a: ["Aus Blizzards Auktionshausdaten für World of Warcraft Forever, für Amerika (US), Europa, Korea und Taiwan. Amerika und Europa haben je 12 Häuser (PvP, Normal, RP und RP-PvP; Allianz, Horde und das neutrale Blackwater); Korea und Taiwan haben die PvP- und Normal-Häuser. Preisindizes gibt es vorerst nur für Amerika."],
       },
       {
         q: "Wie aktuell sind sie?",

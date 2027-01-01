@@ -8,7 +8,7 @@ export const helpEs: HelpSection[] = [
     items: [
       {
         q: "¿De dónde salen los precios?",
-        a: ["De los datos de la casa de subastas de World of Warcraft Forever que publica Blizzard para América (US), Europa, Corea y Taiwán. América y Europa tienen 12 casas cada una (PvP, Normal, RP y RP-PvP; Alianza, Horda y Blackwater neutral); Corea y Taiwán tienen las de PvP y Normal. Los índices y resúmenes cubren América por ahora."],
+        a: ["De los datos de la casa de subastas de World of Warcraft Forever que publica Blizzard para América (US), Europa, Corea y Taiwán. América y Europa tienen 12 casas cada una (PvP, Normal, RP y RP-PvP; Alianza, Horda y Blackwater neutral); Corea y Taiwán tienen las de PvP y Normal. Los índices de precios cubren América por ahora."],
       },
       {
         q: "¿Están al día?",

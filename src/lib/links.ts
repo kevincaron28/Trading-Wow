@@ -18,6 +18,19 @@ export function itemUrl(house: number, itemId: number): string {
   return `${WEB_APP_URL}?house=${house}&item=${itemId}`;
 }
 
+/** The houses whose recaps have pages on kcaron.top (the kcaron repository's `recapHouses`), by house ID. */
+const RECAP_PAGES: Readonly<Record<number, string>> = { 113: "pvp-horde" };
+
+/**
+ * A recap's page on kcaron.top, or null when it has none: only the houses above, and a single day only while it is the
+ * newest (it lives on "Today's market", which changes every day). French pages for French, English ones otherwise.
+ */
+export function recapPageUrl(house: number, kind: "daily" | "weekly" | "monthly", key: string, newest: boolean, lang: Lang): string | null {
+  const slug = RECAP_PAGES[house];
+  if (!slug || (kind === "daily" && !newest)) return null;
+  return `https://kcaron.top${lang === "fr" ? "/fr" : ""}/goldcandle/recaps/${slug}/${kind === "daily" ? "today" : `${kind}-${key}`}/`;
+}
+
 /** GoldCandle's page on kcaron.top: what "Share this app" sends. */
 export function appPageUrl(lang: Lang): string {
   return lang === "fr" ? "https://kcaron.top/fr/goldcandle/" : "https://kcaron.top/goldcandle/";
