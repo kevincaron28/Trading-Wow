@@ -1085,23 +1085,23 @@ real goblin room.
   Watch numbers behind this: YouTube views, median: Blizzard news 251 (7 videos), raid prep 96 (3), daily 49 (9), price alert 48 (7).
 - [ ] **P30. Review against real news broadcasts (Kevin, Dec 31: "start reviewing latest videos, for a polish round, and comparer with
   bloomberg or other news broadcast and recommend upgarades"). Kevin, Jan 1, 12:10 AM: "Build both" (a, b, c and the six mistakes):
-  built as drafts 481 to 487, **waiting for his yes to merge**; d to j stay proposed. Looked at: 14 videos (Dec 22 to 31),
+  **merged Jan 1** on his "Merge them now" (PRs 481 to 487); first shows with them: raid prep and the daily of Jan 1; d to j stay proposed. Looked at: 14 videos (Dec 22 to 31),
   the watch curves, hourly prices, and the Internet Archive's TV pages of Bloomberg Surveillance (Nov 30), CNBC Closing Bell (Jul 14) and
   Fox Business (Jun 9): one picture a minute and the words, no sound or cuts. Stills: `/mnt/project-files/goldcandle-review-2027-01-01/`.
   Mistakes, worst first:
-  - [ ] **P30-1.** Dec 31's "biggest gainer" (Felblood Soul Bag, +55%) was only back at its usual price (17g, 7-day average 16g 60s) and 15% down
+  - [x] **P30-1.** Dec 31's "biggest gainer" (Felblood Soul Bag, +55%) was only back at its usual price (17g, 7-day average 16g 60s) and 15% down
     over seven days. One of the last five daily top items. Files: `media/produce.py`. Fixed by P30a (PR 481).
-  - [ ] **P30-2.** The card leaves while its number or item is read (daily Dec 29, 30, 31, raid prep and weekly Dec 29). Kevin picked these
+  - [x] **P30-2.** The card leaves while its number or item is read (daily Dec 29, 30, 31, raid prep and weekly Dec 29). Kevin picked these
     breaks on Dec 26, so keep them and move them into a pause. File: `studio3d/show3d.py` (`react_cuts`, `hold_breaks`). PR 484.
-  - [ ] **P30-3.** The hello still sits between headline and price on holidays, reset days and event days. File: `studio3d/show_script.py` (`hello_day`). Fixed by P30b (PR 482).
-  - [ ] **P30-4.** Raid prep's title said "pricier" (+3.9%) and its call "Little change". Files: `media/thumbnail.py`, `studio3d/show_verdicts.py`. PR 485.
-  - [ ] **P30-5.** Semaine en Or has no buy or sell call, and a filler line. File: `media/french.py`. PR 486.
-  - [ ] **P30-6.** "Gifts wrapped" closed 5 of the 14 videos; Mooncloth was the cooldown pick two days running (Dec 29, 30). File: `studio3d/line_bank.py`. PR 487.
+  - [x] **P30-3.** The hello still sits between headline and price on holidays, reset days and event days. File: `studio3d/show_script.py` (`hello_day`). Fixed by P30b (PR 482).
+  - [x] **P30-4.** Raid prep's title said "pricier" (+3.9%) and its call "Little change". Files: `media/thumbnail.py`, `studio3d/show_verdicts.py`. PR 485.
+  - [x] **P30-5.** Semaine en Or has no buy or sell call, and a filler line. File: `media/french.py`. PR 486.
+  - [x] **P30-6.** "Gifts wrapped" closed 5 of the 14 videos; Mooncloth was the cooldown pick two days running (Dec 29, 30). File: `studio3d/line_bank.py`. PR 487.
   Upgrades, best first (size, risk; the broadcast behind it):
-  - [ ] **P30a (PR 481).** The week behind the jump: seven-day line and usual price (M, low; Bloomberg's one-year chart beside the day's).
-  - [ ] **P30b (PR 482).** No hello on any Short; the holiday or reset goes to the date line and the goodbye (S, low; Fox: market first, name after).
+  - [x] **P30a (PR 481).** The week behind the jump: seven-day line and usual price (M, low; Bloomberg's one-year chart beside the day's).
+  - [x] **P30b (PR 482).** No hello on any Short; the holiday or reset goes to the date line and the goodbye (S, low; Fox: market first, name after).
     Ten curves lost 4 to 40 of 100 viewers during the hello; Dec 28, the first daily without it, kept about 75 at 15 s (43 views).
-  - [ ] **P30c (PR 483).** The reason in the headline, only when sales are 2x the usual, listings half of it, or a hotfix names the item: 18 of 80
+  - [x] **P30c (PR 483).** The reason in the headline, only when sales are 2x the usual, listings half of it, or a hotfix names the item: 18 of 80
     jumps of Dec 27 to 31, 25 of 201 quiet days. "Listings ran dry" on its own proves nothing: 61% of flat items lose three quarters of their listings in some hour of
     the day too (M, medium; CNBC "IBM craters after Q2 warning").
   - [ ] **P30d.** The big money story: most gold traded with a move of 8% or more (M, low; CNBC opens on names viewers own).
