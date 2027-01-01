@@ -23,7 +23,7 @@ post themselves from GitHub, without an assistant.
 | The question ending (G3) | The test stops by itself after Jan 3 | Jan 3 | Read it in `results-log.csv` (branch `results`). To keep it, Kevin picks; otherwise nothing to do |
 | The faction show at its new hour, and its price card (P28f) | Live | Sunday Jan 3 | One look at the video |
 | More Blizzard news (item 23, PR 500) | Live since Jan 1, 4:14 PM on Kevin's yes ("Yes, all three"): up to six news Shorts a day, posted by themselves | Blizzard's next WoW Forever post (none since Dec 21) | Look at the first hotfix video. To go back: repository variable `GOLDCANDLE_MORE_NEWS` = `off` |
-| Raid prep stopped by its own number check (Jan 1) | Fixed and tested: a raid bill between 5 and 10 percent down was refused, because Grix says "about 8 percent" and the card writes "−7.6%" | Kevin's yes to merge | After the merge, see the next hourly run make raid prep |
+| Raid prep stopped by its own number check (Jan 1) | Fixed and live since 4:33 PM on Kevin's yes (PR 508); the 4:48 PM run planned raid prep and started its render | Nothing | The title rounded 8.5% to "down 8%" while Grix says "about 9 percent": a small fix waits as a draft for Kevin's yes |
 | Player-made news (G2) | On; no story has passed its rules yet | The first three, for Kevin's OK | Each waits in a "Ready to post" issue |
 | A line for the podcasts in every video's description (N5, N7) | Merged Jan 1 (PR 497) | The next show | One look at its description |
 | New Facebook reels into their playlists (N3b) | By hand only | Now and then | Meta Business Suite, Content, Playlists |
