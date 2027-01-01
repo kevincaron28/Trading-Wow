@@ -40,6 +40,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 import broadcast_v2 as v2   # noqa: E402
+import shows                 # noqa: E402
 import goblin_kit as K      # noqa: E402
 
 W, H, FPS = 1920, 1080, 30
@@ -496,6 +497,7 @@ def metadata(p, key, notes_text=None, total=None) -> dict:
              "Prices are auction house estimates in game gold, not advice.",
              "Grix, Zip, Fenwick and Mags are AI anchors with AI voices.",
              "Live prices: search GoldCandle, free on Google Play: https://play.google.com/store/apps/details?id=top.kcaron.goldline",
+             f"This week as a podcast, GoldCandle Weekly on Spotify: {shows.PODCAST}",
              "The 30-second version of this week is on the channel's Shorts: https://www.youtube.com/@GrixGoldCandle"]
     text = "\n".join(desc).replace("<", "").replace(">", "")
     if len(text) > 5000:       # the figures list goes first, never the chapters or the disclosures

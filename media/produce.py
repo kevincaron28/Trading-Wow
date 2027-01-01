@@ -753,7 +753,7 @@ def metadata(ep):
     hook+="" if hook[-1:] in ".!?…" else "."
     about=shows.show(sk)["about"]
     desc=(f"{show} | {hook}\n{about}\n\n{first}\n{detail}\nMarket values and sales estimates; prices vary by auction house.\n\n"
-          f"Track prices, charts and alerts with GoldCandle on Android: {PLAY}\nRecaps: {RECAP}\nEvery GoldCandle show: {shows.CHANNEL}\n{disclosure} Independent fan project.\n\n{shows.hashtags(sk)}")
+          f"Track prices, charts and alerts with GoldCandle on Android: {PLAY}\nRecaps: {RECAP}\nEvery GoldCandle show: {shows.CHANNEL}\nGoldCandle Weekly, the podcast, on Spotify: {shows.PODCAST}\n{disclosure} Independent fan project.\n\n{shows.hashtags(sk)}")
     item=[str(story.get("title",""))] if kind in ("daily","weekly","alert","gap") and story.get("title") else []
     tags=shows.tags(sk,item)
     metric=f"{story['metric'].lower()} on {story['before_key'].title()}" if kind=="gap" else story["metric"]

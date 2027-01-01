@@ -15,6 +15,9 @@ Rule 1 of AI_HANDOFF.md holds: these lines say what each show is, never a number
 from __future__ import annotations
 
 CHANNEL = "https://www.youtube.com/@GrixGoldCandle"
+# The podcasts on Spotify (both live since Dec 25, 2026), named in every video's description.
+PODCAST = "https://open.spotify.com/show/6ikgHcuFjhaEnn03KXzGXa"      # GoldCandle Weekly, English
+PODCAST_FR = "https://open.spotify.com/show/1Eq1JEzRGodhXVpNFBb3Wf"   # Semaine en Or, French
 TAG_CHARS = 450          # YouTube refuses more than 500 characters of tags (a tag with a space counts 2 more)
 MAX_HASHTAGS = 10        # YouTube ignores every hashtag on a video that has more than 15
 

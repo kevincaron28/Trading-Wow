@@ -58,13 +58,13 @@ const TEXT = {
   en: {
     daily: "Daily recap", weekly: "Weekly recap", monthly: "Monthly recap",
     ledger: "GoldCandle 100", sector: "Biggest sector move", raid: "Raid consumables", volume: "Gold traded",
-    perDay: "/day", play: "GoldCandle on Google Play", guilded: "Guilded, the guild app", market: "Open the market",
+    perDay: "/day", play: "GoldCandle on Google Play", guilded: "Guilded, the guild app", market: "Open the market", recap: "Read the full recap",
     footer: "GoldCandle · WoW Forever auction house prices · not financial advice",
   },
   fr: {
     daily: "Récap du jour", weekly: "Récap de la semaine", monthly: "Récap du mois",
     ledger: "GoldCandle 100", sector: "Secteur le plus actif", raid: "Consommables de raid", volume: "Or échangé",
-    perDay: "/j", play: "GoldCandle sur Google Play", guilded: "Guilded, l'appli de guilde", market: "Ouvrir le marché",
+    perDay: "/j", play: "GoldCandle sur Google Play", guilded: "Guilded, l'appli de guilde", market: "Ouvrir le marché", recap: "Lire le récap au complet",
     footer: "GoldCandle · Prix de l'hôtel des ventes de WoW Forever · pas un conseil financier",
   },
 } as const;
@@ -130,6 +130,16 @@ export function webLink(base: string | undefined, house: number, item?: number):
   return u.toString();
 }
 
+/**
+ * The recap on kcaron.top, or null for a house without recap pages there (the kcaron repository's `recapHouses`). A
+ * daily opens "Today's market". A weekly or monthly opens the hub, where the newest one is on top: its own page only
+ * exists once the site is rebuilt, a few minutes after this post.
+ */
+export function recapPage(house: number, kind: RecapKind, lang: Lang): string | null {
+  if (house !== 113) return null;
+  return `https://kcaron.top${lang === "fr" ? "/fr" : ""}/goldcandle/recaps/${kind === "daily" ? "pvp-horde/today/" : ""}`;
+}
+
 /** Item names in a text, as Markdown links to their page (longest names first, each linked once). */
 export function linkItems(text: string, items: { id: number; name: string }[], link: (id: number) => string | null): string {
   let out = text;
@@ -180,7 +190,8 @@ export function buildMessage(r: RecapFile, lang: Lang, names: Names, images: rea
   ] as (Field | null | undefined)[]).filter((f): f is Field => !!f);
   // Two by two: Discord puts 3 inline fields in a row, so an empty one closes the first row after two.
   if (fields.length === 4) fields.splice(2, 0, { name: "​", value: "​", inline: true });
-  const linkLine = [`📱 [${app.label}](${app.url})`, market && `🌐 [${T.market}](${market})`, `🛡️ [${T.guilded}](${GUILDED_PLAY_URL})`].filter(Boolean).join("  ·  ");
+  const page = web ? recapPage(r.house, r.kind, lang) : null;
+  const linkLine = [page && `📖 [${T.recap}](${page})`, `📱 [${app.label}](${app.url})`, market && `🌐 [${T.market}](${market})`, `🛡️ [${T.guilded}](${GUILDED_PLAY_URL})`].filter(Boolean).join("  ·  ");
   const embed: Record<string, unknown> = {
     author: { name: BRAND, icon_url: AVATAR_URL },
     title: trim(`${T[r.kind]} · ${periodLabel(r, lang)} · ${names.house}`, 256),
