@@ -70,6 +70,10 @@ def hook(ep):
         return dict(headline=f"{name} costs {whole(p)} less on {side.title()}", kicker="FACTION GAP", big=f"{whole(p)} LESS", name=name,
                     note=f"ON {side}", art="daily-up")
     if kind == "raid":
+        if label == "RAID BILL":   # its gold (media/raid_bill.py, ROADMAP P30g)
+            c, night = s["change"], s["night"]
+            head = f"Raid night bill: {metric} for one of each, " + ("same as" if abs(c) < 1 else f"{'up' if c > 0 else 'down'} {whole(c)} since") + f" {night}"
+            return dict(headline=head, kicker="TONIGHT'S RAID BILL" if not ep.get("raid_on") else "RAID BILL", big=metric, name="One of each: flasks & potions", art="raid")
         if label == "RAID PREP INDEX" and p and abs(p) >= 1:
             # Jan 1 (ROADMAP P30-4): Dec 29's title said "gets pricier" at +3.9 percent and Grix's call "Little change"
             lead = "Raid night prices hold steady" if abs(p) < RAID_MOVE else f"Raid night gets {'pricier' if p > 0 else 'cheaper'}"

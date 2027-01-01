@@ -586,7 +586,7 @@ def raid_list(rows,catalog,idx,key,over=False):
     c=idx[3] if idx else None
     return dict(label="SHOPPING LIST",title="Raid shopping list" if over else "Tonight's shopping list",metric=f"TOP {len(rows)}",tone=tone(c) if number(c) else "gold",
                 note=("Busiest first" if not number(c) else f"Raid prep index {pct(c)} in 24h • busiest first"),
-                rows=[dict(key=name(catalog,item),label=gold(price),value=float(price),nobar=True,tone=(tone(ch) if number(ch) and abs(ch)>=1 else None))
+                rows=[dict(item=item,key=name(catalog,item),label=gold(price),value=float(price),nobar=True,tone=(tone(ch) if number(ch) and abs(ch)>=1 else None))
                       for item,sold,price,ch in rows],
                 voice=["Busiest on the list: ","Top of the list: ","Raiders buy most: "][shape(key,"shoplist",3)]+"; ".join(parts)+".")
 def alert_window(now):
@@ -880,6 +880,7 @@ def main():
         forum=(lambda f:json.loads((args.fixtures/("forum-"+f.replace("/","_"))).read_text())) if args.fixtures else news.fetch
         reason.attach(ep,lambda item:(get(f"h64/{HOUSE}/{int(item)%64}.json").get("items",{}).get(str(item)) or {}).get("h",[]),
                       lambda:reason.recent_posts(now,forum,news.TRACKER,news))
+    add_raid_bill(ep,lambda shard:get(f"h64/{HOUSE}/{shard}.json"))
     if args.kind!="alert":add_index_charts(ep,lambda:get(f"index/{HOUSE}.json"))
     add_item_info(ep,catalog,get)
     return finish(ep,args)
@@ -994,6 +995,12 @@ def add_candles(ep,load):
         if market_chart.true_extreme(s,ep["kind"],speech_gold):print("not the period's extreme:",s["title"],"->",s["voice"])
         # the week behind a daily's jump (market_chart.add_week, ROADMAP P30a)
         if market_chart.add_week(s,hours,ep["snapshot"],speech_gold,gold,shape(ep["key"],"usual",2),say=s is ep["scenes"][0]):print("week line",s["title"],s["week"],"->",s["voice"])
+def add_raid_bill(ep,load):
+    """Raid prep's bill in gold in place of its index points (media/raid_bill.py, P30g). Any trouble leaves the index."""
+    if not ep or ep.get("kind")!="raid":return
+    import raid_bill
+    try:print("raid bill",raid_bill.attach(ep,lambda item:(load(int(item)%64).get("items",{}).get(str(item)) or {}).get("h",[]),pct,tone,gold,short_gold,speech_gold,shape(ep["key"],"raidbill",2)))
+    except (OSError,ValueError,TypeError,KeyError,IndexError,StopIteration) as e:print("no raid bill:",type(e).__name__,e)
 def add_index_charts(ep,load):
     """The index's hourly line over the recap's period for each index card (index_chart.py), read once from the same file
     the recap took its two figures from. Any trouble, or a series that no longer gives those figures, leaves the card as it was."""
