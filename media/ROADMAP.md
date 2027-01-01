@@ -1086,7 +1086,7 @@ real goblin room.
   Watch numbers behind this: YouTube views, median: Blizzard news 251 (7 videos), raid prep 96 (3), daily 49 (9), price alert 48 (7).
 - [ ] **P30. Review against real news broadcasts (Kevin, Dec 31: "start reviewing latest videos, for a polish round, and comparer with
   bloomberg or other news broadcast and recommend upgarades"). Kevin, Jan 1, 12:10 AM: "Build both" (a, b, c and the six mistakes):
-  built as drafts 481 to 487, **waiting for his yes to merge**; d to j stay proposed.** Looked at: 14 videos (Dec 22 to 31),
+  built as drafts 481 to 487, **waiting for his yes to merge**; d to j stay proposed. Looked at: 14 videos (Dec 22 to 31),
   the watch curves, hourly prices, and the Internet Archive's TV pages of Bloomberg Surveillance (Nov 30), CNBC Closing Bell (Jul 14) and
   Fox Business (Jun 9): one picture a minute and the words, no sound or cuts. Stills: `/mnt/project-files/goldcandle-review-2027-01-01/`.
   Mistakes, worst first:
