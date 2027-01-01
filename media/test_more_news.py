@@ -112,13 +112,18 @@ class ForumTests(unittest.TestCase):
         first = {"id": 810, "topic_id": 78, "post_number": 1, "username": "Kaivax", "created_at": "2026-12-10T01:35:00Z", "cooked": ""}
         name = "WoW Forever Raid Items Update Incoming"
         ours = run([row(820, name, 347, live), row(810, name, 347, first)], at(14, 22), posts={820: live, 810: first})
-        self.assertEqual(told(ours[0])["scenes"][0]["title"], "Raid Items Update Incoming: update")
+        self.assertEqual(told(ours[0])["scenes"][0]["title"], "Follow-up: Raid Items Update Incoming")
         theirs = run([row(820, "when will raid items be fixed", 347, live)], at(14, 22), posts={820: live})
         self.assertEqual(told(theirs[0])["scenes"][0]["title"], "Blizzard answers players")
 
     def test_the_sentence_with_the_news(self):
-        p = {"cooked": "<p>We plan to share more on our process and our plans for future content.</p><p>Almost every encounter will have its health and damage reduced.</p>"}
-        self.assertEqual(m.gist(p), "Almost every encounter will have its health and damage reduced.")
+        # the shape of Dec 16's "Additional Raid Adjustments": five paragraphs of background before the change
+        p = {"cooked": "<p>We plan to share more on our process and our plans for future content. We do plan to discuss this on the next podcast.</p>"
+                       "<p>We’ve sent a number of hotfixes since last week to ease the raids.</p>"
+                       "<p>Starting tomorrow, we will roll out further reductions to the health and damage of almost every encounter.</p>"}
+        self.assertEqual(m.gist(p), "Starting tomorrow, we will roll out further reductions to the health and damage of almost every encounter.")
+        for pid, said in ((31357638, "We’ve now enabled the Hardcore ruleset"), (31387426, "will not be the norm going forward")):
+            self.assertIn(said, m.gist(REAL[pid]))
 
     def test_a_spell_named_like_an_item_gets_no_price(self):
         lines = [("Boss", "Ruinous Blight initial damage reduced by 10%."), ("Items", "Savory Turtle Stew now sells for 5 silver.")]

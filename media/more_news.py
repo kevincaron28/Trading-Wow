@@ -43,8 +43,11 @@ OTHER_GAMES = {171, 335, 353}
 NEWSY = re.compile(r"\b(will|won['’]t|going forward|plan(s|ned)?|intend(ed)?|intention|coming (soon|to|in|on|with|next)|tomorrow|next (week|month|patch)|"
                    r"launch(es|ed|ing)?|releas(es|ed|ing)|now live|no longer|now (available|open|enabled)|(opened|enabled|disabled|removed|added|changed|"
                    r"increased|reduced|lowered|raised|fixed|adjusted)|hotfix(es|ed)?|goes live|go live|begins?|starts on|opens)\b", re.I)
+# The best one says what changes: a "will", "now" or "starting" with a change in it.
+PLAINLY = re.compile(r"(?=.*(\bwill\b|\bwon['’]t\b|\bstarting\b|\bnow\b|\bno longer\b|\bgoing forward\b|\b(we|have|has)(['’]ve)? (enabled|opened)\b))"
+                     r"(?=.*\b(reduc|increas|adjust|chang|fix|roll|remov|add(ed|ing)?\b|enabl|open|live\b|launch|affect|lost\b|available|releas|replac|restor|lower|rais))", re.I | re.S)
 # ... but not one about what Blizzard will say, watch or think about.
-TALK = re.compile(r"\b(share|talk|say|hear|read|learn|tell you|know) (you )?more\b|\bthoughts\b|\bfeedback\b|\bkeep (an eye|you)\b|\bcontinue to (monitor|watch|listen|look)\b|"
+TALK = re.compile(r"\bpodcast\b|\b(ready|plan|want|like) to (share|discuss|talk)\b|\b(share|talk|say|hear|read|learn|tell you|know) (you )?more\b|\bthoughts\b|\bfeedback\b|\bkeep (an eye|you)\b|\bcontinue to (monitor|watch|listen|look)\b|"
                   r"\bstay tuned\b|\b(more|further) (information|details|updates?)\b", re.I)
 NOT_NEWS = re.compile(r"\bnew (video|trailer)\b|\bhighlight(s|ing)\b|\b(did|does|do|is|are|was|were)(n['’]t| not)\b|\bnever\b|\binterview\b", re.I)
 HOTFIXED = re.compile(r"\bhotfixed\b", re.I)
@@ -123,7 +126,8 @@ def fit(post, names, want, most=MOST):
     """The changes of a post one Short says, out of the ones want(head, text) asks for: what touches people's gold first (an item
     we track, then GOLD), then the post's own order, as many as there is time for (at least one)."""
     every, _ = news.entries([post], names, limit=999, only=want)
-    every.sort(key=lambda e: (0 if e[2] else 1, 0 if not isinstance(e[1], list) and GOLD.search(e[1]) else 1))
+    spell = lambda e: not isinstance(e[1], list) and re.search(r"\bspell\b", e[1], re.I)   # a monster's "Drink Healing Potion spell" sells nothing
+    every.sort(key=lambda e: (0 if e[2] and not spell(e) else 1, 0 if not isinstance(e[1], list) and GOLD.search(e[1]) and not spell(e) else 1))
     out, used, heads = [], 0.0, set()
     for e in every:
         t = _seconds(e, heads)
@@ -153,13 +157,14 @@ def _reply(row, ours=()) -> bool:
 
 def gist(post) -> str | None:
     """The whole sentence of a post that says the news, in Blizzard's words, cleaned by the same rules as news.summary: the first
-    one that is NEWSY and not only about talking (TALK), up to 30 words, or up to 42 when there is no shorter one."""
+    one that says a change PLAINLY, else the first NEWSY one, never one only about talking (TALK); up to 30 words, or up to 42 when
+    there is no shorter one."""
     pr = news._Prose(); pr.feed(post.get("cooked", "") or "")
-    for most in (30, 42):
+    for most, kind in ((30, PLAINLY), (42, PLAINLY), (30, NEWSY), (42, NEWSY)):
         for para in pr.paras:
             for sent in re.split(r"(?<=[.!?])\s+", para):
                 s = news.summary([dict(cooked=f"<p>{sent}</p>")], words=most)
-                if s and NEWSY.search(s) and not TALK.search(s): return s
+                if s and kind.search(s) and not TALK.search(s): return s
     return None
 
 
@@ -212,7 +217,7 @@ def _say(row, post, said, lines, ours=()):
         heads = [h for h in _heads(said, lines) if news.is_class(h)][:2]
         if heads and not any(h.lower() in title.lower() for h in heads): say = dict(title=f"{_bare(title)}: {' and '.join(heads)}")
     elif label == "BLUE POST" and (row.get("post_number") or 1) > 1:
-        say = dict(title=f"{_bare(title)}: update")
+        say = dict(title=f"Follow-up: {_bare(title)}")
     if not said: say["gist"] = gist(post)
     return say
 
