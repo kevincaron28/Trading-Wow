@@ -20,6 +20,7 @@ import argparse, datetime as dt, io, json, os, pathlib, re, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 ART = HERE / "thumb-art"
+RAID_MOVE = 5.0              # raid prices that move less are "little change", as Grix's call says (studio3d/show_verdicts.py RAID_MOVE)
 BIG, HUGE = 30.0, 100.0      # percent: a big move, and more than double
 TITLE_MAX = 100              # YouTube's limit
 COVER = "title-frame.jpg"   # frame 0 of the video, saved by studio3d/show3d.py compose
@@ -55,13 +56,14 @@ def hook(ep):
     s, kind = ep["scenes"][0], ep["kind"]
     name, metric, label, p = str(s.get("title", "")), str(s.get("metric", "")), str(s.get("label", "")), pct(s.get("metric"))
     way = "down" if s.get("tone") == "down" else "up"
+    why = f" {s['why']['clause']}" if s.get("why") else ""   # what else moved with it, only when shown (media/reason.py)
     if kind in ("daily", "weekly") and p:
         when = "this week" if kind == "weekly" else "in a day"
-        move = f"{name} {verb(p)}" + ("" if p > HUGE else f" {whole(p)}") + f" {when}"
+        move = f"{name} {verb(p)}" + ("" if p > HUGE else f" {whole(p)}") + f" {when}" + why
         return dict(headline=move, kicker=label + (" THIS WEEK" if kind == "weekly" else " TODAY"), big=signed(p), name=name, art=f"{kind}-{way}")
     if kind == "alert" and p:
         side = "above" if p > 0 else "below"
-        return dict(headline=f"{name} is {whole(p)} {side} its 7-day average", kicker="PRICE ALERT", big=signed(p), name=name,
+        return dict(headline=f"{name} is {whole(p)} {side} its 7-day average{why}", kicker="PRICE ALERT", big=signed(p), name=name,
                     note="VS 7-DAY AVERAGE", art=f"alert-{way}")
     if kind == "gap" and label.startswith("CHEAPER ON ") and p:
         side = label[len("CHEAPER ON "):]
@@ -69,7 +71,9 @@ def hook(ep):
                     note=f"ON {side}", art="daily-up")
     if kind == "raid":
         if label == "RAID PREP INDEX" and p and abs(p) >= 1:
-            return dict(headline=f"Raid night gets {'pricier' if p > 0 else 'cheaper'}: flasks and potions {'up' if p > 0 else 'down'} {whole(p)}",
+            # Jan 1 (ROADMAP P30-4): Dec 29's title said "gets pricier" at +3.9 percent and Grix's call "Little change"
+            lead = "Raid night prices hold steady" if abs(p) < RAID_MOVE else f"Raid night gets {'pricier' if p > 0 else 'cheaper'}"
+            return dict(headline=f"{lead}: flasks and potions {'up' if p > 0 else 'down'} {whole(p)}",
                         kicker="RAID PREP PRICES", big=signed(p), name="Flasks, elixirs & potions", art="raid")
         return dict(headline="Raid night shopping list: today's flask and potion prices", kicker="RAID PREP", big="SHOPPING LIST",
                     name="Flasks, elixirs & potions", art="raid")

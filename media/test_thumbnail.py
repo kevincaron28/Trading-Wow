@@ -16,6 +16,10 @@ CASES = {
     "Gold News | Icecap more than doubles in a day | WoW Forever, Dec 19": ep("daily", "TOP GAINER", "Icecap", "+140%", "up"),
     "Price Alert | Icecap is 35% below its 7-day average | WoW Forever, Dec 19": ep("alert", "PRICE WATCH", "Icecap", "−35%", "down"),
     "Raid Prep | Raid night gets cheaper: flasks and potions down 11% | WoW Forever, Dec 19": ep("raid", "RAID PREP INDEX", "Flasks, elixirs and potions", "−11%", "down"),
+    "Raid Prep | Raid night gets pricier: flasks and potions up 5% | WoW Forever, Dec 19": ep("raid", "RAID PREP INDEX", "Flasks, elixirs and potions", "+5.0%", "up"),
+    # Dec 29's show: the title said "gets pricier" and Grix's call "Little change" (ROADMAP P30-4)
+    "Raid Prep | Raid night prices hold steady: flasks and potions up 4% | WoW Forever, Dec 19": ep("raid", "RAID PREP INDEX", "Flasks, elixirs and potions", "+3.9%", "up"),
+    "Raid Prep | Raid night prices hold steady: flasks and potions down 2% | WoW Forever, Dec 19": ep("raid", "RAID PREP INDEX", "Flasks, elixirs and potions", "−2.1%", "down"),
     "Raid Prep | Raid night shopping list: today's flask and potion prices | WoW Forever, Dec 19": ep("raid", "RAID CONSUMABLES", "Sold in the last 24 hours", "221K", "up"),
     "Faction Gap | Dark Iron Bar costs 26% less on Alliance | WoW Forever, Dec 19": ep("gap", "CHEAPER ON ALLIANCE", "Dark Iron Bar", "26% LESS"),
     "Blizzard News | A Letter From the WoW Forever Team | Dec 19": ep("news", "BLUE POST", "A Letter From the WoW Forever Team", "NEW"),
@@ -58,6 +62,8 @@ class Shows(unittest.TestCase):
     def test_title_opens_with_the_show(self):
         import shows
         for e in CASES.values(): self.assertTrue(T.title(e).startswith(shows.name(e["kind"]) + " | "), T.title(e))
+        import pathlib, sys; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "studio3d")); import show_verdicts as V
+        self.assertEqual(T.RAID_MOVE, V.RAID_MOVE)   # the title and Grix's call change their words at the same move
         long = T.title(ep("raid", "TOP GAINER", "The Very Long Name of Something " * 5, "+41%", "up"))
         self.assertTrue(long.startswith("Raid Prep | ")); self.assertLessEqual(len(long), 100)
 
