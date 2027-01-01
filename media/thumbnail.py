@@ -20,6 +20,7 @@ import argparse, datetime as dt, io, json, os, pathlib, re, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 ART = HERE / "thumb-art"
+RAID_MOVE = 5.0              # raid prices that move less are "little change", as Grix's call says (studio3d/show_verdicts.py RAID_MOVE)
 BIG, HUGE = 30.0, 100.0      # percent: a big move, and more than double
 TITLE_MAX = 100              # YouTube's limit
 COVER = "title-frame.jpg"   # frame 0 of the video, saved by studio3d/show3d.py compose
@@ -69,7 +70,9 @@ def hook(ep):
                     note=f"ON {side}", art="daily-up")
     if kind == "raid":
         if label == "RAID PREP INDEX" and p and abs(p) >= 1:
-            return dict(headline=f"Raid night gets {'pricier' if p > 0 else 'cheaper'}: flasks and potions {'up' if p > 0 else 'down'} {whole(p)}",
+            # Jan 1 (ROADMAP P30-4): Dec 29's title said "gets pricier" at +3.9 percent and Grix's call "Little change"
+            lead = "Raid night prices hold steady" if abs(p) < RAID_MOVE else f"Raid night gets {'pricier' if p > 0 else 'cheaper'}"
+            return dict(headline=f"{lead}: flasks and potions {'up' if p > 0 else 'down'} {whole(p)}",
                         kicker="RAID PREP PRICES", big=signed(p), name="Flasks, elixirs & potions", art="raid")
         return dict(headline="Raid night shopping list: today's flask and potion prices", kicker="RAID PREP", big="SHOPPING LIST",
                     name="Flasks, elixirs & potions", art="raid")
