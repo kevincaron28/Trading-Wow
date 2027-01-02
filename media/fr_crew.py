@@ -119,12 +119,13 @@ def seek(out):
         row = sorted((s for s in speakers if s["kind"] == k), key=lambda s: (-min(10, s["seconds"]), -AGES[k].index(s["age"]), -min(c["snr_db"] for c in s["clips"])))
         for i, s in enumerate(row[:n], 1):
             cid = f"{k}{i}"; a = []
-            for c in s["clips"]: a += ["-i", str(c["f"])]
+            for c in s["clips"]:   # the dead air at each clip's ends would teach the clone long pauses
+                w = c["f"].with_suffix(".wav"); G.ff("-i", str(c["f"]), "-af", TRIM, str(w)); a += ["-i", str(w)]
             m = len(s["clips"]); G.ff(*a, "-filter_complex", "".join(f"[{j}:a]aresample=24000,aformat=channel_layouts=mono,loudnorm=I=-20:TP=-2,aresample=24000,apad=pad_dur=0.35[a{j}];" for j in range(m)) + "".join(f"[a{j}]" for j in range(m)) + f"concat=n={m}:v=0:a=1[o]", "-map", "[o]", "-ar", "24000", str(refs / f"{cid}.wav"))
             end = lambda t: t.strip() if t.strip()[-1:] in ".!?" else t.strip() + "."
             picks[cid] = dict(s, clips=[{x: v for x, v in c.items() if x != "f"} for c in s["clips"]], text=" ".join(end(c["text"]) for c in s["clips"]))
             print(cid, picks[cid], flush=True)
-    for f in refs.glob("c-*.mp3"): f.unlink()
+    for f in refs.glob("c-*"): f.unlink()
     jwrite(refs / "seek.json", dict(dataset=REPO, revision=info.sha, license="CC0-1.0 (Mozilla Common Voice)", ages=dict(seen), speakers=len(speakers), picks=picks))
 
 

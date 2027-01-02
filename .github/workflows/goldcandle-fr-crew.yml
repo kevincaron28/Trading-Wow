@@ -28,7 +28,13 @@ jobs:
           python-version: '3.11'
       - id: phase
         run: |
-          pip install -q numpy faster-whisper "av<15" huggingface_hub pyarrow
+          pip install -q numpy faster-whisper "av<19" huggingface_hub pyarrow
+          python - <<'PY'   # does the recogniser open a file at all? (PyAV 19.2, Jan 1, 2027, broke faster-whisper 1.2.1)
+          import wave
+          from faster_whisper import WhisperModel
+          with wave.open("/tmp/s.wav", "wb") as w: w.setparams((1, 2, 16000, 0, "NONE", "")); w.writeframes(bytes(32000))
+          list(WhisperModel("tiny", device="cpu", compute_type="int8").transcribe("/tmp/s.wav", language="fr")[0]); print("recogniser ok")
+          PY
           echo "phase=$(python media/fr_crew.py phase)" >> "$GITHUB_OUTPUT"
       - name: The Quebec clones and the goblin colours
         if: steps.phase.outputs.phase == 'candidates'
@@ -95,7 +101,7 @@ jobs:
           "$RUNNER_TEMP/ov/bin/python" media/fr_crew.py convert "$IN" "$OUT" ${{ matrix.who }}
       - name: Tone, loudness, French word check, pace
         run: |
-          pip install -q numpy faster-whisper "av<15"
+          pip install -q numpy faster-whisper "av<19"
           python media/fr_crew.py refs "$IN" "$OUT" ${{ matrix.who }}
       - name: Each candidate reads its goblin's line (Qwen3-TTS Base)
         run: |
@@ -126,7 +132,7 @@ jobs:
       - run: |
           sudo rm -f /var/lib/man-db/auto-update
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
-          pip install -q numpy faster-whisper "av<15"; mkdir -p "$OUT"
+          pip install -q numpy faster-whisper "av<19"; mkdir -p "$OUT"
       - uses: actions/download-artifact@v4
         if: env.PHASE == 'candidates'
         with:
