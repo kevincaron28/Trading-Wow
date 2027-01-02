@@ -1,0 +1,28 @@
+name: GoldCandle website build
+# The website's copy of the app (the plain build, no ad code) at release 1.10.0, printed in the run log for the kcaron
+# repository's vendor/goldcandle. Temporary branch, never merged; publishes nothing.
+on:
+  push:
+    branches: ['claude/site-build-1.10.0']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 42060f68ca6c55064654ca781525aa558c5a59da
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: |
+          if grep -rqE "requestConsentInfo|showBanner" dist; then echo "ad code in the website build"; exit 1; fi
+          tar -C dist -cJf site.tar.xz .
+          sha256sum site.tar.xz | sed 's/^/SHA /'
+          ls -la site.tar.xz
+          base64 -w 4000 site.tar.xz | sed 's/^/SITE /'
