@@ -15,9 +15,15 @@ run-name: Post recap ${{ github.event.client_payload.house || inputs.house }} ${
 # the new recap. Both steps may fail without failing the run: the VM counts a successful run as "posted to Discord", and
 # a failed one would be posted again.
 #
+# Before the rebuild, media/recap_share.py draws the picture a shared link to that recap shows (1200 x 630, English and
+# French, from the same recap file) and uploads it to R2, recap/<house>/share/. Every one of its steps may fail or run out
+# of time without failing the run: the page then keeps its general picture. Off: variable GOLDCANDLE_RECAP_SHARE = off.
+#
 # Secrets: DISCORD_RECAP_WEBHOOK (the channel's webhook), RECAP_AI_API_KEY (optional, the summary model's key),
 # KCARON_DEPLOY_HOOK (optional, the kcaron Pages project's deploy hook URL).
-# Variables (optional): RECAP_AI_BASE_URL, RECAP_AI_MODEL, GOBLIN_LINKS_LIVE, GOBLIN_APP_URL, GOBLIN_WEB_URL, DISCORD_RECAP_LANG.
+# R2_* (as collect.yml, for the share pictures).
+# Variables (optional): RECAP_AI_BASE_URL, RECAP_AI_MODEL, GOBLIN_LINKS_LIVE, GOBLIN_APP_URL, GOBLIN_WEB_URL, DISCORD_RECAP_LANG,
+# GOLDCANDLE_RECAP_SHARE.
 
 on:
   repository_dispatch:
@@ -127,6 +133,29 @@ jobs:
             mkdir -p "$HOUSE" && cp "../site-text/$KIND-$KEY.json" "$HOUSE/" && git add -A && git commit -qm "Recap text $HOUSE $KIND $KEY" || exit 0
           done
           exit 1
+      - name: Python for the share pictures
+        id: python
+        if: vars.GOLDCANDLE_RECAP_SHARE != 'off'
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Draw the recap's share pictures (uploaded to R2 unless this is a dry run)
+        if: vars.GOLDCANDLE_RECAP_SHARE != 'off' && steps.python.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 4
+        run: |
+          pip install -q Pillow numpy
+          args=(); [ -n "$DRY" ] || args=(--r2 --missing)
+          # Into a folder of its own, kept in the artifact; the Discord post above is already out.
+          python media/recap_share.py data --house "$HOUSE" --kind "$KIND" --key "$KEY" --out recap-images/share "${args[@]}"
+        env:
+          GOLDCANDLE_RECAP_SHARE: ${{ vars.GOLDCANDLE_RECAP_SHARE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
       - name: Rebuild kcaron.top
         if: env.DRY == ''
         continue-on-error: true
