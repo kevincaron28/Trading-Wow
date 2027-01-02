@@ -47,6 +47,39 @@ class Score(unittest.TestCase):
         self.assertIsNone(T.scene(dict(last, end=END - 3 * DAY), rows(100000, 88000), END, produce.short_gold)[0])
 
 
+class Card(unittest.TestCase):
+    """Yesterday's card beside Grix (ROADMAP P30e): the follow-up's own traced figures and the item's real hours, or the strap."""
+    def test_it_shows_the_straps_figures_and_the_hours_between_them(self):
+        H = END // 3600; real = rows(100000, 88000) + [[h, 95000, 95000, 40, 30, 1, 95000] for h in range(H - 23, H - 6)]
+        s, _ = T.scene(T.call(timeline()), real, END, produce.short_gold); c = s["card"]; line = c["price_line"]
+        for k in ("title", "metric", "before", "after", "before_label", "after_label", "tone"): self.assertEqual(c[k], s[k])
+        self.assertEqual((line["rows"][0], line["rows"][-1], line["start"], line["spoken"]), ([H - 24, 100000], [H, 88000], 100000, 88000))
+        self.assertTrue(all([h, v] in [[r[0], r[2]] for r in real] for h, v in line["rows"])); self.assertEqual(c["note"], "His call: sell")
+
+    def test_too_few_hours_give_bars_and_trouble_gives_the_strap(self):
+        s, _ = T.scene(T.call(timeline()), rows(100000, 88000), END, produce.short_gold)
+        self.assertNotIn("price_line", s["card"]); self.assertEqual((s["card"]["before_key"], s["card"]["after_key"]), ("YESTERDAY", "NOW"))
+        was, T.card = T.card, lambda *a: 1 / 0
+        try: s, _ = T.scene(T.call(timeline()), rows(100000, 88000), END, produce.short_gold)
+        finally: T.card = was
+        self.assertEqual(s["metric"], "−12%"); self.assertNotIn("card", s)
+
+    def test_off_is_exactly_the_old_follow_up_and_the_words_never_change(self):
+        def made():
+            ep = episode(); T.attach(ep, "2026-12-25", lambda i: rows(100000, 88000, ep["snapshot"]), produce.short_gold, lambda: timeline(end=ep["snapshot"] - DAY)); return ep
+        with_it = made(); os.environ["GOLDCANDLE_CALL_CARD"] = "off"
+        try: without = made()
+        finally: os.environ.pop("GOLDCANDLE_CALL_CARD")
+        self.assertNotIn("card", without["yesterday"]); self.assertEqual({k: v for k, v in with_it["yesterday"].items() if k != "card"}, without["yesterday"])
+        a, b = (S.build({"daily": x}, mode="short") for x in (with_it, without))   # so it adds no time and costs no story
+        self.assertEqual([(x["voice"], x["shot"], x["role"]) for x in a["beats"]], [(x["voice"], x["shot"], x["role"]) for x in b["beats"]])
+
+    def test_the_icon_comes_along_without_its_line_of_text(self):
+        ep = dict(scenes=[], yesterday=dict(card=dict(item="7080", title="Essence of Water")))
+        produce.add_item_info(ep, {"7080": ["Essence of Water", "", 2, 7, 10, "132852"]}, lambda p: {})
+        self.assertEqual(ep["yesterday"]["card"]["icon"], "132852"); self.assertNotIn("about", ep["yesterday"]["card"])
+
+
 class Attach(unittest.TestCase):
     def test_no_trouble_ever_stops_the_daily(self):
         plain = episode()

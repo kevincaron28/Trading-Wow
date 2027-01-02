@@ -996,6 +996,8 @@ def add_item_info(ep,catalog,get):
     import item_info
     try:item_info.attach(ep,catalog,lambda shard:get(f"tip/{shard}.json"))
     except (OSError,ValueError,KeyError,TypeError) as e:print("no item info:",e)
+    c=((ep or {}).get("yesterday") or {}).get("card")   # yesterday's card beside Grix: the icon only, its line of text would squeeze the chart
+    if c:item_info.attach(dict(scenes=[c]),catalog,lambda shard:{});c.pop("about",None)
 def add_candles(ep,load):
     """The real hourly price line for the price stories (market_chart.py). Any trouble leaves the card as it was."""
     import market_chart

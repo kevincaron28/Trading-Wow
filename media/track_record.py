@@ -10,6 +10,8 @@ Where each part comes from (rule 1 of media/AI_HANDOFF.md, nothing is estimated 
     artifact, only when a scheduled run on main made it and it is up on YouTube (publish.py's "posted" label). A sample or a
     show nobody saw is never quoted;
   * the price then: that story's own price, and only when the item's hourly rows still give exactly that price for that hour;
+  * the card beside Grix while he says it (ROADMAP P30e; card below, GOLDCANDLE_CALL_CARD=off): those two prices and the hourly rows
+    between them;
   * the price now: the same measure (middle price of 7 hours, collector/weekly.ts smoothAt) at the end of today's 24 hours.
 
 It can never hold a show up: any trouble, a slow download, no call or a price that doesn't trace means `attach` leaves the
@@ -104,6 +106,30 @@ def score(action, then, now):
     return p, "right" if ("up" if p > 0 else "down") == SCORED[action] else "wrong"
 
 
+def card_on(env=None):
+    return (env if env is not None else os.environ).get("GOLDCANDLE_CALL_CARD", "on").strip().lower() not in ("off", "0", "no", "false")
+
+
+def card(s, hours, then, end):
+    """The follow-up as a card beside Grix while he says it (ROADMAP P30e, Jan 2, 2027; studio3d/show3d.py call_card): the same
+    figures as the strap it stands in for, the call itself, and the item's real hourly line from the call to now when its rows
+    have most of those hours (market_chart.py); else the two prices as bars."""
+    c = {k: s[k] for k in ("label", "title", "metric", "tone", "before", "after", "before_label", "after_label", "item")}
+    c.update(before_key="YESTERDAY", after_key="NOW", note=f"His call: {s['said']}")
+    first, last = then // 3600, end // 3600; rows = [r for r in market_chart.series(hours, end) if r[0] >= first]
+    if len(rows) >= (last - first) / 2 and rows[-1][0] >= last - 2:
+        c["price_line"] = dict(kind="call", end=end, span=[first, last], rows=rows, spoken=s["after"], start=s["before"],
+                               start_name="YESTERDAY'S PRICE", end_hours=[last - market_chart.SMOOTH + 1, last], end_name=market_chart.DAY_END)
+    return c
+
+
+def with_card(s, hours, then, end):
+    """The follow-up's scene with its card, unless it is switched off; any trouble leaves the strap, never costs the follow-up."""
+    if not card_on(): return s
+    try: return dict(s, card=card(s, hours, then, end))
+    except Exception as e: print(f"track record: no card ({type(e).__name__}: {str(e)[:200]})"); return s
+
+
 def scene(last, hours, end, gold):
     """The follow-up's scene (its strap and its facts; studio3d/show_script.py writes the line), or None with the reason."""
     if not 12 * 3600 <= end - last["end"] <= 40 * 3600: return None, "yesterday's prices aren't about a day old"
@@ -112,10 +138,10 @@ def scene(last, hours, end, gold):
     if abs(then - last["price"]) > last["price"] * .001: return None, f"its rows say {gold(then)}, the show said {gold(last['price'])}"
     p, how = score(last["action"], then, now)
     metric = "FLAT" if how == "flat" else f"{'+' if p > 0 else '−'}{abs(p)}%"
-    return dict(label="YESTERDAY'S CALL", title=last["title"], metric=metric, tone="gold" if how == "flat" else "up" if p > 0 else "down",
+    return with_card(dict(label="YESTERDAY'S CALL", title=last["title"], metric=metric, tone="gold" if how == "flat" else "up" if p > 0 else "down",
                 before=then, after=now, before_label=gold(then), after_label=gold(now), strap_title=f"{last['title']}, {gold(then)} to {gold(now)}",
                 item=last["item"], call=last["action"], said=SAID[last["action"]], percent=abs(p), way="up" if p > 0 else "down", how=how,
-                voice="", note=f"Prices at {dt.datetime.fromtimestamp(last['end'], dt.timezone.utc):%Y-%m-%d %H:%MZ} and {dt.datetime.fromtimestamp(end, dt.timezone.utc):%Y-%m-%d %H:%MZ}"), ""
+                voice="", note=f"Prices at {dt.datetime.fromtimestamp(last['end'], dt.timezone.utc):%Y-%m-%d %H:%MZ} and {dt.datetime.fromtimestamp(end, dt.timezone.utc):%Y-%m-%d %H:%MZ}"), hours, last["end"], end), ""
 
 
 # ---------------------------------------------------------------- the running score (ROADMAP P30f)

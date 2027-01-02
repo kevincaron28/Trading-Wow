@@ -30,7 +30,7 @@ INK = (8, 14, 24)
 SS = 2                                                      # supersampling of the line and area
 NARROW = 420      # a plot narrower than this (the card beside a goblin) has no room for words on the line
 CLEAR = 6         # px between a line's name and the line itself; closer than that it is left out on a narrow plot
-SHORT = {"7-DAY AVERAGE": "7-DAY AVG", "24 HOURS AGO": "24H AGO", "USUAL THIS WEEK": "USUAL"}
+SHORT = {"7-DAY AVERAGE": "7-DAY AVG", "24 HOURS AGO": "24H AGO", "USUAL THIS WEEK": "USUAL", "YESTERDAY'S PRICE": "YESTERDAY"}
 PAST = (124, 140, 166)   # the days before, on a daily's week line (market_chart.add_week)
 _cache: dict = {}
 

@@ -1146,6 +1146,10 @@ real goblin room.
     Built Jan 1 as a draft (Kevin: "continue with all the work"): it leads the daily and the biggest mover comes second; no such item, no change.
     `produce.big_money`, off with `GOLDCANDLE_BIG_MONEY=off`. Picture: `goldcandle-built-2027-01-01b/1`. Merged Jan 1 (Kevin: "Yes, do both").
   - [ ] **P30e.** Yesterday's card beside Grix from the first second (M, low; CNBC's guest and chart side by side).
+    Built Jan 2, 2027 as a draft (Kevin: "do the show"): while Grix opens on yesterday's call, that item's card (price then, now, the move,
+    its hours between) stands beside him in place of the strap; same words, same seconds, no extra render time, and today's hook still
+    comes right after. `show3d.call_card`, off with `GOLDCANDLE_CALL_CARD=off`. Look at: the first 6 seconds of the next daily, and the share still
+    watching there against P28's note. Picture: `goldcandle-show-ideas-2027-01-02/4 yesterday's card`.
   - [ ] **P30f.** Grix's running score of calls, misses too (S, low).
     Built Jan 2, 2027 as a draft (Kevin: "do the show"): "LAST 7 CALLS JUDGED 4 RIGHT 2 WRONG 1 FLAT" on the strap of yesterday's call, from the
     third judged call on, on screen only. Each daily carries the calls judged on air in its own plan (`track_record.keep_score`). Off with
