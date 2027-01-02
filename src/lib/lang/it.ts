@@ -515,7 +515,7 @@ export const it: Record<MessageKey, string> = {
   basketName: "Tutta la lista",
   basketCount: "{n} oggetti su {total}",
   basketWeight: "conta {pct}",
-  basketHow: "La variazione media degli oggetti di questa lista. Più oro un oggetto muove al giorno, più conta, e nessuno conta più di un quarto: un oggetto raro non può falsare il numero. In una lista di quattro oggetti o meno contano tutti allo stesso modo. Gli indici GoldCandle pesano gli oggetti nello stesso modo.",
+  basketHow: "La variazione media degli oggetti di questa lista. Più oro un oggetto muove al giorno, più conta, e nessuno conta più di un quarto: un oggetto raro non può falsare il numero. In una lista di quattro oggetti o meno contano tutti allo stesso modo.",
   basketFew: "Troppo pochi oggetti di questa lista hanno un prezzo con cui confrontare in questo periodo.",
   basketLeftOut: "Esclusi, senza prezzo con cui confrontare: {n}",
   periodDay: "nella giornata",

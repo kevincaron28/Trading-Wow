@@ -515,7 +515,7 @@ export const pt: Record<MessageKey, string> = {
   basketName: "Lista inteira",
   basketCount: "{n} de {total} itens",
   basketWeight: "conta {pct}",
-  basketHow: "A variação média dos itens desta lista. Quanto mais ouro um item movimenta por dia, mais ele conta, e nenhum conta mais de um quarto, então um item raro não distorce o número. Numa lista de quatro itens ou menos, todos contam igual. Os índices do GoldCandle pesam os itens do mesmo jeito.",
+  basketHow: "A variação média dos itens desta lista. Quanto mais ouro um item movimenta por dia, mais ele conta, e nenhum conta mais de um quarto, então um item raro não distorce o número. Numa lista de quatro itens ou menos, todos contam igual.",
   basketFew: "Poucos itens desta lista têm um preço para comparar neste período.",
   basketLeftOut: "Fora da conta, sem preço para comparar: {n}",
   periodDay: "no dia",

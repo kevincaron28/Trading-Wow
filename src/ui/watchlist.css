@@ -12,7 +12,7 @@
 .wl-move button:hover:not(:disabled) { color: var(--text); }
 .menu-list button.danger { color: var(--down); }
 /* The whole list's change (src/lib/basket.ts), above its items. */
-.basket-row { width: 100%; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 10px 6px 10px 16px; border: 0; border-bottom: 1px solid var(--border); background: var(--surface); color: inherit; text-align: left; }
+.basket-row { width: 100%; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; border: 0; border-bottom: 1px solid var(--border); background: var(--surface); color: inherit; text-align: left; }
 .basket-row .name { display: inline-flex; align-items: center; gap: 2px; }
 .basket-row .name .icon { color: var(--muted); }
 .basket-row .pill { min-width: 84px; box-sizing: border-box; }
