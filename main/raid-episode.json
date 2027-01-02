@@ -1,0 +1,90 @@
+{
+  "type": "RAID MARKET",
+  "date": "JAN 02, 2027",
+  "period": "24H • ENDS 12:00 UTC",
+  "house": "US • PVP HORDE",
+  "filename": "goldcandle-113-raid-2027-01-02",
+  "kind": "raid",
+  "key": "2027-01-02",
+  "snapshot": 1798891200,
+  "source": "https://data.kcaron.top/recap/113/daily-2027-01-02.json",
+  "scenes": [
+    {
+      "label": "RAID BILL",
+      "title": "Tonight's raid bill",
+      "metric": "44g 76s",
+      "tone": "down",
+      "before": 466970,
+      "after": 447571,
+      "before_label": "46g 69s 70c",
+      "after_label": "44g 75s 71c",
+      "before_key": "FRIDAY'S RAID",
+      "after_key": "TONIGHT",
+      "change": -4.2,
+      "told": "1 gold, 94 silver less than on Friday",
+      "night": "Friday",
+      "voice": "Raid prep report. Tonight's list, one of each: 44 gold, 76 silver, 1 gold, 94 silver less than on Friday.",
+      "note": "One of each on the list • −4.2% since Friday's raid night"
+    },
+    {
+      "label": "RAID CONSUMABLES",
+      "title": "Sold in the last 24 hours",
+      "metric": "264K",
+      "tone": "up",
+      "note": "Flasks, elixirs and potions • +13% vs the day before",
+      "voice": "About 264 thousand flasks, elixirs and potions sold, up 13 percent on the day before.",
+      "before": 234102,
+      "after": 263528,
+      "before_label": "234,102/day",
+      "after_label": "263,528/day",
+      "before_key": "PREVIOUS PERIOD",
+      "after_key": "THIS PERIOD"
+    },
+    {
+      "label": "SHOPPING LIST",
+      "title": "Tonight's shopping list",
+      "metric": "TOP 3",
+      "tone": "down",
+      "note": "One of each −4.2% since Friday • busiest first",
+      "rows": [
+        {
+          "item": 13512,
+          "key": "Flask of Supreme Power",
+          "label": "14g 76s 71c",
+          "value": 147671.0,
+          "nobar": true,
+          "tone": "down"
+        },
+        {
+          "item": 13511,
+          "key": "Flask of Distilled Wisdom",
+          "label": "15g 30s",
+          "value": 153000.0,
+          "nobar": true,
+          "tone": "down"
+        },
+        {
+          "item": 13510,
+          "key": "Flask of the Titans",
+          "label": "14g 69s",
+          "value": 146900.0,
+          "nobar": true,
+          "tone": "down"
+        }
+      ],
+      "voice": "Top of the list: Flask of Supreme Power, 14 gold, 77 silver; Flask of Distilled Wisdom, 15 gold, 30 silver; Flask of the Titans, 14 gold, 69 silver."
+    }
+  ],
+  "ticker": [
+    [
+      "MAJOR MANA POTION 1g 6s 66c",
+      "down"
+    ],
+    [
+      "FLASK OF NATURAL ACCURACY 34g 95s 75c",
+      "up"
+    ]
+  ],
+  "anchor": "mags",
+  "cta": "Raiders, subscribe for daily WoW Forever deals."
+}
