@@ -36,6 +36,7 @@ import french as FR  # noqa: E402
 import script_polish as AP  # noqa: E402
 import title_frame as TF  # noqa: E402
 import rife_frames as RF  # noqa: E402
+import next_tease as NT  # noqa: E402  the "Next" line under the ticker (ROADMAP P30h)
 
 W, H, FPS, SR = v2.W, v2.H, v2.FPS, v2.SR
 ANCHOR_FPS = 15
@@ -1092,7 +1093,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
     if side:
         b = beats[side[0]]; side_card = v2.card_static(episodes[b["kind"]], b["scene"], (SIDE_CARD[2] - SIDE_CARD[0], SIDE_CARD[3] - SIDE_CARD[1]))
     alert_start = next((b["start"] for b in beats if b["kind"] == "alert" and b["role"] == "story"), None)
-    cuts = wipe_cuts(beats)
+    cuts = wipe_cuts(beats); teases = NT.spans(beats, "fr" if FR.ACTIVE else "en")
     end = total if end is None else min(total, end)
     # The title frame opens the video (frame 0, held meta["title"] seconds, then the hook). mix.wav runs on the video's
     # clock. A plan from before the title frame has no "title" and composes as it did. A part starting later has no title.
@@ -1159,6 +1160,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                 bb = breaking_banner(now - alert_start)
                 if bb: im.paste(bb, (0, 960), bb)
             im.paste(v2.ticker_strip(show.get("ticker") or [], now), (0, v2.TICKER[1]))
+            NT.draw(im, teases, now, "fr" if FR.ACTIVE else "en")
             group = next((g for g in b.get("sgroups" if styled else "groups", []) if g[0][0] - 0.05 <= now < g[-1][1] + 0.25), None)
             if styled:
                 if group:   # the hook's groups are only its question (tease_words): the strap already shows the rest
