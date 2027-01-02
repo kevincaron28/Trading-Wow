@@ -1,0 +1,62 @@
+{
+ "FEN-1": {
+  "clip": "FEN-1",
+  "name": "Fenwick lui-même",
+  "quebec_voice": "E",
+  "goblin_colour": "fenC",
+  "file": "goblin-FEN-1.mp3",
+  "seconds": 13.9,
+  "heard": "Beille Semaine sur le Parquet, les Gobelins.  Saphir Bleu est en hausse de 81% cette semaine, à 12 pièces d'or et 40 argent maintenant.  Au cartel Jean-Tepression, on aime les registres bien tenus.",
+  "word_error": 0.108,
+  "quebec_source_word_error": 0.081,
+  "tau": "0.3"
+ },
+ "FEN-2": {
+  "clip": "FEN-2",
+  "name": "Vieux chroniqueur",
+  "quebec_voice": "O1",
+  "goblin_colour": "fenC",
+  "file": "goblin-FEN-2.mp3",
+  "seconds": 13.5,
+  "heard": "Belle Semaine sur le Parquet, les Gobelins.  Saphir Bleu est à nos de 81% cette semaine, à 12 pièces d'or et 40 d'argent maintenant.  Aucarquels j'interprétions, on aime les registres bien tenus.",
+  "word_error": 0.135,
+  "quebec_source_word_error": 0.108,
+  "tau": "0.1"
+ },
+ "FEN-3": {
+  "clip": "FEN-3",
+  "name": "Vieux savant",
+  "quebec_voice": "O1",
+  "goblin_colour": "fenA",
+  "file": "goblin-FEN-3.mp3",
+  "seconds": 13.5,
+  "heard": "Belle semaine sur le parquet, les gobelins.  Saphir bleu est à nos de 81% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au cartel J'Intépressions, on aime les registres bien tenus.",
+  "word_error": 0.108,
+  "quebec_source_word_error": 0.108,
+  "tau": "0.1"
+ },
+ "FEN-4": {
+  "clip": "FEN-4",
+  "name": "Archiviste",
+  "quebec_voice": "O2",
+  "goblin_colour": "fenB",
+  "file": "goblin-FEN-4.mp3",
+  "seconds": 12.9,
+  "heard": "Belle semaine sur le parquet des goblins.  Saphir bleu est en offre de 81% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Au cartel d'interprétion, on aime les registres bien tenus.",
+  "word_error": 0.135,
+  "quebec_source_word_error": 0.108,
+  "tau": "0.1"
+ },
+ "FEN-5": {
+  "clip": "FEN-5",
+  "name": "Doyen du registre",
+  "quebec_voice": "O2",
+  "goblin_colour": "fenC",
+  "file": "goblin-FEN-5.mp3",
+  "seconds": 12.9,
+  "heard": "Belle semaine sur le parquet des goblins, Saphir Bleu est en offre de 81% cette semaine à 12 pièces d'or et 40 d'argent maintenant.  Au cartel d'interpressions, on aime les registres bien tenus.",
+  "word_error": 0.135,
+  "quebec_source_word_error": 0.108,
+  "tau": "0.1"
+ }
+}

@@ -1,0 +1,114 @@
+{
+ "dataset": "fixie-ai/common_voice_17_0",
+ "revision": "34f78a43893414e7b6e271ba94c1d5e05f18b239",
+ "license": "CC0-1.0 (Mozilla Common Voice)",
+ "ages": {
+  "thirties": 151,
+  "": 235,
+  "sixties": 16,
+  "teens": 26,
+  "fourties": 176,
+  "twenties": 224,
+  "fifties": 45,
+  "seventies": 20
+ },
+ "speakers": 12,
+ "picks": {
+  "O1": {
+   "kind": "O",
+   "speaker": "00511485e714",
+   "age": "seventies",
+   "accent": "Français du Canada",
+   "seconds": 12.8,
+   "clips": [
+    {
+     "file": "common_voice_fr_19148313.mp3",
+     "text": "De ce fait il est relativement protégé d'un impact négatif de l'activité humaine.",
+     "age": "seventies",
+     "accent": "Français du Canada",
+     "seconds": 6.5,
+     "pitch_hz": 158,
+     "snr_db": 57.0,
+     "word_error": 0.0
+    },
+    {
+     "file": "common_voice_fr_19148223.mp3",
+     "text": "Le procureur général conclut à la confiscation des biens de l'accusé.",
+     "age": "seventies",
+     "accent": "Français du Canada",
+     "seconds": 6.3,
+     "pitch_hz": 157,
+     "snr_db": 58.8,
+     "word_error": 0.0
+    }
+   ],
+   "text": "De ce fait il est relativement protégé d'un impact négatif de l'activité humaine. Le procureur général conclut à la confiscation des biens de l'accusé.",
+   "clone_word_error": 0.162,
+   "clone_heard": "Belle semaine sur le parquet, les gobelins.  Saphir bleu est à nos de 81% cette semaine,  à 12 pièces d'or et 40 d'argent maintenant.  Aux cartels d'interprétion, on aime les registres bien tenus."
+  },
+  "O2": {
+   "kind": "O",
+   "speaker": "8e73dfa2caff",
+   "age": "seventies",
+   "accent": "Français du Canada",
+   "seconds": 10.1,
+   "clips": [
+    {
+     "file": "common_voice_fr_24727718.mp3",
+     "text": "Mikhalkov est régulièrement ennuyé par la censure soviétique.",
+     "age": "seventies",
+     "accent": "Français du Canada",
+     "seconds": 10.1,
+     "pitch_hz": 120,
+     "snr_db": 46.7,
+     "word_error": 0.125
+    }
+   ],
+   "text": "Mikhalkov est régulièrement ennuyé par la censure soviétique.",
+   "clone_word_error": 0.108,
+   "clone_heard": "Belle semaine sur le parquet des goblins.  Saphir bleu est en hausse de 81% cette semaine, à 12 pièces d'or et 40 d'argent maintenant.  Au cartel d'interprétion, on aime les registres bien tenus."
+  },
+  "Y1": {
+   "kind": "Y",
+   "speaker": "7a0d13f189f0",
+   "age": "twenties",
+   "accent": "Français du Canada",
+   "seconds": 16.8,
+   "clips": [
+    {
+     "file": "common_voice_fr_27502324.mp3",
+     "text": "Le mode de paiement des impôts varie selon les localités.",
+     "age": "twenties",
+     "accent": "Français du Canada",
+     "seconds": 5.4,
+     "pitch_hz": 155,
+     "snr_db": 35.0,
+     "word_error": 0.0
+    },
+    {
+     "file": "common_voice_fr_27502326.mp3",
+     "text": "De plus, sa définition était reliée à des familles unies.",
+     "age": "twenties",
+     "accent": "Français du Canada",
+     "seconds": 5.0,
+     "pitch_hz": 163,
+     "snr_db": 34.7,
+     "word_error": 0.0
+    },
+    {
+     "file": "common_voice_fr_27502323.mp3",
+     "text": "Le massif est constitué de roches métamorphiques, et plus particulièrement de gneiss.",
+     "age": "twenties",
+     "accent": "Français du Canada",
+     "seconds": 6.4,
+     "pitch_hz": 160,
+     "snr_db": 32.6,
+     "word_error": 0.083
+    }
+   ],
+   "text": "Le mode de paiement des impôts varie selon les localités. De plus, sa définition était reliée à des familles unies. Le massif est constitué de roches métamorphiques, et plus particulièrement de gneiss.",
+   "clone_word_error": 0.054,
+   "clone_heard": "Belle semaine sur le parquet, les gobelins.  Saphir Bleu est en hausse de 81% cette semaine, à 12 pièces d'or et 40 d'argent maintenant.  Au cartel Jean-Tépression, on aime les registres bien tenus."
+  }
+ }
+}

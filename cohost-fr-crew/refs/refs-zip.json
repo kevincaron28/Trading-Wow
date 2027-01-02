@@ -1,0 +1,62 @@
+{
+ "ZIP-1": {
+  "clip": "ZIP-1",
+  "name": "Zip lui-même",
+  "quebec_voice": "F",
+  "goblin_colour": "zipA",
+  "file": "goblin-ZIP-1.mp3",
+  "seconds": 12.4,
+  "heard": "Belle semaine sur le parquet, les goblins.  Saphir Bleu est en hosp 81% cette semaine, à 12 pièces d'or et 40 d'argent maintenant.  Au Carcolle Jean-Tépression, on aime les registres bien tenus.",
+  "word_error": 0.162,
+  "quebec_source_word_error": 0.081,
+  "tau": "0.3"
+ },
+ "ZIP-2": {
+  "clip": "ZIP-2",
+  "name": "Apprenti bricoleur",
+  "quebec_voice": "E",
+  "goblin_colour": "zipC",
+  "file": "goblin-ZIP-2.mp3",
+  "seconds": 13.9,
+  "heard": "Belle semaine sur le parquet, les goblins,  Saphir Blunt est en hausse de 81% cette semaine,  à 12 pièces d'or et 40 argent maintenant.  Au cartel Jean de Tepression, on aime les registres bien tenus.",
+  "word_error": 0.162,
+  "quebec_source_word_error": 0.054,
+  "tau": "0.3"
+ },
+ "ZIP-3": {
+  "clip": "ZIP-3",
+  "name": "Jeune apprenti",
+  "quebec_voice": "Y1",
+  "goblin_colour": "zipC",
+  "file": "goblin-ZIP-3.mp3",
+  "seconds": 12.7,
+  "heard": "Belle semaine sur le parquet, les groupes blins.  Ça fait bleu un tendance de 81% cette semaine,  à 12 caisses d'or et 40 d'argent maintenant.  Au cartel de genté passion, on aime les registres bien tenus.",
+  "word_error": 0.297,
+  "quebec_source_word_error": 0.054,
+  "tau": "0.3"
+ },
+ "ZIP-4": {
+  "clip": "ZIP-4",
+  "name": "Jeune gouailleur",
+  "quebec_voice": "Y1",
+  "goblin_colour": "F",
+  "file": "goblin-ZIP-4.mp3",
+  "seconds": 12.7,
+  "heard": "Belle semaine sur le parquet, les gobelins.  Saphir Bleu est en hausse de 4,1% cette semaine, à 12 pièces d'heures et 40 d'argent maintenant.  Au cartel de genté pression, on aime les registres bien tenus.",
+  "word_error": 0.162,
+  "quebec_source_word_error": 0.054,
+  "tau": "0.1"
+ },
+ "ZIP-5": {
+  "clip": "ZIP-5",
+  "name": "Petit gouailleur",
+  "quebec_voice": "F",
+  "goblin_colour": "zipC",
+  "file": "goblin-ZIP-5.mp3",
+  "seconds": 12.4,
+  "heard": "Dès le semaine sur le parquet, les gobelins.  Safia Bleu est en hausse de 81% cette semaine, à 12 pièces d'or et 40 d'argent maintenant.  Au carcule Jean-Tépevation, on aime les registres bien tenus.",
+  "word_error": 0.162,
+  "quebec_source_word_error": 0.081,
+  "tau": "0.1"
+ }
+}

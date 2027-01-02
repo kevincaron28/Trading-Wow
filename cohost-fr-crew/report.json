@@ -1,0 +1,669 @@
+{
+ "lines": {
+  "zip": "Salut la gang, ici Zip! Quand le mur se met à clignoter, moi, je tiens plus en place. J'ai couru tellement vite que j'ai échappé ma clé anglaise! Grix, lâche ton café, viens voir ça!",
+  "fenwick": "Bonsoir. Ici Fenwick. Un instant, j'ajuste mon monocle. Voilà. Une lettre de Blizzard, ça se lit lentement, de la première ligne à la dernière. Un gobelin pressé signe n'importe quoi."
+ },
+ "options": [
+  {
+   "option": "ZIP-1",
+   "goblin": "zip",
+   "name": "Zip lui-même",
+   "accent": "F",
+   "colour": "zipA",
+   "best": {
+    "take": "ZIP-1-3",
+    "heard": "Salut la gang, ici Zip. Quand le mur se met à clignoter, moi, je tiens plus en place.  J'ai couru tellement vite que j'ai échappé ma clé anglaise.  Grix, lâche ton café. Viens voir ça.",
+    "word_error": 0.0,
+    "words_per_second": 3.47,
+    "naturalness": 4.32,
+    "seconds": 10.1,
+    "pitch_hz": [
+     104,
+     128,
+     158
+    ],
+    "lead_s": 0.06,
+    "tail_s": 0.0,
+    "pauses": 3,
+    "longest_pause_s": 0.44,
+    "lufs": -16.1,
+    "peak_db": -2.3
+   },
+   "others": [
+    {
+     "take": "ZIP-1-17",
+     "heard": "Salut la gang, ici Zip. Quand le mur se met à clignoter, moi je ne tiens plus en place.  J'ai couru tellement vite que j'ai échappé ma clé anglaise.  Grix, lâche ton café, viens voir ça.",
+     "word_error": 0.027,
+     "words_per_second": 3.37,
+     "naturalness": 4.22,
+     "seconds": 10.4,
+     "pitch_hz": [
+      111,
+      142,
+      174
+     ],
+     "lead_s": 0.06,
+     "tail_s": 0.03,
+     "pauses": 3,
+     "longest_pause_s": 0.61,
+     "lufs": -16.1,
+     "peak_db": -2.3
+    },
+    {
+     "take": "ZIP-1-41",
+     "heard": "Salut la gang, ici Zip, quand le mur se met à clignoter, moi, je tiens plus en place.  J'ai couru tellement vite que j'ai échappé ma clé anglaise.  Grix, lâche ton café, viens voir ça.",
+     "word_error": 0.0,
+     "words_per_second": 3.4,
+     "naturalness": 4.3,
+     "seconds": 10.3,
+     "pitch_hz": [
+      110,
+      138,
+      183
+     ],
+     "lead_s": 0.06,
+     "tail_s": 0.03,
+     "pauses": 3,
+     "longest_pause_s": 0.42,
+     "lufs": -16.1,
+     "peak_db": -2.3
+    }
+   ]
+  },
+  {
+   "option": "ZIP-2",
+   "goblin": "zip",
+   "name": "Apprenti bricoleur",
+   "accent": "E",
+   "colour": "zipC",
+   "best": {
+    "take": "ZIP-2-3",
+    "heard": "Salut la gang, ici Zip. Quand le mur se met à clignoter, moi, je tiens plus en place.  J'ai couru tellement vite que j'ai échappé ma clé anglaise.  Grix, lâche ton café, viens voir ça.",
+    "word_error": 0.0,
+    "words_per_second": 3.43,
+    "naturalness": 2.94,
+    "seconds": 10.2,
+    "pitch_hz": [
+     232,
+     314,
+     410
+    ],
+    "lead_s": 0.1,
+    "tail_s": 0.0,
+    "pauses": 2,
+    "longest_pause_s": 0.32,
+    "lufs": -16.2,
+    "peak_db": -2.2
+   },
+   "others": [
+    {
+     "take": "ZIP-2-17",
+     "heard": "Salut la gong, ici Zip. Quand le mur se met à clignoter, moi je tiens plus en place.  J'ai couru tellement vite que j'ai échappé ma clé anglaise.  Grix, lâche ton cassé. Viens voir ça.",
+     "word_error": 0.054,
+     "words_per_second": 3.24,
+     "naturalness": 2.38,
+     "seconds": 10.8,
+     "pitch_hz": [
+      239,
+      337,
+      421
+     ],
+     "lead_s": 0.13,
+     "tail_s": 0.08,
+     "pauses": 4,
+     "longest_pause_s": 0.37,
+     "lufs": -16.1,
+     "peak_db": -2.3
+    },
+    {
+     "take": "ZIP-2-41",
+     "heard": "Salut la gang, ici Zip!  Quand le mur se met à clignoter, moi, je tiens plus en place.  J'ai couru tellement vite que j'ai échappé ma clé anglaise.  Grix, lâche ton café, viens voir ça!",
+     "word_error": 0.0,
+     "words_per_second": 3.12,
+     "naturalness": 2.54,
+     "seconds": 11.2,
+     "pitch_hz": [
+      239,
+      320,
+      410
+     ],
+     "lead_s": 0.08,
+     "tail_s": 0.12,
+     "pauses": 5,
+     "longest_pause_s": 0.47,
+     "lufs": -16.2,
+     "peak_db": -2.2
+    }
+   ]
+  },
+  {
+   "option": "ZIP-3",
+   "goblin": "zip",
+   "name": "Jeune apprenti",
+   "accent": "Y1",
+   "colour": "zipC",
+   "best": {
+    "take": "ZIP-3-17",
+    "heard": "Salut la gang, ici Zip! Quand le mur se met à clignoter, moi je tiens plus en place.  J'ai couru tellement vite que j'ai échappé ma clé anglaise.  Grix, lâche ton café, viens voir ça!",
+    "word_error": 0.0,
+    "words_per_second": 3.47,
+    "naturalness": 2.13,
+    "seconds": 10.1,
+    "pitch_hz": [
+     258,
+     340,
+     444
+    ],
+    "lead_s": 0.1,
+    "tail_s": 0.11,
+    "pauses": 4,
+    "longest_pause_s": 0.54,
+    "lufs": -16.1,
+    "peak_db": -2.3
+   },
+   "others": [
+    {
+     "take": "ZIP-3-3",
+     "heard": "Salut la gongue, ici Zip! Quand le mur se met à quignoter, moi je tiens plus en place.  J'ai coulue tellement vite que j'ai échappé ma clé anglaise.  Grix, lâche ton café, viens voir ça!",
+     "word_error": 0.081,
+     "words_per_second": 3.27,
+     "naturalness": 2.93,
+     "seconds": 10.7,
+     "pitch_hz": [
+      242,
+      333,
+      410
+     ],
+     "lead_s": 0.04,
+     "tail_s": 0.11,
+     "pauses": 5,
+     "longest_pause_s": 0.75,
+     "lufs": -16.1,
+     "peak_db": -2.3
+    },
+    {
+     "take": "ZIP-3-41",
+     "heard": "Salut la gang, ici Zip. Quand le mur se met à clignoter, moi je ne tiens plus en place.  J'ai couru tellement vite que j'ai échappé ma clé anglaise.  Grix, lâche ton café, viens voir ça.",
+     "word_error": 0.027,
+     "words_per_second": 3.61,
+     "naturalness": 2.5,
+     "seconds": 9.7,
+     "pitch_hz": [
+      246,
+      320,
+      421
+     ],
+     "lead_s": 0.06,
+     "tail_s": 0.11,
+     "pauses": 3,
+     "longest_pause_s": 0.66,
+     "lufs": -16.1,
+     "peak_db": -2.2
+    }
+   ]
+  },
+  {
+   "option": "ZIP-4",
+   "goblin": "zip",
+   "name": "Jeune gouailleur",
+   "accent": "Y1",
+   "colour": "F",
+   "best": {
+    "take": "ZIP-4-3",
+    "heard": "Salut la gang, ici Zip. Quand le mur se met à clignoter, moi je tiens plus en place.  J'ai couru tellement vite que j'ai échappé ma clé anglaise.  Grix, lâche ton café, viens voir ça.",
+    "word_error": 0.0,
+    "words_per_second": 3.65,
+    "naturalness": 3.34,
+    "seconds": 9.6,
+    "pitch_hz": [
+     125,
+     172,
+     216
+    ],
+    "lead_s": 0.03,
+    "tail_s": 0.06,
+    "pauses": 3,
+    "longest_pause_s": 0.38,
+    "lufs": -16.1,
+    "peak_db": -2.3
+   },
+   "others": [
+    {
+     "take": "ZIP-4-17",
+     "heard": "Salut la gang, ici Zip! Quand le mur se mette à clignoter, moi je tiens plus en place.  J'ai couru tellement vite que j'ai échappé ma clé anglaise.  Grix, lâche ton café, viens voir ça!",
+     "word_error": 0.027,
+     "words_per_second": 3.65,
+     "naturalness": 3.5,
+     "seconds": 9.6,
+     "pitch_hz": [
+      122,
+      178,
+      267
+     ],
+     "lead_s": 0.02,
+     "tail_s": 0.04,
+     "pauses": 2,
+     "longest_pause_s": 0.5,
+     "lufs": -16.0,
+     "peak_db": -2.3
+    },
+    {
+     "take": "ZIP-4-41",
+     "heard": "Salut la gang, ici Zip. Quand le mur se met à clignoter, moi je tiens plus en place.  J'ai coûté tellement vite que j'ai échappé ma clé anglaise.  Grix, lâche ton café, viens voir ça.",
+     "word_error": 0.027,
+     "words_per_second": 3.43,
+     "naturalness": 3.72,
+     "seconds": 10.2,
+     "pitch_hz": [
+      122,
+      167,
+      239
+     ],
+     "lead_s": 0.03,
+     "tail_s": 0.11,
+     "pauses": 3,
+     "longest_pause_s": 0.57,
+     "lufs": -16.1,
+     "peak_db": -2.2
+    }
+   ]
+  },
+  {
+   "option": "ZIP-5",
+   "goblin": "zip",
+   "name": "Petit gouailleur",
+   "accent": "F",
+   "colour": "zipC",
+   "best": {
+    "take": "ZIP-5-41",
+    "heard": "Salut la gang, ici Zip. Quand le mur se met à clignoter, moi je tiens plus en place.  J'ai couru tellement vite que j'ai échappé ma clé anglaise.  Grix, lâche ton café, viens voir ça.",
+    "word_error": 0.0,
+    "words_per_second": 3.43,
+    "naturalness": 2.91,
+    "seconds": 10.2,
+    "pitch_hz": [
+     239,
+     320,
+     432
+    ],
+    "lead_s": 0.06,
+    "tail_s": 0.1,
+    "pauses": 3,
+    "longest_pause_s": 0.52,
+    "lufs": -16.1,
+    "peak_db": -2.3
+   },
+   "others": [
+    {
+     "take": "ZIP-5-17",
+     "heard": "Salut la gang! Ici Zip!  Quand le mur se mère à quignoter, moi je tiens plus en place.  J'ai couru tellement vite que j'ai échappé ma quai anglaise.  Grix, lâche ton café. Viens voir ça.",
+     "word_error": 0.081,
+     "words_per_second": 3.3,
+     "naturalness": 2.39,
+     "seconds": 10.6,
+     "pitch_hz": [
+      246,
+      340,
+      444
+     ],
+     "lead_s": 0.08,
+     "tail_s": 0.09,
+     "pauses": 3,
+     "longest_pause_s": 0.84,
+     "lufs": -16.1,
+     "peak_db": -2.3
+    },
+    {
+     "take": "ZIP-5-3",
+     "heard": "Salut la gang, ici Zip! Quand le mur se met à clignoter, moi, je tiens plus en place.  J'ai couru tellement vite que j'ai échappé ma clé anglaise.  Grix, lâche ton café, viens voir ça.",
+     "word_error": 0.0,
+     "words_per_second": 3.57,
+     "naturalness": 2.51,
+     "seconds": 9.8,
+     "pitch_hz": [
+      262,
+      356,
+      432
+     ],
+     "lead_s": 0.07,
+     "tail_s": 0.02,
+     "pauses": 3,
+     "longest_pause_s": 0.4,
+     "lufs": -16.3,
+     "peak_db": -2.3
+    }
+   ]
+  },
+  {
+   "option": "FEN-1",
+   "goblin": "fenwick",
+   "name": "Fenwick lui-même",
+   "accent": "E",
+   "colour": "fenC",
+   "best": {
+    "take": "FEN-1-17",
+    "heard": "Bonsoir, ici Fenwick, un instant j'ajuste mon monocle, voilà, une lettre de blizzard,  ça se lit lentement, de la première ligne à la dernière, un goblin pressé signe n'importe quoi.",
+    "word_error": 0.031,
+    "words_per_second": 2.4,
+    "naturalness": 3.84,
+    "seconds": 12.5,
+    "pitch_hz": [
+     74,
+     82,
+     98
+    ],
+    "lead_s": 0.05,
+    "tail_s": 0.03,
+    "pauses": 6,
+    "longest_pause_s": 0.51,
+    "lufs": -16.4,
+    "peak_db": -2.3
+   },
+   "others": [
+    {
+     "take": "FEN-1-3",
+     "heard": "Bonsoir. Ici Fenwick. Un instant, j'ajuste mon monocle. Voilà.  Une lettre de blizzard s'assolit lentement de la première ligne à la dernière.  Un goblin pressé signe n'importe quoi.",
+     "word_error": 0.125,
+     "words_per_second": 2.5,
+     "naturalness": 3.64,
+     "seconds": 12.0,
+     "pitch_hz": [
+      76,
+      84,
+      96
+     ],
+     "lead_s": 0.05,
+     "tail_s": 0.0,
+     "pauses": 4,
+     "longest_pause_s": 0.64,
+     "lufs": -16.2,
+     "peak_db": -2.3
+    },
+    {
+     "take": "FEN-1-41",
+     "heard": "Bonsoir. Ici Fenwick. Un instant, j'ajuste mon monocle. Voilà.  Une lettre de blizzard s'asselit lentement. De la première ligne à la dernière.  Un goblin pressé signe n'importe quoi.",
+     "word_error": 0.125,
+     "words_per_second": 2.44,
+     "naturalness": 3.31,
+     "seconds": 12.3,
+     "pitch_hz": [
+      72,
+      81,
+      102
+     ],
+     "lead_s": 0.01,
+     "tail_s": 0.03,
+     "pauses": 3,
+     "longest_pause_s": 0.47,
+     "lufs": -16.3,
+     "peak_db": -2.3
+    }
+   ]
+  },
+  {
+   "option": "FEN-2",
+   "goblin": "fenwick",
+   "name": "Vieux chroniqueur",
+   "accent": "O1",
+   "colour": "fenC",
+   "best": {
+    "take": "FEN-2-17",
+    "heard": "Bonsoir, ici Fenwick.  Un instinct j'ajuste mon monocle, voilà.  Une lettre de Blizzard, ça se lit lentement de la première ligne à la dernière.  Un gobelin pressé signe n'importe quoi.",
+    "word_error": 0.031,
+    "words_per_second": 2.36,
+    "naturalness": 3.09,
+    "seconds": 12.7,
+    "pitch_hz": [
+     76,
+     84,
+     123
+    ],
+    "lead_s": 0.06,
+    "tail_s": 0.02,
+    "pauses": 6,
+    "longest_pause_s": 0.7,
+    "lufs": -16.1,
+    "peak_db": -2.3
+   },
+   "others": [
+    {
+     "take": "FEN-2-3",
+     "heard": "Bonsoir. Ici Fenwick, un instinct j'ajuste mon monocle. Voilà, une lettre de blizzard s'assolit lentement, de la première ligne à la dernière. Un gobel impressé signe n'importe quoi.",
+     "word_error": 0.188,
+     "words_per_second": 2.54,
+     "naturalness": 3.43,
+     "seconds": 11.8,
+     "pitch_hz": [
+      74,
+      84,
+      115
+     ],
+     "lead_s": 0.05,
+     "tail_s": 0.0,
+     "pauses": 6,
+     "longest_pause_s": 0.71,
+     "lufs": -16.2,
+     "peak_db": -2.3
+    },
+    {
+     "take": "FEN-2-41",
+     "heard": "Bonsoir, ici Fenwick.  Un instant, j'ajuste mon monocle.  Voilà.  Une lettre de blizzard s'accelit lentement, de la première ligne à la dernière.  Un gobel impressé signe n'importe quoi.",
+     "word_error": 0.156,
+     "words_per_second": 2.5,
+     "naturalness": 3.76,
+     "seconds": 12.0,
+     "pitch_hz": [
+      74,
+      81,
+      94
+     ],
+     "lead_s": 0.06,
+     "tail_s": 0.0,
+     "pauses": 5,
+     "longest_pause_s": 0.48,
+     "lufs": -16.1,
+     "peak_db": -2.3
+    }
+   ]
+  },
+  {
+   "option": "FEN-3",
+   "goblin": "fenwick",
+   "name": "Vieux savant",
+   "accent": "O1",
+   "colour": "fenA",
+   "best": {
+    "take": "FEN-3-41",
+    "heard": "Bonsoir, ici Fenwick, un instant j'ajuste mon monocle, voilà, une lettre de blizzard  ça se lit lentement, de la première ligne à la dernière, un gobel impressé signe  n'importe quoi.",
+    "word_error": 0.062,
+    "words_per_second": 2.27,
+    "naturalness": 4.34,
+    "seconds": 13.2,
+    "pitch_hz": [
+     117,
+     147,
+     174
+    ],
+    "lead_s": 0.05,
+    "tail_s": 0.03,
+    "pauses": 7,
+    "longest_pause_s": 0.69,
+    "lufs": -16.0,
+    "peak_db": -2.3
+   },
+   "others": [
+    {
+     "take": "FEN-3-17",
+     "heard": "Bonsoir, ici Fenwick, un instant, j'ajuste mon monocle, voilà, une lettre de blizzard  s'accelit lentement de la première ligne à la dernière, un gobel impressé signe  n'importe quoi.",
+     "word_error": 0.156,
+     "words_per_second": 2.61,
+     "naturalness": 4.19,
+     "seconds": 11.5,
+     "pitch_hz": [
+      114,
+      145,
+      171
+     ],
+     "lead_s": 0.05,
+     "tail_s": 0.0,
+     "pauses": 6,
+     "longest_pause_s": 0.45,
+     "lufs": -16.1,
+     "peak_db": -2.3
+    },
+    {
+     "take": "FEN-3-3",
+     "heard": "Bonsoir, ici Fenwick.  Un instant, j'ajuste mon monocle.  Voilà, une lettre de blizzard s'acceler lentement de la première ligne à la dernière.  Un gobel impressé signe n'importe quoi.",
+     "word_error": 0.156,
+     "words_per_second": 2.42,
+     "naturalness": 4.26,
+     "seconds": 12.4,
+     "pitch_hz": [
+      110,
+      142,
+      172
+     ],
+     "lead_s": 0.05,
+     "tail_s": 0.05,
+     "pauses": 6,
+     "longest_pause_s": 0.77,
+     "lufs": -16.2,
+     "peak_db": -2.3
+    }
+   ]
+  },
+  {
+   "option": "FEN-4",
+   "goblin": "fenwick",
+   "name": "Archiviste",
+   "accent": "O2",
+   "colour": "fenB",
+   "best": {
+    "take": "FEN-4-41",
+    "heard": "Bonsoir, ici Fenwick. Un instant, j'ajuste mon monocle. Voilà. Une lettre de blizzard  s'asselit lentement de la première ligne à la dernière. Un goblin pressé signe  n'importe quoi.",
+    "word_error": 0.125,
+    "words_per_second": 2.21,
+    "naturalness": 4.25,
+    "seconds": 13.6,
+    "pitch_hz": [
+     90,
+     112,
+     133
+    ],
+    "lead_s": 0.02,
+    "tail_s": 0.02,
+    "pauses": 7,
+    "longest_pause_s": 0.66,
+    "lufs": -16.1,
+    "peak_db": -2.3
+   },
+   "others": [
+    {
+     "take": "FEN-4-17",
+     "heard": "Bonsoir. Ici Fenwick. Un instant, j'ajuste mon monocle. Voilà. Une lettre de blizzard  s'asselit lentement de la première ligne à la dernière. Un goblin pressé signe n'importe  quoi.",
+     "word_error": 0.125,
+     "words_per_second": 2.46,
+     "naturalness": 4.14,
+     "seconds": 12.2,
+     "pitch_hz": [
+      90,
+      106,
+      137
+     ],
+     "lead_s": 0.05,
+     "tail_s": 0.02,
+     "pauses": 5,
+     "longest_pause_s": 0.53,
+     "lufs": -16.1,
+     "peak_db": -2.3
+    },
+    {
+     "take": "FEN-4-3",
+     "heard": "Bonsoir, ici Fenwick. Un instant, j'ajuste mon monocle. Voilà. Une lette de blésar s'assoie  lentement, de la première ligne à la dernière. Un goblin pressé signe n'importe quoi.",
+     "word_error": 0.188,
+     "words_per_second": 2.54,
+     "naturalness": 4.19,
+     "seconds": 11.8,
+     "pitch_hz": [
+      85,
+      110,
+      132
+     ],
+     "lead_s": 0.0,
+     "tail_s": 0.02,
+     "pauses": 5,
+     "longest_pause_s": 0.43,
+     "lufs": -16.1,
+     "peak_db": -2.3
+    }
+   ]
+  },
+  {
+   "option": "FEN-5",
+   "goblin": "fenwick",
+   "name": "Doyen du registre",
+   "accent": "O2",
+   "colour": "fenC",
+   "best": {
+    "take": "FEN-5-17",
+    "heard": "Bonsoir. Ici Fenwick.  Un instant, j'ajuste mon monocle. Voilà.  Une lettre de blizzard, ça se dit lentement, de la première ligne à la dernière.  Un goblin pressé signe n'importe quoi.",
+    "word_error": 0.062,
+    "words_per_second": 2.13,
+    "naturalness": 4.01,
+    "seconds": 14.1,
+    "pitch_hz": [
+     75,
+     84,
+     92
+    ],
+    "lead_s": 0.05,
+    "tail_s": 0.02,
+    "pauses": 5,
+    "longest_pause_s": 1.24,
+    "lufs": -16.1,
+    "peak_db": -2.1
+   },
+   "others": [
+    {
+     "take": "FEN-5-3",
+     "heard": "Bonsoir, ici Fenwick. Un instant, j'ajuste mon monocle. Voilà. Une lettre de blisar  s'assolit lentement de la première ligne à la dernière. Un goblin pressé signe  n'importe quoi.",
+     "word_error": 0.156,
+     "words_per_second": 2.4,
+     "naturalness": 4.06,
+     "seconds": 12.5,
+     "pitch_hz": [
+      78,
+      85,
+      96
+     ],
+     "lead_s": 0.1,
+     "tail_s": 0.08,
+     "pauses": 4,
+     "longest_pause_s": 0.78,
+     "lufs": -16.0,
+     "peak_db": -2.3
+    },
+    {
+     "take": "FEN-5-41",
+     "heard": "Bonsoir, ici Fenwick.  Un instant, j'ajuste mon monocle.  Voilà.  Une lettre de blizzard s'assolit lentement de la première ligne à la dernière.  Un goblin pressé signe n'importe quoi.",
+     "word_error": 0.125,
+     "words_per_second": 2.38,
+     "naturalness": 4.03,
+     "seconds": 12.6,
+     "pitch_hz": [
+      75,
+      84,
+      92
+     ],
+     "lead_s": 0.02,
+     "tail_s": 0.11,
+     "pauses": 5,
+     "longest_pause_s": 0.62,
+     "lufs": -16.1,
+     "peak_db": -2.3
+    }
+   ]
+  }
+ ],
+ "likeness": {}
+}
