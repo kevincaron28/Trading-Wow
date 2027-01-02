@@ -117,6 +117,9 @@ env:
   # The "Next" line (media/ROADMAP.md P30h, studio3d/next_tease.py): while one story is on, a small tag under the ticker names the
   # one after it. Repository variable GOLDCANDLE_NEXT=off turns it off.
   GOLDCANDLE_NEXT: ${{ vars.GOLDCANDLE_NEXT || 'on' }}
+  # The desk under a card (media/ROADMAP.md P28, studio3d/card_desk.py): the front of Grix's desk with the show's props, dim and
+  # without words, where the frame was an empty blur. Repository variable GOLDCANDLE_CARD_DESK=off turns it off.
+  GOLDCANDLE_CARD_DESK: ${{ vars.GOLDCANDLE_CARD_DESK || 'on' }}
   # Gathered materials (media/ROADMAP.md F9, media/gathering.py): the daily's GATHERED MATS card, on a day herbs, ore and leather
   # all moved the same way by 5% or more in seven days. Repository variable GOLDCANDLE_GATHERING=off turns it off.
   GOLDCANDLE_GATHERING: ${{ vars.GOLDCANDLE_GATHERING || 'on' }}

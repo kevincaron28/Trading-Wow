@@ -37,6 +37,7 @@ import french as FR  # noqa: E402
 import script_polish as AP  # noqa: E402
 import title_frame as TF  # noqa: E402
 import rife_frames as RF  # noqa: E402
+import card_desk as DESK  # noqa: E402  the desk under a card (ROADMAP P28, the empty lower third)
 import next_tease as NT  # noqa: E402  the "Next" line under the ticker (ROADMAP P30h)
 import track_record as TR  # noqa: E402
 
@@ -1190,6 +1191,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                 where = "boxes"; im = backdrop(main if main is not None else Image.new("RGB", (W, H), v2.INK), meta["seed"])
                 im.paste(e3.SHADE_RGB, (0, 0, W, H), shade()); im.paste(hdr, (0, 0), hdr)
                 layout(im, fr, b, now, anchors)
+            if where in ("side", "chart"): DESK.draw(im, show.get("host"), now)
             bug = on_air_bug(now, clock); im.paste(bug, (v2.SAFE_R + 150 - bug.width, 246), bug)
             tag = date_tag(show, now)
             if tag: im.paste(tag, (0, STRIP[1] + 12), tag)
