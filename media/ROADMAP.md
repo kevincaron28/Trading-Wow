@@ -1146,6 +1146,10 @@ real goblin room.
     Built Jan 1 as a draft (Kevin: "continue with all the work"): it leads the daily and the biggest mover comes second; no such item, no change.
     `produce.big_money`, off with `GOLDCANDLE_BIG_MONEY=off`. Picture: `goldcandle-built-2027-01-01b/1`. Merged Jan 1 (Kevin: "Yes, do both").
   - [ ] **P30e.** Yesterday's card beside Grix from the first second (M, low; CNBC's guest and chart side by side).
+    Built Jan 2, 2027 as a draft (Kevin: "do the show"): while Grix opens on yesterday's call, that item's card (price then, now, the move,
+    its hours between) stands beside him in place of the strap; same words, same seconds, no extra render time, and today's hook still
+    comes right after. `show3d.call_card`, off with `GOLDCANDLE_CALL_CARD=off`. Look at: the first 6 seconds of the next daily, and the share still
+    watching there against P28's note. Picture: `goldcandle-show-ideas-2027-01-02/4 yesterday's card`.
   - [ ] **P30f.** Grix's running score of calls, misses too (S, low).
   - [x] **P30g.** Raid prep: tonight's bill in gold against last raid night, in place of index points (M, low; Fox's board of plain numbers). Jan 1: its first show stopped in planning (a fall of 5 to 10 percent was said rounded and only written with its sign); `show_script.check` now traces that, and `test_raid_bill.py` tries every size of move.
     Built Jan 1 as a draft (Kevin: "continue with all the work"): one of each on the night's list, against the same three that raid evening;

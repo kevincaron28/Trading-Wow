@@ -120,6 +120,44 @@ def test_a_short_lead_story_still_gets_its_chart():
     assert sum(n == "turn" for n, _ in D.beat_sounds(beats[1], beats[0], 0.0)) <= 1
 
 
+def call_beat(**more):
+    """Grix's opening line on yesterday's call, with its card (media/track_record.py card; ROADMAP P30e)."""
+    import track_record as TR
+    end = 1798236000; H = end // 3600
+    hours = [[h, 0, 100000] for h in range(H - 30, H - 23)] + [[h, 0, 95000] for h in range(H - 23, H - 6)] + [[h, 0, 88000] for h in range(H - 6, H + 1)]
+    s, _ = TR.scene(dict(action="sell", item="7080", title="Essence of Water", price=100000, end=end - 86400), hours, end, lambda c: f"{c // 10000}g {c % 10000 // 100}s")
+    return dict(beat("callback", "single", 0, 5.5, scene=dict(s, **more), voice="Yesterday I said sell Essence of Water. It's down 12 percent since. Good call."), strap=s["label"])
+
+
+def test_yesterdays_card_stands_beside_grix_from_the_first_frame():
+    from unittest.mock import patch
+    from PIL import Image, ImageChops
+    beats = [call_beat()] + [dict(b, start=b["start"] + 5.5) for b in BEATS]
+    with patch.dict(os.environ, {"GOLDCANDLE_SIDE_CHART": "on"}):
+        assert D.call_card(beats) == 0 and D.call_card(BEATS) is None
+        assert D.side_window(beats)[0] == 2                                   # the lead story keeps its own chart
+        with patch.dict(os.environ, {"GOLDCANDLE_CALL_CARD": "off"}): assert D.call_card(beats) is None
+        no = dict(beats[0], scene={k: v for k, v in beats[0]["scene"].items() if k != "card"}); assert D.call_card([no] + beats[1:]) is None
+    with patch.dict(os.environ, {"GOLDCANDLE_SIDE_CHART": "off"}): assert D.call_card(beats) is None
+    # his frames were full size before, so it costs no render time
+    assert not any(i / D.ANCHOR_FPS < 5.4 for i in D.chart_frames(beats, 25, D.side_window(beats)))
+    c = D.call_scene(beats[0]); w, h = D.SIDE_CARD[2] - D.SIDE_CARD[0], D.SIDE_CARD[3] - D.SIDE_CARD[1]
+    card = v2.card_static(dict(kind="daily", snapshot=1798236000), c, (w, h)); cues = v2.card_cues(c, [tuple(x) for x in beats[0]["words"]])
+    assert any(p == "metric" for _, p in cues), cues
+    room = Image.new("RGB", (D.W, D.H), (90, 60, 40)); hdr = Image.new("RGBA", (D.W, 420), (0, 0, 0, 0))
+    first = D.side_shot(room, (.5, .55), 0.0, hdr, card, c, 0.0, cues, False); blank = D.side_picture(room, (.5, .55), 0, hdr)
+    box = ImageChops.difference(first.convert("RGB"), blank.convert("RGB")).getbbox()
+    assert box[0] <= D.SIDE_CARD[0] + 4 and box[2] >= D.SIDE_CARD[2] - 4 and box[1] <= D.SIDE_CARD[1] + 4, box   # whole, not sliding in
+
+
+def test_his_score_is_the_cards_small_print_when_there_is_one():
+    b = call_beat(score=dict(n=7, right=4, wrong=2, flat=1, text="Last 7 calls judged: 4 right, 2 wrong, 1 flat"))
+    note = D.call_scene(b)["note"]; d = v2.ImageDraw.Draw(v2.Image.new("RGB", (8, 8)))
+    lines = [t for t, _ in v2.lines_for(d, note, v2.SMALL, D.SIDE_CARD[2] - D.SIDE_CARD[0] - 80, "Medium", 2)]
+    assert [t.replace("\u00a0", " ") for t in lines] == ["Last 7 calls judged:", "4 right, 2 wrong, 1 flat"], lines
+    assert D.call_scene(call_beat())["note"] == "His call: sell"
+
+
 def test_every_copy_of_the_rule_agrees():
     import gesture_plan, show_habits
     for n in (1.0, 2.2, 2.9, 3.49, 3.5, 4.2, 4.5, 9.0):

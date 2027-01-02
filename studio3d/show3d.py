@@ -36,6 +36,7 @@ import french as FR  # noqa: E402
 import script_polish as AP  # noqa: E402
 import title_frame as TF  # noqa: E402
 import rife_frames as RF  # noqa: E402
+import track_record as TR  # noqa: E402
 
 W, H, FPS, SR = v2.W, v2.H, v2.FPS, v2.SR
 ANCHOR_FPS = 15
@@ -330,6 +331,23 @@ def side_cost(beats, side):
     return n, round(n * (SECONDS_FULL - SECONDS_HALF) / 60, 1)
 
 
+# Yesterday's card (ROADMAP P30e, Jan 2, 2027; Kevin: "do the show"; CNBC's guest and chart side by side): while Grix opens the
+# daily on yesterday's call, its card (media/track_record.py card) stands beside him from the first frame, in the place of the
+# strap, in the same layout as above. The line, its length and his moves stay as they were, and his frames were full size
+# already, so it costs neither seconds nor render time. Today's hook comes right after, full screen with its strap.
+def call_card(beats):
+    """The beat index of the follow-up when it has a card to show, else None. Switch: GOLDCANDLE_CALL_CARD=off (track_record.py)."""
+    if not (side_chart_on() and TR.card_on()): return None
+    return next((k for k, b in enumerate(beats) if b["role"] == "callback" and b["shot"] == "single" and (b.get("scene") or {}).get("card")), None)
+
+
+def call_scene(b):
+    """What that card shows: the follow-up's own, with his running score as its small print when the strap would have had it
+    (ROADMAP P30f, scene["score"])."""
+    s = b["scene"]; head, colon, count = str((s.get("score") or {}).get("text") or "").partition(": ")
+    return dict(s["card"], note=head + colon + count.replace(" ", "\u00a0")) if count else s["card"]   # (the count stays on one line)
+
+
 def _side_mask(cache={}):
     if "m" not in cache:
         x0 = SIDE_CARD[0] - 10; x1 = SIDE_CARD[0] + 70
@@ -351,6 +369,18 @@ def side_picture(main, uv, idx, hdr):
     from PIL import ImageChops
     im.paste(pic, (ox, oy), ImageChops.multiply(mask, fade.resize(pic.size)))   # the picture's own bottom edge fades too
     im.paste(hdr, (0, 0), hdr)
+    return im
+
+
+def side_shot(main, uv, now, hdr, card, scene, t0, cues, slides=True):
+    """The whole side picture at show second now: the speaker on the left, the card (card_static's pair) that came in at t0 on
+    the right, and the marker at the part being said. cues: card_cues in show seconds. slides=False: the card is simply there."""
+    im = side_picture(main, uv, int(now * ANCHOR_FPS), hdr); tc = now - t0; cues = [(at - t0, p) for at, p in cues]
+    pic = v2.draw_card_dynamic(card[0], card[1], scene, tc, False, cues)
+    slide, e = card_move(tc) if slides else (0, 1.0); pic = fade(pic, e)
+    im.paste(pic, (SIDE_CARD[0] + slide, SIDE_CARD[1]), pic)
+    mk = side_marker(card[1], cues, tc)
+    if mk and e >= 1 and slide == 0 and tc >= 0.3: draw_marker(im, *mk)
     return im
 
 
@@ -450,6 +480,8 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
     seed = int(hashlib.sha1(show["key"].encode()).hexdigest()[:8], 16)
     anchors = [a for a in ("grix", "zip", "fenwick", "mags") if any(b["speaker"] == a for b in beats)]
     side = side_window(beats) if side_chart_on() else None
+    call = call_card(beats)
+    if call is not None: print(f"CALL card: beat {call}, {beats[call]['scene']['card']['title']} beside Grix, {beats[call]['start']:.2f}-{beats[call]['start'] + beats[call]['length']:.2f}s", flush=True)
     reacts = react_cuts(beats, side)
     if reacts: print(f"REACT cuts on charts: {reacts} ({', '.join('%.2f-%.2fs' % (r[i], r[i + 1]) for b in beats for r in [b.get('react') or []] for i in range(0, len(r) - 1, 2))})", flush=True)
     if side:
@@ -512,7 +544,7 @@ def plan(ep_dir: pathlib.Path, out: pathlib.Path, kinds=None):
 
     for b in beats: b.pop("wav", None); b.pop("performed", None)
     # total: the show's own clock (anchors, frames, timeline); title: seconds of title frame before it; video: the posted length
-    meta = dict(total=total, title=title, video=round(total + title, 3), fps=FPS, anchor_fps=ANCHOR_FPS, seed=seed, anchors=anchors, voice_engine=",".join(sorted(engines)), side=list(side) if side else None,
+    meta = dict(total=total, title=title, video=round(total + title, 3), fps=FPS, anchor_fps=ANCHOR_FPS, seed=seed, anchors=anchors, voice_engine=",".join(sorted(engines)), side=list(side) if side else None, **({} if call is None else {"call": call}),
                 frames_30=math.ceil(total * FPS), show={k: v for k, v in show.items() if k != "beats"}, timeline=beats)
     (out / "timeline.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False))
     (out / "light.json").write_text(json.dumps(chart_frames(beats, total, side)))
@@ -1091,6 +1123,10 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
     side = meta.get("side")
     if side:
         b = beats[side[0]]; side_card = v2.card_static(episodes[b["kind"]], b["scene"], (SIDE_CARD[2] - SIDE_CARD[0], SIDE_CARD[3] - SIDE_CARD[1]))
+    call = meta.get("call")
+    if call is not None:
+        b = beats[call]; call_is = call_scene(b); call_cues = v2.card_cues(call_is, [tuple(w) for w in b["words"]])
+        call_pic = v2.card_static(episodes[b["kind"]], call_is, (SIDE_CARD[2] - SIDE_CARD[0], SIDE_CARD[3] - SIDE_CARD[1]))
     alert_start = next((b["start"] for b in beats if b["kind"] == "alert" and b["role"] == "story"), None)
     cuts = wipe_cuts(beats)
     end = total if end is None else min(total, end)
@@ -1120,6 +1156,8 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                 where = "room"; im = e3.full_anchor(main)
                 if life: im = camera_apply(im, camera_move(shot, b, now, None, meta["seed"]))
                 im.paste(e3.SHADE_RGB, (0, 0, W, H), shade()); im.paste(hdr, (0, 0), hdr)
+            elif call is not None and call == k and shot == "single" and main is not None:   # yesterday's card beside Grix
+                where = "side"; im = side_shot(main, fr.pip_uv(spk, now) if fr.stage else fr.uv[spk][fr.cam(spk, now)], now, hdr, call_pic, call_is, b["start"], call_cues, k > 0)
             elif shot == "single" and main is not None:
                 where = "single"; im = e3.full_anchor(main)
                 if life: im = camera_apply(im, camera_move(shot, b, now, figs[k]), fr.pip_uv(spk, now) if fr.stage else fr.uv[spk][fr.cam(spk, now)])
@@ -1134,13 +1172,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                 elif b["role"] == "sign":
                     c = subscribe_card(t - sign_split(b)); im.paste(c, SUB_BOX[:2], c)
             elif shot == "chart" and main is not None and side and side[0] == k and side[1] <= now < side[2]:
-                where = "side"; im = side_picture(main, fr.pip_uv(spk, now) if fr.stage else fr.uv[spk][fr.cam(spk, now)], int(now * ANCHOR_FPS), hdr)
-                tc = now - side[1]; cues = [(at - side[1], p) for at, p in b["cues"]]
-                card = v2.draw_card_dynamic(side_card[0], side_card[1], b["scene"], tc, False, cues)
-                slide, e = card_move(tc); card = fade(card, e)
-                im.paste(card, (SIDE_CARD[0] + slide, SIDE_CARD[1]), card)
-                mk = side_marker(side_card[1], cues, tc)
-                if mk and e >= 1 and slide == 0 and tc >= 0.3: draw_marker(im, *mk)
+                where = "side"; im = side_shot(main, fr.pip_uv(spk, now) if fr.stage else fr.uv[spk][fr.cam(spk, now)], now, hdr, side_card, b["scene"], side[1], b["cues"])
             elif shot == "chart" and main is not None:
                 where = "chart"; im = e3.set_backdrop(main, int(now * ANCHOR_FPS), hdr)
                 tc = t - (ls or 0.0)
@@ -1167,7 +1199,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
                     v2.caption_styled(im, group, now, band, cw == "chart")
             elif group and shot == "chart": v2.caption(im, group, now, not (side and side[0] == k and side[1] <= now < side[2]))
             elif b["role"] == "hook": pass   # the strap already shows what he says
-            elif group and shot == "single":
+            elif group and shot == "single" and where != "side":
                 ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); v2.caption(ov, group, now, False)
                 ov = ov.crop((0, v2.CAPTION_Y - 20, W, v2.CAPTION_Y + 200)); im.paste(ov, (0, e3.CAPTION_TOP), ov)
             elif group: v2.caption(im, group, now, False)

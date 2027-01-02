@@ -96,6 +96,9 @@ env:
   # shows the lead story's chart with the anchor sharp beside a narrower card. On since Dec 22 (audit P2, Kevin's pick);
   # GOLDCANDLE_SIDE_CHART=off turns it off. Those frames render full size.
   GOLDCANDLE_SIDE_CHART: ${{ vars.GOLDCANDLE_SIDE_CHART || 'on' }}
+  # Yesterday's card beside Grix as the daily opens on his last call (media/ROADMAP.md P30e, studio3d/show3d.py call_card).
+  # Repository variable GOLDCANDLE_CALL_CARD=off gives the strap back.
+  GOLDCANDLE_CALL_CARD: ${{ vars.GOLDCANDLE_CALL_CARD || 'on' }}
   # Qwen voices for Grix, Mags and Fenwick (Kevin's Dec 22 picks, PR 321). The first Qwen shows lost their runner: a test in
   # the plan step started a second 7 GB model while one was loaded. Fixed Dec 22 (tests speak with Kokoro; one model at a
   # time, media/qwen_voice.py), and a private daily show then planned with Qwen in 12 minutes. On by default again;

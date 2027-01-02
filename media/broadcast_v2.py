@@ -387,6 +387,7 @@ def period_words(kind, s=None):
     """What the big percent covers, in a few big words. Dec 26 (Kevin's polish pick): the alert's second card measures
     against a day ago, not the 7-day average, so it says so; before, "+65%" and "+77%" stood under the same words."""
     if day_ago(s): return FR.tr("VS A DAY AGO")
+    if kind == "call": return "SINCE YESTERDAY"   # Grix's follow-up card (track_record.py card)
     return FR.tr("VS 7-DAY AVERAGE" if kind == "alert" else "IN 7 DAYS" if kind == "weekly" else "IN 24 HOURS")
 
 def chart_card(im, d, s, w, h, right, c, unit="", ep=None):
@@ -403,7 +404,7 @@ def chart_card(im, d, s, w, h, right, c, unit="", ep=None):
     # the narrow card beside the anchor, and the line takes it: about half again as tall there, a quarter on the full card.
     size = 84 if w < 700 else 104; my = y + 2; ly = my + int(size * 1.02) + 4
     # A recap airs hours after its period ended, so only an alert says "now".
-    keys = ("a day ago", "now") if day_ago(s) else ("7-day avg", "now") if c["kind"] == "alert" else (FR.tr("start"), FR.tr("end")) if c["kind"] == "weekly" else ("24h ago", "latest")
+    keys = ("a day ago", "now") if day_ago(s) else ("yesterday", "now") if c["kind"] == "call" else ("7-day avg", "now") if c["kind"] == "alert" else (FR.tr("start"), FR.tr("end")) if c["kind"] == "weekly" else ("24h ago", "latest")
     kf, vf, af = font(SMALL, "SemiBold"), font(38, "ExtraBold"), font(34, "Bold")
     parts = [(keys[0].capitalize() + " ", kf, MUTED), (with_unit(s["before_label"], unit), vf, MUTED), ("   →   ", af, MUTED),
              (keys[1].capitalize() + " ", kf, MUTED), (with_unit(s["after_label"], unit), vf, WHITE)]
