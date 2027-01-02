@@ -25,6 +25,7 @@ def main(a):
     rq.apply(s, 'preview', a.size, a.samples, tag='STILLS'); show_grade.apply(s, tag='STILLS')
     s.render.image_settings.file_format = 'PNG'; s.render.use_persistent_data = True
     markers = sorted(((m.frame, m.camera) for m in s.timeline_markers if m.camera), key=lambda x: x[0])
+    s.timeline_markers.clear()      # a marker's camera would win over the side view's
     rows = []
     for move, (who, land) in landed(a.log.read_text()).items():
         for view, at in (("show", AT[move]), ("side", () if a.only_peak else SIDE.get(move, ()))):

@@ -1035,8 +1035,9 @@ def apply_stage(scene, meta, rigs, cams=None, habits=None):
                 if not SPAN[e["emote"]][2]: rep["keyed"].append(dict(e, arms="none")); continue
                 coin = None
                 if e["emote"] == "bite":      # solved where his head is at that moment (more_gestures.py)
-                    at = MG.quietest(MG.mouth_curve(rigs[a][1], n), e["land"]) - e["land"]   # in the breath, as his mouth moves
+                    at = (MG.quietest(MG.mouth_curve(rigs[a][1], n), e["land"]) or e["land"]) - e["land"]   # in the breath, as his mouth moves
                     e.update({k: round(e[k] + at, 3) for k in ("start", "land", "end")})
+                    MG.bite_mouth(rig, rigs[a][1], e["land"], n)
                     poses, coin = MG.bite_poses(scene, rig, H, e["land"])
                     if poses is None: e["left_out"] = True; print('STAGE emote grix bite left out: %s' % coin, flush=True); continue
                     lib.update(poses)
@@ -1054,8 +1055,6 @@ def apply_stage(scene, meta, rigs, cams=None, habits=None):
         per = {}
         faces = [e for e in events if not e.get("left_out")]
         for (a, k), arr in face_arrays(faces, total).items(): per.setdefault(a, {})[k] = arr[:n]
-        for (a, k), arr in MG.teeth_arrays(faces, n).items():
-            old = per.setdefault(a, {}).get(k); per[a][k] = [x + y for x, y in zip(old, arr)] if old else arr
         for a, offs in per.items():
             face = rigs[a][1] if a in rigs else None
             if face is None or not face.data.shape_keys: continue

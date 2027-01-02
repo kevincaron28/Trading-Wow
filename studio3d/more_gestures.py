@@ -3,12 +3,13 @@
 What the item lists and already played is written there; these are the ones nothing keyed:
 
 * bite   Grix checks a coin between his teeth, on a call to sell (his own close-up), every other show of a kind; the shows
-         between keep his push at the glasses. The coin reaches his mouth in a breath between two clauses, when his
+         between keep his push at the glasses. That call then plays on his usual close-up: on the tighter one his mouth sits
+         on the market wire and the hand is under it (show_stage.py asks bitten()). The coin reaches his mouth in a breath between two clauses, when his
          mouth is stillest, comes away for a look and goes down with the hand.
 * tap    Zip turns a finger to the screen wall he stands beside and taps twice on the figure of his story, every other show;
          the shows between keep the fist pump or the facepalm.
-* shrug  (the pose exists) Grix shrugs when the market index hardly moved, under FLAT percent: on a card that hardly leaves the
-         screen it is the cut back to him, or his shoulders in the small face circle.
+* shrug  (the pose exists) Grix shrugs when the market index hardly moved, under FLAT percent. The index is nearly always a
+         full-screen card, so he only does it when that card has a cut back to him (show3d.react_cuts) or he says it on screen.
 
 The coin is the coin flip's own (same name, so coin_check.py watches it), but it hangs on the tip of his thumb instead of
 being keyed along it: whatever moves the arm later moves the coin. If the hand can't reach his mouth without touching his
@@ -34,8 +35,11 @@ SEQ = {"bite": [(-.22, "biteLook"), (0, "biteIn"), (.24, "biteIn"), (.44, "biteL
        "tap": [(-.15, "tapOff"), (0, "tapOn"), (.15, "tapOff"), (.3, "tapOn"), (.45, "tapOff"), (.65, "tapOff")]}
 FACE = {"bite": {"eyeSquintRight": .35, "eyeSquintLeft": .2, "browDownRight": .2, "Grix_Smug": .2},
         "tap": {"browOuterUpLeft": .25, "browOuterUpRight": .2, "mouthSmileLeft": .2, "mouthSmileRight": .2}}
-# the teeth on the coin's side, only while it is at his mouth (the pause): (from, to) seconds around the bite
-TEETH = {"mouthUpperUpRight": .6, "mouthLowerDownRight": .5, "jawOpen": .25}
+# the teeth on the coin's side, only while it is at his mouth (the pause): (from, to) seconds around the bite. The open vowels
+# and the jaw go most of the way shut on it (JAW_SHUT), so he bites the coin instead of holding it under an open mouth.
+TEETH = {"mouthUpperUpRight": .7, "mouthLowerDownRight": .4, "jawOpen": -.25,
+         "viseme_aa": -.7, "viseme_E": -.5, "viseme_I": -.4, "viseme_O": -.7, "viseme_U": -.7}
+JAW_SHUT = .7
 TEETH_AT = (-.08, .22)
 
 
@@ -81,19 +85,20 @@ def extra(meta, b, want):
 
 
 def flat_windows(beats):
-    """{beat index: (from, until, landing)} for Grix's flat index lines on a full-screen chart: in the cut back to him when
-    the card has one, else on the figure, for the face circle. Needs his body there, so nothing else is planned on it."""
+    """{beat index: (from, until, landing)} for Grix's flat index cards that cut back to him: the shrug is the cut. Without a
+    cut his body isn't on screen and nothing is planned."""
     if not on(): return {}
     out = {}
     for k, b in enumerate(beats):
-        if b.get("shot") != "chart" or b.get("speaker") != "grix" or not flat_market(b): continue
-        t0, t1 = float(b["start"]), float(b["start"]) + float(b["length"]); r = b.get("react") or []
-        if len(r) >= 2: land = float(r[0]) + .2
-        else:
-            ws = b.get("words") or []
-            land = next((float(w[0]) for w in ws if re.search(r"\d|barely|percent", str(w[2]), re.I)), (t0 + t1) / 2)
-        out[k] = (t0, t1, round(min(max(land, t0 + .4), t1 - .5), 3))
+        r = b.get("react") or []
+        if b.get("shot") != "chart" or b.get("speaker") != "grix" or len(r) < 2 or not flat_market(b): continue
+        out[k] = (float(b["start"]), float(b["start"]) + float(b["length"]), round(float(r[0]) + .2, 3))
     return out
+
+
+def bitten(report):
+    """Beats whose bite was keyed, from show_emotes.apply_stage()'s report."""
+    return {e["index"] for e in (report or {}).get("keyed") or [] if e.get("emote") == "bite" and "frames" in e}
 
 
 def bite_landing(b, t0, t1):
@@ -118,14 +123,14 @@ def force(meta, events, anchors):
     """events with the forced preview moves in, each on a line of its goblin (any line of his long enough)."""
     beats = meta.get("timeline") or []; out = list(events)
     who = {"bite": "grix", "tap": "zip", "shrug": "grix"}
-    role = {"bite": ("verdict", "aside", "hook"), "tap": ("story", "reply"), "shrug": ("story",)}
+    role = {"bite": ("verdict", "aside", "hook"), "tap": ("story", "reply"), "shrug": ("story", "hook")}
     for name in forced():
         a = who[name]
         if a not in anchors: continue
         before, after = {"shrug": (.4, .85)}.get(name) or SPAN[name][:2]
         own = [(role[name].index(b["role"]), k, b) for k, b in enumerate(beats)
                if b.get("speaker") == a and b.get("role") in role[name] and float(b["length"]) > before + after + .1
-               and (name != "shrug" or b.get("shot") == "chart")]
+               and (name != "shrug" or b.get("shot") == "chart" or b["role"] == "hook")]
         if not own: continue
         _, k, b = min(own, key=lambda x: x[:2]); t0, t1 = float(b["start"]), float(b["start"]) + float(b["length"])
         land = (bite_landing(b, t0, t1) if name == "bite" else None) or min(t0 + 1.3, t1 - after)
@@ -153,11 +158,13 @@ def tap_poses(H, fit, R, A):
     further for the tap. In the goblin's own space, so it follows where he stands. The arm stays bent, the elbow low."""
     from mathutils import Vector
     M = H.rig.matrix_world; R3i = M.to_3x3().normalized().inverted(); k = M.to_scale().x; x = 1 if R == "L" else -1
-    S = M @ H.shoulder[R]; d = (Vector((S.x - .78, WALL_Y, S.z + .10)) - S).normalized(); own = R3i @ d
+    S = M @ H.shoulder[R]; d = (Vector((S.x - .74, WALL_Y, S.z - .10)) - S).normalized(); up = Vector((0, 0, 1))
     out = {}
-    for name, frac in (("tapOff", .70), ("tapOn", .80)):
+    # the forearm goes out nearly along the arm and the finger dips from cocked to flat: a tap is in the hand, not the shoulder
+    for name, frac, lift in (("tapOff", .84, .75), ("tapOn", .93, .22)):
+        along = (d + up * lift).normalized()
         spec = dict(target=M.inverted() @ (S + d * (frac * A * k)), pole=(R3i @ Vector((0, .2, -1))) + Vector((x * .3, 0, 0)),
-                    along=own, normal=R3i @ Vector((0, 0, -1)), curl=(0, .95, 1.05, 1.1), thumb=.55)
+                    along=R3i @ along, normal=R3i @ (d * lift - up), curl=(0, .95, 1.05, 1.1), thumb=.55)
         out[name] = fit(name, {R: spec})
     H.apply(out["tapOn"]); tip = M @ H.rig.pose.bones["finger2-3.%s" % R].tail; H.apply(H.rest)
     print("GESTURE tap: fingertip %s, %.2f m from the wall" % (tuple(round(v, 2) for v in tip), WALL_Y - tip.y), flush=True)
@@ -173,6 +180,29 @@ def mouth_curve(face, n):
         fc = show_react._shape_fcurve(key, kb.name)
         if fc is not None: out = [v + max(0.0, fc.evaluate(i + 1)) for i, v in enumerate(out)]
     return out
+
+
+def bite_mouth(rig, face, land, n):
+    """His mouth shut on the coin while it is there: TEETH on the lip sync, the jaw bone JAW_SHUT of the way to where it is
+    on his most closed frame. Keyed before the poses are solved, so the coin meets the teeth as they will be."""
+    import show_react, show_habits as SH
+    from mathutils import Quaternion
+    arr = teeth_arrays([dict(anchor="grix", emote="bite", land=land)], n)
+    jawkey = show_react._shape_fcurve(face.data.shape_keys, "jawOpen") if "jawOpen" in face.data.shape_keys.key_blocks else None
+    shut = min(range(1, n + 1), key=jawkey.evaluate) if jawkey is not None else None
+    bone = next((b.name for b in rig.pose.bones if b.name == "jaw"), None); fcs = SH._fcurves(rig)
+    fc = [fcs.find('pose.bones["%s"].rotation_quaternion' % bone, index=i) for i in range(4)] if bone and fcs is not None else [None]
+    jaw = 0
+    if shut and all(fc):
+        q0 = Quaternion([c.evaluate(shut) for c in fc]); w = [v / TEETH["mouthUpperUpRight"] for v in arr[("grix", "mouthUpperUpRight")]]
+        new = {f: Quaternion([c.evaluate(f) for c in fc]) for f in range(1, n + 1) if w[f - 1] > 0}
+        for f, q in new.items():
+            if q.dot(q0) < 0: q.negate()
+            q = q.slerp(q0, JAW_SHUT * w[f - 1]); jaw += 1
+            for i, c in enumerate(fc): c.keyframe_points.insert(f, q[i], options={"FAST"}).interpolation = "LINEAR"
+        for c in fc: c.update()
+    done = show_react._add_face(face, {k: v for (_, k), v in arr.items()}, n)
+    print("GESTURE bite mouth: %s, jaw on %d frames" % (done, jaw), flush=True)
 
 
 def _lips(rig, side):
@@ -199,7 +229,7 @@ def _lips(rig, side):
     finally:
         for m in off: m.show_viewport = True
         bpy.context.view_layer.update()
-    c = [sum(p, Vector()) / len(p) for p in pts]; mid = (c[0] + c[1]) / 2
+    c = [sum(p, Vector()) / len(p) for p in pts]; mid = c[0].lerp(c[1], .35)      # up at the top teeth
     return Vector((mid.x, min(p.y for r in pts for p in r), mid.z))
 
 
@@ -239,10 +269,10 @@ def bite_poses(scene, rig, H, land):
         along, normal = Vector((.35, .12, .93)).normalized(), Vector((.9, .45, 0))
         body = E._BodyCheck(rig); seen = []
         for k in range(7):        # out along the coin a little at a time until no finger is in his face
-            pose, miss, rise = reach(mouth + out_dir * (1.25 + .12 * k) * r, along, normal)
+            pose, miss, rise = reach(mouth + out_dir * (1.2 + .12 * k) * r, along, normal)
             n = body.inside(H, pose); seen.append(n)
             if n == 0: break
-        H.apply(pose); at = mouth + out_dir * .78 * r
+        H.apply(pose); at = mouth + out_dir * .72 * r
         flat = (Vector((0, -1, 0)) + out_dir * out_dir.y).normalized()      # square to out_dir, its face to the viewer
         side = out_dir.cross(flat).normalized()
         W = rig.matrix_world @ (Matrix.Translation(at) @ Matrix((side, out_dir, flat)).transposed().to_4x4())

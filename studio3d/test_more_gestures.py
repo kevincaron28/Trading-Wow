@@ -63,15 +63,16 @@ class Gestures(unittest.TestCase):
 
     def test_shrug_on_a_flat_market_only(self):
         for metric, want in (("+0.4%", "shrug"), ("0%", "shrug"), ("\u22120.9%", "shrug"), ("\u22121.6%", None), ("+5%", None)):
-            self.assertEqual(moves(meta(metric=metric)).get(3), want, metric)
-        m = meta(); m["timeline"][3]["scene"]["label"] = "TOP CRAFT"; self.assertIsNone(moves(m).get(3))
+            self.assertEqual(moves(meta(metric=metric, react=(2.0, 3.4))).get(3), want, metric)
+            self.assertIsNone(moves(meta(metric=metric)).get(3))         # the card keeps the screen: nobody would see it
+        m = meta(react=(2.0, 3.4)); m["timeline"][3]["scene"]["label"] = "TOP CRAFT"; self.assertIsNone(moves(m).get(3))
         m = meta(react=(2.0, 3.4)); e = next(e for e in plan(m) if e["index"] == 3)     # in the cut back to him
         t0 = m["timeline"][3]["start"]; self.assertTrue(t0 + 2.0 < e["land"] < t0 + 3.4 - .5)
 
     def test_off_is_the_show_as_before(self):
         os.environ["GOLDCANDLE_MORE_GESTURES"] = "0"
         for d in DAYS:
-            self.assertEqual({k: moves(meta(d)).get(k) for k in (1, 2, 3)}, {1: "pump", 2: "adjust", 3: None})
+            self.assertEqual({k: moves(meta(d, react=(2.0, 3.4))).get(k) for k in (1, 2, 3)}, {1: "pump", 2: "adjust", 3: None})
         self.assertEqual(E.standing_moves(), E.STANDING_MOVES + E.STAND_BIG)
 
     def test_never_over_the_coin_flip_and_never_overlapping(self):
@@ -92,8 +93,13 @@ class Gestures(unittest.TestCase):
 
     def test_teeth_only_at_the_bite(self):
         arr = M.teeth_arrays([dict(anchor="grix", emote="bite", land=2.0), dict(anchor="zip", emote="tap", land=1.0)], 120)
-        self.assertEqual({a for a, _ in arr}, {"grix"}); jaw = arr[("grix", "jawOpen")]
-        self.assertAlmostEqual(jaw[61], M.TEETH["jawOpen"], places=3); self.assertEqual((jaw[50], jaw[72]), (0, 0))
+        self.assertEqual({a for a, _ in arr}, {"grix"}); lip = arr[("grix", "mouthUpperUpRight")]
+        self.assertAlmostEqual(lip[61], M.TEETH["mouthUpperUpRight"], places=3); self.assertEqual((lip[50], lip[72]), (0, 0))
+
+    def test_the_bite_that_was_keyed_gets_the_close_up(self):
+        self.assertEqual(M.bitten(dict(keyed=[dict(emote="bite", index=2, frames=(1, 2)), dict(emote="bite", index=4, skipped="x"),
+                                              dict(emote="point", index=0, frames=(1, 2))])), {2})
+        self.assertEqual((M.bitten(None), M.bitten(dict(off=True))), (set(), set()))
 
     def test_forced_preview(self):
         os.environ["GOLDCANDLE_GESTURE_FORCE"] = "bite,tap,shrug"
