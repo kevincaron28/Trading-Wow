@@ -1,0 +1,268 @@
+{
+ "zip-A": {
+  "candidate": "ZIP-4",
+  "take": 3,
+  "heard": "Salut la gang, ici Zip. Quand le mur se met à clignoter, moi je tiens plus en place.  J'ai couru tellement vite que j'ai échappé ma clé anglaise.  Grix, lâche ton café, viens voir ça.",
+  "word_error": 0.0,
+  "seconds": 9.6,
+  "pitch_hz": [
+   125,
+   172,
+   216
+  ],
+  "lead_s": 0.03,
+  "tail_s": 0.06,
+  "pauses": 3,
+  "longest_pause_s": 0.38,
+  "lufs": -16.1,
+  "peak_db": -2.3
+ },
+ "zip-B": {
+  "candidate": "ZIP-1",
+  "take": 3,
+  "heard": "Salut la gang, ici Zip. Quand le mur se met à clignoter, moi, je tiens plus en place.  J'ai couru tellement vite que j'ai échappé ma clé anglaise.  Grix, lâche ton café. Viens voir ça.",
+  "word_error": 0.0,
+  "seconds": 10.1,
+  "pitch_hz": [
+   104,
+   128,
+   158
+  ],
+  "lead_s": 0.06,
+  "tail_s": 0.0,
+  "pauses": 3,
+  "longest_pause_s": 0.44,
+  "lufs": -16.1,
+  "peak_db": -2.3
+ },
+ "zip-C": {
+  "candidate": "ZIP-2",
+  "take": 3,
+  "heard": "Salut la gang, ici Zip. Quand le mur se met à clignoter, moi, je tiens plus en place.  J'ai couru tellement vite que j'ai échappé ma clé anglaise.  Grix, lâche ton café, viens voir ça.",
+  "word_error": 0.0,
+  "seconds": 10.2,
+  "pitch_hz": [
+   232,
+   314,
+   410
+  ],
+  "lead_s": 0.1,
+  "tail_s": 0.0,
+  "pauses": 2,
+  "longest_pause_s": 0.32,
+  "lufs": -16.2,
+  "peak_db": -2.2
+ },
+ "fenwick-A": {
+  "candidate": "FEN-5",
+  "take": 17,
+  "heard": "Bonsoir. Ici Fenwick.  Un instant, j'ajuste mon monocle. Voilà.  Une lettre de blizzard, ça se dit lentement, de la première ligne à la dernière.  Un goblin pressé signe n'importe quoi.",
+  "word_error": 0.062,
+  "seconds": 14.1,
+  "pitch_hz": [
+   75,
+   84,
+   92
+  ],
+  "lead_s": 0.05,
+  "tail_s": 0.02,
+  "pauses": 5,
+  "longest_pause_s": 1.24,
+  "lufs": -16.1,
+  "peak_db": -2.1
+ },
+ "fenwick-B": {
+  "candidate": "FEN-3",
+  "take": 41,
+  "heard": "Bonsoir, ici Fenwick, un instant j'ajuste mon monocle, voilà, une lettre de blizzard  ça se lit lentement, de la première ligne à la dernière, un gobel impressé signe  n'importe quoi.",
+  "word_error": 0.062,
+  "seconds": 13.2,
+  "pitch_hz": [
+   117,
+   147,
+   174
+  ],
+  "lead_s": 0.05,
+  "tail_s": 0.03,
+  "pauses": 7,
+  "longest_pause_s": 0.69,
+  "lufs": -16.0,
+  "peak_db": -2.3
+ },
+ "fenwick-C": {
+  "candidate": "FEN-4",
+  "take": 41,
+  "heard": "Bonsoir. Ici Fenwick. Un instant, j'ajuste mon monocle. Voilà. Une lettre de blizzard  s'asselit lentement, de la première ligne à la dernière. Un goblin pressé signe n'importe  quoi.",
+  "word_error": 0.125,
+  "seconds": 13.6,
+  "pitch_hz": [
+   90,
+   112,
+   133
+  ],
+  "lead_s": 0.02,
+  "tail_s": 0.02,
+  "pauses": 7,
+  "longest_pause_s": 0.66,
+  "lufs": -16.1,
+  "peak_db": -2.3
+ },
+ "four-goblins": {
+  "heard": "Bon, la gang est au complet. Zip. Pourquoi tu sautes de même ?  C'est le mur, boss. Il clignote ? Il sonne ? Je sais plus où regarder.  Commence par respirer, mon jeune. Ensuite, on lit. Dans cet ordre-là.  Laisse-le faire, Fenwick. Un gobelin tranquille, ça existe pas.  Un instant. Mon monocle.  Ah non ! Pas encore le monocle !  Bon, bon, bon. On ouvre les registres tout le monde.",
+  "word_error": 0.0,
+  "lines": [
+   {
+    "who": "grix",
+    "text": "Bon, la gang est au complet. Zip, pourquoi tu sautes de même?",
+    "heard": "Bon, la gang est au complet. Zip.  Pourquoi tu sautes de même ?",
+    "word_error": 0.0,
+    "ok": true,
+    "words_per_second": 2.86,
+    "seconds": 4.2,
+    "pitch_hz": [
+     112,
+     143,
+     176
+    ],
+    "lead_s": 0.0,
+    "tail_s": 0.0,
+    "pauses": 1,
+    "longest_pause_s": 0.49,
+    "lufs": -16.1,
+    "peak_db": -2.3
+   },
+   {
+    "who": "zip",
+    "text": "C'est le mur, boss! Il clignote, il sonne, je sais plus où regarder!",
+    "heard": "C'est le mur boss.  Il clignote, il sonne, je sais plus où regarder.",
+    "word_error": 0.0,
+    "ok": true,
+    "words_per_second": 3.25,
+    "seconds": 4.0,
+    "pitch_hz": [
+     127,
+     163,
+     226
+    ],
+    "lead_s": 0.04,
+    "tail_s": 0.03,
+    "pauses": 1,
+    "longest_pause_s": 0.28,
+    "lufs": -16.1,
+    "peak_db": -2.2
+   },
+   {
+    "who": "fenwick",
+    "text": "Commence par respirer, mon jeune. Ensuite, on lit. Dans cet ordre-là.",
+    "heard": "Commence par respirer mon jeune, ensuite on lit, dans cet ordre-là.",
+    "word_error": 0.0,
+    "ok": true,
+    "words_per_second": 2.62,
+    "seconds": 4.2,
+    "pitch_hz": [
+     73,
+     80,
+     89
+    ],
+    "lead_s": 0.02,
+    "tail_s": 0.0,
+    "pauses": 1,
+    "longest_pause_s": 0.34,
+    "lufs": -16.1,
+    "peak_db": -2.3
+   },
+   {
+    "who": "mags",
+    "text": "Laisse-le faire, Fenwick. Un gobelin tranquille, ça existe pas.",
+    "heard": "Laisse-le faire Fenwick. Un gobelin tranquille ça n'existe pas.",
+    "word_error": 0.1,
+    "ok": true,
+    "words_per_second": 2.57,
+    "seconds": 3.5,
+    "pitch_hz": [
+     83,
+     116,
+     142
+    ],
+    "lead_s": 0.05,
+    "tail_s": 0.0,
+    "pauses": 1,
+    "longest_pause_s": 0.38,
+    "lufs": -16.0,
+    "peak_db": -2.5
+   },
+   {
+    "who": "fenwick",
+    "text": "Un instant. Mon monocle.",
+    "heard": "Un instant, mon monocle.",
+    "word_error": 0.0,
+    "ok": true,
+    "words_per_second": 2.35,
+    "seconds": 1.7,
+    "pitch_hz": [
+     87,
+     92,
+     98
+    ],
+    "lead_s": 0.02,
+    "tail_s": 0.0,
+    "pauses": 0,
+    "longest_pause_s": 0.25,
+    "lufs": -16.1,
+    "peak_db": -2.3
+   },
+   {
+    "who": "zip",
+    "text": "Ah non, pas encore le monocle!",
+    "heard": "Ah non, pas encore le monocle!",
+    "word_error": 0.0,
+    "ok": true,
+    "words_per_second": 2.86,
+    "seconds": 2.1,
+    "pitch_hz": [
+     176,
+     211,
+     258
+    ],
+    "lead_s": 0.0,
+    "tail_s": 0.13,
+    "pauses": 0,
+    "longest_pause_s": 0.24,
+    "lufs": -16.0,
+    "peak_db": -2.9
+   },
+   {
+    "who": "grix",
+    "text": "Bon, bon, bon. On ouvre les registres, tout le monde!",
+    "heard": "Bon, bon, bon. On ouvre les registres tout le monde.",
+    "word_error": 0.0,
+    "ok": true,
+    "words_per_second": 2.94,
+    "seconds": 3.4,
+    "pitch_hz": [
+     86,
+     125,
+     176
+    ],
+    "lead_s": 0.05,
+    "tail_s": 0.05,
+    "pauses": 0,
+    "longest_pause_s": 0.24,
+    "lufs": -16.0,
+    "peak_db": -2.5
+   }
+  ],
+  "seconds": 25.1,
+  "pitch_hz": [
+   81,
+   128,
+   202
+  ],
+  "lead_s": 0.01,
+  "tail_s": 0.44,
+  "pauses": 11,
+  "longest_pause_s": 0.49,
+  "lufs": -16.0,
+  "peak_db": -2.1
+ }
+}
