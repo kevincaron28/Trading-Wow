@@ -133,6 +133,30 @@ before 18 Nov; monthly and quarterly rules as above, no launch reviews. Since 26
 at the changeover: with the window median, used before, the first rebalance would have moved every index by the gap
 between that day's prices and the week's median.
 
+### A watchlist's own change
+
+Since January 2027 the app shows one change for a whole watchlist over the chosen window (1h, 24h, 7d), worked out on the
+phone from the prices already loaded (`src/lib/basket.ts`). It follows method 4: a weighted geometric mean, items weighted
+by gold traded a day (sold a day x 7-day average price) and capped at 25%, one item counting as at most x3 or /3. Two
+things differ: it uses the prices behind the rows' own changes, without the 7-hour smoothing, so the number agrees with the
+changes listed under it; and it describes the list as it is now, so it has no history and an edit changes it at once.
+Items without a price for the window are left out; under half of the list, or a single item, there is no number.
+
+Ways compared on a real list of ten raid consumables (PvP Horde, 2 Jan 2027, 02:00 UTC), where Lesser Mana Oil was at +105%
+over the day and Unsanctified Grenade at -34%:
+
+| Way to count | 1h | 24h | 7d | 24h without the oil | 24h without the grenade |
+|---|---|---|---|---|---|
+| One of each (total cost) | +2.2% | +0.5% | +38.3% | -1.4% | +16.4% |
+| Every item alike, plain average | +2.0% | +15.6% | +46.0% | +5.7% | +21.2% |
+| Every item alike, geometric | +1.3% | +11.4% | +39.5% | +4.1% | +18.2% |
+| The middle item | +0.1% | +9.8% | +29.2% | +9.4% | +10.1% |
+| **By gold traded, at most 25% (chosen)** | -0.4% | +8.5% | +26.1% | +8.1% | +10.2% |
+
+Over the app's ready-made lists, every three hours for a week, taking one item off moved the chosen number by 0.5 to 4.5
+points on a typical hour, one of each by 1 to 9 and the plain average by 1 to 53 (up to 3,269 at worst). The middle item is steadier still, but
+it says nothing about how far the others moved.
+
 ### Cooldown Crafts index
 
 Some crafts can be made only once per cooldown. Which ones, and for how long, comes from the game's own spell tables
