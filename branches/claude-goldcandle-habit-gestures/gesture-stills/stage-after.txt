@@ -1,0 +1,26 @@
+STAGE habits: pick [{'anchor': 'grix', 'habit': 'flip', 'start': 34.06, 'end': 36.93, 'index': 6, 'why': 'sign-off'}]
+STAGE emotes: plan [('grix', 'shrug', 1.3, 'forced'), ('grix', 'wave', 7.94, 'script'), ('zip', 'tap', 12.34, 'forced'), ('grix', 'bite', 31.824, 'forced')]
+STAGE emote grix shrug at 1.30: {'side': 'LR', 'frames': (28, 65)}
+STAGE emote grix wave at 7.94: {'side': 'R', 'frames': (229, 318)}
+GESTURE bite mouth: ['mouthUpperUpRight', 'mouthLowerDownRight', 'jawOpen', 'viseme_aa', 'viseme_E', 'viseme_I', 'viseme_O', 'viseme_U'], jaw on 16 frames
+GESTURE bite: {'mouth': (-0.016, -0.233, 1.52), 'inside': [0], 'miss': 0.0002, 'elbow': -0.48, 'look_miss': 0.001, 'look_elbow': -0.52, 'look_inside': 0, 'pinch': (0.9, 0.9), 'gap': 0.0168, 'arm': 0.411}
+STAGE emote grix bite at 31.90: {'side': 'LR', 'frames': (895, 1000)}
+HANDS fit tapOff #0: outside 0.000, hand gap -, elbow rise {'R': -0.37}, wrists {'R': (-0.42, 0.123, 1.275)}
+HANDS fit tapOn #0: outside 0.017, hand gap -, elbow rise {'R': -0.175}, wrists {'R': (-0.449, 0.142, 1.283)}
+HANDS fit tapOn #1: outside 0.000, hand gap -, elbow rise {'R': -0.319}, wrists {'R': (-0.414, 0.144, 1.283)}
+GESTURE tap: fingertip (0.46, 2.35, 2.24), 0.25 m from the wall
+STAGE emote zip tap at 12.34: {'side': 'R', 'frames': (356, 423)}
+STAGE emote lap grix L 13.1-28.7 s: {'side': 'L', 'frames': (395, 862)}
+STAGE coin: frames 1039-1080, at most 0.11 hand beside and 0.68 above his thumb, with his hand
+STAGE coin: frames 951-987, at most 0.11 hand beside and 0.02 above his thumb, with his hand
+STAGE joint fix: {'grix': 0, 'zip': 2}
+STAGE joints grix: ok, 1110 checks, worst elbow sideways (4.8, 41), fold (140.9, 41), wrist (54.5, 43), finger back (6.7, 221), forearm turn (90.0, 121), wrist tip (35.7, 405), backward elbows 0
+STAGE joints zip: ok, 1110 checks, worst elbow sideways (3.5, 279), fold (65.8, 391), wrist (15.7, 371), finger back (0.0, None), forearm turn (-89.8, 363), wrist tip (14.0, 109), backward elbows 0
+STAGE check camera CLOSE_grix: others in frame 0, faces blocked none
+STAGE check camera ESTABLISH: others in frame 0, faces blocked none
+STAGE check camera CLOSE_zip: others in frame 0, faces blocked none
+STAGE check anchor grix: [{"frame": 13, "hands_gap": 0.005, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.006, "forearm_gap": 0.007, "through": 0}}, {"frame": 242, "hands_gap": 0.003, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.009, "forearm_gap": 0.006, "through": 0}}, {"frame": 344, "hands_gap": 0.004, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.009, "forearm_gap": 0.006, "through": 0}}, {"frame": 898, "hands_gap": 0.036, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.056, "forearm_gap": 0.038, "through": 0}}]
+STAGE check anchor zip: [{"frame": 13, "feet": 0.314, "in_desk": 0}, {"frame": 242, "feet": 0.314, "in_desk": 0}, {"frame": 344, "feet": 0.314, "in_desk": 0}, {"frame": 898, "feet": 0.314, "in_desk": 0}]
+STAGE check whole show grix: hands through the top on 0 of 37 frames []
+STAGE check anchors passing through each other: none
+STAGE check faces in frame: {'CLOSE_grix': {'grix': [0.5, 0.6066]}, 'CLOSE_zip': {'zip': [0.6464, 0.6142]}}

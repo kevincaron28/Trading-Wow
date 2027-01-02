@@ -1,0 +1,14 @@
+[INFO ] services.locationservice ...............: Not adding link to MakeHuman user data, since neither explicit path nor auto-discovery is set in preferences.
+[INFO ] mpfb.init ..............................: Build info 20261010
+[INFO ] mpfb.init ..............................: Online access preference is not enabled. Not checking if MakeHuman is online.
+[INFO ] mpfb.init ..............................: MPFB initialization has finished.
+FACE {"base": "Zip GoldCandle / adaptable face mesh", "rig": "Zip GoldCandle / adaptable face mesh.rig", "keys_missing": [], "jaw": "bone", "eyes": {"L": {"bone": "eye.L", "pitch": "X", "pitch_sign": 1, "yaw": "Z", "yaw_sign": 1}, "R": {"bone": "eye.R", "pitch": "X", "pitch_sign": 1, "yaw": "Z", "yaw_sign": 1}}, "jaw_bone": {"name": "jaw", "face_verts": 359, "teeth_verts": {"Zip GoldCandle / adaptable face mesh.teeth_base": 1884}, "axis": "X", "sign": 1, "tail_drop_per_10deg": 0.0252}, "used": ["viseme_nn", "viseme_RR", "viseme_FF", "viseme_I", "mouthStretchLeft", "eyeSquintLeft", "eyeWideLeft", "browOuterUpLeft", "viseme_DD", "eyeLookDownRight", "viseme_SS", "browOuterUpRight", "viseme_kk", "mouthPressLeft", "cheekSquintRight", "mouthSmileRight", "jawOpen", "browDownRight", "viseme_U", "viseme_sil", "viseme_O", "mouthFrownRight", "viseme_CH", "eyeLookDownLeft", "eyeBlinkLeft", "mouthSmileLeft", "viseme_TH", "browDownLeft", "cheekSquintLeft", "mouthStretchRight", "eyeBlinkRight", "mouthPressRight", "eyeWideRight", "mouthFrownLeft", "viseme_E", "browInnerUp", "viseme_PP", "eyeSquintRight", "viseme_aa", "bone:jaw", "bone:eye.L", "bone:eye.R"], "moods": ["excited", "neutral", "warm"], "loudness": true, "frames": 674, "jaw_peak": 0.7575, "blinks": 9}
+MOTION rig measured: chest (0.0, -0.043, 1.238) chin (-0.001, -0.028, 1.377) shoulder width 0.274 arm {'L': 0.394, 'R': 0.394} palm sign {'L': -1.0, 'R': 1.0}
+MOTION gestures [(1.15, 'open', 1.1), (4.15, 'rub', 1.6), (7.9, 'point', 2.4), (18.39, 'flip', 1.25), (20.59, 'open', 1.0)]
+Info: Packed 14 file(s)
+Info: Saved as "performed.blend"
+PERFORM 144 cues, 674 frames, cameras [(0.0, 'CAM_01'), (1.0, 'CAM_02'), (7.55, 'CAM_02'), (18.14, 'CAM_03')] head uv (0.499, 0.609, 3.396)
+Blender 4.5.18 LTS (hash 4b433dc91dcc built 2026-12-15 01:32:49)
+Read blend: "/home/runner/studio-work/newsroom/grix-newsroom.blend"
+
+Blender quit

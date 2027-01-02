@@ -1,0 +1,57 @@
+{
+  "type": "PRICE WATCH",
+  "date": "DEC 18, 2026",
+  "period": "SNAPSHOT 23:00 UTC",
+  "house": "US • PVP HORDE",
+  "filename": "goldcandle-113-alert-2026-12-19",
+  "kind": "alert",
+  "key": "2026-12-19",
+  "snapshot": 1797634800,
+  "source": "https://data.kcaron.top/latest/113.json",
+  "scenes": [
+    {
+      "label": "PRICE WATCH",
+      "title": "Crimson Lotus",
+      "metric": "+2528%",
+      "tone": "up",
+      "before": 16365,
+      "after": 430018,
+      "before_label": "1g 63s 65c",
+      "after_label": "43g 18c",
+      "voice": "Market alert. Crimson Lotus is 2528 percent above its seven day average, at 43 gold.",
+      "note": "Current market vs 7-day average",
+      "spark": null,
+      "before_key": "7D AVERAGE",
+      "after_key": "MARKET NOW"
+    },
+    {
+      "label": "MARKET ACTIVITY",
+      "title": "Crimson Lotus",
+      "metric": "18",
+      "tone": "gold",
+      "note": "Estimated sales in the last 24 hours • 19 listed now",
+      "voice": "Its seven day average is 1 gold, 64 silver. About 18 sold in the last twenty four hours, with 19 listed now. Check the auction house before you trade."
+    }
+  ],
+  "ticker": [
+    [
+      "7D AVG 1g 63s 65c",
+      "gold"
+    ],
+    [
+      "NOW 43g 18c",
+      "up"
+    ],
+    [
+      "SOLD 24H 18",
+      "gold"
+    ],
+    [
+      "LISTED 19",
+      "gold"
+    ]
+  ],
+  "item": "6986",
+  "anchor": "zip",
+  "cta": "Zip out! Want alerts like this? Search GoldCandle on Google Play."
+}

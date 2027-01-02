@@ -1,0 +1,10 @@
+HABITS grix: coin flip at the sign-off ({'anchor': 'grix', 'habit': 'flip', 'start': 29.54, 'end': 31.65, 'index': 5, 'why': 'sign-off'})
+MOTION gestures [(1.42, 'shrug', 0.71, 2.07), (4.01, 'shrug', 0.67, 4.66), (26.48, 'shrug', 0.6, 27.13), (29.56, 'flip', 1.25)]
+STAGE habits: pick [{'anchor': 'grix', 'habit': 'flip', 'start': 29.54, 'end': 31.65, 'index': 5, 'why': 'sign-off'}]
+STAGE emotes: plan [('grix', 'shrug', 2.07, 'role hook'), ('grix', 'nod', 4.6, 'script'), ('mags', 'pound', 7.91, 'story'), ('grix', 'adjust', 25.76, 'story')]
+STAGE emote grix shrug at 2.07: {'side': 'LR', 'frames': (51, 104)}
+STAGE emote grix adjust at 25.76: {'side': 'R', 'frames': (760, 799)}
+STAGE coin: frames 903-944, at most 0.03 hand beside and 0.73 above his thumb, with his hand
+STAGE joint fix: {'grix': 0, 'mags': 10}
+STAGE joints grix: ok, 952 checks, worst elbow sideways (4.8, 815), fold (140.2, 63), wrist (54.7, 79), finger back (6.7, 529), forearm turn (90.0, 153), wrist tip (35.8, 259), backward elbows 0
+STAGE joints mags: ok, 952 checks, worst elbow sideways (11.7, 243), fold (105.5, 257), wrist (26.2, 241), finger back (16.2, 915), forearm turn (-94.2, 257), wrist tip (9.9, 397), backward elbows 0

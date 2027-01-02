@@ -1,0 +1,10 @@
+HABITS grix: open palms at the sign-off; no room for the coin flip
+MOTION gestures [(2.49, 'shrug', 0.65, 3.14), (6.48, 'open', 0.7, 7.13), (10.31, 'open', 1.0), (13.31, 'point', 1.1), (18.49, 'open', 0.73, 19.14), (36.14, 'open', 1.25)]
+STAGE habits: pick [None]
+STAGE emotes: plan [('grix', 'flex', 3.142, 'script'), ('grix', 'point', 7.13, 'script'), ('grix', 'adjust', 18.91, 'story'), ('grix', 'salute', 36.775, 'sign-off rotation')]
+STAGE emote grix flex at 3.14: {'side': 'LR', 'frames': (82, 135)}
+STAGE emote grix point at 7.13: {'side': 'R', 'frames': (203, 256)}
+STAGE emote grix adjust at 18.91: {'side': 'R', 'frames': (555, 617)}
+STAGE emote grix salute at 36.77: {'side': 'R', 'frames': (1085, 1144)}
+STAGE joint fix: {'grix': 0}
+STAGE joints grix: ok, 1146 checks, worst elbow sideways (4.1, 95), fold (132.5, 95), wrist (45.2, 1117), finger back (6.7, 721), forearm turn (95.3, 97), wrist tip (35.4, 217), backward elbows 0

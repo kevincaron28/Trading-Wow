@@ -1,0 +1,3 @@
+frame 8 CLOSE_grix: final 241 s, light 222 s (8% less)
+frame 67 ESTABLISH: final 161 s, light 144 s (11% less)
+frame 96 CLOSE_fenwick: final 268 s, light 249 s (7% less)

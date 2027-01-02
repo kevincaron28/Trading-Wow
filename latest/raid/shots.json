@@ -1,0 +1,30 @@
+{
+  "fps": 30,
+  "total": 19.7,
+  "cameras": [
+    {
+      "start": 0.0,
+      "camera": "CAM_01"
+    },
+    {
+      "start": 1.0,
+      "camera": "CAM_02"
+    },
+    {
+      "start": 5.89,
+      "camera": "CAM_02"
+    },
+    {
+      "start": 11.3,
+      "camera": "CAM_02"
+    },
+    {
+      "start": 16.41,
+      "camera": "CAM_03"
+    }
+  ],
+  "pip_head_uv": [
+    0.49768462777137756,
+    0.6274254322052002
+  ]
+}

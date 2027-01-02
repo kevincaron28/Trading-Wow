@@ -1,0 +1,934 @@
+{
+ "total": 49.61,
+ "fps": 30,
+ "anchor_fps": 15,
+ "seed": 2444909199,
+ "anchors": [
+  "grix",
+  "fenwick",
+  "mags"
+ ],
+ "voice_engine": "kokoro:fenwick,kokoro:grix,kokoro:mags",
+ "frames_30": 1489,
+ "show": {
+  "kind": "show",
+  "key": "2026-12-19",
+  "date": "DEC 19, 2026",
+  "period": "24H • ENDS 13:00 UTC",
+  "house": "US • PVP HORDE",
+  "snapshot": 1797685200,
+  "source": "https://data.kcaron.top/recap/113/daily-2026-12-19.json",
+  "type": "GOLDCANDLE LIVE",
+  "desks": [
+   "daily"
+  ],
+  "anchors": [
+   "grix",
+   "fenwick",
+   "mags"
+  ],
+  "ticker": [
+   [
+    "FEL CRYSTAL +23%",
+    "up"
+   ],
+   [
+    "THORIUM SHIELD SPIKE +22%",
+    "up"
+   ],
+   [
+    "WILD LEATHER ARMOR KIT +21%",
+    "up"
+   ],
+   [
+    "SMALL RADIANT SHARD +19%",
+    "up"
+   ],
+   [
+    "FEL HIDE −37%",
+    "down"
+   ],
+   [
+    "GREATER SHADOW PROTECTION POTION −34%",
+    "down"
+   ],
+   [
+    "ELIXIR OF BRUTE FORCE −34%",
+    "down"
+   ],
+   [
+    "ELIXIR OF FEROCITY −27%",
+    "down"
+   ]
+  ],
+  "sources": {
+   "daily": "https://data.kcaron.top/recap/113/daily-2026-12-19.json"
+  },
+  "estimate": 44.2
+ },
+ "timeline": [
+  {
+   "speaker": "grix",
+   "voice": "This is GoldCandle, live from the trading floor. I'm Grix, with Fenwick and Mags.",
+   "shot": "quad",
+   "role": "open",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "TOP FALLER",
+    "title": "Death Lotus",
+    "metric": "−41%",
+    "tone": "down",
+    "before": 19367,
+    "after": 11468,
+    "before_label": "1g 93s 67c",
+    "after_label": "1g 14s 68c",
+    "voice": "Biggest faller in 24 hours: Death Lotus. It dropped 41 percent, to 1 gold, 15 silver. That is its daily low.",
+    "note": "Estimated sales/day: 1,409",
+    "spark": [
+     19367,
+     19367,
+     19949,
+     20903,
+     21417,
+     21417,
+     23104,
+     23104,
+     20540,
+     18904,
+     17780,
+     17295,
+     16815,
+     16412,
+     16148,
+     16126,
+     15250,
+     14581,
+     13886,
+     13116,
+     12104,
+     11754,
+     11481,
+     11468
+    ]
+   },
+   "tone": "down",
+   "strap": null,
+   "vin": 0.06,
+   "vout": 4.52,
+   "index": 0,
+   "start": 0.0,
+   "length": 5.23,
+   "vstart": 0.55,
+   "words": [
+    [
+     0.55,
+     0.8000934579439253,
+     "This"
+    ],
+    [
+     0.8000934579439253,
+     0.9668224299065421,
+     "is"
+    ],
+    [
+     0.9668224299065421,
+     1.5920560747663552,
+     "GoldCandle,"
+    ],
+    [
+     1.5920560747663552,
+     1.8421495327102806,
+     "live"
+    ],
+    [
+     1.8421495327102806,
+     2.0922429906542055,
+     "from"
+    ],
+    [
+     2.0922429906542055,
+     2.3006542056074766,
+     "the"
+    ],
+    [
+     2.3006542056074766,
+     2.6757943925233647,
+     "trading"
+    ],
+    [
+     2.6757943925233647,
+     3.175981308411215,
+     "floor."
+    ],
+    [
+     3.175981308411215,
+     3.342710280373832,
+     "I'm"
+    ],
+    [
+     3.342710280373832,
+     3.71785046728972,
+     "Grix,"
+    ],
+    [
+     3.71785046728972,
+     3.9679439252336453,
+     "with"
+    ],
+    [
+     3.9679439252336453,
+     4.3430841121495325,
+     "Fenwick"
+    ],
+    [
+     4.3430841121495325,
+     4.551495327102804,
+     "and"
+    ],
+    [
+     4.551495327102804,
+     5.01,
+     "Mags."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Biggest faller in 24 hours: Death Lotus. It dropped 41 percent, to 1 gold, 15 silver. That is its daily low.",
+   "shot": "single",
+   "role": "story",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "TOP FALLER",
+    "title": "Death Lotus",
+    "metric": "−41%",
+    "tone": "down",
+    "before": 19367,
+    "after": 11468,
+    "before_label": "1g 93s 67c",
+    "after_label": "1g 14s 68c",
+    "voice": "Biggest faller in 24 hours: Death Lotus. It dropped 41 percent, to 1 gold, 15 silver. That is its daily low.",
+    "note": "Estimated sales/day: 1,409",
+    "spark": [
+     19367,
+     19367,
+     19949,
+     20903,
+     21417,
+     21417,
+     23104,
+     23104,
+     20540,
+     18904,
+     17780,
+     17295,
+     16815,
+     16412,
+     16148,
+     16126,
+     15250,
+     14581,
+     13886,
+     13116,
+     12104,
+     11754,
+     11481,
+     11468
+    ]
+   },
+   "tone": "down",
+   "strap": "TOP STORY",
+   "vin": 0.06,
+   "vout": 7.72,
+   "index": 1,
+   "start": 5.23,
+   "length": 8.28,
+   "vstart": 5.43,
+   "words": [
+    [
+     5.43,
+     5.8958108108108105,
+     "Biggest"
+    ],
+    [
+     5.8958108108108105,
+     6.309864864864864,
+     "faller"
+    ],
+    [
+     6.309864864864864,
+     6.516891891891891,
+     "in"
+    ],
+    [
+     6.516891891891891,
+     6.723918918918919,
+     "24"
+    ],
+    [
+     6.723918918918919,
+     7.241486486486486,
+     "hours:"
+    ],
+    [
+     7.241486486486486,
+     7.603783783783784,
+     "Death"
+    ],
+    [
+     7.603783783783784,
+     8.224864864864864,
+     "Lotus."
+    ],
+    [
+     8.224864864864864,
+     8.431891891891892,
+     "It"
+    ],
+    [
+     8.431891891891892,
+     8.897702702702702,
+     "dropped"
+    ],
+    [
+     8.897702702702702,
+     9.10472972972973,
+     "41"
+    ],
+    [
+     9.10472972972973,
+     9.72581081081081,
+     "percent,"
+    ],
+    [
+     9.72581081081081,
+     9.932837837837837,
+     "to"
+    ],
+    [
+     9.932837837837837,
+     10.088108108108107,
+     "1"
+    ],
+    [
+     10.088108108108107,
+     10.553918918918917,
+     "gold,"
+    ],
+    [
+     10.553918918918917,
+     10.760945945945945,
+     "15"
+    ],
+    [
+     10.760945945945945,
+     11.433783783783783,
+     "silver."
+    ],
+    [
+     11.433783783783783,
+     11.744324324324324,
+     "That"
+    ],
+    [
+     11.744324324324324,
+     11.95135135135135,
+     "is"
+    ],
+    [
+     11.95135135135135,
+     12.210135135135134,
+     "its"
+    ],
+    [
+     12.210135135135134,
+     12.572432432432432,
+     "daily"
+    ],
+    [
+     12.572432432432432,
+     13.09,
+     "low."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Fenwick, what does the ledger say?",
+   "shot": "two",
+   "role": "toss",
+   "kind": "daily",
+   "partner": "fenwick",
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.08,
+   "vout": 1.42,
+   "index": 2,
+   "start": 13.51,
+   "length": 1.76,
+   "vstart": 13.71,
+   "words": [
+    [
+     13.71,
+     14.052127659574468,
+     "Fenwick,"
+    ],
+    [
+     14.052127659574468,
+     14.223191489361703,
+     "what"
+    ],
+    [
+     14.223191489361703,
+     14.394255319148938,
+     "does"
+    ],
+    [
+     14.394255319148938,
+     14.536808510638298,
+     "the"
+    ],
+    [
+     14.536808510638298,
+     14.764893617021277,
+     "ledger"
+    ],
+    [
+     14.764893617021277,
+     15.05,
+     "say?"
+    ]
+   ]
+  },
+  {
+   "speaker": "fenwick",
+   "voice": "The GoldCandle one hundred index rose 0.3 percent in 24 hours. Consumables moved most: down 11 percent.",
+   "shot": "single",
+   "role": "story",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "MARKET INDEX",
+    "title": "GoldCandle 100",
+    "metric": "+0.3%",
+    "tone": "up",
+    "before": 25.04,
+    "after": 25.12,
+    "before_label": "25.04 pts",
+    "after_label": "25.12 pts",
+    "voice": "The GoldCandle one hundred index rose 0.3 percent in 24 hours. Consumables moved most: down 11 percent.",
+    "note": "100 most-traded items • Consumables −11%",
+    "spark": null
+   },
+   "tone": "up",
+   "strap": "FENWICK'S LEDGER",
+   "vin": 0.0,
+   "vout": 8.88,
+   "index": 3,
+   "start": 15.27,
+   "length": 9.5,
+   "vstart": 15.47,
+   "words": [
+    [
+     15.47,
+     15.811538461538461,
+     "The"
+    ],
+    [
+     15.811538461538461,
+     16.63123076923077,
+     "GoldCandle"
+    ],
+    [
+     16.63123076923077,
+     16.97276923076923,
+     "one"
+    ],
+    [
+     16.97276923076923,
+     17.58753846153846,
+     "hundred"
+    ],
+    [
+     17.58753846153846,
+     18.06569230769231,
+     "index"
+    ],
+    [
+     18.06569230769231,
+     18.475538461538463,
+     "rose"
+    ],
+    [
+     18.475538461538463,
+     18.74876923076923,
+     "0.3"
+    ],
+    [
+     18.74876923076923,
+     19.36353846153846,
+     "percent"
+    ],
+    [
+     19.36353846153846,
+     19.636769230769232,
+     "in"
+    ],
+    [
+     19.636769230769232,
+     19.91,
+     "24"
+    ],
+    [
+     19.91,
+     20.72969230769231,
+     "hours."
+    ],
+    [
+     20.72969230769231,
+     21.61769230769231,
+     "Consumables"
+    ],
+    [
+     21.61769230769231,
+     22.095846153846153,
+     "moved"
+    ],
+    [
+     22.095846153846153,
+     22.710615384615387,
+     "most:"
+    ],
+    [
+     22.710615384615387,
+     23.12046153846154,
+     "down"
+    ],
+    [
+     23.12046153846154,
+     23.39369230769231,
+     "11"
+    ],
+    [
+     23.39369230769231,
+     24.35,
+     "percent."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Good old ledger. Thanks, Fenwick. Masterwork Target Dummy jumped 35 percent, to 3 gold, 96 silver.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "TOP GAINER",
+    "title": "Masterwork Target Dummy",
+    "metric": "+35%",
+    "tone": "up",
+    "before": 29343,
+    "after": 39589,
+    "before_label": "2g 93s 43c",
+    "after_label": "3g 95s 89c",
+    "voice": "Masterwork Target Dummy jumped 35 percent, to 3 gold, 96 silver.",
+    "note": "Estimated sales/day: 159",
+    "spark": [
+     29343,
+     29343,
+     29343,
+     29343,
+     29343,
+     29104,
+     28864,
+     28864,
+     28864,
+     28864,
+     32582,
+     38099,
+     39899,
+     39899,
+     39899,
+     39799,
+     39799,
+     39799,
+     39798,
+     39725,
+     39595,
+     39589,
+     39589,
+     39589
+    ]
+   },
+   "tone": "up",
+   "strap": null,
+   "vin": 0.02,
+   "vout": 7.06,
+   "index": 4,
+   "start": 24.77,
+   "length": 7.76,
+   "vstart": 25.07,
+   "words": [
+    [
+     25.070000000000004,
+     25.38759398496241,
+     "Good"
+    ],
+    [
+     25.38759398496241,
+     25.65225563909775,
+     "old"
+    ],
+    [
+     25.65225563909775,
+     26.34037593984963,
+     "ledger."
+    ],
+    [
+     26.34037593984963,
+     26.92263157894737,
+     "Thanks,"
+    ],
+    [
+     26.92263157894737,
+     27.66368421052632,
+     "Fenwick."
+    ],
+    [
+     27.66368421052632,
+     28.29887218045113,
+     "Masterwork"
+    ],
+    [
+     28.29887218045113,
+     28.722330827067672,
+     "Target"
+    ],
+    [
+     28.722330827067672,
+     29.09285714285715,
+     "Dummy"
+    ],
+    [
+     29.09285714285715,
+     29.516315789473687,
+     "jumped"
+    ],
+    [
+     29.516315789473687,
+     29.72804511278196,
+     "35"
+    ],
+    [
+     29.72804511278196,
+     30.36323308270677,
+     "percent,"
+    ],
+    [
+     30.36323308270677,
+     30.574962406015043,
+     "to"
+    ],
+    [
+     30.574962406015043,
+     30.733759398496247,
+     "3"
+    ],
+    [
+     30.733759398496247,
+     31.210150375939854,
+     "gold,"
+    ],
+    [
+     31.210150375939854,
+     31.421879699248123,
+     "96"
+    ],
+    [
+     31.421879699248123,
+     32.11000000000001,
+     "silver."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Mags, what's on the workbench?",
+   "shot": "two",
+   "role": "toss",
+   "kind": "daily",
+   "partner": "mags",
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 1.22,
+   "index": 5,
+   "start": 32.53,
+   "length": 1.6,
+   "vstart": 32.73,
+   "words": [
+    [
+     32.730000000000004,
+     32.989024390243905,
+     "Mags,"
+    ],
+    [
+     32.989024390243905,
+     33.19048780487805,
+     "what's"
+    ],
+    [
+     33.19048780487805,
+     33.30560975609757,
+     "on"
+    ],
+    [
+     33.30560975609757,
+     33.449512195121955,
+     "the"
+    ],
+    [
+     33.449512195121955,
+     33.910000000000004,
+     "workbench?"
+    ]
+   ]
+  },
+  {
+   "speaker": "mags",
+   "voice": "Flip of the day: Ultrasafe Rechargeable Battery. Spotted at 5 gold, 91 silver, it hit its 6 gold, 91 silver target.",
+   "shot": "single",
+   "role": "story",
+   "kind": "daily",
+   "partner": null,
+   "scene": {
+    "label": "FLIP OF THE DAY",
+    "title": "Ultrasafe Rechargeable Battery",
+    "metric": "+65s",
+    "tone": "up",
+    "before": 59095,
+    "after": 69096,
+    "before_label": "5g 90s 95c",
+    "after_label": "6g 90s 96c",
+    "before_key": "SPOTTED AT",
+    "after_key": "TARGET",
+    "note": "Profit each after the auction house cut • reached its target",
+    "voice": "Flip of the day: Ultrasafe Rechargeable Battery. Spotted at 5 gold, 91 silver, it hit its 6 gold, 91 silver target."
+   },
+   "tone": "up",
+   "strap": "MAGS'S WORKBENCH",
+   "vin": 0.12,
+   "vout": 8.54,
+   "index": 6,
+   "start": 34.13,
+   "length": 9.04,
+   "vstart": 34.33,
+   "words": [
+    [
+     34.330000000000005,
+     34.660196078431376,
+     "Flip"
+    ],
+    [
+     34.660196078431376,
+     34.88032679738563,
+     "of"
+    ],
+    [
+     34.88032679738563,
+     35.15549019607844,
+     "the"
+    ],
+    [
+     35.15549019607844,
+     35.595751633986936,
+     "day:"
+    ],
+    [
+     35.595751633986936,
+     36.20111111111112,
+     "Ultrasafe"
+    ],
+    [
+     36.20111111111112,
+     36.971568627450985,
+     "Rechargeable"
+    ],
+    [
+     36.971568627450985,
+     37.74202614379085,
+     "Battery."
+    ],
+    [
+     37.74202614379085,
+     38.237320261437915,
+     "Spotted"
+    ],
+    [
+     38.237320261437915,
+     38.45745098039216,
+     "at"
+    ],
+    [
+     38.45745098039216,
+     38.622549019607845,
+     "5"
+    ],
+    [
+     38.622549019607845,
+     39.11784313725491,
+     "gold,"
+    ],
+    [
+     39.11784313725491,
+     39.33797385620915,
+     "91"
+    ],
+    [
+     39.33797385620915,
+     39.943333333333335,
+     "silver,"
+    ],
+    [
+     39.943333333333335,
+     40.16346405228759,
+     "it"
+    ],
+    [
+     40.16346405228759,
+     40.4386274509804,
+     "hit"
+    ],
+    [
+     40.4386274509804,
+     40.71379084967321,
+     "its"
+    ],
+    [
+     40.71379084967321,
+     40.878888888888895,
+     "6"
+    ],
+    [
+     40.878888888888895,
+     41.37418300653595,
+     "gold,"
+    ],
+    [
+     41.37418300653595,
+     41.5943137254902,
+     "91"
+    ],
+    [
+     41.5943137254902,
+     42.0345751633987,
+     "silver"
+    ],
+    [
+     42.0345751633987,
+     42.75,
+     "target."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "That's GoldCandle Live. For Fenwick and Mags, Grix out. Search GoldCandle, free on Google Play.",
+   "shot": "quad",
+   "role": "sign",
+   "kind": "daily",
+   "partner": null,
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 5.58,
+   "index": 7,
+   "start": 43.17,
+   "length": 6.44,
+   "vstart": 43.37,
+   "words": [
+    [
+     43.370000000000005,
+     43.677777777777784,
+     "That's"
+    ],
+    [
+     43.677777777777784,
+     44.20539682539683,
+     "GoldCandle"
+    ],
+    [
+     44.20539682539683,
+     44.68904761904762,
+     "Live."
+    ],
+    [
+     44.68904761904762,
+     44.908888888888896,
+     "For"
+    ],
+    [
+     44.908888888888896,
+     45.30460317460318,
+     "Fenwick"
+    ],
+    [
+     45.30460317460318,
+     45.52444444444445,
+     "and"
+    ],
+    [
+     45.52444444444445,
+     45.92015873015873,
+     "Mags,"
+    ],
+    [
+     45.92015873015873,
+     46.18396825396826,
+     "Grix"
+    ],
+    [
+     46.18396825396826,
+     46.623650793650796,
+     "out."
+    ],
+    [
+     46.623650793650796,
+     46.97539682539683,
+     "Search"
+    ],
+    [
+     46.97539682539683,
+     47.63492063492064,
+     "GoldCandle,"
+    ],
+    [
+     47.63492063492064,
+     47.89873015873016,
+     "free"
+    ],
+    [
+     47.89873015873016,
+     48.07460317460318,
+     "on"
+    ],
+    [
+     48.07460317460318,
+     48.426349206349215,
+     "Google"
+    ],
+    [
+     48.426349206349215,
+     48.910000000000004,
+     "Play."
+    ]
+   ]
+  }
+ ]
+}

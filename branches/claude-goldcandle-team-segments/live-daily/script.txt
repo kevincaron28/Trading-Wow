@@ -1,0 +1,8 @@
+  0.0  grix     quad   This is GoldCandle, live from the trading floor. I'm Grix, with Fenwick and Mags.
+  5.2  grix     single Biggest faller in 24 hours: Death Lotus. It dropped 41 percent, to 1 gold, 15 silver. That is its daily low.
+ 13.5  grix     two    Fenwick, what does the ledger say?
+ 15.3  fenwick  single The GoldCandle one hundred index rose 0.3 percent in 24 hours. Consumables moved most: down 11 percent.
+ 24.8  grix     chart  Good old ledger. Thanks, Fenwick. Masterwork Target Dummy jumped 35 percent, to 3 gold, 96 silver.
+ 32.5  grix     two    Mags, what's on the workbench?
+ 34.1  mags     single Flip of the day: Ultrasafe Rechargeable Battery. Spotted at 5 gold, 91 silver, it hit its 6 gold, 91 silver target.
+ 43.2  grix     quad   That's GoldCandle Live. For Fenwick and Mags, Grix out. Search GoldCandle, free on Google Play.

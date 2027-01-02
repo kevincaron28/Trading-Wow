@@ -1,0 +1,7 @@
+  0.0  grix     quad   This is GoldCandle, live from the trading floor. I'm Grix, with Zip.
+  4.3  grix     two    First, a price alert. Zip?
+  6.0  zip      two    Hot off the wire, Grix!
+  7.5  zip      single Market alert. Schematic: Dark Iron Bomb is 2245 percent above its seven day average, at 48 gold, 36 silver.
+ 17.3  zip      chart  Its seven day average is 2 gold, 6 silver. About 13 sold in the last twenty four hours, with 12 listed now. Check the auction house before you trade.
+ 27.2  grix     two    Heh. That one's running. Thanks, Zip.
+ 29.1  grix     quad   That's GoldCandle Live. For Zip, Grix out. Search GoldCandle, free on Google Play.

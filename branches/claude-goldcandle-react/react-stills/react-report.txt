@@ -1,0 +1,20 @@
+STAGE gaze grix: {'on_speaker': 0.88, 'changes': 19, 'looks': 9, 'forward': 'eyes', 'bones': ['neck01', 'head', 'eye.L', 'eye.R'], 'angles': {'fenwick': [-75.4, -7.0], 'mags': [76.2, -0.3]}, 'max_head': 45.0, 'max_eye': 20.0}
+STAGE gaze fenwick: {'on_speaker': 0.87, 'changes': 22, 'looks': 12, 'forward': 'eyes', 'bones': ['neck01', 'head', 'eye.L', 'eye.R'], 'angles': {'grix': [76.5, 7.0], 'mags': [62.6, 3.6]}, 'max_head': 45.0, 'max_eye': 20.0}
+STAGE gaze mags: {'on_speaker': 0.85, 'changes': 26, 'looks': 14, 'forward': 'eyes', 'bones': ['neck01', 'head', 'eye.L', 'eye.R'], 'angles': {'grix': [-75.3, 0.3], 'fenwick': [-60.7, -3.6]}, 'max_head': 45.0, 'max_eye': 20.0}
+STAGE react grix: {'count': 2, 'kinds': {'brow': 1, 'smile': 1}, 'keys': 9, 'bones': ['neck01', 'head'], 'first': [(20.048, 'brow'), (37.941, 'smile')]}
+STAGE react fenwick: {'count': 7, 'kinds': {'smile': 2, 'nod': 4, 'wince': 1}, 'keys': 16, 'bones': ['neck01', 'head'], 'first': [(0.505, 'smile'), (5.899, 'nod'), (9.178, 'nod'), (28.784, 'wince'), (37.921, 'smile'), (42.39, 'nod')]}
+STAGE react mags: {'count': 6, 'kinds': {'grin': 1, 'nod': 2, 'smile': 1, 'brow': 1, 'wince': 1}, 'keys': 19, 'bones': ['neck01', 'head'], 'first': [(0.515, 'grin'), (6.371, 'nod'), (9.129, 'smile'), (20.164, 'brow'), (28.853, 'wince'), (42.949, 'nod')]}
+STAGE check camera CLOSE_grix: others in frame 0, faces blocked none
+STAGE check camera STAGE_WIDE: others in frame 0, faces blocked none
+STAGE check camera TWO_fenwick: others in frame 0, faces blocked none
+STAGE check camera CLOSE_fenwick: others in frame 0, faces blocked none
+STAGE check camera TWO_mags: others in frame 0, faces blocked none
+STAGE check camera CLOSE_mags: others in frame 0, faces blocked none
+STAGE check anchor grix: [{"frame": 13, "hands_gap": 0.012, "hands_through": 0, "body_in_desk": 0}, {"frame": 109, "hands_gap": 0.122, "hands_through": 0, "body_in_desk": 0}, {"frame": 218, "hands_gap": 0.22, "hands_through": 0, "body_in_desk": 0}, {"frame": 471, "hands_gap": 0.004, "hands_through": 0, "body_in_desk": 0}, {"frame": 518, "hands_gap": 0.025, "hands_through": 0, "body_in_desk": 0}, {"frame": 990, "hands_gap": 0.004, "hands_through": 0, "body_in_desk": 0}, {"frame": 1051, "hands_gap": 0.003, "hands_through": 0, "body_in_desk": 0}, {"frame": 1226, "hands_gap": 0.002, "hands_through
+STAGE check anchor fenwick: [{"frame": 13, "hands_gap": 0.007, "hands_through": 0, "body_in_desk": 26}, {"frame": 109, "hands_gap": 0.031, "hands_through": 0, "body_in_desk": 27}, {"frame": 218, "hands_gap": 0.013, "hands_through": 0, "body_in_desk": 28}, {"frame": 471, "hands_gap": 0.008, "hands_through": 0, "body_in_desk": 27}, {"frame": 518, "hands_gap": 0.001, "hands_through": 0, "body_in_desk": 26}, {"frame": 990, "hands_gap": -0.003, "hands_through": 0, "body_in_desk": 26}, {"frame": 1051, "hands_gap": 0.01, "hands_through": 0, "body_in_desk": 27}, {"frame": 1226, "hands_gap": 0.006, "ha
+STAGE check anchor mags: [{"frame": 13, "hands_gap": 0.013, "hands_through": 0, "body_in_desk": 0}, {"frame": 109, "hands_gap": -0.004, "hands_through": 0, "body_in_desk": 0}, {"frame": 218, "hands_gap": 0.008, "hands_through": 0, "body_in_desk": 0}, {"frame": 471, "hands_gap": 0.01, "hands_through": 0, "body_in_desk": 0}, {"frame": 518, "hands_gap": 0.014, "hands_through": 0, "body_in_desk": 0}, {"frame": 990, "hands_gap": -0.0, "hands_through": 0, "body_in_desk": 0}, {"frame": 1051, "hands_gap": 0.011, "hands_through": 0, "body_in_desk": 0}, {"frame": 1226, "hands_gap": 0.0, "hands_through":
+STAGE check whole show grix: hands through the top on 0 of 40 frames []
+STAGE check whole show fenwick: hands through the top on 0 of 40 frames []
+STAGE check whole show mags: hands through the top on 0 of 40 frames []
+STAGE check anchors passing through each other: none
+STAGE check faces in frame: {'CLOSE_grix': {'grix': [0.5, 0.627]}, 'TWO_fenwick': {'fenwick': [0.1992, 0.5449], 'grix': [0.7761, 0.5913]}, 'CLOSE_fenwick': {'fenwick': [0.5, 0.627]}, 'TWO_mags': {'grix': [0.2193, 0.576], 'mags': [0.8046, 0.5695]}, 'CLOSE_mags': {'mags': [0.5, 0.627]}}

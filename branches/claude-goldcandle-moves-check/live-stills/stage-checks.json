@@ -1,0 +1,119 @@
+{
+  "cameras": {
+    "CLOSE_grix": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    },
+    "ESTABLISH": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    },
+    "CLOSE_zip": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    },
+    "TIGHT_grix": {
+      "others_in_frame": 0,
+      "face_blocked": [],
+      "moved": 0.0
+    }
+  },
+  "anchors": {
+    "grix": [
+      {
+        "frame": 13,
+        "hands_gap": 0.014,
+        "hands_through": 0,
+        "body_in_desk": 0,
+        "skin": {
+          "hand_gap": 0.015,
+          "forearm_gap": 0.017,
+          "through": 0
+        }
+      },
+      {
+        "frame": 117,
+        "hands_gap": 0.018,
+        "hands_through": 0,
+        "body_in_desk": 0,
+        "skin": {
+          "hand_gap": 0.025,
+          "forearm_gap": 0.021,
+          "through": 0
+        }
+      },
+      {
+        "frame": 258,
+        "hands_gap": 0.007,
+        "hands_through": 0,
+        "body_in_desk": 0,
+        "skin": {
+          "hand_gap": 0.025,
+          "forearm_gap": 0.021,
+          "through": 0
+        }
+      },
+      {
+        "frame": 432,
+        "hands_gap": 0.016,
+        "hands_through": 0,
+        "body_in_desk": 0,
+        "skin": {
+          "hand_gap": 0.015,
+          "forearm_gap": 0.02,
+          "through": 0
+        }
+      },
+      {
+        "frame": 557,
+        "hands_gap": 0.008,
+        "hands_through": 0,
+        "body_in_desk": 0,
+        "skin": {
+          "hand_gap": 0.008,
+          "forearm_gap": 0.01,
+          "through": 0
+        }
+      }
+    ],
+    "zip": [
+      {
+        "frame": 13,
+        "feet": 0.314,
+        "in_desk": 0
+      },
+      {
+        "frame": 117,
+        "feet": 0.314,
+        "in_desk": 0
+      },
+      {
+        "frame": 258,
+        "feet": 0.314,
+        "in_desk": 0
+      },
+      {
+        "frame": 432,
+        "feet": 0.314,
+        "in_desk": 0
+      },
+      {
+        "frame": 557,
+        "feet": 0.314,
+        "in_desk": 0
+      }
+    ]
+  },
+  "seat_moves": {},
+  "guest_hands": {},
+  "whole_show": {
+    "grix": {
+      "frames_checked": 23,
+      "hands_through": []
+    }
+  },
+  "anchors_touching": []
+}

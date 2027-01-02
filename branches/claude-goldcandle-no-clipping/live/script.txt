@@ -1,0 +1,15 @@
+  0.0  grix     quad   You're on the GoldCandle floor, live. I'm Grix, with Zip, Fenwick and Mags.
+  4.7  grix     two    Zip's waving at me. Breaking news, Zip?
+  7.0  zip      two    Hot off the wire, Grix!
+  8.5  zip      single Market alert. Schematic: Snowmaster 9000 is 878 percent above its seven day average, at 20 gold.
+ 16.5  grix     two    Heh. Somebody's having a good day. Thanks, Zip.
+ 18.9  grix     single Now, the big board. Biggest gainer in 24 hours: EZ-Thro Shell. It jumped 84 percent, to 3 gold, 51 silver.
+ 27.6  grix     chart  The GoldCandle one hundred index fell 9.3 percent in 24 hours. Herbs moved most: down 39 percent.
+ 36.1  grix     two    Blizzard posted again. Fenwick?
+ 38.1  fenwick  two    26 changes today, Grix.
+ 40.7  fenwick  single High-level herbs (Gromsblood, Golden Sansam, Dreamfoil, Mountain Silversage, Plaguebloom, Icecap, Black Lotus, Demonsage). Mountain Silversage trades near 5 silver, 57 copper, 67 percent below its seven day average.
+ 56.5  grix     two    Raid night shopping. Mags, what's on the list?
+ 59.2  mags     two    Good news for raiders, Grix.
+ 61.1  mags     single Raid prep report. Raid consumable prices fell 36 percent in 24 hours.
+ 67.1  mags     chart  Flask of Supreme Power: 19 gold, 75 silver, down 46 percent.
+ 72.8  grix     quad   That's GoldCandle Live. For Zip, Fenwick and Mags, Grix out. Search GoldCandle, free on Google Play.

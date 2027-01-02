@@ -1,0 +1,689 @@
+{
+ "total": 35.25,
+ "fps": 30,
+ "anchor_fps": 15,
+ "seed": 2444909199,
+ "anchors": [
+  "grix",
+  "zip"
+ ],
+ "voice_engine": "kokoro:grix,kokoro:zip",
+ "frames_30": 1058,
+ "show": {
+  "kind": "show",
+  "key": "2026-12-19",
+  "date": "DEC 19, 2026",
+  "period": "SNAPSHOT 07:00 UTC",
+  "house": "US • PVP HORDE",
+  "snapshot": 1797663600,
+  "source": "https://data.kcaron.top/latest/113.json",
+  "type": "GOLDCANDLE LIVE",
+  "desks": [
+   "alert"
+  ],
+  "anchors": [
+   "grix",
+   "zip"
+  ],
+  "ticker": [
+   [
+    "7D AVG 3g 19s 7c",
+    "gold"
+   ],
+   [
+    "NOW 13g 94s 95c",
+    "up"
+   ],
+   [
+    "SOLD 24H 44",
+    "gold"
+   ],
+   [
+    "LISTED 45",
+    "gold"
+   ]
+  ],
+  "sources": {
+   "alert": "https://data.kcaron.top/latest/113.json"
+  },
+  "estimate": 34.1
+ },
+ "timeline": [
+  {
+   "speaker": "grix",
+   "voice": "This is GoldCandle, live from the trading floor. I'm Grix, with Zip.",
+   "shot": "quad",
+   "role": "open",
+   "kind": "alert",
+   "partner": null,
+   "scene": {
+    "label": "PRICE WATCH",
+    "title": "Krol'dok Warplate Gauntlets",
+    "metric": "+337%",
+    "tone": "up",
+    "before": 31907,
+    "after": 139495,
+    "before_label": "3g 19s 7c",
+    "after_label": "13g 94s 95c",
+    "voice": "Market alert. Krol'dok Warplate Gauntlets is 337 percent above its seven day average, at 13 gold, 95 silver.",
+    "note": "Current market vs 7-day average",
+    "spark": null,
+    "before_key": "7D AVERAGE",
+    "after_key": "MARKET NOW"
+   },
+   "tone": "up",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 3.58,
+   "index": 0,
+   "start": 0.0,
+   "length": 4.31,
+   "vstart": 0.55,
+   "words": [
+    [
+     0.55,
+     0.7808695652173914,
+     "This"
+    ],
+    [
+     0.7808695652173914,
+     0.9347826086956522,
+     "is"
+    ],
+    [
+     0.9347826086956522,
+     1.5119565217391306,
+     "GoldCandle,"
+    ],
+    [
+     1.5119565217391306,
+     1.7428260869565217,
+     "live"
+    ],
+    [
+     1.7428260869565217,
+     1.973695652173913,
+     "from"
+    ],
+    [
+     1.973695652173913,
+     2.166086956521739,
+     "the"
+    ],
+    [
+     2.166086956521739,
+     2.512391304347826,
+     "trading"
+    ],
+    [
+     2.512391304347826,
+     2.9741304347826087,
+     "floor."
+    ],
+    [
+     2.9741304347826087,
+     3.12804347826087,
+     "I'm"
+    ],
+    [
+     3.12804347826087,
+     3.474347826086957,
+     "Grix,"
+    ],
+    [
+     3.474347826086957,
+     3.7052173913043482,
+     "with"
+    ],
+    [
+     3.7052173913043482,
+     4.09,
+     "Zip."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "First, a price alert. Zip?",
+   "shot": "two",
+   "role": "toss",
+   "kind": "alert",
+   "partner": "zip",
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.08,
+   "vout": 1.38,
+   "index": 1,
+   "start": 4.31,
+   "length": 1.72,
+   "vstart": 4.51,
+   "words": [
+    [
+     4.51,
+     4.819523809523809,
+     "First,"
+    ],
+    [
+     4.819523809523809,
+     4.9123809523809525,
+     "a"
+    ],
+    [
+     4.9123809523809525,
+     5.129047619047618,
+     "price"
+    ],
+    [
+     5.129047619047618,
+     5.50047619047619,
+     "alert."
+    ],
+    [
+     5.50047619047619,
+     5.81,
+     "Zip?"
+    ]
+   ]
+  },
+  {
+   "speaker": "zip",
+   "voice": "Hot off the wire, Grix!",
+   "shot": "two",
+   "role": "reply",
+   "kind": "alert",
+   "partner": "grix",
+   "scene": {
+    "label": "PRICE WATCH",
+    "title": "Krol'dok Warplate Gauntlets",
+    "metric": "+337%",
+    "tone": "up",
+    "before": 31907,
+    "after": 139495,
+    "before_label": "3g 19s 7c",
+    "after_label": "13g 94s 95c",
+    "voice": "Market alert. Krol'dok Warplate Gauntlets is 337 percent above its seven day average, at 13 gold, 95 silver.",
+    "note": "Current market vs 7-day average",
+    "spark": null,
+    "before_key": "7D AVERAGE",
+    "after_key": "MARKET NOW"
+   },
+   "tone": "up",
+   "strap": null,
+   "vin": 0.1,
+   "vout": 1.28,
+   "index": 2,
+   "start": 6.03,
+   "length": 1.52,
+   "vstart": 6.15,
+   "words": [
+    [
+     6.1499999999999995,
+     6.318571428571428,
+     "Hot"
+    ],
+    [
+     6.318571428571428,
+     6.487142857142857,
+     "off"
+    ],
+    [
+     6.487142857142857,
+     6.655714285714285,
+     "the"
+    ],
+    [
+     6.655714285714285,
+     6.959142857142856,
+     "wire,"
+    ],
+    [
+     6.959142857142856,
+     7.329999999999999,
+     "Grix!"
+    ]
+   ]
+  },
+  {
+   "speaker": "zip",
+   "voice": "Market alert. Krol'dok Warplate Gauntlets is 337 percent above its seven day average, at 13 gold, 95 silver.",
+   "shot": "single",
+   "role": "story",
+   "kind": "alert",
+   "partner": null,
+   "scene": {
+    "label": "PRICE WATCH",
+    "title": "Krol'dok Warplate Gauntlets",
+    "metric": "+337%",
+    "tone": "up",
+    "before": 31907,
+    "after": 139495,
+    "before_label": "3g 19s 7c",
+    "after_label": "13g 94s 95c",
+    "voice": "Market alert. Krol'dok Warplate Gauntlets is 337 percent above its seven day average, at 13 gold, 95 silver.",
+    "note": "Current market vs 7-day average",
+    "spark": null,
+    "before_key": "7D AVERAGE",
+    "after_key": "MARKET NOW"
+   },
+   "tone": "up",
+   "strap": "BREAKING",
+   "vin": 0.04,
+   "vout": 8.62,
+   "index": 3,
+   "start": 7.55,
+   "length": 9.2,
+   "vstart": 7.75,
+   "words": [
+    [
+     7.749999999999999,
+     8.247391304347826,
+     "Market"
+    ],
+    [
+     8.247391304347826,
+     8.993478260869564,
+     "alert."
+    ],
+    [
+     8.993478260869564,
+     9.553043478260868,
+     "Krol'dok"
+    ],
+    [
+     9.553043478260868,
+     10.17478260869565,
+     "Warplate"
+    ],
+    [
+     10.17478260869565,
+     10.858695652173912,
+     "Gauntlets"
+    ],
+    [
+     10.858695652173912,
+     11.107391304347825,
+     "is"
+    ],
+    [
+     11.107391304347825,
+     11.418260869565216,
+     "337"
+    ],
+    [
+     11.418260869565216,
+     11.977826086956522,
+     "percent"
+    ],
+    [
+     11.977826086956522,
+     12.41304347826087,
+     "above"
+    ],
+    [
+     12.41304347826087,
+     12.72391304347826,
+     "its"
+    ],
+    [
+     12.72391304347826,
+     13.159130434782607,
+     "seven"
+    ],
+    [
+     13.159130434782607,
+     13.469999999999999,
+     "day"
+    ],
+    [
+     13.469999999999999,
+     14.216086956521739,
+     "average,"
+    ],
+    [
+     14.216086956521739,
+     14.464782608695652,
+     "at"
+    ],
+    [
+     14.464782608695652,
+     14.713478260869564,
+     "13"
+    ],
+    [
+     14.713478260869564,
+     15.273043478260869,
+     "gold,"
+    ],
+    [
+     15.273043478260869,
+     15.521739130434781,
+     "95"
+    ],
+    [
+     15.521739130434781,
+     16.33,
+     "silver."
+    ]
+   ]
+  },
+  {
+   "speaker": "zip",
+   "voice": "Its seven day average is 3 gold, 19 silver. About 44 sold in the last twenty four hours, with 45 listed now. Check the auction house before you trade.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "alert",
+   "partner": null,
+   "scene": {
+    "label": "MARKET ACTIVITY",
+    "title": "Krol'dok Warplate Gauntlets",
+    "metric": "44",
+    "tone": "gold",
+    "note": "Estimated sales in the last 24 hours • 45 listed now",
+    "voice": "Its seven day average is 3 gold, 19 silver. About 44 sold in the last twenty four hours, with 45 listed now. Check the auction house before you trade."
+   },
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.02,
+   "vout": 10.32,
+   "index": 4,
+   "start": 16.75,
+   "length": 11.02,
+   "vstart": 17.05,
+   "words": [
+    [
+     17.05,
+     17.312755102040818,
+     "Its"
+    ],
+    [
+     17.312755102040818,
+     17.68061224489796,
+     "seven"
+    ],
+    [
+     17.68061224489796,
+     17.943367346938775,
+     "day"
+    ],
+    [
+     17.943367346938775,
+     18.416326530612245,
+     "average"
+    ],
+    [
+     18.416326530612245,
+     18.6265306122449,
+     "is"
+    ],
+    [
+     18.6265306122449,
+     18.78418367346939,
+     "3"
+    ],
+    [
+     18.78418367346939,
+     19.25714285714286,
+     "gold,"
+    ],
+    [
+     19.25714285714286,
+     19.46734693877551,
+     "19"
+    ],
+    [
+     19.46734693877551,
+     20.150510204081634,
+     "silver."
+    ],
+    [
+     20.150510204081634,
+     20.518367346938778,
+     "About"
+    ],
+    [
+     20.518367346938778,
+     20.728571428571428,
+     "44"
+    ],
+    [
+     20.728571428571428,
+     21.043877551020408,
+     "sold"
+    ],
+    [
+     21.043877551020408,
+     21.25408163265306,
+     "in"
+    ],
+    [
+     21.25408163265306,
+     21.51683673469388,
+     "the"
+    ],
+    [
+     21.51683673469388,
+     21.832142857142856,
+     "last"
+    ],
+    [
+     21.832142857142856,
+     22.252551020408163,
+     "twenty"
+    ],
+    [
+     22.252551020408163,
+     22.567857142857143,
+     "four"
+    ],
+    [
+     22.567857142857143,
+     23.093367346938777,
+     "hours,"
+    ],
+    [
+     23.093367346938777,
+     23.408673469387754,
+     "with"
+    ],
+    [
+     23.408673469387754,
+     23.618877551020407,
+     "45"
+    ],
+    [
+     23.618877551020407,
+     24.039285714285715,
+     "listed"
+    ],
+    [
+     24.039285714285715,
+     24.564795918367345,
+     "now."
+    ],
+    [
+     24.564795918367345,
+     24.93265306122449,
+     "Check"
+    ],
+    [
+     24.93265306122449,
+     25.195408163265306,
+     "the"
+    ],
+    [
+     25.195408163265306,
+     25.668367346938773,
+     "auction"
+    ],
+    [
+     25.668367346938773,
+     26.036224489795917,
+     "house"
+    ],
+    [
+     26.036224489795917,
+     26.45663265306122,
+     "before"
+    ],
+    [
+     26.45663265306122,
+     26.71938775510204,
+     "you"
+    ],
+    [
+     26.71938775510204,
+     27.349999999999998,
+     "trade."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Heh. That one's running. Thanks, Zip.",
+   "shot": "two",
+   "role": "react",
+   "kind": "alert",
+   "partner": "zip",
+   "scene": {
+    "label": "PRICE WATCH",
+    "title": "Krol'dok Warplate Gauntlets",
+    "metric": "+337%",
+    "tone": "up",
+    "before": 31907,
+    "after": 139495,
+    "before_label": "3g 19s 7c",
+    "after_label": "13g 94s 95c",
+    "voice": "Market alert. Krol'dok Warplate Gauntlets is 337 percent above its seven day average, at 13 gold, 95 silver.",
+    "note": "Current market vs 7-day average",
+    "spark": null,
+    "before_key": "7D AVERAGE",
+    "after_key": "MARKET NOW"
+   },
+   "tone": "up",
+   "strap": null,
+   "vin": 0.06,
+   "vout": 1.64,
+   "index": 5,
+   "start": 27.77,
+   "length": 1.92,
+   "vstart": 27.89,
+   "words": [
+    [
+     27.890000000000004,
+     28.167192982456143,
+     "Heh."
+    ],
+    [
+     28.167192982456143,
+     28.33350877192983,
+     "That"
+    ],
+    [
+     28.33350877192983,
+     28.499824561403514,
+     "one's"
+    ],
+    [
+     28.499824561403514,
+     28.88789473684211,
+     "running."
+    ],
+    [
+     28.88789473684211,
+     29.192807017543863,
+     "Thanks,"
+    ],
+    [
+     29.192807017543863,
+     29.470000000000002,
+     "Zip."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "That's GoldCandle Live, from Zip and me. Search GoldCandle, free on Google Play.",
+   "shot": "quad",
+   "role": "sign",
+   "kind": "alert",
+   "partner": null,
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 4.7,
+   "index": 6,
+   "start": 29.69,
+   "length": 5.56,
+   "vstart": 29.89,
+   "words": [
+    [
+     29.89,
+     30.200666666666667,
+     "That's"
+    ],
+    [
+     30.200666666666667,
+     30.733238095238097,
+     "GoldCandle"
+    ],
+    [
+     30.733238095238097,
+     31.13266666666667,
+     "Live,"
+    ],
+    [
+     31.13266666666667,
+     31.39895238095238,
+     "from"
+    ],
+    [
+     31.39895238095238,
+     31.620857142857144,
+     "Zip"
+    ],
+    [
+     31.620857142857144,
+     31.842761904761904,
+     "and"
+    ],
+    [
+     31.842761904761904,
+     32.24219047619048,
+     "me."
+    ],
+    [
+     32.24219047619048,
+     32.5972380952381,
+     "Search"
+    ],
+    [
+     32.5972380952381,
+     33.262952380952385,
+     "GoldCandle,"
+    ],
+    [
+     33.262952380952385,
+     33.5292380952381,
+     "free"
+    ],
+    [
+     33.5292380952381,
+     33.706761904761905,
+     "on"
+    ],
+    [
+     33.706761904761905,
+     34.06180952380952,
+     "Google"
+    ],
+    [
+     34.06180952380952,
+     34.55,
+     "Play."
+    ]
+   ]
+  }
+ ]
+}

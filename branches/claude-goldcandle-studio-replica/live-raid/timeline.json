@@ -1,0 +1,951 @@
+{
+ "total": 27.690000000000005,
+ "title": 1.0,
+ "video": 28.69,
+ "fps": 30,
+ "anchor_fps": 15,
+ "seed": 791314566,
+ "anchors": [
+  "grix",
+  "mags"
+ ],
+ "voice_engine": "qwen:grix,qwen:mags",
+ "side": [
+  2,
+  10.668,
+  13.5
+ ],
+ "frames_30": 831,
+ "show": {
+  "kind": "show",
+  "host": "raid",
+  "length": "short",
+  "key": "2026-12-21",
+  "date": "DEC 21, 2026",
+  "period": "24H • ENDS 13:00 UTC",
+  "house": "US • PVP HORDE",
+  "snapshot": 1797858000,
+  "source": "https://data.kcaron.top/recap/113/daily-2026-12-21.json",
+  "type": "GOLDCANDLE LIVE",
+  "desks": [
+   "raid"
+  ],
+  "anchors": [
+   "grix",
+   "mags"
+  ],
+  "ticker": [
+   [
+    "FLASK OF NATURAL PRECISION 31g 7s 68c",
+    "up"
+   ],
+   [
+    "MAJOR MANA POTION 1g 10s 6c",
+    "up"
+   ]
+  ],
+  "sources": {
+   "raid": "https://data.kcaron.top/recap/113/daily-2026-12-21.json"
+  },
+  "estimate": 22.1
+ },
+ "timeline": [
+  {
+   "speaker": "grix",
+   "voice": "Up 6.4 percent in a day: Flasks, elixirs and potions.",
+   "shot": "single",
+   "role": "hook",
+   "kind": "raid",
+   "partner": null,
+   "scene": {
+    "label": "RAID PREP INDEX",
+    "title": "Flasks, elixirs and potions",
+    "metric": "+6.4%",
+    "tone": "up",
+    "before": 40.09,
+    "after": 42.66,
+    "before_label": "40.09 pts",
+    "after_label": "42.66 pts",
+    "voice": "Raid night shopping check. Over 24 hours, raid prices rose 6.4 percent.",
+    "note": "GoldCandle raid prep index, 24 hours",
+    "spark": null,
+    "index_id": "raidprep",
+    "index_chart": {
+     "kind": "raid",
+     "start": 1797771600,
+     "end": 1797858000,
+     "rows": [
+      [
+       499381,
+       40.09
+      ],
+      [
+       499382,
+       39.95
+      ],
+      [
+       499383,
+       39.91
+      ],
+      [
+       499384,
+       39.78
+      ],
+      [
+       499385,
+       39.49
+      ],
+      [
+       499386,
+       39.34
+      ],
+      [
+       499387,
+       39.42
+      ],
+      [
+       499388,
+       39.26
+      ],
+      [
+       499389,
+       39.05
+      ],
+      [
+       499390,
+       39.27
+      ],
+      [
+       499391,
+       39.38
+      ],
+      [
+       499392,
+       39.66
+      ],
+      [
+       499393,
+       39.95
+      ],
+      [
+       499394,
+       42.21
+      ],
+      [
+       499395,
+       45.9
+      ],
+      [
+       499396,
+       46.94
+      ],
+      [
+       499397,
+       47.54
+      ],
+      [
+       499398,
+       46.88
+      ],
+      [
+       499399,
+       46.04
+      ],
+      [
+       499400,
+       44.98
+      ],
+      [
+       499401,
+       44.19
+      ],
+      [
+       499402,
+       43.5
+      ],
+      [
+       499403,
+       43.2
+      ],
+      [
+       499404,
+       42.88
+      ],
+      [
+       499405,
+       42.66
+      ]
+     ]
+    },
+    "strap_title": "Flasks, elixirs and potions, in a day"
+   },
+   "tone": "up",
+   "strap": "GUILD BANK HOUR",
+   "delivery": {
+    "pause_at": 1
+   },
+   "vin": 0.08,
+   "vout": 4.98,
+   "said": "Up 6.4 percent in a day: Flasks, elixirs and potions.",
+   "index": 0,
+   "start": 0.0,
+   "length": 5.24,
+   "vstart": 0.12,
+   "words": [
+    [
+     0.12,
+     0.27,
+     "Up"
+    ],
+    [
+     0.7200000000000001,
+     0.9761194029850747,
+     "6.4"
+    ],
+    [
+     0.9761194029850747,
+     1.5523880597014927,
+     "percent"
+    ],
+    [
+     1.5523880597014927,
+     1.8085074626865674,
+     "in"
+    ],
+    [
+     1.8085074626865674,
+     2.0005970149253733,
+     "a"
+    ],
+    [
+     2.0005970149253733,
+     2.5128358208955226,
+     "day:"
+    ],
+    [
+     2.5128358208955226,
+     3.217164179104478,
+     "Flasks,"
+    ],
+    [
+     3.217164179104478,
+     3.7934328358208957,
+     "elixirs"
+    ],
+    [
+     3.7934328358208957,
+     4.113582089552239,
+     "and"
+    ],
+    [
+     4.113582089552239,
+     5.01,
+     "potions."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Happy Winter Veil, goblins. I'm Grix, with Mags.",
+   "shot": "quad",
+   "role": "open",
+   "kind": "raid",
+   "partner": null,
+   "scene": {
+    "label": "RAID PREP INDEX",
+    "title": "Flasks, elixirs and potions",
+    "metric": "+6.4%",
+    "tone": "up",
+    "before": 40.09,
+    "after": 42.66,
+    "before_label": "40.09 pts",
+    "after_label": "42.66 pts",
+    "voice": "Raid night shopping check. Over 24 hours, raid prices rose 6.4 percent.",
+    "note": "GoldCandle raid prep index, 24 hours",
+    "spark": null,
+    "index_id": "raidprep",
+    "index_chart": {
+     "kind": "raid",
+     "start": 1797771600,
+     "end": 1797858000,
+     "rows": [
+      [
+       499381,
+       40.09
+      ],
+      [
+       499382,
+       39.95
+      ],
+      [
+       499383,
+       39.91
+      ],
+      [
+       499384,
+       39.78
+      ],
+      [
+       499385,
+       39.49
+      ],
+      [
+       499386,
+       39.34
+      ],
+      [
+       499387,
+       39.42
+      ],
+      [
+       499388,
+       39.26
+      ],
+      [
+       499389,
+       39.05
+      ],
+      [
+       499390,
+       39.27
+      ],
+      [
+       499391,
+       39.38
+      ],
+      [
+       499392,
+       39.66
+      ],
+      [
+       499393,
+       39.95
+      ],
+      [
+       499394,
+       42.21
+      ],
+      [
+       499395,
+       45.9
+      ],
+      [
+       499396,
+       46.94
+      ],
+      [
+       499397,
+       47.54
+      ],
+      [
+       499398,
+       46.88
+      ],
+      [
+       499399,
+       46.04
+      ],
+      [
+       499400,
+       44.98
+      ],
+      [
+       499401,
+       44.19
+      ],
+      [
+       499402,
+       43.5
+      ],
+      [
+       499403,
+       43.2
+      ],
+      [
+       499404,
+       42.88
+      ],
+      [
+       499405,
+       42.66
+      ]
+     ]
+    }
+   },
+   "tone": "up",
+   "strap": null,
+   "emote": "wave",
+   "vin": 0.38,
+   "vout": 3.5,
+   "index": 1,
+   "start": 5.24,
+   "length": 3.54,
+   "vstart": 5.44,
+   "words": [
+    [
+     5.44,
+     5.761176470588236,
+     "Happy"
+    ],
+    [
+     5.761176470588236,
+     6.128235294117648,
+     "Winter"
+    ],
+    [
+     6.128235294117648,
+     6.541176470588235,
+     "Veil,"
+    ],
+    [
+     6.541176470588235,
+     7.183529411764706,
+     "goblins."
+    ],
+    [
+     7.183529411764706,
+     7.367058823529412,
+     "I'm"
+    ],
+    [
+     7.367058823529412,
+     7.78,
+     "Grix,"
+    ],
+    [
+     7.78,
+     8.055294117647058,
+     "with"
+    ],
+    [
+     8.055294117647058,
+     8.56,
+     "Mags."
+    ]
+   ]
+  },
+  {
+   "speaker": "mags",
+   "voice": "Over 24 hours, raid prices rose 6.4 percent.",
+   "shot": "single",
+   "role": "story",
+   "kind": "raid",
+   "partner": null,
+   "scene": {
+    "label": "RAID PREP INDEX",
+    "title": "Flasks, elixirs and potions",
+    "metric": "+6.4%",
+    "tone": "up",
+    "before": 40.09,
+    "after": 42.66,
+    "before_label": "40.09 pts",
+    "after_label": "42.66 pts",
+    "voice": "Raid night shopping check. Over 24 hours, raid prices rose 6.4 percent.",
+    "note": "GoldCandle raid prep index, 24 hours",
+    "spark": null,
+    "index_id": "raidprep",
+    "index_chart": {
+     "kind": "raid",
+     "start": 1797771600,
+     "end": 1797858000,
+     "rows": [
+      [
+       499381,
+       40.09
+      ],
+      [
+       499382,
+       39.95
+      ],
+      [
+       499383,
+       39.91
+      ],
+      [
+       499384,
+       39.78
+      ],
+      [
+       499385,
+       39.49
+      ],
+      [
+       499386,
+       39.34
+      ],
+      [
+       499387,
+       39.42
+      ],
+      [
+       499388,
+       39.26
+      ],
+      [
+       499389,
+       39.05
+      ],
+      [
+       499390,
+       39.27
+      ],
+      [
+       499391,
+       39.38
+      ],
+      [
+       499392,
+       39.66
+      ],
+      [
+       499393,
+       39.95
+      ],
+      [
+       499394,
+       42.21
+      ],
+      [
+       499395,
+       45.9
+      ],
+      [
+       499396,
+       46.94
+      ],
+      [
+       499397,
+       47.54
+      ],
+      [
+       499398,
+       46.88
+      ],
+      [
+       499399,
+       46.04
+      ],
+      [
+       499400,
+       44.98
+      ],
+      [
+       499401,
+       44.19
+      ],
+      [
+       499402,
+       43.5
+      ],
+      [
+       499403,
+       43.2
+      ],
+      [
+       499404,
+       42.88
+      ],
+      [
+       499405,
+       42.66
+      ]
+     ]
+    }
+   },
+   "tone": "up",
+   "strap": "GUILD BANK HOUR",
+   "delivery": {
+    "pause_at": 6
+   },
+   "vin": 0.3,
+   "vout": 4.4,
+   "said": "Over 24 hours, raid prices rose 6.4 percent.",
+   "index": 2,
+   "start": 8.78,
+   "length": 4.72,
+   "vstart": 8.98,
+   "words": [
+    [
+     8.98,
+     9.352,
+     "Over"
+    ],
+    [
+     9.352,
+     9.6,
+     "24"
+    ],
+    [
+     9.6,
+     10.22,
+     "hours,"
+    ],
+    [
+     10.22,
+     10.592,
+     "raid"
+    ],
+    [
+     10.592,
+     11.088000000000001,
+     "prices"
+    ],
+    [
+     11.088000000000001,
+     11.46,
+     "rose"
+    ],
+    [
+     11.91,
+     12.170000000000002,
+     "6.4"
+    ],
+    [
+     12.170000000000002,
+     13.080000000000002,
+     "percent."
+    ]
+   ]
+  },
+  {
+   "speaker": "mags",
+   "voice": "Flask of Supreme Power, up 4.1 percent: 17 gold, 70 silver.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "raid",
+   "partner": null,
+   "scene": {
+    "label": "SHOPPING LIST",
+    "title": "Flask of Supreme Power",
+    "metric": "17g 70s",
+    "price": 177010,
+    "tone": "up",
+    "icon_item": 13512,
+    "note": "1,038 sold/day • +4.1% in 24h",
+    "spark": [
+     170000,
+     170000,
+     169993,
+     167886,
+     167758,
+     167660,
+     167342,
+     165596,
+     165596,
+     165596,
+     165596,
+     169998,
+     190069,
+     198472,
+     198472,
+     198472,
+     191193,
+     191193,
+     189896,
+     189889,
+     179799,
+     179794,
+     178844,
+     178521
+    ],
+    "voice": "Flask of Supreme Power, up 4.1 percent: 17 gold, 70 silver.",
+    "icon": "134821",
+    "about": "Flask"
+   },
+   "tone": "up",
+   "strap": null,
+   "vin": 0.18,
+   "vout": 5.88,
+   "index": 3,
+   "start": 13.5,
+   "length": 6.42,
+   "vstart": 13.8,
+   "words": [
+    [
+     13.800000000000002,
+     14.298750000000002,
+     "Flask"
+    ],
+    [
+     14.298750000000002,
+     14.583750000000002,
+     "of"
+    ],
+    [
+     14.583750000000002,
+     15.225000000000003,
+     "Supreme"
+    ],
+    [
+     15.225000000000003,
+     15.937500000000004,
+     "Power,"
+    ],
+    [
+     15.937500000000004,
+     16.222500000000004,
+     "up"
+    ],
+    [
+     16.222500000000004,
+     16.507500000000004,
+     "4.1"
+    ],
+    [
+     16.507500000000004,
+     17.362500000000004,
+     "percent:"
+    ],
+    [
+     17.362500000000004,
+     17.647500000000004,
+     "17"
+    ],
+    [
+     17.647500000000004,
+     18.288750000000004,
+     "gold,"
+    ],
+    [
+     18.288750000000004,
+     18.573750000000004,
+     "70"
+    ],
+    [
+     18.573750000000004,
+     19.500000000000004,
+     "silver."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "No big move: buy what tonight needs.",
+   "shot": "single",
+   "role": "verdict",
+   "kind": "raid",
+   "partner": null,
+   "scene": {
+    "label": "SHOPPING LIST",
+    "title": "Flask of Supreme Power",
+    "metric": "17g 70s",
+    "price": 177010,
+    "tone": "up",
+    "icon_item": 13512,
+    "note": "1,038 sold/day • +4.1% in 24h",
+    "spark": [
+     170000,
+     170000,
+     169993,
+     167886,
+     167758,
+     167660,
+     167342,
+     165596,
+     165596,
+     165596,
+     165596,
+     169998,
+     190069,
+     198472,
+     198472,
+     198472,
+     191193,
+     191193,
+     189896,
+     189889,
+     179799,
+     179794,
+     178844,
+     178521
+    ],
+    "voice": "Flask of Supreme Power, up 4.1 percent: 17 gold, 70 silver.",
+    "icon": "134821",
+    "about": "Flask"
+   },
+   "tone": "up",
+   "strap": null,
+   "verdict": "buy",
+   "emote": "point",
+   "delivery": {
+    "sound": "Heh."
+   },
+   "vin": 0.1,
+   "vout": 1.82,
+   "said": "Heh. No big move: buy what tonight needs.",
+   "index": 4,
+   "start": 19.92,
+   "length": 2.14,
+   "vstart": 20.12,
+   "words": [
+    [
+     20.3,
+     20.4232,
+     "No"
+    ],
+    [
+     20.4232,
+     20.5772,
+     "big"
+    ],
+    [
+     20.5772,
+     20.854400000000002,
+     "move:"
+    ],
+    [
+     20.854400000000002,
+     21.0084,
+     "buy"
+    ],
+    [
+     21.0084,
+     21.1932,
+     "what"
+    ],
+    [
+     21.1932,
+     21.4704,
+     "tonight"
+    ],
+    [
+     21.4704,
+     21.84,
+     "needs."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Flask makers, corks out.",
+   "shot": "single",
+   "role": "aside",
+   "kind": "raid",
+   "partner": null,
+   "scene": {
+    "label": "SHOPPING LIST",
+    "title": "Flask of Supreme Power",
+    "metric": "17g 70s",
+    "price": 177010,
+    "tone": "up",
+    "icon_item": 13512,
+    "note": "1,038 sold/day • +4.1% in 24h",
+    "spark": [
+     170000,
+     170000,
+     169993,
+     167886,
+     167758,
+     167660,
+     167342,
+     165596,
+     165596,
+     165596,
+     165596,
+     169998,
+     190069,
+     198472,
+     198472,
+     198472,
+     191193,
+     191193,
+     189896,
+     189889,
+     179799,
+     179794,
+     178844,
+     178521
+    ],
+    "voice": "Flask of Supreme Power, up 4.1 percent: 17 gold, 70 silver.",
+    "icon": "134821",
+    "about": "Flask"
+   },
+   "tone": "up",
+   "strap": null,
+   "emote": "flex",
+   "vin": 0.46,
+   "vout": 1.66,
+   "index": 5,
+   "start": 22.06,
+   "length": 1.62,
+   "vstart": 22.26,
+   "words": [
+    [
+     22.26,
+     22.5,
+     "Flask"
+    ],
+    [
+     22.5,
+     22.877142857142857,
+     "makers,"
+    ],
+    [
+     22.877142857142857,
+     23.11714285714286,
+     "corks"
+    ],
+    [
+     23.11714285714286,
+     23.46,
+     "out."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Feast well. Subscribe: daily WoW Forever deals.",
+   "shot": "quad",
+   "role": "sign",
+   "kind": "raid",
+   "partner": null,
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "emote": "wave",
+   "vin": 0.46,
+   "vout": 3.92,
+   "index": 6,
+   "start": 23.68,
+   "length": 4.01,
+   "vstart": 23.88,
+   "words": [
+    [
+     23.880000000000003,
+     24.25261538461539,
+     "Feast"
+    ],
+    [
+     24.25261538461539,
+     24.838153846153848,
+     "well."
+    ],
+    [
+     24.838153846153848,
+     25.583384615384617,
+     "Subscribe:"
+    ],
+    [
+     25.583384615384617,
+     25.956000000000003,
+     "daily"
+    ],
+    [
+     25.956000000000003,
+     26.222153846153848,
+     "WoW"
+    ],
+    [
+     26.222153846153848,
+     26.701230769230772,
+     "Forever"
+    ],
+    [
+     26.701230769230772,
+     27.340000000000003,
+     "deals."
+    ]
+   ]
+  }
+ ]
+}

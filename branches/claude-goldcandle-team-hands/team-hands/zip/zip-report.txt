@@ -1,0 +1,32 @@
+WALL overshoot point elbow rise {'L': -0.915, 'R': -0.177} kept
+WALL overshoot trace_up elbow rise {'L': -0.915, 'R': -0.101} dropped
+WALL overshoot trace_down elbow rise {'L': -0.915, 'R': -0.363} kept
+WALL overshoot present elbow rise {'L': -0.915, 'R': -0.636} kept
+WALL overshoot both elbow rise {'L': -0.89, 'R': -0.87} kept
+WALL gestures keyed 2 events over 9.0s
+WALL CHECK {"pose": "rest", "floor_z": 0.004, "wall_gap": 0.693, "hand_inside": 577, "hand_nearest": 0.0, "elbow_rise": {"L": -0.927, "R": -0.927}, "ok": false}
+WALL CHECK {"pose": "rest", "floor_z": 0.004, "wall_gap": 0.693, "hand_inside": 160, "hand_nearest": 0.0, "elbow_rise": {"L": -0.922, "R": -0.922}, "ok": false}
+WALL CHECK {"pose": "rest", "floor_z": 0.004, "wall_gap": 0.693, "hand_inside": 22, "hand_nearest": 0.0, "elbow_rise": {"L": -0.918, "R": -0.918}, "ok": false}
+WALL CHECK {"pose": "rest", "floor_z": 0.004, "wall_gap": 0.693, "hand_inside": 0, "hand_nearest": 0.011, "elbow_rise": {"L": -0.916, "R": -0.916}, "ok": true}
+WALL CHECK {"pose": "point", "floor_z": 0.004, "wall_gap": 0.206, "hand_inside": 431, "hand_nearest": 0.0, "elbow_rise": {"L": -0.927, "R": -0.094}, "ok": false}
+WALL CHECK {"pose": "point", "floor_z": 0.004, "wall_gap": 0.222, "hand_inside": 246, "hand_nearest": 0.0, "elbow_rise": {"L": -0.922, "R": -0.164}, "ok": false}
+WALL CHECK {"pose": "point", "floor_z": 0.004, "wall_gap": 0.211, "hand_inside": 94, "hand_nearest": 0.0, "elbow_rise": {"L": -0.918, "R": -0.096}, "ok": false}
+WALL CHECK {"pose": "point", "floor_z": 0.004, "wall_gap": 0.228, "hand_inside": 32, "hand_nearest": 0.0, "elbow_rise": {"L": -0.916, "R": -0.167}, "ok": false}
+WALL CHECK {"pose": "point", "floor_z": 0.004, "wall_gap": 0.217, "hand_inside": 0, "hand_nearest": 0.002, "elbow_rise": {"L": -0.915, "R": -0.09}, "ok": false}
+WALL CHECK {"pose": "point", "floor_z": 0.004, "wall_gap": 0.245, "hand_inside": 0, "hand_nearest": 0.002, "elbow_rise": {"L": -0.915, "R": -0.231}, "ok": true}
+WALL CHECK {"pose": "trace_up", "floor_z": 0.004, "wall_gap": 0.149, "hand_inside": 431, "hand_nearest": 0.0, "elbow_rise": {"L": -0.927, "R": 0.201}, "ok": false}
+WALL CHECK {"pose": "trace_up", "floor_z": 0.004, "wall_gap": 0.167, "hand_inside": 246, "hand_nearest": 0.0, "elbow_rise": {"L": -0.922, "R": 0.1}, "ok": false}
+WALL CHECK {"pose": "trace_up", "floor_z": 0.004, "wall_gap": 0.185, "hand_inside": 94, "hand_nearest": 0.0, "elbow_rise": {"L": -0.918, "R": 0.008}, "ok": false}
+WALL CHECK {"pose": "trace_up", "floor_z": 0.004, "wall_gap": 0.202, "hand_inside": 32, "hand_nearest": 0.0, "elbow_rise": {"L": -0.916, "R": -0.079}, "ok": false}
+WALL CHECK {"pose": "trace_up", "floor_z": 0.004, "wall_gap": 0.22, "hand_inside": 0, "hand_nearest": 0.002, "elbow_rise": {"L": -0.915, "R": -0.161}, "ok": true}
+WALL CHECK {"pose": "trace_down", "floor_z": 0.004, "wall_gap": 0.045, "hand_inside": 431, "hand_nearest": 0.0, "elbow_rise": {"L": -0.927, "R": -0.406}, "ok": false}
+WALL CHECK {"pose": "trace_down", "floor_z": 0.004, "wall_gap": 0.07, "hand_inside": 246, "hand_nearest": 0.0, "elbow_rise": {"L": -0.922, "R": -0.466}, "ok": false}
+WALL CHECK {"pose": "trace_down", "floor_z": 0.004, "wall_gap": 0.059, "hand_inside": 94, "hand_nearest": 0.0, "elbow_rise": {"L": -0.918, "R": -0.41}, "ok": false}
+WALL CHECK {"pose": "trace_down", "floor_z": 0.004, "wall_gap": 0.084, "hand_inside": 32, "hand_nearest": 0.0, "elbow_rise": {"L": -0.916, "R": -0.467}, "ok": false}
+WALL CHECK {"pose": "trace_down", "floor_z": 0.004, "wall_gap": 0.073, "hand_inside": 0, "hand_nearest": 0.002, "elbow_rise": {"L": -0.915, "R": -0.404}, "ok": true}
+WALL CHECK {"pose": "present", "floor_z": 0.004, "wall_gap": 0.321, "hand_inside": 431, "hand_nearest": 0.0, "elbow_rise": {"L": -0.927, "R": -0.827}, "ok": false}
+WALL CHECK {"pose": "present", "floor_z": 0.004, "wall_gap": 0.31, "hand_inside": 246, "hand_nearest": 0.0, "elbow_rise": {"L": -0.922, "R": -0.792}, "ok": false}
+WALL CHECK {"pose": "present", "floor_z": 0.004, "wall_gap": 0.299, "hand_inside": 94, "hand_nearest": 0.0, "elbow_rise": {"L": -0.918, "R": -0.753}, "ok": false}
+WALL CHECK {"pose": "present", "floor_z": 0.004, "wall_gap": 0.287, "hand_inside": 32, "hand_nearest": 0.0, "elbow_rise": {"L": -0.916, "R": -0.708}, "ok": false}
+WALL CHECK {"pose": "present", "floor_z": 0.004, "wall_gap": 0.276, "hand_inside": 0, "hand_nearest": 0.002, "elbow_rise": {"L": -0.915, "R": -0.657}, "ok": true}
+WALL CHECK {"pose": "both", "floor_z": 0.004, "wall_gap": 0.329, "hand_inside": 0, "hand_nearest": 0.255, "elbow_rise": {"L": -0.894, "R": -0.873}, "ok": true}

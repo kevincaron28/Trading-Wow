@@ -1,0 +1,52 @@
+{
+  "episode_id": "goldcandle-113-alert-2026-12-31",
+  "source": "https://data.kcaron.top/latest/113.json",
+  "data_timestamp_utc": "2026-12-31T20:00:00+00:00",
+  "proposed_publish_at": "2026-12-31T17:00:00-05:00",
+  "youtube": {
+    "title": "Price Alert | Essence of Undeath is 128% above its 7-day average | WoW Forever, Dec 31",
+    "description": "Price Alert | Essence of Undeath is 128% above its 7-day average.\nPrice Alert is GoldCandle's breaking market alert: one WoW Forever item trading far from its 7-day average right now.\n\nPrice Watch • US PvP Horde • DEC 31, 2026 (SNAPSHOT 20:00 UTC).\nMarket alert. Essence of Undeath trades at 2 gold, 58 silver. Its usual price this week is 1 gold, 13 silver. A day ago it was 2 gold, 34 silver. It's been at least 50% above its average for 47 hours straight. About 959 sold in the last 24 hours, with 309 listed now. It jumped like this once before in 44 days. Half the jump was gone by the next day.\nMarket values and sales estimates; prices vary by auction house.\n\nTrack prices, charts and alerts with GoldCandle on Android: https://play.google.com/store/apps/details?id=top.kcaron.goldline\nRecaps: https://kcaron.top/goldcandle/recaps/\nEvery GoldCandle show: https://www.youtube.com/@GrixGoldCandle\nSynthetic narration (AI voice). Independent fan project.\n\n#WoWForever #PriceAlert #WoWGold #AuctionHouse #WorldofWarcraft #GoldMaking #GoldCandle #Shorts",
+    "tags": [
+      "Price Alert",
+      "Market Alert",
+      "WoW Price Spike",
+      "Auction House Flipping",
+      "Auction House Prices",
+      "Essence of Undeath",
+      "WoW Forever",
+      "World of Warcraft",
+      "WoW",
+      "WoW Gold",
+      "WoW Gold Making",
+      "Gold Making",
+      "Auction House",
+      "WoW Auction House",
+      "WoW Economy",
+      "GoldCandle",
+      "Grix"
+    ],
+    "language": "en",
+    "made_for_kids": false
+  },
+  "tiktok": {
+    "caption": "Price Watch • US PvP Horde • DEC 31, 2026 (SNAPSHOT 20:00 UTC). Essence of Undeath: +128%. Track your auction house — search GoldCandle on Google Play. Synthetic narration (AI voice). #WoWForever #AuctionHouse #GoldCandle",
+    "language": "en",
+    "own_brand": true,
+    "synthetic_narration": true,
+    "ai_generated_content_label": true
+  },
+  "thumbnail": {
+    "headline": "Essence of Undeath is 128% above its 7-day average",
+    "kicker": "PRICE ALERT",
+    "big": "+128%",
+    "name": "Essence of Undeath",
+    "note": "VS 7-DAY AVERAGE",
+    "art": "alert-up"
+  },
+  "alert_item": "12808",
+  "approval_required": true,
+  "publication_status": "awaiting_review",
+  "play_store": "https://play.google.com/store/apps/details?id=top.kcaron.goldline",
+  "sha256": "84b5483a6cddc33b26fef95cc66563d8cab50c856f86c61fd46d81f0461eea96",
+  "format": "3d-live"
+}

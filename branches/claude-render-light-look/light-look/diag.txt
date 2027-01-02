@@ -1,0 +1,117 @@
+== full-1080: 242.7s
+    945 | Synchronizing object 
+     13 | Updating Images 
+     12 | Sample 
+      4 | Updating Scene BVH 
+      4 | Updating Mesh 
+      3 | Updating Geometry BVH Mesh  
+      2 | Updating Objects 
+      2 | Updating Lookup Tables
+      1 | Waiting for render to start
+      1 | Updating Shaders
+      1 | Updating Scene
+      1 | Updating Procedurals
+Time:00:00.31 | Mem:0.00M, Peak:0.00M 
+Time:00:00.75 | Mem:0.00M, Peak:0.00M 
+Time:00:00.75 | Mem:0.00M, Peak:0.00M 
+Time:00:00.75 | Mem:0.00M, Peak:0.00M 
+Time:00:00.75 | Mem:0.00M, Peak:0.00M 
+Time:00:00.75 | Mem:0.00M, Peak:0.00M 
+Time:00:00.75 | Mem:0.00M, Peak:0.00M 
+Time:00:00.75 | Mem:0.00M, Peak:0.00M 
+Time:00:00.75 | Mem:0.00M, Peak:0.00M 
+Time:00:00.75 | Mem:0.00M, Peak:0.00M 
+Time:00:00.76 | Mem:0.00M, Peak:0.00M 
+Time:00:00.76 | Mem:0.00M, Peak:0.00M 
+Time:00:00.76 | Mem:0.00M, Peak:0.00M 
+Time:00:00.76 | Mem:0.00M, Peak:0.00M 
+Time:00:00.76 | Mem:0.00M, Peak:0.00M 
+Time:00:00.76 | Mem:0.00M, Peak:0.00M 
+Time:00:00.76 | Mem:0.00M, Peak:0.00M 
+Time:00:01.00 | Mem:0.00M, Peak:0.00M 
+Time:00:01.01 | Mem:0.00M, Peak:0.00M 
+Time:00:01.01 | Mem:0.00M, Peak:0.00M 
+Time:00:01.02 | Mem:0.00M, Peak:0.00M 
+Time:00:01.02 | Mem:0.00M, Peak:0.00M 
+Time:00:01.07 | Mem:0.00M, Peak:0.00M 
+Time:00:01.68 | Mem:0.00M, Peak:0.00M 
+Time:00:01.94 | Mem:137.00M, Peak:137.00M 
+Time:00:36.69 | Remaining:03:15.10 
+== half-540: 62.0s
+    946 | Synchronizing object 
+     11 | Updating Images 
+      5 | Sample 
+      4 | Updating Mesh 
+      3 | Updating Scene BVH 
+      3 | Updating Geometry BVH Mesh  
+      2 | Updating Objects 
+      2 | Updating Lookup Tables
+      1 | Waiting for render to start
+      1 | Updating Shaders
+      1 | Updating Scene
+      1 | Updating Procedurals
+Time:00:00.31 | Mem:0.00M, Peak:0.00M 
+Time:00:00.71 | Mem:0.00M, Peak:0.00M 
+Time:00:00.71 | Mem:0.00M, Peak:0.00M 
+Time:00:00.72 | Mem:0.00M, Peak:0.00M 
+Time:00:00.72 | Mem:0.00M, Peak:0.00M 
+Time:00:00.72 | Mem:0.00M, Peak:0.00M 
+Time:00:00.72 | Mem:0.00M, Peak:0.00M 
+Time:00:00.72 | Mem:0.00M, Peak:0.00M 
+Time:00:00.72 | Mem:0.00M, Peak:0.00M 
+Time:00:00.72 | Mem:0.00M, Peak:0.00M 
+Time:00:00.72 | Mem:0.00M, Peak:0.00M 
+Time:00:00.72 | Mem:0.00M, Peak:0.00M 
+Time:00:00.72 | Mem:0.00M, Peak:0.00M 
+Time:00:00.72 | Mem:0.00M, Peak:0.00M 
+Time:00:00.73 | Mem:0.00M, Peak:0.00M 
+Time:00:00.73 | Mem:0.00M, Peak:0.00M 
+Time:00:00.73 | Mem:0.00M, Peak:0.00M 
+Time:00:00.97 | Mem:0.00M, Peak:0.00M 
+Time:00:00.97 | Mem:0.00M, Peak:0.00M 
+Time:00:00.98 | Mem:0.00M, Peak:0.00M 
+Time:00:00.98 | Mem:0.00M, Peak:0.00M 
+Time:00:00.99 | Mem:0.00M, Peak:0.00M 
+Time:00:01.02 | Mem:0.00M, Peak:0.00M 
+Time:00:01.63 | Mem:0.00M, Peak:0.00M 
+Time:00:01.89 | Mem:137.00M, Peak:137.00M 
+Time:01:01.75 | Mem:438.14M, Peak:438.14M 
+== samples-4: 64.9s
+    960 | Synchronizing object 
+     13 | Updating Images 
+      4 | Updating Mesh 
+      4 | Sample 
+      3 | Updating Scene BVH 
+      3 | Updating Geometry BVH Mesh  
+      2 | Updating Objects 
+      2 | Updating Lookup Tables
+      1 | Waiting for render to start
+      1 | Updating Shaders
+      1 | Updating Scene
+      1 | Updating Procedurals
+Time:00:00.31 | Mem:0.00M, Peak:0.00M 
+Time:00:00.72 | Mem:0.00M, Peak:0.00M 
+Time:00:00.72 | Mem:0.00M, Peak:0.00M 
+Time:00:00.72 | Mem:0.00M, Peak:0.00M 
+Time:00:00.72 | Mem:0.00M, Peak:0.00M 
+Time:00:00.72 | Mem:0.00M, Peak:0.00M 
+Time:00:00.72 | Mem:0.00M, Peak:0.00M 
+Time:00:00.72 | Mem:0.00M, Peak:0.00M 
+Time:00:00.72 | Mem:0.00M, Peak:0.00M 
+Time:00:00.72 | Mem:0.00M, Peak:0.00M 
+Time:00:00.72 | Mem:0.00M, Peak:0.00M 
+Time:00:00.73 | Mem:0.00M, Peak:0.00M 
+Time:00:00.73 | Mem:0.00M, Peak:0.00M 
+Time:00:00.73 | Mem:0.00M, Peak:0.00M 
+Time:00:00.73 | Mem:0.00M, Peak:0.00M 
+Time:00:00.73 | Mem:0.00M, Peak:0.00M 
+Time:00:00.73 | Mem:0.00M, Peak:0.00M 
+Time:00:00.97 | Mem:0.00M, Peak:0.00M 
+Time:00:00.97 | Mem:0.00M, Peak:0.00M 
+Time:00:00.98 | Mem:0.00M, Peak:0.00M 
+Time:00:00.98 | Mem:0.00M, Peak:0.00M 
+Time:00:00.99 | Mem:0.00M, Peak:0.00M 
+Time:00:00.99 | Mem:0.00M, Peak:0.00M 
+Time:00:01.64 | Mem:0.00M, Peak:0.00M 
+Time:00:01.74 | Mem:0.00M, Peak:0.00M 
+Time:00:02.17 | Mem:393.75M, Peak:393.75M 

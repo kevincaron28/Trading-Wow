@@ -1,0 +1,150 @@
+{
+  "type": "WEEKLY MARKET",
+  "date": "DEC 14, 2026",
+  "period": "7D • ENDS 13:00 UTC",
+  "house": "US • PVP HORDE",
+  "filename": "goldcandle-113-weekly-2026-12-14",
+  "kind": "weekly",
+  "key": "2026-12-14",
+  "snapshot": 1797253200,
+  "source": "https://data.kcaron.top/recap/113/weekly-2026-12-14.json",
+  "scenes": [
+    {
+      "label": "TOP GAINER",
+      "title": "Elixir of Wicked Regeneration",
+      "metric": "+96%",
+      "tone": "up",
+      "before": 13800,
+      "after": 26998,
+      "before_label": "1g 38s",
+      "after_label": "2g 69s 98c",
+      "voice": "Elixir of Wicked Regeneration is up 96 percent this week, now 2 gold, 70 silver.",
+      "note": "Estimated sales/day: 264",
+      "spark": [
+        13800,
+        13800,
+        20200,
+        20200,
+        20200,
+        20200,
+        27500,
+        27367,
+        26790,
+        26783,
+        26783,
+        26782,
+        26782,
+        28999,
+        27597,
+        16944,
+        14965,
+        14000,
+        13999,
+        21893,
+        18086,
+        18068,
+        18061,
+        26998
+      ]
+    },
+    {
+      "label": "MARKET INDEX",
+      "title": "GoldCandle 100",
+      "metric": "−20%",
+      "tone": "down",
+      "before": 37.98,
+      "after": 30.3,
+      "before_label": "37.98",
+      "after_label": "30.30",
+      "voice": "The GoldCandle one hundred index fell 20 percent over the week.",
+      "note": "100 most-traded items",
+      "spark": null
+    },
+    {
+      "label": "TOP FALLER",
+      "title": "Death Lotus",
+      "metric": "−58%",
+      "tone": "down",
+      "before": 86757,
+      "after": 36548,
+      "before_label": "8g 67s 57c",
+      "after_label": "3g 65s 48c",
+      "voice": "Death Lotus lost more than half its value, down 58 percent, to 3 gold, 65 silver.",
+      "note": "Estimated sales/day: 1,365",
+      "spark": [
+        86757,
+        80978,
+        80740,
+        89442,
+        89395,
+        90845,
+        102188,
+        116217,
+        103789,
+        87115,
+        82226,
+        71640,
+        88440,
+        80037,
+        72098,
+        42357,
+        37015,
+        31085,
+        29748,
+        32367,
+        36334,
+        37505,
+        30220,
+        36548
+      ]
+    },
+    {
+      "label": "RAID MARKET",
+      "title": "Estimated consumable sales",
+      "metric": "+25%",
+      "tone": "up",
+      "note": "Versus the previous period",
+      "voice": "Raid consumable sales rose 25 percent versus the previous period.",
+      "before": 191164,
+      "after": 238458,
+      "before_label": "191,164/day",
+      "after_label": "238,458/day",
+      "before_key": "PREVIOUS PERIOD",
+      "after_key": "THIS PERIOD"
+    }
+  ],
+  "ticker": [
+    [
+      "SUPERIOR FRENZY POTION +80%",
+      "up"
+    ],
+    [
+      "FIELD REPAIR BOT 74A +80%",
+      "up"
+    ],
+    [
+      "ELIXIR OF BRUTE FORCE +46%",
+      "up"
+    ],
+    [
+      "BLUE SAPPHIRE +38%",
+      "up"
+    ],
+    [
+      "LOOM −54%",
+      "down"
+    ],
+    [
+      "SEWING MACHINE −54%",
+      "down"
+    ],
+    [
+      "MASTER FORGE −53%",
+      "down"
+    ],
+    [
+      "ELIXIR OF NATURE POWER −52%",
+      "down"
+    ]
+  ]
+}

@@ -1,0 +1,16 @@
+STAGE desk curved: radius 4.00, back edge 6.52 m long, {'bend': 12, 'rigid': 27, 'prop': 29, 'monitor': 2}
+STAGE gaze grix: {'on_speaker': None, 'changes': 1, 'looks': 0, 'forward': 'eyes', 'bones': ['neck01', 'head', 'eye.L', 'eye.R'], 'angles': {}, 'max_head': 0.0, 'max_eye': 0.0}
+STAGE react grix: {'count': 0, 'kinds': {}, 'keys': 0, 'bones': [], 'first': []}
+STAGE habits: pick [{'anchor': 'grix', 'habit': 'flip', 'start': 29.86, 'end': 32.79, 'index': 5, 'why': 'sign-off'}]
+STAGE emotes: plan [('grix', 'cheer', 0.61, 'role hook'), ('grix', 'wave', 4.1, 'role open'), ('grix', 'point', 17.536, 'role verdict')]
+STAGE emote grix cheer at 0.61: {'side': 'R', 'frames': (7, 46)}
+STAGE emote grix wave at 4.10: {'side': 'R', 'frames': (113, 170)}
+STAGE emote grix point at 17.54: {'side': 'R', 'frames': (516, 568)}
+STAGE check camera CLOSE_grix: others in frame 0, faces blocked none
+STAGE check camera STAGE_WIDE: others in frame 0, faces blocked none
+STAGE check camera THREEQ_grix: others in frame 0, faces blocked none
+STAGE check anchor grix: [{"frame": 13, "hands_gap": 0.012, "hands_through": 0, "body_in_desk": 0}, {"frame": 126, "hands_gap": 0.019, "hands_through": 0, "body_in_desk": 0}, {"frame": 202, "hands_gap": 0.001, "hands_through": 0, "body_in_desk": 0}, {"frame": 459, "hands_gap": 0.007, "hands_through": 0, "body_in_desk": 0}, {"frame": 891, "hands_gap": 0.003, "hands_through": 0, "body_in_desk": 0}]
+STAGE check whole show grix: hands through the top on 0 of 33 frames []
+STAGE check anchors passing through each other: none
+STAGE check faces in frame: {'CLOSE_grix': {'grix': [0.5, 0.6272]}, 'THREEQ_grix': {'grix': [0.5, 0.6695]}}
+STAGE saved /home/runner/studio-work/out/performed.blend anchors ['grix'] cuts 7

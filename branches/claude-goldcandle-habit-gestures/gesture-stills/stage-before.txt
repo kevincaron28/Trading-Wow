@@ -1,0 +1,19 @@
+STAGE habits: pick [{'anchor': 'grix', 'habit': 'flip', 'start': 34.06, 'end': 36.93, 'index': 6, 'why': 'sign-off'}]
+STAGE emotes: plan [('grix', 'point', 0.366, 'script'), ('grix', 'wave', 7.94, 'script'), ('grix', 'adjust', 29.82, 'story')]
+STAGE emote grix point at 0.37: {'side': 'R', 'frames': (1, 36)}
+STAGE emote grix wave at 7.94: {'side': 'R', 'frames': (229, 318)}
+STAGE emote grix adjust at 29.82: {'side': 'R', 'frames': (882, 948)}
+STAGE emote lap grix L 13.1-28.7 s: {'side': 'L', 'frames': (395, 862)}
+STAGE coin: frames 1039-1080, at most 0.11 hand beside and 0.68 above his thumb, with his hand
+STAGE joint fix: {'grix': 0, 'zip': 2}
+STAGE joints grix: ok, 1110 checks, worst elbow sideways (4.7, 657), fold (130.6, 95), wrist (42.2, 95), finger back (6.7, 221), forearm turn (90.0, 121), wrist tip (35.7, 405), backward elbows 0
+STAGE joints zip: ok, 1110 checks, worst elbow sideways (4.1, 387), fold (81.2, 389), wrist (39.5, 397), finger back (0.0, None), forearm turn (91.3, 411), wrist tip (24.2, 399), backward elbows 0
+STAGE check camera CLOSE_grix: others in frame 0, faces blocked none
+STAGE check camera ESTABLISH: others in frame 0, faces blocked none
+STAGE check camera CLOSE_zip: others in frame 0, faces blocked none
+STAGE check camera TIGHT_grix: others in frame 0, faces blocked none
+STAGE check anchor grix: [{"frame": 13, "hands_gap": 0.011, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.012, "forearm_gap": 0.014, "through": 0}}, {"frame": 242, "hands_gap": 0.003, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.009, "forearm_gap": 0.006, "through": 0}}, {"frame": 344, "hands_gap": 0.004, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.009, "forearm_gap": 0.006, "through": 0}}, {"frame": 898, "hands_gap": 0.017, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.018, "forearm_gap": 0.021, "through": 0}}, {"frame": 1017, "hands_gap": 0.005, "hands_through": 0, "body_in_desk": 0, "skin": {"hand_gap": 0.007, "forearm_gap": 0.008, "through": 0}}]
+STAGE check anchor zip: [{"frame": 13, "feet": 0.314, "in_desk": 0}, {"frame": 242, "feet": 0.314, "in_desk": 0}, {"frame": 344, "feet": 0.314, "in_desk": 0}, {"frame": 898, "feet": 0.314, "in_desk": 0}, {"frame": 1017, "feet": 0.314, "in_desk": 0}]
+STAGE check whole show grix: hands through the top on 0 of 37 frames []
+STAGE check anchors passing through each other: none
+STAGE check faces in frame: {'CLOSE_grix': {'grix': [0.5, 0.6066]}, 'CLOSE_zip': {'zip': [0.6464, 0.6142]}, 'TIGHT_grix': {'grix': [0.5, 0.5506]}}

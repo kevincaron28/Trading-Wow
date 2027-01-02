@@ -1,0 +1,10 @@
+  0.0  grix     quad   This is GoldCandle, live from the trading floor. I'm Grix, with Zip.
+  4.3  grix     two    Same goods, three prices. Zip, show me the gold.
+  7.3  zip      two    All three boards are up, Grix.
+  9.2  zip      single Dark Iron Bar: 3 gold, 13 silver on Alliance, 4 gold, 24 silver on Horde. That's 26 percent less on Alliance.
+ 17.9  zip      chart  And the other way. Fel Crystal: 15 gold, 68 silver on Horde, 19 gold on Alliance. That's 17 percent less on Horde.
+ 26.6  zip      chart  Now Blackwater, the neutral house. Vulture Gizzard: 1 gold, 24 silver on Alliance, 1 gold, 99 silver at Blackwater. After the 15 percent cut, that leaves 46 silver each, if it sells.
+ 39.6  zip      chart  Also at Blackwater. Mystic Rugged Armor Kit: 7 gold, 76 silver on Alliance, 14 gold, 75 silver at Blackwater. After the cut, that leaves 4 gold, 78 silver each, if it sells.
+ 52.8  zip      chart  Out of 51 items that sell well on both sides, 33 are cheaper on Alliance and 18 on Horde.
+ 59.1  grix     two    Heh. Same goods, different prices. My kind of market. Thanks, Zip.
+ 62.9  grix     quad   That's GoldCandle Live, from Zip and me. Search GoldCandle, free on Google Play.

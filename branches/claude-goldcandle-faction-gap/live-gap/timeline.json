@@ -1,0 +1,1253 @@
+{
+ "total": 68.45,
+ "fps": 30,
+ "anchor_fps": 15,
+ "seed": 2444909199,
+ "anchors": [
+  "grix",
+  "zip"
+ ],
+ "voice_engine": "kokoro:grix,kokoro:zip",
+ "frames_30": 2054,
+ "show": {
+  "kind": "show",
+  "key": "2026-12-19",
+  "date": "DEC 19, 2026",
+  "period": "SNAPSHOT 16:00 UTC",
+  "house": "US • PVP • HORDE, ALLIANCE, BLACKWATER",
+  "snapshot": 1797696000,
+  "source": "https://data.kcaron.top/latest/113.json",
+  "type": "GOLDCANDLE LIVE",
+  "desks": [
+   "gap"
+  ],
+  "anchors": [
+   "grix",
+   "zip"
+  ],
+  "ticker": [
+   [
+    "PRISTINE SCALE 23% LESS ON ALLIANCE",
+    "gold"
+   ],
+   [
+    "MOONCLOTH 17% LESS ON ALLIANCE",
+    "gold"
+   ],
+   [
+    "MOONCLOTH BAG 14% LESS ON ALLIANCE",
+    "gold"
+   ],
+   [
+    "LIVING ESSENCE 12% LESS ON ALLIANCE",
+    "gold"
+   ],
+   [
+    "RECIPE: FLASK OF SUPREME POWER 16% LESS ON ALLIANCE",
+    "gold"
+   ],
+   [
+    "ESSENCE OF EARTH 10% LESS ON HORDE",
+    "gold"
+   ],
+   [
+    "ARCANITE BAR 7% LESS ON ALLIANCE",
+    "gold"
+   ],
+   [
+    "DARK RUNE 7% LESS ON HORDE",
+    "gold"
+   ]
+  ],
+  "sources": {
+   "gap": "https://data.kcaron.top/latest/113.json"
+  },
+  "estimate": 67.4
+ },
+ "timeline": [
+  {
+   "speaker": "grix",
+   "voice": "This is GoldCandle, live from the trading floor. I'm Grix, with Zip.",
+   "shot": "quad",
+   "role": "open",
+   "kind": "gap",
+   "partner": null,
+   "scene": {
+    "label": "CHEAPER ON ALLIANCE",
+    "title": "Dark Iron Bar",
+    "metric": "26% LESS",
+    "tone": "gold",
+    "strap_title": "Dark Iron Bar, on Alliance",
+    "before": 31299,
+    "after": 42389,
+    "before_label": "3g 12s 99c",
+    "after_label": "4g 23s 89c",
+    "before_key": "ALLIANCE",
+    "after_key": "HORDE",
+    "note": "Estimated sales a day: 2,891 Alliance, 1,787 Horde",
+    "voice": "Dark Iron Bar: 3 gold, 13 silver on Alliance, 4 gold, 24 silver on Horde. That's 26 percent less on Alliance."
+   },
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 3.58,
+   "index": 0,
+   "start": 0.0,
+   "length": 4.31,
+   "vstart": 0.55,
+   "words": [
+    [
+     0.55,
+     0.7808695652173914,
+     "This"
+    ],
+    [
+     0.7808695652173914,
+     0.9347826086956522,
+     "is"
+    ],
+    [
+     0.9347826086956522,
+     1.5119565217391306,
+     "GoldCandle,"
+    ],
+    [
+     1.5119565217391306,
+     1.7428260869565217,
+     "live"
+    ],
+    [
+     1.7428260869565217,
+     1.973695652173913,
+     "from"
+    ],
+    [
+     1.973695652173913,
+     2.166086956521739,
+     "the"
+    ],
+    [
+     2.166086956521739,
+     2.512391304347826,
+     "trading"
+    ],
+    [
+     2.512391304347826,
+     2.9741304347826087,
+     "floor."
+    ],
+    [
+     2.9741304347826087,
+     3.12804347826087,
+     "I'm"
+    ],
+    [
+     3.12804347826087,
+     3.474347826086957,
+     "Grix,"
+    ],
+    [
+     3.474347826086957,
+     3.7052173913043482,
+     "with"
+    ],
+    [
+     3.7052173913043482,
+     4.09,
+     "Zip."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Same goods, three prices. Zip, show me the gold.",
+   "shot": "two",
+   "role": "toss",
+   "kind": "gap",
+   "partner": "zip",
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.06,
+   "vout": 2.66,
+   "index": 1,
+   "start": 4.31,
+   "length": 3.02,
+   "vstart": 4.51,
+   "words": [
+    [
+     4.51,
+     4.732857142857142,
+     "Same"
+    ],
+    [
+     4.732857142857142,
+     5.104285714285714,
+     "goods,"
+    ],
+    [
+     5.104285714285714,
+     5.364285714285714,
+     "three"
+    ],
+    [
+     5.364285714285714,
+     5.847142857142857,
+     "prices."
+    ],
+    [
+     5.847142857142857,
+     6.144285714285714,
+     "Zip,"
+    ],
+    [
+     6.144285714285714,
+     6.367142857142857,
+     "show"
+    ],
+    [
+     6.367142857142857,
+     6.515714285714285,
+     "me"
+    ],
+    [
+     6.515714285714285,
+     6.701428571428571,
+     "the"
+    ],
+    [
+     6.701428571428571,
+     7.109999999999999,
+     "gold."
+    ]
+   ]
+  },
+  {
+   "speaker": "zip",
+   "voice": "All three boards are up, Grix.",
+   "shot": "two",
+   "role": "reply",
+   "kind": "gap",
+   "partner": "grix",
+   "scene": {
+    "label": "CHEAPER ON ALLIANCE",
+    "title": "Dark Iron Bar",
+    "metric": "26% LESS",
+    "tone": "gold",
+    "strap_title": "Dark Iron Bar, on Alliance",
+    "before": 31299,
+    "after": 42389,
+    "before_label": "3g 12s 99c",
+    "after_label": "4g 23s 89c",
+    "before_key": "ALLIANCE",
+    "after_key": "HORDE",
+    "note": "Estimated sales a day: 2,891 Alliance, 1,787 Horde",
+    "voice": "Dark Iron Bar: 3 gold, 13 silver on Alliance, 4 gold, 24 silver on Horde. That's 26 percent less on Alliance."
+   },
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 1.54,
+   "index": 2,
+   "start": 7.33,
+   "length": 1.84,
+   "vstart": 7.45,
+   "words": [
+    [
+     7.45,
+     7.624418604651163,
+     "All"
+    ],
+    [
+     7.624418604651163,
+     7.868604651162791,
+     "three"
+    ],
+    [
+     7.868604651162791,
+     8.147674418604652,
+     "boards"
+    ],
+    [
+     8.147674418604652,
+     8.322093023255814,
+     "are"
+    ],
+    [
+     8.322093023255814,
+     8.566279069767441,
+     "up,"
+    ],
+    [
+     8.566279069767441,
+     8.95,
+     "Grix."
+    ]
+   ]
+  },
+  {
+   "speaker": "zip",
+   "voice": "Dark Iron Bar: 3 gold, 13 silver on Alliance, 4 gold, 24 silver on Horde. That's 26 percent less on Alliance.",
+   "shot": "single",
+   "role": "story",
+   "kind": "gap",
+   "partner": null,
+   "scene": {
+    "label": "CHEAPER ON ALLIANCE",
+    "title": "Dark Iron Bar",
+    "metric": "26% LESS",
+    "tone": "gold",
+    "strap_title": "Dark Iron Bar, on Alliance",
+    "before": 31299,
+    "after": 42389,
+    "before_label": "3g 12s 99c",
+    "after_label": "4g 23s 89c",
+    "before_key": "ALLIANCE",
+    "after_key": "HORDE",
+    "note": "Estimated sales a day: 2,891 Alliance, 1,787 Horde",
+    "voice": "Dark Iron Bar: 3 gold, 13 silver on Alliance, 4 gold, 24 silver on Horde. That's 26 percent less on Alliance."
+   },
+   "tone": "gold",
+   "strap": "FACTION GAP",
+   "vin": 0.04,
+   "vout": 8.2,
+   "index": 3,
+   "start": 9.17,
+   "length": 8.78,
+   "vstart": 9.37,
+   "words": [
+    [
+     9.37,
+     9.705342465753423,
+     "Dark"
+    ],
+    [
+     9.705342465753423,
+     10.04068493150685,
+     "Iron"
+    ],
+    [
+     10.04068493150685,
+     10.487808219178081,
+     "Bar:"
+    ],
+    [
+     10.487808219178081,
+     10.655479452054793,
+     "3"
+    ],
+    [
+     10.655479452054793,
+     11.158493150684931,
+     "gold,"
+    ],
+    [
+     11.158493150684931,
+     11.382054794520547,
+     "13"
+    ],
+    [
+     11.382054794520547,
+     11.829178082191781,
+     "silver"
+    ],
+    [
+     11.829178082191781,
+     12.052739726027397,
+     "on"
+    ],
+    [
+     12.052739726027397,
+     12.779315068493151,
+     "Alliance,"
+    ],
+    [
+     12.779315068493151,
+     12.946986301369863,
+     "4"
+    ],
+    [
+     12.946986301369863,
+     13.45,
+     "gold,"
+    ],
+    [
+     13.45,
+     13.673561643835615,
+     "24"
+    ],
+    [
+     13.673561643835615,
+     14.120684931506847,
+     "silver"
+    ],
+    [
+     14.120684931506847,
+     14.344246575342464,
+     "on"
+    ],
+    [
+     14.344246575342464,
+     15.014931506849313,
+     "Horde."
+    ],
+    [
+     15.014931506849313,
+     15.406164383561642,
+     "That's"
+    ],
+    [
+     15.406164383561642,
+     15.629726027397258,
+     "26"
+    ],
+    [
+     15.629726027397258,
+     16.132739726027395,
+     "percent"
+    ],
+    [
+     16.132739726027395,
+     16.46808219178082,
+     "less"
+    ],
+    [
+     16.46808219178082,
+     16.691643835616436,
+     "on"
+    ],
+    [
+     16.691643835616436,
+     17.529999999999998,
+     "Alliance."
+    ]
+   ]
+  },
+  {
+   "speaker": "zip",
+   "voice": "And the other way. Fel Crystal: 15 gold, 68 silver on Horde, 19 gold on Alliance. That's 17 percent less on Horde.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "gap",
+   "partner": null,
+   "scene": {
+    "label": "CHEAPER ON HORDE",
+    "title": "Fel Crystal",
+    "metric": "17% LESS",
+    "tone": "gold",
+    "strap_title": "Fel Crystal, on Horde",
+    "before": 156819,
+    "after": 190000,
+    "before_label": "15g 68s 19c",
+    "after_label": "19g",
+    "before_key": "HORDE",
+    "after_key": "ALLIANCE",
+    "note": "Estimated sales a day: 218 Horde, 122 Alliance",
+    "voice": "And the other way. Fel Crystal: 15 gold, 68 silver on Horde, 19 gold on Alliance. That's 17 percent less on Horde."
+   },
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.02,
+   "vout": 7.98,
+   "index": 4,
+   "start": 17.95,
+   "length": 8.68,
+   "vstart": 18.25,
+   "words": [
+    [
+     18.25,
+     18.508441558441557,
+     "And"
+    ],
+    [
+     18.508441558441557,
+     18.76688311688312,
+     "the"
+    ],
+    [
+     18.76688311688312,
+     19.128701298701298,
+     "other"
+    ],
+    [
+     19.128701298701298,
+     19.645584415584416,
+     "way."
+    ],
+    [
+     19.645584415584416,
+     19.904025974025974,
+     "Fel"
+    ],
+    [
+     19.904025974025974,
+     20.524285714285714,
+     "Crystal:"
+    ],
+    [
+     20.524285714285714,
+     20.731038961038962,
+     "15"
+    ],
+    [
+     20.731038961038962,
+     21.196233766233767,
+     "gold,"
+    ],
+    [
+     21.196233766233767,
+     21.402987012987012,
+     "68"
+    ],
+    [
+     21.402987012987012,
+     21.816493506493508,
+     "silver"
+    ],
+    [
+     21.816493506493508,
+     22.023246753246752,
+     "on"
+    ],
+    [
+     22.023246753246752,
+     22.54012987012987,
+     "Horde,"
+    ],
+    [
+     22.54012987012987,
+     22.74688311688312,
+     "19"
+    ],
+    [
+     22.74688311688312,
+     23.05701298701299,
+     "gold"
+    ],
+    [
+     23.05701298701299,
+     23.263766233766233,
+     "on"
+    ],
+    [
+     23.263766233766233,
+     24.03909090909091,
+     "Alliance."
+    ],
+    [
+     24.03909090909091,
+     24.400909090909092,
+     "That's"
+    ],
+    [
+     24.400909090909092,
+     24.60766233766234,
+     "17"
+    ],
+    [
+     24.60766233766234,
+     25.072857142857146,
+     "percent"
+    ],
+    [
+     25.072857142857146,
+     25.382987012987016,
+     "less"
+    ],
+    [
+     25.382987012987016,
+     25.589740259740264,
+     "on"
+    ],
+    [
+     25.589740259740264,
+     26.210000000000004,
+     "Horde."
+    ]
+   ]
+  },
+  {
+   "speaker": "zip",
+   "voice": "Now Blackwater, the neutral house. Vulture Gizzard: 1 gold, 24 silver on Alliance, 1 gold, 99 silver at Blackwater. After the 15 percent cut, that leaves 46 silver each, if it sells.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "gap",
+   "partner": null,
+   "scene": {
+    "label": "THROUGH BLACKWATER",
+    "title": "Vulture Gizzard",
+    "metric": "+46s",
+    "tone": "up",
+    "before": 12397,
+    "after": 16956,
+    "before_label": "1g 23s 97c",
+    "after_label": "1g 69s 56c",
+    "before_key": "ALLIANCE PRICE",
+    "after_key": "BLACKWATER, AFTER 15% CUT",
+    "note": "Sells at 1g 99s 48c • about 110 a day • deposit not included",
+    "voice": "Now Blackwater, the neutral house. Vulture Gizzard: 1 gold, 24 silver on Alliance, 1 gold, 99 silver at Blackwater. After the 15 percent cut, that leaves 46 silver each, if it sells."
+   },
+   "tone": "up",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 12.26,
+   "index": 5,
+   "start": 26.63,
+   "length": 12.94,
+   "vstart": 26.93,
+   "words": [
+    [
+     26.930000000000003,
+     27.18352697095436,
+     "Now"
+    ],
+    [
+     27.18352697095436,
+     27.94410788381743,
+     "Blackwater,"
+    ],
+    [
+     27.94410788381743,
+     28.19763485477179,
+     "the"
+    ],
+    [
+     28.19763485477179,
+     28.65398340248963,
+     "neutral"
+    ],
+    [
+     28.65398340248963,
+     29.262448132780086,
+     "house."
+    ],
+    [
+     29.262448132780086,
+     29.718796680497928,
+     "Vulture"
+    ],
+    [
+     29.718796680497928,
+     30.327261410788385,
+     "Gizzard:"
+    ],
+    [
+     30.327261410788385,
+     30.479377593361,
+     "1"
+    ],
+    [
+     30.479377593361,
+     30.935726141078842,
+     "gold,"
+    ],
+    [
+     30.935726141078842,
+     31.13854771784233,
+     "24"
+    ],
+    [
+     31.13854771784233,
+     31.5441908713693,
+     "silver"
+    ],
+    [
+     31.5441908713693,
+     31.747012448132782,
+     "on"
+    ],
+    [
+     31.747012448132782,
+     32.406182572614114,
+     "Alliance,"
+    ],
+    [
+     32.406182572614114,
+     32.558298755186726,
+     "1"
+    ],
+    [
+     32.558298755186726,
+     33.014647302904564,
+     "gold,"
+    ],
+    [
+     33.014647302904564,
+     33.217468879668054,
+     "99"
+    ],
+    [
+     33.217468879668054,
+     33.62311203319502,
+     "silver"
+    ],
+    [
+     33.62311203319502,
+     33.82593360995851,
+     "at"
+    ],
+    [
+     33.82593360995851,
+     34.68792531120332,
+     "Blackwater."
+    ],
+    [
+     34.68792531120332,
+     35.042863070539426,
+     "After"
+    ],
+    [
+     35.042863070539426,
+     35.29639004149378,
+     "the"
+    ],
+    [
+     35.29639004149378,
+     35.49921161825726,
+     "15"
+    ],
+    [
+     35.49921161825726,
+     35.95556016597511,
+     "percent"
+    ],
+    [
+     35.95556016597511,
+     36.36120331950208,
+     "cut,"
+    ],
+    [
+     36.36120331950208,
+     36.665435684647306,
+     "that"
+    ],
+    [
+     36.665435684647306,
+     37.07107883817427,
+     "leaves"
+    ],
+    [
+     37.07107883817427,
+     37.27390041493776,
+     "46"
+    ],
+    [
+     37.27390041493776,
+     37.67954356846473,
+     "silver"
+    ],
+    [
+     37.67954356846473,
+     38.135892116182575,
+     "each,"
+    ],
+    [
+     38.135892116182575,
+     38.33871369294606,
+     "if"
+    ],
+    [
+     38.33871369294606,
+     38.54153526970954,
+     "it"
+    ],
+    [
+     38.54153526970954,
+     39.150000000000006,
+     "sells."
+    ]
+   ]
+  },
+  {
+   "speaker": "zip",
+   "voice": "Also at Blackwater. Mystic Rugged Armor Kit: 7 gold, 76 silver on Alliance, 14 gold, 75 silver at Blackwater. After the cut, that leaves 4 gold, 78 silver each, if it sells.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "gap",
+   "partner": null,
+   "scene": {
+    "label": "THROUGH BLACKWATER",
+    "title": "Mystic Rugged Armor Kit",
+    "metric": "+4g 78s",
+    "tone": "up",
+    "before": 77599,
+    "after": 125403,
+    "before_label": "7g 75s 99c",
+    "after_label": "12g 54s 3c",
+    "before_key": "ALLIANCE PRICE",
+    "after_key": "BLACKWATER, AFTER 15% CUT",
+    "note": "Sells at 14g 75s 33c • about 65 a day • deposit not included",
+    "voice": "Also at Blackwater. Mystic Rugged Armor Kit: 7 gold, 76 silver on Alliance, 14 gold, 75 silver at Blackwater. After the cut, that leaves 4 gold, 78 silver each, if it sells."
+   },
+   "tone": "up",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 12.56,
+   "index": 6,
+   "start": 39.57,
+   "length": 13.24,
+   "vstart": 39.87,
+   "words": [
+    [
+     39.870000000000005,
+     40.19379310344828,
+     "Also"
+    ],
+    [
+     40.19379310344828,
+     40.4096551724138,
+     "at"
+    ],
+    [
+     40.4096551724138,
+     41.32706896551725,
+     "Blackwater."
+    ],
+    [
+     41.32706896551725,
+     41.75879310344828,
+     "Mystic"
+    ],
+    [
+     41.75879310344828,
+     42.19051724137932,
+     "Rugged"
+    ],
+    [
+     42.19051724137932,
+     42.56827586206897,
+     "Armor"
+    ],
+    [
+     42.56827586206897,
+     43.00000000000001,
+     "Kit:"
+    ],
+    [
+     43.00000000000001,
+     43.16189655172414,
+     "7"
+    ],
+    [
+     43.16189655172414,
+     43.647586206896555,
+     "gold,"
+    ],
+    [
+     43.647586206896555,
+     43.863448275862076,
+     "76"
+    ],
+    [
+     43.863448275862076,
+     44.29517241379311,
+     "silver"
+    ],
+    [
+     44.29517241379311,
+     44.511034482758625,
+     "on"
+    ],
+    [
+     44.511034482758625,
+     45.21258620689656,
+     "Alliance,"
+    ],
+    [
+     45.21258620689656,
+     45.428448275862074,
+     "14"
+    ],
+    [
+     45.428448275862074,
+     45.91413793103449,
+     "gold,"
+    ],
+    [
+     45.91413793103449,
+     46.13,
+     "75"
+    ],
+    [
+     46.13,
+     46.56172413793104,
+     "silver"
+    ],
+    [
+     46.56172413793104,
+     46.77758620689656,
+     "at"
+    ],
+    [
+     46.77758620689656,
+     47.69500000000001,
+     "Blackwater."
+    ],
+    [
+     47.69500000000001,
+     48.07275862068966,
+     "After"
+    ],
+    [
+     48.07275862068966,
+     48.342586206896556,
+     "the"
+    ],
+    [
+     48.342586206896556,
+     48.77431034482759,
+     "cut,"
+    ],
+    [
+     48.77431034482759,
+     49.098103448275864,
+     "that"
+    ],
+    [
+     49.098103448275864,
+     49.5298275862069,
+     "leaves"
+    ],
+    [
+     49.5298275862069,
+     49.69172413793104,
+     "4"
+    ],
+    [
+     49.69172413793104,
+     50.177413793103455,
+     "gold,"
+    ],
+    [
+     50.177413793103455,
+     50.39327586206897,
+     "78"
+    ],
+    [
+     50.39327586206897,
+     50.825,
+     "silver"
+    ],
+    [
+     50.825,
+     51.31068965517242,
+     "each,"
+    ],
+    [
+     51.31068965517242,
+     51.52655172413793,
+     "if"
+    ],
+    [
+     51.52655172413793,
+     51.74241379310345,
+     "it"
+    ],
+    [
+     51.74241379310345,
+     52.39,
+     "sells."
+    ]
+   ]
+  },
+  {
+   "speaker": "zip",
+   "voice": "Out of 51 items that sell well on both sides, 33 are cheaper on Alliance and 18 on Horde.",
+   "shot": "chart",
+   "role": "story",
+   "kind": "gap",
+   "partner": null,
+   "scene": {
+    "label": "WHO'S CHEAPER",
+    "title": "Items selling well on both sides",
+    "metric": "33 vs 18",
+    "tone": "gold",
+    "before": 33,
+    "after": 18,
+    "before_label": "33 items",
+    "after_label": "18 items",
+    "before_key": "CHEAPER ON ALLIANCE",
+    "after_key": "CHEAPER ON HORDE",
+    "note": "1g or more, sold every day in both houses",
+    "voice": "Out of 51 items that sell well on both sides, 33 are cheaper on Alliance and 18 on Horde."
+   },
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 5.66,
+   "index": 7,
+   "start": 52.81,
+   "length": 6.34,
+   "vstart": 53.11,
+   "words": [
+    [
+     53.11000000000001,
+     53.354347826086965,
+     "Out"
+    ],
+    [
+     53.354347826086965,
+     53.54982608695653,
+     "of"
+    ],
+    [
+     53.54982608695653,
+     53.74530434782609,
+     "51"
+    ],
+    [
+     53.74530434782609,
+     54.08739130434783,
+     "items"
+    ],
+    [
+     54.08739130434783,
+     54.38060869565218,
+     "that"
+    ],
+    [
+     54.38060869565218,
+     54.67382608695653,
+     "sell"
+    ],
+    [
+     54.67382608695653,
+     54.96704347826088,
+     "well"
+    ],
+    [
+     54.96704347826088,
+     55.16252173913044,
+     "on"
+    ],
+    [
+     55.16252173913044,
+     55.455739130434786,
+     "both"
+    ],
+    [
+     55.455739130434786,
+     55.9444347826087,
+     "sides,"
+    ],
+    [
+     55.9444347826087,
+     56.139913043478266,
+     "33"
+    ],
+    [
+     56.139913043478266,
+     56.384260869565225,
+     "are"
+    ],
+    [
+     56.384260869565225,
+     56.82408695652175,
+     "cheaper"
+    ],
+    [
+     56.82408695652175,
+     57.01956521739131,
+     "on"
+    ],
+    [
+     57.01956521739131,
+     57.50826086956522,
+     "Alliance"
+    ],
+    [
+     57.50826086956522,
+     57.75260869565218,
+     "and"
+    ],
+    [
+     57.75260869565218,
+     57.94808695652175,
+     "18"
+    ],
+    [
+     57.94808695652175,
+     58.14356521739131,
+     "on"
+    ],
+    [
+     58.14356521739131,
+     58.730000000000004,
+     "Horde."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "Heh. Same goods, different prices. My kind of market. Thanks, Zip.",
+   "shot": "two",
+   "role": "react",
+   "kind": "gap",
+   "partner": "zip",
+   "scene": {
+    "label": "CHEAPER ON ALLIANCE",
+    "title": "Dark Iron Bar",
+    "metric": "26% LESS",
+    "tone": "gold",
+    "strap_title": "Dark Iron Bar, on Alliance",
+    "before": 31299,
+    "after": 42389,
+    "before_label": "3g 12s 99c",
+    "after_label": "4g 23s 89c",
+    "before_key": "ALLIANCE",
+    "after_key": "HORDE",
+    "note": "Estimated sales a day: 2,891 Alliance, 1,787 Horde",
+    "voice": "Dark Iron Bar: 3 gold, 13 silver on Alliance, 4 gold, 24 silver on Horde. That's 26 percent less on Alliance."
+   },
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.08,
+   "vout": 3.48,
+   "index": 8,
+   "start": 59.15,
+   "length": 3.74,
+   "vstart": 59.27,
+   "words": [
+    [
+     59.27,
+     59.61693877551021,
+     "Heh."
+    ],
+    [
+     59.61693877551021,
+     59.82510204081633,
+     "Same"
+    ],
+    [
+     59.82510204081633,
+     60.172040816326536,
+     "goods,"
+    ],
+    [
+     60.172040816326536,
+     60.55367346938776,
+     "different"
+    ],
+    [
+     60.55367346938776,
+     61.00469387755102,
+     "prices."
+    ],
+    [
+     61.00469387755102,
+     61.143469387755104,
+     "My"
+    ],
+    [
+     61.143469387755104,
+     61.35163265306123,
+     "kind"
+    ],
+    [
+     61.35163265306123,
+     61.49040816326531,
+     "of"
+    ],
+    [
+     61.49040816326531,
+     61.941428571428574,
+     "market."
+    ],
+    [
+     61.941428571428574,
+     62.3230612244898,
+     "Thanks,"
+    ],
+    [
+     62.3230612244898,
+     62.67,
+     "Zip."
+    ]
+   ]
+  },
+  {
+   "speaker": "grix",
+   "voice": "That's GoldCandle Live, from Zip and me. Search GoldCandle, free on Google Play.",
+   "shot": "quad",
+   "role": "sign",
+   "kind": "gap",
+   "partner": null,
+   "scene": null,
+   "tone": "gold",
+   "strap": null,
+   "vin": 0.04,
+   "vout": 4.7,
+   "index": 9,
+   "start": 62.89,
+   "length": 5.56,
+   "vstart": 63.09,
+   "words": [
+    [
+     63.09000000000001,
+     63.40066666666668,
+     "That's"
+    ],
+    [
+     63.40066666666668,
+     63.9332380952381,
+     "GoldCandle"
+    ],
+    [
+     63.9332380952381,
+     64.33266666666668,
+     "Live,"
+    ],
+    [
+     64.33266666666668,
+     64.5989523809524,
+     "from"
+    ],
+    [
+     64.5989523809524,
+     64.82085714285715,
+     "Zip"
+    ],
+    [
+     64.82085714285715,
+     65.04276190476192,
+     "and"
+    ],
+    [
+     65.04276190476192,
+     65.44219047619049,
+     "me."
+    ],
+    [
+     65.44219047619049,
+     65.7972380952381,
+     "Search"
+    ],
+    [
+     65.7972380952381,
+     66.46295238095239,
+     "GoldCandle,"
+    ],
+    [
+     66.46295238095239,
+     66.7292380952381,
+     "free"
+    ],
+    [
+     66.7292380952381,
+     66.90676190476192,
+     "on"
+    ],
+    [
+     66.90676190476192,
+     67.26180952380953,
+     "Google"
+    ],
+    [
+     67.26180952380953,
+     67.75000000000001,
+     "Play."
+    ]
+   ]
+  }
+ ]
+}

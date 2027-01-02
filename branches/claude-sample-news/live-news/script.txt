@@ -1,0 +1,6 @@
+  0.0  grix     quad   This is GoldCandle, live from the trading floor. I'm Grix, with Fenwick.
+  4.4  grix     two    Fenwick, anything from Blizzard?
+  6.1  fenwick  two    Right here, Grix.
+  7.7  fenwick  single Blizzard posted news for WoW Forever. A Letter From the WoW Forever Team. Check the full post on the Blizzard forums for the details.
+ 17.6  grix     two    Good to know. Thanks, Fenwick.
+ 19.1  grix     quad   That's GoldCandle Live, from Fenwick and me. Search GoldCandle, free on Google Play.

@@ -1,0 +1,56 @@
+[
+ {
+  "move": "shrug",
+  "who": "grix",
+  "view": "show",
+  "t": 0,
+  "land": 1.3,
+  "cam": "CLOSE_grix",
+  "file": "shrug-show-+0.00.png"
+ },
+ {
+  "move": "shrug",
+  "who": "grix",
+  "view": "side",
+  "t": 0,
+  "land": 1.3,
+  "cam": "side",
+  "file": "shrug-side-+0.00.png"
+ },
+ {
+  "move": "bite",
+  "who": "grix",
+  "view": "show",
+  "t": 0,
+  "land": 31.9,
+  "cam": "TIGHT_grix",
+  "file": "bite-show-+0.00.png"
+ },
+ {
+  "move": "bite",
+  "who": "grix",
+  "view": "side",
+  "t": 0,
+  "land": 31.9,
+  "cam": "side.001",
+  "file": "bite-side-+0.00.png"
+ },
+ {
+  "move": "tap",
+  "who": "zip",
+  "view": "show",
+  "t": 0,
+  "land": 12.34,
+  "cam": "CLOSE_zip",
+  "file": "tap-show-+0.00.png"
+ },
+ {
+  "move": "tap",
+  "who": "zip",
+  "view": "side",
+  "t": 0,
+  "land": 12.34,
+  "cam": "side.002",
+  "file": "tap-side-+0.00.png"
+ }
+]

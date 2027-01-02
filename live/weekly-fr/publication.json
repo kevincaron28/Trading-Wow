@@ -1,0 +1,59 @@
+{
+  "episode_id": "goldcandle-113-weekly-2026-12-29-fr",
+  "lang": "fr",
+  "platforms": [
+    "youtube"
+  ],
+  "source": "https://data.kcaron.top/index/113.json",
+  "data_timestamp_utc": "2026-12-29T11:00:00+00:00",
+  "proposed_publish_at": "2026-12-29T12:00:00-05:00",
+  "youtube": {
+    "title": "Semaine en Or | Grenade non sanctifiée fait plus que doubler cette semaine | WoW Forever, 29 déc.",
+    "description": "Semaine en Or | Grenade non sanctifiée fait plus que doubler cette semaine.\nSemaine en Or est le récap hebdomadaire de GoldCandle pour l'hôtel des ventes de WoW Forever : les sept derniers jours sur É.-U. JcJ Horde, en français.\n\nSemaine en Or • É.-U. JcJ Horde • 29 DÉC. 2026 (7 J • JUSQU'À 11 H UTC).\nGrenade non sanctifiée a plus que doublé cette semaine, à 3 pièces d'or et 56 d'argent. Cette semaine, l'indice GoldCandle 100 a baissé de 0,7 %. Secteurs : herbes −3,3 %, matériaux d'enchantement +2,5 %, tissu −2,4 %. Côté Gangrepeau, le prix a chuté de 25 %, à 1 pièce d'or et 13 d'argent. GoldCandle a repéré 25 reventes cette semaine, et 23 ont atteint leur cible. La meilleure : Sang de la montagne, environ 86 pièces d'argent et 80 de cuivre de profit chacune. L'artisanat le plus payant : Grovekeeper Spaulders, environ 173 pièces d'or de profit chacun. Environ 732 mille pièces d'or ont changé de mains chaque jour cette semaine, à peu près comme la semaine dernière. Terre élémentaire a atteint un record, avec une clôture à 1 pièce d'or et 88 d'argent. Dans le jeu, la Fête du Voile d'hiver finit samedi 2 janvier, d'après Blizzard. Les quêtes de la fête commencent à Orgrimmar et à Forgefer.\nValeurs du marché et ventes estimées ; les prix varient d'un hôtel des ventes à l'autre.\n\nSuivez les prix, les graphiques et les alertes avec GoldCandle sur Android : https://play.google.com/store/apps/details?id=top.kcaron.goldline\nRécaps : https://kcaron.top/goldcandle/recaps/\nToutes les émissions GoldCandle : https://www.youtube.com/@GrixGoldCandle\nAnimateur gobelin et narration générés par IA. Projet de fan indépendant.\n\n#WoWForever #SemaineEnOr #HotelDesVentes #WoWFrancais #OrWoW #GoldCandle #Shorts",
+    "tags": [
+      "Semaine en Or",
+      "WoW Forever en français",
+      "WoW en français",
+      "Hôtel des ventes",
+      "Récap hebdomadaire",
+      "Or WoW",
+      "Faire de l'or WoW",
+      "Réinitialisation hebdomadaire",
+      "Grenade non sanctifiée",
+      "WoW Forever",
+      "World of Warcraft",
+      "WoW",
+      "WoW Gold",
+      "WoW Gold Making",
+      "Gold Making",
+      "Auction House",
+      "WoW Auction House",
+      "WoW Economy",
+      "GoldCandle",
+      "Grix"
+    ],
+    "language": "fr",
+    "made_for_kids": false,
+    "playlist": "french"
+  },
+  "tiktok": {
+    "caption": "Semaine en Or : Grenade non sanctifiée +113 %. #WoWForever #GoldCandle",
+    "language": "fr",
+    "own_brand": true,
+    "synthetic_narration": true,
+    "ai_generated_content_label": true
+  },
+  "thumbnail": {
+    "headline": "Grenade non sanctifiée fait plus que doubler cette semaine",
+    "kicker": "CETTE SEMAINE",
+    "big": "+113 %",
+    "name": "Grenade non sanctifiée",
+    "art": "weekly-up"
+  },
+  "alert_item": null,
+  "approval_required": true,
+  "publication_status": "awaiting_review",
+  "play_store": "https://play.google.com/store/apps/details?id=top.kcaron.goldline",
+  "sha256": "b7fc7a038c92ad7478503a2571398c8f6a5222e3746df84395128c707f0e8b4e",
+  "format": "3d-live"
+}

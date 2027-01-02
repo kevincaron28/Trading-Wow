@@ -1,0 +1,52 @@
+{
+  "episode_id": "goldcandle-113-raid-2027-01-01",
+  "source": "https://data.kcaron.top/index/113.json",
+  "data_timestamp_utc": "2027-01-01T21:00:00+00:00",
+  "proposed_publish_at": "2027-01-01T14:35:00-05:00",
+  "youtube": {
+    "title": "Raid Prep | Raid night bill: 45g 84s for one of each, down 8% since Tuesday | WoW Forever, Jan 1",
+    "description": "Raid Prep | Raid night bill: 45g 84s for one of each, down 8% since Tuesday.\nRaid Prep is GoldCandle's raid night shopping list for WoW Forever: flask, elixir and potion prices before you raid.\n\nRaid Market • US PvP Horde • JAN 01, 2027 (24H • ENDS 21:00 UTC).\nBefore raid night, here's your shopping list. One of each on tonight's list costs 45 gold, 84 silver, 4 gold, 23 silver less than on Tuesday. Raiders bought about 236 thousand flasks, elixirs and potions, down 14% on the day before. Busiest on the list: Flask of Supreme Power, 15 gold, 1 silver; Flask of the Titans, 14 gold, 88 silver; Flask of Distilled Wisdom, 15 gold, 95 silver. Herbs, the mats behind them, fell 6.2%.\nMarket values and sales estimates; prices vary by auction house.\n\nTrack prices, charts and alerts with GoldCandle on Android: https://play.google.com/store/apps/details?id=top.kcaron.goldline\nRecaps: https://kcaron.top/goldcandle/recaps/\nEvery GoldCandle show: https://www.youtube.com/@GrixGoldCandle\nGoldCandle Weekly, the podcast, on Spotify: https://open.spotify.com/show/6ikgHcuFjhaEnn03KXzGXa\nSynthetic narration (AI voice). Independent fan project.\n\n#WoWForever #RaidPrep #WoWGold #AuctionHouse #WorldofWarcraft #GoldMaking #GoldCandle #Shorts",
+    "tags": [
+      "Raid Prep",
+      "WoW Raid",
+      "Raid Consumables",
+      "Flasks",
+      "Potions",
+      "Elixirs",
+      "Raid Night",
+      "WoW Forever",
+      "World of Warcraft",
+      "WoW",
+      "WoW Gold",
+      "WoW Gold Making",
+      "Gold Making",
+      "Auction House",
+      "WoW Auction House",
+      "WoW Economy",
+      "GoldCandle",
+      "Grix"
+    ],
+    "language": "en",
+    "made_for_kids": false
+  },
+  "tiktok": {
+    "caption": "Raid Market • US PvP Horde • JAN 01, 2027 (24H • ENDS 21:00 UTC). Tonight's raid bill: 45g 84s. Track your auction house — search GoldCandle on Google Play. Synthetic narration (AI voice). #WoWForever #AuctionHouse #GoldCandle",
+    "language": "en",
+    "own_brand": true,
+    "synthetic_narration": true,
+    "ai_generated_content_label": true
+  },
+  "thumbnail": {
+    "headline": "Raid night bill: 45g 84s for one of each, down 8% since Tuesday",
+    "kicker": "TONIGHT'S RAID BILL",
+    "big": "45g 84s",
+    "name": "One of each: flasks & potions",
+    "art": "raid"
+  },
+  "alert_item": null,
+  "approval_required": true,
+  "publication_status": "awaiting_review",
+  "play_store": "https://play.google.com/store/apps/details?id=top.kcaron.goldline",
+  "sha256": "1af08f563bf8bb4a9ed29f12a8f349e17c4fc46b75ee2cd0589ee6904bae56be",
+  "format": "3d-live"
+}

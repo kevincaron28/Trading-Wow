@@ -1,0 +1,18 @@
+STAGE desk curved: radius 4.00, back edge 6.52 m long, {'bend': 12, 'rigid': 27, 'prop': 29, 'monitor': 2}
+STAGE guest zip objects 16 head (1.28, 1.65, 2.48)
+STAGE light zip: own face lights ['Wall anchor key', 'Wall anchor fill'], desk lights kept off him ['Key', 'Fill', 'Screen spill', 'Screen spill.001']
+STAGE gaze grix: {'on_speaker': None, 'changes': 1, 'looks': 0, 'forward': 'eyes', 'bones': ['neck01', 'head', 'eye.L', 'eye.R'], 'angles': {'zip': [141.9, 4.3]}, 'max_head': 0.0, 'max_eye': 0.0}
+STAGE gaze zip: {'on_speaker': 0.88, 'changes': 16, 'looks': 8, 'forward': 'eyes', 'bones': ['neck01', 'head', 'eye.L', 'eye.R'], 'angles': {'grix': [-19.1, -4.3]}, 'max_head': 13.7, 'max_eye': 19.1}
+STAGE react grix: {'count': 0, 'kinds': {}, 'keys': 0, 'bones': [], 'first': []}
+STAGE react zip: {'count': 6, 'kinds': {'grin': 2, 'smile': 2, 'nod': 2}, 'keys': 10, 'bones': ['neck01', 'head'], 'first': [(0.889, 'grin'), (5.775, 'smile'), (7.863, 'nod'), (19.625, 'grin'), (23.645, 'smile'), (31.056, 'nod')]}
+STAGE habits: pick [{'anchor': 'grix', 'habit': 'flip', 'start': 29.7, 'end': 32.55, 'index': 5, 'why': 'sign-off'}]
+STAGE check camera CLOSE_grix: others in frame 0, faces blocked none
+STAGE check camera ESTABLISH: others in frame 0, faces blocked none
+STAGE check camera TIGHT_grix: others in frame 0, faces blocked none
+STAGE check camera STAGE_WIDE: others in frame 0, faces blocked none
+STAGE check anchor grix: [{"frame": 13, "hands_gap": 0.003, "hands_through": 0, "body_in_desk": 0}, {"frame": 124, "hands_gap": 0.238, "hands_through": 0, "body_in_desk": 0}, {"frame": 201, "hands_gap": 0.243, "hands_through": 0, "body_in_desk": 0}, {"frame": 458, "hands_gap": 0.014, "hands_through": 0, "body_in_desk": 0}, {"frame": 886, "hands_gap": 0.01, "hands_through": 0, "body_in_desk": 0}]
+STAGE check anchor zip: [{"frame": 13, "feet": 0.013, "in_desk": 0}, {"frame": 124, "feet": 0.013, "in_desk": 0}, {"frame": 201, "feet": 0.013, "in_desk": 0}, {"frame": 458, "feet": 0.013, "in_desk": 0}, {"frame": 886, "feet": 0.013, "in_desk": 0}]
+STAGE check whole show grix: hands through the top on 0 of 23 frames []
+STAGE check anchors passing through each other: none
+STAGE check faces in frame: {'CLOSE_grix': {'grix': [0.5, 0.6272]}, 'TIGHT_grix': {'grix': [0.5, 0.6167]}}
+STAGE saved /home/runner/studio-work/out/performed.blend anchors ['grix', 'zip'] cuts 7
