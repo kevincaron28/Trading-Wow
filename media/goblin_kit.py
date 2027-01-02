@@ -319,6 +319,26 @@ def strap_full(w, x0, right, dy, tag, who, metric, title, tone, red, stamp=None)
     return im
 
 
+def strap_score(im, x0, right, dy, metric, score) -> None:
+    """Grix's running score on the full strap, right of the follow-up's figure (media/track_record.py tally, ROADMAP P30f): "LAST
+    7 CALLS JUDGED" over the count, each with its word, so nothing hangs on the colour. Right and wrong always stand there, a
+    zero too; only a flat count of zero is left out. A figure too wide to leave it room keeps the strap to itself."""
+    d = ImageDraw.Draw(im); f_m = fit_display(d, metric, 88, v2.SAFE_R - x0 - 70, 40)   # the figure as strap_full drew it
+    left = x0 + 34 + d.textlength(metric, font=f_m) + 34; x1 = right - 30
+    parts = [(str(score[k]), word, tone) for k, word, tone in (("right", "RIGHT", v2.GREEN), ("wrong", "WRONG", v2.RED), ("flat", "FLAT", v2.GOLD)) if score[k] or k != "flat"]
+    for num, wrd, gap in ((54, 28, 24), (48, 26, 20), (42, 24, 16)):
+        fn, fw = v2.font(num, "Black"), v2.font(wrd, "Bold")
+        wide = sum(d.textlength(n, font=fn) + 8 + d.textlength(w, font=fw) for n, w, _ in parts) + gap * (len(parts) - 1)
+        if wide <= x1 - left - 24: break
+    else: return
+    head = f"LAST {score['n']} CALLS JUDGED"; fh = v2.fit(d, head, 26, x1 - left - 24, "SemiBold", minsize=22); x = x1 - max(wide, d.textlength(head, font=fh))
+    d.line((x - 24, dy + 88, x - 24, dy + 178), fill=(*BRASS, 200), width=2)
+    d.text((x, dy + 88), head, font=fh, fill=v2.MUTED)
+    for n, w, tone in parts:
+        d.text((x, dy + 172), n, font=fn, fill=tone, anchor="ls", stroke_width=2, stroke_fill=EDGE); x += d.textlength(n, font=fn) + 8
+        d.text((x, dy + 172), w, font=fw, fill=tone, anchor="ls", stroke_width=2, stroke_fill=EDGE); x += d.textlength(w, font=fw) + gap
+
+
 SLIM_SIZE = 26   # the folded strap's name is read on a phone: below this the item's name alone goes there, bigger
 
 

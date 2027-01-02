@@ -28,9 +28,11 @@ it has one, else a choice from the line's role and tone (fallback()). A story li
 Render cost: none (keys only). GOLDCANDLE_EMOTES=0 turns it off and the show is as before.
 plan(), fallback() and the timing are plain Python (studio3d/test_emotes.py); library() and apply_stage() key them in
 Blender, in show_stage.py after the habits.
+* Grix's coin bite, Zip's tap at the wall and a shrug at a flat market: more_gestures.py (roadmap item 49).
 Between lines: idle life (a weight shift, glances, and a hand resting in the lap while others talk, roadmap M7).
 """
 import math, os, random, re
+import more_gestures as MG
 
 FPS = 30
 EMOTES = ("cheer", "laugh", "shrug", "point", "rub", "bow", "flex", "wave", "salute", "nod", "clap", "think")
@@ -58,7 +60,7 @@ STAND_BIG = ("pump", "facepalm")
 def standing_moves():
     """The emotes Zip plays at the screen wall."""
     big = STAND_BIG if os.environ.get("GOLDCANDLE_STAND_BIG", "1") != "0" else ()
-    return STANDING_MOVES + big
+    return STANDING_MOVES + big + (("tap",) if MG.on() else ())
 
 
 def keep_standing(events):
@@ -270,6 +272,7 @@ def plan(meta, anchors=None, seated=SEATED, avoid=()):
     seed = meta.get("seed", 7)
     rnd = random.Random("emotes|%s" % seed)
     last, used, out = {}, {}, []
+    flat = MG.flat_windows(beats); vis = {**vis, **{k: w[:2] for k, w in flat.items()}}   # his shrug on a flat index card
     for k, b in enumerate(beats):
         a = b.get("speaker")
         if a not in anchors or a not in seated or k not in vis: continue
@@ -277,28 +280,33 @@ def plan(meta, anchors=None, seated=SEATED, avoid=()):
         if want == "point" and b.get("role") in ("toss", "handoff"): want = "nod"   # point aims at the viewer, not the partner
         sign = sign_options(meta, b)                  # Grix's goodbye goes round the sign-off moves (roadmap M8)
         if sign: want = sign[0]
+        new = None if sign else "shrug" if k in flat else MG.extra(meta, b, want)   # roadmap item 49
+        want = want or new
         if want is None: continue
         why = ("sign-off rotation" if sign else "script" if b.get("emote") == want
                else "story" if mood_move(b) == want or want == "adjust" else "role %s" % b.get("role"))
         options = sign or [want] + [x for x in ALTERNATES.get(want, ()) if x != want]
+        if k in flat: options = ["shrug"]
+        elif new and new != want: options = [new] + options
         t0, t1 = vis[k]
         pick = None
         for e in options:
             if not sign and (e == last.get(a) or used.get(e, 0) >= MOST_PER_SHOW): continue
             if e in FACE_TOUCH and b.get("shot") != "single": continue
-            land = sign_landing(b, e, t0, t1) if sign else landing(b, e, t0, t1)
+            land = (sign_landing(b, e, t0, t1) if sign else flat[k][2] if k in flat else MG.bite_landing(b, t0, t1) if e == "bite"
+                    else landing(b, e, t0, t1))
             if land is None: continue
             s, f = land - SPAN[e][0], land + SPAN[e][1]
             if any(a2 == a and s < e2 + 0.15 and f > s2 - 0.15 for s2, e2, a2 in avoid): continue
             if any(o["anchor"] == a and s < o["end"] + 0.2 for o in out if o["end"] > s - 1): continue
             pick = dict(anchor=a, emote=e, land=land, start=round(s, 3), end=round(f, 3), index=k,
-                        why=why if e == want else "%s, instead of %s" % (why, want))
+                        why="item 49" if e == new else why if e == want else "%s, instead of %s" % (why, want))
             break
         if pick is None: continue
         out.append(pick); last[a] = pick["emote"]; used[pick["emote"]] = used.get(pick["emote"], 0) + 1
     out.sort(key=lambda o: o["start"])
     rnd.random()
-    return out
+    return MG.force(meta, out, [a for a in anchors if a in seated]) if MG.on() and MG.forced() else out
 
 
 # ----------------------------------------------------------------------------- Blender
@@ -619,6 +627,7 @@ def _library(H, cam, HP, Vector, body=None):
             spec = {s: dict(h, target=h["target"] + Vector(push_dir(STAND_PUSH[pose_name], s)) * (VIA_OUT * H.arm[s]))
                     for s, h in src.items()}
             lib[via] = fit(via, spec)
+        if MG.on(): lib.update(MG.tap_poses(H, fit, R, A))
     # shrug and rub come from the polished library (hand_polish.library)
     return lib
 
@@ -739,6 +748,13 @@ YAW_LAYER = {"headshake": [("head", [(-.15, 0), (.2, 5.5), (.55, -5.5), (.9, 4),
 FACE.update({"headshake": {"browDownLeft": .25, "browDownRight": .25, "browInnerUp": .2, "mouthPressLeft": .2,
                            "mouthPressRight": .2, "eyeSquintLeft": .12, "eyeSquintRight": .12, "Grix_Happy": -.3},
              "finger": {"browOuterUpLeft": .35, "browOuterUpRight": .1, "mouthPressLeft": .12, "mouthPressRight": .12}})
+
+
+# Roadmap item 49 (more_gestures.py): the coin bite and the tap at the wall.
+MORE += tuple(MG.SPAN)
+SPAN.update(MG.SPAN); SEQ.update(MG.SEQ); FACE.update(MG.FACE)
+ALTERNATES.update({"bite": ("adjust",), "tap": ("pump",)})
+FACE_TOUCH += ("bite",)
 
 
 def yaw_arrays(events, total, fps=FPS):
@@ -963,7 +979,7 @@ def _key_seq(scene, rig, H, lib, ev, polished_lib, solved_rest=None, floor=1):
     else:
         prep = {b: rest[b].slerp(aim[b], .35) if not b.startswith(("finger", "metacarpal")) else rest[b] for b in bones}
     SH._key_pose(rig, prep, fr(land + first[0] - min(.22, before * .55)), last)
-    over = HP.overshoot(rest, sub(first[1]), 1.05) if ev["emote"] not in ("clap", "think", "salute", "facepalm", "pound", "adjust") else sub(first[1])
+    over = HP.overshoot(rest, sub(first[1]), 1.05) if ev["emote"] not in ("clap", "think", "salute", "facepalm", "pound", "adjust", "bite", "tap") else sub(first[1])
     SH._key_pose(rig, over, fr(land + first[0]), last)
     for t, p in seq[1:]:
         SH._key_pose(rig, sub(p), fr(land + t), last)
@@ -1017,7 +1033,16 @@ def apply_stage(scene, meta, rigs, cams=None, habits=None):
             floor = 1
             for e in evs:
                 if not SPAN[e["emote"]][2]: rep["keyed"].append(dict(e, arms="none")); continue
+                coin = None
+                if e["emote"] == "bite":      # solved where his head is at that moment (more_gestures.py)
+                    at = (MG.quietest(MG.mouth_curve(rigs[a][1], n), e["land"]) or e["land"]) - e["land"]   # in the breath, as his mouth moves
+                    e.update({k: round(e[k] + at, 3) for k in ("start", "land", "end")})
+                    MG.bite_mouth(rig, rigs[a][1], e["land"], n)
+                    poses, coin = MG.bite_poses(scene, rig, H, e["land"])
+                    if poses is None: e["left_out"] = True; print('STAGE emote grix bite left out: %s' % coin, flush=True); continue
+                    lib.update(poses)
                 r = _key_seq(scene, rig, H, lib, e, pol, solved, floor)
+                if coin is not None and "frames" in r: MG.bite_coin(scene, rig, e["land"], coin)
                 if "frames" in r: floor = r["frames"][1] + 1
                 rep["keyed"].append(dict(e, **r))
                 print('STAGE emote %s %s at %.2f: %s' % (a, e["emote"], e["land"], r), flush=True)
@@ -1028,7 +1053,8 @@ def apply_stage(scene, meta, rigs, cams=None, habits=None):
     if os.environ.get("GOLDCANDLE_EMOTE_FACES", "1") != "0":
         import show_react
         per = {}
-        for (a, k), arr in face_arrays(events, total).items(): per.setdefault(a, {})[k] = arr[:n]
+        faces = [e for e in events if not e.get("left_out")]
+        for (a, k), arr in face_arrays(faces, total).items(): per.setdefault(a, {})[k] = arr[:n]
         for a, offs in per.items():
             face = rigs[a][1] if a in rigs else None
             if face is None or not face.data.shape_keys: continue

@@ -182,7 +182,7 @@ class StandingBig(unittest.TestCase):
     def test_switch_off(self):
         os.environ["GOLDCANDLE_STAND_BIG"] = "0"
         try:
-            self.assertEqual(E.standing_moves(), E.STANDING_MOVES)
+            self.assertEqual(E.standing_moves(), E.STANDING_MOVES + ("tap",))   # the tap has its own switch (more_gestures.py)
             self.assertFalse([e for e in self.stage(show()) if e["anchor"] == "zip" and e["emote"] in E.STAND_BIG])
         finally:
             del os.environ["GOLDCANDLE_STAND_BIG"]

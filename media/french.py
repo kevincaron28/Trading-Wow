@@ -221,6 +221,19 @@ def chart_time(t, every_day):
     return f"{t.day} {MONTHS[t.month - 1]}" if t.hour == 0 else f"{t.hour} h"
 
 
+# A sector in the middle of a French sentence, with its article, and whether it is plural (studio3d/show_fr.board_line).
+SECTORS_SAID = {"herbs": ("les herbes", True), "ores": ("le minerai", False), "cloth": ("le tissu", False), "leather": ("le cuir", False),
+                "enchanting": ("les matériaux d'enchantement", True), "elemental": ("les matériaux élémentaires", True),
+                "consumables": ("les consommables", True), "raidprep": ("la préparation de raid", False)}
+
+
+def untranslated(catalog, item):
+    """True when Blizzard's French client still shows an English name ("Grovekeeper Spaulders"): a French voice reads it badly,
+    so the Short picks no money tip that needs it. One word the same in both languages (Torbernite) is fine."""
+    row = catalog.get(str(item)) or [""]
+    return len(row) < 2 or not row[1] or (row[1] == row[0] and " " in str(row[0]).strip())
+
+
 def name(catalog, item):
     """Blizzard's French client name (items.json row[1]); the English name when the catalog has no French one."""
     row = catalog.get(str(item))
@@ -360,6 +373,7 @@ def weekly_episode(r, catalog, key, now, manual=False):
         scenes["FLIP SCORECARD"] = dict(label=LABELS["FLIP SCORECARD"], key_label="FLIP SCORECARD", title="Reventes qui ont atteint leur cible",
                                         metric=f"{h}/{f}", tone="up", voice=voice,
                                         note=f"Meilleure : {name(catalog, flip[0])} +{short_gold(flip[4])} chacune" if flip else "Détecteur de reventes GoldCandle, rejoué sur les prix de la semaine")
+        if flip and untranslated(catalog, flip[0]): scenes["FLIP SCORECARD"]["untranslated"] = True
     craft = P.best_craft(r.get("crafts"), catalog)
     if "TOP CRAFT" in kept and craft:
         t = name(catalog, craft[0])
@@ -367,6 +381,7 @@ def weekly_episode(r, catalog, key, now, manual=False):
                                    icon_item=craft[0], note=f"Profit par fabrication aux prix actuels, après la commission de l'HV • marge de {pct(craft[5], False)}",
                                    voice=[f"Meilleur artisanat en ce moment : {t}, environ {speech_gold(craft[4])} de profit chacun.",
                                           f"L'artisanat le plus payant : {t}, environ {speech_gold(craft[4])} de profit chacun."][P.shape(key, "craft", 2)])
+        if untranslated(catalog, craft[0]): scenes["TOP CRAFT"]["untranslated"] = True
     vol = r.get("volume") or {}
     if "GOLD TRADED" in kept:
         g = vol["perDay"] / 10000; c = vol.get("change")
