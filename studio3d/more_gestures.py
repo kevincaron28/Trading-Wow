@@ -154,15 +154,16 @@ def teeth_arrays(events, n, fps=FPS):
 # ----------------------------------------------------------------------------- Blender
 
 def tap_poses(H, fit, R, A):
-    """{name: pose} of Zip's tap: the right index finger out to the screen wall beside him at chest height, and a little
+    """{name: pose} of Zip's tap: the right index finger out to the screen wall beside him, above his shoulder so the story's strap leaves it in
+    view, and a little
     further for the tap. In the air: his reach ends about a hand's length before the glass, which his own camera, in front of
     him, can't tell. In the goblin's own space, so it follows where he stands. The arm stays bent, the elbow low."""
     from mathutils import Vector
     M = H.rig.matrix_world; R3i = M.to_3x3().normalized().inverted(); k = M.to_scale().x; x = 1 if R == "L" else -1
-    S = M @ H.shoulder[R]; d = (Vector((S.x - .68, WALL_Y, S.z - .10)) - S).normalized(); up = Vector((0, 0, 1))
+    S = M @ H.shoulder[R]; d = (Vector((S.x - .68, WALL_Y, S.z + .24)) - S).normalized(); up = Vector((0, 0, 1))
     out = {}
     # the forearm goes out nearly along the arm and the finger dips from cocked to nearly level: a tap is in the hand, not the shoulder
-    for name, frac, lift in (("tapOff", .84, 1.0), ("tapOn", .93, .48)):
+    for name, frac, lift in (("tapOff", .84, .95), ("tapOn", .93, .45)):
         along = (d + Vector((-.15, 0, 0)) + up * lift).normalized()      # a little to the side, so the finger shows from the front
         spec = dict(target=M.inverted() @ (S + d * (frac * A * k)), pole=(R3i @ Vector((0, .2, -1))) + Vector((x * .3, 0, 0)),
                     along=R3i @ along, normal=R3i @ (d * lift - up), curl=(0, 1.1, 1.2, 1.25), thumb=.9)
