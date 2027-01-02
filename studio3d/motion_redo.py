@@ -36,6 +36,7 @@ try:
 except Exception:
     pass
 print('REDO removed', len(gone), 'body curves', flush=True)
+import show_habits; show_habits.perform(grix_motion, a.plan, scene)   # the coin flip only when a show would play it
 ev = grix_motion.animate(scene, rig, meta['timeline'], meta['total'], FPS, meta.get('seed', 7), bpy.data.materials.get('Coin gold'),
                          master=gesture_plan.master_beats(a.plan))
 a.events.write_text(json.dumps([dict(start=t, gesture=g, hold=h) for t, g, h in ev]))

@@ -171,8 +171,10 @@ def bounce_curve(t):
 # ----------------------------------------------------------------------------- Blender
 
 def perform(grix_motion, plan_dir, scene):
-    """In perform_grix.py, before the body is keyed: when the show's habit is not Grix's, his sign-off keeps open palms
-    instead of the coin flip. Lone episodes (no show around them) keep the flip. Never stops an episode."""
+    """In perform_grix.py, before the body is keyed: unless the flip is the show's habit, his sign-off keeps open palms
+    instead of the coin flip. That includes a sign-off too short for it (under FLIP_ROOM): Jan 1's daily had 2.02 s, the
+    flip was keyed anyway and a salute over it (coin_check.py). Lone episodes (no show around them) keep the flip. Never
+    stops an episode."""
     try:
         return _perform(grix_motion, plan_dir, scene)
     except Exception as e:
@@ -184,14 +186,15 @@ def _perform(grix_motion, plan_dir, scene):
     meta = show_meta(plan_dir)
     if meta is None: return None
     choice = pick(meta)
-    if choice is None or choice["anchor"] == "grix":
-        print("HABITS grix: coin flip at the sign-off (%s)" % (choice or "no other habit"), flush=True); return choice
+    if choice is not None and choice["anchor"] == "grix":
+        print("HABITS grix: coin flip at the sign-off (%s)" % choice, flush=True); return choice
     orig = grix_motion._plan
 
     def plan(*args, **kw):
         return [(e[0], "open") + tuple(e[2:]) if e[1] == "flip" else e for e in orig(*args, **kw)]
     grix_motion._plan = plan
-    print("HABITS grix: open palms at the sign-off; the habit is %s's %s" % (choice["anchor"], choice["habit"]), flush=True)
+    print("HABITS grix: open palms at the sign-off; %s" % ("the habit is %s's %s" % (choice["anchor"], choice["habit"])
+                                                          if choice else "no room for the coin flip"), flush=True)
     return choice
 
 
