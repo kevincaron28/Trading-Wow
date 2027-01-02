@@ -1151,7 +1151,11 @@ real goblin room.
     Built Jan 1 as a draft (Kevin: "continue with all the work"): one of each on the night's list, against the same three that raid evening;
     without those hours the index stays. `media/raid_bill.py`, off with `GOLDCANDLE_RAID_BILL=off`. Picture: `goldcandle-built-2027-01-01b/2`. Merged Jan 1 (Kevin: "Yes, do both").
   - [ ] **P30h.** A "Next:" tease that adds no time (S, low; Bloomberg's "Coming up").
-  - [ ] **P30i.** A corner countdown to the reset or an event's end (S, low; CNBC's and Fox's clock to the closing bell).
+  - [x] **P30i.** A corner countdown to the reset or an event's end (S, low; CNBC's and Fox's clock to the closing bell). Built as a
+    draft, January 2, 2027 (Kevin: "do the show"): in the last two days, a small clock under the top strip gives the moment with
+    its date ("US weekly reset: Tue, Jan 5, 10 AM ET", "Feast of Winter Veil ends Sat, Jan 2"), not hours left, which would be
+    false for anyone who watches later. Daily, faction gap and raid prep; the weeklies, French too, for an event ending that week.
+    File: `studio3d/countdown.py`. `GOLDCANDLE_COUNTDOWN=off` turns it off. To look at: the daily of January 3 or 4.
   - [ ] **P30j.** Semaine en Or with the English show's faller, sectors and call (M, low).
 - [x] **P23. Views from every account (Kevin, Dec 23: "a clear history of all my social views").** `media/social_log.py` adds
   TikTok, Instagram and Facebook views per post to the daily results log (`social-log.csv` on the `results` branch), read from
