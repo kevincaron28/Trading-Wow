@@ -56,7 +56,7 @@ class Says(unittest.TestCase):
 
     def test_french(self):
         ep = TF.episode(); beats = timed(SF.build({"weekly": ep}), SF.seconds); said = [s[0] for _, _, s in NT.spans(beats, "fr")]
-        self.assertEqual(said[:2], ["Le marché au complet", "Le calendrier du jeu"])
+        self.assertEqual(said[:3], ["Plus forte baisse : Sel de Fonderoc raffiné", "Le marché au complet", "Le calendrier du jeu"])   # P30j: the faller comes first
         self.assertEqual(NT.what(dict(label="PLUS FORTE BAISSE", key_label="TOP FALLER", title="Lotus noir"), "weekly", "fr")[0], "Plus forte baisse : Lotus noir")
 
     def test_off_and_trouble(self):
