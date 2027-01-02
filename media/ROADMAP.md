@@ -1167,7 +1167,11 @@ real goblin room.
     its date ("US weekly reset: Tue, Jan 5, 10 AM ET", "Feast of Winter Veil ends Sat, Jan 2"), not hours left, which would be
     false for anyone who watches later. Daily, faction gap and raid prep; the weeklies, French too, for an event ending that week.
     File: `studio3d/countdown.py`. `GOLDCANDLE_COUNTDOWN=off` turns it off. To look at: the daily of January 3 or 4.
-  - [ ] **P30j.** Semaine en Or with the English show's faller, sectors and call (M, low).
+  - [x] **P30j.** Semaine en Or with the English show's faller, sectors and call (M, low).
+    Built Jan 2, 2027 as a draft (Kevin: "do the show"; the call itself is P30-5): after Grix's call, the biggest move the other way, the
+    market with two sectors, and one money tip when it fits, each on its French card; about 36 to 38 s by estimate, was 26 to 30. The
+    in-game event stays last. `studio3d/show_fr.py`, off with `GOLDCANDLE_FR_MORE=off`. Look at: `goldcandle-show-ideas-2027-01-02/5`
+    (script before and after, cards), then the first show, Tuesday January 5 at noon: its real length and how the sector line sounds.
 - [x] **P23. Views from every account (Kevin, Dec 23: "a clear history of all my social views").** `media/social_log.py` adds
   TikTok, Instagram and Facebook views per post to the daily results log (`social-log.csv` on the `results` branch), read from
   Buffer with the key that already posts; Shorts that left the feed's 15 newest keep their daily row too; and a failed read of

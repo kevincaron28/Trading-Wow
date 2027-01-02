@@ -34,6 +34,8 @@ PHRASES = {
                   "Patience : gardez ce que vous avez pour l'instant."],
 }
 
+SAYS_EXTREME = ("sell_high_thin", "sell_high", "buy_low", "buy_low_thin")   # calls that say the week's high or low themselves
+
 
 def english(s):
     """The scene as the English rule table reads it: the same figures under the English labels."""
