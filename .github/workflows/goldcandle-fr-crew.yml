@@ -1,0 +1,166 @@
+name: GoldCandle French voices for Zip and Fenwick (private, never posts)
+# ROADMAP N7, Jan 2, 2027: media/fr_crew.py makes Zip's and Fenwick's Québécois voice options for Kevin to pick from.
+# The clips go to the voice-previews branch (cohost-fr-crew/). Audio only, never posts anything.
+on:
+  push:
+    branches: ['claude/goldcandle-fr-crew-voices']
+    paths: ['media/fr_crew.py', '.github/workflows/goldcandle-fr-crew.yml']
+permissions:
+  contents: write
+concurrency:
+  group: goldcandle-fr-crew
+  cancel-in-progress: true
+env:
+  IN: ${{ github.workspace }}/crew-in
+  OUT: ${{ github.workspace }}/cohost-fr-crew
+  HF_HUB_DISABLE_TELEMETRY: '1'
+jobs:
+  sources:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      phase: ${{ steps.phase.outputs.phase }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - id: phase
+        run: |
+          pip install -q numpy faster-whisper huggingface_hub pyarrow
+          echo "phase=$(python media/fr_crew.py phase)" >> "$GITHUB_OUTPUT"
+      - name: The Quebec clones and the goblin colours
+        if: steps.phase.outputs.phase == 'candidates'
+        run: |
+          set -e
+          sudo rm -f /var/lib/man-db/auto-update
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
+          git fetch -q --depth 1 origin voice-previews
+          mkdir -p "$IN" "$OUT"
+          pick() { git ls-tree -r --name-only FETCH_HEAD "$1" | grep -E "/$2-.*\.mp3$" | head -1; }
+          for x in E F H; do git show "FETCH_HEAD:$(pick options-fr-quebec-clones/ host-$x)" > "$IN/src-$x.mp3"; done
+          git show "FETCH_HEAD:$(pick options-fr-quebec/ host-F)" > "$IN/tgt-F.mp3"
+          for x in A C; do git show "FETCH_HEAD:$(pick options/ zip-$x)" > "$IN/tgt-zip$x.mp3"; done
+          for x in A B C; do git show "FETCH_HEAD:$(pick options/ fenwick-$x)" > "$IN/tgt-fen$x.mp3"; done
+          ls -la "$IN"
+      - name: An older and a younger Quebec volunteer (CC0 Common Voice)
+        if: steps.phase.outputs.phase == 'candidates'
+        timeout-minutes: 25
+        run: python media/fr_crew.py seek "$OUT"
+      - name: Their clones read the reference line (Qwen3-TTS Base)
+        if: steps.phase.outputs.phase == 'candidates'
+        run: |
+          set -e
+          python -m venv "$RUNNER_TEMP/qw"
+          "$RUNNER_TEMP/qw/bin/pip" install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/qw/bin/pip" install -q 'qwen-tts>=0.1' soundfile
+          "$RUNNER_TEMP/qw/bin/python" media/fr_crew.py clones "$OUT"
+          python media/fr_crew.py best "$OUT" "$IN"
+      - uses: actions/upload-artifact@v4
+        if: steps.phase.outputs.phase == 'candidates'
+        with:
+          name: crew-sources
+          path: |
+            ${{ env.IN }}
+            ${{ env.OUT }}
+          retention-days: 5
+  voices:
+    needs: sources
+    if: needs.sources.outputs.phase == 'candidates'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        who: [zip, fenwick]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: crew-sources
+          path: ${{ github.workspace }}
+      - name: OpenVoice V2 tone colour conversion (MIT)
+        run: |
+          set -e
+          sudo rm -f /var/lib/man-db/auto-update
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
+          python -m venv "$RUNNER_TEMP/ov"
+          "$RUNNER_TEMP/ov/bin/pip" install -q torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/ov/bin/pip" install -q librosa soundfile huggingface_hub unidecode inflect eng_to_ipa pypinyin jieba cn2an langid
+          "$RUNNER_TEMP/ov/bin/pip" install -q --no-deps git+https://github.com/myshell-ai/OpenVoice.git
+          "$RUNNER_TEMP/ov/bin/python" media/fr_crew.py convert "$IN" "$OUT" ${{ matrix.who }}
+      - name: Tone, loudness, French word check, pace
+        run: |
+          pip install -q numpy faster-whisper
+          python media/fr_crew.py refs "$IN" "$OUT" ${{ matrix.who }}
+      - name: Each candidate reads its goblin's line (Qwen3-TTS Base)
+        run: |
+          set -e
+          python -m venv "$RUNNER_TEMP/qw"
+          "$RUNNER_TEMP/qw/bin/pip" install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/qw/bin/pip" install -q 'qwen-tts>=0.1' soundfile
+          "$RUNNER_TEMP/qw/bin/python" media/fr_crew.py read "$OUT" ${{ matrix.who }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crew-${{ matrix.who }}
+          path: |
+            ${{ env.OUT }}/refs
+            ${{ env.OUT }}/takes
+          retention-days: 5
+  report:
+    needs: [sources, voices]
+    if: always() && needs.sources.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PHASE: ${{ needs.sources.outputs.phase }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          sudo rm -f /var/lib/man-db/auto-update
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
+          pip install -q numpy faster-whisper; mkdir -p "$OUT"
+      - uses: actions/download-artifact@v4
+        if: env.PHASE == 'candidates'
+        with:
+          pattern: crew-*
+          path: ${{ github.workspace }}/parts
+      - name: Score the candidates
+        if: env.PHASE == 'candidates'
+        run: |
+          for d in parts/crew-zip parts/crew-fenwick parts/crew-sources/cohost-fr-crew; do [ -d "$d" ] && cp -r "$d"/. "$OUT"/; done
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu || true
+          pip install -q librosa webrtcvad-wheels scipy || true
+          pip install -q --no-deps resemblyzer || true
+          python media/fr_crew.py report "$OUT" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The picked options and the four goblins together
+        if: env.PHASE == 'finish'
+        run: |
+          set -e
+          git fetch -q --depth 1 origin voice-previews
+          git archive FETCH_HEAD cohost-fr-crew | tar x -C "$GITHUB_WORKSPACE"
+          python -m venv "$RUNNER_TEMP/qw"
+          "$RUNNER_TEMP/qw/bin/pip" install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/qw/bin/pip" install -q 'qwen-tts>=0.1' soundfile
+          "$RUNNER_TEMP/qw/bin/python" media/fr_crew.py talk "$OUT"
+          python media/fr_crew.py finish "$OUT" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish to the voice-previews branch (review only, never posted)
+        if: always()
+        run: |
+          D="$RUNNER_TEMP/pub"; mkdir -p "$D" && cd "$D"
+          URL="https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git"
+          git clone -q --depth 1 -b voice-previews "$URL" .
+          R=cohost-fr-crew; mkdir -p $R
+          if [ "$PHASE" = candidates ]; then
+            rm -rf $R/mp3 $R/refs $R/seek; cp -r "$OUT"/mp3 "$OUT"/refs "$OUT"/report.json $R/ 2>/dev/null || true
+            mkdir -p $R/seek && cp "$OUT"/seek/*.json "$OUT"/seek/*.mp3 $R/seek/ 2>/dev/null || true
+          else rm -rf $R/final; cp -r "$OUT"/final "$OUT"/final.json $R/ 2>/dev/null || true; fi
+          echo "${GITHUB_SHA} run ${GITHUB_RUN_NUMBER}" > $R/commit.txt
+          git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "French voices for Zip and Fenwick run ${GITHUB_RUN_NUMBER}" || true
+          for i in 1 2 3; do git push -q "$URL" voice-previews && break; git pull -q --rebase "$URL" voice-previews; done
