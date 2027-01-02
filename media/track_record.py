@@ -14,6 +14,11 @@ Where each part comes from (rule 1 of media/AI_HANDOFF.md, nothing is estimated 
 
 It can never hold a show up: any trouble, a slow download, no call or a price that doesn't trace means `attach` leaves the
 episode as it was and the usual daily goes out. GOLDCANDLE_TRACK_RECORD=off turns it off.
+
+His running score (Jan 2, 2027, Kevin: "do the show"; ROADMAP P30f): "LAST 7 CALLS JUDGED  4 RIGHT  2 WRONG  1 FLAT" on the
+follow-up's strap, misses included. Each daily keeps the calls judged on air so far in its own plan (show["calls"] of
+timeline.json), and the next daily takes them from there with the call itself: one download, nothing stored anywhere else.
+See judged, earlier_calls and tally below. GOLDCANDLE_SCORE=off turns only the score off.
 """
 from __future__ import annotations
 import datetime as dt, json, math, os, pathlib, subprocess, tempfile
@@ -27,10 +32,16 @@ SAID = {"sell": "sell", "buy": "buy", "wait": "hold"}
 # Prices read as the recap's middle price, so they compare like with like. Flips, crafts and side-by-side cards don't.
 LABELS = ("TOP GAINER", "TOP FALLER", "BIG MONEY", "RECORD HIGH")
 WAIT_S = 90          # seconds for the download; slower than this and the daily goes out without it
+SCORE_MIN, SCORE_LAST = 3, 7   # no score before this many judged calls; the score is of the last this many
+LOOK_BACK = 4        # days back to the last posted daily when yesterday's didn't go out; further than that the count starts over
 
 
 def on(env=None):
     return (env if env is not None else os.environ).get("GOLDCANDLE_TRACK_RECORD", "on").strip().lower() not in ("off", "0", "no", "false")
+
+
+def score_on(env=None):
+    return (env if env is not None else os.environ).get("GOLDCANDLE_SCORE", "on").strip().lower() not in ("off", "0", "no", "false")
 
 
 def gh(*args):
@@ -39,11 +50,14 @@ def gh(*args):
     return r.stdout
 
 
+def day_before(key, n=1): return (dt.date.fromisoformat(key[:10]) - dt.timedelta(days=n)).isoformat()
+
+
 def last_show(key, ask=gh):
     """The timeline (show plan) of the day before's daily as it was posted, or None."""
     repo = os.environ.get("GITHUB_REPOSITORY")
     if not repo: return None
-    day = (dt.date.fromisoformat(key[:10]) - dt.timedelta(days=1)).isoformat(); name = f"goldcandle-live-{KIND}-{day}"
+    day = day_before(key); name = f"goldcandle-live-{KIND}-{day}"
     try: ask("api", f"repos/{repo}/labels/posted%20youtube%20goldcandle-113-{KIND}-{day}")
     except RuntimeError: print("track record: yesterday's daily isn't on YouTube, so there is no call to follow up"); return None
     runs = ask("api", f"/repos/{repo}/actions/artifacts?name={name}&per_page=100", "--jq",
@@ -104,16 +118,86 @@ def scene(last, hours, end, gold):
                 voice="", note=f"Prices at {dt.datetime.fromtimestamp(last['end'], dt.timezone.utc):%Y-%m-%d %H:%MZ} and {dt.datetime.fromtimestamp(end, dt.timezone.utc):%Y-%m-%d %H:%MZ}"), ""
 
 
-def attach(ep, key, history, gold, last=None):
-    """Adds ep["yesterday"] (scene above) to a daily. history(item) -> its hourly rows; last() -> yesterday's timeline.
+# ---------------------------------------------------------------- the running score (ROADMAP P30f)
+# A judged call is kept as what it was and the two traced prices, never as a verdict: score() judges it again each time it is
+# counted, so one rule holds for the whole count and a damaged entry drops out. A call counts once it was followed up in a
+# daily that was posted: the list comes only from such a show's own plan. Each is filed under the day it was made, so the same
+# day twice (a re-run) is one call. A call that couldn't be followed up was never judged, which is why the strap says JUDGED.
+
+def entry(c, before):
+    """A carried call as it should be, or None. before: the day of the show being made; only earlier calls count."""
+    try: day = dt.date.fromisoformat(c["day"]).isoformat()
+    except (KeyError, TypeError, ValueError): return None
+    if day >= before[:10] or c.get("call") not in SCORED or not c.get("title"): return None
+    if not all(number(c.get(k)) and c[k] > 0 for k in ("before", "after")): return None
+    return dict(day=day, item=str(c.get("item")), title=str(c["title"]), call=c["call"], before=c["before"], after=c["after"])
+
+
+def last_calls(calls, before):
+    """The newest SCORE_LAST good entries, oldest first, one a day (the later one wins)."""
+    days = {e["day"]: e for e in (entry(c, before) for c in calls if isinstance(c, dict)) if e}
+    return [days[d] for d in sorted(days)][-SCORE_LAST:]
+
+
+def judged(timeline, before):
+    """The calls judged on air up to and including this posted daily. One made before the score existed (or with it off) has no
+    list: the count starts with the call it followed up itself, if it did."""
+    show = (timeline or {}).get("show") or {}
+    if isinstance(show.get("calls"), list): return last_calls(show["calls"], before)
+    s = next((b.get("scene") or {} for b in (timeline or {}).get("timeline") or [] if b.get("role") == "callback"), None)
+    return last_calls([dict(s, day=day_before(show["key"]))], before) if s and show.get("key") else []
+
+
+def earlier_calls(key, ask=gh):
+    """The calls of the newest posted daily before yesterday's, for a day after one without a daily. A daily that was posted but
+    can't be read may have told a miss, and so may one GitHub won't answer for: there the count starts over, it never skips."""
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    for n in range(1, LOOK_BACK + 1) if repo else ():
+        try: ask("api", f"repos/{repo}/labels/posted%20youtube%20goldcandle-113-{KIND}-{day_before(key, n)}")
+        except RuntimeError as e:
+            if "404" in str(e) or "not found" in str(e).lower(): continue   # no daily that day
+            break
+        return judged(last_show(day_before(key, n - 1), ask), key)
+    return []
+
+
+def tally(calls):
+    """dict(n, right, wrong, flat, text) of the judged calls, or None before SCORE_MIN of them."""
+    if len(calls) < SCORE_MIN: return None
+    how = [score(c["call"], c["before"], c["after"])[1] for c in calls]; t = dict(n=len(calls), **{k: how.count(k) for k in ("right", "wrong", "flat")})
+    t["text"] = f"Last {t['n']} calls judged: {t['right']} right, {t['wrong']} wrong, {t['flat']} flat"
+    return t
+
+
+def keep_score(ep, key, timeline, earlier=None):
+    """Adds ep["calls"] (the judged calls, today's follow-up included, for tomorrow's daily) and, from SCORE_MIN on, the
+    follow-up's ep["yesterday"]["score"]. Never raises: without it the follow-up goes out as it always did."""
+    if not score_on(): return
+    try:
+        calls = judged(timeline, key) if timeline else earlier() if earlier else []
+        s = ep.get("yesterday")
+        if s: calls = last_calls(calls + [dict(s, day=day_before(key))], key)
+        if calls: ep["calls"] = calls
+        t = tally(calls) if s else None
+        if t: s["score"] = t
+        print("track record: score,", t["text"] if t else f"{len(calls)} judged so far")
+    except Exception as e:
+        print(f"track record: no score ({type(e).__name__}: {str(e)[:200]})")
+
+
+def attach(ep, key, history, gold, last=None, earlier=None):
+    """Adds ep["yesterday"] (scene above) to a daily. history(item) -> its hourly rows; last() -> yesterday's timeline;
+    earlier() -> the judged calls of an older daily, for the score when yesterday had none.
     Never raises and never changes anything else: with no follow-up the usual daily goes out."""
     if not ep or ep.get("kind") != KIND or not on(): return ep
+    timeline = None
     try:
-        found = call((last or (lambda: last_show(key)))())
-        if not found: print("track record: no call to follow up"); return ep
-        s, why = scene(found, history(found["item"]), ep["snapshot"], gold)
+        timeline = (last or (lambda: last_show(key)))(); found = call(timeline)
+        if not found: print("track record: no call to follow up")
+        s, why = scene(found, history(found["item"]), ep["snapshot"], gold) if found else (None, "")
         if s: ep["yesterday"] = s; print("track record:", found["action"], found["title"], s["metric"], s["how"])
-        else: print("track record: left out,", found["title"] + ",", why)
+        elif found: print("track record: left out,", found["title"] + ",", why)
     except Exception as e:   # whatever it is, the daily goes out without it
         print(f"track record: left out ({type(e).__name__}: {str(e)[:200]})")
+    keep_score(ep, key, timeline, earlier)
     return ep

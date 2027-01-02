@@ -887,7 +887,7 @@ def main():
                        gathering=gathering_card(get,now) if args.kind=="daily" else None,
                        event=event_card(get,catalog,key,args.kind,now) if args.kind in ("daily","weekly") else None,yesterday=picked)
     if args.kind=="daily":   # Grix's track record (media/track_record.py): yesterday's call and its price since, or nothing
-        track_record.attach(ep,key,lambda item:(get(f"h64/{HOUSE}/{int(item)%64}.json").get("items",{}).get(str(item)) or {}).get("h",[]),short_gold,last)
+        track_record.attach(ep,key,lambda item:(get(f"h64/{HOUSE}/{int(item)%64}.json").get("items",{}).get(str(item)) or {}).get("h",[]),short_gold,last,None if args.fixtures else lambda:track_record.earlier_calls(key))
     add_candles(ep,lambda shard:get(f"h64/{HOUSE}/{shard}.json"))
     if args.kind in ("daily","alert"):   # what else moved with the jump, for the headline, or nothing (media/reason.py, ROADMAP P30c)
         import reason,news

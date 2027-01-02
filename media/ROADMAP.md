@@ -1147,6 +1147,9 @@ real goblin room.
     `produce.big_money`, off with `GOLDCANDLE_BIG_MONEY=off`. Picture: `goldcandle-built-2027-01-01b/1`. Merged Jan 1 (Kevin: "Yes, do both").
   - [ ] **P30e.** Yesterday's card beside Grix from the first second (M, low; CNBC's guest and chart side by side).
   - [ ] **P30f.** Grix's running score of calls, misses too (S, low).
+    Built Jan 2, 2027 as a draft (Kevin: "do the show"): "LAST 7 CALLS JUDGED 4 RIGHT 2 WRONG 1 FLAT" on the strap of yesterday's call, from the
+    third judged call on, on screen only. Each daily carries the calls judged on air in its own plan (`track_record.keep_score`). Off with
+    `GOLDCANDLE_SCORE=off`. Look at: the strap of the second daily after the merge (the first has two calls at most). Picture: `goldcandle-show-ideas-2027-01-02/3 score`.
   - [x] **P30g.** Raid prep: tonight's bill in gold against last raid night, in place of index points (M, low; Fox's board of plain numbers). Jan 1: its first show stopped in planning (a fall of 5 to 10 percent was said rounded and only written with its sign); `show_script.check` now traces that, and `test_raid_bill.py` tries every size of move.
     Built Jan 1 as a draft (Kevin: "continue with all the work"): one of each on the night's list, against the same three that raid evening;
     without those hours the index stays. `media/raid_bill.py`, off with `GOLDCANDLE_RAID_BILL=off`. Picture: `goldcandle-built-2027-01-01b/2`. Merged Jan 1 (Kevin: "Yes, do both").

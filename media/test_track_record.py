@@ -107,5 +107,99 @@ class Script(unittest.TestCase):
         self.assertEqual(TF.facts(s, "DEC 25"), TF.facts(plain, "DEC 25"))
 
 
+class RunningScore(unittest.TestCase):
+    """"LAST 7 CALLS JUDGED" on the follow-up (ROADMAP P30f): only calls judged on air, misses told, never counted twice."""
+    def kept(self, n, now=80, since="2026-12-23"):
+        import datetime as dt
+        return [dict(day=(dt.date.fromisoformat(since) - dt.timedelta(days=k)).isoformat(), item=str(k), title=f"Item {k}", call="sell", before=100, after=now) for k in range(n)][::-1]
+
+    def posted(self, calls=None, **show):
+        t = timeline(); t["show"].update(show, key="2026-12-24", **({} if calls is None else {"calls": calls})); return t
+
+    def daily(self, last, key="2026-12-25", earlier=None, now=88000):
+        ep = episode(); T.attach(ep, key, lambda i: rows(100000, now, ep["snapshot"]), produce.short_gold, lambda: last and dict(last, show=dict(last["show"], snapshot=ep["snapshot"] - DAY)), earlier); return ep
+
+    def test_it_waits_for_three_then_tells_the_misses_too(self):
+        ep = self.daily(self.posted(self.kept(1))); self.assertNotIn("score", ep["yesterday"]); self.assertEqual(len(ep["calls"]), 2)
+        ep = self.daily(self.posted(self.kept(1) + self.kept(1, now=130, since="2026-12-20") + self.kept(1, now=101, since="2026-12-19")))
+        self.assertEqual(ep["yesterday"]["score"], dict(n=4, right=2, wrong=1, flat=1, text="Last 4 calls judged: 2 right, 1 wrong, 1 flat"))
+
+    def test_only_the_last_seven_count(self):
+        ep = self.daily(self.posted(self.kept(9))); self.assertEqual(ep["yesterday"]["score"]["n"], 7); self.assertEqual(ep["calls"][-1]["day"], "2026-12-24")
+
+    def test_the_same_day_made_again_counts_once(self):
+        one = self.daily(self.posted(self.kept(3))); again = self.daily(self.posted(one["calls"]))
+        self.assertEqual(again["calls"], one["calls"]); self.assertEqual(again["yesterday"]["score"], one["yesterday"]["score"])
+
+    def test_the_list_goes_from_show_to_show_and_no_figure_of_it_is_said(self):
+        ep = self.daily(self.posted(self.kept(4))); s = S.build({"daily": ep}, mode="short"); S.check(s, {"daily": ep})
+        self.assertEqual(s["calls"], ep["calls"]); plain = self.daily(self.posted()); del plain["calls"]
+        self.assertEqual([b["voice"] for b in s["beats"]], [b["voice"] for b in S.build({"daily": plain}, mode="short")["beats"]])
+        self.assertEqual(T.judged(json.loads(json.dumps(dict(show=s, timeline=[]))), "2026-12-26"), ep["calls"])
+
+    def test_a_day_with_no_follow_up_keeps_the_list(self):
+        last = self.posted(self.kept(4)); last["timeline"] = []
+        ep = self.daily(last); self.assertNotIn("yesterday", ep); self.assertEqual(len(ep["calls"]), 4)
+        self.assertEqual(S.build({"daily": ep}, mode="short")["calls"], ep["calls"])
+
+    def test_the_first_list_starts_at_the_follow_up_that_aired(self):
+        ep = self.daily(self.posted()); s = S.build({"daily": ep}, mode="short"); old = {k: v for k, v in s.items() if k not in ("calls", "beats")}
+        got = T.judged(dict(show=dict(old, key="2026-12-25"), timeline=s["beats"]), "2026-12-26")
+        self.assertEqual([(c["day"], c["title"], c["call"]) for c in got], [("2026-12-24", "Essence of Water", "sell")])
+        self.assertEqual(T.judged(dict(show=dict(key="2026-12-25"), timeline=[]), "2026-12-26"), [])
+
+    def test_damaged_or_future_entries_drop_out(self):
+        bad = [None, 3, {}, dict(self.kept(1)[0], call="flip"), dict(self.kept(1)[0], after=0), dict(self.kept(1)[0], day="soon"), dict(self.kept(1)[0], day="2026-12-25"), dict(self.kept(1)[0], before="x")]
+        self.assertEqual(T.last_calls(bad + self.kept(2, since="2026-12-20"), "2026-12-25"), self.kept(2, since="2026-12-20"))
+
+    def test_after_a_day_without_a_daily_it_reads_the_one_before_and_never_skips_one_it_cant_read(self):
+        os.environ["GITHUB_REPOSITORY"] = "x/y"
+        def gh(days, error="gh: Not Found (HTTP 404)", files=True):
+            def ask(*a):
+                day = next((d for d in days if d in " ".join(a)), None)
+                if "labels/" in a[1]:
+                    if day is None: raise RuntimeError(error)
+                    return "{}"
+                if a[0] == "run": pathlib.Path(a[-1], "timeline.json").write_text(json.dumps(self.posted(self.kept(5)))); return ""
+                return ("11\n" if files else "") if "artifacts" in a[1] else "schedule"
+            return ask
+        try:
+            self.assertEqual(len(T.earlier_calls("2026-12-26", gh(["2026-12-24"]))), 5)
+            self.assertEqual(T.earlier_calls("2026-12-26", gh(["2026-12-24"], files=False)), [])      # posted, gone: start over
+            self.assertEqual(T.earlier_calls("2026-12-26", gh(["2026-12-24"], "HTTP 502")), [])        # GitHub won't say: start over
+            self.assertEqual(T.earlier_calls("2026-12-31", gh(["2026-12-24"])), [])                     # too long ago
+        finally: os.environ.pop("GITHUB_REPOSITORY")
+        ep = self.daily(None, earlier=lambda: self.kept(4)); self.assertEqual(len(ep["calls"]), 4); self.assertNotIn("yesterday", ep)
+
+    def test_no_trouble_with_it_costs_the_follow_up(self):
+        def boom(): raise RuntimeError("no")
+        ep = episode(); T.attach(ep, "2026-12-25", lambda i: [], produce.short_gold, lambda: None, boom); self.assertEqual(ep, episode())
+        ep = self.daily(self.posted("nonsense")); self.assertIn("yesterday", ep)
+        ep = self.daily(dict(self.posted(), timeline=self.posted()["timeline"] + [dict(role="callback", scene=3)])); self.assertIn("yesterday", ep); self.assertNotIn("calls", ep)
+
+    def test_off_is_exactly_the_old_follow_up(self):
+        os.environ["GOLDCANDLE_SCORE"] = "off"
+        try: ep = self.daily(self.posted(self.kept(6)))
+        finally: os.environ.pop("GOLDCANDLE_SCORE")
+        self.assertNotIn("calls", ep); self.assertNotIn("score", ep["yesterday"]); self.assertNotIn("calls", S.build({"daily": ep}, mode="short"))
+
+    def test_the_strap_keeps_every_count_inside_and_stays_up(self):
+        import show3d as D
+        from PIL import Image, ImageDraw
+        from unittest.mock import patch
+        real, seen = ImageDraw.ImageDraw.text, []
+        def text(d, xy, t, *a, **k): seen.append((str(t), d.textbbox(xy, t, font=k.get("font"), anchor=k.get("anchor")))); return real(d, xy, t, *a, **k)
+        for metric in ("−19%", "+1240%", "FLAT"):
+            for right, wrong, flat in ((3, 3, 1), (0, 7, 0), (3, 0, 0)):
+                sc = dict(label="YESTERDAY'S CALL", title="Essence of Water", metric=metric, tone="down", score=dict(n=right + wrong + flat, right=right, wrong=wrong, flat=flat))
+                b = dict(role="callback", kind="daily", speaker="grix", scene=sc, strap="YESTERDAY'S CALL"); seen.clear()
+                with patch.object(ImageDraw.ImageDraw, "text", text): late = D.strap(b, 5.5, False)
+                words = [t for t, _ in seen]; self.assertIn("RIGHT", words); self.assertIn("WRONG", words); self.assertEqual("FLAT" in [w for w in words if w != metric], bool(flat) and metric != "FLAT")
+                box = next(x for t, x in seen if t.startswith("LAST ")); fig = next((x[2] for t, x in seen if t == metric), 0)
+                self.assertGreater(box[0], fig); self.assertLessEqual(max(x[2] for _, x in seen), D.v2.SAFE_R)
+                self.assertEqual(late.tobytes(), D.strap(b, 2.0, False).tobytes())        # no fold while the score is up
+        del sc["score"]; self.assertNotEqual(D.strap(b, 5.5, False).tobytes(), D.strap(b, 2.0, False).tobytes())
+
+
 if __name__ == "__main__":
     unittest.main()

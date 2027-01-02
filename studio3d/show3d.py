@@ -700,12 +700,15 @@ def strap(b, t, first, stamp=None) -> Image.Image:
     kit = v2.kit()
     if kit:   # the goblin graphics kit (ROADMAP V3): slides in with the kit's move, slides out, then the slim bar slides in
         tone = v2.TONE.get(s.get("tone"), v2.GOLD); red = kind == "alert"; tf = t - e3.STRAP_FULL
+        score = s.get("score") if b["role"] == "callback" else None   # his running score (track_record.py): up for the whole line, no fold
+        if score: tf = min(tf, 0)
         name = s.get("strap_title") or s["title"]
         if tf < kit.OUT_S:
             dx, a = kit.slide(t, W) if first else (0, 1.0)
             if tf > 0: dx, a = kit.slide_out(kit.OUT_S - tf, W)
-            x0 = v2.SAFE_L + dx
-            return kit.fade(kit.strap_full(W, x0, v2.SAFE_R + dx, 0, tag, who, s["metric"], name, tone, red, stamp), a)
+            x0 = v2.SAFE_L + dx; full = kit.strap_full(W, x0, v2.SAFE_R + dx, 0, tag, who, s["metric"], name, tone, red, stamp)
+            if score: kit.strap_score(full, x0, v2.SAFE_R + dx, 0, s["metric"], score)
+            return kit.fade(full, a)
         dx, a = kit.slide(tf - kit.OUT_S, 420)
         return kit.fade(kit.strap_slim(W, v2.SAFE_L + dx, v2.SAFE_R + dx, tag, s["metric"], tone, red, stamp, name, s.get("title")), a)
     im = Image.new("RGBA", (W, 330), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
