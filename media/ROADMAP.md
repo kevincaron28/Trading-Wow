@@ -1150,7 +1150,11 @@ real goblin room.
   - [x] **P30g.** Raid prep: tonight's bill in gold against last raid night, in place of index points (M, low; Fox's board of plain numbers). Jan 1: its first show stopped in planning (a fall of 5 to 10 percent was said rounded and only written with its sign); `show_script.check` now traces that, and `test_raid_bill.py` tries every size of move.
     Built Jan 1 as a draft (Kevin: "continue with all the work"): one of each on the night's list, against the same three that raid evening;
     without those hours the index stays. `media/raid_bill.py`, off with `GOLDCANDLE_RAID_BILL=off`. Picture: `goldcandle-built-2027-01-01b/2`. Merged Jan 1 (Kevin: "Yes, do both").
-  - [ ] **P30h.** A "Next:" tease that adds no time (S, low; Bloomberg's "Coming up").
+  - [x] **P30h.** A "Next:" tease that adds no time (S, low; Bloomberg's "Coming up"). Built as a draft, January 2, 2027 (Kevin: "do the show"):
+    while one story is on, a small tag under the market wire names the one after it ("NEXT Top faller: Black Lotus", French
+    "À SUIVRE"), from the show's own later beats, never a figure; none on the hook, the last story or the sign-off. File:
+    `studio3d/next_tease.py`. `GOLDCANDLE_NEXT=off` turns it off. To look at: the first daily, whether the tag under the wire
+    is clear of TikTok's and YouTube's own text on a phone.
   - [ ] **P30i.** A corner countdown to the reset or an event's end (S, low; CNBC's and Fox's clock to the closing bell).
   - [ ] **P30j.** Semaine en Or with the English show's faller, sectors and call (M, low).
 - [x] **P23. Views from every account (Kevin, Dec 23: "a clear history of all my social views").** `media/social_log.py` adds
