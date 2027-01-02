@@ -60,7 +60,7 @@ jobs:
             echo "::warning::apt try $try stalled or failed; trying again"; sleep 20
           done
           command -v ffmpeg >/dev/null || { echo "::error::ffmpeg did not install"; exit 1; }
-          pip install -q numpy soundfile Pillow faster-whisper
+          pip install -q numpy soundfile Pillow faster-whisper "av<19"   # PyAV 19.2 (Jan 1, 2027) breaks faster-whisper: the French show stopped while hearing its lines back
           bash media/ci/install_anchor_voices.sh
       - name: Read this share of the lines, each heard back
         run: |
