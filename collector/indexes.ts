@@ -27,9 +27,12 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { categoryOf } from "../src/lib/categories.ts";
+import { capWeights } from "../src/lib/weights.ts";
 import { HOURLY_KEEP_SECONDS } from "./store.ts";
 import { HOURLY_BASE, LAUNCH_REVIEWS, METHOD4, buildIndex, prepare, repriceReviews, type DailySeries, type IndexFile4 } from "./index-v4.ts";
 import { REPRICE_INDEXES_PATH, dequeue, queued } from "./queue.ts";
+
+export { capWeights };
 
 const HOUR = 3_600;
 export const BASE_END = Date.UTC(2026, 10, 20) / 1000; // close of 19 Nov 2026 (first full day)
@@ -229,22 +232,6 @@ export function smoothPriceAt(s: Series | undefined, h: number): number | null {
   if (!v.length) return priceAt(s, h);
   v.sort((a, b) => a - b);
   return v.length % 2 ? v[(v.length - 1) / 2]! : Math.round((v[v.length / 2 - 1]! + v[v.length / 2]!) / 2);
-}
-
-/** Cap each weight at `cap`, spreading the excess over the others in proportion (repeated until stable). */
-export function capWeights(raw: number[], cap: number): number[] {
-  let w = raw.map((x) => Math.max(0, x));
-  const sum = w.reduce((a, b) => a + b, 0) || 1;
-  w = w.map((x) => x / sum);
-  if (cap * w.length < 1) return w.map(() => 1 / w.length);
-  for (let i = 0; i < 50; i++) {
-    const over = w.map((x) => x > cap);
-    if (!over.some(Boolean)) break;
-    const excess = w.reduce((s, x, j) => s + (over[j] ? x - cap : 0), 0);
-    const freeSum = w.reduce((s, x, j) => s + (over[j] ? 0 : x), 0);
-    w = w.map((x, j) => (over[j] ? cap : freeSum > 0 ? x + (excess * x) / freeSum : x));
-  }
-  return w;
 }
 
 /** Choose a basket at time t from the gold volume over the `windowHours` before it. */

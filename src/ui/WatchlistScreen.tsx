@@ -7,11 +7,12 @@ import { NextUpdate } from "./NextUpdate";
 import { HousePicker } from "./HousePicker";
 import { PullToRefresh } from "./PullToRefresh";
 import { BUILT_IN_WATCHLISTS } from "../data/watchlists";
-import { t, loc, localeOf } from "../lib/i18n";
-import { changeOver } from "../lib/quotes";
+import { t, loc, localeOf, percentSign } from "../lib/i18n";
+import { WINDOW_LABEL, changeOver } from "../lib/quotes";
+import { basketChange } from "../lib/basket";
 import { REALM_GROUPS, activeWatchlist, copyToList, houseId, openChart, reorderInList, setState, toggleInList, useStore } from "../app/store";
 import { bumpRefresh, useCatalog, useMeta, useQuotes } from "./data";
-import { ChangePill, ErrorMsg, Icon, ItemIcon, Loading, Money, Sheet, relativeTime, GrixSays, WindowToggle } from "./parts";
+import { ChangePill, ErrorMsg, Icon, ItemIcon, Loading, Money, Sheet, formatPct, relativeTime, GrixSays, WindowToggle } from "./parts";
 
 type Sort = "list" | "name" | "price" | "sold" | "change";
 
@@ -45,6 +46,7 @@ export function WatchlistScreen({ onSearch }: { onSearch: () => void }) {
   const [sort, setSort] = useState<Sort>("list");
   const [editing, setEditing] = useState(false);
   const [picker, setPicker] = useState(false);
+  const [basketOpen, setBasketOpen] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
   const [menu, setMenu] = useState<{ id: number; name: string; step: "root" | "move" | "copy" } | null>(null);
   const [drag, setDrag] = useState<{ from: number; dy: number; h: number } | null>(null);
@@ -77,6 +79,7 @@ export function WatchlistScreen({ onSearch }: { onSearch: () => void }) {
     return items;
   }, [list, catalog.data, quotes.data, sort, s.lang, s.priceField, s.changeWindow]);
 
+  const basket = useMemo(() => (quotes.data && list.items.length > 1 ? basketChange(list.items, quotes.data, s.changeWindow) : null), [list, quotes.data, s.changeWindow]);
   const builtIn = BUILT_IN_WATCHLISTS.find((w) => w.id === list.id);
   const snapshot = houseUpdated(meta.data?.houses.find((h) => h.id === house));
 
@@ -113,6 +116,15 @@ export function WatchlistScreen({ onSearch }: { onSearch: () => void }) {
         <GrixSays text={t(s.lang, "emptyList")} />
       ) : (
         <PullToRefresh onRefresh={async () => { clearCache(); bumpRefresh(); await new Promise((r) => setTimeout(r, 700)); }}>
+        {basket && (
+          <button type="button" class="basket-row" aria-haspopup="dialog" onClick={() => setBasketOpen(true)}>
+            <span class="row-name">
+              <span class="name">{t(s.lang, "basketName")} <Icon name="chevronRight" size={16} /></span>
+              <span class="sub">{t(s.lang, "basketCount").replace("{n}", String(basket.parts.length)).replace("{total}", String(basket.total))}</span>
+            </span>
+            <span class={`pill ${basket.pct == null ? "flat" : basket.pct > 0 ? "up" : basket.pct < 0 ? "down" : "flat"}`}>{formatPct(basket.pct, s.lang)}</span>
+          </button>
+        )}
         <ul class="rows">
           {rows.map(({ id, item, quote }, i) => {
             const { pct, abs } = changeOver(quote, s.changeWindow);
@@ -229,6 +241,23 @@ export function WatchlistScreen({ onSearch }: { onSearch: () => void }) {
               ))}
             </ul>
           )}
+        </Sheet>
+      )}
+      {basketOpen && basket && (
+        <Sheet title={`${t(s.lang, "basketName")} ${formatPct(basket.pct, s.lang)} · ${t(s.lang, WINDOW_LABEL[s.changeWindow])}`} onClose={() => setBasketOpen(false)}>
+          <p class="basket-how">{t(s.lang, basket.pct == null ? "basketFew" : "basketHow")}</p>
+          <ul class="basket-parts">
+            {basket.parts.map((p) => (
+              <li key={p.id}>
+                <span class="row-name">
+                  <span class="name">{catalog.data?.get(p.id)?.name[s.lang] ?? `#${p.id}`}</span>
+                  {basket.pct != null && <span class="sub">{t(s.lang, "basketWeight").replace("{pct}", `${p.weight < 0.005 ? "<1" : Math.round(p.weight * 100)}${percentSign(s.lang)}`)}</span>}
+                </span>
+                <ChangePill pct={p.pct} abs={null} mode="pct" lang={s.lang} />
+              </li>
+            ))}
+          </ul>
+          {basket.parts.length < basket.total && <p class="muted small">{t(s.lang, "basketLeftOut").replace("{n}", String(basket.total - basket.parts.length))}</p>}
         </Sheet>
       )}
       {picker && (

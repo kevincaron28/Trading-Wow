@@ -7,6 +7,7 @@
  * Serves dist/ on 127.0.0.1. Prices come from the real data host; the ten items of the list shown (Kevin's "Holy Pally
  * Raid", PvP Horde) are replaced by their real rows of 2 Jan 2027, 02:00 UTC (scripts/fixtures/), worked out with
  * collector/store.ts, so the 7-day change shows before the collector publishes it and the pictures never move.
+ * With the 24h and 7d list: the whole list's own change above it, and the sheet that explains it (src/lib/basket.ts).
  * --log 1 also prints every picture as base64 lines in the run log.
  */
 import { createServer } from "node:http";
@@ -95,6 +96,15 @@ async function run(lang, first, width = 390, height = 844) {
   if (!/^\+17[.,]39/.test(week[0] ?? "")) problems.push(`${lang}: Major Mana Potion over 7 days shows ${week[0]}`);
   if (week.length !== LIST.length || week.some((x) => x === "–") || week.join() === day.join()) problems.push(`${lang}: the 7-day changes are missing (${week.join(" ")})`);
   await shot(1, "watchlist-7d");
+  // The whole list: about +26% over the week and +8.5% over the day, then the sheet.
+  const whole = async () => (await page.locator(".basket-row .pill").textContent()) ?? "";
+  if (!/^\+26[.,]1/.test(await whole())) problems.push(`${lang}: the whole list over 7 days shows ${await whole()}`);
+  await windows.nth(1).click();
+  if (!/^\+8[.,]5/.test(await whole())) problems.push(`${lang}: the whole list over 24 hours shows ${await whole()}`);
+  await page.locator(".basket-row").click();
+  await page.waitForSelector(".basket-parts li");
+  if ((await page.locator(".basket-parts li").count()) !== LIST.length) problems.push(`${lang}: the sheet does not list every item`);
+  await shot(2, "whole-list-sheet");
   await ctx.close();
 }
 

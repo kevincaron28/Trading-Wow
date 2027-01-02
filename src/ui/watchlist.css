@@ -11,3 +11,15 @@
 .wl-move button:disabled { opacity: 0.3; }
 .wl-move button:hover:not(:disabled) { color: var(--text); }
 .menu-list button.danger { color: var(--down); }
+/* The whole list's change (src/lib/basket.ts), above its items. */
+.basket-row { width: 100%; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; border: 0; border-bottom: 1px solid var(--border); background: var(--surface); color: inherit; text-align: left; }
+.basket-row .name { display: inline-flex; align-items: center; gap: 2px; }
+.basket-row .name .icon { color: var(--muted); }
+.basket-row .pill { min-width: 84px; box-sizing: border-box; }
+.basket-how { margin: 4px 0 8px; font-size: 14px; line-height: 1.45; }
+.basket-parts { list-style: none; margin: 0; padding: 0; }
+.basket-parts li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+@media (max-width: 380px) {
+  .basket-row { padding-left: 12px; }
+  .basket-row .pill { min-width: 62px; }
+}
