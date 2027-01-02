@@ -34,8 +34,15 @@ DAYS = ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31"]
 
 
 class Gestures(unittest.TestCase):
+    def setUp(self): os.environ["GOLDCANDLE_ZIP_TAP"] = "1"
+
     def tearDown(self):
-        for k in ("GOLDCANDLE_MORE_GESTURES", "GOLDCANDLE_GESTURE_FORCE"): os.environ.pop(k, None)
+        for k in ("GOLDCANDLE_MORE_GESTURES", "GOLDCANDLE_GESTURE_FORCE", "GOLDCANDLE_ZIP_TAP"): os.environ.pop(k, None)
+
+    def test_the_tap_is_off_unless_asked_for(self):
+        os.environ.pop("GOLDCANDLE_ZIP_TAP")
+        self.assertNotIn("tap", {moves(meta(d))[1] for d in DAYS})
+        self.assertIn("bite", {moves(meta(d))[2] for d in DAYS})      # Grix's coin stays
 
     def test_every_other_show(self):
         self.assertEqual({(moves(meta(d))[1], moves(meta(d))[2]) for d in DAYS[:2]}, {("tap", "bite"), ("pump", "adjust")})

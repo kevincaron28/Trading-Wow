@@ -15,7 +15,7 @@ The coin is the coin flip's own (same name, so coin_check.py watches it), but it
 being keyed along it: whatever moves the arm later moves the coin. If the hand can't reach his mouth without touching his
 face, nothing is keyed and the line plays without a move.
 
-Render cost: none (keys only). GOLDCANDLE_MORE_GESTURES=0 turns all three off and the show is as before. Planning is plain
+Render cost: none (keys only). Zip's tap is off until it looks right (GOLDCANDLE_ZIP_TAP=1). GOLDCANDLE_MORE_GESTURES=0 turns all three off and the show is as before. Planning is plain
 Python (test_more_gestures.py); show_emotes.py keys them.
 """
 import os, re
@@ -45,6 +45,12 @@ TEETH_AT = (-.08, .22)
 
 def on():
     return os.environ.get("GOLDCANDLE_MORE_GESTURES", "1").strip().lower() not in ("0", "off", "false", "no")
+
+
+def tap_on():
+    """Zip's tap waits: his hand hangs in front of the glass and the wrist reads bent in the still (Claude, Jan 2, 2027).
+    GOLDCANDLE_ZIP_TAP=1 turns it on."""
+    return on() and os.environ.get("GOLDCANDLE_ZIP_TAP", "0").strip().lower() in ("1", "on", "true", "yes")
 
 
 def forced():
@@ -79,7 +85,7 @@ def extra(meta, b, want):
     if not on(): return None
     a, role = b.get("speaker"), b.get("role")
     if a == "grix" and role == "verdict" and b.get("shot") == "single" and b.get("verdict") == "sell" and turn(meta): return "bite"
-    if a == "zip" and role == "story" and b.get("shot") == "single" and want in (None, "pump", "facepalm") and turn(meta): return "tap"
+    if tap_on() and a == "zip" and role == "story" and b.get("shot") == "single" and want in (None, "pump", "facepalm") and turn(meta): return "tap"
     if a == "grix" and want is None and flat_market(b): return "shrug"
     return None
 
