@@ -62,6 +62,7 @@ export const ru: Record<MessageKey, string> = {
   change1h: "Изменение за 1 ч",
   windowDay: "24 ч",
   windowHour: "1 ч",
+  windowWeek: "7 д",
   changeDisplay: "Показывать изменение в",
   pctLabel: "Процентах",
   absLabel: "Золоте",

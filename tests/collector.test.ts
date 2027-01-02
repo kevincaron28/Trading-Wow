@@ -45,7 +45,7 @@ describe("latestRow", () => {
   it("reports the newest point, the market 24h earlier and the 7-day average", () => {
     let h: ItemHistory = { h: [], d: [] };
     for (let i = 0; i <= 24; i++) h = addPoint(h, point(T0 + i * HOUR, i < 24 ? 100 : 130, 95, 7, 3));
-    expect(latestRow(h)).toEqual([95, 130, 7, 3, 100, 101, -1, 100, -1]);
+    expect(latestRow(h)).toEqual([95, 130, 7, 3, 100, 101, -1, 100, -1, 0]);
     expect(latestRow({ h: [], d: [] })).toBeNull();
   });
 
@@ -57,6 +57,18 @@ describe("latestRow", () => {
     expect(latestRow(g)![4]).toBe(0);
     g = addPoint(g, point(T0 + 12 * HOUR, 150));
     expect(latestRow(g)![4]).toBe(100);
+  });
+
+  it("gives the market 7 days earlier only from a real price that old (weekly change)", () => {
+    const at = (hours: number[], market = 100) => hours.reduce((h, i) => addPoint(h, point(T0 + i * HOUR, market + i)), { h: [], d: [] } as ItemHistory);
+    // Exactly 7 days, by the 24h rule: the newest point at least that old.
+    expect(latestRow(at([0, 1, 100, 168]))![9]).toBe(100);
+    expect(latestRow(at([0, 1, 100, 169]))![9]).toBe(101);
+    // One hour short of a week: unknown, where the 24h change would have taken the oldest point.
+    expect(latestRow(at([0, 1, 100, 167]))![9]).toBe(0);
+    // An hour missed a week ago: the point just before it, up to a day older, then unknown.
+    expect(latestRow(at([0, 100, 192]))![9]).toBe(100);
+    expect(latestRow(at([0, 100, 193]))![9]).toBe(0);
   });
 });
 

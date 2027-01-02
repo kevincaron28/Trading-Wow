@@ -1,0 +1,44 @@
+name: GoldCandle watchlist screenshots
+# Phone screenshots of a watchlist and its 1h / 24h / 7d switch for pull request review (scripts/watchlist-screens.mjs),
+# in several languages and on small phones: artifact watchlist-screens, also printed in the run log. Posts nothing.
+on:
+  pull_request:
+    paths:
+      - 'src/ui/WatchlistScreen.tsx'
+      - 'src/ui/watchlist.css'
+      - 'src/ui/parts.tsx'
+      - 'src/lib/quotes.ts'
+      - 'scripts/watchlist-screens.mjs'
+      - 'scripts/fixtures/**'
+      - '.github/workflows/goldcandle-watchlist-screens.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: watchlist-screens-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screens:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vite build
+      - name: Chromium
+        run: npx playwright install --with-deps chromium
+      # Android's own font, so names and prices take the room they take on a phone.
+      - run: sudo apt-get install -y --no-install-recommends fonts-roboto
+      - run: node scripts/watchlist-screens.mjs --out watchlist-screens --log 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: watchlist-screens
+          path: watchlist-screens
+          if-no-files-found: warn

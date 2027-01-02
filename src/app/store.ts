@@ -4,6 +4,7 @@ import { BUILT_IN_WATCHLISTS, LISTS_VERSION, addNewListItems, type WatchlistDef 
 import type { PriceAlert } from "../lib/alerts";
 import type { DealWatch } from "../lib/dealAlerts";
 import { LANGS, detectLang, detectRegion, type Lang } from "../lib/i18n";
+import { CHANGE_WINDOWS, type ChangeWindow } from "../lib/quotes";
 import { readJson, writeJson } from "../lib/storage";
 import { DEVICE_TZ, setActiveZone } from "../lib/time";
 import { REGIONS, REGION_BASE, houseKey, regionOfHouse, setCatalogRegion, type Region } from "../data/live";
@@ -50,8 +51,8 @@ export interface State {
   indicators: IndicatorKey[];
   priceField: PriceField;
   changeMode: "pct" | "abs";
-  /** Price change window: the last 24 hours (default) or the last hour. */
-  changeWindow: "1d" | "1h";
+  /** Price change window: the last hour, the last 24 hours (default) or the last 7 days. */
+  changeWindow: ChangeWindow;
   /** Time zone for every time and day boundary: "device" (default) or an IANA zone picked in Settings. */
   timeZone: string;
   watchlists: WatchlistDef[];
@@ -141,7 +142,7 @@ function initial(): State {
   merged.listsVersion = LISTS_VERSION;
   if (!Array.isArray(merged.dealWatches)) merged.dealWatches = [];
   if (!merged.watchlists.some((w) => w.id === merged.activeList)) merged.activeList = merged.watchlists[0]!.id;
-  if (merged.changeWindow !== "1h") merged.changeWindow = "1d";
+  if (!CHANGE_WINDOWS.includes(merged.changeWindow)) merged.changeWindow = "1d";
   setActiveZone(merged.timeZone);
   return merged;
 }

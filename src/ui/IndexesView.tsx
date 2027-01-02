@@ -4,6 +4,7 @@ import { houseId, openChart, setState, useStore } from "../app/store";
 import { activeZone, formatDate, formatDateTime, toWall } from "../lib/time";
 import type { BasketChange, IndexDefMeta, IndexMeta, IndexPeriod, IndexSeries } from "../data/live";
 import { toCandles, type Timeframe } from "../lib/candles";
+import { WINDOW_LABEL, nextWindow, type ChangeWindow } from "../lib/quotes";
 import { t, loc, localeOf, colon, type Lang } from "../lib/i18n";
 import { ChartEngine } from "./chartEngine";
 import { tfLabel } from "./ChartScreen";
@@ -34,20 +35,22 @@ export function contribution(method: number | undefined, level: number, value: n
 /** Index points with two decimals in the reader's language (100.00 / 100,00). */
 export const pts = formatPoints;
 
-/** Value now, its change over 24 hours and over the last hour, and the last 7 days for the sparkline. */
-export function summarize(s: IndexSeries | undefined): { value: number; change: number | null; change1h: number | null; spark: number[] } | null {
+/** Value now, its change over 24 hours, the last hour and 7 days (from a value at most a day older), and the last 7 days for the sparkline. */
+export function summarize(s: IndexSeries | undefined): { value: number; change: number | null; change1h: number | null; change7d: number | null; spark: number[] } | null {
   const h = s?.hourly ?? [];
   if (!h.length) return null;
   const [lastHour, value] = h.at(-1)!;
   const dayAgo = [...h].reverse().find(([x]) => x <= lastHour - 24);
   const prev = h.at(-2);
   const hourAgo = prev && prev[0] >= lastHour - 3 ? prev : undefined;
+  const week = [...h].reverse().find(([x]) => x <= lastHour - 24 * 7);
+  const weekAgo = week && week[0] >= lastHour - 24 * 8 ? week : undefined;
   const spark = h.filter(([x]) => x > lastHour - 24 * 7).map(([, v]) => v);
-  return { value, change: dayAgo ? ((value - dayAgo[1]) / dayAgo[1]) * 100 : null, change1h: hourAgo ? ((value - hourAgo[1]) / hourAgo[1]) * 100 : null, spark };
+  return { value, change: dayAgo ? ((value - dayAgo[1]) / dayAgo[1]) * 100 : null, change1h: hourAgo ? ((value - hourAgo[1]) / hourAgo[1]) * 100 : null, change7d: weekAgo ? ((value - weekAgo[1]) / weekAgo[1]) * 100 : null, spark };
 }
 
 /** The change shown for the chosen window (24h by default). */
-const pick = (sum: { change: number | null; change1h: number | null }, w: "1d" | "1h") => (w === "1h" ? sum.change1h : sum.change);
+const pick = (sum: { change: number | null; change1h: number | null; change7d: number | null }, w: ChangeWindow) => (w === "1h" ? sum.change1h : w === "7d" ? sum.change7d : sum.change);
 
 function ChangeCell({ value, lang }: { value: number | null; lang: Lang }) {
   return <span class={`pill ${value == null ? "" : value >= 0 ? "up" : "down"}`}>{formatPct(value, lang)}</span>;
@@ -190,8 +193,8 @@ function IndexDetail({ def, series, baseEnd, calendar, onClose }: { def: IndexDe
           {sum && (
             <p class="index-value">
               <b>{pts(sum.value, s.lang)}</b>{" "}
-              <button type="button" class={`pill-btn ${pick(sum, s.changeWindow) == null ? "muted" : pick(sum, s.changeWindow)! >= 0 ? "up" : "down"}`} onClick={() => setState({ changeWindow: s.changeWindow === "1h" ? "1d" : "1h" })}>
-                {formatPct(pick(sum, s.changeWindow), s.lang)} <span class="pill-window">{t(s.lang, s.changeWindow === "1h" ? "windowHour" : "windowDay")}</span>
+              <button type="button" class={`pill-btn ${pick(sum, s.changeWindow) == null ? "muted" : pick(sum, s.changeWindow)! >= 0 ? "up" : "down"}`} onClick={() => setState({ changeWindow: nextWindow(s.changeWindow) })}>
+                {formatPct(pick(sum, s.changeWindow), s.lang)} <span class="pill-window">{t(s.lang, WINDOW_LABEL[s.changeWindow])}</span>
               </button>
             </p>
           )}
