@@ -1,12 +1,13 @@
 """Grix's coin never plays without his hand (Kevin, Jan 1 2027: "Fix both", the coin that hung by his ear on the Jan 1 daily).
 
 The coin's path is baked along his right hand when he is performed (grix_motion._coin). Whatever keys that arm later, in
-the shared newsroom, leaves the coin where it was. On Jan 1 the sign-off left him alone for 2.02 s: long enough for
+the shared newsroom, leaves the coin where it was. On Jan 1 the sign-off left him alone for 2.0 s: just enough for
 grix_motion to key the flip (2.0), too short for show_habits to call it the show's habit (2.1), so show_emotes keyed a
 salute over the same seconds and the coin flew by itself. Now:
 
 * show_habits.perform() keeps the flip only when it is the show's habit, so one rule decides;
 * show_emotes never keys a move over the seconds the coin is up (windows());
+* grix_motion bakes the coin after the hand's way home is keyed, so it rides down in the hand instead of staying up;
 * and after every arm key is in, apply() measures the coin against the hand on every frame it shows. If they are apart on
   any of them, the coin is not rendered in that show: his hand moves alone, never the coin.
 

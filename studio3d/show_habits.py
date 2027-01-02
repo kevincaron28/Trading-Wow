@@ -172,7 +172,7 @@ def bounce_curve(t):
 
 def perform(grix_motion, plan_dir, scene):
     """In perform_grix.py, before the body is keyed: unless the flip is the show's habit, his sign-off keeps open palms
-    instead of the coin flip. That includes a sign-off too short for it (under FLIP_ROOM): Jan 1's daily had 2.02 s, the
+    instead of the coin flip. That includes a sign-off too short for it (under FLIP_ROOM): Jan 1's daily had 2.0 s, the
     flip was keyed anyway and a salute over it (coin_check.py). Lone episodes (no show around them) keep the flip. Never
     stops an episode."""
     try:

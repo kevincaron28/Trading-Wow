@@ -82,7 +82,7 @@ class EveryGoodbye(unittest.TestCase):
 
     def test_jan_1_daily(self):
         with tempfile.TemporaryDirectory() as tmp:
-            meta, flip, c, moves = self.plans("daily", "2027-01-01", 2.62, tmp)   # 2.02 s alone: the coin hung by his ear
+            meta, flip, c, moves = self.plans("daily", "2027-01-01", 2.6, tmp)   # 2.0 s alone: the coin hung by his ear
         self.assertIsNone(c); self.assertEqual(flip, [])
         self.assertEqual([m["emote"] for m in moves if meta["timeline"][m["index"]]["role"] == "sign"], ["salute"])
 
