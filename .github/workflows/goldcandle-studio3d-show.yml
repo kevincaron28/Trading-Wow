@@ -120,6 +120,9 @@ env:
   # Grix's track record (media/ROADMAP.md G1, media/track_record.py): the daily opens on yesterday's call and what its price did
   # since. Any trouble leaves it out. Repository variable GOLDCANDLE_TRACK_RECORD=off turns it off.
   GOLDCANDLE_TRACK_RECORD: ${{ vars.GOLDCANDLE_TRACK_RECORD || 'on' }}
+  # Grix's running score on that follow-up, "LAST 7 CALLS JUDGED", misses included (media/ROADMAP.md P30f). Repository variable
+  # GOLDCANDLE_SCORE=off turns only the score off.
+  GOLDCANDLE_SCORE: ${{ vars.GOLDCANDLE_SCORE || 'on' }}
   # Price alerts say whether the item jumped like this before and what moved with it (media/ROADMAP.md A2 and A3,
   # media/alert_context.py). Repository variable GOLDCANDLE_ALERT_CONTEXT=off turns it off.
   GOLDCANDLE_ALERT_CONTEXT: ${{ vars.GOLDCANDLE_ALERT_CONTEXT || 'on' }}
