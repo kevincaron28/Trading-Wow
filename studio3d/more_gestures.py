@@ -6,8 +6,8 @@ What the item lists and already played is written there; these are the ones noth
          between keep his push at the glasses. That call then plays on his usual close-up: on the tighter one his mouth sits
          on the market wire and the hand is under it (show_stage.py asks bitten()). The coin reaches his mouth in a breath between two clauses, when his
          mouth is stillest, comes away for a look and goes down with the hand.
-* tap    Zip turns a finger to the screen wall he stands beside and taps twice on the figure of his story, every other show;
-         the shows between keep the fist pump or the facepalm.
+* tap    Zip turns a finger to the screen wall he stands beside and taps twice as he opens his story, every other show; the
+         shows between keep the fist pump, the facepalm or his open palm.
 * shrug  (the pose exists) Grix shrugs when the market index hardly moved, under FLAT percent. The index is nearly always a
          full-screen card, so he only does it when that card has a cut back to him (show3d.react_cuts) or he says it on screen.
 
@@ -79,7 +79,7 @@ def extra(meta, b, want):
     if not on(): return None
     a, role = b.get("speaker"), b.get("role")
     if a == "grix" and role == "verdict" and b.get("shot") == "single" and b.get("verdict") == "sell" and turn(meta): return "bite"
-    if a == "zip" and role == "story" and b.get("shot") == "single" and want in ("pump", "facepalm") and turn(meta): return "tap"
+    if a == "zip" and role == "story" and b.get("shot") == "single" and want in (None, "pump", "facepalm") and turn(meta): return "tap"
     if a == "grix" and want is None and flat_market(b): return "shrug"
     return None
 

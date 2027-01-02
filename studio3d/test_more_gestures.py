@@ -42,6 +42,13 @@ class Gestures(unittest.TestCase):
         for a, b in zip(DAYS, DAYS[1:]): self.assertNotEqual(moves(meta(a))[2], moves(meta(b))[2])
         self.assertEqual({moves(meta(d, drop=True))[1] for d in DAYS}, {"tap", "facepalm"})
 
+    def test_tap_on_a_story_that_says_no_percent(self):      # most alerts: "trades at 2 and a half gold"
+        got = set()
+        for d in DAYS[:2]:
+            m = meta(d); b = m["timeline"][1]; b.update(beat("zip", "Essence of Undeath trades at two gold, the wire says.", "single", "story", b["start"], b["length"]))
+            got.add(moves(m).get(1))
+        self.assertEqual(got, {"tap", None})
+
     def test_bite_only_on_a_call_to_sell_in_his_close_up(self):
         for change in (dict(verdict="buy"), dict(shot="two"), dict(verdict=None)):
             for d in DAYS[:2]:
