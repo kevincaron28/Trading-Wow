@@ -84,6 +84,7 @@ jobs:
             grep -hE "STAGE (habits|emotes|emote|coin|joint|check)|GESTURE|HANDS fit tap|Traceback|Error" "$WORK/logs/stage-$v.log" | cut -c1-1200 | tee "$WORK/gesture-stills/stage-$v.txt"
             "$BLENDER" -b "$WORK/$v/performed.blend" --python studio3d/gesture_stills.py -- --log "$WORK/logs/stage-after.log" --out "$WORK/gesture-stills/$v" $([ "$v" = before ] && echo --only-peak) > "$WORK/logs/stills-$v.log" 2>&1 || { tail -40 "$WORK/logs/stills-$v.log"; exit 1; }
             grep -E "STILLS" "$WORK/logs/stills-$v.log" | tail -40
+            "$BLENDER" -b "$WORK/$v/performed.blend" --python studio3d/gesture_stills.py -- --log "$WORK/logs/stage-after.log" --out "$WORK/gesture-stills/full-$v" --only-peak --size 1080 > "$WORK/logs/full-$v.log" 2>&1 || { tail -40 "$WORK/logs/full-$v.log"; exit 1; }
           done
           bash studio3d/ci/push_review.sh "$WORK/gesture-stills" "branches/${GITHUB_REF_NAME//\//-}/gesture-stills" "Gesture stills (run ${GITHUB_RUN_NUMBER})"
       - name: Logs when something failed

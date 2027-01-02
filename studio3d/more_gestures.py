@@ -28,10 +28,10 @@ STOPS = ".,:;?!\u2026"      # a word that ends in one of these is followed by a 
 LOOK = (-.35, .2)         # seconds around that word's end in which his mouth is searched for its quietest moment
 WALL_Y = 2.60             # front of the screen wall (stand_wall.WALL_Y)
 COIN_R = .032             # the flip coin's radius (grix_motion._coin), in the rig's own units
-COIN_IN, COIN_OUT = (-.36, -.22), (.95, 1.12)   # seconds around the bite: the coin slips into the pinch, and out of sight
+COIN_IN, COIN_OUT = (-.27, -.2), (.95, 1.01)   # seconds around the bite: the coin slips into the pinch, and out of sight
 
 SPAN = {"bite": (.75, 1.4, True), "tap": (.5, .95, True)}
-SEQ = {"bite": [(-.22, "biteLook"), (0, "biteIn"), (.24, "biteIn"), (.44, "biteLook"), (.95, "biteLook")],
+SEQ = {"bite": [(-.24, "biteLook"), (0, "biteIn"), (.24, "biteIn"), (.44, "biteLook"), (.95, "biteLook")],
        "tap": [(-.15, "tapOff"), (0, "tapOn"), (.15, "tapOff"), (.3, "tapOn"), (.45, "tapOff"), (.65, "tapOff")]}
 FACE = {"bite": {"eyeSquintRight": .35, "eyeSquintLeft": .2, "browDownRight": .2, "Grix_Smug": .2},
         "tap": {"browOuterUpLeft": .25, "browOuterUpRight": .2, "mouthSmileLeft": .2, "mouthSmileRight": .2}}
@@ -162,9 +162,9 @@ def tap_poses(H, fit, R, A):
     out = {}
     # the forearm goes out nearly along the arm and the finger dips from cocked to flat: a tap is in the hand, not the shoulder
     for name, frac, lift in (("tapOff", .84, .75), ("tapOn", .93, .22)):
-        along = (d + up * lift).normalized()
+        along = (d + Vector((-.35, 0, 0)) + up * lift).normalized()      # a little to the side, so the finger shows from the front
         spec = dict(target=M.inverted() @ (S + d * (frac * A * k)), pole=(R3i @ Vector((0, .2, -1))) + Vector((x * .3, 0, 0)),
-                    along=R3i @ along, normal=R3i @ (d * lift - up), curl=(0, .95, 1.05, 1.1), thumb=.55)
+                    along=R3i @ along, normal=R3i @ (d * lift - up), curl=(0, 1.1, 1.2, 1.25), thumb=.9)
         out[name] = fit(name, {R: spec})
     H.apply(out["tapOn"]); tip = M @ H.rig.pose.bones["finger2-3.%s" % R].tail; H.apply(H.rest)
     print("GESTURE tap: fingertip %s, %.2f m from the wall" % (tuple(round(v, 2) for v in tip), WALL_Y - tip.y), flush=True)

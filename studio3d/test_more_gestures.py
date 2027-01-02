@@ -88,7 +88,8 @@ class Gestures(unittest.TestCase):
             ts = [t for t, _ in M.SEQ[e]]; self.assertTrue(arms); self.assertEqual(ts, sorted(ts))
             self.assertGreater(ts[0], -before + .2); self.assertLess(ts[-1], after - .25); self.assertIn(0, ts)
         self.assertLess(M.COIN_OUT[1], M.SPAN["bite"][1])
-        self.assertLessEqual(M.COIN_IN[1], M.SEQ["bite"][0][0] + .01)     # in the pinch by the time the hand is up
+        up = M.SEQ["bite"][0][0]; self.assertTrue(abs(M.COIN_IN[0] - up) < .05 and M.COIN_IN[1] < -.1)   # once the fingers have closed
+        self.assertLess(M.COIN_OUT[1] - M.SEQ["bite"][-1][0], .1)         # gone before they open
         self.assertLessEqual(M.TEETH_AT[1], M.SEQ["bite"][2][0])          # his lip is back before the coin leaves
 
     def test_teeth_only_at_the_bite(self):
