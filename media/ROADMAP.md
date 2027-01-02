@@ -847,7 +847,11 @@ ideas to make this polished and professional? (free ai)", then "Start both" (Fre
   - [x] Going public, first on Wednesday Dec 30: the switch file `GOLDCANDLE_PODCAST_FR_AUTOPOST` on main (Kevin's yes). On since Dec 24 (PR 430).
   - [ ] After its first public episode: submit the feed to Spotify as a second show (as N5; terms and code are his).
   - [ ] Blizzard's posts are in English, so the French show names only their kind and day. Later: a checked French summary.
-  - [ ] Zip and Fenwick in French (two more Québécois goblin voices), if Kevin wants the whole crew.
+  - [ ] Zip and Fenwick in French (two more Québécois goblin voices), if Kevin wants the whole crew. Samples built as a draft,
+    January 2, 2027 (Kevin: "do the show"): three options each and a short talk between the four goblins (`media/fr_crew.py`,
+    `cohost-fr-crew/` on voice-previews; sources in `media/assets/voices/fr/README.md`). Nothing uses them, so there is no off
+    switch. To listen for: the accent (Québécois, not France), and whether Zip and Fenwick stand apart from Grix and Mags.
+    Left: Kevin picks one of each; then the picked clips go in `media/assets/voices/fr/` and the shows get lines for them.
   - [ ] A line for the French podcast in the French video's description, once its feed is public.
 - [x] **N8. Podcasts start on time.** Found Dec 24 while checking Dec 29: both shows' runs hung on GitHub crons, and here those
   lag by hours or are skipped (the half-hourly catch-up cron ran 4 times in 20 hours). `media/podcast_start.py` and
