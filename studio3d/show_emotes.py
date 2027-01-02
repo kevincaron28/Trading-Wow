@@ -987,6 +987,11 @@ def apply_stage(scene, meta, rigs, cams=None, habits=None):
     avoid = []
     for c in (habits or {}).get("choices") or []:
         if c: avoid.append((c["start"], c["end"], c["anchor"]))
+    try:      # and the seconds Grix's coin is up, whoever keyed it: a move over them leaves the coin flying alone (coin_check.py)
+        import coin_check
+        avoid += coin_check.windows(scene)
+    except Exception as ex:
+        print('STAGE emotes: coin not read: %r' % ex, flush=True)
     seated = tuple(a for a in SEATED + STANDING if a in rigs)
     events = keep_standing(plan(meta, list(rigs), seated, avoid))
     print('STAGE emotes: plan %s' % [(e["anchor"], e["emote"], e["land"], e["why"]) for e in events], flush=True)

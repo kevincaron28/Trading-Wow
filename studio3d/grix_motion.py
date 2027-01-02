@@ -350,7 +350,7 @@ def animate(scene, rig, timeline, total, fps=30, seed=7, coin_material=None, mas
     events = _plan(timeline, total, rnd, IN, OUT, master, polished)
     arm_chain = {b for b in arm_bones if b.startswith(("upperarm", "lowerarm01", "clavicle"))}
     _key(rig, lib["rest"], 1)
-    busy = []; over = {}
+    busy = []; over = {}; tossed = []
     for e in events:
         t, g, hold = e[:3]; lands = e[3] if len(e) > 3 else None
         a, b = fr(t), fr(t + IN)
@@ -382,7 +382,7 @@ def animate(scene, rig, timeline, total, fps=30, seed=7, coin_material=None, mas
             put(rig, lib["flip"], fr(t + IN + .15)); put(rig, lib["flick"], fr(t + IN + .27))
             put(rig, lib["flip"], fr(t + IN + .5)); put(rig, lib["flip"], fr(t + IN + hold - .1))
             c = fr(t + IN + hold - .1)
-            _coin(scene, rig, H, fps, t + IN + .27, .62, coin_material, on_thumb=polished)
+            tossed.append(t + IN + .27)
         elif polished:
             put(rig, lib["rest"], a)
             if g not in over: over[g] = HP.safe_overshoot(H, lib["rest"], lib[g])
@@ -407,6 +407,9 @@ def animate(scene, rig, timeline, total, fps=30, seed=7, coin_material=None, mas
         t += rnd.uniform(2.2, 4.0)
     _key(rig, lib["rest"], end)
     _breathe(scene, rig, timeline, total, fps, rnd)
+    # The coin last, along the hand as it really moves: baked before the way home was keyed, it stayed up in the air for a
+    # moment while the hand went down without it (Jan 1 2027, coin_check.py).
+    for t in tossed: _coin(scene, rig, H, fps, t, .62, coin_material, on_thumb=polished)
     print("MOTION gestures", [tuple(round(x, 2) if isinstance(x, float) else x for x in e) for e in events], flush=True)
     return [e[:3] for e in events]
 

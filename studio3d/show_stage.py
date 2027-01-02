@@ -491,6 +491,13 @@ try:
 except Exception as e:   # never lose a show over the resting hands
     import traceback; traceback.print_exc(); print('STAGE guest hands skipped: %r' % e, flush=True)
 _pts_cache.clear(); scene.frame_set(1)
+# Grix's coin against his hand, now that every arm key is in (coin_check.py): a coin without its hand is left out.
+try:
+    import coin_check
+    coin_check.apply(scene, rigs)
+except Exception as e:   # never lose a show over a coin
+    import traceback; traceback.print_exc(); print('STAGE coin skipped: %r' % e, flush=True)
+_pts_cache.clear(); scene.frame_set(1)
 # Joint check (joint_check.py, Kevin Dec 24: "make sure animations dont revers hand or arm bends in un natural ways"):
 # every anchor's elbows, wrists and finger joints over the whole show, after all arm keys are in. Reported in the log
 # and on the scene; GOLDCANDLE_JOINT_STRICT=1 makes a failed check stop a test render.
