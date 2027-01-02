@@ -167,7 +167,7 @@ jobs:
           if [ "$PHASE" = candidates ]; then
             rm -rf $R/mp3 $R/refs $R/seek; cp -r "$OUT"/mp3 "$OUT"/refs "$OUT"/report.json $R/ 2>/dev/null || true
             mkdir -p $R/seek && cp "$OUT"/seek/*.json "$OUT"/seek/*.mp3 $R/seek/ 2>/dev/null || true
-          else rm -rf $R/final; cp -r "$OUT"/final "$OUT"/final.json $R/ 2>/dev/null || true; fi
+          else rm -rf $R/final; cp -r "$OUT"/final "$OUT"/final.json $R/ 2>/dev/null || true; mkdir -p $R/final/talk; cp "$OUT"/talk/*.mp3 $R/final/talk/ 2>/dev/null || true; fi
           echo "${GITHUB_SHA} run ${GITHUB_RUN_NUMBER}" > $R/commit.txt
           git add -A && git -c user.name=goldcandle-studio -c user.email=studio@users.noreply.github.com commit -qm "French voices for Zip and Fenwick run ${GITHUB_RUN_NUMBER}" || true
           for i in 1 2 3; do git push -q "$URL" voice-previews && break; git pull -q --rebase "$URL" voice-previews; done

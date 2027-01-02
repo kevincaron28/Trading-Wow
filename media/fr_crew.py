@@ -50,8 +50,12 @@ TALK = [
     ("zip", "Ah non, pas encore le monocle!"),
     ("grix", "Bon, bon, bon. On ouvre les registres, tout le monde!"),
 ]
-PICKS = {}   # option -> (candidate, take seed), filled after the first report
-BEST = {}    # the option each goblin speaks with in the talk
+# Option -> (candidate, take seed), from the first report (run 3, Jan 2, 2027; 0 to 12% of the words misheard). Three
+# clearly different heights each, beside Grix (140 Hz) and Mags (102 Hz): Zip 172, 128 and 314 Hz, Fenwick 84, 147 and 112 Hz.
+PICKS = {"zip-A": ("ZIP-4", 3), "zip-B": ("ZIP-1", 3), "zip-C": ("ZIP-2", 3),
+         "fenwick-A": ("FEN-5", 17), "fenwick-B": ("FEN-3", 41), "fenwick-C": ("FEN-4", 41)}
+BEST = {"zip": "zip-A", "fenwick": "fenwick-A"}   # the option each goblin speaks with in the talk
+TALK_SEEDS = (*SEEDS, 59, 73)   # short lines are the easiest to slur, so they get two takes more
 
 
 def jwrite(p, d): pathlib.Path(p).write_text(json.dumps(d, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -275,14 +279,14 @@ def report(out):
 
 # ---------------------------------------------------------------- the picked options and the four goblins together
 def talk(out):
-    """Every line of TALK, three takes (OUT/refs holds the picked candidates' references from the first run)."""
+    """Every line of TALK, five takes (OUT/refs holds the picked candidates' references from the first run)."""
     from voices import VOICE_DIR
     out = pathlib.Path(out); t = out / "talk"; t.mkdir(parents=True, exist_ok=True); m = model(); pr = {}
     for i, (who, text) in enumerate(TALK):
         if who not in pr:
             ref = out / "refs" / f"{PICKS[BEST[who]][0]}.mp3" if who in BEST else VOICE_DIR / "fr" / f"{who}.mp3"
             pr[who] = m.create_voice_clone_prompt(ref_audio=str(G.wav(ref, t / f"ref-{who}.wav", 24000)), ref_text=G.LINE)
-        for seed in SEEDS: say(m, text, pr[who], seed, t / f"{i}-{who}-{seed}.wav")
+        for seed in TALK_SEEDS: say(m, text, pr[who], seed, t / f"{i}-{who}-{seed}.wav")
 
 
 def finish(out):
