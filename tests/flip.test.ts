@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { flipStats } from "../src/lib/flip";
-import { changeOver, toQuote } from "../src/lib/quotes";
+import { changeOver, nextWindow, toQuote, type ChangeWindow } from "../src/lib/quotes";
 import { zoneOffset } from "../src/lib/time";
 
 describe("flipper numbers", () => {
@@ -21,6 +21,13 @@ describe("flipper numbers", () => {
     expect(changeOver(q, "1d").pct).toBeCloseTo(10);
     expect(changeOver(q, "1h").abs).toBe(50);
     expect(changeOver(toQuote(3, [1, 2, 3, 4, 0, 2]), "1h")).toEqual({ pct: null, abs: null });
+    // Weekly change: the 10th value, unknown in files from before it or for an item without a week of prices.
+    expect(changeOver(q, "7d")).toEqual({ pct: null, abs: null });
+    expect(changeOver(toQuote(1, [1000, 1100, 90, 12, 1000, 1000, 30, 1050, 20, 0]), "7d").pct).toBeNull();
+    const week = changeOver(toQuote(1, [1000, 1100, 90, 12, 1000, 1000, 30, 1050, 20, 880]), "7d");
+    expect(week.pct).toBeCloseTo(25);
+    expect(week.abs).toBe(220);
+    expect(["1h", "1d", "7d"].map((w) => nextWindow(w as ChangeWindow))).toEqual(["1d", "7d", "1h"]);
   });
   it("reads zone offsets, daylight time included", () => {
     expect(zoneOffset(Date.UTC(2026, 10, 20) / 1000, "America/New_York")).toBe(-5 * 3600);

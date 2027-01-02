@@ -62,6 +62,7 @@ export const ko: Record<MessageKey, string> = {
   change1h: "1시간 변동",
   windowDay: "24시간",
   windowHour: "1시간",
+  windowWeek: "7일",
   changeDisplay: "변동 표시 방식",
   pctLabel: "퍼센트",
   absLabel: "골드",

@@ -11,7 +11,7 @@
  * prices or sales reads only those columns. On the collector VM a daily recap read the whole 130 MB back from swap
  * (84 s, 8 s of it CPU). An item with a value that is not a 32-bit integer keeps its own Float64 rows (exact either way).
  */
-import { SOLD_GAP_HOURS, type DayRow, type HourRow, type ItemHistory, type LatestRow } from "./store.ts";
+import { SOLD_GAP_HOURS, WEEK_HOURS, WEEK_SLACK_HOURS, type DayRow, type HourRow, type ItemHistory, type LatestRow } from "./store.ts";
 
 /** Rows packed by column: values (NaN = null) and each row's length. */
 export interface PackedRows {
@@ -207,6 +207,12 @@ export function latestRowPacked(p: PackedHistory, n: number): LatestRow | null {
     count++;
   }
   const avg = Math.round(sum / count);
+  let weekAgo = 0;
+  for (let i = last; i >= 0; i--) {
+    if (p.hour(i) > L - WEEK_HOURS) continue;
+    if (p.hour(i) >= L - WEEK_HOURS - WEEK_SLACK_HOURS) weekAgo = p.value(i, 2)!;
+    break;
+  }
   const hourAgo = n >= 2 && p.hour(n - 2) >= L - 3 ? p.value(n - 2, 2)! : 0;
   const counted = (fromH: number) => {
     let sold = 0;
@@ -223,5 +229,5 @@ export function latestRowPacked(p: PackedHistory, n: number): LatestRow | null {
   const sold = day.hours < 3 ? -1 : Math.round((day.sold / day.hours) * 24);
   const wk = counted(L - 24 * 7);
   const soldWeek = wk.hours < 6 ? -1 : Math.round((wk.sold / wk.hours) * 24);
-  return [p.value(last, 1)!, p.value(last, 2)!, p.value(last, 3)!, p.value(last, 4)!, dayAgo >= 0 ? p.value(dayAgo, 2)! : 0, avg, sold, hourAgo, soldWeek];
+  return [p.value(last, 1)!, p.value(last, 2)!, p.value(last, 3)!, p.value(last, 4)!, dayAgo >= 0 ? p.value(dayAgo, 2)! : 0, avg, sold, hourAgo, soldWeek, weekAgo];
 }

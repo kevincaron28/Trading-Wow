@@ -62,6 +62,7 @@ export const de: Record<MessageKey, string> = {
   change1h: "Änderung 1 h",
   windowDay: "24 h",
   windowHour: "1 h",
+  windowWeek: "7 T",
   changeDisplay: "Änderung anzeigen als",
   pctLabel: "Prozent",
   absLabel: "Gold",

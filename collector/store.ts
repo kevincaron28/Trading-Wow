@@ -238,9 +238,15 @@ export function dayCandle(h: readonly HourRow[], dayIndex: number): DayRow | nul
 /**
  * Latest row per item: [min, market, listed, auctions, market 24h ago | 0, 7-day avg market, estimated sold in the
  * last 24h | -1 unknown, market at the previous snapshot (at most 3 hours earlier) | 0, average estimated sold per day
- * over the last 7 days | -1 unknown]. The app reads the last two from 0.12 (hourly change, sales trend).
+ * over the last 7 days | -1 unknown, market 7 days ago | 0]. The app reads the 8th and 9th from 0.12 (hourly change,
+ * sales trend) and the 10th from the version after 1.9.0 (weekly change); older apps never look at it.
  */
-export type LatestRow = [number, number, number, number, number, number, number, number, number];
+export type LatestRow = [number, number, number, number, number, number, number, number, number, number];
+
+/** The weekly change compares with the newest price at least this old, in hours (7 days)... */
+export const WEEK_HOURS = 24 * 7;
+/** ...and at most this much older than that. Without one the change is unknown (0): never a guess from a younger price. */
+export const WEEK_SLACK_HOURS = 24;
 
 /** The item's row in latest/{house}.json at snapshot `time`, or null when it was last seen more than 3 days earlier. */
 export function latestFor(history: ItemHistory, time: number): LatestRow | null {
@@ -275,6 +281,9 @@ export function latestRow(history: ItemHistory): LatestRow | null {
   if (!last) return null;
   // 24 hours earlier; while less than a day has been collected, the oldest point if it is at least 12 hours old.
   const dayAgo = [...history.h].reverse().find((r) => r[0] <= last[0] - 24) ?? (history.h[0] && history.h[0][0] <= last[0] - 12 ? history.h[0] : undefined);
+  // 7 days earlier, by the same rule (the newest point at least that old), but never an item's first days standing in.
+  const weekRow = [...history.h].reverse().find((r) => r[0] <= last[0] - WEEK_HOURS);
+  const weekAgo = weekRow && weekRow[0] >= last[0] - WEEK_HOURS - WEEK_SLACK_HOURS ? weekRow[2] : 0;
   const week = history.h.filter((r) => r[0] > last[0] - 24 * 7);
   const avg = Math.round(week.reduce((s, r) => s + r[2], 0) / week.length);
   const prev = history.h.at(-2);
@@ -296,7 +305,7 @@ export function latestRow(history: ItemHistory): LatestRow | null {
   const sold = day.hours < 3 ? -1 : Math.round((day.sold / day.hours) * 24);
   const wk = counted(last[0] - 24 * 7);
   const soldWeek = wk.hours < 6 ? -1 : Math.round((wk.sold / wk.hours) * 24);
-  return [last[1], last[2], last[3], last[4], dayAgo ? dayAgo[2] : 0, avg, sold, hourAgo, soldWeek];
+  return [last[1], last[2], last[3], last[4], dayAgo ? dayAgo[2] : 0, avg, sold, hourAgo, soldWeek, weekAgo];
 }
 
 /** Mark items that vanished from the house this hour: they keep their history but get no new point. */

@@ -7,6 +7,7 @@ import { bumpRefresh, useMeta } from "./data";
 import { HouseBadge } from "./WatchlistScreen";
 import { DEVICE_TZ, TIME_ZONES, deviceZone, zoneLabel } from "../lib/time";
 import { appPageUrl } from "../lib/links";
+import { CHANGE_WINDOWS, WINDOW_LABEL } from "../lib/quotes";
 import { openStorePage } from "../app/rate";
 import { shareLink } from "../app/shareLink";
 import { adPrivacyForm, onAdPrivacyForm } from "../app/ads";
@@ -60,8 +61,8 @@ export function MenuScreen() {
         </div>
         <p class="sheet-label">{t(s.lang, "changeDisplay")}</p>
         <div class="seg">
-          {(["1d", "1h"] as const).map((w) => (
-            <button type="button" class={w === s.changeWindow ? "on" : ""} aria-pressed={w === s.changeWindow} onClick={() => setState({ changeWindow: w })}>{t(s.lang, w === "1d" ? "windowDay" : "windowHour")}</button>
+          {CHANGE_WINDOWS.map((w) => (
+            <button type="button" class={w === s.changeWindow ? "on" : ""} aria-pressed={w === s.changeWindow} onClick={() => setState({ changeWindow: w })}>{t(s.lang, WINDOW_LABEL[w])}</button>
           ))}
         </div>
         <div class="seg">

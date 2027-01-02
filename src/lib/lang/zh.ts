@@ -62,6 +62,7 @@ export const zh: Record<MessageKey, string> = {
   change1h: "1 小時漲跌",
   windowDay: "24 小時",
   windowHour: "1 小時",
+  windowWeek: "7 天",
   changeDisplay: "漲跌顯示方式",
   pctLabel: "百分比",
   absLabel: "金幣",

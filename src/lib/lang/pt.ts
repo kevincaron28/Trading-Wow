@@ -62,6 +62,7 @@ export const pt: Record<MessageKey, string> = {
   change1h: "Variação 1 h",
   windowDay: "24 h",
   windowHour: "1 h",
+  windowWeek: "7 d",
   changeDisplay: "Mostrar variação em",
   pctLabel: "Porcentagem",
   absLabel: "Ouro",

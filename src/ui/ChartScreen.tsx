@@ -7,7 +7,7 @@ import { requestWebNotifications } from "../app/notify";
 import { MAX_LINES, OPENING_RANGE, RANGES, addLine, alertOpFor, earliestPoint, removeLine, type ChartRange } from "../lib/ranges";
 import { formatMoneyAxis } from "../lib/money";
 import "./chart-tools.css";
-import { changeOver, houseCut } from "../lib/quotes";
+import { WINDOW_LABEL, changeOver, houseCut, nextWindow } from "../lib/quotes";
 import { flipStats } from "../lib/flip";
 import { PROFESSIONS, bestCost, craftProfit, materialSeries } from "../lib/crafting";
 import { activeZone, formatDate } from "../lib/time";
@@ -128,7 +128,7 @@ export function ChartScreen() {
   const shown = hover ?? candles.at(-1) ?? null;
   const day = changeOver(quote, "1d");
   const hour = changeOver(quote, "1h");
-  const shownChange = s.changeWindow === "1h" ? hour : day;
+  const shownChange = changeOver(quote, s.changeWindow);
   const flip = flipStats(quote, houseCut(s.faction));
   const tip = useTip(s.chartItem, s.lang);
   const activity = useMemo(() => marketStats(history.data?.hourly, quote, tip.data?.vendorSell ?? 0), [history.data, quote, tip.data]);
@@ -169,9 +169,9 @@ export function ChartScreen() {
             <h1 class={`name q${item?.quality ?? 1}`}>{name}</h1>
             <div class="symbol-price">
               <Money copper={headPrice} lang={s.lang} />
-              <button type="button" class="pill-btn" aria-label={`${t(s.lang, "sortChange")}${colon(s.lang)}${t(s.lang, s.changeWindow === "1h" ? "windowHour" : "windowDay")}`} onClick={() => setState({ changeWindow: s.changeWindow === "1h" ? "1d" : "1h" })}>
+              <button type="button" class="pill-btn" aria-label={`${t(s.lang, "sortChange")}${colon(s.lang)}${t(s.lang, WINDOW_LABEL[s.changeWindow])}`} onClick={() => setState({ changeWindow: nextWindow(s.changeWindow) })}>
                 <ChangePill pct={shownChange.pct} abs={shownChange.abs} mode={s.changeMode} lang={s.lang} />
-                <span class="pill-window">{t(s.lang, s.changeWindow === "1h" ? "windowHour" : "windowDay")}</span>
+                <span class="pill-window">{t(s.lang, WINDOW_LABEL[s.changeWindow])}</span>
               </button>
             </div>
           </div>
