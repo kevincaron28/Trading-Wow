@@ -59,6 +59,9 @@ jobs:
           git fetch -q --depth 1 origin "$GRIX_REF"
           git checkout FETCH_HEAD -- $(git ls-tree --name-only FETCH_HEAD studio3d/ | grep -E '^studio3d/(grix_[a-z_]+|newsroom_grix|create_grix_mpfb|cycles_gpu)\.py$')
           git checkout "$GITHUB_SHA" -- studio3d/grix_motion.py
+      - uses: ./.github/actions/kept-packages      # Ubuntu's mirror was out on Jan 2
+        with:
+          set: studio
       - run: bash studio3d/ci/setup.sh --no-mpfb
       - uses: actions/download-artifact@v4
         with:
