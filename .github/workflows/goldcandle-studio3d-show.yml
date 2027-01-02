@@ -96,6 +96,9 @@ env:
   # shows the lead story's chart with the anchor sharp beside a narrower card. On since Dec 22 (audit P2, Kevin's pick);
   # GOLDCANDLE_SIDE_CHART=off turns it off. Those frames render full size.
   GOLDCANDLE_SIDE_CHART: ${{ vars.GOLDCANDLE_SIDE_CHART || 'on' }}
+  # Yesterday's card beside Grix as the daily opens on his last call (media/ROADMAP.md P30e, studio3d/show3d.py call_card).
+  # Repository variable GOLDCANDLE_CALL_CARD=off gives the strap back.
+  GOLDCANDLE_CALL_CARD: ${{ vars.GOLDCANDLE_CALL_CARD || 'on' }}
   # Qwen voices for Grix, Mags and Fenwick (Kevin's Dec 22 picks, PR 321). The first Qwen shows lost their runner: a test in
   # the plan step started a second 7 GB model while one was loaded. Fixed Dec 22 (tests speak with Kokoro; one model at a
   # time, media/qwen_voice.py), and a private daily show then planned with Qwen in 12 minutes. On by default again;
@@ -111,6 +114,9 @@ env:
   # Reaction cut on a chart (media/ROADMAP.md M10, studio3d/show3d.py react_cuts): about a second of the speaker's close-up as
   # the card's big figure lands, then back to the card. Repository variable GOLDCANDLE_CHART_REACT=off turns it off.
   GOLDCANDLE_CHART_REACT: ${{ vars.GOLDCANDLE_CHART_REACT || 'on' }}
+  # The "Next" line (media/ROADMAP.md P30h, studio3d/next_tease.py): while one story is on, a small tag under the ticker names the
+  # one after it. Repository variable GOLDCANDLE_NEXT=off turns it off.
+  GOLDCANDLE_NEXT: ${{ vars.GOLDCANDLE_NEXT || 'on' }}
   # Gathered materials (media/ROADMAP.md F9, media/gathering.py): the daily's GATHERED MATS card, on a day herbs, ore and leather
   # all moved the same way by 5% or more in seven days. Repository variable GOLDCANDLE_GATHERING=off turns it off.
   GOLDCANDLE_GATHERING: ${{ vars.GOLDCANDLE_GATHERING || 'on' }}
@@ -120,9 +126,15 @@ env:
   # Grix's track record (media/ROADMAP.md G1, media/track_record.py): the daily opens on yesterday's call and what its price did
   # since. Any trouble leaves it out. Repository variable GOLDCANDLE_TRACK_RECORD=off turns it off.
   GOLDCANDLE_TRACK_RECORD: ${{ vars.GOLDCANDLE_TRACK_RECORD || 'on' }}
+  # Grix's running score on that follow-up, "LAST 7 CALLS JUDGED", misses included (media/ROADMAP.md P30f). Repository variable
+  # GOLDCANDLE_SCORE=off turns only the score off.
+  GOLDCANDLE_SCORE: ${{ vars.GOLDCANDLE_SCORE || 'on' }}
   # Price alerts say whether the item jumped like this before and what moved with it (media/ROADMAP.md A2 and A3,
   # media/alert_context.py). Repository variable GOLDCANDLE_ALERT_CONTEXT=off turns it off.
   GOLDCANDLE_ALERT_CONTEXT: ${{ vars.GOLDCANDLE_ALERT_CONTEXT || 'on' }}
+  # The corner clock (media/ROADMAP.md P30i, studio3d/countdown.py): in the last two days before the weekly reset or an in-game
+  # event's end, the corner says when that is. Repository variable GOLDCANDLE_COUNTDOWN=off turns it off.
+  GOLDCANDLE_COUNTDOWN: ${{ vars.GOLDCANDLE_COUNTDOWN || 'on' }}
   # Free AI script polish (studio3d/script_polish.py, Kevin Dec 23 "Start both"): a small open model on the plan runner
   # rewords lines before they are voiced; a hard gate keeps every figure, name and up/down word, and any line that fails
   # (or any error) keeps its original. Off until repository variable GOLDCANDLE_AI_POLISH=on.

@@ -32,7 +32,7 @@ post themselves from GitHub, without an assistant.
 
 **The recap pages on kcaron.top** (plan of December 14, 2026). Live since December 14: the hub, Today's market, and a page per weekly and monthly recap for US PvP Horde, English and French, rebuilt by the Post recap workflow. Merged January 1, 2027: the pages say their real hours (reset to reset, live), the Discord recap links to them, and the app does from its next update. Left: the other auction houses, once Search Console shows the first pages are indexed; a picture per recap for shared links (the workflow has the images, they would go to R2); item pages, after that.
 
-Ideas kept, not started: P30e, P30f, P30h, P30i, P30j, more gestures (49), the "later, not built" list of P28, more French voices (N7). Grix in the app (29) is merged (PR 498) and reaches people with the next app update.
+Built January 2, 2027 (Kevin: "do the show"), waiting for his yes: P30e, P30f, P30h, P30i, P30j and the gestures (49). French voices for Zip and Fenwick (N7): samples made, he picks. Kept for later: the "later, not built" list of P28. Grix in the app (29) is live since 1.10.0 (January 2).
 
 ## What was reviewed
 - The first faction show (Dec 20, 67.5 s) and the Dec 19 daily sample (49.6 s, 720 wide, older chart card): a frame every 3 seconds and short motion strips.
@@ -386,7 +386,12 @@ owner-dashboard PR 11 (real show names, all four socials, no stale cards, no Tik
 - [x] **46. Zip's wall shots start in a bad place.** CLOSE_zip and THREEQ_zip used to stand about 5 m out, so their line to the wall ran through the seated anchors and show_stage's check moved them 1.1 m and 1.4 m in every team show. `show_shots.wall_singles` now stands both between the desk and the wall on short lenses (28 and 30 mm): nothing between camera and Zip, charts behind, and the set lab's team show moves neither. Who: Claude. Size: S. Status: done, PR waiting for Kevin's word.
 - [x] **47. Seated two-shots.** `show_shots.pair` puts TWO_mags and TWO_fenwick on the line from the pair's middle to the curved desk's centre (both anchors face it), 40 mm, the pair filling about 72 percent of the width: both faces three-quarter on, the other side of the desk out of frame. Who: Claude. Size: S. Status: done, PR waiting for Kevin's word.
 - [x] **48. Light the studio like a studio.** Two warm spots from the rig graze the arch columns, and the harbour window throws a soft sunset edge on the right-hand seat (no shadow from that one). Three lights; `GOLDCANDLE_STUDIO_LIGHTS=0` leaves them out. Who: Claude. Size: S. Status: done, PR waiting for Kevin's word; render time checked in item 45's test show.
-- [ ] **49. Goblin gestures for the anchors (ideas for the anchors thread).** In the spirit of the game's emotes, original and on their own rigs: Grix rubbing his hands at a price jump, a quick coin bite to "check" a coin, a shrug at a flat market, a cheer for the sign-off; Zip pointing and tapping the chart; Mags thumping the desk (exists as a habit); Fenwick polishing his monocle (exists). No copied animations. Who: anchors thread. Size: M. Status: idea.
+- [x] **49. Goblin gestures for the anchors.** In the spirit of the game's emotes, original and on their own rigs. Checked Jan 2, 2027 against the code, some forty kept show timelines and the current scripts; what really happens on air:
+  - **Already on air:** Mags thumps the desk and Fenwick turns his monocle (`show_habits.py`, one habit a show); Zip points at the viewer and turns a palm to the chart; a shrug on a fall of 10% or more in a two-shot, on a reaction to a falling price, on a wrong call and on some banter; a cheer on a 25% gain in the hook and on big good news. All from `show_emotes.py`.
+  - **Exists but seldom seen:** the hand rub came second in a rising hook (Dec 24 and 25); since the spoken hello went (Dec 28) the hook is too short for it, so it is left to the banter in longer shows, and a jump gets the fist pump (10%) or a point (30%). The sign-off has no cheer: it is the coin flip, else a wave, a two-finger tip, a salute or a point with a wink (M8). Both left as they are.
+  - **New (`studio3d/more_gestures.py`):** (a) **the coin bite**: on a call to sell, Grix checks a coin between his teeth at a breath in the line, looks at it and puts it away; every other show of a kind, the others keep his push at the glasses. That call plays on his usual close-up, because on the tighter one his mouth sits on the market wire. The coin hangs on his thumb tip, so it can't fly without the hand, and `coin_check.py` watches it too; if the hand can't reach his mouth cleanly the move is left out. (b) **Zip's tap**: the index finger goes out to the screen wall and taps twice as he opens his story, every other show; the others keep the pump, the facepalm or his open palm. It is an air tap, about 25 cm in front of the glass, which his own camera can't tell. (c) **A shrug at a flat market** (index under 1%): only where he is seen, so on an index card with a cut back to him; today's short dailies rarely have one.
+  - **Zip's tap is off** until it looks right: in the still his hand hangs in front of the glass and the wrist reads bent. `GOLDCANDLE_ZIP_TAP=1` turns it on.
+  - Off: `GOLDCANDLE_MORE_GESTURES=0` (the show as before). Render cost none. Who: Claude. Size: M. Status: built as a draft, January 2, 2027 (Kevin: "do the show"); waits for his yes. Look at: the coin at his teeth and Zip's finger (stills in `goldcandle-show-ideas-2027-01-02`), then the first alert or daily with each.
   - Script-work note (PR 296) that landed on item 46; it belongs to the script item of the same number further down: **Dec 22 (Kevin: "do all these"):** the free path is the paste flow, with nothing installed: `script_ai.py brief --part <list>` prints a prompt for ChatGPT or Gemini on the web (23 ready prompts in Kevin's project files, `goldcandle-scripts-2026-12-22/prompts/`, with HOW-TO.md), and `script_ai.py vet --part <list> --file reply.txt --save` keeps only parts that pass, in `studio3d/line_parts_extra.json`, which `line_bank.py` loads. Guide: `media/NEW_LINES.md`. Ollama and a Gemini key stay optional for later (both need Kevin's yes). Status: built, PR open.
   - Script-work note (PR 296) that landed on item 48; it belongs to the script item of the same number further down: **Dec 22:** done for what the scenes already carry: the index card's aside follows the sector its own line says moved most ("Herbs moved most" -> herbalists), the herb index card is herbs, and Darkmoon cards ("Five of Portals") get a card collectors' bank. Mags naming the next raid night still needs a raid schedule source. Status: built, PR open.
   - Script-work note (PR 296) that landed on item 49; it belongs to the script item of the same number further down: **Dec 22:** a part list can now grow through the checker (`line_parts_extra.json`, first batch of 96 parts by Claude through the same gate: about 5,400 lines in all). Zip and Mags now say their reply in a Short when it fits (flag `quick`), and every extra line that was cut first comes back when the trimmed show still has room, never in place of a story (`test_show_lines.test_extras_go_before_news` compares every show with its no-extras version). Status: built, PR open.
@@ -1145,14 +1150,33 @@ real goblin room.
   - [x] **P30d.** The big money story: most gold traded with a move of 8% or more (M, low; CNBC opens on names viewers own).
     Built Jan 1 as a draft (Kevin: "continue with all the work"): it leads the daily and the biggest mover comes second; no such item, no change.
     `produce.big_money`, off with `GOLDCANDLE_BIG_MONEY=off`. Picture: `goldcandle-built-2027-01-01b/1`. Merged Jan 1 (Kevin: "Yes, do both").
-  - [ ] **P30e.** Yesterday's card beside Grix from the first second (M, low; CNBC's guest and chart side by side).
-  - [ ] **P30f.** Grix's running score of calls, misses too (S, low).
+  - [x] **P30e.** Yesterday's card beside Grix from the first second (M, low; CNBC's guest and chart side by side).
+    Built Jan 2, 2027 as a draft (Kevin: "do the show"): while Grix opens on yesterday's call, that item's card (price then, now, the move,
+    its hours between) stands beside him in place of the strap; same words, same seconds, no extra render time, and today's hook still
+    comes right after. `show3d.call_card`, off with `GOLDCANDLE_CALL_CARD=off`. Look at: the first 6 seconds of the next daily, and the share still
+    watching there against P28's note. Picture: `goldcandle-show-ideas-2027-01-02/4 yesterday's card`.
+  - [x] **P30f.** Grix's running score of calls, misses too (S, low).
+    Built Jan 2, 2027 as a draft (Kevin: "do the show"): "LAST 7 CALLS JUDGED 4 RIGHT 2 WRONG 1 FLAT" on the strap of yesterday's call, from the
+    third judged call on, on screen only. Each daily carries the calls judged on air in its own plan (`track_record.keep_score`). Off with
+    `GOLDCANDLE_SCORE=off`. Look at: the strap of the second daily after the merge (the first has two calls at most). Picture: `goldcandle-show-ideas-2027-01-02/3 score`.
   - [x] **P30g.** Raid prep: tonight's bill in gold against last raid night, in place of index points (M, low; Fox's board of plain numbers). Jan 1: its first show stopped in planning (a fall of 5 to 10 percent was said rounded and only written with its sign); `show_script.check` now traces that, and `test_raid_bill.py` tries every size of move.
     Built Jan 1 as a draft (Kevin: "continue with all the work"): one of each on the night's list, against the same three that raid evening;
     without those hours the index stays. `media/raid_bill.py`, off with `GOLDCANDLE_RAID_BILL=off`. Picture: `goldcandle-built-2027-01-01b/2`. Merged Jan 1 (Kevin: "Yes, do both").
-  - [ ] **P30h.** A "Next:" tease that adds no time (S, low; Bloomberg's "Coming up").
-  - [ ] **P30i.** A corner countdown to the reset or an event's end (S, low; CNBC's and Fox's clock to the closing bell).
-  - [ ] **P30j.** Semaine en Or with the English show's faller, sectors and call (M, low).
+  - [x] **P30h.** A "Next:" tease that adds no time (S, low; Bloomberg's "Coming up"). Built as a draft, January 2, 2027 (Kevin: "do the show"):
+    while one story is on, a small tag under the market wire names the one after it ("NEXT Top faller: Black Lotus", French
+    "À SUIVRE"), from the show's own later beats, never a figure; none on the hook, the last story or the sign-off. File:
+    `studio3d/next_tease.py`. `GOLDCANDLE_NEXT=off` turns it off. To look at: the first daily, whether the tag under the wire
+    is clear of TikTok's and YouTube's own text on a phone.
+  - [x] **P30i.** A corner countdown to the reset or an event's end (S, low; CNBC's and Fox's clock to the closing bell). Built as a
+    draft, January 2, 2027 (Kevin: "do the show"): in the last two days, a small clock under the top strip gives the moment with
+    its date ("US weekly reset: Tue, Jan 5, 10 AM ET", "Feast of Winter Veil ends Sat, Jan 2"), not hours left, which would be
+    false for anyone who watches later. Daily, faction gap and raid prep; the weeklies, French too, for an event ending that week.
+    File: `studio3d/countdown.py`. `GOLDCANDLE_COUNTDOWN=off` turns it off. To look at: the daily of January 3 or 4.
+  - [x] **P30j.** Semaine en Or with the English show's faller, sectors and call (M, low).
+    Built Jan 2, 2027 as a draft (Kevin: "do the show"; the call itself is P30-5): after Grix's call, the biggest move the other way, the
+    market with two sectors, and one money tip when it fits, each on its French card; about 36 to 38 s by estimate, was 26 to 30. The
+    in-game event stays last. `studio3d/show_fr.py`, off with `GOLDCANDLE_FR_MORE=off`. Look at: `goldcandle-show-ideas-2027-01-02/5`
+    (script before and after, cards), then the first show, Tuesday January 5 at noon: its real length and how the sector line sounds.
 - [x] **P23. Views from every account (Kevin, Dec 23: "a clear history of all my social views").** `media/social_log.py` adds
   TikTok, Instagram and Facebook views per post to the daily results log (`social-log.csv` on the `results` branch), read from
   Buffer with the key that already posts; Shorts that left the feed's 15 newest keep their daily row too; and a failed read of

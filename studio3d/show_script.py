@@ -959,6 +959,7 @@ def _assemble(episodes, host_kind, guests, later, keep, flags, pick):
         house = re.sub(r",\s*BLACKWATER\b", "", house or "")   # the bar names only the houses the show prices (P29f)
     return dict(kind="show", host=meta_kind, **({"player_news": True} if player else {}), length="short" if flags.get("reply", True) is False else "long", key=host.get("key"), date=host.get("date"), period=host.get("period"), house=house,
                 **({"day_tag": LB.day_tag(hkey, L.is_tuesday(hkey))} if direct and LB.day_tag(hkey, L.is_tuesday(hkey)) else {}),
+                **({"calls": host["calls"]} if host.get("calls") and (yesterday or not host.get("yesterday")) else {}),   # judged on air so far, for tomorrow's score (track_record.py)
                 snapshot=host.get("snapshot"), source=host.get("source"), type="GOLDCANDLE LIVE",
                 desks=[k for k in ["alert", host_kind] + later if k and (k == host_kind or k in guests)],
                 anchors=present, ticker=ticker[:12], beats=beats,

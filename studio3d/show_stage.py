@@ -473,9 +473,10 @@ except Exception as e:   # never lose a show over a habit
 _pts_cache.clear(); scene.frame_set(1)
 # A WoW-style emote per line (cheer, wave, salute, clap, think...) on its stressed word (show_emotes.py), never over the
 # habit. Before the checks, so they see the new hands. GOLDCANDLE_EMOTES=0 turns it off.
+emotes = None
 try:
     import show_emotes
-    show_emotes.apply_stage(scene, json.loads((a.plan / 'timeline.json').read_text()), rigs,
+    emotes = show_emotes.apply_stage(scene, json.loads((a.plan / 'timeline.json').read_text()), rigs,
                             {g: bpy.data.objects.get(f'CLOSE_{g}') for g in heads}, habits)
 except Exception as e:   # never lose a show over an emote
     import traceback; traceback.print_exc(); print('STAGE emotes skipped: %r' % e, flush=True)
@@ -531,10 +532,12 @@ def own_cam(gid, t):
     return {'CAM_03': f'THREEQ_{gid}'}.get(c, f'CLOSE_{gid}')
 
 
+try: bites = show_emotes.MG.bitten(emotes)      # his coin bite plays on the usual close-up (more_gestures.py)
+except Exception: bites = set()
 plan = []
-for b in beats:
+for k_, b in enumerate(beats):
     spk, t0, t1 = b['speaker'], b['start'], b['start'] + b['length']
-    special = SH.cut(b, heads, standing)          # the cut plan per segment (show_shots.CUTS): None = the usual camera
+    special = f'CLOSE_{spk}' if k_ in bites else SH.cut(b, heads, standing)          # the cut plan per segment (show_shots.CUTS): None = the usual camera
     if special:
         plan.append((t0, special, spk))
     elif b['shot'] == 'quad': plan.append((t0, 'STAGE_WIDE', spk))
