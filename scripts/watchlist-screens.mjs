@@ -78,6 +78,7 @@ async function run(lang, first, width = 390, height = 844) {
       return !!sw && !!price && !!name && (price.right > sw.left || name.right > price.left || sw.right > window.innerWidth);
     });
     if (over) problems.push(`${lang} ${width}px: ${name}: the column labels overlap`);
+    if (await page.evaluate(() => [...document.querySelectorAll(".wl-row")].some((li) => li.querySelector(".row-price").getBoundingClientRect().right > li.querySelector(".pill").getBoundingClientRect().left))) problems.push(`${lang} ${width}px: ${name}: a price runs under its change`);
     await page.waitForTimeout(800);
     const path = join(o.out, `${first + n}-${name}-${lang}${width < 390 ? "-small" : ""}.jpg`);
     await page.screenshot({ path, type: "jpeg", quality: 84 });
