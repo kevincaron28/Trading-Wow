@@ -1155,7 +1155,11 @@ real goblin room.
     "À SUIVRE"), from the show's own later beats, never a figure; none on the hook, the last story or the sign-off. File:
     `studio3d/next_tease.py`. `GOLDCANDLE_NEXT=off` turns it off. To look at: the first daily, whether the tag under the wire
     is clear of TikTok's and YouTube's own text on a phone.
-  - [ ] **P30i.** A corner countdown to the reset or an event's end (S, low; CNBC's and Fox's clock to the closing bell).
+  - [x] **P30i.** A corner countdown to the reset or an event's end (S, low; CNBC's and Fox's clock to the closing bell). Built as a
+    draft, January 2, 2027 (Kevin: "do the show"): in the last two days, a small clock under the top strip gives the moment with
+    its date ("US weekly reset: Tue, Jan 5, 10 AM ET", "Feast of Winter Veil ends Sat, Jan 2"), not hours left, which would be
+    false for anyone who watches later. Daily, faction gap and raid prep; the weeklies, French too, for an event ending that week.
+    File: `studio3d/countdown.py`. `GOLDCANDLE_COUNTDOWN=off` turns it off. To look at: the daily of January 3 or 4.
   - [ ] **P30j.** Semaine en Or with the English show's faller, sectors and call (M, low).
 - [x] **P23. Views from every account (Kevin, Dec 23: "a clear history of all my social views").** `media/social_log.py` adds
   TikTok, Instagram and Facebook views per post to the daily results log (`social-log.csv` on the `results` branch), read from

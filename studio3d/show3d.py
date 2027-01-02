@@ -29,6 +29,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "media")); sys.path.insert(0, str(HERE))
 import broadcast_v2 as v2, figure_stamp as FS, goblin_audio, shows  # noqa: E402
 import episode3d as e3  # noqa: E402
+import countdown as CD  # noqa: E402  the corner clock to the reset or an event's end (ROADMAP P30i)
 import show_delivery as D  # noqa: E402
 import show_script as S  # noqa: E402
 import show_fr as SF  # noqa: E402  the French weekly's script (media/french.py)
@@ -1092,6 +1093,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
     side = meta.get("side")
     if side:
         b = beats[side[0]]; side_card = v2.card_static(episodes[b["kind"]], b["scene"], (SIDE_CARD[2] - SIDE_CARD[0], SIDE_CARD[3] - SIDE_CARD[1]))
+    corner = CD.plan(show, data_moment, beats, DATE_TAG_S) if slim_band() else None   # the classic header has no free row
     alert_start = next((b["start"] for b in beats if b["kind"] == "alert" and b["role"] == "story"), None)
     cuts = wipe_cuts(beats); teases = NT.spans(beats, "fr" if FR.ACTIVE else "en")
     end = total if end is None else min(total, end)
@@ -1156,6 +1158,7 @@ def compose(plan_dir: pathlib.Path, out: pathlib.Path, frames=None, stills=None,
             bug = on_air_bug(now, clock); im.paste(bug, (v2.SAFE_R + 150 - bug.width, 246), bug)
             tag = date_tag(show, now)
             if tag: im.paste(tag, (0, STRIP[1] + 12), tag)
+            CD.draw(im, corner, now)
             if alert_start is not None:
                 bb = breaking_banner(now - alert_start)
                 if bb: im.paste(bb, (0, 960), bb)
