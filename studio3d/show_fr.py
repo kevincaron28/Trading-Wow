@@ -13,11 +13,14 @@ Rule 1 of media/AI_HANDOFF.md holds as in English:
   * check() traces every number the show says back to its scenes, as show_script.check does.
 Since Jan 1 (ROADMAP P30-5) Grix makes his call on the week's biggest move here too, by the English show's rule (verdicts_fr.py),
 in place of the goblin line; the line is only said in a week whose lead has no call.
+Since Jan 2 (ROADMAP P30j) the show says what the English one does, in its order: the lead and its call, the biggest move the
+other way (other_line), the market with its two sectors (board_line), one money tip when there is room (tip_line), and the
+in-game event last. GOLDCANDLE_FR_MORE=off gives back the show of before (the lead, its call, the index and the event).
 
   build(episodes, budget=None, timing=None, mode=None) -> show dict (same keys as show_script.build), lang "fr".
 """
 from __future__ import annotations
-import hashlib, re, sys, pathlib
+import hashlib, os, re, sys, pathlib
 from datetime import date as _date
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -174,26 +177,97 @@ def mood(scene):
     return "up" if p > 0 else "down"
 
 
+def more():
+    """ROADMAP P30j's stories (the biggest move the other way, the sectors, a money tip). GOLDCANDLE_FR_MORE=off: the show of
+    before. They come with the English show's (GOLDCANDLE_MORE_INFO), whose length they need."""
+    return os.environ.get("GOLDCANDLE_FR_MORE", "on").strip().lower() not in F.OFF and S.more_info()
+
+
+# The biggest move the other way, the way people say it in Quebec. The name stands after a colon, so no line guesses its article
+# or gender. {ext}: ", son plus bas de la semaine", when the scene says so.
+OTHER = {"down": ["La plus forte baisse : {name}, {n} pour cent de moins. C'est rendu à {price}{ext}.",
+                  "De l'autre bord : {name}, en baisse de {n} pour cent, à {price}{ext}.",
+                  "Dans le rouge : {name}, qui perd {n} pour cent. C'est rendu à {price}{ext}."],
+         "up": ["La plus forte hausse : {name}, {n} pour cent de plus. C'est rendu à {price}{ext}.",
+                "De l'autre bord : {name}, en hausse de {n} pour cent, à {price}{ext}.",
+                "Dans le vert : {name}, qui gagne {n} pour cent. C'est rendu à {price}{ext}."]}
+
+
+def other_line(s, pick, extreme=True):
+    """The biggest move the other way, said once: its name, its percent and its price, each the scene's own. (The scene's line
+    says a fall over half twice, "a perdu plus de la moitié de sa valeur, en baisse de 56 pour cent".)"""
+    p = F.parse_pct(s.get("metric")); t = extreme and EXTREME.search(str(s.get("voice", "")))
+    if p is None or not isinstance(s.get("after"), (int, float)): return s["voice"]
+    ext = ", " + t.group(1)[len("C'est "):-1] if t else ""
+    return pick(OTHER["up" if p > 0 else "down"]).format(name=s["title"], n=F.speech_pct(p)[:-len(" pour cent")], price=F.speech_gold(s["after"]), ext=ext)
+
+
+def board_line(s, sectors=True):
+    """The market and two sectors, as the English board says them (produce.sector_board): the biggest move, then the biggest one
+    the other way, else the next. "Le marché a baissé de 13 pour cent. Les herbes ont perdu 44 pour cent, et les consommables, 41."
+    The card keeps every row. sectors=False: the market alone."""
+    market = re.split(r"(?<=\.)\s+", s["voice"])[0].replace("Le GoldCandle 100", "Le marché").replace(" cette semaine", "")
+    ids = {v: k for k, v in F.SECTORS.items()}; rows = [r for r in s["rows"][1:] if r["key"] in ids]
+    if not sectors or len(rows) < 2: return market
+    a = rows[0]; b = next((r for r in rows[1:] if r["tone"] != a["tone"]), rows[1])
+    def did(r): return f"{'ont' if F.SECTORS_SAID[ids[r['key']]][1] else 'a'} {'gagné' if r['tone'] == 'up' else 'perdu'}"
+    who = lambda r: F.SECTORS_SAID[ids[r["key"]]][0]
+    first = f"{who(a)} {did(a)} {F.speech_pct(a['value'])}"; n = F.speech_pct(b["value"])[:-len(" pour cent")]
+    second = f", et {who(b)}, {n}." if a["tone"] == b["tone"] else f", et {who(b)} {did(b)} {n}."
+    return f"{market} {first[0].upper() + first[1:]}{second}"
+
+
+def tip(ep):
+    """The week's one money tip: the first the English show would take (show_script.TIP) that a French voice can read."""
+    return next((s for s in ep["scenes"][1:] if s.get("key_label") in S.TIP and not (s["key_label"] == "TOP CRAFT" and s.get("untranslated"))), None)
+
+
+def tip_line(s, best=True):
+    """The money tip's line. The flip scorecard's best flip is the part that goes first when time is short."""
+    if s["key_label"] == "TOP CRAFT":
+        m = re.search(r"environ .+? de profit", s["voice"])
+        return f"Ce qui rapporte le plus à fabriquer : {s['title']}, {m.group(0)}." if m else s["voice"]
+    return s["voice"] if best and not s.get("untranslated") else re.split(r"(?<=\.)\s+(?=La meilleure)", s["voice"])[0]
+
+
 def build(episodes, budget=None, max_extra=3, timing=None, mode=None, extras=True):
     """The French weekly Short. episodes: {"weekly": the French episode}. Same signature as show_script.build."""
     ep = episodes.get("weekly")
     if not ep or ep.get("lang") != LANG: raise ValueError("the French show needs the French weekly episode")
     budget = S.target(["weekly"], "short") if budget is None else budget
     timing = timing or (lambda b: seconds(b["voice"]))
-    # Most news first, the goblin line last (Kevin, Dec 22: facts before filler): the index with its sector, then the index's
-    # first sentence alone, then no index; at each, the goblin line if it still fits. In a week with an in-game event
-    # (french.event_scene) its line comes before the goblin line and the index's sector, first with the thing to do, then
-    # its dates alone.
     called = VF.call(ep["scenes"][0], lambda o: o[0]) is not None
-    quips = (True, False) if extras and not called else (False,); more = len(ep["scenes"]) > 1
+    quips = (True, False) if extras and not called else (False,)
     event = next((s for s in ep["scenes"][1:] if s.get("key_label") == "IN-GAME EVENT"), None)
-    tries = [(i, q, e) for i in (("full", "short") if more else ()) for q in quips for e in ("full", "short")] if event else []
-    tries += [(i, q, None) for i in (("full", "short", None) if more else (None,)) for q in quips]
-    for index, quip, said in tries:
-        show = _assemble(ep, dict(index=index, quip=quip, event=said and event, event_full=said == "full"))
+    for flags in _more_tries(ep, quips, event) if more() else _tries(ep, quips, event):
+        show = _assemble(ep, flags)
         est = sum(timing(b) for b in show["beats"]); show["estimate"] = round(est, 1)
         if est <= budget: return show
     return show
+
+
+def _tries(ep, quips, event):
+    """The show without P30j, the fullest first. Most news first, the goblin line last (Kevin, Dec 22: facts before filler): the
+    index with its sector, then the index's first sentence alone, then no index; at each, the goblin line if it still fits. In a
+    week with an in-game event (french.event_scene) its line comes before the goblin line and the index's sector, first with
+    the thing to do, then its dates alone."""
+    more = len(ep["scenes"]) > 1
+    tries = [(i, q, e) for i in (("full", "short") if more else ()) for q in quips for e in ("full", "short")] if event else []
+    tries += [(i, q, None) for i in (("full", "short", None) if more else (None,)) for q in quips]
+    return [dict(index=i, quip=q, event=e and event, event_full=e == "full") for i, q, e in tries]
+
+
+def _more_tries(ep, quips, event):
+    """P30j's show, the fullest first, then one thing less each time, the least important first: the goblin line, the tip's best
+    flip, the tip, the other move's weekly low or high, the event's thing to do, the sectors, the move the other way, the event, the market."""
+    lead = ep["scenes"][0]; rest = ep["scenes"][1:]
+    other = next((s for s in rest if s.get("key_label") in ("TOP GAINER", "TOP FALLER")), None)
+    flags = dict(more=True, quip=quips[0], tip=tip(ep), best=True, event=event, event_full=True, index="full" if rest else None, other=other, extreme=True)
+    out = [dict(flags)]
+    for cut in (dict(quip=False), dict(best=False), dict(tip=None), dict(extreme=False), dict(event_full=False), dict(index=flags["index"] and "short"), dict(other=None), dict(event=None), dict(index=None)):
+        flags.update(cut)
+        if flags != out[-1]: out.append(dict(flags))
+    return out
 
 
 def _assemble(ep, flags):
@@ -208,13 +282,18 @@ def _assemble(ep, flags):
     lead = ep["scenes"][0]
     if not S.price_first():   # Jan 1 (ROADMAP P30b): no hello, as in the English shows; GOLDCANDLE_HELLO=on brings it back
         beat(pick(key, "open-" + mood(lead), bank("open", mood(lead))), "quad", "open", scene=lead, emote="wave")
-    beat(after_hook(lead) or lead["voice"], "single", "story", scene=lead, strap=F.STRAP)
-    v = VF.call(lead, lambda options: pick(key, "verdict", options))
+    v = VF.call(lead, lambda options: pick(key, "verdict", options)); said = after_hook(lead) or lead["voice"]
+    if flags.get("more") and v and v.rule in VF.SAYS_EXTREME: said = EXTREME.sub("", said).strip()   # his call opens on it: not twice
+    beat(said, "single", "story", scene=lead, strap=F.STRAP)
     if v: beat(v.line, "single", "verdict", scene=lead); beats[-1]["verdict"] = v.action
-    if flags["index"]:
+    if flags.get("other"): beat(other_line(flags["other"], lambda options: pick(key, "other", options), flags["extreme"]), "chart", "story", scene=flags["other"])
+    board = next((s for s in ep["scenes"][1:] if s.get("key_label") == "INDEX BOARD" and s.get("rows")), None) if flags.get("more") else None
+    if flags["index"] and board: beat(board_line(board, flags["index"] == "full"), "chart", "story", scene=board)
+    elif flags["index"]:
         idx = next((s for s in ep["scenes"][1:] if s.get("key_label") == "MARKET INDEX"), ep["scenes"][1])
         v = idx["voice"] if flags["index"] == "full" else re.split(r"(?<=\.)\s+", idx["voice"])[0]   # its own first sentence
         beat(v, "chart", "story", scene=idx)
+    if flags.get("tip"): beat(tip_line(flags["tip"], flags["best"]), "chart", "story", scene=flags["tip"])
     if flags["event"]:
         ev = flags["event"]; first, _, rest = ev["voice"].partition("d'après Blizzard. ")
         beat(ev["voice"] if flags["event_full"] or not rest else first + "d'après Blizzard.", "single", "story", scene=ev, strap=F.LABELS["IN-GAME EVENT"])

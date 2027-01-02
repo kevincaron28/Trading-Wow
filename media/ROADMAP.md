@@ -1152,7 +1152,11 @@ real goblin room.
     without those hours the index stays. `media/raid_bill.py`, off with `GOLDCANDLE_RAID_BILL=off`. Picture: `goldcandle-built-2027-01-01b/2`. Merged Jan 1 (Kevin: "Yes, do both").
   - [ ] **P30h.** A "Next:" tease that adds no time (S, low; Bloomberg's "Coming up").
   - [ ] **P30i.** A corner countdown to the reset or an event's end (S, low; CNBC's and Fox's clock to the closing bell).
-  - [ ] **P30j.** Semaine en Or with the English show's faller, sectors and call (M, low).
+  - [x] **P30j.** Semaine en Or with the English show's faller, sectors and call (M, low).
+    Built Jan 2, 2027 as a draft (Kevin: "do the show"; the call itself is P30-5): after Grix's call, the biggest move the other way, the
+    market with two sectors, and one money tip when it fits, each on its French card; about 36 to 38 s by estimate, was 26 to 30. The
+    in-game event stays last. `studio3d/show_fr.py`, off with `GOLDCANDLE_FR_MORE=off`. Look at: `goldcandle-show-ideas-2027-01-02/5`
+    (script before and after, cards), then the first show, Tuesday January 5 at noon: its real length and how the sector line sounds.
 - [x] **P23. Views from every account (Kevin, Dec 23: "a clear history of all my social views").** `media/social_log.py` adds
   TikTok, Instagram and Facebook views per post to the daily results log (`social-log.csv` on the `results` branch), read from
   Buffer with the key that already posts; Shorts that left the feed's 15 newest keep their daily row too; and a failed read of
